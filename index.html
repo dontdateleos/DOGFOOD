@@ -15087,7 +15087,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.25.100';
+const APP_VERSION = '2026.11.26.101';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15483,6 +15483,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.26.101': 'Under the Fuel title: calories eaten, your hydration score and your protein score. Under Train: calories burned today, next to Charge.',
   '2026.11.25.100': 'Recover has a Mind chip for meditation: a timer, minutes you log yourself, and mindful minutes that Calm, Headspace or your Apple Watch write to Apple Health, with a weekly total and a streak. It is its own number and does not change your Charge.',
   '2026.11.25.099': 'Tap a session in Done today and it opens on Track, in History, showing that session.',
   '2026.11.24.098': 'Train shows everything you finished today at the bottom of the page: lifts, runs (including ones that came from Apple Health) and stretching, each with its numbers and the time you did it.',
@@ -48843,12 +48844,37 @@ loadGoalProfile().then(async ()=>{
 
   /* ---------- following the app ---------- */
   var cur=null, curKey=null, navOn=null;
+  /* The line under the title. Train: the date, Charge and what today burned. Fuel: the date,
+     what you have eaten, and the hydration and protein scores (the same numbers as the Fuel rows). */
+  var BL={p:null,burn:null}, blBusy=false;
+  function blNum(v){ return Math.round(v).toLocaleString('en-AU'); }
+  async function bannerStats(){
+    if(blBusy) return; blBusy=true;
+    try{
+      var P=null; try{ P=await pillarScoresFor(todayStr); }catch(e){}
+      var burn=null, en=null; try{ en=JSON.parse((await window.storage.get(keyFor(todayStr))).value); }catch(e){}
+      var ac=en?parseFloat(en.activeCalories):NaN;
+      if(isFinite(ac)&&ac>0) burn=Math.round(ac);
+      else {
+        var kg=P&&P.t&&P.t.weight;
+        if(kg>0){ var ss=[]; try{ ss=(await getAllTrainingSessions()).filter(function(sn){ return sn&&sn.date===todayStr; }); }catch(e){}
+          burn=Math.round(ss.reduce(function(a,sn){ return a+pillarSessionKcal(sn,kg); },0)); }
+      }
+      BL.p=P; BL.burn=burn;
+    }finally{ blBusy=false; }
+    refreshLine();
+  }
   function trainLine(){
     var ds=''; try{ ds=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'}).replace(',',''); }catch(e){}
+    if(cur==='fuel'){
+      var P=BL.p, sc=function(v){ return v!=null?v:'-'; };
+      return ds+',<br>'+blNum(P?P.cal:0)+' cal eaten.<br>Hydration '+sc(P&&P.hydration)+'.<br>Protein '+sc(P&&P.protScore)+'.';
+    }
     var out=document.getElementById('headerScoreOut'), n=out?parseInt(out.textContent,10):NaN;
-    return ds+(isFinite(n)?',<br>Charge '+n+'.':',<br>check in for your Charge.');
+    return ds+(isFinite(n)?',<br>Charge '+n+'.':',<br>check in for your Charge.')+(BL.burn!=null?'<br>'+blNum(BL.burn)+' cal burned.':'');
   }
   function refreshLine(){ if(cur==='insights'||cur==='fuel'){ scoreEl.innerHTML=trainLine(); } }
+  setInterval(function(){ if(!document.hidden&&(cur==='insights'||cur==='fuel')) bannerStats(); },4000);
   function sync(name,first){
     var t=TABS[name]||TABS.insights; name=TABS[name]?name:'insights';
     var changed=(name!==cur); if(!changed && !first) return;
@@ -48861,7 +48887,7 @@ loadGoalProfile().then(async ()=>{
     titleEl.textContent=t.title;
     var isTrain=!!t.score;
     scoreEl.hidden=!isTrain; pEl.hidden=isTrain;
-    if(isTrain) scoreEl.innerHTML=trainLine(); else pEl.innerHTML=t.line||'';
+    if(isTrain){ scoreEl.innerHTML=trainLine(); bannerStats(); } else pEl.innerHTML=t.line||'';
     backEl.hidden=!t.back;
     actions.innerHTML=(t.actions||[]).map(chipHtml).join('');
     [].forEach.call(nav.querySelectorAll('button'),function(b){ b.classList.toggle('on',b.dataset.t===t.bar); b.setAttribute('aria-current',b.dataset.t===t.bar?'page':'false'); });
