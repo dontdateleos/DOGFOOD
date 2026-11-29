@@ -15089,7 +15089,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.29.104';
+const APP_VERSION = '2026.11.29.105';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15485,6 +15485,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.29.105': 'Golf trunk work such as the cable woodchop now comes after your heavy lifts, not before the RDL. Throws still come straight after the main lift.',
   '2026.11.29.104': 'Every accessory keeps its slot for three weeks so you can add weight, then hands over to a different one. Power days take turns between equally good jumps and throws. Two sessions in one day only if you said yes to it.',
   '2026.11.29.103': 'Skill moves (Planche, Handstand Push-up, the levers, Muscle-up, One-Arm Pull-up, L-sit) no longer turn up as extra shoulder, back or hip work. They only come from skills you are working on. A practice you turned off stays out of the cool-down too.',
   '2026.11.29.102': 'Skills you untick stay out of your sessions, and the resting squat and hang can be turned off. Arm work rotates properly: every curl and triceps exercise gets its turn instead of the same one or two.',
@@ -42445,7 +42446,9 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
         if(anyFits && !fits(id)) continue;
         if(equipmentPrefs.bodyweightAll && !isBodyweightExercise(lib)) continue;
         const safe = applyInjurySafety({ name: lib.name, area: lib.area, secondaryArea: lib.secondaryArea,
-          movement: lib.movement, exerciseId: id, sportWork: sportKeyFor(id), sportPrehab: !!prehab }, injuryMovementFlags);
+          movement: lib.movement, exerciseId: id, sportWork: sportKeyFor(id), sportPrehab: !!prehab,
+          // A trunk rotation that is not a throw (a cable woodchop) is not a fast movement, so it does not need the freshness one does: it goes after the heavy lifts.
+          sportTrunk: !prehab && lib.category !== 'power' && (lib.movement === 'core' || lib.area === 'core') }, injuryMovementFlags);
         if(safe && !safe.skippedForInjury){ exercises.push(safe); return (start + k + 1) % ids.length; }
       }
       return start;
@@ -42472,6 +42475,10 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
       (usedMovementsThisWeek[otherMovement] = usedMovementsThisWeek[otherMovement] || []).push(safeSecondary.name);
     });
     placeGoalLift();   // no-op when it already led; this is the compound case
+    /* The sport's throws stay straight after the main lift. A trunk rotation such as the cable woodchop moves to here,
+       after the secondary lift and the goal lift, so it does not tire the trunk before a heavy hinge or press. */
+    { const trunk = exercises.filter(e=> e && e.sportTrunk);
+      if(trunk.length){ trunk.forEach(e=>{ exercises.splice(exercises.indexOf(e), 1); }); exercises.push(...trunk); } }
 
     exerciseGoals.forEach(sg=>{
       const tree = PROGRESSION_TREES.exercise[sg.skill];
