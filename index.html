@@ -5797,7 +5797,9 @@ html.s2 #s2banner[data-light="1"]{ color:#fff; }
   font:italic 800 19px/.98 'Barlow Condensed','Arial Narrow',var(--sans),sans-serif; text-transform:uppercase; letter-spacing:0;
   transform:rotate(-3deg); transform-origin:left; color:inherit; background:none; border:0; padding:0; text-align:left; text-decoration:none; -webkit-text-stroke:0; }
 #s2banner.has-back .s2-line{ top:calc(var(--s2-top) + 118px); }
-#s2banner button.s2-line{ cursor:pointer; }
+#s2banner button.s2-line{ cursor:pointer; height:auto; min-height:0; }
+/* A button centres its text in its box, so with a fixed height a third or fourth line grew
+   upward into the title. Sized by its text, it only ever grows down. */
 #s2banner .s2-actions{ position:absolute; z-index:4; left:20px; top:calc(var(--s2-top) + 158px); display:flex; gap:6px; flex-wrap:wrap; max-width:78%; }
 #s2banner .s2-chip{ display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:999px; min-height:40px; box-sizing:border-box;
   background:#151515; color:#fff; border:0; cursor:pointer; font:700 14px var(--sans); letter-spacing:0; -webkit-text-stroke:0; }
@@ -15087,7 +15089,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.26.101';
+const APP_VERSION = '2026.11.29.102';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15483,6 +15485,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.29.102': 'Skills you untick stay out of your sessions, and the resting squat and hang can be turned off. Arm work rotates properly: every curl and triceps exercise gets its turn instead of the same one or two.',
   '2026.11.26.101': 'Under the Fuel title: calories eaten, your hydration score and your protein score. Under Train: calories burned today, next to Charge.',
   '2026.11.25.100': 'Recover has a Mind chip for meditation: a timer, minutes you log yourself, and mindful minutes that Calm, Headspace or your Apple Watch write to Apple Health, with a weekly total and a streak. It is its own number and does not change your Charge.',
   '2026.11.25.099': 'Tap a session in Done today and it opens on Track, in History, showing that session.',
@@ -35425,7 +35428,11 @@ function selectVolumeGapAccessories({ tag, onlyArea, weekSetsByArea, daysRemaini
         const subs = [...new Set(options.flatMap(o=> o.ex.subGroups || []))].sort();
         if(subs.length >= 2){
           const turn = subs[rotationTurnIndex(weekRotationIndex) % subs.length];
-          const inTurn = options.filter(o=> (o.ex.subGroups || []).includes(turn));
+          // An exercise with no sub-group tag is not on anyone's turn, so it stays in every turn.
+          // Filtering it out left a turn with one exercise in it (biceps: Hammer Curl alone on
+          // the brachialis turn, three weeks running, while Preacher, Incline and Cable Curl
+          // could never be the week's first curl).
+          const inTurn = options.filter(o=> !(o.ex.subGroups || []).length || (o.ex.subGroups || []).includes(turn));
           if(inTurn.length){ pool = inTurn; slow = true; }
         }
       }
@@ -35437,7 +35444,11 @@ function selectVolumeGapAccessories({ tag, onlyArea, weekSetsByArea, daysRemaini
     // is close enough that the difference is noise, and the week index picks which one.
     // Seeded by week (not random) so regenerating the same week is still deterministic.
     const topRank = pool[0].rank;
-    const contenders = pool.filter(o=> topRank - o.rank <= 1.0);
+    /* AT LEAST THREE TO ROTATE THROUGH. A leader a full tier clear of the field rotated with
+       nothing: on a strength goal the triceps went JM Press / Close-Grip Bench and back, week
+       after week. The next best within two tiers join until there are three. */
+    let contenders = pool.filter(o=> topRank - o.rank <= 1.0);
+    if(contenders.length < 3) contenders = pool.filter(o=> topRank - o.rank <= 2.0).slice(0, 3);
     const chosen = contenders[(slow ? rotationTurnIndex(weekRotationIndex) : weekRotationIndex) % contenders.length];
     const candidate = {
       name: chosen.ex.name, area: chosen.ex.area, secondaryArea: chosen.ex.secondaryArea || '',
@@ -36449,6 +36460,9 @@ async function getOrCreateAutoMobilityGoal(){
   const goals = await getCurrentGoals(todayStr);
   const existing = ((goals && goals.skillGoals) || []).filter(sg=>sg.category==='mobility' && !sg.isMaintenance);
   if(existing.length > 0) return existing;
+  // Once you have used the mobility picker at all, an empty list is your choice, not a gap:
+  // re-ticking a skill you turned off (which this used to do) put it straight back.
+  if(((goals && goals.skillGoals) || []).some(sg=>sg.category==='mobility')) return [];
 
   const assessment = await getCurrentMobilityAssessment();
   const scores = (assessment && assessment.scores) || {};
@@ -42084,8 +42098,10 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
   const goalLift = goalNamedLift((goals && goals.list) || []);
   let goalLiftDays = 0;
   const skillGoals = (goals && goals.skillGoals) || [];
-  const exerciseGoals = skillGoals.filter(sg=>sg.category==='exercise');
-  const mobilityGoals = skillGoals.filter(sg=>sg.category==='mobility');
+  // Only skills ticked "Working on". An unticked skill keeps its level on file
+  // (isMaintenance) but is not put in sessions: turning it off has to mean off.
+  const exerciseGoals = skillGoals.filter(sg=>sg.category==='exercise' && !sg.isMaintenance);
+  const mobilityGoals = skillGoals.filter(sg=>sg.category==='mobility' && !sg.isMaintenance);
 
   // Training Setup — session length caps how much bulletproofing accessory work gets
   // added (a short session can't fit a full main lift + skill work + 4 bulletproofing
@@ -46711,7 +46727,7 @@ async function renderDailyPractice(){
       <div class="dp-head"><span class="dp-name">${P.name}</span><span class="dp-num">${fmtMinSec(done)} of ${fmtMinSec(target)}</span></div>
       <div class="dp-bar" role="img" aria-label="${pct}% of today’s ${P.name.toLowerCase()}"><i style="width:${pct}%"></i></div>
       <div class="score-note">${k === 'squat' && flags.knee ? P.kneeHow : P.how} <span class="dp-num">${stepTxt}${flags.lowCharge ? ' · half target on a low-Charge day' : ''}</span></div>
-      <div class="dp-acts">${P.adds.map(a=> `<button type="button" class="small outline" data-dp-add="${k}:${a}">+${fmtMinSec(a)}</button>`).join('')}${done ? `<button type="button" class="small outline" data-dp-add="${k}:-${P.adds[0]}">Undo ${fmtMinSec(P.adds[0])}</button>` : ''}${canChallenge ? `<button type="button" class="small outline" data-dp-challenge="${k}">Try the ${fmtMinSec(P.challenge)} challenge</button>` : ''}${st.challenge ? `<button type="button" class="small outline" data-dp-challenge="${k}">Back to ${fmtMinSec(P.steps[P.steps.length - 1])}</button>` : ''}</div>
+      <div class="dp-acts">${P.adds.map(a=> `<button type="button" class="small outline" data-dp-add="${k}:${a}">+${fmtMinSec(a)}</button>`).join('')}${done ? `<button type="button" class="small outline" data-dp-add="${k}:-${P.adds[0]}">Undo ${fmtMinSec(P.adds[0])}</button>` : ''}${canChallenge ? `<button type="button" class="small outline" data-dp-challenge="${k}">Try the ${fmtMinSec(P.challenge)} challenge</button>` : ''}${st.challenge ? `<button type="button" class="small outline" data-dp-challenge="${k}">Back to ${fmtMinSec(P.steps[P.steps.length - 1])}</button>` : ''}<button type="button" class="small outline" data-dp-off="${k}">Turn off</button></div>
     </div>`;
   };
   el.innerHTML = `<div class="group-head"><div class="group-title">Daily practice</div><span class="head-est">${streak ? `${streak} day${streak === 1 ? '' : 's'} running` : 'a few minutes a day'}</span></div>
@@ -46723,6 +46739,11 @@ async function renderDailyPractice(){
     if(flags.lowCharge) d[k + 'Half'] = true;
     await window.storage.set(`practice:${todayStr}`, JSON.stringify(d));
     renderDailyPractice();
+  }));
+  el.querySelectorAll('[data-dp-off]').forEach(b=> b.addEventListener('click', async ()=>{
+    const st = await practiceSettings(); st[b.dataset.dpOff].on = false;
+    await window.storage.set('practice:settings', JSON.stringify(st)); renderDailyPractice();
+    showToast(`${PRACTICE[b.dataset.dpOff].name}: off`);
   }));
   el.querySelectorAll('[data-dp-on]').forEach(b=> b.addEventListener('click', async ()=>{
     const st = await practiceSettings(); st[b.dataset.dpOn].on = true;
@@ -46825,7 +46846,7 @@ async function generateWarmup(){
   const _goalAreasW = new Set();
   try{
     const _g = await getCurrentGoals(todayStr);
-    ((_g && _g.skillGoals) || []).filter(sg=>sg.category==='mobility').forEach(sg=>{
+    ((_g && _g.skillGoals) || []).filter(sg=>sg.category==='mobility' && !sg.isMaintenance).forEach(sg=>{
       (MOBILITY_SKILL_TARGET_AREAS[sg.skill]||[]).forEach(a=>_goalAreasW.add(a));
     });
   } catch(e){}
@@ -47576,7 +47597,7 @@ async function generateMobility(){
   const _goalAreasM = new Set();
   try{
     const _g = await getCurrentGoals(todayStr);
-    ((_g && _g.skillGoals) || []).filter(sg=>sg.category==='mobility').forEach(sg=>{
+    ((_g && _g.skillGoals) || []).filter(sg=>sg.category==='mobility' && !sg.isMaintenance).forEach(sg=>{
       (MOBILITY_SKILL_TARGET_AREAS[sg.skill]||[]).forEach(a=>_goalAreasM.add(a));
     });
   } catch(e){}
@@ -49520,7 +49541,7 @@ loadGoalProfile().then(async ()=>{
       rA.hidden=!txt; if(txt){ rA.querySelector('b').textContent=txt.charAt(0).toUpperCase()+txt.slice(1); rA.querySelector('i').textContent=sub.charAt(0).toUpperCase()+sub.slice(1); }
       // daily practice, as the Skills row
       var dp=[].slice.call(document.querySelectorAll('#dailyPractice .dp-row')), names=[], todo=false, mins=0;
-      dp.forEach(function(r){ var nm=(r.querySelector('.dp-name')||{}).textContent, nu=(r.querySelector('.dp-num')||{}).textContent||''; if(nm) names.push(nm.trim()); var m=/(.+?)\s+of\s+(\d+)\s*(s|min)/i.exec(nu); if(m){ var tgt=+m[2]*(/min/i.test(m[3])?1:1/60); mins+=tgt; if(!/^\s*(\d+)\s*(min|s)?\s*$/.test(m[1])||true){ var dn=/min/i.test(m[1])?parseFloat(m[1]):(parseFloat(m[1])||0)/60; if(dn+0.001<tgt) todo=true; } } });
+      dp.forEach(function(r){ if(!r.querySelector('.dp-bar')) return; var nm=(r.querySelector('.dp-name')||{}).textContent, nu=(r.querySelector('.dp-num')||{}).textContent||''; if(nm) names.push(nm.trim()); var m=/(.+?)\s+of\s+(\d+)\s*(s|min)/i.exec(nu); if(m){ var tgt=+m[2]*(/min/i.test(m[3])?1:1/60); mins+=tgt; if(!/^\s*(\d+)\s*(min|s)?\s*$/.test(m[1])||true){ var dn=/min/i.test(m[1])?parseFloat(m[1]):(parseFloat(m[1])||0)/60; if(dn+0.001<tgt) todo=true; } } });
       rK.hidden=!names.length; if(names.length){ fill(rK,'Skills · '+Math.round(mins)+' min',names.join(', '),todo?'To do':'Done'); }
     }
     setInterval(extra,1500); setTimeout(extra,600);
