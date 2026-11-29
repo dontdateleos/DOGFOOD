@@ -1,5 +1,5 @@
 {
- "generatedFrom": "2026.11.22.007",
+ "generatedFrom": "2026.11.29.104",
  "generatedBy": "tools/spec-dump.mjs",
  "libraries": {
   "EXERCISE_LIBRARY": {
@@ -44,6 +44,9 @@
      "power": 2,
      "mobility": 0,
      "calisthenics": 0
+    },
+    "refGrades": {
+     "strength": "M"
     }
    },
    "front_squat": {
@@ -280,7 +283,10 @@
     "regionalEmphasis": {
      "rectus_femoris": "high"
     },
-    "tierNote": "Per Kassiano et al. 2026 (PMID 41379528): leg extension produces significantly greater rectus femoris growth than back squat; back squat produces significantly greater distal vastus lateralis growth. Not interchangeable for regional quad development. POPULATION: 63 untrained young women, 8 weeks. Regional and exercise-specific effects are where transfer to a trained lifter is least safe, so read this as the direction of an effect rather than its size."
+    "tierNote": "Per Kassiano et al. 2026 (PMID 41379528): leg extension produces significantly greater rectus femoris growth than back squat; back squat produces significantly greater distal vastus lateralis growth. Not interchangeable for regional quad development. POPULATION: 63 untrained young women, 8 weeks. Regional and exercise-specific effects are where transfer to a trained lifter is least safe, so read this as the direction of an effect rather than its size.",
+    "refGrades": {
+     "hypertrophy": "M"
+    }
    },
    "pistol_squat": {
     "name": "Pistol Squat",
@@ -333,6 +339,9 @@
      "power": 2,
      "mobility": 0,
      "calisthenics": 0
+    },
+    "refGrades": {
+     "strength": "L"
     }
    },
    "trap_bar_deadlift": {
@@ -398,6 +407,12 @@
      "power": 0,
      "mobility": 1,
      "calisthenics": 0
+    },
+    "subGroups": [
+     "hip extensors"
+    ],
+    "refGrades": {
+     "strength": "L"
     }
    },
    "good_morning": {
@@ -451,6 +466,12 @@
      "tendonCapacity": 0,
      "singleLegStrength": 0,
      "plyometricReactive": 0
+    },
+    "subGroups": [
+     "gluteus maximus"
+    ],
+    "refGrades": {
+     "hypertrophy": "M"
     }
    },
    "glute_bridge": {
@@ -482,6 +503,9 @@
      "tendonCapacity": 0,
      "singleLegStrength": 0,
      "plyometricReactive": 0
+    },
+    "refGrades": {
+     "endurance": "L"
     }
    },
    "back_extension": {
@@ -505,7 +529,13 @@
     "hypertrophyTier": "B",
     "powerTier": "C",
     "tierEvidence": "moderate",
-    "tierNote": "Trains lumbar and hip extension through a long range against gravity. Modest loadability, but one of the few movements that directly targets the erectors in the lengthened position."
+    "tierNote": "Trains lumbar and hip extension through a long range against gravity. Modest loadability, but one of the few movements that directly targets the erectors in the lengthened position.",
+    "subGroups": [
+     "spinal erectors"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "superman": {
     "name": "Superman",
@@ -549,7 +579,10 @@
     "hypertrophyTier": "B",
     "powerTier": "C",
     "tierEvidence": "strong",
-    "tierNote": "Maeo et al. (2021, MRI, 12wk within-subject) found seated leg curl produced greater hypertrophy than prone in the biarticular hamstrings. Generic/prone curl trains the shorter-length position, so it ranks below Seated Leg Curl (S) while still being the only movement that isolates biceps femoris short head. Merged with a duplicate “Lying Leg Curl” entry: lying is prone, so that was this exercise under another name. Its longLengthBias flag is not carried over — it hedged itself to “partially”, and this row’s own note is that the prone position is the SHORTER one."
+    "tierNote": "Maeo et al. (2021, MRI, 12wk within-subject) found seated leg curl produced greater hypertrophy than prone in the biarticular hamstrings. Generic/prone curl trains the shorter-length position, so it ranks below Seated Leg Curl (S) while still being the only movement that isolates biceps femoris short head. Merged with a duplicate “Lying Leg Curl” entry: lying is prone, so that was this exercise under another name. Its longLengthBias flag is not carried over — it hedged itself to “partially”, and this row’s own note is that the prone position is the SHORTER one.",
+    "refGrades": {
+     "endurance": "L"
+    }
    },
    "nordic_curl": {
     "name": "Nordic Hamstring Curl",
@@ -585,6 +618,9 @@
      "tendonCapacity": 1,
      "singleLegStrength": 0,
      "plyometricReactive": 0
+    },
+    "refGrades": {
+     "joint_support": "S"
     }
    },
    "bench_press": {
@@ -615,6 +651,9 @@
      "power": 1,
      "mobility": 0,
      "calisthenics": 0
+    },
+    "refGrades": {
+     "strength": "M"
     }
    },
    "incline_press": {
@@ -637,7 +676,10 @@
     "hypertrophyTier": "S",
     "powerTier": "B",
     "tierEvidence": "moderate",
-    "tierNote": "Incline pressing shifts emphasis toward the clavicular (upper) pec region relative to flat pressing — not simply a flat-press substitute."
+    "tierNote": "Incline pressing shifts emphasis toward the clavicular (upper) pec region relative to flat pressing — not simply a flat-press substitute.",
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "dumbbell_bench_press": {
     "name": "Dumbbell Bench Press",
@@ -666,7 +708,13 @@
      "power": 0,
      "mobility": 1,
      "calisthenics": 0
-    }
+    },
+    "refGrades": {
+     "hypertrophy": "L"
+    },
+    "subGroups": [
+     "mid and lower chest"
+    ]
    },
    "machine_chest_press": {
     "name": "Machine Chest Press",
@@ -748,7 +796,13 @@
      "power": 1,
      "mobility": 0,
      "calisthenics": 0
-    }
+    },
+    "refGrades": {
+     "strength": "L"
+    },
+    "subGroups": [
+     "front delts"
+    ]
    },
    "dumbbell_shoulder_press": {
     "name": "Dumbbell Shoulder Press",
@@ -790,7 +844,14 @@
     "hypertrophyTier": "S",
     "powerTier": "C",
     "tierEvidence": "moderate",
-    "tierNote": "Cable and dumbbell lateral raises produce broadly similar lateral-delt hypertrophy despite different resistance-curve theory — equipment choice should follow comfort/progression/preference, not assumed superiority."
+    "tierNote": "Cable and dumbbell lateral raises produce broadly similar lateral-delt hypertrophy despite different resistance-curve theory — equipment choice should follow comfort/progression/preference, not assumed superiority.",
+    "refGrades": {
+     "hypertrophy": "L",
+     "endurance": "L"
+    },
+    "subGroups": [
+     "side delts"
+    ]
    },
    "tricep_pushdown": {
     "name": "Tricep Pushdown",
@@ -811,7 +872,10 @@
     "strengthTier": "A",
     "hypertrophyTier": "A",
     "powerTier": "C",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "skull_crusher": {
     "name": "Skull Crusher",
@@ -855,7 +919,10 @@
     "hypertrophyTier": "A",
     "powerTier": "C",
     "tierEvidence": "moderate",
-    "tierNote": "Kikuchi & Nakazato (2017) matched push-ups to 40% 1RM bench over 8 weeks and found no significant difference in pec or triceps thickness gains; Kotarsky (2018) replicated with progressive variations. Ranked A rather than S only because loading past bodyweight needs a vest or band."
+    "tierNote": "Kikuchi & Nakazato (2017) matched push-ups to 40% 1RM bench over 8 weeks and found no significant difference in pec or triceps thickness gains; Kotarsky (2018) replicated with progressive variations. Ranked A rather than S only because loading past bodyweight needs a vest or band.",
+    "refGrades": {
+     "endurance": "L"
+    }
    },
    "dip": {
     "name": "Dip",
@@ -1003,6 +1070,12 @@
      "power": 0,
      "mobility": 0,
      "calisthenics": 0
+    },
+    "subGroups": [
+     "lats"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
     }
    },
    "barbell_row": {
@@ -1073,7 +1146,13 @@
     "strengthTier": "A",
     "hypertrophyTier": "A",
     "powerTier": "C",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "subGroups": [
+     "rhomboids"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "face_pull": {
     "name": "Face Pull",
@@ -1093,7 +1172,10 @@
     "strengthTier": "B",
     "hypertrophyTier": "A",
     "powerTier": "C",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "refGrades": {
+     "joint_support": "L"
+    }
    },
    "bicep_curl": {
     "name": "Bicep Curl",
@@ -1114,7 +1196,13 @@
     "strengthTier": "A",
     "hypertrophyTier": "A",
     "powerTier": "C",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "subGroups": [
+     "biceps brachii"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "hammer_curl": {
     "name": "Hammer Curl",
@@ -1133,7 +1221,13 @@
     "strengthTier": "A",
     "hypertrophyTier": "A",
     "powerTier": "C",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "subGroups": [
+     "brachialis"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "preacher_curl": {
     "name": "Preacher Curl",
@@ -1159,7 +1253,10 @@
     "regionalEmphasis": {
      "biceps_distal": "moderate"
     },
-    "tierNote": "Preacher and incline curls train the biceps at different joint angles/lengths and produce different proximal/distal hypertrophy patterns — not interchangeable for complete biceps development."
+    "tierNote": "Preacher and incline curls train the biceps at different joint angles/lengths and produce different proximal/distal hypertrophy patterns — not interchangeable for complete biceps development.",
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "front_lever": {
     "name": "Front Lever",
@@ -1255,6 +1352,12 @@
      "tendonCapacity": 2,
      "singleLegStrength": 0,
      "plyometricReactive": 0
+    },
+    "subGroups": [
+     "gastrocnemius"
+    ],
+    "refGrades": {
+     "hypertrophy": "M"
     }
    },
    "tibialis_raise": {
@@ -1287,7 +1390,13 @@
     "hypertrophyTier": "C",
     "powerTier": "C",
     "tierEvidence": "limited",
-    "tierNote": "Trains the tibialis anterior, which nothing else in a normal programme loads. Prescribed for ankle durability and shin resilience rather than size — its value is coverage, not tier."
+    "tierNote": "Trains the tibialis anterior, which nothing else in a normal programme loads. Prescribed for ankle durability and shin resilience rather than size — its value is coverage, not tier.",
+    "subGroups": [
+     "tibialis anterior"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "atg_split_squat": {
     "name": "ATG Split Squat",
@@ -1360,7 +1469,13 @@
     "hypertrophyTier": "C",
     "powerTier": "C",
     "tierEvidence": "moderate",
-    "tierNote": "Low-load rotator-cuff work. Prescribed for shoulder durability — the point is cuff endurance and scapular control, not hypertrophy, so tier understates its programme value."
+    "tierNote": "Low-load rotator-cuff work. Prescribed for shoulder durability — the point is cuff endurance and scapular control, not hypertrophy, so tier understates its programme value.",
+    "subGroups": [
+     "rotator cuff"
+    ],
+    "refGrades": {
+     "endurance": "L"
+    }
    },
    "wrist_curl": {
     "name": "Wrist Curl",
@@ -1380,7 +1495,13 @@
     "hypertrophyTier": "C",
     "powerTier": "C",
     "tierEvidence": "limited",
-    "tierNote": "Direct wrist flexor work. Small muscle, small stimulus; included for forearm and grip durability coverage."
+    "tierNote": "Direct wrist flexor work. Small muscle, small stimulus; included for forearm and grip durability coverage.",
+    "subGroups": [
+     "wrist flexors"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "dead_hang": {
     "name": "Dead Hang",
@@ -1400,7 +1521,10 @@
     "hypertrophyTier": "C",
     "powerTier": "C",
     "tierEvidence": "moderate",
-    "tierNote": "Isometric grip and shoulder decompression. Builds grip endurance and is well tolerated; no meaningful hypertrophy stimulus."
+    "tierNote": "Isometric grip and shoulder decompression. Builds grip endurance and is well tolerated; no meaningful hypertrophy stimulus.",
+    "refGrades": {
+     "endurance": "L"
+    }
    },
    "copenhagen_plank": {
     "name": "Copenhagen Plank",
@@ -1471,7 +1595,10 @@
     "hypertrophyTier": "C",
     "powerTier": "C",
     "tierEvidence": "moderate",
-    "tierNote": "Isometric anti-extension. Plateaus quickly for trained lifters — Ab Wheel Rollout (A) trains the same pattern through range under far greater demand."
+    "tierNote": "Isometric anti-extension. Plateaus quickly for trained lifters — Ab Wheel Rollout (A) trains the same pattern through range under far greater demand.",
+    "refGrades": {
+     "endurance": "L"
+    }
    },
    "hanging_leg_raise": {
     "name": "Hanging Leg Raise",
@@ -1528,6 +1655,9 @@
      "tendonCapacity": 1,
      "singleLegStrength": 0,
      "plyometricReactive": 3
+    },
+    "refGrades": {
+     "power": "L"
     }
    },
    "box_jump": {
@@ -1604,7 +1734,10 @@
     "hypertrophyTier": "C",
     "powerTier": "A",
     "tierEvidence": "moderate",
-    "tierNote": "Horizontal output, and a measurement you can take with a tape — one of the few jumps whose result the app could actually record."
+    "tierNote": "Horizontal output, and a measurement you can take with a tape — one of the few jumps whose result the app could actually record.",
+    "refGrades": {
+     "power": "M"
+    }
    },
    "a_skip": {
     "name": "A-Skip",
@@ -1742,7 +1875,10 @@
     "strengthTier": "A",
     "hypertrophyTier": "S",
     "powerTier": "C",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "seated_calf_raise": {
     "name": "Seated Calf Raise",
@@ -1765,7 +1901,13 @@
     "regionalEmphasis": {
      "soleus": "moderate"
     },
-    "tierNote": "Per Kinoshita et al. 2023: soleus growth from seated (bent-knee) work was not significantly different from standing in this study, and ankle ROM was not matched between conditions — the gastroc/soleus split is directionally real (soleus does not cross the knee, so bent-knee doesn't disadvantage it the way it disadvantages the gastrocnemius) but the specific \"seated is optimal for soleus\" claim carries only moderate confidence. POPULATION: 14 untrained adults, 12 weeks. Within-subject — each participant trained one leg standing and the other seated — which is the one design here that controls for individual response, so the gastrocnemius result (12.4%/9.2% standing vs 1.7%/0.6% seated) is firmer than the n suggests. The soleus result is a null (2.1% vs 2.9%), and a null in fourteen untrained people is weak evidence of no difference rather than evidence of equivalence."
+    "tierNote": "Per Kinoshita et al. 2023: soleus growth from seated (bent-knee) work was not significantly different from standing in this study, and ankle ROM was not matched between conditions — the gastroc/soleus split is directionally real (soleus does not cross the knee, so bent-knee doesn't disadvantage it the way it disadvantages the gastrocnemius) but the specific \"seated is optimal for soleus\" claim carries only moderate confidence. POPULATION: 14 untrained adults, 12 weeks. Within-subject — each participant trained one leg standing and the other seated — which is the one design here that controls for individual response, so the gastrocnemius result (12.4%/9.2% standing vs 1.7%/0.6% seated) is firmer than the n suggests. The soleus result is a null (2.1% vs 2.9%), and a null in fourteen untrained people is weak evidence of no difference rather than evidence of equivalence.",
+    "subGroups": [
+     "soleus"
+    ],
+    "refGrades": {
+     "hypertrophy": "M"
+    }
    },
    "donkey_calf_raise": {
     "name": "Donkey Calf Raise",
@@ -1810,7 +1952,10 @@
     "hypertrophyTier": "S",
     "powerTier": "C",
     "tierEvidence": "low",
-    "tierNote": "Merged with a duplicate “Rear Delt Fly” entry. Its dumbbell-or-machine equipment and its thoracic secondary are carried over — the mid-traps and rhomboids do work here — but its C/A/C tiers are not: both rows are coaching consensus, and this is the row that survives."
+    "tierNote": "Merged with a duplicate “Rear Delt Fly” entry. Its dumbbell-or-machine equipment and its thoracic secondary are carried over — the mid-traps and rhomboids do work here — but its C/A/C tiers are not: both rows are coaching consensus, and this is the row that survives.",
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "cable_lateral_raise": {
     "name": "Cable Lateral Raise",
@@ -1830,7 +1975,10 @@
     "hypertrophyTier": "S",
     "powerTier": "C",
     "tierEvidence": "moderate",
-    "tierNote": "Cable and dumbbell lateral raises produce broadly similar lateral-delt hypertrophy — pick by equipment/comfort/preference, not assumed resistance-curve superiority."
+    "tierNote": "Cable and dumbbell lateral raises produce broadly similar lateral-delt hypertrophy — pick by equipment/comfort/preference, not assumed resistance-curve superiority.",
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "close_grip_bench_press": {
     "name": "Close-Grip Bench Press",
@@ -1850,7 +1998,10 @@
     "strengthTier": "S",
     "hypertrophyTier": "A",
     "powerTier": "S",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "refGrades": {
+     "strength": "L"
+    }
    },
    "jm_press": {
     "name": "JM Press",
@@ -1890,7 +2041,10 @@
     "hypertrophyTier": "S",
     "powerTier": "C",
     "tierEvidence": "moderate",
-    "tierNote": "The triceps long head crosses the shoulder joint — overhead positions train it at a longer muscle length. Comparisons of overhead vs. neutral-arm elbow extension have found greater triceps hypertrophy from the overhead position."
+    "tierNote": "The triceps long head crosses the shoulder joint — overhead positions train it at a longer muscle length. Comparisons of overhead vs. neutral-arm elbow extension have found greater triceps hypertrophy from the overhead position.",
+    "refGrades": {
+     "hypertrophy": "M"
+    }
    },
    "incline_db_curl": {
     "name": "Incline Dumbbell Curl",
@@ -1914,7 +2068,10 @@
     "regionalEmphasis": {
      "biceps_long_head": "moderate"
     },
-    "tierNote": "Preacher/incline curls train the biceps at different lengths and produce different proximal/distal hypertrophy patterns than standing curls — not fully interchangeable."
+    "tierNote": "Preacher/incline curls train the biceps at different lengths and produce different proximal/distal hypertrophy patterns than standing curls — not fully interchangeable.",
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "cable_curl": {
     "name": "Cable Curl",
@@ -1954,7 +2111,13 @@
     "strengthTier": "A",
     "hypertrophyTier": "A",
     "powerTier": "C",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "subGroups": [
+     "middle traps"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "kettlebell_swing": {
     "name": "Kettlebell Swing",
@@ -1974,7 +2137,10 @@
     "strengthTier": "C",
     "hypertrophyTier": "C",
     "powerTier": "A",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "refGrades": {
+     "power": "L"
+    }
    },
    "power_clean": {
     "name": "Power Clean",
@@ -2015,7 +2181,10 @@
     "strengthTier": "C",
     "hypertrophyTier": "C",
     "powerTier": "S",
-    "tierEvidence": "moderate"
+    "tierEvidence": "moderate",
+    "refGrades": {
+     "power": "M"
+    }
    },
    "trap_bar_jump": {
     "name": "Trap Bar Jump",
@@ -2158,7 +2327,10 @@
     "hypertrophyTier": "B",
     "powerTier": "S",
     "tierEvidence": "moderate",
-    "tierNote": "A leg drive under a press, which is the only way most people will ever move a bar overhead fast. Overloads the top half of the press for strength as a side effect."
+    "tierNote": "A leg drive under a press, which is the only way most people will ever move a bar overhead fast. Overloads the top half of the press for strength as a side effect.",
+    "refGrades": {
+     "power": "M"
+    }
    },
    "push_jerk": {
     "name": "Push Jerk",
@@ -2409,7 +2581,13 @@
     "hypertrophyTier": "C",
     "powerTier": "A",
     "tierEvidence": "limited",
-    "tierNote": "The only frontal-plane power movement here. Everything else in this category is sagittal, and a lifter who only ever produces force forwards is under-prepared for the one direction that injures ankles and knees."
+    "tierNote": "The only frontal-plane power movement here. Everything else in this category is sagittal, and a lifter who only ever produces force forwards is under-prepared for the one direction that injures ankles and knees.",
+    "subGroups": [
+     "hip abductors"
+    ],
+    "refGrades": {
+     "power": "L"
+    }
    },
    "single_leg_pogo": {
     "name": "Single-Leg Pogo",
@@ -2455,7 +2633,10 @@
     "hypertrophyTier": "C",
     "powerTier": "A",
     "tierEvidence": "limited",
-    "tierNote": "Upper-body power with no deceleration phase, because the ball leaves your hands. That is the whole reason a throw beats a fast bench press: nothing has to be slowed down at the end."
+    "tierNote": "Upper-body power with no deceleration phase, because the ball leaves your hands. That is the whole reason a throw beats a fast bench press: nothing has to be slowed down at the end.",
+    "refGrades": {
+     "power": "L"
+    }
    },
    "med_ball_rotational_throw": {
     "name": "Medicine Ball Rotational Throw",
@@ -2479,7 +2660,10 @@
     "hypertrophyTier": "C",
     "powerTier": "S",
     "tierEvidence": "limited",
-    "tierNote": "The only rotational power movement in the library. Core work here has been anti-rotation throughout — pallof presses, planks, carries — which trains the ability to resist a twist and never the ability to produce one."
+    "tierNote": "The only rotational power movement in the library. Core work here has been anti-rotation throughout — pallof presses, planks, carries — which trains the ability to resist a twist and never the ability to produce one.",
+    "refGrades": {
+     "power": "L"
+    }
    },
    "med_ball_overhead_slam": {
     "name": "Medicine Ball Overhead Slam",
@@ -2666,7 +2850,10 @@
     "hypertrophyTier": "B",
     "powerTier": "A",
     "tierEvidence": "limited",
-    "tierNote": "Pull as fast as possible, aiming the chest at the bar, lower under control. Three to five reps; the set ends when one is visibly slower than the first."
+    "tierNote": "Pull as fast as possible, aiming the chest at the bar, lower under control. Three to five reps; the set ends when one is visibly slower than the first.",
+    "refGrades": {
+     "power": "L"
+    }
    },
    "explosive_inverted_row": {
     "name": "Explosive Inverted Row",
@@ -3067,7 +3254,10 @@
     "strengthTier": "B",
     "hypertrophyTier": "A",
     "powerTier": "C",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "refGrades": {
+     "strength": "L"
+    }
    },
    "tibialis_raise_weighted": {
     "name": "Weighted Tibialis Raise",
@@ -3151,7 +3341,14 @@
     "strengthTier": "C",
     "hypertrophyTier": "C",
     "powerTier": "C",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "subGroups": [
+     "spinal erectors",
+     "multifidus"
+    ],
+    "refGrades": {
+     "joint_support": "L"
+    }
    },
    "seated_leg_curl": {
     "name": "Seated Leg Curl",
@@ -3174,7 +3371,13 @@
     "hypertrophyTier": "S",
     "powerTier": "C",
     "tierEvidence": "moderate",
-    "tierNote": "Hip-flexed position trains the hamstrings at longer muscle lengths, which favours growth over the lying variant."
+    "tierNote": "Hip-flexed position trains the hamstrings at longer muscle lengths, which favours growth over the lying variant.",
+    "subGroups": [
+     "knee flexors"
+    ],
+    "refGrades": {
+     "hypertrophy": "M"
+    }
    },
    "single_leg_rdl": {
     "name": "Single-Leg RDL",
@@ -3259,7 +3462,13 @@
     "hypertrophyTier": "A",
     "powerTier": "C",
     "tierEvidence": "moderate",
-    "tierNote": "Incline pressing biases the clavicular (upper) pec relative to flat pressing."
+    "tierNote": "Incline pressing biases the clavicular (upper) pec relative to flat pressing.",
+    "subGroups": [
+     "upper chest"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "concentration_curl": {
     "name": "Concentration Curl",
@@ -3298,7 +3507,10 @@
     "strengthTier": "C",
     "hypertrophyTier": "B",
     "powerTier": "C",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "chin_up": {
     "name": "Chin-Up",
@@ -3388,7 +3600,18 @@
     "hypertrophyTier": "B",
     "powerTier": "C",
     "tierEvidence": "low",
-    "tierNote": "One row for the movement on all three implements, after merging “Cable Hip Abduction” and “Hip Abduction Machine” into it. Those rated it S and A for hypertrophy against this row’s B, all three on coaching consensus alone — an S on unsourced opinion is not a claim this app should be making about a hip abduction, so B stands."
+    "tierNote": "One row for the movement on all three implements, after merging “Cable Hip Abduction” and “Hip Abduction Machine” into it. Those rated it S and A for hypertrophy against this row’s B, all three on coaching consensus alone — an S on unsourced opinion is not a claim this app should be making about a hip abduction, so B stands.",
+    "subGroups": [
+     "hip abductors",
+     "gluteus medius",
+     "gluteus minimus"
+    ],
+    "refGrades": {
+     "hypertrophy": "L",
+     "strength": "L",
+     "endurance": "L",
+     "joint_support": "L"
+    }
    },
    "sissy_squat_assisted": {
     "name": "Assisted Sissy Squat",
@@ -3431,7 +3654,13 @@
     "hypertrophyTier": "B",
     "powerTier": "C",
     "tierEvidence": "low",
-    "tierNote": "Trains grip endurance under load alongside trunk bracing — the two limiters that most often cap rowing and deadlift volume."
+    "tierNote": "Trains grip endurance under load alongside trunk bracing — the two limiters that most often cap rowing and deadlift volume.",
+    "subGroups": [
+     "grip"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
    },
    "plate_pinch": {
     "name": "Plate Pinch Hold",
@@ -3513,7 +3742,14 @@
     "strengthTier": "C",
     "hypertrophyTier": "A",
     "powerTier": "C",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "subGroups": [
+     "rectus abdominis"
+    ],
+    "refGrades": {
+     "strength": "L",
+     "hypertrophy": "L"
+    }
    },
    "dragon_flag": {
     "name": "Dragon Flag",
@@ -3583,7 +3819,13 @@
     "hypertrophyTier": "C",
     "powerTier": "C",
     "tierEvidence": "moderate",
-    "tierNote": "Anti-lateral-flexion under real load, plus grip. The library had Pallof Press for anti-rotation but nothing loaded for frontal-plane resistance."
+    "tierNote": "Anti-lateral-flexion under real load, plus grip. The library had Pallof Press for anti-rotation but nothing loaded for frontal-plane resistance.",
+    "subGroups": [
+     "quadratus lumborum"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
    },
    "hollow_body_rock": {
     "name": "Hollow Body Rock",
@@ -3627,7 +3869,10 @@
     "strengthTier": "B",
     "hypertrophyTier": "C",
     "powerTier": "C",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "refGrades": {
+     "joint_support": "L"
+    }
    },
    "side_plank": {
     "name": "Side Plank",
@@ -3646,7 +3891,14 @@
     "strengthTier": "C",
     "hypertrophyTier": "C",
     "powerTier": "C",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "subGroups": [
+     "quadratus lumborum",
+     "obliques"
+    ],
+    "refGrades": {
+     "endurance": "L"
+    }
    },
    "cable_kickback": {
     "name": "Cable Glute Kickback",
@@ -3688,7 +3940,10 @@
     "strengthTier": "B",
     "hypertrophyTier": "B",
     "powerTier": "B",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "refGrades": {
+     "endurance": "L"
+    }
    },
    "hip_adduction_machine": {
     "name": "Hip Adduction",
@@ -3709,7 +3964,10 @@
     "strengthTier": "C",
     "hypertrophyTier": "A",
     "powerTier": "C",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "refGrades": {
+     "strength": "L"
+    }
    },
    "neck_harness_extension": {
     "name": "Lying Neck Extension",
@@ -3734,7 +3992,10 @@
     "hypertrophyTier": "A",
     "powerTier": "C",
     "tierEvidence": "low",
-    "tierNote": "Face down on a bench with your head past the end; a plate held on the back of the head once bodyweight is easy. Neck training is rarely reached by compound work. Progress load slowly and conservatively — this is a region where aggressive loading is not advisable."
+    "tierNote": "Face down on a bench with your head past the end; a plate held on the back of the head once bodyweight is easy. Neck training is rarely reached by compound work. Progress load slowly and conservatively — this is a region where aggressive loading is not advisable.",
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "neck_flexion": {
     "name": "Lying Neck Flexion",
@@ -3758,7 +4019,10 @@
     "hypertrophyTier": "A",
     "powerTier": "C",
     "tierEvidence": "low",
-    "tierNote": "Face up on a bench with your head past the end; a plate held on the forehead once bodyweight is easy. Progress load slowly and conservatively — this is a region where aggressive loading is not advisable."
+    "tierNote": "Face up on a bench with your head past the end; a plate held on the forehead once bodyweight is easy. Progress load slowly and conservatively — this is a region where aggressive loading is not advisable.",
+    "refGrades": {
+     "hypertrophy": "L"
+    }
    },
    "lateral_lunge": {
     "name": "Lateral Lunge",
@@ -3848,7 +4112,10 @@
     "strengthTier": "B",
     "hypertrophyTier": "A",
     "powerTier": "C",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "refGrades": {
+     "endurance": "L"
+    }
    },
    "bench_dip": {
     "name": "Bench Dip",
@@ -3914,7 +4181,10 @@
     "strengthTier": "B",
     "hypertrophyTier": "A",
     "powerTier": "C",
-    "tierEvidence": "low"
+    "tierEvidence": "low",
+    "refGrades": {
+     "endurance": "L"
+    }
    },
    "towel_curl": {
     "name": "Isometric Towel Curl",
@@ -4075,6 +4345,12 @@
      "power": 0,
      "mobility": 1,
      "calisthenics": 0
+    },
+    "subGroups": [
+     "ankle invertors"
+    ],
+    "refGrades": {
+     "joint_support": "M"
     }
    },
    "single_leg_drop_landing": {
@@ -4297,6 +4573,13 @@
      "power": 0,
      "mobility": 0,
      "calisthenics": 0
+    },
+    "subGroups": [
+     "wrist extensors"
+    ],
+    "refGrades": {
+     "hypertrophy": "L",
+     "strength": "L"
     }
    },
    "forearm_pronation_supination": {
@@ -4334,6 +4617,9 @@
      "power": 0,
      "mobility": 0,
      "calisthenics": 0
+    },
+    "refGrades": {
+     "joint_support": "L"
     }
    },
    "neck_isometric_4way": {
@@ -4373,6 +4659,9 @@
      "power": 0,
      "mobility": 0,
      "calisthenics": 0
+    },
+    "refGrades": {
+     "strength": "L"
     }
    },
    "ninety_ninety_external_rotation": {
@@ -4445,6 +4734,9 @@
      "power": 0,
      "mobility": 0,
      "calisthenics": 1
+    },
+    "refGrades": {
+     "endurance": "L"
     }
    },
    "med_ball_overhead_throw": {
@@ -4519,6 +4811,9 @@
      "power": 0,
      "mobility": 1,
      "calisthenics": 0
+    },
+    "refGrades": {
+     "joint_support": "L"
     }
    },
    "hangboard_max_hang": {
@@ -4591,6 +4886,1686 @@
      "power": 0,
      "mobility": 0,
      "calisthenics": 1
+    }
+   },
+   "ref_cable_adduction": {
+    "name": "Cable adduction",
+    "aliases": [
+     "cable adduction"
+    ],
+    "category": "isolation",
+    "area": "adductors",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "cable"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "hypertrophy": "L"
+    }
+   },
+   "ref_copenhagen_adduction": {
+    "name": "Copenhagen adduction",
+    "aliases": [
+     "copenhagen adduction"
+    ],
+    "category": "bulletproofing",
+    "area": "adductors",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "intermediate",
+    "equipment": [
+     "bench",
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "joint_support": "M"
+    }
+   },
+   "ref_side_lying_adduction": {
+    "name": "Side-lying adduction",
+    "aliases": [
+     "side-lying adduction"
+    ],
+    "category": "bulletproofing",
+    "area": "adductors",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "endurance": "L"
+    }
+   },
+   "ref_band_ankle_eversion": {
+    "name": "Band ankle eversion",
+    "aliases": [
+     "band ankle eversion"
+    ],
+    "category": "bulletproofing",
+    "area": "ankles",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "ankle evertors"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_band_ankle_inversion": {
+    "name": "Band ankle inversion",
+    "aliases": [
+     "band ankle inversion"
+    ],
+    "category": "bulletproofing",
+    "area": "ankles",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "ankle invertors"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_cable_ankle_eversion": {
+    "name": "Cable ankle eversion",
+    "aliases": [
+     "cable ankle eversion"
+    ],
+    "category": "isolation",
+    "area": "ankles",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "cable"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "ankle evertors"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
+    }
+   },
+   "ref_heel_walk": {
+    "name": "Heel walk",
+    "aliases": [
+     "heel walk"
+    ],
+    "category": "bulletproofing",
+    "area": "ankles",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "tibialis anterior"
+    ],
+    "refGrades": {
+     "endurance": "L"
+    }
+   },
+   "ref_lateral_hop_and_stick": {
+    "name": "Lateral hop and stick",
+    "aliases": [
+     "lateral hop and stick"
+    ],
+    "category": "bulletproofing",
+    "area": "ankles",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "intermediate",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "ankle evertors"
+    ],
+    "refGrades": {
+     "power": "L"
+    }
+   },
+   "ref_light_band_eversion": {
+    "name": "Light band eversion",
+    "aliases": [
+     "light band eversion"
+    ],
+    "category": "bulletproofing",
+    "area": "ankles",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "ankle evertors"
+    ],
+    "refGrades": {
+     "endurance": "L"
+    }
+   },
+   "ref_light_band_inversion": {
+    "name": "Light band inversion",
+    "aliases": [
+     "light band inversion"
+    ],
+    "category": "bulletproofing",
+    "area": "ankles",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "ankle invertors"
+    ],
+    "refGrades": {
+     "endurance": "L"
+    }
+   },
+   "ref_loaded_dorsiflexion_raise": {
+    "name": "Loaded dorsiflexion raise",
+    "aliases": [
+     "loaded dorsiflexion raise"
+    ],
+    "category": "bulletproofing",
+    "area": "ankles",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "tibialis anterior"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_resisted_ankle_inversion": {
+    "name": "Resisted ankle inversion",
+    "aliases": [
+     "resisted ankle inversion"
+    ],
+    "category": "isolation",
+    "area": "ankles",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "cable"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "ankle invertors"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
+    }
+   },
+   "ref_resisted_short_foot_exercise": {
+    "name": "Resisted short-foot exercise",
+    "aliases": [
+     "resisted short-foot exercise"
+    ],
+    "category": "bulletproofing",
+    "area": "ankles",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "B",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "foot muscles"
+    ],
+    "refGrades": {
+     "strength": "M"
+    }
+   },
+   "ref_seated_band_dorsiflexion": {
+    "name": "Seated band dorsiflexion",
+    "aliases": [
+     "seated band dorsiflexion"
+    ],
+    "category": "bulletproofing",
+    "area": "ankles",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "tibialis anterior"
+    ],
+    "refGrades": {
+     "joint_support": "L"
+    }
+   },
+   "ref_short_foot_exercise": {
+    "name": "Short-foot exercise",
+    "aliases": [
+     "short-foot exercise"
+    ],
+    "category": "bulletproofing",
+    "area": "ankles",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "foot muscles"
+    ],
+    "refGrades": {
+     "joint_support": "M"
+    }
+   },
+   "ref_single_leg_multidirectional_reach": {
+    "name": "Single-leg multidirectional reach",
+    "aliases": [
+     "single-leg multidirectional reach"
+    ],
+    "category": "bulletproofing",
+    "area": "ankles",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "ankle evertors"
+    ],
+    "refGrades": {
+     "joint_support": "M"
+    }
+   },
+   "ref_toe_spread_and_independent_toe_lifts": {
+    "name": "Toe spread and independent toe lifts",
+    "aliases": [
+     "toe spread and independent toe lifts"
+    ],
+    "category": "bulletproofing",
+    "area": "ankles",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "foot muscles"
+    ],
+    "refGrades": {
+     "endurance": "L"
+    }
+   },
+   "ref_towel_toe_curl": {
+    "name": "Towel toe curl",
+    "aliases": [
+     "towel toe curl"
+    ],
+    "category": "bulletproofing",
+    "area": "ankles",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "foot muscles"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_band_curl": {
+    "name": "Band curl",
+    "aliases": [
+     "band curl"
+    ],
+    "category": "bulletproofing",
+    "area": "biceps",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "endurance": "L"
+    }
+   },
+   "ref_self_resisted_curl": {
+    "name": "Self-resisted curl",
+    "aliases": [
+     "self-resisted curl"
+    ],
+    "category": "bulletproofing",
+    "area": "biceps",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "joint_support": "L"
+    }
+   },
+   "ref_weighted_chin_up": {
+    "name": "Weighted chin-up",
+    "aliases": [
+     "weighted chin-up"
+    ],
+    "category": "secondary_strength",
+    "area": "biceps",
+    "secondaryArea": "",
+    "movement": "pull",
+    "difficulty": "advanced",
+    "equipment": [
+     "plate",
+     "pull_up_bar"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_bent_knee_calf_raise": {
+    "name": "Bent-knee calf raise",
+    "aliases": [
+     "bent-knee calf raise"
+    ],
+    "category": "bulletproofing",
+    "area": "calves",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "joint_support": "L"
+    }
+   },
+   "ref_bodyweight_calf_raise": {
+    "name": "Bodyweight calf raise",
+    "aliases": [
+     "bodyweight calf raise"
+    ],
+    "category": "bulletproofing",
+    "area": "calves",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "endurance": "L"
+    }
+   },
+   "ref_elevated_push_up": {
+    "name": "Elevated push-up",
+    "aliases": [
+     "elevated push-up"
+    ],
+    "category": "bulletproofing",
+    "area": "chest",
+    "secondaryArea": "",
+    "movement": "push",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "joint_support": "L"
+    }
+   },
+   "ref_dead_bug": {
+    "name": "Dead bug",
+    "aliases": [
+     "dead bug"
+    ],
+    "category": "bulletproofing",
+    "area": "core",
+    "secondaryArea": "",
+    "movement": "core",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "transverse abdominis"
+    ],
+    "refGrades": {
+     "joint_support": "L"
+    }
+   },
+   "ref_dumbbell_side_bend": {
+    "name": "Dumbbell side bend",
+    "aliases": [
+     "dumbbell side bend"
+    ],
+    "category": "isolation",
+    "area": "core",
+    "secondaryArea": "",
+    "movement": "core",
+    "difficulty": "beginner",
+    "equipment": [
+     "dumbbell"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "quadratus lumborum"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
+    }
+   },
+   "ref_reverse_crunch": {
+    "name": "Reverse crunch",
+    "aliases": [
+     "reverse crunch"
+    ],
+    "category": "isolation",
+    "area": "core",
+    "secondaryArea": "",
+    "movement": "core",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "hypertrophy": "L"
+    }
+   },
+   "ref_short_lever_side_plank": {
+    "name": "Short-lever side plank",
+    "aliases": [
+     "short-lever side plank"
+    ],
+    "category": "bulletproofing",
+    "area": "core",
+    "secondaryArea": "",
+    "movement": "core",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "quadratus lumborum"
+    ],
+    "refGrades": {
+     "joint_support": "L"
+    }
+   },
+   "ref_weighted_crunch": {
+    "name": "Weighted crunch",
+    "aliases": [
+     "weighted crunch"
+    ],
+    "category": "isolation",
+    "area": "core",
+    "secondaryArea": "",
+    "movement": "core",
+    "difficulty": "beginner",
+    "equipment": [
+     "dumbbell"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "hypertrophy": "L"
+    }
+   },
+   "ref_resisted_pronation": {
+    "name": "Resisted pronation",
+    "aliases": [
+     "resisted pronation"
+    ],
+    "category": "secondary_strength",
+    "area": "forearms",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "dumbbell"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "pronators"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_resisted_supination": {
+    "name": "Resisted supination",
+    "aliases": [
+     "resisted supination"
+    ],
+    "category": "secondary_strength",
+    "area": "forearms",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "dumbbell"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "supinators"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_lateral_band_walk": {
+    "name": "Lateral band walk",
+    "aliases": [
+     "lateral band walk"
+    ],
+    "category": "bulletproofing",
+    "area": "glutes",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "joint_support": "L"
+    }
+   },
+   "ref_split_squat_dumbbell": {
+    "name": "Split squat (dumbbell)",
+    "aliases": [
+     "split squat (dumbbell)"
+    ],
+    "category": "isolation",
+    "area": "glutes",
+    "secondaryArea": "",
+    "movement": "lunge",
+    "difficulty": "intermediate",
+    "equipment": [
+     "dumbbell"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "hypertrophy": "L"
+    }
+   },
+   "ref_cable_hip_external_rotation": {
+    "name": "Cable hip external rotation",
+    "aliases": [
+     "cable hip external rotation"
+    ],
+    "category": "isolation",
+    "area": "hips",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "cable"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "hip external rotators"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
+    }
+   },
+   "ref_cable_hip_flexion": {
+    "name": "Cable hip flexion",
+    "aliases": [
+     "cable hip flexion"
+    ],
+    "category": "isolation",
+    "area": "hips",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "cable"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "hip flexors"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
+    }
+   },
+   "ref_cable_hip_internal_rotation": {
+    "name": "Cable hip internal rotation",
+    "aliases": [
+     "cable hip internal rotation"
+    ],
+    "category": "isolation",
+    "area": "hips",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "cable"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "hip internal rotators"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
+    }
+   },
+   "ref_clamshell": {
+    "name": "Clamshell",
+    "aliases": [
+     "clamshell"
+    ],
+    "category": "bulletproofing",
+    "area": "hips",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "hip external rotators"
+    ],
+    "refGrades": {
+     "endurance": "L"
+    }
+   },
+   "ref_fast_resisted_march": {
+    "name": "Fast resisted march",
+    "aliases": [
+     "fast resisted march"
+    ],
+    "category": "bulletproofing",
+    "area": "hips",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "hip flexors"
+    ],
+    "refGrades": {
+     "power": "L"
+    }
+   },
+   "ref_prone_active_hip_internal_rotation": {
+    "name": "Prone active hip internal rotation",
+    "aliases": [
+     "prone active hip internal rotation"
+    ],
+    "category": "bulletproofing",
+    "area": "hips",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "hip internal rotators"
+    ],
+    "refGrades": {
+     "endurance": "L"
+    }
+   },
+   "ref_seated_band_hip_internal_rotation": {
+    "name": "Seated band hip internal rotation",
+    "aliases": [
+     "seated band hip internal rotation"
+    ],
+    "category": "bulletproofing",
+    "area": "hips",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "hip internal rotators"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_seated_knee_lift": {
+    "name": "Seated knee lift",
+    "aliases": [
+     "seated knee lift"
+    ],
+    "category": "bulletproofing",
+    "area": "hips",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "hip flexors"
+    ],
+    "refGrades": {
+     "endurance": "L"
+    }
+   },
+   "ref_seated_resisted_hip_external_rotation": {
+    "name": "Seated resisted hip external rotation",
+    "aliases": [
+     "seated resisted hip external rotation"
+    ],
+    "category": "bulletproofing",
+    "area": "hips",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "hip external rotators"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_side_lying_clamshell": {
+    "name": "Side-lying clamshell",
+    "aliases": [
+     "side-lying clamshell"
+    ],
+    "category": "bulletproofing",
+    "area": "hips",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "hip external rotators"
+    ],
+    "refGrades": {
+     "joint_support": "L"
+    }
+   },
+   "ref_standing_resisted_hip_flexion": {
+    "name": "Standing resisted hip flexion",
+    "aliases": [
+     "standing resisted hip flexion"
+    ],
+    "category": "bulletproofing",
+    "area": "hips",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "B",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "hip flexors"
+    ],
+    "refGrades": {
+     "strength": "M"
+    }
+   },
+   "ref_supine_resisted_march": {
+    "name": "Supine resisted march",
+    "aliases": [
+     "supine resisted march"
+    ],
+    "category": "bulletproofing",
+    "area": "hips",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "hip flexors"
+    ],
+    "refGrades": {
+     "joint_support": "L"
+    }
+   },
+   "ref_supported_90_90_hip_transitions": {
+    "name": "Supported 90/90 hip transitions",
+    "aliases": [
+     "supported 90/90 hip transitions"
+    ],
+    "category": "bulletproofing",
+    "area": "hips",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "hip internal rotators"
+    ],
+    "refGrades": {
+     "joint_support": "L"
+    }
+   },
+   "ref_sorensen_hold": {
+    "name": "Sorensen hold",
+    "aliases": [
+     "sorensen hold"
+    ],
+    "category": "bulletproofing",
+    "area": "lower_back",
+    "secondaryArea": "",
+    "movement": "core",
+    "difficulty": "intermediate",
+    "equipment": [
+     "bench"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "spinal erectors"
+    ],
+    "refGrades": {
+     "endurance": "L"
+    }
+   },
+   "ref_chin_tuck": {
+    "name": "Chin tuck",
+    "aliases": [
+     "chin tuck"
+    ],
+    "category": "bulletproofing",
+    "area": "neck",
+    "secondaryArea": "",
+    "movement": "pull",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "joint_support": "L"
+    }
+   },
+   "ref_gentle_lateral_neck_isometric": {
+    "name": "Gentle lateral neck isometric",
+    "aliases": [
+     "gentle lateral neck isometric"
+    ],
+    "category": "bulletproofing",
+    "area": "neck",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "neck side flexors"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_gentle_neck_extension_isometric": {
+    "name": "Gentle neck extension isometric",
+    "aliases": [
+     "gentle neck extension isometric"
+    ],
+    "category": "bulletproofing",
+    "area": "neck",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "neck extensors"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_gentle_neck_flexion_isometric": {
+    "name": "Gentle neck flexion isometric",
+    "aliases": [
+     "gentle neck flexion isometric"
+    ],
+    "category": "bulletproofing",
+    "area": "neck",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "neck flexors"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_gentle_neck_isometric": {
+    "name": "Gentle neck isometric",
+    "aliases": [
+     "gentle neck isometric"
+    ],
+    "category": "bulletproofing",
+    "area": "neck",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "endurance": "L"
+    }
+   },
+   "ref_split_squat": {
+    "name": "Split squat",
+    "aliases": [
+     "split squat"
+    ],
+    "category": "bulletproofing",
+    "area": "quads_knees",
+    "secondaryArea": "",
+    "movement": "lunge",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "joint_support": "L"
+    }
+   },
+   "ref_band_pull_apart": {
+    "name": "Band pull-apart",
+    "aliases": [
+     "band pull-apart"
+    ],
+    "category": "bulletproofing",
+    "area": "rear_delts",
+    "secondaryArea": "",
+    "movement": "pull",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "endurance": "L"
+    }
+   },
+   "ref_cable_reverse_fly": {
+    "name": "Cable reverse fly",
+    "aliases": [
+     "cable reverse fly"
+    ],
+    "category": "isolation",
+    "area": "rear_delts",
+    "secondaryArea": "",
+    "movement": "pull",
+    "difficulty": "beginner",
+    "equipment": [
+     "cable"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "hypertrophy": "L"
+    }
+   },
+   "ref_rear_delt_row": {
+    "name": "Rear-delt row",
+    "aliases": [
+     "rear-delt row"
+    ],
+    "category": "secondary_strength",
+    "area": "rear_delts",
+    "secondaryArea": "",
+    "movement": "pull",
+    "difficulty": "intermediate",
+    "equipment": [
+     "dumbbell"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_band_internal_rotation": {
+    "name": "Band internal rotation",
+    "aliases": [
+     "band internal rotation"
+    ],
+    "category": "bulletproofing",
+    "area": "shoulders",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "rotator cuff"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_cable_external_rotation": {
+    "name": "Cable external rotation",
+    "aliases": [
+     "cable external rotation"
+    ],
+    "category": "isolation",
+    "area": "shoulders",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "cable"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "rotator cuff"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
+    }
+   },
+   "ref_scaption_raise": {
+    "name": "Scaption raise",
+    "aliases": [
+     "scaption raise"
+    ],
+    "category": "bulletproofing",
+    "area": "shoulders",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "dumbbell"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "rotator cuff"
+    ],
+    "refGrades": {
+     "joint_support": "L"
+    }
+   },
+   "ref_side_lying_external_rotation": {
+    "name": "Side-lying external rotation",
+    "aliases": [
+     "side-lying external rotation"
+    ],
+    "category": "bulletproofing",
+    "area": "shoulders",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "dumbbell"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "rotator cuff"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_wall_slide": {
+    "name": "Wall slide",
+    "aliases": [
+     "wall slide"
+    ],
+    "category": "bulletproofing",
+    "area": "shoulders",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "joint_support": "L"
+    }
+   },
+   "ref_cable_serratus_punch": {
+    "name": "Cable serratus punch",
+    "aliases": [
+     "cable serratus punch"
+    ],
+    "category": "isolation",
+    "area": "thoracic",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "cable"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "serratus anterior"
+    ],
+    "refGrades": {
+     "hypertrophy": "L"
+    }
+   },
+   "ref_dumbbell_shrug": {
+    "name": "Dumbbell shrug",
+    "aliases": [
+     "dumbbell shrug"
+    ],
+    "category": "bulletproofing",
+    "area": "thoracic",
+    "secondaryArea": "",
+    "movement": "pull",
+    "difficulty": "beginner",
+    "equipment": [
+     "dumbbell"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "upper traps"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_resisted_push_up_plus": {
+    "name": "Resisted push-up plus",
+    "aliases": [
+     "resisted push-up plus"
+    ],
+    "category": "bulletproofing",
+    "area": "thoracic",
+    "secondaryArea": "",
+    "movement": "push",
+    "difficulty": "beginner",
+    "equipment": [
+     "band",
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "serratus anterior"
+    ],
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_wall_slide_with_reach": {
+    "name": "Wall slide with reach",
+    "aliases": [
+     "wall slide with reach"
+    ],
+    "category": "bulletproofing",
+    "area": "thoracic",
+    "secondaryArea": "",
+    "movement": "isolation",
+    "difficulty": "beginner",
+    "equipment": [
+     "bodyweight"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "subGroups": [
+     "serratus anterior"
+    ],
+    "refGrades": {
+     "joint_support": "L"
+    }
+   },
+   "ref_weighted_pull_up": {
+    "name": "Weighted pull-up",
+    "aliases": [
+     "weighted pull-up"
+    ],
+    "category": "secondary_strength",
+    "area": "thoracic",
+    "secondaryArea": "",
+    "movement": "pull",
+    "difficulty": "advanced",
+    "equipment": [
+     "plate",
+     "pull_up_bar"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "strength": "L"
+    }
+   },
+   "ref_band_pushdown": {
+    "name": "Band pushdown",
+    "aliases": [
+     "band pushdown"
+    ],
+    "category": "bulletproofing",
+    "area": "triceps",
+    "secondaryArea": "",
+    "movement": "push",
+    "difficulty": "beginner",
+    "equipment": [
+     "band"
+    ],
+    "evidenceConfidence": "coaching_consensus",
+    "strengthTier": "C",
+    "hypertrophyTier": "C",
+    "powerTier": "C",
+    "tierEvidence": "limited",
+    "fromReference": true,
+    "refGrades": {
+     "joint_support": "L"
     }
    }
   },
@@ -6591,6 +8566,30 @@
     "id": "every_mobility_domain_is_fully_wired",
     "backlogRef": "Domain completeness",
     "description": "Every mobility domain should have five checklist rungs, a body area, a skill mapping and access/control/load exercises",
+    "setup": "[fn]",
+    "run": "[fn]",
+    "expect": "[fn]"
+   },
+   {
+    "id": "unticked_skills_are_not_programmed",
+    "backlogRef": "Skills off",
+    "description": "A skill unticked in the picker never appears in a generated week; a ticked one does",
+    "setup": "[fn]",
+    "run": "[fn]",
+    "expect": "[fn]"
+   },
+   {
+    "id": "skill_ladders_never_fill_accessory_slots",
+    "backlogRef": "Skills off",
+    "description": "Twelve weeks of accessory picks for every area and goal never include a calisthenics skill ladder",
+    "setup": "[fn]",
+    "run": "[fn]",
+    "expect": "[fn]"
+   },
+   {
+    "id": "accessories_rotate_after_their_turn",
+    "backlogRef": "Variety",
+    "description": "Over 24 weeks, no area keeps the same first accessory for longer than one rotation, and no area with three or more options is stuck on one",
     "setup": "[fn]",
     "run": "[fn]",
     "expect": "[fn]"

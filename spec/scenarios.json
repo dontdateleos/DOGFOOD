@@ -1,5 +1,5 @@
 {
- "generatedFrom": "2026.11.22.007",
+ "generatedFrom": "2026.11.29.104",
  "generatedBy": "tools/spec-dump.mjs",
  "scenarios": [
   {
@@ -153,6 +153,27 @@
    "id": "every_mobility_domain_is_fully_wired",
    "backlogRef": "Domain completeness",
    "description": "Every mobility domain should have five checklist rungs, a body area, a skill mapping and access/control/load exercises",
+   "pass": true,
+   "note": null
+  },
+  {
+   "id": "unticked_skills_are_not_programmed",
+   "backlogRef": "Skills off",
+   "description": "A skill unticked in the picker never appears in a generated week; a ticked one does",
+   "pass": true,
+   "note": null
+  },
+  {
+   "id": "skill_ladders_never_fill_accessory_slots",
+   "backlogRef": "Skills off",
+   "description": "Twelve weeks of accessory picks for every area and goal never include a calisthenics skill ladder",
+   "pass": true,
+   "note": null
+  },
+  {
+   "id": "accessories_rotate_after_their_turn",
+   "backlogRef": "Variety",
+   "description": "Over 24 weeks, no area keeps the same first accessory for longer than one rotation, and no area with three or more options is stuck on one",
    "pass": true,
    "note": null
   }
