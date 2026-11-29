@@ -15089,7 +15089,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.29.103';
+const APP_VERSION = '2026.11.29.104';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15485,6 +15485,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.29.104': 'Every accessory keeps its slot for three weeks so you can add weight, then hands over to a different one. Power days take turns between equally good jumps and throws. Two sessions in one day only if you said yes to it.',
   '2026.11.29.103': 'Skill moves (Planche, Handstand Push-up, the levers, Muscle-up, One-Arm Pull-up, L-sit) no longer turn up as extra shoulder, back or hip work. They only come from skills you are working on. A practice you turned off stays out of the cool-down too.',
   '2026.11.29.102': 'Skills you untick stay out of your sessions, and the resting squat and hang can be turned off. Arm work rotates properly: every curl and triceps exercise gets its turn instead of the same one or two.',
   '2026.11.26.101': 'Under the Fuel title: calories eaten, your hydration score and your protein score. Under Train: calories burned today, next to Charge.',
@@ -34944,6 +34945,17 @@ function powerResultUnit(ex){
 }
 const POWER_LEAD_DIFFICULTY = { beginner:0, intermediate:1, advanced:2 };
 const POWER_LEAD_LOWER_MOVEMENTS = ['squat', 'hinge', 'lunge'];
+/* The best power option, taking turns with any that tie it. Always taking the first of a
+   sorted list gave the same jump at the front of the same day every week for as long as a
+   power goal ran. Ties are equal on tier and on how much the movement asks of you, so
+   swapping between them costs nothing, and the turn pace is the accessories' one
+   (EXREF_ROTATION_WEEKS), long enough to get better at the one you are on. */
+function powerPickByTurn(cands, rank, ask, weekIdx){
+  const [id0, ex0] = cands[0];
+  // Same kind and same pattern as the best one too: a sprint is not a stand-in for a pull from the floor.
+  const ties = cands.filter(([id, ex]) => rank(ex) === rank(ex0) && ask(ex) === ask(ex0) && ex.category === ex0.category && ex.movement === ex0.movement);
+  return ties[rotationTurnIndex(weekIdx || 0) % ties.length];
+}
 function powerLeadForMovement(movement, opts){
   const o = opts || {};
   const rank = ex => POWER_TIER_RANK[ex.powerTier] || 0;
@@ -34958,7 +34970,7 @@ function powerLeadForMovement(movement, opts){
       || (ex.movement === 'isolation' && POWER_LEAD_LOWER_MOVEMENTS.includes(movement)))
     .sort((a, b) => (rank(b[1]) - rank(a[1])) || (ask(a[1]) - ask(b[1])));
   if(!cands.length) return null;
-  const [id, ex] = cands[0];
+  const [id, ex] = powerPickByTurn(cands, rank, ask, o.weekRotationIndex);
   return { name: ex.name, area: ex.area, secondaryArea: ex.secondaryArea || '',
     movement: ex.movement || movement || '', exerciseId: id, isPowerLead: true,
     sets: 3, reps: '3-5', effort: 'explosive — full recovery between sets' };
@@ -34984,7 +34996,7 @@ function secondBallisticFor(movement, opts){
     .filter(([id, ex]) => !o.usedNames || !o.usedNames.has(ex.name))
     .sort((a, b) => (rank(b[1]) - rank(a[1])) || (ask(a[1]) - ask(b[1])));
   if(!cands.length) return null;
-  const [id, ex] = cands[0];
+  const [id, ex] = powerPickByTurn(cands, rank, ask, o.weekRotationIndex);
   return { name: ex.name, area: ex.area, secondaryArea: ex.secondaryArea || '',
     movement: ex.movement, exerciseId: id, isPowerLead: true,
     sets: 3, reps: '3-5', effort: 'explosive — full recovery between sets' };
@@ -35426,36 +35438,49 @@ function selectVolumeGapAccessories({ tag, onlyArea, weekSetsByArea, daysRemaini
        regenerating a week gives the same answer), and later picks that week go back to plain
        ranking. A sub-group with no exercise that passes the filters above (equipment, injury,
        what is already used) is skipped, not forced. */
-    let pool = options, slow = false;
-    if(!directPicksByArea[g.area]){
-      const pinned = options.filter(o=> PINNED_EXERCISES.has(o.id));
-      if(pinned.length){ pool = pinned; slow = true; }
-      else {
-        const subs = [...new Set(options.flatMap(o=> o.ex.subGroups || []))].sort();
-        if(subs.length >= 2){
-          const turn = subs[rotationTurnIndex(weekRotationIndex) % subs.length];
-          // An exercise with no sub-group tag is not on anyone's turn, so it stays in every turn.
-          // Filtering it out left a turn with one exercise in it (biceps: Hammer Curl alone on
-          // the brachialis turn, three weeks running, while Preacher, Incline and Cable Curl
-          // could never be the week's first curl).
-          const inTurn = options.filter(o=> !(o.ex.subGroups || []).length || (o.ex.subGroups || []).includes(turn));
-          if(inTurn.length){ pool = inTurn; slow = true; }
-        }
+    /* ONE PACE FOR EVERY PICK. Whatever an area is given, it keeps for EXREF_ROTATION_WEEKS
+       weeks (so load can go up on it) and then moves to something else. Before, the first
+       pick of an area went at that pace but the rest changed every week, and the pick was
+       made fresh each turn without looking at the last one, so two turns in a row could land
+       on the same exercise: six weeks of Good Morning, six of Machine Chest Press.
+
+       Per turn: a pinned exercise wins outright (your choice, held as long as it is pinned).
+       Otherwise the area's sub-groups take turns, as before, with untagged exercises in
+       every turn. Within the turn the near-top options rotate, at least three of them, and
+       if that lands on what the previous turn had, it steps to the next one. */
+    const turn = rotationTurnIndex(weekRotationIndex);
+    const firstOfArea = !directPicksByArea[g.area];
+    const pinned = firstOfArea ? options.filter(o=> PINNED_EXERCISES.has(o.id)) : [];
+    const subs = firstOfArea && !pinned.length ? [...new Set(options.flatMap(o=> o.ex.subGroups || []))].sort() : [];
+    const contendersFor = t=>{
+      let pool = options;
+      if(pinned.length) pool = pinned;
+      else if(subs.length >= 2){
+        const sg = subs[((t % subs.length) + subs.length) % subs.length];
+        // An exercise with no sub-group tag is not on anyone's turn, so it stays in every
+        // turn. Filtering it out left a turn with one exercise in it (biceps: Hammer Curl
+        // alone on the brachialis turn while Preacher, Incline and Cable Curl never came up).
+        const inTurn = options.filter(o=> !(o.ex.subGroups || []).length || (o.ex.subGroups || []).includes(sg));
+        if(inTurn.length) pool = inTurn;
       }
+      const top = pool[0].rank;
+      // At least three to rotate through: a leader a full tier clear of the field otherwise
+      // rotated with nothing (triceps on a strength goal: JM Press, Close-Grip, JM Press...).
+      let c = pool.filter(o=> top - o.rank <= 1.0 + 1e-9);
+      if(c.length < 3) c = pool.filter(o=> top - o.rank <= 2.0 + 1e-9).slice(0, 3);
+      return c;
+    };
+    // Walked forward from a fixed starting turn, so "the previous turn" is the one actually
+    // given and every week of a turn agrees on it. The start moves once every 52 turns
+    // (about three years), the only place two turns in a row could share an exercise.
+    let chosen = null;
+    for(let t = Math.floor(turn / 52) * 52; t <= turn; t++){
+      const c = contendersFor(t);
+      const at = k=> c[(((t + k) % c.length) + c.length) % c.length];
+      let pick = at(0);
+      if(chosen && !pinned.length && c.length > 1 && chosen.id === pick.id) pick = at(1);
+      chosen = pick;
     }
-    // usedNames only prevents repeats WITHIN a week. Ranking is otherwise deterministic,
-    // so the same top-ranked exercise won every slot for its area every week forever —
-    // meaning most of the library was unreachable in practice, and training never varied.
-    // Rotate among the near-top options instead: anything within 1.0 rank of the leader
-    // is close enough that the difference is noise, and the week index picks which one.
-    // Seeded by week (not random) so regenerating the same week is still deterministic.
-    const topRank = pool[0].rank;
-    /* AT LEAST THREE TO ROTATE THROUGH. A leader a full tier clear of the field rotated with
-       nothing: on a strength goal the triceps went JM Press / Close-Grip Bench and back, week
-       after week. The next best within two tiers join until there are three. */
-    let contenders = pool.filter(o=> topRank - o.rank <= 1.0);
-    if(contenders.length < 3) contenders = pool.filter(o=> topRank - o.rank <= 2.0).slice(0, 3);
-    const chosen = contenders[(slow ? rotationTurnIndex(weekRotationIndex) : weekRotationIndex) % contenders.length];
     const candidate = {
       name: chosen.ex.name, area: chosen.ex.area, secondaryArea: chosen.ex.secondaryArea || '',
       movement: chosen.ex.movement || '', exerciseId: chosen.id
@@ -42113,7 +42138,9 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
   // added (a short session can't fit a full main lift + skill work + 4 bulletproofing
   // exercises), and multiSessionOk gates whether a same-day companion mobility block
   // gets added at all.
-  let sessionLength = 45, multiSessionOk = true, finishersPref = true, growthPref = false;
+  // Two sessions in a day only when you said so: everywhere else that reads this setting
+  // treats a missing setup as no, and this was the one place that treated it as yes.
+  let sessionLength = 45, multiSessionOk = false, finishersPref = true, growthPref = false;
   try{
     const r = await window.storage.get('settings:trainingSetup');
     const setup = JSON.parse(r.value);
@@ -42325,15 +42352,15 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
        runs over it like anything else — a jump is a high-force movement and a flagged joint
        has no business absorbing one. */
     if(wantsPowerLead && powerLeadDays < powerLeadDayMax){
-      const lead = powerLeadForMovement(movement, { bodyweightOnly: equipmentPrefs.bodyweightAll, usedNames: powerUsedThisWeek })
-        || powerLeadForMovement(movement, { bodyweightOnly: equipmentPrefs.bodyweightAll });
+      const lead = powerLeadForMovement(movement, { bodyweightOnly: equipmentPrefs.bodyweightAll, usedNames: powerUsedThisWeek, weekRotationIndex })
+        || powerLeadForMovement(movement, { bodyweightOnly: equipmentPrefs.bodyweightAll, weekRotationIndex });
       const safeLead = lead ? applyInjurySafety(lead, injuryMovementFlags) : null;
       if(safeLead){ safeLead.isMainLift = true; exercises.push(safeLead); powerLeadDays++; powerUsedThisWeek.add(safeLead.name); }
       // In a Power block, a second fast movement for the other half of the body. Golf days
       // already carry a rotational throw, which is that movement.
       if(powerBlock && !golfOn){
-        const second = secondBallisticFor(movement, { bodyweightOnly: equipmentPrefs.bodyweightAll, usedNames: powerUsedThisWeek })
-          || secondBallisticFor(movement, { bodyweightOnly: equipmentPrefs.bodyweightAll });
+        const second = secondBallisticFor(movement, { bodyweightOnly: equipmentPrefs.bodyweightAll, usedNames: powerUsedThisWeek, weekRotationIndex })
+          || secondBallisticFor(movement, { bodyweightOnly: equipmentPrefs.bodyweightAll, weekRotationIndex });
         const safeSecond = second ? applyInjurySafety(second, injuryMovementFlags) : null;
         if(safeSecond && !safeSecond.skippedForInjury && !exercises.some(e=>e.name === safeSecond.name)){
           safeSecond.isMainLift = true; exercises.push(safeSecond); powerUsedThisWeek.add(safeSecond.name);
@@ -46757,10 +46784,13 @@ async function renderDailyPractice(){
     const st = await practiceSettings(); st[b.dataset.dpOff].on = false; PRACTICE_OFF[b.dataset.dpOff] = true;
     await window.storage.set('practice:settings', JSON.stringify(st)); renderDailyPractice();
     showToast(`${PRACTICE[b.dataset.dpOff].name}: off`);
+    // Today's cool-down is built when it is shown, so redraw it now rather than next time.
+    try{ if(typeof generateMobility === 'function') generateMobility(); } catch(e){}
   }));
   el.querySelectorAll('[data-dp-on]').forEach(b=> b.addEventListener('click', async ()=>{
     const st = await practiceSettings(); st[b.dataset.dpOn].on = true; PRACTICE_OFF[b.dataset.dpOn] = false;
     await window.storage.set('practice:settings', JSON.stringify(st)); renderDailyPractice();
+    try{ if(typeof generateMobility === 'function') generateMobility(); } catch(e){}
   }));
   el.querySelectorAll('[data-dp-challenge]').forEach(b=> b.addEventListener('click', async ()=>{
     const st = await practiceSettings(); const k = b.dataset.dpChallenge; st[k].challenge = !st[k].challenge;
@@ -48265,6 +48295,73 @@ const ENGINE_SCENARIOS = [
     expect: (r)=> (r && !r.badChecklist.length && !r.noArea.length && !r.noSkillKey.length && !r.noRungs.length)
       ? {pass:true}
       : {pass:false, note:`half-wired domains — ${JSON.stringify(r)}`} },
+  /* WHAT YOU TURN OFF STAYS OFF. An unticked skill keeps its level on file as maintenance,
+     and the week builder read every saved skill without looking at that flag: Planche and
+     Muscle-up went into all three sessions of a week where neither was ticked. The ticked one
+     (Front Lever here) has to still be there, or this passes by programming no skills at all. */
+  { id:'unticked_skills_are_not_programmed', backlogRef:'Skills off', description:'A skill unticked in the picker never appears in a generated week; a ticked one does',
+    setup: async ()=>{
+      await window.storage.set('goals:' + todayStr, JSON.stringify({ date: todayStr, list:[{type:'strength', isMaintenance:false, detail:'Get stronger'}],
+        skillGoals:[{ category:'exercise', skill:'planche', levelIndex:3, isMaintenance:true },
+                    { category:'exercise', skill:'muscleup', levelIndex:3, isMaintenance:true },
+                    { category:'exercise', skill:'frontlever', levelIndex:2, isMaintenance:false },
+                    { category:'mobility', skill:'deepsquat', levelIndex:2, isMaintenance:true }] }));
+      await window.storage.set('settings:trainingSetup', JSON.stringify({ sessionLength:60, multiSessionOk:false }));
+    },
+    run: async ()=>{
+      const dates = [8, 10, 12].map(scenarioDaysFromNow);
+      await generateStrengthProgram(3, 'full_body', true, dates, null, null, new Set(), null, 'accumulation', null);
+      const names = [];
+      for(const d of dates){ try{ (JSON.parse((await window.storage.get(`weekplan:${d}:am`)).value).details.exercises || []).forEach(e=> names.push(e.name)); } catch(e){} }
+      const auto = await getOrCreateAutoMobilityGoal();
+      return { names, autoMobility: auto.map(sg=> sg.skill) };
+    },
+    expect: (r)=>{
+      const off = r.names.filter(n=> /^(Planche|Muscle-up)\b/.test(n));
+      const on = r.names.filter(n=> /^Front Lever\b/.test(n));
+      return (!off.length && on.length && !r.autoMobility.length) ? {pass:true}
+        : {pass:false, note:`unticked: ${JSON.stringify(off)} · ticked placed: ${on.length} · mobility skill switched back on: ${JSON.stringify(r.autoMobility)}`};
+    } },
+  /* SKILL LADDERS ARE NOT ACCESSORIES. Planche, the levers, Handstand Push-up and the rest come
+     through the skill picker at your rung. As volume top-ups they arrived with skills off. */
+  { id:'skill_ladders_never_fill_accessory_slots', backlogRef:'Skills off', description:'Twelve weeks of accessory picks for every area and goal never include a calisthenics skill ladder',
+    setup: async ()=>{},
+    run: async ()=>{
+      const hits = [], base = 2900, areas = [...new Set(Object.values(EXERCISE_LIBRARY).map(e=> e.area))];
+      for(const goalType of ['strength','hypertrophy','running']) for(const area of areas) for(let w = 0; w < 12; w++){
+        const p = selectVolumeGapAccessories({ tag:'full_body', onlyArea:area, weekSetsByArea:{}, daysRemaining:3, goalType, usedNames:new Set(), injuryMovementFlags:{}, maxPicks:2,
+          emphasisAreas:[], blockPhase:'accumulation', bodyweightOnly:false, weekRotationIndex:base + w, directPicksByArea:{}, blocksCompleted:0 });
+        p.forEach(x=>{ const ex = EXERCISE_LIBRARY[x.exerciseId]; if(ex && ex.category === 'calisthenics_progression') hits.push(`${goalType}/${area}: ${x.name}`); });
+      }
+      return [...new Set(hits)];
+    },
+    expect: (r)=> !r.length ? {pass:true} : {pass:false, note:`skill ladders picked as accessories — ${r.slice(0, 6).join(', ')}`} },
+  /* NO EXERCISE OUTSTAYS ITS TURN. Each area's pick is held for EXREF_ROTATION_WEEKS weeks so
+     load can go up on it, then something else gets a go. Hammer Curl held biceps for three
+     turns' worth of picks, JM Press only ever swapped with Close-Grip Bench, and two turns in
+     a row could land on the same exercise. Pinned exercises are exempt; none are pinned here. */
+  { id:'accessories_rotate_after_their_turn', backlogRef:'Variety', description:'Over 24 weeks, no area keeps the same first accessory for longer than one rotation, and no area with three or more options is stuck on one',
+    setup: async ()=>{},
+    run: async ()=>{
+      const bad = [], base = 2900, areas = [...new Set(Object.values(EXERCISE_LIBRARY).map(e=> e.area))];
+      for(const goalType of ['strength','hypertrophy','running']) for(const area of areas){
+        const seq = [];
+        for(let w = 0; w < 24; w++){
+          const p = selectVolumeGapAccessories({ tag:'full_body', onlyArea:area, weekSetsByArea:{}, daysRemaining:3, goalType, usedNames:new Set(), injuryMovementFlags:{}, maxPicks:1,
+            emphasisAreas:[], blockPhase:'accumulation', bodyweightOnly:false, weekRotationIndex:base + w, directPicksByArea:{}, blocksCompleted:0 });
+          seq.push(p[0] ? p[0].name : null);
+        }
+        if(!seq[0]) continue;
+        let run = 1, maxRun = 1;
+        for(let i = 1; i < seq.length; i++){ run = seq[i] === seq[i-1] ? run + 1 : 1; maxRun = Math.max(maxRun, run); }
+        const eligible = Object.values(EXERCISE_LIBRARY).filter(e=> e.area === area && !ACCESSORY_EXCLUDED_CATEGORIES.includes(e.category)).length;
+        const distinct = new Set(seq).size;
+        if(maxRun > EXREF_ROTATION_WEEKS) bad.push(`${goalType}/${area}: same pick ${maxRun} weeks running`);
+        if(eligible >= 3 && distinct < 2) bad.push(`${goalType}/${area}: only ${seq[0]}`);
+      }
+      return bad;
+    },
+    expect: (r)=> !r.length ? {pass:true} : {pass:false, note:r.slice(0, 6).join('; ')} },
 ];
 
 /* CONSOLE-ONLY NOW. These three used to have panels on Settings behind the seven-tap dev
