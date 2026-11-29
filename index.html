@@ -15089,7 +15089,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.29.102';
+const APP_VERSION = '2026.11.29.103';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15485,6 +15485,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.29.103': 'Skill moves (Planche, Handstand Push-up, the levers, Muscle-up, One-Arm Pull-up, L-sit) no longer turn up as extra shoulder, back or hip work. They only come from skills you are working on. A practice you turned off stays out of the cool-down too.',
   '2026.11.29.102': 'Skills you untick stay out of your sessions, and the resting squat and hang can be turned off. Arm work rotates properly: every curl and triceps exercise gets its turn instead of the same one or two.',
   '2026.11.26.101': 'Under the Fuel title: calories eaten, your hydration score and your protein score. Under Train: calories burned today, next to Charge.',
   '2026.11.25.100': 'Recover has a Mind chip for meditation: a timer, minutes you log yourself, and mindful minutes that Calm, Headspace or your Apple Watch write to Apple Health, with a weekly total and a streak. It is its own number and does not change your Charge.',
@@ -34860,7 +34861,12 @@ async function getEquipmentPrefs(){
     return { bodyweightAll: all, bodyweightMobility: all || !!setup.bodyweightMobility };
   } catch(e){ return { bodyweightAll:false, bodyweightMobility:false }; }
 }
-const ACCESSORY_EXCLUDED_CATEGORIES = ['main_strength','power','running_drill'];
+/* calisthenics_progression is a skill ladder (Planche, Handstand Push-up, levers, Muscle-up,
+   One-Arm Pull-up, L-sit). Those reach a session through the skill picker, at the rung you are
+   on, and only while ticked. As a volume top-up they arrived anyway, unlevelled and with skills
+   off: twelve weeks of a strength goal gave the shoulders Planche 8 times and Handstand
+   Push-up 8 times. */
+const ACCESSORY_EXCLUDED_CATEGORIES = ['main_strength','power','running_drill','calisthenics_progression'];
 
 const HYPERTROPHY_TIER_RANK = { S:4, A:3, B:2, C:1 };
 
@@ -46635,9 +46641,11 @@ function groundCooldownFor(type, injuredAreas){
   const band = groundChargeBand();
   const upper = type === 'press' || type === 'pull';
   const move = groundAdapt(upper ? 'crabReach' : 'rockBack', injured) || groundAdapt('rolls', injured);
+  // The hang and the squat rest are the daily practice too: if you switched one off there,
+  // the cool-down does not hand it back.
   const hold = band === 'vlow' ? null
-    : type === 'pull' ? groundAdapt('passiveHang', injured)
-    : (type === 'squat' || type === 'hinge' || type === 'runEasy') ? groundAdapt('squatRest', injured)
+    : type === 'pull' ? (PRACTICE_OFF.hang ? null : groundAdapt('passiveHang', injured))
+    : (type === 'squat' || type === 'hinge' || type === 'runEasy') ? (PRACTICE_OFF.squat ? null : groundAdapt('squatRest', injured))
     : null;
   return { move: move ? [move] : [], hold: hold ? [hold] : [] };
 }
@@ -46662,13 +46670,18 @@ const PRACTICE = {
            shoulderPause:'Paused while a shoulder injury is open. Scapular pulls in the warm-up still count as prep.' }
 };
 const fmtMinSec = s => s >= 60 ? `${Math.floor(s / 60)}${s % 60 ? `:${String(s % 60).padStart(2, '0')}` : ''} min` : `${s} s`;
+// Which daily practices are switched off, kept in step with storage for the synchronous
+// cool-down builder (groundCooldownFor).
+let PRACTICE_OFF = {};
 async function practiceSettings(){
   let s = null;
   try{ s = JSON.parse((await window.storage.get('practice:settings')).value); } catch(e){}
   s = s || {};
   ['squat', 'hang'].forEach(k=>{ s[k] = Object.assign({ on:true, step:0, challenge:false, topSince:null }, s[k] || {}); });
+  PRACTICE_OFF = { squat: !s.squat.on, hang: !s.hang.on };
   return s;
 }
+setTimeout(()=>{ practiceSettings().catch(()=>{}); }, 0);
 async function practiceDay(date){
   try{ return JSON.parse((await window.storage.get(`practice:${date}`)).value) || {}; } catch(e){ return {}; }
 }
@@ -46741,12 +46754,12 @@ async function renderDailyPractice(){
     renderDailyPractice();
   }));
   el.querySelectorAll('[data-dp-off]').forEach(b=> b.addEventListener('click', async ()=>{
-    const st = await practiceSettings(); st[b.dataset.dpOff].on = false;
+    const st = await practiceSettings(); st[b.dataset.dpOff].on = false; PRACTICE_OFF[b.dataset.dpOff] = true;
     await window.storage.set('practice:settings', JSON.stringify(st)); renderDailyPractice();
     showToast(`${PRACTICE[b.dataset.dpOff].name}: off`);
   }));
   el.querySelectorAll('[data-dp-on]').forEach(b=> b.addEventListener('click', async ()=>{
-    const st = await practiceSettings(); st[b.dataset.dpOn].on = true;
+    const st = await practiceSettings(); st[b.dataset.dpOn].on = true; PRACTICE_OFF[b.dataset.dpOn] = false;
     await window.storage.set('practice:settings', JSON.stringify(st)); renderDailyPractice();
   }));
   el.querySelectorAll('[data-dp-challenge]').forEach(b=> b.addEventListener('click', async ()=>{
