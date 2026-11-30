@@ -1,5 +1,5 @@
 {
- "generatedFrom": "2026.11.29.105",
+ "generatedFrom": "2026.11.30.106",
  "generatedBy": "tools/spec-dump.mjs",
  "libraries": {
   "EXERCISE_LIBRARY": {
@@ -8574,6 +8574,14 @@
     "id": "unticked_skills_are_not_programmed",
     "backlogRef": "Skills off",
     "description": "A skill unticked in the picker never appears in a generated week; a ticked one does",
+    "setup": "[fn]",
+    "run": "[fn]",
+    "expect": "[fn]"
+   },
+   {
+    "id": "sessions_are_ordered_power_main_compound_isolation_trunk_prehab",
+    "backlogRef": "Session order",
+    "description": "In a mixed session the order is power lead, main lift, compound, isolation, trunk rotation, prehab, with a superset kept together",
     "setup": "[fn]",
     "run": "[fn]",
     "expect": "[fn]"

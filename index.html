@@ -15089,7 +15089,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.29.105';
+const APP_VERSION = '2026.11.30.106';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15485,6 +15485,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.106': 'Sessions are ordered the way they should be done: power first, then the main lift, other compound lifts, isolation work from big muscles to small, trunk work, and injury-prevention last. A cable woodchop no longer comes before an RDL.',
   '2026.11.29.105': 'Golf trunk work such as the cable woodchop now comes after your heavy lifts, not before the RDL. Throws still come straight after the main lift.',
   '2026.11.29.104': 'Every accessory keeps its slot for three weeks so you can add weight, then hands over to a different one. Power days take turns between equally good jumps and throws. Two sessions in one day only if you said yes to it.',
   '2026.11.29.103': 'Skill moves (Planche, Handstand Push-up, the levers, Muscle-up, One-Arm Pull-up, L-sit) no longer turn up as extra shoulder, back or hip work. They only come from skills you are working on. A practice you turned off stays out of the cool-down too.',
@@ -35959,6 +35960,51 @@ function trimGroupOf(ex){
   if(cat === 'bulletproofing' && lib && lib.evidenceConfidence === 'rct') return 'injury_prevention';
   return cat;
 }
+/* THE ORDER OF A SESSION. The picks arrive in the order the generator happened to make them, which put a cable woodchop in front of an
+   RDL and a chin-up behind two isolation exercises. The order they are done in is set here, once, at the end:
+
+     1  a power lead (a jump or a throw), while you are fresh
+     2  the main lift
+     3  injury notes, then the goal's own lift and any skill work
+     4  the sport's throws, straight after the main lift
+     5  the other compound lifts: squats, hinges, presses, rows, pull-ups, carries
+     6  isolation work, big muscles before small ones: legs and back, then chest, shoulders, arms, calves, neck
+     7  trunk work: core, and rotations such as the woodchop
+     8  injury-prevention work and the sport's prehab, last
+
+   Heavy and technical work is done fresh, and the small muscles and the trunk are not tired before a lift that needs them. Within a
+   step the generator's own order is kept. A superset stays together, and sits where its first member would. */
+const SESSION_ISOLATION_ORDER = ['hamstrings','glutes','quads_knees','hips','thoracic','lower_back','chest','shoulders','side_delts','rear_delts','biceps','triceps','forearms','calves','adductors','neck','ankles'];
+function sessionOrderRank(ex){
+  const lib = ex && ex.exerciseId ? EXERCISE_LIBRARY[ex.exerciseId] : null, cat = lib ? lib.category : '';
+  if(!ex) return 5;
+  if(ex.isPowerLead && !ex.sportWork) return 1;
+  if(ex.isMainLift) return 2;
+  if(ex.skippedForInjury) return 3;
+  if(ex.goalNamed || ex.isSkillWork) return 3.5;
+  if(ex.sportPrehab) return 8.5;
+  if(ex.sportWork && !ex.sportTrunk && (cat === 'power' || ex.isPowerLead)) return 4;
+  if(cat === 'bulletproofing') return ex.sportTrunk ? 7 : 8;
+  if(ex.sportTrunk || ex.movement === 'core' || ex.area === 'core' || cat === 'core') return 7;
+  const compound = ['main_strength','secondary_strength','calisthenics','calisthenics_progression','power'].includes(cat)
+    || (!lib && ['squat','hinge','push','pull','lunge','carry'].includes(ex.movement));
+  if(compound) return 5;
+  const i = SESSION_ISOLATION_ORDER.indexOf(ex.area);
+  return 6 + (i < 0 ? 0.5 : i / 40);
+}
+function orderSessionExercises(list){
+  if(!Array.isArray(list) || list.length < 2) return list;
+  const units = []; const byGroup = {};
+  list.forEach((ex, i)=>{
+    const g = ex && ex.supersetGroup;
+    if(g && byGroup[g]){ byGroup[g].items.push(ex); byGroup[g].rank = Math.min(byGroup[g].rank, sessionOrderRank(ex)); return; }
+    const u = { items:[ex], rank: sessionOrderRank(ex), at: i };
+    if(g) byGroup[g] = u;
+    units.push(u);
+  });
+  units.sort((a, b)=> (a.rank - b.rank) || (a.at - b.at));
+  return units.reduce((acc, u)=> acc.concat(u.items), []);
+}
 function trimCandidateIndex(exercises, topGoalType, prefersPower){
   const order = (TRIM_ORDER_BY_GOAL[topGoalType] || TRIM_ORDER_DEFAULT).slice();
   /* A goal that leads on power keeps its lead to the end, like any other goal's own work
@@ -42475,10 +42521,6 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
       (usedMovementsThisWeek[otherMovement] = usedMovementsThisWeek[otherMovement] || []).push(safeSecondary.name);
     });
     placeGoalLift();   // no-op when it already led; this is the compound case
-    /* The sport's throws stay straight after the main lift. A trunk rotation such as the cable woodchop moves to here,
-       after the secondary lift and the goal lift, so it does not tire the trunk before a heavy hinge or press. */
-    { const trunk = exercises.filter(e=> e && e.sportTrunk);
-      if(trunk.length){ trunk.forEach(e=>{ exercises.splice(exercises.indexOf(e), 1); }); exercises.push(...trunk); } }
 
     exerciseGoals.forEach(sg=>{
       const tree = PROGRESSION_TREES.exercise[sg.skill];
@@ -42905,7 +42947,7 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
       (supersetPairs > 0 ? SUPERSET_STRESS_MULTIPLIER : 1) *
       (dropSetCount  > 0 ? DROPSET_STRESS_MULTIPLIER : 1) * 100) / 100;
 
-    const swappedExercises = applyExerciseSwaps(exercises, await loadExerciseSwaps());
+    const swappedExercises = orderSessionExercises(applyExerciseSwaps(exercises, await loadExerciseSwaps()));
     await window.storage.set(`weekplan:${date}:am`, JSON.stringify({
       type:'strength',
       details: { exercises: swappedExercises, workoutTag: tag, plannedFocus, deloadApplied: _deloadApplied,
@@ -43059,6 +43101,7 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
           block.details.exercises.splice(cut, 1);
           fillEstimate = estimateSessionDuration({ type:'strength', details:{ exercises: block.details.exercises, plannedFocus: block.details.plannedFocus, finisher: block.details.finisher } }, null, personalSets, sessionLength);
         }
+        block.details.exercises = orderSessionExercises(block.details.exercises);
         block.details.notes = (block.details.notes||'') + ' — added to guarantee weekly hamstring/calf coverage';
         await window.storage.set(`weekplan:${lastDate}:am`, JSON.stringify(block));
         await window.storage.set(`planned_session:${lastDate}`, JSON.stringify({ date:lastDate, exercises:block.details.exercises, workoutTag:block.details.workoutTag }));
@@ -48331,6 +48374,27 @@ const ENGINE_SCENARIOS = [
     } },
   /* SKILL LADDERS ARE NOT ACCESSORIES. Planche, the levers, Handstand Push-up and the rest come
      through the skill picker at your rung. As volume top-ups they arrived with skills off. */
+  /* A SESSION IS DONE IN THE ORDER IT SHOULD BE. A cable woodchop sat in front of an RDL and a chin-up behind two isolation lifts,
+     because the picks were left in the order they were made. orderSessionExercises puts power first, then the main lift, other
+     compounds, isolation (big muscles before small), trunk work, and injury prevention last. */
+  { id:'sessions_are_ordered_power_main_compound_isolation_trunk_prehab', backlogRef:'Session order', description:'In a mixed session the order is power lead, main lift, compound, isolation, trunk rotation, prehab, with a superset kept together',
+    setup: async ()=>{},
+    run: async ()=>{
+      const mk = (id, extra)=> ({ name:EXERCISE_LIBRARY[id] ? EXERCISE_LIBRARY[id].name : id, exerciseId:id, area:EXERCISE_LIBRARY[id] ? EXERCISE_LIBRARY[id].area : '', movement:EXERCISE_LIBRARY[id] ? EXERCISE_LIBRARY[id].movement : '', ...extra });
+      const input = [ mk('hip_airplane', { sportWork:'golf', sportPrehab:true }), mk('cable_woodchop', { sportWork:'golf', sportTrunk:true }), mk('lateral_raise'), mk('rdl'), mk('back_squat', { isMainLift:true }), mk('squat_jump', { isMainLift:true, isPowerLead:true }), mk('preacher_curl') ];
+      const out = orderSessionExercises(input.filter(e=> EXERCISE_LIBRARY[e.exerciseId])).map(e=> e.exerciseId);
+      const at = id=> out.indexOf(id);
+      const problems = [];
+      if(at('squat_jump') > -1 && at('back_squat') > -1 && at('squat_jump') > at('back_squat')) problems.push('power lead after main lift');
+      if(at('rdl') > -1 && at('back_squat') > -1 && at('rdl') < at('back_squat')) problems.push('RDL before the main lift');
+      if(at('cable_woodchop') > -1 && at('rdl') > -1 && at('cable_woodchop') < at('rdl')) problems.push('woodchop before RDL');
+      if(at('lateral_raise') > -1 && at('rdl') > -1 && at('lateral_raise') < at('rdl')) problems.push('isolation before a compound');
+      if(at('hip_airplane') > -1 && at('hip_airplane') !== out.length - 1) problems.push('prehab not last');
+      const ss = orderSessionExercises([{ name:'a', exerciseId:'lateral_raise', supersetGroup:'g' }, { name:'b', exerciseId:'rdl' }, { name:'c', exerciseId:'preacher_curl', supersetGroup:'g' }]).map(e=> e.name).join('');
+      if(ss.indexOf('a') + 1 !== ss.indexOf('c') && ss.indexOf('c') + 1 !== ss.indexOf('a')) problems.push('superset split apart');
+      return problems;
+    },
+    expect: (r)=> !r.length ? {pass:true} : {pass:false, note:r.join('; ')} },
   { id:'skill_ladders_never_fill_accessory_slots', backlogRef:'Skills off', description:'Twelve weeks of accessory picks for every area and goal never include a calisthenics skill ladder',
     setup: async ()=>{},
     run: async ()=>{
