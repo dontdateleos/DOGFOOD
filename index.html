@@ -6961,6 +6961,29 @@ html.s2 body.tab-insights:not(.s2-wk) .s2-done .s2-row .rt i{ white-space:normal
 .s3-sheet .mind-bar{ height:10px; border-radius:999px; background:#E4DCCB; overflow:hidden; margin:0 4px 14px; }
 .s3-sheet .mind-bar i{ display:block; height:100%; width:0; background:#151515; border-radius:999px; transition:width .5s linear; }
 .s3-pick.sel{ background:#151515; border-color:#151515; color:#fff; }
+/* GUIDED STRETCHING */
+.s2-flow{ margin:12px 0 4px; padding:16px; border-radius:22px; background:#151515; color:#fff; text-align:center; }
+.s2-flow[hidden]{ display:none; }
+.s2-flow .fl-k{ font:700 12px 'Barlow',sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#C8F031; }
+.s2-flow .fl-n{ margin:6px 0 2px; font:italic 800 32px/1 'Barlow Condensed','Arial Narrow',sans-serif; text-transform:uppercase; color:#fff; }
+.s2-flow .fl-d{ font:500 14px 'Barlow',sans-serif; color:rgba(255,255,255,.75); }
+.s2-flow .fl-c{ margin:10px 0 8px; font:italic 800 84px/1 'Barlow Condensed','Arial Narrow',sans-serif; font-variant-numeric:tabular-nums; color:#fff; }
+.s2-flow .fl-bar{ height:8px; border-radius:999px; background:rgba(255,255,255,.18); overflow:hidden; margin:0 8px 14px; }
+.s2-flow .fl-bar i{ display:block; height:100%; width:0; background:#C8F031; border-radius:999px; transition:width .25s linear; }
+.s2-flow .fl-a{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+.s2-flow .fl-b{ all:unset; box-sizing:border-box; cursor:pointer; min-height:48px; padding:0 22px; display:inline-flex; align-items:center; border-radius:14px; border:1.5px solid rgba(255,255,255,.35); color:#fff; font:italic 800 20px/1 'Barlow Condensed','Arial Narrow',sans-serif; text-transform:uppercase; }
+.s2-flow .fl-b.main{ background:#C8F031; border-color:#C8F031; color:#151515; flex:1 1 140px; justify-content:center; font-size:24px; }
+.s2-flow .fl-b::after{ display:none; }
+.s2-flow .fl-up{ margin-top:12px; font:600 13px 'Barlow',sans-serif; color:rgba(255,255,255,.7); }
+.s2-flow .fl-auto{ display:flex; align-items:center; justify-content:center; gap:8px; margin-top:8px; font:500 13px 'Barlow',sans-serif; }
+.s2-flow .fl-auto input{ width:18px; height:18px; accent-color:#C8F031; }
+/* THE DAY'S TARGET, SAID PLAINLY. A grey figure is what the plan asks for; it turns black when you tick the set. */
+.s2-plan.s2-target{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:6px 0 8px; }
+.s2-target .tl{ flex:1 1 100%; font:700 11px 'Barlow',sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#5E574C; }
+.s2-target b{ padding:5px 12px; border-radius:999px; background:#151515; color:#fff; font:italic 800 20px/1 'Barlow Condensed','Arial Narrow',sans-serif; text-transform:uppercase; }
+.s2-target b.tbd{ background:#EFE9DC; color:#151515; }
+html.s2 #logSheet .set-ticks .st-row .s2c{ color:#8B8579; }
+html.s2 #logSheet .set-ticks .st-row:has(.st-ok[aria-pressed="true"]) .s2c{ color:#151515; }
 /* SHELL2:END */
 </style>
 </head>
@@ -15089,7 +15112,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.106';
+const APP_VERSION = '2026.11.30.108';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15485,6 +15508,8 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.108': 'In the workout screen each lift states the day\u2019s target at the top (sets \u00d7 reps and the weight), and the figures in each set row are marked as targets: grey until you tick the set, then black.',
+  '2026.11.30.107': 'Stretching has a guided flow: the stretch you are on has a card with a hold countdown that ticks the set and moves on by itself (or a reps count with a Done button), plus Pause and Skip. Save logs only what you ticked.',
   '2026.11.30.106': 'Sessions are ordered the way they should be done: power first, then the main lift, other compound lifts, isolation work from big muscles to small, trunk work, and injury-prevention last. A cable woodchop no longer comes before an RDL.',
   '2026.11.29.105': 'Golf trunk work such as the cable woodchop now comes after your heavy lifts, not before the RDL. Throws still come straight after the main lift.',
   '2026.11.29.104': 'Every accessory keeps its slot for three weeks so you can add weight, then hands over to a different one. Power days take turns between equally good jumps and throws. Two sessions in one day only if you said yes to it.',
@@ -49461,7 +49486,7 @@ loadGoalProfile().then(async ()=>{
       L.forEach(function(c){ c.classList.toggle('s2-cur',c===curCard); });
       pnl.setAttribute('data-lifts','1');
       if(!curCard.querySelector('.s2-plan')){ var nm=curCard.querySelector('.week-ex-name'), g=function(k){ var e=curCard.querySelector(k); return e?e.value:''; }, sets=g('.week-ex-sets'), reps=g('.week-ex-reps'), w=g('.week-ex-weight');
-        if(nm&&(sets||reps)){ var d=document.createElement('div'); d.className='s2-plan'; d.textContent=(sets&&reps?sets+' × '+reps:'')+(w?' at '+w+' kg':''); nm.insertAdjacentElement('afterend',d);
+        if(nm&&(sets||reps)){ var d=document.createElement('div'); d.className='s2-plan s2-target'; d.innerHTML='<span class="tl">Today\u2019s target</span>'+(sets&&reps?'<b>'+sets+' sets \u00d7 '+reps+' reps</b>':(reps?'<b>'+reps+' reps</b>':''))+(w?'<b>'+w+' kg</b>':'<b class="tbd">Pick your load</b>'); nm.insertAdjacentElement('afterend',d);
           var nmv=nm.value; getAllTrainingSessions().then(function(all){ var best=null; (all||[]).forEach(function(sn){ if(!sn||sn.date>=todayStr||sn.type!=='strength') return; (sn.exercises||[]).forEach(function(ex){ if(ex&&ex.name&&ex.name.toLowerCase()===String(nmv).toLowerCase()&&(!best||sn.date>best.date)) best={date:sn.date,ex:ex}; }); });
             if(best&&!curCard.querySelector('.s2-last')){ var e=best.ex, lt=document.createElement('div'); lt.className='s2-last'; var rp=Array.isArray(e.repsPerSet)&&e.repsPerSet.length?e.repsPerSet.join(', '):e.reps; lt.textContent='Last time '+(e.weight!=null?e.weight+' × ':'')+rp; d.insertAdjacentElement('afterend',lt); } }).catch(function(){});
           var chv=null; try{ chv=(lastSrResult&&lastSrResult.available&&lastSrResult.charge)?lastSrResult.charge.charge:null; }catch(e){}
@@ -49469,7 +49494,7 @@ loadGoalProfile().then(async ()=>{
     }
     function columns(){
       [].forEach.call(ls.querySelectorAll('.set-ticks'),function(tb){
-        if(!tb.querySelector('.s2-th')){ var th=document.createElement('div'); th.className='s2-th'; th.innerHTML='<span>Set</span><span>Kg</span><span>Reps</span><span></span>'; tb.insertBefore(th,tb.firstChild); }
+        if(!tb.querySelector('.s2-th')){ var th=document.createElement('div'); th.className='s2-th'; th.innerHTML='<span>Set</span><span>Target kg</span><span>Target reps</span><span></span>'; tb.insertBefore(th,tb.firstChild); }
         [].forEach.call(tb.querySelectorAll('.st-row'),function(r){
           var v=r.querySelector('.st-v'); if(!v) return;
           var m=/(-?[\d.,]+)\s*×\s*(-?[\d.,]+)?/.exec(v.textContent.replace(/\s+/g,' ')); var reps=m?m[1]:'', kg=m&&m[2]?m[2]:'–';
@@ -49479,12 +49504,14 @@ loadGoalProfile().then(async ()=>{
       });
     }
     var TICK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+    var flowPaint=function(){}, flowStop=function(){}, flowHide=function(){};
     function kindRefresh(){
-      var kd=pnl.getAttribute('data-kind')||'strength'; if(kd==='strength') return false;
+      var kd=pnl.getAttribute('data-kind')||'strength'; if(kd==='strength'){ flowHide(); return false; }
+      if(kd!=='mobility') flowHide();
       if(kd!=='mobility'){ var sp0=lbar.querySelector('.s2-savepart'); if(sp0) sp0.hidden=true; }
       var phs=pnl.getAttribute('data-phase'); if(phs==='warm'||phs==='cool'){ lbar.classList.remove('on'); return true; }
       if(kd==='mobility'){
-        var rows=[].slice.call(ls.querySelectorAll('.mobility-row')), total=0, done=0, nextRow=null, nextIdx=0;
+        var rows=[].slice.call(ls.querySelectorAll('.mobility-row')).filter(function(r){ var nn=r.querySelector('.week-st-name'); return !!(nn&&nn.value.trim())||!!r.dataset.skill; }), total=0, done=0, nextRow=null, nextIdx=0;
         rows.forEach(function(r){
           var n=Math.max(1,parseInt((r.querySelector('.week-st-sets')||{}).value,10)||1), box=r.querySelector('.s2-mticks');
           if(!box||box.children.length!==n){ var prev=box?[].filter.call(box.children,function(b){ return b.getAttribute('aria-pressed')==='true'; }).length:0; if(box) box.remove(); box=document.createElement('div'); box.className='s2-mticks'; for(var k=0;k<n;k++){ var b=document.createElement('button'); b.type='button'; b.className='s2-mt'; b.setAttribute('aria-pressed',k<prev?'true':'false'); b.setAttribute('aria-label','Set '+(k+1)); b.innerHTML=TICK; box.appendChild(b); } r.appendChild(box);
@@ -49493,13 +49520,16 @@ loadGoalProfile().then(async ()=>{
           total+=bs.length; var d=bs.filter(function(x){ return x.getAttribute('aria-pressed')==='true'; }).length; done+=d;
           if(!nextRow){ var nb=bs.filter(function(x){ return x.getAttribute('aria-pressed')!=='true'; })[0]; if(nb){ nextRow=r; nextIdx=bs.indexOf(nb); nb.classList.add('nxt'); } }
         });
-        if(!rows.length){ lbar.classList.remove('on'); return true; }
-        var nm=nextRow?(nextRow.querySelector('.week-st-name')||{}).value:'';
-        lbar.querySelector('b').textContent=nextRow?('Set '+(nextIdx+1)+' · '+(nm||'Stretch')):'All sets done';
-        lbar.querySelector('i').textContent=timer.textContent+' · '+done+' of '+total+' sets';
-        lbar.querySelector('.s2-logset').textContent=nextRow?'Log set':'Save';
-        var sp=lbar.querySelector('.s2-savepart'); if(sp){ var part=done>0&&done<total; sp.hidden=!part; if(part) sp.textContent='Save what I did \u00b7 '+done+' of '+total+' sets'; }
-        lbar.classList.add('on'); return true;
+        if(!rows.length){ lbar.classList.remove('on'); flowHide(); return true; }
+        flowPaint(rows);
+        /* The guided card above does the work; this bar only saves. It appears once something is ticked, and it saves what was ticked. */
+        var spx=lbar.querySelector('.s2-savepart'); if(spx) spx.hidden=true;
+        if(done>0){
+          lbar.querySelector('b').textContent=done>=total?'All sets done':'Save your session';
+          lbar.querySelector('i').textContent=timer.textContent+' \u00b7 '+done+' of '+total+' sets';
+          lbar.querySelector('.s2-logset').textContent='Save'; lbar.classList.add('on');
+        } else lbar.classList.remove('on');
+        return true;
       }
       if(kd==='run'){
         var dist=(document.getElementById('weekRunDistance')||{}).value, mins=(document.getElementById('weekRunActualDuration')||{}).value;
@@ -49510,6 +49540,86 @@ loadGoalProfile().then(async ()=>{
       return false;
     }
     window.__s2kind=kindRefresh;
+    /* GUIDED STRETCHING. A stretch session was a long form: name, area, sets and seconds in boxes, and a tick per set. Now the
+       stretch you are on has a card of its own at the top. A hold has a countdown that ticks the set when it ends and moves
+       on after a short breath; a rep-based stretch shows its reps and a Done button. Pause and Skip are there if you need
+       them; a stretch you skip stays unticked, and Save logs only what was ticked. */
+    (function(){
+      var box=document.createElement('div'); box.className='s2-flow'; box.hidden=true;
+      box.innerHTML='<div class="fl-k"></div><h3 class="fl-n"></h3><div class="fl-d"></div><div class="fl-c"></div><div class="fl-bar"><i></i></div><div class="fl-a"></div><div class="fl-up"></div>';
+      function seat(){ var anchor=document.getElementById('weekStretchRows'); if(anchor&&anchor.parentNode&&box.parentNode!==anchor.parentNode) anchor.parentNode.insertBefore(box,anchor); return !!box.parentNode; }
+      var S={mode:'idle',endAt:0,total:0,left:0,iv:null,skip:{},key:''}, AUTO=true; try{ AUTO=localStorage.getItem('flow:auto')!=='off'; }catch(e){}
+      function esc2(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+      function rowsOf(){ return [].slice.call(ls.querySelectorAll('.mobility-row')).filter(function(r){ var nn=r.querySelector('.week-st-name'); return !!(nn&&nn.value.trim())||!!r.dataset.skill; }); }
+      function info(r){
+        var hold=parseInt((r.querySelector('.week-st-hold')||{}).value,10)||0, un=((r.querySelector('.week-st-hold')||{}).nextElementSibling||{}).textContent||'';
+        var secs=/sec|^s$/i.test(un.trim()), n=Math.max(1,parseInt((r.querySelector('.week-st-sets')||{}).value,10)||1), mt=[].slice.call(r.querySelectorAll('.s2-mt'));
+        return { name:((r.querySelector('.week-st-name')||{}).value||r.dataset.name||'Stretch').trim(), area:(r.querySelector('.week-st-area')||{}).selectedOptions?(r.querySelector('.week-st-area').selectedOptions[0]||{}).textContent:'', hold:hold, secs:secs, n:n, done:mt.filter(function(b){ return b.getAttribute('aria-pressed')==='true'; }).length, mt:mt };
+      }
+      function current(rows){ for(var i=0;i<rows.length;i++){ var f=info(rows[i]); if(f.mt.length&&f.done<f.n&&!S.skip[i]) return {i:i,f:f,row:rows[i]}; } return null; }
+      function fmt(sec){ sec=Math.max(0,Math.ceil(sec)); return Math.floor(sec/60)+':'+('0'+(sec%60)).slice(-2); }
+      function stopIv(){ if(S.iv){ clearInterval(S.iv); S.iv=null; } }
+      flowStop=function(){ stopIv(); S.mode='idle'; };
+      flowHide=function(){ stopIv(); S.mode='idle'; box.hidden=true; };
+      function vib(){ try{ if(navigator.vibrate) navigator.vibrate([180,80,180]); }catch(e){} }
+      function tickSet(cur){ var nb=cur.f.mt.filter(function(b){ return b.getAttribute('aria-pressed')!=='true'; })[0]; if(nb) nb.click(); }
+      function startHold(cur){ S.mode='hold'; S.total=cur.f.hold||30; S.endAt=Date.now()+S.total*1000; run(); }
+      function run(){
+        stopIv(); S.iv=setInterval(function(){
+          var rows=rowsOf(), cur=current(rows); if(!cur){ flowStop(); render(rows); return; }
+          S.left=(S.endAt-Date.now())/1000;
+          if(S.mode==='hold'&&S.left<=0){ vib(); tickSet(cur); var nx=current(rowsOf()); if(nx&&AUTO){ S.mode='rest'; S.total=5; S.endAt=Date.now()+5000; } else { flowStop(); } render(rowsOf()); return; }
+          if(S.mode==='rest'&&S.left<=0){ var nx2=current(rowsOf()); if(nx2&&nx2.f.secs) startHold(nx2); else flowStop(); render(rowsOf()); return; }
+          paintClock();
+        },250);
+      }
+      function paintClock(){
+        var c=box.querySelector('.fl-c'), b=box.querySelector('.fl-bar i'); if(!c) return;
+        if(S.mode==='hold'||S.mode==='rest'){ var t=fmt(S.left); if(LAST.c!==t){ LAST.c=t; c.textContent=t; } var v=Math.round(Math.min(100,Math.max(0,(1-S.left/S.total)*100)))+'%'; if(b&&LAST.w!==v){ LAST.w=v; b.style.width=v; } }
+      }
+      /* Writes only what changed: the log sheet watches its own contents for changes, and a card that rewrote itself every
+         quarter second would wake that watcher forever. */
+      var LAST={};
+      function put(el,key,val,html){ if(LAST[key]===val) return; LAST[key]=val; if(html) el.innerHTML=val; else el.textContent=val; }
+      function render(rows){
+        if(!seat()) return;
+        rows=rows||rowsOf(); var cur=current(rows), tot=0, dn=0;
+        rows.forEach(function(r){ var f=info(r); tot+=f.mt.length; dn+=f.done; });
+        var hide=!rows.length; if(box.hidden!==hide) box.hidden=hide; if(hide) return;
+        var k=box.querySelector('.fl-k'), n=box.querySelector('.fl-n'), d=box.querySelector('.fl-d'), c=box.querySelector('.fl-c'), a=box.querySelector('.fl-a'), up=box.querySelector('.fl-up'), bar=box.querySelector('.fl-bar i');
+        function w(pc){ var v=Math.round(pc)+'%'; if(LAST.w!==v){ LAST.w=v; bar.style.width=v; } }
+        if(!cur){
+          put(k,'k','Stretching'); put(n,'n',dn?'That is the session':'Nothing left to do'); put(d,'d',dn+' of '+tot+' sets done'); put(c,'c',''); w(100); put(up,'up','',true); put(a,'a','',true); return;
+        }
+        var f=cur.f, setNo=f.done+1, kk='Stretch '+(cur.i+1)+' of '+rows.length+(f.area&&f.area!=='area'?' · '+f.area:'');
+        var later=rows.slice(cur.i+1).filter(function(r,ix){ return !S.skip[cur.i+1+ix]; }), nx=later[0]?info(later[0]).name:null;
+        put(up,'up',(f.done+1<f.n?'Then set '+(setNo+1)+' of this':(nx?'Next: '+esc2(nx):'Last one'))+'<label class="fl-auto"><input type="checkbox" id="flAuto"'+(AUTO?' checked':'')+'> Start the next hold by itself</label>',true);
+        put(n,'n',f.name); put(d,'d','Set '+setNo+' of '+f.n+(f.hold?' · '+f.hold+(f.secs?' s hold':' reps'):''));
+        if(S.mode==='hold'||S.mode==='rest'){
+          put(k,'k',(S.mode==='rest'?'Get ready · ':'')+kk); put(c,'c',fmt(S.left)); w(Math.min(100,Math.max(0,(1-S.left/S.total)*100)));
+          put(a,'a','<button type="button" class="fl-b" data-fl="pause">Pause</button><button type="button" class="fl-b" data-fl="skip">Skip</button>'+(S.mode==='hold'?'<button type="button" class="fl-b main" data-fl="done">Done early</button>':'<button type="button" class="fl-b main" data-fl="now">Start now</button>'),true);
+        } else if(S.mode==='paused'){
+          put(k,'k',kk); put(c,'c',fmt(S.left)); put(a,'a','<button type="button" class="fl-b main" data-fl="resume">Resume</button><button type="button" class="fl-b" data-fl="skip">Skip</button>',true);
+        } else if(f.secs){
+          put(k,'k',kk); put(c,'c',fmt(f.hold||30)); w(0); put(a,'a','<button type="button" class="fl-b main" data-fl="start">Start hold</button><button type="button" class="fl-b" data-fl="skip">Skip</button>',true);
+        } else {
+          put(k,'k',kk); put(c,'c',(f.hold||'')+(f.hold?' reps':'')); w(dn/Math.max(1,tot)*100); put(a,'a','<button type="button" class="fl-b main" data-fl="done">Done set</button><button type="button" class="fl-b" data-fl="skip">Skip</button>',true);
+        }
+      }
+      box.addEventListener('click',function(e){
+        var bt=e.target.closest('[data-fl]'), au=e.target.closest('#flAuto');
+        if(au){ AUTO=au.checked; try{ localStorage.setItem('flow:auto',AUTO?'on':'off'); }catch(x){} return; }
+        if(!bt) return; var act=bt.dataset.fl, rows=rowsOf(), cur=current(rows);
+        if(act==='start'&&cur){ startHold(cur); render(rows); return; }
+        if(act==='now'&&cur){ if(cur.f.secs) startHold(cur); render(rows); return; }
+        if(act==='pause'){ S.left=(S.endAt-Date.now())/1000; stopIv(); S.mode='paused'; render(rows); return; }
+        if(act==='resume'){ S.mode='hold'; S.endAt=Date.now()+S.left*1000; run(); render(rows); return; }
+        if(act==='done'&&cur){ stopIv(); S.mode='idle'; vib(); tickSet(cur); render(rowsOf()); return; }
+        if(act==='skip'&&cur){ stopIv(); S.mode='idle'; S.skip[cur.i]=true; render(rows); return; }
+      });
+      flowPaint=function(rows){ var sig=rows.map(function(r){ return (r.querySelector('.week-st-name')||{}).value; }).join('|'); if(sig!==S.key){ S.key=sig; S.skip={}; } if(S.mode==='hold'||S.mode==='rest'||S.mode==='paused'){ var cur=current(rowsOf()); if(!cur){ flowStop(); } } render(rows); };
+      new MutationObserver(function(){ if(!ls.classList.contains('sheet-open')) flowHide(); }).observe(ls,{attributes:true,attributeFilter:['class']});
+    })();
     var _r0=refresh; refresh=function(){ if(kindRefresh()) return; _r0(); pickCurrent(); columns(); more(); };
     /* The save reads each row's planned sets, not the ticks, so a part-done stretch session was logged as the whole one (or
        could not be saved at all). Before saving, each row is set to the sets that were actually ticked. */
@@ -49525,7 +49635,7 @@ loadGoalProfile().then(async ()=>{
     lbar.querySelector('.s2-logset').addEventListener('click',function(){
       var kd=pnl.getAttribute('data-kind')||'strength';
       if(kd==='run'){ var sv=document.getElementById('logWeekSessionBtn'); if(sv) sv.click(); return; }
-      if(kd==='mobility'){ var nb=ls.querySelector('.s2-mt[aria-pressed="false"]'); if(nb){ nb.click(); } else { applyTicks(); var sv2=document.getElementById('logWeekSessionBtn'); if(sv2) sv2.click(); } return; }
+      if(kd==='mobility'){ flowStop(); applyTicks(); var sv2=document.getElementById('logWeekSessionBtn'); if(sv2) sv2.click(); return; }
       if(nextBtn) nextBtn.click(); });
     new MutationObserver(refresh).observe(lbody,{subtree:true,attributes:true,attributeFilter:['aria-pressed'],childList:true});
     new MutationObserver(function(){
