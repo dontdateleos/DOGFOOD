@@ -23,6 +23,7 @@
 		D0F00D000000000000000A05 /* LiveActivityPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F00D000000000000000B06 /* LiveActivityPlugin.swift */; };
 		D0F00D000000000000000A15 /* RemindersPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F00D000000000000000B16 /* RemindersPlugin.swift */; };
 		D0F00D000000000000000A16 /* BackupPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F00D000000000000000B17 /* BackupPlugin.swift */; };
+		D0F00D000000000000000A91 /* SyncFolderPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F00D000000000000000B91 /* SyncFolderPlugin.swift */; };
 		D0F00D000000000000000A17 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D0F00D000000000000000B18 /* PrivacyInfo.xcprivacy */; };
 		D0F00D000000000000000A06 /* SessionActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F00D000000000000000B07 /* SessionActivityAttributes.swift */; };
 		D0F00D000000000000000A11 /* SessionActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F00D000000000000000B07 /* SessionActivityAttributes.swift */; };
@@ -74,6 +75,7 @@
 		D0F00D000000000000000B06 /* LiveActivityPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityPlugin.swift; sourceTree = "<group>"; };
 		D0F00D000000000000000B16 /* RemindersPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindersPlugin.swift; sourceTree = "<group>"; };
 		D0F00D000000000000000B17 /* BackupPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupPlugin.swift; sourceTree = "<group>"; };
+		D0F00D000000000000000B91 /* SyncFolderPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncFolderPlugin.swift; sourceTree = "<group>"; };
 		D0F00D000000000000000B18 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		D0F00D000000000000000B07 /* SessionActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionActivityAttributes.swift; sourceTree = "<group>"; };
 		D0F00D000000000000000B15 /* SessionLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionLiveActivity.swift; sourceTree = "<group>"; };
@@ -134,6 +136,7 @@
 				D0F00D000000000000000B06 /* LiveActivityPlugin.swift */,
 				D0F00D000000000000000B16 /* RemindersPlugin.swift */,
 				D0F00D000000000000000B17 /* BackupPlugin.swift */,
+				D0F00D000000000000000B91 /* SyncFolderPlugin.swift */,
 				D0F00D000000000000000B18 /* PrivacyInfo.xcprivacy */,
 				D0F00D000000000000000B07 /* SessionActivityAttributes.swift */,
 				D0F00D000000000000000B03 /* App.entitlements */,
@@ -279,6 +282,7 @@
 				D0F00D000000000000000A05 /* LiveActivityPlugin.swift in Sources */,
 				D0F00D000000000000000A15 /* RemindersPlugin.swift in Sources */,
 				D0F00D000000000000000A16 /* BackupPlugin.swift in Sources */,
+				D0F00D000000000000000A91 /* SyncFolderPlugin.swift in Sources */,
 				D0F00D000000000000000A06 /* SessionActivityAttributes.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

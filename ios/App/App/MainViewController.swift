@@ -14,5 +14,6 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(LiveActivityPlugin())
         bridge?.registerPluginInstance(RemindersPlugin())
         bridge?.registerPluginInstance(BackupPlugin())
+        bridge?.registerPluginInstance(SyncFolderPlugin())
     }
 }

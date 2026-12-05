@@ -15112,7 +15112,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.108';
+const APP_VERSION = '2026.11.30.109';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15508,6 +15508,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.109': 'Personal file-drop sync (hidden, off by default): read a plan from a OneDrive folder with Accept / Revert and a change list, plan history, and a summary export for your coach.',
   '2026.11.30.108': 'In the workout screen each lift states the day\u2019s target at the top (sets \u00d7 reps and the weight), and the figures in each set row are marked as targets: grey until you tick the set, then black.',
   '2026.11.30.107': 'Stretching has a guided flow: the stretch you are on has a card with a hold countdown that ticks the set and moves on by itself (or a reps count with a Done button), plus Pause and Skip. Save logs only what you ticked.',
   '2026.11.30.106': 'Sessions are ordered the way they should be done: power first, then the main lift, other compound lifts, isolation work from big muscles to small, trunk work, and injury-prevention last. A cable woodchop no longer comes before an RDL.',
@@ -26369,8 +26370,8 @@ function plannedFillFor(row){
   const f = {
     sets:   src.sets != null ? src.sets : (h && h.sets != null ? h.sets : null),
     reps:   src.repLow != null ? src.repLow : (h && h.reps != null ? h.reps : null),
-    weight: h && h.weight != null ? h.weight : (start ? start.kg : null),
-    weightWhy: (h && h.weight != null) ? null : (start ? start.why : null)
+    weight: h && h.weight != null ? h.weight : (src.coachKg != null ? src.coachKg : (start ? start.kg : null)),
+    weightWhy: (h && h.weight != null) ? null : (src.coachKg != null ? 'from your plan' : (start ? start.why : null))
   };
   /* Today's session, a weight from your own history: Charge moves it (see CHARGE SETS THE
      TARGETS). Kept on the row as chargeFrom so the note can say what moved and by how much. */
@@ -51027,6 +51028,403 @@ loadGoalProfile().then(async ()=>{
   })();
   sync(tabFromBody(),true);
 })();
+/* DOGFOOD SYNC (personal file drop) BEGIN
+   A hidden, default-off feature for one person. A folder in OneDrive holds two files:
+     plan.json    written only by the assistant; the app reads it and never writes it
+     export.json  written only by the app; summaries only (sessions, daily numbers)
+   A new plan is never applied by itself: it shows as a banner on Train with a readable
+   change list, and only Accept touches the week. Every Accept keeps what it replaced, so
+   Revert and "Plan history" put it back. Nothing here runs unless the flag is on. */
+(function(){
+  var LS = window.localStorage;
+  function lget(k){ try{ return LS.getItem(k); }catch(e){ return null; } }
+  function lset(k,v){ try{ LS.setItem(k,v); return true; }catch(e){ return false; } }
+  function ldel(k){ try{ LS.removeItem(k); }catch(e){} }
+  function jget(k,d){ try{ var v=lget(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var FLAG='sync:personal', STATE='sync:state', ACCEPTED='sync:plan:accepted', PENDING='sync:plan:pending', HIST='sync:history', PMAP='sync:planmap', IDS='sync:ids', DAYS='sync:charge';
+  function enabled(){ return lget(FLAG)==='1'; }
+  function plugin(){ return window.__syncMock || (typeof nativePlugin==='function' ? nativePlugin('SyncFolder') : null); }
+  function state(){ return jget(STATE,{}); }
+  function saveState(p){ var s=state(); for(var k in p) s[k]=p[k]; lset(STATE,JSON.stringify(s)); }
+  var UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  function uuid(){ if(crypto&&crypto.randomUUID) return crypto.randomUUID(); var h='0123456789abcdef',o=''; for(var i=0;i<36;i++){ o+=(i==8||i==13||i==18||i==23)?'-':i==14?'4':h[Math.floor(Math.random()*16)]; } return o; }
+  async function detId(str){ /* a stable UUID from text (v5 style), so the same session keeps the same id in every export */
+    var b=new TextEncoder().encode('dogfood-sync:'+str), h=new Uint8Array(await crypto.subtle.digest('SHA-1',b)).slice(0,16);
+    h[6]=(h[6]&0x0f)|0x50; h[8]=(h[8]&0x3f)|0x80; var x=Array.prototype.map.call(h,function(n){ return ('0'+n.toString(16)).slice(-2); }).join('');
+    return x.slice(0,8)+'-'+x.slice(8,12)+'-'+x.slice(12,16)+'-'+x.slice(16,20)+'-'+x.slice(20);
+  }
+  var WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  function mondayOf(ds){ var d=localDateFrom(ds), k=(d.getDay()+6)%7; return shiftDateStr(ds,-k); }
+  function niceDate(ds){ try{ return localDateFrom(ds).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}); }catch(e){ return ds; } }
+
+  /* ---------- validate ---------- */
+  function validate(p){
+    if(!p || typeof p!=='object') return 'not a plan';
+    if(p.schema_version!==1) return 'schema_version is '+p.schema_version+', this app reads 1';
+    if(!UUID_RE.test(p.id||'')) return 'plan id is not a UUID';
+    if(!p.updated_at || isNaN(Date.parse(p.updated_at))) return 'updated_at is missing';
+    if(!p.block || !Array.isArray(p.block.weeks) || !p.block.weeks.length) return 'the block has no weeks';
+    for(var wi=0;wi<p.block.weeks.length;wi++){
+      var w=p.block.weeks[wi]; if(!w || !Array.isArray(w.sessions)) return 'week '+(wi+1)+' has no sessions list';
+      for(var si=0;si<w.sessions.length;si++){
+        var s=w.sessions[si];
+        if(!s || !UUID_RE.test(s.id||'')) return 'a session in week '+(wi+1)+' has no UUID';
+        if(['training','mobility','run'].indexOf(s.kind)<0) continue; /* unknown kinds are kept, never applied */
+        if(s.kind==='training'){ if(!Array.isArray(s.exercises)) return '"'+s.name+'" has no exercises list';
+          for(var ei=0;ei<s.exercises.length;ei++){ var e=s.exercises[ei]; if(!e||!e.name||!UUID_RE.test(e.id||'')) return 'an exercise in "'+s.name+'" is missing its name or UUID'; } }
+        if(s.kind==='mobility'){ if(!s.phases||!s.phases.access||!s.phases.load||!s.phases.integrate) return '"'+s.name+'" needs access, load and integrate phases'; }
+      }
+    }
+    return null;
+  }
+  /* ---------- flatten: every session with its calendar date ---------- */
+  function flatten(p){
+    var start=mondayOf(p.start_date||todayStr), out=[];
+    (p.block.weeks||[]).forEach(function(w){
+      (w.sessions||[]).forEach(function(s){
+        var date=s.scheduled_date;
+        if(!date){ var wd=WD.indexOf(s.weekday); if(wd<0) wd=0; date=shiftDateStr(start,((w.week_number||1)-1)*7+wd); }
+        out.push({s:s,date:date,week:w.week_number||1});
+      });
+    });
+    return out;
+  }
+  function loadText(l){ if(!l||l.type==='none'||l.type==='bodyweight'&&l.value==null) return l&&l.type==='bodyweight'?'bodyweight':''; if(l.type==='weight') return l.value+' '+(l.unit||'kg'); if(l.type==='percentage') return l.value+'%'+(l.reference?' of '+l.reference:''); if(l.type==='bodyweight') return '+'+l.value+' '+(l.unit||'kg'); return ''; }
+  function repsText(r){ if(!r) return ''; if(r.target!=null) return String(r.target); if(r.min!=null&&r.max!=null&&r.min!==r.max) return r.min+'–'+r.max; return String(r.min!=null?r.min:r.max); }
+  function exLine(e){
+    var a=[]; if(e.sets!=null) a.push(e.sets+' × '+(e.duration_seconds?e.duration_seconds+'s':repsText(e.reps)||'?'));
+    var lt=loadText(e.load); if(lt) a.push(lt); if(e.rpe!=null) a.push('RPE '+e.rpe); if(e.rir!=null) a.push('RIR '+e.rir); if(e.rest_seconds!=null) a.push(e.rest_seconds+'s rest'); if(e.tempo) a.push('tempo '+e.tempo); if(e.drop_set) a.push('drop set'); if(e.group) a.push('group '+e.group);
+    return a.join(' · ');
+  }
+  function sessionExercises(s){
+    if(s.kind==='training') return s.exercises.map(function(e){ return {e:e,phase:''}; });
+    if(s.kind==='mobility'){ var o=[]; ['access','load','integrate'].forEach(function(ph){ ((s.phases[ph]||{}).exercises||[]).forEach(function(e){ o.push({e:e,phase:ph}); }); }); return o; }
+    return [];
+  }
+  /* ---------- diff: the readable change list ---------- */
+  function diffPlans(oldP,newP){
+    var out=[], oldF=oldP?flatten(oldP):[], newF=flatten(newP);
+    if(!oldP){
+      out.push({h:'New plan',lines:[(newP.title||'Untitled')+': '+newP.block.length_weeks+' weeks from '+niceDate(mondayOf(newP.start_date||todayStr))+', '+newF.length+' sessions']});
+      newF.forEach(function(n){ var ex=sessionExercises(n.s); out.push({h:'Week '+n.week+' · '+niceDate(n.date)+' · '+n.s.name,lines:[n.s.kind==='run'?('Run'+(n.s.distance_km?' '+n.s.distance_km+' km':'')+(n.s.duration_min?' '+n.s.duration_min+' min':'')):ex.length+' exercises'],add:true}); });
+      return out;
+    }
+    var top=[];
+    if(oldP.title!==newP.title) top.push('Title: '+(oldP.title||'(none)')+' → '+(newP.title||'(none)'));
+    if(oldP.block.length_weeks!==newP.block.length_weeks) top.push('Block length: '+oldP.block.length_weeks+' → '+newP.block.length_weeks+' weeks');
+    if(mondayOf(oldP.start_date||todayStr)!==mondayOf(newP.start_date||todayStr)) top.push('Start: '+niceDate(oldP.start_date)+' → '+niceDate(newP.start_date));
+    if(top.length) out.push({h:'Plan',lines:top});
+    function key(x){ return x.s.id; }
+    var om={}, nm={}; oldF.forEach(function(x){ om[key(x)]=x; }); newF.forEach(function(x){ nm[key(x)]=x; });
+    /* a session that changed id but kept week, weekday and name is the same session re-issued */
+    function alt(x){ return x.week+'|'+x.date+'|'+(x.s.name||'').toLowerCase(); }
+    var oa={}; oldF.forEach(function(x){ oa[alt(x)]=x; });
+    newF.forEach(function(n){
+      var o=om[key(n)]; if(!o){ var c=oa[alt(n)]; if(c && !nm[key(c)]) o=c; }
+      if(!o){ out.push({h:'Added · Week '+n.week+' · '+niceDate(n.date)+' · '+n.s.name,lines:[sessionExercises(n.s).length+' exercises'],add:true}); return; }
+      var L=[];
+      if(o.s.name!==n.s.name) L.push('Renamed: '+o.s.name+' → '+n.s.name);
+      if(o.date!==n.date) L.push('Moved: '+niceDate(o.date)+' → '+niceDate(n.date));
+      if((o.s.notes||'')!==(n.s.notes||'')) L.push('Session note changed');
+      if(n.s.kind==='run'){ ['run_type','distance_km','duration_min'].forEach(function(f){ if(o.s[f]!==n.s[f]) L.push(f.replace('_',' ')+': '+(o.s[f]==null?'—':o.s[f])+' → '+(n.s[f]==null?'—':n.s[f])); }); }
+      var oe={}, ne={}; sessionExercises(o.s).forEach(function(x){ oe[(x.phase||'')+'|'+x.e.id]=x; }); sessionExercises(n.s).forEach(function(x){ ne[(x.phase||'')+'|'+x.e.id]=x; });
+      var onm={}; sessionExercises(o.s).forEach(function(x){ onm[(x.phase||'')+'|'+x.e.name.toLowerCase()]=x; });
+      sessionExercises(n.s).forEach(function(x){
+        var tag=x.phase?(x.phase.charAt(0).toUpperCase()+x.phase.slice(1)+': '):'';
+        var a=oe[(x.phase||'')+'|'+x.e.id]||onm[(x.phase||'')+'|'+x.e.name.toLowerCase()];
+        if(!a){ L.push('+ '+tag+x.e.name+' — '+exLine(x.e)); return; }
+        var d=[]; ['sets','rpe','rir','rest_seconds','tempo','drop_set','group','duration_seconds'].forEach(function(f){ if(a.e[f]!==x.e[f]) d.push(f.replace('_seconds','').replace('_',' ')+' '+(a.e[f]==null?'—':a.e[f])+' → '+(x.e[f]==null?'—':x.e[f])); });
+        if(repsText(a.e.reps)!==repsText(x.e.reps)) d.push('reps '+(repsText(a.e.reps)||'—')+' → '+(repsText(x.e.reps)||'—'));
+        if(loadText(a.e.load)!==loadText(x.e.load)) d.push('load '+(loadText(a.e.load)||'—')+' → '+(loadText(x.e.load)||'—'));
+        if((a.e.notes||'')!==(x.e.notes||'')) d.push('note changed');
+        if(a.e.name!==x.e.name) d.push('renamed from '+a.e.name);
+        if(d.length) L.push('~ '+tag+x.e.name+': '+d.join(', '));
+      });
+      sessionExercises(o.s).forEach(function(x){ var k=(x.phase||'')+'|'+x.e.id; var present=ne[k]||sessionExercises(n.s).some(function(y){ return (y.phase||'')===(x.phase||'')&&y.e.name.toLowerCase()===x.e.name.toLowerCase(); }); if(!present) L.push('− '+(x.phase?x.phase+': ':'')+x.e.name); });
+      if(L.length) out.push({h:'Week '+n.week+' · '+niceDate(n.date)+' · '+n.s.name,lines:L});
+    });
+    oldF.forEach(function(o){ var found=nm[key(o)]||newF.some(function(n){ return alt(n)===alt(o); }); if(!found) out.push({h:'Removed · Week '+o.week+' · '+niceDate(o.date)+' · '+o.s.name,lines:[],rem:true}); });
+    return out;
+  }
+
+  /* ---------- map a plan session onto the app's own week blocks ---------- */
+  function libMatch(e){
+    var slug=e.slug, lib=null, id=null;
+    try{
+      if(slug && EXERCISE_LIBRARY[slug]){ id=slug; lib=EXERCISE_LIBRARY[slug]; }
+      else { var g=guessTagsFromLibrary(e.name); if(g && g.exerciseId && EXERCISE_LIBRARY[g.exerciseId]){ id=g.exerciseId; lib=EXERCISE_LIBRARY[g.exerciseId]; } }
+    }catch(x){}
+    return {id:id,lib:lib};
+  }
+  function kg(l){ if(!l||l.type!=='weight'||l.value==null) return null; return l.unit==='lb'?Math.round(l.value*0.45359237*2)/2:l.value; }
+  function toBlock(s){
+    if(s.kind==='training'){
+      var groups={}, ex=s.exercises.map(function(e){
+        var m=libMatch(e), L=m.lib||{}, r=e.reps||{};
+        var o={name:e.name,area:L.area||'',secondaryArea:L.secondaryArea||'',movement:L.movement||'',exerciseId:m.id||undefined,sets:e.sets!=null?e.sets:3,
+               repLow:r.min!=null?r.min:(r.target!=null?r.target:undefined),repHigh:r.max!=null?r.max:(r.target!=null?r.target:undefined),
+               planExerciseId:e.id,planLibraryId:e.exercise_id};
+        var w=kg(e.load); if(w!=null) o.coachKg=w;
+        if(e.rpe!=null) o.coachRpe=e.rpe; if(e.rir!=null) o.coachRir=e.rir; if(e.rest_seconds!=null) o.restSec=e.rest_seconds; if(e.tempo) o.tempo=e.tempo; if(e.notes) o.coachNote=e.notes; if(e.drop_set) o.dropSet=true;
+        if(e.group){ o.supersetGroup='plan-'+e.group; groups[e.group]=(groups[e.group]||0)+1; }
+        return o;
+      });
+      ex.forEach(function(o){ if(o.supersetGroup && groups[o.supersetGroup.slice(5)]<2) delete o.supersetGroup; });
+      return {type:'strength',details:{exercises:ex,workoutTag:s.tag||'',plannedFocus:s.focus||'',notes:s.notes||'',planSessionId:s.id,planName:s.name}};
+    }
+    if(s.kind==='mobility'){
+      var st=[]; ['access','load','integrate'].forEach(function(ph){ ((s.phases[ph]||{}).exercises||[]).forEach(function(e){
+        var o={name:e.name,area:'',sets:e.sets||2,category:ph,planExerciseId:e.id,planLibraryId:e.exercise_id};
+        if(e.duration_seconds) { o.holdSeconds=e.duration_seconds; o.reps=null; } else { o.holdSeconds=null; o.reps=(e.reps&&(e.reps.target!=null?e.reps.target:(e.reps.max!=null?e.reps.max:e.reps.min)))||8; }
+        st.push(o); }); });
+      return {type:'mobility',details:{stretches:st,planSessionId:s.id,planName:s.name,notes:s.notes||''}};
+    }
+    if(s.kind==='run') return {type:'run',details:{runType:s.run_type||'easy',distanceKm:s.distance_km||null,durationMin:s.duration_min||null,planSessionId:s.id,planName:s.name,notes:s.notes||''}};
+    return null;
+  }
+
+  /* ---------- accept / revert ---------- */
+  async function snapKeys(dates){
+    var snap=[];
+    for(var i=0;i<dates.length;i++){
+      var keys=['weekplan:'+dates[i]+':am','weekplan:'+dates[i]+':pm','planned_session:'+dates[i]];
+      for(var j=0;j<keys.length;j++){ var v=null; try{ v=(await window.storage.get(keys[j])).value; }catch(e){} snap.push({key:keys[j],value:v}); }
+    }
+    return snap;
+  }
+  async function restoreSnap(snap){
+    var dates={};
+    for(var i=0;i<snap.length;i++){ var s=snap[i]; if(s.value==null){ try{ await window.storage.delete(s.key); }catch(e){} } else await window.storage.set(s.key,s.value); var m=s.key.match(/\d{4}-\d{2}-\d{2}/); if(m) dates[m[0]]=1; }
+    for(var d in dates){ try{ await syncPlannedSessionMirror(d); }catch(e){} }
+  }
+  async function accept(plan){
+    var prev=jget(ACCEPTED,null), days={}, skipped=0, rows=flatten(plan);
+    rows.forEach(function(r){ if(r.date>=todayStr) days[r.date]=1; });
+    if(prev) flatten(prev).forEach(function(r){ if(r.date>=todayStr) days[r.date]=1; });
+    var dates=Object.keys(days).sort(), done={};
+    for(var i=0;i<dates.length;i++){ try{ var l=await window.storage.list('training:'+dates[i]); if(l&&l.keys&&l.keys.length&&dates[i]===todayStr) done[dates[i]]=1; }catch(e){} }
+    dates=dates.filter(function(d){ return !done[d]; });
+    var snap=await snapKeys(dates);
+    for(var a=0;a<dates.length;a++){ for(var s of ['am','pm']){ try{ await window.storage.delete('weekplan:'+dates[a]+':'+s); }catch(e){} } }
+    var seat={}, pm={};
+    rows.sort(function(x,y){ return x.date<y.date?-1:x.date>y.date?1:0; });
+    for(var r=0;r<rows.length;r++){
+      var row=rows[r]; if(row.date<todayStr||done[row.date]){ skipped++; continue; }
+      var b=toBlock(row.s); if(!b){ skipped++; continue; }
+      var slot=row.s.slot==='pm'?'pm':'am'; if(seat[row.date+slot]) slot=slot==='am'?'pm':'am';
+      if(seat[row.date+slot]){ skipped++; continue; }
+      seat[row.date+slot]=1; await window.storage.set('weekplan:'+row.date+':'+slot,JSON.stringify(b));
+      (pm[row.date]=pm[row.date]||[]).push({sessionId:row.s.id,kind:row.s.kind,tag:row.s.tag||'',name:row.s.name,ex:b.type==='strength'?b.details.exercises.map(function(e){ return {n:e.name.toLowerCase(),id:e.planExerciseId,lib:e.planLibraryId}; }):[]});
+    }
+    for(var m=0;m<dates.length;m++){ try{ await syncPlannedSessionMirror(dates[m]); }catch(e){} }
+    var map=jget(PMAP,{}); for(var d in pm) map[d]=pm[d]; lset(PMAP,JSON.stringify(map));
+    var h=jget(HIST,[]); h.unshift({at:new Date().toISOString(),planId:plan.id,title:plan.title||'',revision:plan.revision||null,updated_at:plan.updated_at,note:plan.change_note||'',snap:snap,plan:prev}); h=h.slice(0,6);
+    if(!lset(HIST,JSON.stringify(h))){ h=h.slice(0,2); lset(HIST,JSON.stringify(h)); }
+    lset(ACCEPTED,JSON.stringify(plan)); ldel(PENDING);
+    saveState({acceptedId:plan.id,acceptedUpdatedAt:plan.updated_at,acceptedRevision:plan.revision==null?null:plan.revision,proposal:'accepted'});
+    return {applied:Object.keys(seat).length,skipped:skipped};
+  }
+  async function reject(plan){ ldel(PENDING); saveState({rejectedUpdatedAt:plan.updated_at,proposal:'rejected'}); }
+  async function restoreEntry(i){
+    var h=jget(HIST,[]), e=h[i]; if(!e) return false;
+    var now=await snapKeys(Array.from(new Set(e.snap.map(function(s){ var m=s.key.match(/\d{4}-\d{2}-\d{2}/); return m&&m[0]; }).filter(Boolean))));
+    await restoreSnap(e.snap);
+    var rest=h.slice(); rest.splice(i,1); rest.unshift({at:new Date().toISOString(),planId:e.planId,title:'Before restoring '+(e.title||'a plan'),revision:null,updated_at:e.updated_at,note:'',snap:now,plan:jget(ACCEPTED,null)});
+    lset(HIST,JSON.stringify(rest.slice(0,6)));
+    if(e.plan){ lset(ACCEPTED,JSON.stringify(e.plan)); saveState({acceptedId:e.plan.id,acceptedUpdatedAt:e.plan.updated_at,acceptedRevision:e.plan.revision==null?null:e.plan.revision,proposal:'accepted'}); }
+    else { ldel(ACCEPTED); saveState({acceptedId:null,acceptedUpdatedAt:null,acceptedRevision:null,proposal:'none'}); }
+    return true;
+  }
+
+  /* ---------- read plan.json ---------- */
+  var busy=false, lastMsg='';
+  async function checkPlan(){
+    if(!enabled()||busy) return; var P=plugin(); if(!P) return; busy=true;
+    try{
+      var r=await P.readPlan(); if(!r||!r.exists){ lastMsg='No plan.json in the folder yet'; return; }
+      var plan; try{ plan=JSON.parse(r.text); }catch(e){ lastMsg='plan.json is not valid JSON — nothing changed'; paintSettings(); return; }
+      if(plan._example){ lastMsg='plan.json is the example file — ignored'; return; }
+      var bad=validate(plan); if(bad){ lastMsg='plan.json was not used: '+bad; paintSettings(); return; }
+      lastMsg=''; saveState({lastSeenUpdatedAt:plan.updated_at});
+      var st=state();
+      if(plan.status==='rejected'){ return; }
+      if(st.acceptedId===plan.id && st.acceptedUpdatedAt && Date.parse(plan.updated_at)<=Date.parse(st.acceptedUpdatedAt)) return;
+      if(st.rejectedUpdatedAt && st.rejectedUpdatedAt===plan.updated_at) return;
+      lset(PENDING,JSON.stringify(plan)); saveState({proposal:'proposed'});
+    }catch(e){ lastMsg='Could not read the folder — pick it again in Settings'; }
+    finally{ busy=false; paintBanner(); paintSettings(); }
+  }
+
+  /* ---------- Train banner + diff sheet ---------- */
+  function banner(){
+    var el=document.getElementById('syncBanner'); var panel=document.getElementById('panel-insights');
+    if(!el){ if(!panel) return null; el=document.createElement('div'); el.id='syncBanner'; el.className='sync-banner'; el.style.display='none'; panel.insertBefore(el,panel.firstChild); }
+    return el;
+  }
+  function paintBanner(){
+    var el=banner(); if(!el) return; var p=enabled()?jget(PENDING,null):null;
+    if(!p){ el.style.display='none'; el.innerHTML=''; return; }
+    var html='<b>Plan updated by your coach</b><span>'+esc(p.change_note||p.title||'A new plan is waiting')+'</span><div class="sb-row"><button type="button" data-a="review">Review changes</button></div>';
+    if(el.dataset.h!==html){ el.innerHTML=html; el.dataset.h=html; }
+    el.style.display='';
+  }
+  function sheet(inner){
+    var o=document.getElementById('syncSheet'); if(o) o.remove();
+    o=document.createElement('div'); o.id='syncSheet'; o.className='sync-sheet'; o.innerHTML='<div class="sx-card" role="dialog" aria-modal="true">'+inner+'</div>';
+    document.body.appendChild(o); return o;
+  }
+  function closeSheet(){ var o=document.getElementById('syncSheet'); if(o) o.remove(); }
+  function diffHtml(d){
+    return d.map(function(g){ return '<div class="sx-g'+(g.add?' add':g.rem?' rem':'')+'"><h4>'+esc(g.h)+'</h4>'+g.lines.map(function(l){ return '<p>'+esc(l)+'</p>'; }).join('')+'</div>'; }).join('')||'<p>Nothing differs from your current plan.</p>';
+  }
+  function review(){
+    var p=jget(PENDING,null); if(!p) return; var cur=jget(ACCEPTED,null), d=diffPlans(cur,p);
+    var o=sheet('<h3>'+esc(p.title||'New plan')+'</h3><p class="sx-note">'+esc(p.change_note||'')+'</p><div class="sx-list">'+diffHtml(d)+'</div><div class="sx-btns"><button type="button" data-a="accept" class="go">Accept</button><button type="button" data-a="revert">Revert</button><button type="button" data-a="close">Not now</button></div><p class="sx-fine">Accept changes today and the days ahead. Past days and today’s finished session are never touched. Everything replaced is kept in Plan history.</p>');
+    o.addEventListener('click',async function(ev){
+      var a=ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-a'); if(!a) return;
+      if(a==='close') return closeSheet();
+      if(a==='accept'){ ev.target.disabled=true; try{ var r=await accept(p); closeSheet(); toast('Plan accepted — '+r.applied+' sessions set'); setTimeout(function(){ queueExport(); location.reload(); },900); }catch(e){ toast('Could not apply the plan'); ev.target.disabled=false; } }
+      if(a==='revert'){ await reject(p); closeSheet(); paintBanner(); toast('Plan dismissed — your week is unchanged'); queueExport(); }
+    });
+  }
+  function toast(t){ try{ showToast(t); }catch(e){} }
+  function historySheet(){
+    var h=jget(HIST,[]);
+    var rows=h.length?h.map(function(e,i){ return '<div class="sx-g"><h4>'+esc(e.title||'Plan')+(e.revision?' · rev '+e.revision:'')+'</h4><p>Accepted '+esc(new Date(e.at).toLocaleString())+'</p>'+(e.note?'<p>'+esc(e.note)+'</p>':'')+'<button type="button" data-a="restore" data-i="'+i+'">Restore what this replaced</button></div>'; }).join(''):'<p>No plan has been accepted yet.</p>';
+    var o=sheet('<h3>Plan history</h3><div class="sx-list">'+rows+'</div><div class="sx-btns"><button type="button" data-a="close">Close</button></div>');
+    o.addEventListener('click',async function(ev){
+      var a=ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-a'); if(a==='close') return closeSheet();
+      if(a==='restore'){ ev.target.disabled=true; var ok=await restoreEntry(parseInt(ev.target.getAttribute('data-i'),10)); closeSheet(); toast(ok?'Earlier plan restored':'Nothing to restore'); if(ok) setTimeout(function(){ queueExport(); location.reload(); },900); }
+    });
+  }
+
+  /* ---------- export.json ---------- */
+  async function libIds(){ return jget(IDS,{}); }
+  async function exId(name,slug){
+    var key=(slug||name||'').toLowerCase(); var m=jget(IDS,{}); if(m[key]) return m[key];
+    var fromPlan=jget(PMAP,{}); for(var d in fromPlan){ var a=fromPlan[d]; for(var i=0;i<a.length;i++) for(var j=0;j<a[i].ex.length;j++){ if(a[i].ex[j].n===(name||'').toLowerCase() && a[i].ex[j].lib && UUID_RE.test(a[i].ex[j].lib)){ m[key]=a[i].ex[j].lib; lset(IDS,JSON.stringify(m)); return m[key]; } } }
+    m[key]=await detId('exercise:'+key); lset(IDS,JSON.stringify(m)); return m[key];
+  }
+  function iso(ms){ var d=new Date(ms), tz=-d.getTimezoneOffset(), s=tz>=0?'+':'-', a=Math.abs(tz); return new Date(ms-tz*60000).toISOString().slice(0,19)+s+('0'+Math.floor(a/60)).slice(-2)+':'+('0'+a%60).slice(-2); }
+  async function buildExport(){
+    var st=state(), lib={}, sessions=[], since=shiftDateStr(todayStr,-90);
+    var list=[]; try{ var l=await window.storage.list('training:'); list=(l&&l.keys)||[]; }catch(e){}
+    var pmap=jget(PMAP,{});
+    for(var k=0;k<list.length;k++){
+      var key=list[k], dm=key.match(/^training:(\d{4}-\d{2}-\d{2}):/); if(!dm||dm[1]<since) continue;
+      var t; try{ t=JSON.parse((await window.storage.get(key)).value); }catch(e){ continue; }
+      var date=dm[1], kind=t.type==='run'?'run':(t.type==='strength'?'training':(/mob|stretch/.test(t.type||'')?'mobility':null)); if(!kind) continue;
+      var planned=(pmap[date]||[]).filter(function(x){ return x.kind===kind; })[0]||null;
+      var s={id:await detId('session:'+key),plan_session_id:planned?planned.sessionId:null,date:date,kind:kind,name:t.workoutTag?(t.workoutTag.charAt(0).toUpperCase()+t.workoutTag.slice(1)):(kind==='run'?'Run':kind==='mobility'?'Mobility':'Session')};
+      if(planned) s.name=planned.name||s.name;
+      if(t.timestamp){ s.completed_at=iso(t.timestamp); if(t.startedAt) s.started_at=iso(t.startedAt); }
+      if(t.slot==='am'||t.slot==='pm') s.slot=t.slot; if(t.workoutTag) s.tag=t.workoutTag; if(t.durationMin) s.duration_min=t.durationMin;
+      if(t.morningScore!=null&&isFinite(t.morningScore)) s.charge_at_start=Math.round(t.morningScore);
+      if(t.notes) s.notes=t.notes;
+      if(kind==='run'){ if(t.runType) s.run_type=t.runType; if(t.distanceKm!=null) s.distance_km=t.distanceKm; if(t.durationMin!=null&&!s.duration_min) s.duration_min=t.durationMin; }
+      if(kind==='training'){
+        s.exercises=[];
+        for(var e=0;e<(t.exercises||[]).length;e++){
+          var x=t.exercises[e], reps=Array.isArray(x.repsPerSet)&&x.repsPerSet.length?x.repsPerSet:(x.sets?new Array(x.sets).fill(x.reps):[]), ws=Array.isArray(x.weightPerSet)&&x.weightPerSet.length?x.weightPerSet:null;
+          var slug=null; try{ var g=guessTagsFromLibrary(x.name); if(g&&g.exerciseId&&EXERCISE_LIBRARY[g.exerciseId]) slug=g.exerciseId; }catch(_){}
+          var eid=await exId(x.name,slug), L=slug?EXERCISE_LIBRARY[slug]:null;
+          if(!lib[eid]){ var le={id:eid,name:x.name}; if(slug) le.slug=slug; if(L){ le.area=L.area; le.secondary_area=L.secondaryArea||null; le.movement=L.movement; le.equipment=(L.equipment&&L.equipment[0])||null; } else if(x.area){ le.area=x.area; le.movement=x.movement; } lib[eid]=le; }
+          var pe=planned&&planned.ex.filter(function(q){ return q.n===(x.name||'').toLowerCase(); })[0];
+          var ce={id:await detId('ex:'+key+':'+e),exercise_id:eid,name:x.name,sets:[]}; if(slug) ce.slug=slug; if(pe&&pe.id) ce.plan_exercise_id=pe.id;
+          for(var q=0;q<reps.length;q++){ var w=ws?ws[q]:x.weight; var set={id:await detId('set:'+key+':'+e+':'+q),set_number:q+1,reps:reps[q]==null?null:reps[q],completed:true}; set.load=(w!=null&&w>0)?{type:'weight',value:w,unit:'kg'}:{type:'bodyweight'}; ce.sets.push(set); }
+          s.exercises.push(ce);
+        }
+      }
+      sessions.push(s);
+    }
+    /* the daily numbers */
+    var readiness=[], sleep=[], hrv=[], bw=[], nut=[], days=jget(DAYS,{});
+    try{ if(typeof computeSystemicReadiness==='function'){ var sr=await computeSystemicReadiness(todayStr); if(sr&&sr.available&&isFinite(sr.shown)){ days[todayStr]={c:Math.round(sr.shown),at:Date.now()}; } } }catch(e){}
+    var dk=Object.keys(days).sort().slice(-60), nd={}; dk.forEach(function(d){ nd[d]=days[d]; readiness.push({date:d,charge:days[d].c,recorded_at:iso(days[d].at)}); }); lset(DAYS,JSON.stringify(nd));
+    for(var i=0;i<45;i++){
+      var d=shiftDateStr(todayStr,-i), en=null;
+      try{ en=JSON.parse((await window.storage.get(keyFor(d))).value); }catch(e){}
+      if(en){
+        var hrs=parseFloat(en.durationHrs), sc=parseInt(en.sleepScoreOura||en.sleepScoreGarmin,10);
+        if(isFinite(hrs)&&hrs>0){ var o={date:d,duration_min:Math.round(hrs*60),source:(en.sleepScoreOura?'oura':'manual')}; if(isFinite(sc)) o.score=sc; sleep.push(o); }
+        var hv=parseFloat(en.hrvOura||en.hrvGarmin); if(isFinite(hv)&&hv>0) hrv.push({date:d,value_ms:hv,source:en.hrvOura?'oura':'manual'});
+      }
+      try{ var bm=JSON.parse((await window.storage.get('bodymetrics:'+d)).value); var wt=parseFloat(bm.weight); if(isFinite(wt)&&wt>0) bw.push({date:d,kg:wt,source:'manual'}); }catch(e){}
+      try{ var fr=JSON.parse((await window.storage.get('fuel:'+d)).value); var fe=fuelEffective(fr); if(fe&&fe.logged&&fe.cal>0){ var n={date:d,calories:Math.round(fe.cal)}; if(fe.hasProtein) n.protein_g=Math.round(fe.protein); nut.push(n); } }catch(e){}
+    }
+    [sleep,hrv,bw,nut].forEach(function(a){ a.sort(function(x,y){ return x.date<y.date?-1:1; }); });
+    var pending=jget(PENDING,null), ps=st.proposal||'none'; if(pending) ps='proposed';
+    return {schema_version:1,exported_at:iso(Date.now()),source:'app',
+      plan_sync:{active_plan_id:st.acceptedId||null,accepted_updated_at:st.acceptedUpdatedAt||null,accepted_revision:st.acceptedRevision==null?null:st.acceptedRevision,last_seen_plan_updated_at:st.lastSeenUpdatedAt||null,rejected_updated_at:st.rejectedUpdatedAt||null,proposal_status:ps},
+      exercise_library:Object.keys(lib).map(function(k){ return lib[k]; }),completed_sessions:sessions,readiness:readiness,sleep:sleep,hrv:hrv,bodyweight:bw,nutrition:nut};
+  }
+  var exportTimer=null, exporting=false;
+  async function doExport(){
+    if(!enabled()||exporting) return false; var P=plugin(); if(!P) return false; exporting=true;
+    try{ var data=await buildExport(); await P.writeExport({text:JSON.stringify(data,null,1)}); saveState({lastExportAt:Date.now()}); lastMsg=''; return true; }
+    catch(e){ lastMsg='Could not write export.json — pick the folder again'; return false; }
+    finally{ exporting=false; paintSettings(); }
+  }
+  function queueExport(){ if(!enabled()) return; clearTimeout(exportTimer); exportTimer=setTimeout(doExport,4000); }
+
+  /* ---------- Settings rows ---------- */
+  async function paintSettings(){
+    var g=document.getElementById('syncGroup'); if(!g) return;
+    g.style.display=enabled()?'':'none'; if(!enabled()) return;
+    var P=plugin(), s={linked:false}, line='';
+    if(P){ try{ s=await P.status(); }catch(e){} }
+    var st=state();
+    if(!P) line='Only available in the iPhone app';
+    else if(!s.linked) line='No folder chosen';
+    else if(!s.available) line='Folder unavailable — pick it again';
+    else line=s.name||'Folder chosen';
+    var html='<div class="group-head"><div class="group-title">Sync (personal)</div></div><div class="fields" style="padding:0 16px 14px;">'
+      +'<div class="sync-line"><span>Sync folder</span><b>'+esc(line)+'</b></div>'
+      +(lastMsg?'<div class="sync-line warn">'+esc(lastMsg)+'</div>':'')
+      +(st.lastExportAt?'<div class="sync-line"><span>Last export</span><b>'+esc(new Date(st.lastExportAt).toLocaleString())+'</b></div>':'')
+      +'<div class="sync-btns"><button type="button" data-a="pick">'+(s.linked?'Change folder':'Choose folder')+'</button><button type="button" data-a="export">Export now</button><button type="button" data-a="check">Check for plan</button><button type="button" data-a="history">Plan history</button><button type="button" data-a="off">Turn off</button></div></div>';
+    if(g.dataset.h!==html){ g.innerHTML=html; g.dataset.h=html; }
+  }
+  document.addEventListener('click',async function(ev){
+    var t=ev.target; if(!t||!t.closest) return;
+    var ban=t.closest('#syncBanner'); if(ban&&t.getAttribute('data-a')==='review'){ review(); return; }
+    var g=t.closest('#syncGroup'); if(g){
+      var a=t.getAttribute('data-a'), P=plugin(); if(!a) return;
+      if(a==='pick'&&P){ try{ var r=await P.pickFolder(); if(r&&!r.cancelled){ lastMsg=''; await checkPlan(); doExport(); } }catch(e){ lastMsg=(e&&e.message)||'Could not use that folder'; } paintSettings(); }
+      if(a==='export'){ var ok=await doExport(); toast(ok?'Exported':'Export failed'); }
+      if(a==='check'){ await checkPlan(); toast(jget(PENDING,null)?'A plan is waiting on Train':(lastMsg||'No new plan')); }
+      if(a==='history') historySheet();
+      if(a==='off'){ lset(FLAG,'0'); paintSettings(); paintBanner(); toast('Sync is off'); }
+    }
+  },false);
+  /* hidden switch: five quick taps on the Backup & Restore heading (or set localStorage sync:personal = 1) */
+  (function(){ var n=0,t0=0; document.addEventListener('click',function(ev){
+    var h=ev.target&&ev.target.closest&&ev.target.closest('[data-collapse="backupampr"].group-head'); if(!h) return;
+    var now=Date.now(); if(now-t0>2500) n=0; t0=now; n++;
+    if(n>=5){ n=0; var on=!enabled(); lset(FLAG,on?'1':'0'); toast(on?'Personal sync switched on':'Personal sync switched off'); mount(); if(on){ checkPlan(); } }
+  },true); })();
+
+  function mount(){
+    var anchor=document.querySelector('[data-collapse="backupampr"].group-head'); var host=anchor&&anchor.parentNode;
+    var g=document.getElementById('syncGroup');
+    if(!g&&host&&host.parentNode){ g=document.createElement('div'); g.id='syncGroup'; g.className='group form-panel'; g.style.display='none'; host.parentNode.insertBefore(g,host); }
+    paintSettings(); paintBanner();
+  }
+  var css=document.createElement('style'); css.textContent='.sync-banner{margin:10px 16px;padding:12px 14px;border-radius:14px;background:var(--block-lime,#cfe86a);color:#111;display:flex;flex-direction:column;gap:4px}.sync-banner b{font-size:15px}.sync-banner span{font-size:13px;opacity:.85}.sync-banner .sb-row{margin-top:6px}.sync-banner button,.sync-btns button,.sx-btns button,.sx-g button{font:inherit;font-weight:600;padding:9px 14px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer;margin:4px 6px 0 0}.sync-line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:14px}.sync-line.warn{color:#c0392b}.sync-sheet{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}.sx-card{background:var(--bg,#fff);color:var(--ink,#111);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}.sx-card h3{margin:0 0 6px}.sx-note{margin:0 0 10px;font-size:14px;opacity:.85}.sx-g{padding:8px 0;border-top:1px solid rgba(128,128,128,.25)}.sx-g h4{margin:0 0 4px;font-size:14px}.sx-g p{margin:2px 0;font-size:13px}.sx-g.add h4{color:#2e8b3d}.sx-g.rem h4{color:#c0392b}.sx-fine{font-size:12px;opacity:.7}.sx-btns .go{background:var(--ink,#111);color:var(--bg,#fff)}';
+  document.head.appendChild(css);
+  window.__sync={validate:validate,flatten:flatten,diff:diffPlans,toBlock:toBlock,accept:accept,checkPlan:checkPlan,buildExport:buildExport,doExport:doExport,mount:mount,enabled:enabled,restoreEntry:restoreEntry};
+  function boot(){
+    mount();
+    document.addEventListener('visibilitychange',function(){ if(!enabled()) return; if(document.hidden){ queueExport(); } else { checkPlan(); } });
+    if(enabled()){ checkPlan(); queueExport(); }
+    var last='';
+    setInterval(async function(){ if(!enabled()||document.hidden) return; try{ var l=await window.storage.list('training:'); var sig=((l&&l.keys)||[]).length+'|'+(jget(DAYS,{})[todayStr]||{}).c; if(last&&sig!==last) queueExport(); last=sig; }catch(e){} },30000);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(boot,1200); }); else setTimeout(boot,1200);
+})();
+/* DOGFOOD SYNC END */
+
 /* SHELL2:END */
 </script>
 <script>

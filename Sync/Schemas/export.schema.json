@@ -1,0 +1,560 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://dogfood.local/schemas/export.schema.json",
+  "title": "Dogfood export (file drop)",
+  "description": "Written only by the app into export.json. Daily health summaries only — never raw HealthKit or Oura samples. Must not be written to iCloud. schema_version 1.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "exported_at",
+    "source",
+    "plan_sync",
+    "exercise_library"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "_example": {
+      "type": "boolean",
+      "description": "If true, sample data only. The assistant must not treat it as live logs."
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "exported_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 datetime with offset, e.g. 2026-12-06T10:00:00+10:00."
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "app"
+      ]
+    },
+    "plan_sync": {
+      "$ref": "#/definitions/plan_sync"
+    },
+    "exercise_library": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/library_entry"
+      }
+    },
+    "completed_sessions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/completed_session"
+      }
+    },
+    "readiness": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/daily_readiness"
+      }
+    },
+    "sleep": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/daily_sleep"
+      }
+    },
+    "hrv": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/daily_hrv"
+      }
+    },
+    "bodyweight": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/daily_weight"
+      }
+    },
+    "nutrition": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/daily_nutrition"
+      }
+    }
+  },
+  "definitions": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "description": "RFC 4122 UUID. Stable for library entries; unique per plan/session/exercise instance."
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "YYYY-MM-DD in the user's local timezone (Australia/Brisbane)."
+    },
+    "datetime": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 datetime with offset, e.g. 2026-12-06T10:00:00+10:00."
+    },
+    "load": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "weight",
+            "bodyweight",
+            "percentage",
+            "none"
+          ],
+          "description": "weight = absolute load; percentage = % of a reference in value; bodyweight = unweighted unless value is added load; none = not applicable."
+        },
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "kg",
+            "lb",
+            "percent"
+          ]
+        },
+        "reference": {
+          "type": "string",
+          "description": "What a percentage refers to, e.g. estimated_1rm."
+        }
+      }
+    },
+    "plan_sync": {
+      "type": "object",
+      "required": [
+        "proposal_status"
+      ],
+      "additionalProperties": true,
+      "description": "How the app has responded to plan.json. This is the only place acceptance is recorded — the app never writes plan.json.",
+      "properties": {
+        "active_plan_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "The plan id currently applied locally."
+        },
+        "accepted_updated_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "accepted_revision": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "last_seen_plan_updated_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "rejected_updated_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "If the user rejected a proposal, the plan.json updated_at that was dismissed so it is not shown again."
+        },
+        "proposal_status": {
+          "type": "string",
+          "enum": [
+            "none",
+            "proposed",
+            "accepted",
+            "rejected"
+          ]
+        }
+      }
+    },
+    "library_entry": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/uuid",
+          "description": "Stable library UUID. Once assigned, never change it for this movement."
+        },
+        "slug": {
+          "type": "string",
+          "description": "Existing Dogfood exerciseId (snake_case). Include for every library movement that already has one."
+        },
+        "name": {
+          "type": "string"
+        },
+        "area": {
+          "type": "string"
+        },
+        "secondary_area": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "movement": {
+          "type": "string"
+        },
+        "equipment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "completed_set": {
+      "type": "object",
+      "required": [
+        "id",
+        "set_number"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/uuid"
+        },
+        "set_number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reps": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "duration_seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "load": {
+          "$ref": "#/definitions/load"
+        },
+        "rpe": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 10
+        },
+        "rir": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 10
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "completed_exercise": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "sets"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/uuid"
+        },
+        "exercise_id": {
+          "$ref": "#/definitions/uuid"
+        },
+        "plan_exercise_id": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The planned instance id this log is for, if known."
+        },
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "sets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/completed_set"
+          }
+        }
+      }
+    },
+    "completed_session": {
+      "type": "object",
+      "required": [
+        "id",
+        "date",
+        "kind"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/uuid"
+        },
+        "plan_session_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "date": {
+          "$ref": "#/definitions/date"
+        },
+        "started_at": {
+          "$ref": "#/definitions/datetime"
+        },
+        "completed_at": {
+          "$ref": "#/definitions/datetime"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "training",
+            "mobility",
+            "run"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "slot": {
+          "type": "string",
+          "enum": [
+            "am",
+            "pm",
+            "any"
+          ]
+        },
+        "duration_min": {
+          "type": "number",
+          "minimum": 0
+        },
+        "charge_at_start": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Charge / morning readiness out of 100 at session start."
+        },
+        "notes": {
+          "type": "string"
+        },
+        "exercises": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/completed_exercise"
+          }
+        },
+        "run_type": {
+          "type": "string"
+        },
+        "distance_km": {
+          "type": "number"
+        },
+        "pace": {
+          "type": "string"
+        },
+        "phases": {
+          "type": "object",
+          "description": "For kind=mobility, optional completed work grouped by phase.",
+          "properties": {
+            "access": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/completed_exercise"
+              }
+            },
+            "load": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/completed_exercise"
+              }
+            },
+            "integrate": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/completed_exercise"
+              }
+            }
+          }
+        }
+      }
+    },
+    "daily_readiness": {
+      "type": "object",
+      "required": [
+        "date",
+        "charge"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "date": {
+          "$ref": "#/definitions/date"
+        },
+        "charge": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Shown Charge score out of 100 for that day (latest if computed more than once)."
+        },
+        "recorded_at": {
+          "$ref": "#/definitions/datetime"
+        }
+      }
+    },
+    "daily_sleep": {
+      "type": "object",
+      "required": [
+        "date"
+      ],
+      "additionalProperties": true,
+      "description": "Daily sleep summary only. Do not export stages, raw samples, or night-level HealthKit payloads.",
+      "properties": {
+        "date": {
+          "$ref": "#/definitions/date"
+        },
+        "duration_min": {
+          "type": "number",
+          "minimum": 0
+        },
+        "score": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Oura or equivalent sleep score if available."
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "oura",
+            "apple_health",
+            "manual",
+            "combined"
+          ]
+        }
+      }
+    },
+    "daily_hrv": {
+      "type": "object",
+      "required": [
+        "date"
+      ],
+      "additionalProperties": true,
+      "description": "One HRV summary per day (e.g. overnight average). No beat-to-beat samples.",
+      "properties": {
+        "date": {
+          "$ref": "#/definitions/date"
+        },
+        "value_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "oura",
+            "apple_health",
+            "manual",
+            "combined"
+          ]
+        }
+      }
+    },
+    "daily_weight": {
+      "type": "object",
+      "required": [
+        "date",
+        "kg"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "date": {
+          "$ref": "#/definitions/date"
+        },
+        "kg": {
+          "type": "number",
+          "minimum": 0
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "manual",
+            "apple_health",
+            "oura"
+          ]
+        }
+      }
+    },
+    "daily_nutrition": {
+      "type": "object",
+      "required": [
+        "date"
+      ],
+      "additionalProperties": true,
+      "description": "Optional daily Fuel totals. Omit days with no log.",
+      "properties": {
+        "date": {
+          "$ref": "#/definitions/date"
+        },
+        "calories": {
+          "type": "number",
+          "minimum": 0
+        },
+        "protein_g": {
+          "type": "number",
+          "minimum": 0
+        },
+        "carbs_g": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fat_g": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

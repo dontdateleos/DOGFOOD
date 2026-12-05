@@ -1,0 +1,538 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://dogfood.local/schemas/plan.schema.json",
+  "title": "Dogfood training plan (file drop)",
+  "description": "A full training block written by the assistant into plan.json. schema_version 1. The app must refuse files with _example=true, must not write this file, and must never apply a plan until the user accepts it.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "id",
+    "updated_at",
+    "source",
+    "status",
+    "block"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "_example": {
+      "type": "boolean",
+      "description": "If true, sample data only. The app must ignore it and must not import it as a live proposal."
+    },
+    "schema_version": {
+      "type": "integer",
+      "const": 1,
+      "description": "Bump only for breaking changes. Unknown or greater versions must be rejected with a user-visible error, not partially applied."
+    },
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Stable plan identity. Keep the same id when revising a proposal; bump updated_at and revision."
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Monotonic revision of this plan id. Increment on every assistant write."
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 datetime with offset, e.g. 2026-12-06T10:00:00+10:00."
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "app",
+        "assistant"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "accepted",
+        "rejected"
+      ],
+      "description": "Assistant always writes proposed. Acceptance/rejection is recorded by the app in export.json plan_sync, not by rewriting this file."
+    },
+    "change_note": {
+      "type": "string",
+      "description": "Short human-readable summary shown in the proposed-change banner."
+    },
+    "title": {
+      "type": "string"
+    },
+    "goal": {
+      "type": "string"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "YYYY-MM-DD in the user's local timezone (Australia/Brisbane)."
+    },
+    "block": {
+      "$ref": "#/definitions/block"
+    }
+  },
+  "definitions": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid",
+      "description": "RFC 4122 UUID. Stable for library entries; unique per plan/session/exercise instance."
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "YYYY-MM-DD in the user's local timezone (Australia/Brisbane)."
+    },
+    "datetime": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 datetime with offset, e.g. 2026-12-06T10:00:00+10:00."
+    },
+    "weekday": {
+      "type": "string",
+      "enum": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ],
+      "description": "Matches Dogfood settings:trainingSetup.availableDays."
+    },
+    "reps": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Rep range and/or a single target. Use min/max for ranges (8-12); target for a fixed number.",
+      "properties": {
+        "min": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "target": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "min"
+          ]
+        },
+        {
+          "required": [
+            "max"
+          ]
+        },
+        {
+          "required": [
+            "target"
+          ]
+        }
+      ]
+    },
+    "load": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "weight",
+            "bodyweight",
+            "percentage",
+            "none"
+          ],
+          "description": "weight = absolute load; percentage = % of a reference in value; bodyweight = unweighted unless value is added load; none = not applicable."
+        },
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "enum": [
+            "kg",
+            "lb",
+            "percent"
+          ]
+        },
+        "reference": {
+          "type": "string",
+          "description": "What a percentage refers to, e.g. estimated_1rm."
+        }
+      }
+    },
+    "planned_exercise": {
+      "type": "object",
+      "required": [
+        "id",
+        "exercise_id",
+        "name"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/uuid",
+          "description": "UUID of this planned exercise instance. Keep it stable across revisions of the same slot when possible."
+        },
+        "exercise_id": {
+          "$ref": "#/definitions/uuid",
+          "description": "UUID of the library entry. Prefer matching an exported library id; do not invent a second id for the same movement."
+        },
+        "slug": {
+          "type": "string",
+          "description": "Dogfood's existing exerciseId (e.g. incline_press). Required whenever the movement already exists in the app so imports do not create duplicates."
+        },
+        "name": {
+          "type": "string"
+        },
+        "sets": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reps": {
+          "$ref": "#/definitions/reps"
+        },
+        "duration_seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "For holds or timed work. Use instead of or as well as reps."
+        },
+        "load": {
+          "$ref": "#/definitions/load"
+        },
+        "rpe": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 10
+        },
+        "rir": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 10
+        },
+        "rest_seconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "tempo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Four-digit tempo such as 3010 (eccentric, pause, concentric, pause)."
+        },
+        "group": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Superset/circuit letter, e.g. A. Same letter = same group."
+        },
+        "drop_set": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "phase": {
+      "type": "object",
+      "required": [
+        "exercises"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "notes": {
+          "type": "string"
+        },
+        "exercises": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/planned_exercise"
+          }
+        }
+      }
+    },
+    "session_shared": {
+      "id": {
+        "$ref": "#/definitions/uuid"
+      },
+      "name": {
+        "type": "string"
+      },
+      "weekday": {
+        "$ref": "#/definitions/weekday"
+      },
+      "scheduled_date": {
+        "$ref": "#/definitions/date"
+      },
+      "slot": {
+        "type": "string",
+        "enum": [
+          "am",
+          "pm",
+          "any"
+        ]
+      },
+      "notes": {
+        "type": "string"
+      }
+    },
+    "training_session": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "exercises"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/uuid"
+        },
+        "kind": {
+          "type": "string",
+          "const": "training"
+        },
+        "name": {
+          "type": "string"
+        },
+        "weekday": {
+          "$ref": "#/definitions/weekday"
+        },
+        "scheduled_date": {
+          "$ref": "#/definitions/date"
+        },
+        "slot": {
+          "type": "string",
+          "enum": [
+            "am",
+            "pm",
+            "any"
+          ]
+        },
+        "notes": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string",
+          "description": "Dogfood workoutTag, e.g. push, pull, legs, upper, lower, full_body."
+        },
+        "focus": {
+          "type": "string",
+          "description": "e.g. hypertrophy, strength, power."
+        },
+        "exercises": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/planned_exercise"
+          }
+        }
+      }
+    },
+    "mobility_session": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "phases"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/uuid"
+        },
+        "kind": {
+          "type": "string",
+          "const": "mobility"
+        },
+        "name": {
+          "type": "string"
+        },
+        "weekday": {
+          "$ref": "#/definitions/weekday"
+        },
+        "scheduled_date": {
+          "$ref": "#/definitions/date"
+        },
+        "slot": {
+          "type": "string",
+          "enum": [
+            "am",
+            "pm",
+            "any"
+          ]
+        },
+        "notes": {
+          "type": "string"
+        },
+        "phases": {
+          "type": "object",
+          "required": [
+            "access",
+            "load",
+            "integrate"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "access": {
+              "$ref": "#/definitions/phase"
+            },
+            "load": {
+              "$ref": "#/definitions/phase"
+            },
+            "integrate": {
+              "$ref": "#/definitions/phase"
+            }
+          }
+        }
+      }
+    },
+    "run_session": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "name"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/uuid"
+        },
+        "kind": {
+          "type": "string",
+          "const": "run"
+        },
+        "name": {
+          "type": "string"
+        },
+        "weekday": {
+          "$ref": "#/definitions/weekday"
+        },
+        "scheduled_date": {
+          "$ref": "#/definitions/date"
+        },
+        "slot": {
+          "type": "string",
+          "enum": [
+            "am",
+            "pm",
+            "any"
+          ]
+        },
+        "notes": {
+          "type": "string"
+        },
+        "run_type": {
+          "type": "string",
+          "description": "e.g. easy, interval, long."
+        },
+        "distance_km": {
+          "type": "number",
+          "minimum": 0
+        },
+        "duration_min": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "session": {
+      "description": "Discriminated by kind. Unknown kinds should be preserved but not auto-applied.",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/training_session"
+        },
+        {
+          "$ref": "#/definitions/mobility_session"
+        },
+        {
+          "$ref": "#/definitions/run_session"
+        }
+      ]
+    },
+    "week": {
+      "type": "object",
+      "required": [
+        "id",
+        "week_number",
+        "sessions"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/uuid"
+        },
+        "week_number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "theme": {
+          "type": "string"
+        },
+        "sessions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/session"
+          }
+        }
+      }
+    },
+    "block": {
+      "type": "object",
+      "required": [
+        "id",
+        "length_weeks",
+        "weeks"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/uuid"
+        },
+        "name": {
+          "type": "string"
+        },
+        "length_weeks": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Dogfood currently uses 3-week blocks; 4 also appears in settings:blockConfig."
+        },
+        "weeks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/week"
+          }
+        }
+      }
+    }
+  }
+}
