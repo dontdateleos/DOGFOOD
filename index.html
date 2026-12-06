@@ -7249,6 +7249,12 @@ html.studio :is(.s2-bit,.s3bit){ display:none !important; }
 html.studio .s3-hero .go svg:not(#_), html.studio .s3-hero .go .br:not(#_){ display:none !important; }
 html.studio #s2banner .st-mark{ position:absolute; z-index:4; right:20px; top:calc(var(--s2-top) + 15px); font:600 11px/1 var(--sans),sans-serif; letter-spacing:.12em; text-transform:uppercase; opacity:.8; pointer-events:none; }
 html.studio #s2banner:is(.has-back,.is-sub) .st-mark{ display:none; }
+html.studio .st-ins:not(#_){ font:400 14px/1.4 var(--sans),sans-serif !important; margin:10px 0 16px !important; max-width:92%; color:var(--st-ink) !important; opacity:.9; }
+html.studio .s3-status:not(#_){ display:none !important; }
+html.studio[data-studio] body .s3-hero .go:not(#_):not(#__):not(#___):not(#____), html.studio[data-studio] body .s3-hero .go *:not(svg):not(#_):not(#__):not(#___):not(#____){ color:var(--st-paper) !important; }
+html.studio[data-studio="colour"] body .s3-hero .go:not(#_):not(#__):not(#___):not(#____), html.studio[data-studio="colour"] body .s3-hero .go *:not(svg):not(#_):not(#__):not(#___):not(#____){ color:var(--s2-tone) !important; }
+html.studio[data-studio] body .s3-hero .go:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________), html.studio[data-studio] body .s3-hero .go *:not(svg):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________){ color:var(--st-paper) !important; }
+html.studio[data-studio="colour"] body .s3-hero .go:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________), html.studio[data-studio="colour"] body .s3-hero .go *:not(svg):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________){ color:var(--s2-tone) !important; }
 /* SHELL2:END */
 </style>
 </head>
@@ -15386,7 +15392,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.142';
+const APP_VERSION = '2026.11.30.143';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15782,6 +15788,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.143': 'Studio look: every tab has an insight line under its main number.',
   '2026.11.30.142': 'Studio look: every tab keeps a small mark at the top right (01 — Train, 02 — Fuel and so on).',
   '2026.11.30.141': 'Studio look: the workout symbol is now a kettlebell instead of a dumbbell.',
   '2026.11.30.140': 'Studio look: the Fuel and Recover figures rise in and count up like the other tabs, and the action button no longer flickers a chevron.',
@@ -49789,13 +49796,15 @@ loadGoalProfile().then(async ()=>{
     var kick=m[0]+' · '+(k==='sleepHrs'?'last night':'latest');
     var label=m[0]+' · '+(per==='daily'?'last '+vals.length+' '+(NOUN[k]||'days'):'last '+vals.length+' '+unitWord);
     var parts=[]; [['sleepDebt','Debt',' h'],['restingHR','Resting HR',' bpm'],['charge','Charge','']].forEach(function(p){ if(p[0]!==k&&ser[p[0]]&&ser[p[0]].length){ var v=ser[p[0]][ser[p[0]].length-1]; parts.push(p[1]+' '+(Math.round(v*10)/10)+p[2]); } });
+    var lead=''; if(raw.length>=2){ var rf=raw[Math.max(0,raw.length-8)], dl=last-rf, ad=Math.round(Math.abs(dl)*10)/10; lead=(ad<0.1)?m[0]+' is steady on last week.':m[0]+(dl>0?' is up ':' is down ')+ad+(m[1]||'')+' on last week.'; }
+    if(lead) parts.unshift(lead);
     var W=330,H=120,gap=3.2, bw=(W-gap*(vals.length-1))/Math.max(1,vals.length), lo=Math.min.apply(null,vals.concat([0])), hi=Math.max.apply(null,vals.concat([1])), r=(hi-lo)||1, bars='';
     if(vals.length>=2){ vals.forEach(function(v,i){ var h=Math.max(3,(v-lo)/r*(H-6)); bars+='<rect class="'+(i===vals.length-1?'hl':'')+'" x="'+(i*(bw+gap)).toFixed(1)+'" y="'+(H-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'"/>'; }); }
     else bars='<path d="M0 '+(H-1)+'H'+W+'" class="base"/>';
     if(!stHeroEl){ stHeroEl=document.createElement('div'); stHeroEl.id='stHero'; stHeroEl.className='st-blk'; tv.insertBefore(stHeroEl,tv.firstChild); }
     var fig=last==null?'–':String(Math.round(last*10)/10);
     var ppEl=document.getElementById('trendPeriodPills'); if(ppEl&&stHeroEl.contains(ppEl)) tv.appendChild(ppEl);
-    stHeroEl.innerHTML='<div class="lab">'+kick+'</div><div class="fig">'+fig+(last!=null&&m[1]?'<small>'+m[1].trim()+'</small>':'')+'</div><p class="cap">'+(parts.length?parts.join(' · '):'Log a few days and this fills in.')+'</p><div class="lab cl">'+label+'</div><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+bars+'</svg>';
+    stHeroEl.innerHTML='<div class="lab">'+kick+'</div><div class="fig">'+fig+(last!=null&&m[1]?'<small>'+m[1].trim()+'</small>':'')+'</div><p class="cap">'+(parts.length?(lead?parts.slice(1).length?parts[0]+' '+parts.slice(1).join(' · ')+'.':parts[0]:parts.join(' · ')):'Log a few days and this fills in.')+'</p><div class="lab cl">'+label+'</div><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+bars+'</svg>';
     if(ppEl){ var cl=stHeroEl.querySelector('.lab.cl'); if(cl) stHeroEl.insertBefore(ppEl,cl); }
     stIntro(stHeroEl,'stHero');
     [].forEach.call(document.querySelectorAll('#trendMetricPills .type-btn'),function(b){ b.classList.toggle('st-sel',b.dataset.metric===k); });
@@ -49830,9 +49839,16 @@ loadGoalProfile().then(async ()=>{
     if(anchor&&anchor.parentNode){ if(anchor.nextSibling!==el) anchor.parentNode.insertBefore(el,anchor.nextSibling); } else if(el.parentNode!==pn||pn.firstChild!==el){ pn.insertBefore(el,pn.firstChild); }
   }
   async function stDaily(prefix,days){ var out={}; try{ var res=await window.storage.list(prefix); (res&&res.keys||[]).forEach(function(k){ out[k]=1; }); }catch(e){} return out; }
+  function stIns(panelId){
+    var pn=document.getElementById(panelId); if(!pn) return; var h=pn.querySelector('.s3-hero'), st=pn.querySelector('.s3-status'); if(!h||!st) return;
+    var b=st.querySelector('b'), q=st.querySelector('p'); var txt=((b?b.textContent.trim():'')+(q&&q.textContent.trim()?'. '+q.textContent.trim():'')).replace(/\.\.+/g,'.'); if(!txt) return;
+    var el=h.querySelector('.st-ins'); if(!el){ el=document.createElement('p'); el.className='st-ins'; var go=h.querySelector('.go'); if(go) h.insertBefore(el,go); else h.appendChild(el); }
+    if(el.textContent!==txt) el.textContent=txt;
+  }
   async function stRefresh(){
     if(!STUDIO||document.hidden) return;
     try{
+      if(cur==='fuel'||cur==='recover') stIns('panel-'+cur);
       if(cur==='fuel'){
         var vals=[]; for(var i=13;i>=0;i--){ var c=0; try{ var r=JSON.parse((await window.storage.get('fuel:'+stDay(i))).value); c=(r.meals||[]).reduce(function(a,m){ return a+(+m.cal||0); },0)||((r.health&&r.health.cal)||0); }catch(e){} vals.push(c); }
         var fwk=!!document.querySelector('#panel-fuel .s3-seg button[data-m="week"].on'), w7=vals.slice(-7).filter(function(x){ return x>0; }), favg=w7.length?Math.round(w7.reduce(function(a,b){ return a+b; },0)/w7.length):0;
@@ -49847,10 +49863,12 @@ loadGoalProfile().then(async ()=>{
           var sets=(rec.exercises||[]).reduce(function(a,e){ return a+(+e.sets||0); },0); byDay[d]=(byDay[d]||0)+sets; sess[d]=(sess[d]||0)+1; }
         if(cur==='insights'){
           var dv=[]; for(var q=13;q>=0;q--) dv.push(byDay[stDay(q)]||0); var wk=dv.slice(-7).reduce(function(a,b){ return a+b; },0), ns=0; for(var z=0;z<7;z++) ns+=sess[stDay(z)]||0;
-          stPlace('stTrainHero','panel-insights',function(pn){ var sg=pn.querySelector('.s2-seg'); return sg; },'<div class="lab">Training · this week</div><div class="fig">'+wk+'<small>sets</small></div><p class="cap">'+ns+(ns===1?' session':' sessions')+' in the last 7 days.</p><div class="lab cl">Sets · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(dv,330,100)+'</svg>');
+          var pw=dv.slice(0,7).reduce(function(a,b){ return a+b; },0), nsTxt=ns+(ns===1?' session':' sessions')+' in the last 7 days.', trainIns=(wk===0&&pw===0)?'No sessions logged yet. Start one when you are ready.':((wk===pw?'Same as last week. ':(wk>pw?'Up ':'Down ')+Math.abs(wk-pw)+' sets on last week. ')+nsTxt);
+          stPlace('stTrainHero','panel-insights',function(pn){ var sg=pn.querySelector('.s2-seg'); return sg; },'<div class="lab">Training · this week</div><div class="fig">'+wk+'<small>sets</small></div><p class="cap">'+trainIns+'</p><div class="lab cl">Sets · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(dv,330,100)+'</svg>');
         } else {
           var wv=[]; for(var w=7;w>=0;w--){ var t=0; for(var x=0;x<7;x++) t+=sess[stDay(w*7+x)]||0; wv.push(t); } var mo=wv.slice(-4).reduce(function(a,b){ return a+b; },0);
-          stPlace('stBuildHero','panel-plan',null,'<div class="lab">Sessions · last 4 weeks</div><div class="fig">'+mo+'</div><p class="cap">Your plan, week by week.</p><div class="lab cl">Sessions · last 8 weeks</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(wv,330,100)+'</svg>');
+          var pv=wv.slice(0,4).reduce(function(a,b){ return a+b; },0), bw=((document.getElementById('panel-plan')||{textContent:''}).textContent.match(/Week (\d+) of (\d+)/)||[]), buildIns=(bw[1]?'Block week '+bw[1]+' of '+bw[2]+'. ':'')+(mo===0&&pv===0?'No sessions logged in the last 8 weeks.':mo+(mo===1?' session':' sessions')+' in the last 4 weeks, '+(mo===pv?'the same as the 4 before.':Math.abs(mo-pv)+(mo>pv?' more':' fewer')+' than the 4 before.'));
+          stPlace('stBuildHero','panel-plan',null,'<div class="lab">Sessions · last 4 weeks</div><div class="fig">'+mo+'</div><p class="cap">'+buildIns+'</p><div class="lab cl">Sessions · last 8 weeks</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(wv,330,100)+'</svg>');
         }
       }
     }catch(e){}
