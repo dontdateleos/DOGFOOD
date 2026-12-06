@@ -15112,7 +15112,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.113';
+const APP_VERSION = '2026.11.30.114';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15508,6 +15508,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.114': 'Sync: paste a plan from your coach straight into the app (checked first, then shown as a proposal).',
   '2026.11.30.113': 'Plan review sheet is readable (fixed light card) and Accept / Revert stay pinned at the bottom while the list scrolls.',
   '2026.11.30.112': 'The hidden sync section now shows on the Backup & data page (the Settings page was hiding it).',
   '2026.11.30.111': 'The sync section draws even if the folder check is slow, scrolls into view when switched on, and shows its own error if it cannot draw.',
@@ -51309,6 +51310,17 @@ loadGoalProfile().then(async ()=>{
     });
   }
   function toast(t){ try{ showToast(t); }catch(e){} }
+  function pasteSheet(){
+    var o=sheet('<h3>Paste a plan</h3><p class="sx-note">Paste the plan JSON your coach wrote. It is checked first, then shown as a proposal you can accept or revert.</p><textarea id="syncPaste" placeholder="{ ... }" style="width:100%;height:200px;font-size:12px;background:#fff;color:#161616;border-radius:10px;padding:8px;box-sizing:border-box;"></textarea><p class="sx-note" id="syncPasteMsg" style="color:#b3261e"></p><div class="sx-btns"><button type="button" data-a="go" class="go">Check plan</button><button type="button" data-a="close">Cancel</button></div>');
+    o.addEventListener('click',function(ev){
+      var a=ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-a'); if(a==='close') return closeSheet();
+      if(a!=='go') return; var msg=o.querySelector('#syncPasteMsg'), txt=o.querySelector('#syncPaste').value.trim(), plan;
+      txt=txt.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');
+      try{ plan=JSON.parse(txt); }catch(e){ msg.textContent='That is not valid JSON. Copy the whole plan, from the first { to the last }.'; return; }
+      delete plan._example; plan.status='proposed'; var bad=validate(plan); if(bad){ msg.textContent='Not used: '+bad; return; }
+      lset(PENDING,JSON.stringify(plan)); saveState({proposal:'proposed',rejectedUpdatedAt:null}); closeSheet(); paintBanner(); toast('Plan added. Review it on Train.');
+    });
+  }
   function historySheet(){
     var h=jget(HIST,[]);
     var rows=h.length?h.map(function(e,i){ return '<div class="sx-g"><h4>'+esc(e.title||'Plan')+(e.revision?' · rev '+e.revision:'')+'</h4><p>Accepted '+esc(new Date(e.at).toLocaleString())+'</p>'+(e.note?'<p>'+esc(e.note)+'</p>':'')+'<button type="button" data-a="restore" data-i="'+i+'">Restore what this replaced</button></div>'; }).join(''):'<p>No plan has been accepted yet.</p>';
@@ -51401,14 +51413,14 @@ loadGoalProfile().then(async ()=>{
     var tail=(lastMsg?'<div class="sync-line warn">'+esc(lastMsg)+'</div>':'')+(st.lastExportAt?'<div class="sync-line"><span>Last export</span><b>'+esc(new Date(st.lastExportAt).toLocaleString())+'</b></div>':'');
     if(S){
       html=head+'<div class="sync-line"><span>Cloud</span><b>'+esc(S.email||'signed in')+'</b></div>'+tail+tokenRows
-        +'<div class="sync-btns"><button type="button" data-a="export">Export now</button><button type="button" data-a="check">Check for plan</button><button type="button" data-a="history">Plan history</button><button type="button" data-a="keyw">New coach key (plans)</button><button type="button" data-a="keyr">New coach key (plans + data)</button><button type="button" data-a="signout">Sign out</button><button type="button" data-a="off">Turn off</button></div></div>';
+        +'<div class="sync-btns"><button type="button" data-a="export">Export now</button><button type="button" data-a="check">Check for plan</button><button type="button" data-a="paste">Paste a plan</button><button type="button" data-a="history">Plan history</button><button type="button" data-a="keyw">New coach key (plans)</button><button type="button" data-a="keyr">New coach key (plans + data)</button><button type="button" data-a="signout">Sign out</button><button type="button" data-a="off">Turn off</button></div></div>';
     } else {
       var native=P&&!window.__syncMock; if(native){ try{ s=await Promise.race([P.status(),new Promise(function(r){ setTimeout(function(){ r({}); },1500); })])||{}; }catch(e){} }
       var line=!native?'':(!s.linked?'No folder chosen':(!s.available?'Folder unavailable — pick it again':(s.name||'Folder chosen')));
       html=head+'<div class="sync-line"><span>Cloud sign-in</span></div><input id="syncEmail" type="email" autocomplete="email" placeholder="Email" style="'+INP+'"><input id="syncPass" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" style="'+INP+'">'
         +'<div class="sync-btns"><button type="button" data-a="signin">Sign in</button><button type="button" data-a="signup">Create account</button></div>'
         +(native?'<div class="sync-line"><span>Or a OneDrive folder</span><b>'+esc(line)+'</b></div>':'')+tail
-        +'<div class="sync-btns">'+(native?'<button type="button" data-a="pick">'+(s.linked?'Change folder':'Choose folder')+'</button><button type="button" data-a="export">Export now</button><button type="button" data-a="check">Check for plan</button>':'')+'<button type="button" data-a="history">Plan history</button><button type="button" data-a="off">Turn off</button></div></div>';
+        +'<div class="sync-btns">'+(native?'<button type="button" data-a="pick">'+(s.linked?'Change folder':'Choose folder')+'</button><button type="button" data-a="export">Export now</button><button type="button" data-a="check">Check for plan</button>':'')+'<button type="button" data-a="paste">Paste a plan</button><button type="button" data-a="history">Plan history</button><button type="button" data-a="off">Turn off</button></div></div>';
     }
     if(g.dataset.h!==html){ var ae=document.activeElement; if(ae&&g.contains(ae)&&ae.tagName==='INPUT') return; g.innerHTML=html; g.dataset.h=html; }
   }
@@ -51435,6 +51447,7 @@ loadGoalProfile().then(async ()=>{
         catch(e){ lastMsg=String(e.message||e); }
         g.dataset.h=''; paintSettings(); return;
       }
+      if(a==='paste'){ pasteSheet(); return; }
       if(a==='signout'){ ldel(SESS); tokenRows=''; lastMsg=''; g.dataset.h=''; paintSettings(); toast('Signed out'); return; }
       if(a==='keyw'||a==='keyr'){ makeKey(a==='keyr'?'read':'write'); return; }
       if(a==='revoke'){ try{ await sbFetch('/rest/v1/rpc/revoke_agent_token',{method:'POST',body:JSON.stringify({p_id:t.getAttribute('data-id')})}); await loadTokens(); g.dataset.h=''; paintSettings(); toast('Key revoked'); }catch(e){ toast('Could not revoke'); } return; }

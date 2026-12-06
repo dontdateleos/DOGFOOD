@@ -1,0 +1,188 @@
+slug | name | area
+back_squat | Back Squat | quads_knees
+front_squat | Front Squat | quads_knees
+goblet_squat | Goblet Squat | quads_knees
+box_squat | Box Squat | quads_knees
+cossack_squat | Cossack Squat | quads_knees
+safety_bar_squat | Safety Bar Squat | quads_knees
+bulgarian_split_squat | Bulgarian Split Squat | quads_knees
+walking_lunge | Walking Lunge | quads_knees
+leg_press | Leg Press | quads_knees
+leg_extension | Leg Extension | quads_knees
+pistol_squat | Pistol Squat | quads_knees
+deadlift | Deadlift | hamstrings
+trap_bar_deadlift | Trap Bar Deadlift | hamstrings
+rdl | Romanian Deadlift | hamstrings
+good_morning | Good Morning | hamstrings
+hip_thrust | Hip Thrust | glutes
+glute_bridge | Glute Bridge | hips
+back_extension | Back Extension | lower_back
+superman | Superman | lower_back
+leg_curl | Leg Curl | hamstrings
+nordic_curl | Nordic Hamstring Curl | hamstrings
+bench_press | Bench Press | chest
+incline_press | Incline Bench Press | chest
+dumbbell_bench_press | Dumbbell Bench Press | chest
+machine_chest_press | Machine Chest Press | chest
+cable_fly | Cable Fly | chest
+overhead_press | Overhead Press | shoulders
+dumbbell_shoulder_press | Dumbbell Shoulder Press | shoulders
+lateral_raise | Lateral Raise | side_delts
+tricep_pushdown | Tricep Pushdown | triceps
+skull_crusher | Skull Crusher | triceps
+push_up | Push-up | chest
+dip | Dip | chest
+handstand_pushup | Handstand Push-up | shoulders
+planche | Planche | shoulders
+pull_up | Pull-up | thoracic
+one_arm_pull_up | One-Arm Pull-up | thoracic
+lat_pulldown | Lat Pulldown | thoracic
+barbell_row | Barbell Row | thoracic
+dumbbell_row | Dumbbell Row | thoracic
+seated_cable_row | Seated Cable Row | thoracic
+face_pull | Face Pull | rear_delts
+bicep_curl | Bicep Curl | biceps
+hammer_curl | Hammer Curl | biceps
+preacher_curl | Preacher Curl | biceps
+front_lever | Front Lever | thoracic
+back_lever | Back Lever | thoracic
+muscle_up | Muscle-up | thoracic
+calf_raise | Calf Raise | calves
+tibialis_raise | Tibialis Raise | ankles
+atg_split_squat | ATG Split Squat | quads_knees
+sissy_squat | Sissy Squat | quads_knees
+band_external_rotation | Band External Rotation | shoulders
+wrist_curl | Wrist Curl | forearms
+dead_hang | Dead Hang | forearms
+copenhagen_plank | Copenhagen Plank | adductors
+l_sit | L-sit | hips
+plank | Plank | core
+hanging_leg_raise | Hanging Leg Raise | core
+pogos | Pogos | calves
+box_jump | Box Jump | quads_knees
+depth_jump | Depth Jump | quads_knees
+broad_jump | Broad Jump | quads_knees
+a_skip | A-Skip | quads_knees
+high_knees | High Knees | quads_knees
+bounding | Bounding | quads_knees
+hang_clean | Hang Clean | hips
+medicine_ball_throw | Medicine Ball Throw | chest
+hack_squat | Hack Squat | quads_knees
+seated_calf_raise | Seated Calf Raise | calves
+donkey_calf_raise | Donkey Calf Raise | calves
+reverse_fly | Reverse Fly | rear_delts
+cable_lateral_raise | Cable Lateral Raise | side_delts
+close_grip_bench_press | Close-Grip Bench Press | triceps
+jm_press | JM Press | triceps
+overhead_tricep_extension | Overhead Cable Extension | triceps
+incline_db_curl | Incline Dumbbell Curl | biceps
+cable_curl | Cable Curl | biceps
+chest_supported_row | Chest-Supported Row | thoracic
+kettlebell_swing | Kettlebell Swing | hips
+power_clean | Power Clean | hips
+countermovement_jump | Countermovement Jump | quads_knees
+trap_bar_jump | Trap Bar Jump | quads_knees
+clean_pull | Clean Pull | hips
+snatch_pull | Snatch Pull | hips
+high_pull | High Pull | thoracic
+hang_power_snatch | Hang Power Snatch | hips
+power_snatch | Power Snatch | hips
+push_press | Push Press | shoulders
+push_jerk | Push Jerk | shoulders
+dumbbell_snatch | Dumbbell Snatch | hips
+squat_jump | Squat Jump | quads_knees
+tuck_jump | Tuck Jump | quads_knees
+seated_box_jump | Seated Box Jump | quads_knees
+single_leg_box_jump | Single-Leg Box Jump | quads_knees
+hurdle_hop | Hurdle Hop | quads_knees
+depth_drop | Depth Drop | quads_knees
+triple_broad_jump | Triple Broad Jump | quads_knees
+single_leg_bound | Single-Leg Bound | hips
+lateral_bound | Lateral Bound | hips
+single_leg_pogo | Single-Leg Pogo | calves
+med_ball_chest_pass | Medicine Ball Chest Pass | chest
+med_ball_rotational_throw | Medicine Ball Rotational Throw | core
+med_ball_overhead_slam | Medicine Ball Overhead Slam | core
+med_ball_scoop_toss | Medicine Ball Scoop Toss | hips
+step_behind_rotational_throw | Step-Behind Rotational Throw | core
+landmine_rotation | Landmine Rotation | core
+cable_woodchop | Cable Woodchop | core
+cable_lift | Half-Kneeling Cable Lift | core
+hip_airplane | Hip Airplane | hips
+explosive_pull_up | Explosive Pull-up | thoracic
+explosive_inverted_row | Explosive Inverted Row | thoracic
+pendlay_row | Pendlay Row | thoracic
+kettlebell_high_pull | Kettlebell High Pull | shoulders
+incline_plyo_push_up | Incline Plyometric Push-up | chest
+plyo_push_up | Plyometric Push-up | chest
+bench_throw | Bench Throw | chest
+jump_squat | Jump Squat | quads_knees
+kettlebell_snatch | Kettlebell Snatch | hips
+sprint_acceleration | Sprint Acceleration | hips
+flying_sprint | Flying Sprint | hamstrings
+hill_sprint | Hill Sprint | hips
+resisted_sprint | Resisted Sprint | hips
+sled_push | Sled Push | quads_knees
+lateral_step_up | Lateral Step-Up | hips
+seated_calf_raise_machine | Seated Calf Raise (machine) | calves
+single_leg_calf_raise | Single-Leg Calf Raise | calves
+tibialis_raise_weighted | Weighted Tibialis Raise | ankles
+heel_elevated_ankle_rocker | Loaded Ankle Rocker | ankles
+reverse_hyper | Reverse Hyperextension | lower_back
+bird_dog | Bird Dog | lower_back
+seated_leg_curl | Seated Leg Curl | hamstrings
+single_leg_rdl | Single-Leg RDL | hamstrings
+cable_pullover | Cable Pullover | thoracic
+face_pull_rope | Cable Face Pull | thoracic
+incline_dumbbell_press | Incline Dumbbell Press | chest
+concentration_curl | Concentration Curl | biceps
+reverse_curl | Reverse Curl | biceps
+chin_up | Chin-Up | biceps
+overhead_dumbbell_extension | Overhead Dumbbell Extension | triceps
+dumbbell_kickback | Tricep Kickback | triceps
+hip_abduction | Hip Abduction | hips
+sissy_squat_assisted | Assisted Sissy Squat | quads_knees
+farmers_carry | Farmer's Carry | forearms
+plate_pinch | Plate Pinch Hold | forearms
+wrist_roller | Wrist Roller | forearms
+ab_wheel_rollout | Ab Wheel Rollout | core
+cable_crunch | Cable Crunch | core
+dragon_flag | Dragon Flag | core
+weighted_decline_situp | Weighted Decline Sit-up | core
+suitcase_carry | Suitcase Carry | core
+hollow_body_rock | Hollow Body Rock | core
+pallof_press | Pallof Press | core
+side_plank | Side Plank | core
+cable_kickback | Cable Glute Kickback | glutes
+step_up | Step-Up | glutes
+hip_adduction_machine | Hip Adduction | adductors
+neck_harness_extension | Lying Neck Extension | neck
+neck_flexion | Lying Neck Flexion | neck
+lateral_lunge | Lateral Lunge | adductors
+sumo_goblet_squat | Sumo Goblet Squat | adductors
+band_adduction | Standing Band Adduction | adductors
+diamond_pushup | Diamond Push-up | triceps
+bench_dip | Bench Dip | triceps
+bodyweight_skullcrusher | Bodyweight Skullcrusher | triceps
+inverted_row | Inverted Row | thoracic
+towel_curl | Isometric Towel Curl | biceps
+sliding_leg_curl | Sliding Leg Curl | hamstrings
+single_leg_glute_bridge_bw | Single-Leg Glute Bridge | glutes
+fingertip_hang | Fingertip Hang | forearms
+pike_pushup | Pike Push-up | shoulders
+wall_calf_raise_bw | Wall-Supported Calf Raise | calves
+single_leg_balance | Single-Leg Balance with Perturbation | ankles
+single_leg_drop_landing | Single-Leg Drop Landing | quads_knees
+change_of_direction_sprint | Change-of-Direction Sprint | hips
+spanish_squat | Spanish Squat Hold | quads_knees
+single_leg_decline_squat | Single-Leg Decline Squat | quads_knees
+pro_agility_shuttle | Pro-Agility Shuttle (5-10-5) | hips
+eccentric_wrist_extension | Eccentric Wrist Extension | forearms
+forearm_pronation_supination | Dumbbell Pronation and Supination | forearms
+neck_isometric_4way | 4-Way Neck Isometric | neck
+ninety_ninety_external_rotation | 90/90 External Rotation | shoulders
+push_up_plus | Push-up Plus | shoulders
+med_ball_overhead_throw | Medicine Ball Overhead Throw | shoulders
+prone_ytw_raise | Prone Y-T-W Raise | shoulders
+hangboard_max_hang | Hangboard Max Hang | forearms
+reverse_wrist_curl | Reverse Wrist Curl | forearms
