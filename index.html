@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DOGFOOD</title>
 <script>try{ if(localStorage.getItem("shell2:off")!=="1") document.documentElement.classList.add("s2"); }catch(e){ document.documentElement.classList.add("s2"); }</script>
-<script>try{ var __sm=localStorage.getItem("studio:mode"); if(__sm&&__sm!=="off"&&localStorage.getItem("shell2:off")!=="1"){ document.documentElement.classList.add("studio"); document.documentElement.setAttribute("data-studio",__sm); } }catch(e){}</script>
+<script>try{ var __sm=localStorage.getItem("studio:mode"); if(__sm&&__sm!=="off"&&localStorage.getItem("shell2:off")!=="1"){ document.documentElement.classList.add("studio"); if(__sm==="pinata"){ document.documentElement.classList.add("pn"); __sm="white"; } document.documentElement.setAttribute("data-studio",__sm); } }catch(e){}</script>
 <!-- Home screen / "Add to Home Screen" support — makes the app launch fullscreen
      (no Safari address bar) with a proper icon and name, rather than opening as a
      plain bookmarked webpage. -->
@@ -7080,6 +7080,30 @@ html.studio #s2banner .st-dots:not(#_):not(#__):not(#___):not(#____){ position:a
 html.studio[data-studio="colour"] #s2banner .st-dots:not(#_):not(#__):not(#___):not(#____){ fill:#111; opacity:.5; }
 html.studio :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet,#logSheet) .lift-sheet-head::after{ content:''; position:absolute; right:0; top:0; width:120px; height:90px; pointer-events:none; background-image:radial-gradient(circle,var(--s2-tone) 1.5px,transparent 1.9px); background-size:9px 9px; -webkit-mask-image:radial-gradient(circle at 100% 0,#000,transparent 75%); mask-image:radial-gradient(circle at 100% 0,#000,transparent 75%); }
 html.studio[data-studio="colour"] :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet,#logSheet) .lift-sheet-head::after{ background-image:radial-gradient(circle,#111 1.5px,transparent 1.9px); opacity:.5; }
+
+/* ---- Piñata look (alternate): the old banner with its piñata, confetti and wave; the active tab's label, figure and line sit inside it ---- */
+html.studio.pn .pn-in .fig, html.studio.pn .pn-in.fig, html.studio.pn .s3-hero .mins{ font-weight:600 !important; }
+html.studio.pn #s2banner{ height:var(--pn-h,calc(250px + env(safe-area-inset-top,0px))) !important; margin-bottom:calc(58px - var(--pn-h,250px)); clip-path:none !important; background:var(--s2-tone) !important; overflow:visible; color:#fff; transition:height 260ms ease, background-color 320ms ease; }
+html.studio.pn body::before{ background:var(--s2-tone) !important; }
+html.studio.pn #s2banner .s2-deco, html.studio.pn #s2banner .s2-pin{ display:block !important; }
+html.studio.pn #s2banner .s2-title, html.studio.pn #s2banner .s2-line, html.studio.pn #s2banner .st-mark, html.studio.pn #s2banner .st-dots, html.studio.pn #s2banner .st-shape{ display:none !important; }
+html.studio.pn #s2banner .s2-deco .wv path{ fill:#E9E7E2; }
+html.studio.pn #s2banner .s2-deco .wv{ height:44px; }
+html.studio.pn #s2banner .s2-deco .cf{ display:block; }
+html.studio.pn #s2banner .s2-pin{ z-index:1 !important; }
+html.studio.pn body.tab-data{ --pn-ink:#111; }
+html.studio.pn .pn-in{ --st-ink:#fff; --st-paper:var(--s2-tone); --st-line:rgba(255,255,255,.55); }
+html.studio.pn body.tab-data .pn-in{ --st-ink:#111; --st-paper:var(--s2-tone); --st-line:rgba(17,17,17,.45); }
+html.studio.pn body :is(.pn-in, .pn-in *):not(svg):not(svg *):not(#_):not(#__):not(#___):not(#____){ color:#fff !important; border-color:rgba(255,255,255,.55); }
+html.studio.pn body.tab-data :is(.pn-in, .pn-in *):not(svg):not(svg *):not(#_):not(#__):not(#___):not(#____){ color:#111 !important; border-color:rgba(17,17,17,.45); }
+html.studio.pn body .pn-in.go:not(#_):not(#__):not(#___), html.studio.pn body .pn-in .go:not(#_):not(#__):not(#___){ background:#fff !important; }
+html.studio.pn body .pn-in.go:not(#_):not(#__):not(#___):not(#____), html.studio.pn body .pn-in.go *:not(svg):not(#_):not(#__):not(#___):not(#____){ color:var(--s2-tone) !important; }
+html.studio.pn body.tab-data .pn-in.go:not(#_):not(#__):not(#___){ background:#111 !important; }
+html.studio.pn body.tab-data .pn-in.go:not(#_):not(#__):not(#___):not(#____), html.studio.pn body.tab-data .pn-in.go *:not(svg):not(#_):not(#__):not(#___):not(#____){ color:#B7F02A !important; }
+html.studio.pn .pn-in .on{ border-bottom-color:currentColor !important; }
+html.studio.pn #s2nav button.on{ color:var(--s2-tone) !important; }
+html.studio.pn body.tab-data #s2nav button.on{ color:#111 !important; }
+html.studio.pn .st-blk svg rect.hl:not(#_):not(#__):not(#___){ fill:var(--s2-tone) !important; }
 html.studio .st-blk svg rect{ fill:var(--st-ink); } html.studio .st-blk svg rect.hl{ fill:var(--st-hl); }
 html.studio body .st-blk svg rect.hl:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________){ fill:var(--st-hl) !important; }
 html.studio body.first-run :is(#stTrainHero,#stBuildHero){ display:none !important; }
@@ -8961,9 +8985,10 @@ if(!window.__pnHold)window.__curtain();
             <option value="colour">Full colour</option>
             <option value="white">White</option>
             <option value="black">Black</option>
+            <option value="pinata">Piñata (alternate)</option>
           </select>
         </div>
-        <div class="score-note">Flat colour banners with a line drawing of the animal, one big title and a text tab bar. New colours for each tab. Needs the new look on.</div>
+        <div class="score-note">Flat colour banners, one big figure and a text tab bar, in colour, white or black. Piñata is the alternate: the old banner with its piñata and confetti, the score inside it, and the tab colours matching the banner. Needs the new look on.</div>
         <div class="score-note">Colours stay the same. Only the page and text colours change.</div>
         <div class="field-row" style="margin-top:14px;"><span class="field-label">Banner</span>
           <select id="mastheadSelect" aria-label="Masthead treatment">
@@ -15413,7 +15438,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.161';
+const APP_VERSION = '2026.11.30.162';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15809,6 +15834,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.162': 'New alternate look in Settings, Appearance, Studio look: Piñata. The old banner with its piñata and confetti, the label, figure and line inside it, tab colours that match the banner, and the content pulled up.',
   '2026.11.30.161': 'Studio look: the corner halftone is made of four-point sparkles, the same star as the symbols.',
   '2026.11.30.160': 'Studio look: the corner dots are full size again and thin out only behind the sub-tabs.',
   '2026.11.30.159': 'Studio look: the corner dots are thinner, so the sub-tabs behind them read clearly.',
@@ -49501,7 +49527,8 @@ loadGoalProfile().then(async ()=>{
   };
   var STUDIO=root.classList.contains('studio')?(root.getAttribute('data-studio')||'colour'):'';
   var STSH={"donkey":{"w":280,"h":294,"d":"M144.5 0.0 Q150.0 0.0 159.0 9.0 Q168.0 18.0 179.0 45.0 Q190.0 72.0 201.0 41.0 Q212.0 10.0 216.0 6.0 Q220.0 2.0 226.0 4.5 Q232.0 7.0 236.5 33.5 Q241.0 60.0 235.5 77.0 Q230.0 94.0 243.5 133.5 Q257.0 173.0 255.5 179.5 Q254.0 186.0 264.5 211.0 Q275.0 236.0 272.5 241.5 Q270.0 247.0 274.5 254.0 Q279.0 261.0 275.0 269.0 Q271.0 277.0 249.0 281.5 Q227.0 286.0 164.0 289.5 Q101.0 293.0 88.0 287.0 Q75.0 281.0 63.5 261.0 Q52.0 241.0 38.0 240.0 Q24.0 239.0 15.0 233.5 Q6.0 228.0 3.0 209.5 Q0.0 191.0 6.5 177.5 Q13.0 164.0 22.0 157.0 Q31.0 150.0 51.0 153.5 Q71.0 157.0 78.0 169.0 Q85.0 181.0 95.5 186.5 Q106.0 192.0 112.5 185.5 Q119.0 179.0 105.0 172.0 Q91.0 165.0 88.0 155.5 Q85.0 146.0 87.0 139.0 Q89.0 132.0 120.0 105.0 Q151.0 78.0 144.5 59.5 Q138.0 41.0 138.5 21.0 Q139.0 1.0 139.0 0.5 Q139.0 0.0 144.5 0.0Z"},"bull":{"w":280,"h":284,"d":"M230.5 7.0 Q241.0 14.0 247.5 29.5 Q254.0 45.0 250.5 60.5 Q247.0 76.0 236.0 86.5 Q225.0 97.0 233.0 111.5 Q241.0 126.0 235.5 130.0 Q230.0 134.0 236.0 141.5 Q242.0 149.0 238.5 156.0 Q235.0 163.0 246.0 199.0 Q257.0 235.0 251.0 249.0 Q245.0 263.0 197.0 273.0 Q149.0 283.0 103.5 280.5 Q58.0 278.0 50.5 275.5 Q43.0 273.0 42.0 264.5 Q41.0 256.0 37.5 259.0 Q34.0 262.0 29.5 259.5 Q25.0 257.0 26.0 244.5 Q27.0 232.0 32.5 220.5 Q38.0 209.0 31.5 209.0 Q25.0 209.0 12.5 218.0 Q0.0 227.0 8.5 214.0 Q17.0 201.0 36.0 198.5 Q55.0 196.0 62.0 187.0 Q69.0 178.0 64.0 160.0 Q59.0 142.0 70.0 131.0 Q81.0 120.0 84.0 110.5 Q87.0 101.0 78.5 94.0 Q70.0 87.0 65.5 75.0 Q61.0 63.0 62.0 52.5 Q63.0 42.0 69.0 31.0 Q75.0 20.0 83.0 17.0 Q91.0 14.0 90.5 28.5 Q90.0 43.0 96.5 52.5 Q103.0 62.0 118.5 53.5 Q134.0 45.0 151.0 44.5 Q168.0 44.0 187.0 50.0 Q206.0 56.0 213.5 46.5 Q221.0 37.0 220.0 19.0 Q219.0 1.0 219.5 0.5 Q220.0 0.0 230.5 7.0Z"},"horse":{"w":280,"h":250,"d":"M167.5 6.5 Q177.0 13.0 183.5 23.5 Q190.0 34.0 202.5 18.0 Q215.0 2.0 221.0 5.0 Q227.0 8.0 232.0 21.5 Q237.0 35.0 236.5 48.5 Q236.0 62.0 242.5 70.0 Q249.0 78.0 246.5 83.5 Q244.0 89.0 251.5 100.5 Q259.0 112.0 256.0 116.0 Q253.0 120.0 257.5 127.0 Q262.0 134.0 259.5 140.0 Q257.0 146.0 263.0 155.5 Q269.0 165.0 263.5 176.0 Q258.0 187.0 266.0 199.5 Q274.0 212.0 271.5 217.5 Q269.0 223.0 274.0 232.0 Q279.0 241.0 210.5 241.5 Q142.0 242.0 111.0 245.5 Q80.0 249.0 72.5 243.5 Q65.0 238.0 57.0 220.0 Q49.0 202.0 31.0 199.5 Q13.0 197.0 6.5 187.0 Q0.0 177.0 4.5 157.0 Q9.0 137.0 19.5 127.5 Q30.0 118.0 48.5 121.5 Q67.0 125.0 73.0 136.5 Q79.0 148.0 88.5 153.0 Q98.0 158.0 114.5 144.5 Q131.0 131.0 131.0 126.5 Q131.0 122.0 113.0 116.0 Q95.0 110.0 95.0 104.5 Q95.0 99.0 89.5 96.0 Q84.0 93.0 84.5 85.0 Q85.0 77.0 88.5 69.0 Q92.0 61.0 114.5 55.5 Q137.0 50.0 142.0 44.5 Q147.0 39.0 152.5 20.0 Q158.0 1.0 158.0 0.5 Q158.0 0.0 167.5 6.5Z"},"flamingo":{"w":280,"h":286,"d":"M150.0 3.0 Q170.0 6.0 190.5 23.0 Q211.0 40.0 218.5 58.0 Q226.0 76.0 223.0 78.5 Q220.0 81.0 222.0 99.0 Q224.0 117.0 219.0 119.0 Q214.0 121.0 206.5 137.0 Q199.0 153.0 161.5 177.0 Q124.0 201.0 120.0 208.0 Q116.0 215.0 135.0 205.5 Q154.0 196.0 170.0 195.5 Q186.0 195.0 205.5 201.0 Q225.0 207.0 242.0 221.0 Q259.0 235.0 257.5 238.5 Q256.0 242.0 267.0 254.0 Q278.0 266.0 275.5 271.0 Q273.0 276.0 253.5 279.0 Q234.0 282.0 136.5 282.5 Q39.0 283.0 24.0 276.0 Q9.0 269.0 15.0 256.5 Q21.0 244.0 18.5 239.5 Q16.0 235.0 25.0 222.5 Q34.0 210.0 33.5 205.0 Q33.0 200.0 50.0 184.5 Q67.0 169.0 100.5 151.0 Q134.0 133.0 137.0 124.0 Q140.0 115.0 117.5 111.0 Q95.0 107.0 82.5 109.5 Q70.0 112.0 49.0 134.5 Q28.0 157.0 21.0 152.0 Q14.0 147.0 9.0 137.0 Q4.0 127.0 2.0 111.5 Q0.0 96.0 3.0 89.0 Q6.0 82.0 16.0 69.0 Q26.0 56.0 77.5 28.5 Q129.0 1.0 129.5 0.5 Q130.0 0.0 150.0 3.0Z"},"croc":{"w":280,"h":231,"d":"M154.0 3.5 Q160.0 7.0 170.0 5.5 Q180.0 4.0 186.0 15.5 Q192.0 27.0 206.0 29.0 Q220.0 31.0 225.0 36.0 Q230.0 41.0 229.0 47.0 Q228.0 53.0 235.0 59.0 Q242.0 65.0 236.0 84.0 Q230.0 103.0 240.5 125.5 Q251.0 148.0 245.0 153.0 Q239.0 158.0 247.0 171.0 Q255.0 184.0 254.0 188.0 Q253.0 192.0 266.0 207.5 Q279.0 223.0 263.0 226.5 Q247.0 230.0 148.0 227.5 Q49.0 225.0 63.0 205.5 Q77.0 186.0 54.5 184.5 Q32.0 183.0 25.0 175.5 Q18.0 168.0 24.5 154.0 Q31.0 140.0 37.0 140.0 Q43.0 140.0 46.5 133.5 Q50.0 127.0 55.5 127.5 Q61.0 128.0 65.0 122.0 Q69.0 116.0 66.0 111.0 Q63.0 106.0 58.0 107.5 Q53.0 109.0 49.5 102.5 Q46.0 96.0 40.5 98.0 Q35.0 100.0 31.0 92.0 Q27.0 84.0 21.0 85.5 Q15.0 87.0 7.5 73.0 Q0.0 59.0 12.0 40.0 Q24.0 21.0 39.0 23.0 Q54.0 25.0 64.0 22.5 Q74.0 20.0 82.5 29.5 Q91.0 39.0 98.5 41.5 Q106.0 44.0 126.5 22.5 Q147.0 1.0 147.5 0.5 Q148.0 0.0 154.0 3.5Z"}};
-  if(STUDIO){ var STC={insights:'#FF5C8A',fuel:'#FFD23F',recover:'#3EC6FF',data:'#B26BFF',plan:'#7BE04A',injuries:'#7BE04A'};
+  var PN=!!STUDIO&&root.classList.contains('pn');
+  if(STUDIO&&!PN){ var STC={insights:'#FF5C8A',fuel:'#FFD23F',recover:'#3EC6FF',data:'#B26BFF',plan:'#7BE04A',injuries:'#7BE04A'};
     Object.keys(STC).forEach(function(k){ TABS[k].tone=STC[k]; TABS[k].light=0; }); }
   var NAV=[['insights','Train','m_donkey'],['fuel','Fuel','m_bull_head'],['recover','Recover','m_horse'],['plan','Build','m_flamingo'],['data','Track','m_croc']];
   var seed=11; function rnd(){ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; }
@@ -49738,13 +49765,37 @@ loadGoalProfile().then(async ()=>{
     }
     if(STUDIO){ var mk=banner.querySelector('.st-mark'); if(!mk){ mk=document.createElement('span'); mk.className='st-mark'; mk.setAttribute('aria-hidden','true'); banner.appendChild(mk); }
       mk.textContent=({insights:'01 — Train',fuel:'02 — Fuel',recover:'03 — Recover',plan:'04 — Build',data:'05 — Track'})[name]||''; }
-    if(STUDIO){ stFresh(); setTimeout(function(){ var h=document.querySelector('#panel-'+name+' .s3-hero'); if(h) stIntro(h,'hero'); },20); paintStudio(t.art,name); setTimeout(function(){ try{ stRefresh(); }catch(e){} },250); return; }
+    if(STUDIO&&!PN){ stFresh(); setTimeout(function(){ var h=document.querySelector('#panel-'+name+' .s3-hero'); if(h) stIntro(h,'hero'); },20); paintStudio(t.art,name); setTimeout(function(){ try{ stRefresh(); }catch(e){} },250); return; }
+    if(PN){ stFresh(); setTimeout(function(){ var h=document.querySelector('#panel-'+name+' .s3-hero'); if(h) stIntro(h,'hero'); },20); setTimeout(function(){ try{ stRefresh(); }catch(e){} },250); [300,900,2000].forEach(function(d){ setTimeout(pnFit,d); }); }
     paintDeco(t.tone); buildPin(t.art);
     if(!animate) return;
     tear(t.dir,name);
     if(pin) entrance(pin,200);
     pop([backEl,titleEl,pEl,scoreEl,actions],220);
   }
+  /* PIÑATA LOOK: the banner grows to hold the label, figure and line of the active tab, and those words turn white (ink on lime). */
+  function pnFit(){
+    if(!PN) return;
+    var pn=document.querySelector('.panel.active'); if(!pn||!banner) return;
+    var vis=function(e){ return e&&e.offsetHeight>0; };
+    var figs=[].filter.call(pn.querySelectorAll('.fig,.s3-hero .mins'),vis); var fig=figs[0];
+    var seg=[].filter.call(pn.querySelectorAll('.s2-seg,.s3-seg,.s3-chips,#dataViewPills,#todaySessionTypePills,#trendPeriodPills'),vis).filter(function(e){ return !fig||e.getBoundingClientRect().top<=fig.getBoundingClientRect().top; });
+    var bottom=0, zone=[];
+    if(fig){
+      var root0=fig.closest('.st-blk,.s3-hero')||fig.parentNode;
+      [].forEach.call(root0.querySelectorAll('.lab,.fig,.cap,.st-ins,.mins,.ttl,.eyebrow,.go'),function(e){ if(!vis(e)) return; if(e.closest('svg')) return; zone.push(e); var r=e.getBoundingClientRect(); var isLab=e.classList.contains('lab'); if(isLab&&r.top>fig.getBoundingClientRect().top) { zone.pop(); return; } if(e.classList.contains('go')||r.top<fig.getBoundingClientRect().bottom+90) bottom=Math.max(bottom,r.bottom+(window.scrollY||0)); });
+    }
+    seg.forEach(function(e){ zone.push(e); });
+    var all=pn.querySelectorAll('.pn-in'); [].forEach.call(all,function(e){ e.classList.remove('pn-in'); });
+    zone.forEach(function(e){ e.classList.add('pn-in'); });
+    var br=banner.getBoundingClientRect(), top=br.top+(window.scrollY||0);
+    var h=Math.max(230,Math.round(bottom-top+58));
+    if(!bottom) h=230;
+    banner.style.setProperty('--pn-h',h+'px');
+    document.documentElement.style.setProperty('--pn-h',h+'px');
+  }
+  window.__pnFit=pnFit;
+  if(PN){ setInterval(pnFit,900); document.addEventListener('click',function(){ setTimeout(pnFit,350); setTimeout(pnFit,1200); },true); window.addEventListener('resize',pnFit); }
   (function(){ var on=false; function chk(){ var v=(window.scrollY||0)>170; if(v!==on){ on=v; document.body.classList.toggle('s2-scrolled',v); } } window.addEventListener('scroll',chk,{passive:true}); chk(); })();
   function tabFromBody(){ var m=document.body.className.match(/\btab-(\w+)/); return m?m[1]:'insights'; }
   new MutationObserver(function(){ sync(tabFromBody(),false); }).observe(document.body,{attributes:true,attributeFilter:['class']});
