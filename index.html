@@ -15125,7 +15125,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.116';
+const APP_VERSION = '2026.11.30.119';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15521,6 +15521,9 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.119': 'Ankle and knee (deep-squat) drills are no longer trimmed to fit session length, and thoracic spine work now shows on lower-body days too.',
+  '2026.11.30.118': 'Days already planned are cleaned of skill ladders you switched off, jumps/throws/sprints in a hypertrophy block, and lower-body extras on upper days.',
+  '2026.11.30.117': 'Hypertrophy weeks no longer open with jumps, throws or sprints; upper days stay upper (no Nordics, sprints or hip work riding along).',
   '2026.11.30.116': 'Train shows the whole workout on the card before you start. The sync export refreshes after every session, meal, weight or setting change, and now includes goals, skills and sports.',
   '2026.11.30.115': 'Sync: a coach can propose nutrition targets, meals, bodyweight, training setup and injuries; each waits for your Accept and can be undone. The export now includes meals, targets, injuries and logged mobility.',
   '2026.11.30.114': 'Sync: paste a plan from your coach straight into the app (checked first, then shown as a proposal).',
@@ -24008,6 +24011,57 @@ async function syncPlannedSessionMirror(date){
     try{ await window.storage.delete(`planned_session:${date}`); } catch(e){}
   }
 }
+
+/* CLEAN THE DAYS AHEAD OF WHAT YOU HAVE SAID NO TO.
+   The generator now leaves skill ladders, power work and the other region's accessories out, but a
+   week generated earlier still holds them, and you should not have to rebuild a week to lose them.
+   This runs once per launch over today-onward (not today: a session may be under way) and takes out:
+     - a skill ladder row (Handstand, Planche, Levers, Muscle-up, Pull-up/Dip ladders, ...) whose skill
+       is not an active goal;
+     - jumps, throws and sprints (library category power) while hypertrophy is the first goal;
+     - lower-body accessories and sport prehab riding on an upper, push or pull day.
+   Nothing else is touched, and a day left empty is left to the planner. */
+async function purgeStalePlans(){
+  try{
+    const goals = await getCurrentGoals();
+    const topType = goals && goals.list && goals.list[0] && goals.list[0].type;
+    const trees = (PROGRESSION_TREES && PROGRESSION_TREES.exercise) || {};
+    const active = new Set(((goals && goals.skillGoals) || []).filter(sg=>sg.category==='exercise' && !sg.isMaintenance).map(sg=>trees[sg.skill] && trees[sg.skill].label).filter(Boolean));
+    const ladderLabels = Object.values(trees).map(t=>t.label).filter(Boolean);
+    const lowerAreas = new Set(['hamstrings','calves','quads_knees','hips','ankles','glutes','adductors']);
+    const ridersLower = new Set();
+    try{ (BULLETPROOFING_LIBRARY.lower || []).forEach(e=>ridersLower.add(e.name.toLowerCase())); }catch(e){}
+    Object.values(EXERCISE_LIBRARY).forEach(x=>{ if(x.runningRelevance) ridersLower.add(x.name.toLowerCase()); });
+    ['hip_airplane','nordic_hamstring_curl','hill_sprint','flying_sprint'].forEach(id=>{ if(EXERCISE_LIBRARY[id]) ridersLower.add(EXERCISE_LIBRARY[id].name.toLowerCase()); });
+    const libOf = ex=>{ let id = ex.exerciseId; if(!id || !EXERCISE_LIBRARY[id]){ try{ const g = guessTagsFromLibrary(ex.name); id = g && g.exerciseId; }catch(e){} } return id ? EXERCISE_LIBRARY[id] : null; };
+    let removed = 0; const keys = ((await window.storage.list('weekplan:')) || {}).keys || [];
+    const touched = new Set();
+    for(const k of keys){
+      const m = k.match(/^weekplan:(\d{4}-\d{2}-\d{2}):(am|pm)$/); if(!m || m[1] <= todayStr) continue;
+      let b; try{ b = JSON.parse((await window.storage.get(k)).value); }catch(e){ continue; }
+      if(!b || b.type !== 'strength' || !b.details || !Array.isArray(b.details.exercises)) continue;
+      const tag = b.details.workoutTag || '';
+      const keep = b.details.exercises.filter(ex=>{
+        const nm = String(ex.name || '');
+        if(ex.sportWork && ex.injuryFlagged) return true;
+        const ladder = ladderLabels.find(l=> nm.startsWith(l + ':'));
+        if(ladder && !active.has(ladder)) return false;
+        if(topType === 'hypertrophy'){ const lib = libOf(ex); if(lib && lib.category === 'power') return false; }
+        if(/^(upper|push|pull)$/.test(tag) && !ex.injuryFlagged){ const lib = libOf(ex); if(ridersLower.has(nm.toLowerCase()) && lib && lowerAreas.has(lib.area)) return false; }
+        return true;
+      });
+      if(keep.length !== b.details.exercises.length && keep.length){
+        removed += b.details.exercises.length - keep.length; b.details.exercises = keep;
+        await window.storage.set(k, JSON.stringify(b)); touched.add(m[1]);
+      }
+    }
+    for(const d of touched){ try{ await syncPlannedSessionMirror(d); }catch(e){} }
+    if(removed){ try{ localStorage.setItem('purge:last', JSON.stringify({ at: Date.now(), removed })); }catch(e){} }
+    return removed;
+  }catch(e){ return 0; }
+}
+window.purgeStalePlans = purgeStalePlans;
+window.addEventListener('load', ()=> setTimeout(()=>{ purgeStalePlans(); }, 3000));
 
 let lastWeekUndo = null;
 function offerWeekUndo(entries, label){
@@ -37706,6 +37760,14 @@ function buildMobilitySession({ priorityAreas, focus, neededDomains, mobilityGoa
   const rungRank = { access:0, control:1, load:2 };
   const groupedByDomain = domainOrder.map(d =>
     otherStretches.filter(s=>s.domain===d).sort((a,b)=>(rungRank[a.category]||0)-(rungRank[b.category]||0)));
+  /* Ankle and knee work (the deep-squat drills) is never trimmed to fit the clock: those
+     domains go straight after goal/integrate and count as protected below. */
+  const PRIORITY_DOMAINS = ['ankles','knees'];
+  groupedByDomain.sort((x,y)=>{
+    const px = PRIORITY_DOMAINS.includes(x[0].domain) ? 0 : 1, py = PRIORITY_DOMAINS.includes(y[0].domain) ? 0 : 1;
+    return px - py;
+  });
+  const priorityCount = groupedByDomain.filter(g=>PRIORITY_DOMAINS.includes(g[0].domain)).reduce((n,g)=>n+g.length,0);
   const stretches = [...goalStretches, ...integrateItems, ...groupedByDomain.flat()];
 
   // The cap is a ceiling, not a target — it only bites when genuine need exceeds the
@@ -37714,7 +37776,7 @@ function buildMobilitySession({ priorityAreas, focus, neededDomains, mobilityGoa
   // A trimmed rung gives its time back to the week, so another session can use it.
   const refund = st => { const secs = romSecondsFor(st); if(st.area && secs) chargeArea(st.area, -secs); };
   let estimate = estimateSessionDuration({ type:'mobility', details:{ stretches } });
-  const protectedCount = goalStretches.length + integrateItems.length;
+  const protectedCount = goalStretches.length + integrateItems.length + priorityCount;
   while(estimate != null && estimate > budget && stretches.length > protectedCount){
     // Remove the last domain's whole group at once rather than one rung at a time.
     const lastDomain = stretches[stretches.length-1].domain;
@@ -42281,7 +42343,13 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
   const powerGoals = (goals && goals.list || []).filter(goalWantsPower);
   // A power block asks for it on every lift day, whatever the goals say on their own.
   const powerBlock = !!(blockType && BLOCK_TYPES[blockType] && BLOCK_TYPES[blockType].powerLead);
-  const wantsPowerLead = powerGoals.length > 0 || powerBlock;
+  /* HYPERTROPHY FIRST MEANS NO POWER WORK. A hypertrophy week was opening lift days with Squat Jump,
+     Medicine Ball Throw, Hill Sprint and explosive pull-ups, because a running or golf goal further
+     down the list (or a power block the sport picked) asked for them. When the goal the block is
+     built around is hypertrophy, none of that is placed; the other goals are served by what they
+     already add on days of their own. */
+  const hypertrophyFirst = topGoalType === 'hypertrophy';
+  const wantsPowerLead = !hypertrophyFirst && (powerGoals.length > 0 || powerBlock);
   const powerLeadIsPrimary = powerBlock || !!(goals && goals.list && goals.list[0] && goalWantsPower(goals.list[0]));
   const powerLeadDayMax = powerLeadIsPrimary ? Infinity
     : (powerGoals.some(g => !!g.power) ? Infinity : POWER_LEAD_SECONDARY_DAYS);
@@ -42545,10 +42613,10 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
       }
       return start;
     };
-    if(sportPowerIds.length) golfRotIdx = addSportWork(sportPowerIds, golfRotIdx);
+    if(sportPowerIds.length && !hypertrophyFirst) golfRotIdx = addSportWork(sportPowerIds, golfRotIdx);
     // The prehab goes last, as the session's accessory work: it protects, it does not need
     // the freshness the fast movement does.
-    if(sportPrehabIds.length) sportPrehabIdx = addSportWork(sportPrehabIds, sportPrehabIdx, true);
+    if(sportPrehabIds.length && /^(lower|legs|full_body)$/.test(tag)) sportPrehabIdx = addSportWork(sportPrehabIds, sportPrehabIdx, true);   // an upper day stays an upper day
     const secondaryMovements = tag==='full_body' ? dayPlan.secondaries
       : (pairedSecondary ? [pairedSecondary] : []);
     secondaryMovements.forEach(otherMovement=>{
@@ -42647,13 +42715,18 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
       // exact original BULLETPROOFING_LIBRARY behavior when there's no running goal, or
       // when the library has no strong runningRelevance candidate for this area.
       const hasRunningGoal = goals && goals.list && goals.list.some(g => g.type==='running' && !g.isMaintenance);
+      /* AN UPPER DAY IS AN UPPER DAY. The opposite region's accessories used to ride along on every
+         day (an upper day came out with Nordics, Hill Sprint, Flying Sprint and Hip Airplane, eleven
+         lifts, 28 Nov). Now they go only on a full-body day, or as the running support on a lower day;
+         injury remedies still go wherever the injury says. */
+      const bpUpperDay = /^(upper|push|pull)$/.test(tag), bpLowerDay = /^(lower|legs)$/.test(tag), bpRegionLock = tag !== 'full_body';
       let accessoryPicks = null;
-      if(hasRunningGoal){
-        const areasForComp = compArea==='lower'
+      if(hasRunningGoal && !bpUpperDay){
+        const areasForComp = (compArea==='lower' || bpLowerDay)
           ? ['hamstrings','calves','quads_knees','hips','ankles']
           : ['shoulders','chest','thoracic','biceps','triceps'];
         const runningCandidates = Object.values(EXERCISE_LIBRARY)
-          .filter(ex => ex.runningRelevance && areasForComp.includes(ex.area))
+          .filter(ex => ex.runningRelevance && ex.category !== 'power' && areasForComp.includes(ex.area))
           .map(ex => ({ ex, score: Math.max(ex.runningRelevance.durability, ex.runningRelevance.tendonCapacity, ex.runningRelevance.singleLegStrength) }))
           .filter(c => c.score >= 2)
           .sort((a,b) => b.score - a.score);
@@ -42688,7 +42761,7 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
         }));
         let kept = 0;
         ranked.forEach(r=>{
-          if(!r.isInjury && kept >= bulletproofingCap) return;
+          if(!r.isInjury && (kept >= bulletproofingCap || bpRegionLock)) return;
           /* "Rehab" for an injured area is still loaded work through the injured movement.
              It was ranked first and exempt from the cap without ever passing the filter, so
              a knee flagged high on squatting was given Sissy Squats as its remedy. */
@@ -43039,8 +43112,8 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
       // bare names with no category tag, which rendered as one untagged GOAL line and
       // ignored assessment levels, mobility goals, and dosing entirely.
       const compDomains = compArea === 'upper'
-        ? ['shoulders','chest','scapula','spine','wrists']
-        : ['ankles','calves','knees','hips','hamstrings','adductors'];
+        ? ['shoulders','chest','scapula','spine','wrists','neck']
+        : ['ankles','calves','knees','hips','hamstrings','adductors','spine','neck'];
       // Not filtered by complementary area: a pike goal disappeared entirely on upper-body
       // days, leaving it at 4.5 min/week against a 10 min target. The complementary
       // rotation governs ACCESS work; the goal skill is what the block exists to progress.
