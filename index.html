@@ -7244,6 +7244,7 @@ html.studio #s2banner:not(.has-back):not(.is-sub) .s2-title, html.studio #s2bann
 html.studio #s2banner:not(.has-back):not(.is-sub) #s2score{ top:calc(var(--s2-top) + 15px); left:60px; max-width:60%; }
 html.studio #s2banner:not(.has-back):not(.is-sub) .s2-actions{ top:calc(var(--s2-top) + 52px); }
 html.studio #s2banner:not(.has-back):not(.is-sub):not([data-tab="insights"]) #s2score{ display:none !important; }
+html.studio .st-blk #trendPeriodPills:not(#_){ padding:0 !important; margin:16px 0 0 !important; }
 /* SHELL2:END */
 </style>
 </head>
@@ -15381,7 +15382,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.137';
+const APP_VERSION = '2026.11.30.138';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15777,6 +15778,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.138': 'Studio look: Track period tabs line up with the figure.',
   '2026.11.30.137': 'Studio look: no big title on the tabs. The label above each big figure is the heading, and only Train keeps the date at the top.',
   '2026.11.30.136': 'Studio look: a new settings symbol, the Start/Edit button sits in the corner, action buttons stay solid in Black, Week views get the big figure and clean bars, Track period tabs sit above the chart, Body guide and Plan lose their boxes.',
   '2026.11.30.135': 'Studio look: the animal line draws itself in when you switch tabs.',
