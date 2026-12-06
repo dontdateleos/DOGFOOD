@@ -7223,6 +7223,20 @@ html.studio[data-studio="black"] body .s3-pn :is(input,textarea,select)::placeho
 html.studio .s3-sheet :focus:not(#_):not(#__){ outline:2px solid var(--st-ink) !important; outline-offset:2px; }
 html.studio[data-studio="black"] .s3-x:not(#_) svg :is(path,line,polyline):not(#_){ stroke:#EFEDE8 !important; }
 html.studio .s3-x:not(#_):not(#__){ border-color:var(--st-line) !important; }
+html.studio body :is(.s3-hero,.s2-hero) .go:not(#_):not(#__):not(#___){ background:var(--st-ink) !important; color:var(--st-paper) !important; border:0 !important; }
+html.studio body :is(.s3-hero,.s2-hero) .go *:not(#_):not(#__):not(#___){ color:var(--st-paper) !important; }
+html.studio[data-studio="colour"] body :is(.s3-hero,.s2-hero) .go:not(#_):not(#__):not(#___){ color:var(--s2-tone) !important; } html.studio[data-studio="colour"] body :is(.s3-hero,.s2-hero) .go *:not(#_):not(#__):not(#___){ color:var(--s2-tone) !important; }
+html.studio body.tab-insights #logFab:not(#_){ left:auto !important; right:16px !important; margin:0 !important; height:44px !important; padding:0 20px !important; bottom:calc(66px + 14px + var(--fab-lift,0px) + env(safe-area-inset-bottom,0px)) !important; }
+html.studio body.tab-insights #logFab .fab-word:not(#_){ font-size:12px !important; letter-spacing:.1em; }
+html.studio body.tab-insights:not(.s2-wk) main:not(#_){ padding-bottom:150px; }
+html.studio .s3-bars .bt i:not(#_):not(#__){ background:var(--st-ink) !important; }
+html.studio .s3-bars .tl span:not(#_):not(#__){ background:transparent !important; color:var(--st-ink) !important; border:1px solid var(--st-line); padding:0 5px; }
+html.studio .s3-bars .tl:not(#_){ border-top-color:var(--st-line) !important; }
+html.studio .s3-weekc .dt:not(#_), html.studio .s3-weekc .dt.on:not(#_){ border-color:var(--st-ink) !important; }
+html.studio .s3-bars .bt i:is(.ok,.w,.on):not(#_):not(#__):not(#___){ background:var(--st-ink) !important; opacity:1 !important; }
+html.studio .s3-bars .bt i:not(#_):not(#__):not(#___){ opacity:1 !important; }
+html.studio .st-blk .fig.lg:not(#_){ font-size:96px; }
+html.studio :is(.g-rot,.g-list,.week-setup):not(#_):not(#__):not(#___){ border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; }
 /* SHELL2:END */
 </style>
 </head>
@@ -15360,7 +15374,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.135';
+const APP_VERSION = '2026.11.30.136';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15756,6 +15770,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.136': 'Studio look: a new settings symbol, the Start/Edit button sits in the corner, action buttons stay solid in Black, Week views get the big figure and clean bars, Track period tabs sit above the chart, Body guide and Plan lose their boxes.',
   '2026.11.30.135': 'Studio look: the animal line draws itself in when you switch tabs.',
   '2026.11.30.134': 'Studio look: the bottom bar is back to words only, no symbols.',
   '2026.11.30.133': 'Studio look: log sheets are solid again (they were see-through), Black sheets are readable with a visible close button, Settings pages lose their boxes, and focus rings match the theme.',
@@ -49285,8 +49300,8 @@ loadGoalProfile().then(async ()=>{
         ic.setAttribute('data-sg','1'); ic.insertAdjacentHTML('beforeend','<svg class="nsg" viewBox="0 0 24 24" aria-hidden="true">'+SG[key]+'</svg>');
       });
     }
-    var gear=document.querySelector('#s2banner .s2-gear svg'); if(gear&&!gear.getAttribute('data-sg')){ gear.setAttribute('data-sg','1'); gear.innerHTML=SG.star; }
-    var chipMap={guide:'body',settings:'star',injuries:'mob'};
+    var gear=document.querySelector('#s2banner .s2-gear svg'); if(gear&&!gear.getAttribute('data-sg')){ gear.setAttribute('data-sg','1'); gear.innerHTML=SG.sliders; }
+    var chipMap={guide:'body',settings:'sliders',injuries:'mob'};
     [].forEach.call(document.querySelectorAll('.s2-chip[data-go]'),function(c){ var s=c.querySelector('svg'),k=chipMap[c.dataset.go]; if(s&&k&&!s.getAttribute('data-sg')){ s.setAttribute('data-sg','1'); s.innerHTML=SG[k]; } });
   }
   var BACK='<g class="sg" transform="translate(24 0) scale(-1 1)">'+SG.chev.replace('<g class="sg">','').replace(/<\/g>$/,'')+'</g>';
@@ -49746,7 +49761,9 @@ loadGoalProfile().then(async ()=>{
     else bars='<path d="M0 '+(H-1)+'H'+W+'" class="base"/>';
     if(!stHeroEl){ stHeroEl=document.createElement('div'); stHeroEl.id='stHero'; stHeroEl.className='st-blk'; tv.insertBefore(stHeroEl,tv.firstChild); }
     var fig=last==null?'–':String(Math.round(last*10)/10);
+    var ppEl=document.getElementById('trendPeriodPills'); if(ppEl&&stHeroEl.contains(ppEl)) tv.appendChild(ppEl);
     stHeroEl.innerHTML='<div class="lab">'+kick+'</div><div class="fig">'+fig+(last!=null&&m[1]?'<small>'+m[1].trim()+'</small>':'')+'</div><p class="cap">'+(parts.length?parts.join(' · '):'Log a few days and this fills in.')+'</p><div class="lab cl">'+label+'</div><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+bars+'</svg>';
+    if(ppEl){ var cl=stHeroEl.querySelector('.lab.cl'); if(cl) stHeroEl.insertBefore(ppEl,cl); }
     [].forEach.call(document.querySelectorAll('#trendMetricPills .type-btn'),function(b){ b.classList.toggle('st-sel',b.dataset.metric===k); });
   }
   /* Studio look: the same figure, chart and list structure on the other tabs. */
@@ -49766,10 +49783,12 @@ loadGoalProfile().then(async ()=>{
     try{
       if(cur==='fuel'){
         var vals=[]; for(var i=13;i>=0;i--){ var c=0; try{ var r=JSON.parse((await window.storage.get('fuel:'+stDay(i))).value); c=(r.meals||[]).reduce(function(a,m){ return a+(+m.cal||0); },0)||((r.health&&r.health.cal)||0); }catch(e){} vals.push(c); }
-        stPlace('stFuelChart','panel-fuel',function(pn){ return pn.querySelector('.s3-hero'); },'<div class="lab cl">Calories · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(vals,330,100)+'</svg>');
+        var fwk=!!document.querySelector('#panel-fuel .s3-seg button[data-m="week"].on'), w7=vals.slice(-7).filter(function(x){ return x>0; }), favg=w7.length?Math.round(w7.reduce(function(a,b){ return a+b; },0)/w7.length):0;
+        stPlace('stFuelChart','panel-fuel',function(pn){ return pn.querySelector('.s3-hero'); },(fwk?'<div class="lab">Calories · this week</div><div class="fig lg">'+(favg?favg.toLocaleString():'–')+'<small>avg</small></div><p class="cap">Calories a day, from '+w7.length+(w7.length===1?' day':' days')+' logged.</p>':'')+'<div class="lab cl">Calories · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(vals,330,100)+'</svg>');
       } else if(cur==='recover'){
         var ser=await metricSeries(), key=(ser.charge&&ser.charge.length>1)?'charge':'sleepHrs', v=(ser[key]||[]).slice(-14);
-        stPlace('stRecChart','panel-recover',function(pn){ return pn.querySelector('.s3-hero'); },'<div class="lab cl">'+(key==='charge'?'Charge · last '+v.length+' days':'Sleep · last '+v.length+' nights')+'</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(v,330,100)+'</svg>');
+        var rwk=!!document.querySelector('#panel-recover .s3-seg button[data-m="week"].on'), r7=v.slice(-7), ravg=r7.length?Math.round(r7.reduce(function(a,b){ return a+b; },0)/r7.length*10)/10:null;
+        stPlace('stRecChart','panel-recover',function(pn){ return pn.querySelector('.s3-hero'); },(rwk?'<div class="lab">'+(key==='charge'?'Charge':'Sleep')+' · this week</div><div class="fig">'+(ravg==null?'–':ravg)+'<small>'+(key==='charge'?'avg':'h avg')+'</small></div><p class="cap">Average of the last '+r7.length+(key==='charge'?' days.':' nights.')+'</p>':'')+'<div class="lab cl">'+(key==='charge'?'Charge · last '+v.length+' days':'Sleep · last '+v.length+' nights')+'</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(v,330,100)+'</svg>');
       } else if(cur==='insights'||cur==='plan'){
         var res=await window.storage.list('training:'), keys=(res&&res.keys)||[], byDay={}, sess={};
         for(var j=0;j<keys.length;j++){ var m=keys[j].match(/^training:(\d{4}-\d{2}-\d{2})/); if(!m) continue; var d=m[1]; var rec=null; try{ rec=JSON.parse((await window.storage.get(keys[j])).value); }catch(e){} if(!rec) continue;
@@ -49811,7 +49830,7 @@ loadGoalProfile().then(async ()=>{
       }
     }catch(e){} finally{ rowsBusy=false; }
   }
-  (function(){ var pp=document.getElementById('trendPeriodPills'), mp=document.getElementById('trendMetricPills'); if(pp&&mp&&mp.parentNode) mp.parentNode.insertBefore(pp,mp); })();
+  (function(){ if(STUDIO) return; var pp=document.getElementById('trendPeriodPills'), mp=document.getElementById('trendMetricPills'); if(pp&&mp&&mp.parentNode) mp.parentNode.insertBefore(pp,mp); })();
   document.addEventListener('visibilitychange',function(){ if(!document.hidden && cur==='data') paintRows(); });
   new MutationObserver(function(){ if(cur==='data'){ clearTimeout(window.__s2r); window.__s2r=setTimeout(paintRows,500); } }).observe(document.body,{attributes:true,attributeFilter:['class']});
   var _tv=document.getElementById('trendsDataView'); if(_tv) new MutationObserver(function(){ if(cur==='data'){ clearTimeout(window.__s2r); window.__s2r=setTimeout(paintRows,300); } }).observe(_tv,{attributes:true,attributeFilter:['style']});
