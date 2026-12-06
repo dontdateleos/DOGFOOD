@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DOGFOOD</title>
 <script>try{ if(localStorage.getItem("shell2:off")!=="1") document.documentElement.classList.add("s2"); }catch(e){ document.documentElement.classList.add("s2"); }</script>
-<script>try{ var __sm=localStorage.getItem("studio:mode"); if(__sm&&__sm!=="off"&&localStorage.getItem("shell2:off")!=="1"){ document.documentElement.classList.add("studio"); if(__sm==="pinata"){ document.documentElement.classList.add("pn"); __sm="white"; } document.documentElement.setAttribute("data-studio",__sm); } }catch(e){}</script>
+<script>try{ var __sm=localStorage.getItem("studio:mode"); if(__sm==="colour"){ __sm="white"; localStorage.setItem("studio:mode","white"); } if(__sm&&__sm!=="off"&&localStorage.getItem("shell2:off")!=="1"){ document.documentElement.classList.add("studio"); if(__sm==="pinata"){ document.documentElement.classList.add("pn"); __sm="white"; } document.documentElement.setAttribute("data-studio",__sm); } }catch(e){}</script>
 <!-- Home screen / "Add to Home Screen" support — makes the app launch fullscreen
      (no Safari address bar) with a proper icon and name, rather than opening as a
      plain bookmarked webpage. -->
@@ -7283,6 +7283,12 @@ html.studio .st-btn:not(#_){ all:unset; box-sizing:border-box; cursor:pointer; d
 html.studio[data-studio="colour"] .st-btn:not(#_){ color:var(--s2-tone); }
 html.studio .st-btn:focus-visible{ outline:3px solid var(--st-ink); outline-offset:3px; }
 html.studio body.s2-wk #stSessHero{ display:none; }
+/* Full colour is for moments, not a theme: finishing a session takes over the whole screen in the tab's colour. */
+html.studio #s2done.on:not(#_){ background:var(--s2-tone,#FF5C8A) !important; color:#111 !important; }
+html.studio #s2done .bn:not(#_){ background:transparent !important; }
+html.studio #s2done h2:not(#_){ color:#111 !important; font:300 64px/.95 var(--st-font) !important; letter-spacing:-.06em; text-transform:none !important; font-style:normal !important; }
+html.studio #s2done :is(.session-complete,.body) :is(div,span,p,b,i,small,h3):not(#_){ color:#111 !important; }
+html.studio #s2done .btns .dn:not(#_){ background:#111 !important; color:#fff !important; border-radius:999px !important; }
 html.studio.pn body .st-btn:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________):not(#_____________):not(#______________){ background:#fff !important; color:var(--s2-tone) !important; border:0 !important; }
 html.studio.pn body.tab-data .st-btn:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________):not(#_____________):not(#______________){ background:#111 !important; color:#fff !important; }
 html.studio body.st-e-fuel #panel-fuel .s3-hero, html.studio body.st-e-recover #panel-recover .s3-hero, html.studio body.st-e-data #trendPeriodPills{ display:none !important; }
@@ -9011,13 +9017,12 @@ if(!window.__pnHold)window.__curtain();
         <div class="field-row"><span class="field-label">Studio look</span>
           <select id="studioSelect" aria-label="Studio look">
             <option value="off">Off</option>
-            <option value="colour">Full colour</option>
             <option value="white">White</option>
             <option value="black">Black</option>
             <option value="pinata">Piñata (alternate)</option>
           </select>
         </div>
-        <div class="score-note">Flat colour banners, one big figure and a text tab bar, in colour, white or black. Piñata is the alternate: the old banner with its piñata and confetti, the score inside it, and the tab colours matching the banner. Needs the new look on.</div>
+        <div class="score-note">Flat colour banners, one big figure and a text tab bar, in white or black, with full colour kept for the big moments like a finished session. Piñata is the alternate: the old banner with its piñata and confetti, the score inside it, and the tab colours matching the banner. Needs the new look on.</div>
         <div class="score-note">Colours stay the same. Only the page and text colours change.</div>
         <div class="field-row" style="margin-top:14px;"><span class="field-label">Banner</span>
           <select id="mastheadSelect" aria-label="Masthead treatment">
@@ -15467,7 +15472,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.163';
+const APP_VERSION = '2026.11.30.164';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15863,6 +15868,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.164': 'Studio look is now White or Black. Full colour is no longer a theme; it is kept for big moments, starting with the session-done screen. Anyone on Full colour moves to White.',
   '2026.11.30.163': 'Design polish: today\u2019s session leads Train; Charge reads x / 100 everywhere; sleep debt is a 14-day figure with an explanation; empty states with one clear action; room above the tab bar and wrapping row subtitles; tab bar symbols with each tab\u2019s colour; one source for the block name and focus.',
   '2026.11.30.162': 'New alternate look in Settings, Appearance, Studio look: Piñata. The old banner with its piñata and confetti, the label, figure and line inside it, tab colours that match the banner, and the content pulled up.',
   '2026.11.30.161': 'Studio look: the corner halftone is made of four-point sparkles, the same star as the symbols.',
@@ -52489,7 +52495,7 @@ loadGoalProfile().then(async ()=>{
 /* SHELL2:END */
 </script>
 <script>
-(function(){ var q=document.getElementById('studioSelect'); if(!q) return; try{ q.value=localStorage.getItem('studio:mode')||'off'; }catch(e){}
+(function(){ var q=document.getElementById('studioSelect'); if(!q) return; try{ var sv=localStorage.getItem('studio:mode')||'off'; q.value=(sv==='colour')?'white':sv; }catch(e){}
   q.addEventListener('change',function(){ try{ localStorage.setItem('studio:mode',q.value); }catch(e){} location.reload(); });
 })();
 (function(){ var t=document.getElementById('newLookToggle'); if(!t) return;
