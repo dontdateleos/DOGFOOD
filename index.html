@@ -7075,8 +7075,6 @@ html.studio .st-blk .cap{ font:400 13px/1.4 var(--st-font); margin:14px 0 0; max
 html.studio .st-blk .lab.cl{ margin-top:30px; opacity:.7; }
 html.studio .st-blk svg{ display:block; width:100%; height:120px; overflow:visible; }
 html.studio .s2-hero .art{ display:none !important; }
-html.studio .s2-hero .st-art{ position:absolute; left:20px; bottom:14px; width:96px; height:96px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; color:var(--st-ink); }
-html.studio[data-studio="colour"] .s2-hero .st-art{ color:#111; }
 html.studio .st-blk svg rect{ fill:var(--st-ink); } html.studio .st-blk svg rect.hl{ fill:var(--st-hl); }
 html.studio body .st-blk svg rect.hl:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________){ fill:var(--st-hl) !important; }
 html.studio body.first-run :is(#stTrainHero,#stBuildHero){ display:none !important; }
@@ -15411,7 +15409,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.155';
+const APP_VERSION = '2026.11.30.156';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15807,6 +15805,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.156': 'Studio look: the big workout drawing is gone, and Strength, Run and Mobility get abstract symbols (plates, double chevron, bending arc) instead of figures.',
   '2026.11.30.155': 'Studio look: the Strength, Run and Mobility chips use the new solid symbols.',
   '2026.11.30.154': 'Studio look: the Log lift button has no stray chevron.',
   '2026.11.30.153': 'Studio look: the Train card shows a simple line drawing (kettlebell, stopwatch or foam roller) instead of the dumbbell photo.',
@@ -49403,11 +49402,15 @@ loadGoalProfile().then(async ()=>{
   window.__stSG=SG;
   /* The Strength, Run and Mobility chips draw their glyph through a CSS mask (--ti). Point it at the solid set. */
   (function(){ try{
-    var mk=function(k){ return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'+SG[k]+'</svg>')+'")'; };
+    var GL={
+      strength:'<rect x="6" y="10.4" width="12" height="3.2" rx="1.6"/><rect x="6.6" y="4.6" width="3.6" height="14.8" rx="1.8"/><rect x="13.8" y="4.6" width="3.6" height="14.8" rx="1.8"/><rect x="1.8" y="8" width="3" height="8" rx="1.5"/><rect x="19.2" y="8" width="3" height="8" rx="1.5"/>',
+      run:'<path d="M5 5l7 7-7 7M12.5 5l7 7-7 7" fill="none" stroke="#000" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>',
+      mobility:'<path d="M4.5 19.5A15 15 0 0 1 19.5 4.5" fill="none" stroke="#000" stroke-width="3.6" stroke-linecap="round"/><circle cx="4.5" cy="19.5" r="2.8"/>'};
+    var mk=function(k){ return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'+GL[k]+'</svg>')+'")'; };
     var st=document.createElement('style'); st.id='stTypeIcons';
-    st.textContent='html.studio .type-btn[data-type="strength"], html.studio .s2-hero[data-type="strength"]{ --ti:'+mk('dumb')+'; }'
+    st.textContent='html.studio .type-btn[data-type="strength"], html.studio .s2-hero[data-type="strength"]{ --ti:'+mk('strength')+'; }'
       +'html.studio .type-btn[data-type="run"], html.studio .s2-hero[data-type="run"]{ --ti:'+mk('run')+'; }'
-      +'html.studio .type-btn[data-type="mobility"], html.studio .s2-hero[data-type="mobility"]{ --ti:'+mk('mob')+'; }';
+      +'html.studio .type-btn[data-type="mobility"], html.studio .s2-hero[data-type="mobility"]{ --ti:'+mk('mobility')+'; }';
     document.head.appendChild(st);
   }catch(e){} })();
   /* Studio motion: calm and precise. No overshoot, no big bounces. */
@@ -49773,14 +49776,6 @@ loadGoalProfile().then(async ()=>{
     hero.classList.toggle('on',show);
     if(!show) return;
     hero.dataset.type=ty; window.__s2hero=hero;
-    var stA=hero.querySelector('.st-art');
-    if(typeof STUDIO!=='undefined'&&STUDIO){
-      var SA={strength:'<path d="M36 44C30 12 70 12 64 44"/><circle cx="50" cy="64" r="27"/><path d="M38 60c2-6 6-9 12-9"/>',
-        run:'<rect x="43" y="8" width="14" height="9" rx="2"/><path d="M50 17v8"/><circle cx="50" cy="58" r="32"/><path d="M50 58V38"/><path d="M74 30l6-6"/>',
-        mobility:'<ellipse cx="22" cy="55" rx="11" ry="20"/><path d="M22 35h56"/><path d="M22 75h56"/><path d="M78 35a11 20 0 0 1 0 40"/><ellipse cx="22" cy="55" rx="4" ry="8"/>'};
-      if(!stA){ stA=document.createElementNS('http://www.w3.org/2000/svg','svg'); stA.setAttribute('class','st-art'); stA.setAttribute('viewBox','0 0 100 100'); stA.setAttribute('aria-hidden','true'); hero.insertBefore(stA,hero.querySelector('.eyebrow')); }
-      var sk=SA[ty]?ty:'strength'; if(stA.dataset.k!==sk){ stA.dataset.k=sk; stA.innerHTML=SA[sk]; }
-    }
     var art=hero.querySelector('.art'), asrc='shell/'+({run:'card_stopwatch',mobility:'card_roller'}[ty]||'card_dumbbell')+'.webp'; if(art.getAttribute('src')!==asrc) art.setAttribute('src',asrc);
     if(empty){
       hero.dataset.empty=ty;
