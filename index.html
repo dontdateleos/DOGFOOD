@@ -7022,7 +7022,8 @@ html.studio #s2banner .st-shape{ position:absolute; z-index:1; right:-14px; top:
 html.studio[data-studio="colour"] #s2banner .st-shape{ stroke:#151515; }
 html.studio[data-studio="white"] #s2banner .st-shape, html.studio[data-studio="black"] #s2banner .st-shape{ stroke:var(--s2-tone); stroke-width:2.4; }
 html.studio #s2nav{ left:0; right:0; max-width:none; bottom:0; height:calc(66px + env(safe-area-inset-bottom, 0px)); padding-bottom:env(safe-area-inset-bottom, 0px); border-radius:0; border:0; border-top:1px solid rgba(0,0,0,.12); margin:0; }
-html.studio[data-studio="colour"] #s2nav, html.studio[data-studio="white"] #s2nav{ background:#E9E7E2; }
+html.studio[data-studio="white"] #s2nav{ background:#E9E7E2; }
+html.studio[data-studio="colour"] #s2nav{ background:var(--s2-tone); border-top-color:rgba(17,17,17,.25); }
 html.studio[data-studio="black"] #s2nav{ background:#0B0B0B; border-top-color:rgba(255,255,255,.14); }
 html.studio #s2nav button{ color:#151515; opacity:.45; font:500 12px var(--sans); letter-spacing:.02em; }
 html.studio[data-studio="black"] #s2nav button{ color:#EFEDE8; }
@@ -7035,10 +7036,14 @@ html.studio .s2-seg{ border-radius:0; }
 html.studio{ --st-ink:#111; --st-paper:#E9E7E2; --st-line:rgba(17,17,17,.2); --st-dim:rgba(17,17,17,.62); --st-font:'Inter',system-ui,-apple-system,sans-serif; }
 html.studio[data-studio="black"]{ --st-ink:#EFEDE8; --st-paper:#0B0B0B; --st-line:rgba(239,237,232,.22); --st-dim:rgba(239,237,232,.62); }
 html.studio[data-studio="colour"], html.studio[data-studio="white"]{ --ground:#E9E7E2; --ground-rgb:233,231,226; }
+html.studio[data-studio="colour"]{ --st-paper:var(--s2-tone); --ground:var(--s2-tone); }
+html.studio[data-studio="colour"] :is(body,main,.view,.tab-content,.page){ background:var(--s2-tone) !important; }
 html.studio[data-studio="black"]{ --ground:#0B0B0B; --ground-rgb:11,11,11; --ink-rgb:239,237,232; }
 html.studio body, html.studio main{ background:var(--st-paper); color:var(--st-ink); }
 html.studio body *:not(svg):not(svg *){ font-family:var(--st-font) !important; font-style:normal !important; letter-spacing:normal; }
-html.studio body *:not(svg):not(svg *):not(.big):not(.mins){ font-weight:500; }
+html.studio body *:not(svg):not(svg *):not(.big):not(.mins):not(.lift-sheet-head > span){ font-weight:500 !important; }
+html.studio .mv2{ text-transform:none !important; }
+html.studio body .s2-menu button.row{ border-radius:0 !important; box-shadow:none !important; background:transparent !important; border:0 !important; border-top:1px solid var(--st-line) !important; }
 /* cards and groups: no boxes, just hairlines */
 html.studio :is(.s3-card,.s2-weekcard,.s2-hist,.s2-rows,.s2-menu,.group,.form-panel,.s3-pn){ background:transparent !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; color:var(--st-ink); }
 html.studio .s3-pn{ background:var(--st-paper) !important; border-radius:22px 22px 0 0 !important; }
@@ -7083,6 +7088,8 @@ html.studio input:not([type=checkbox]):not([type=radio]), html.studio select, ht
 html.studio :is(.score-note,.head-est,.field-label){ color:var(--st-dim) !important; }
 html.studio .s3-bars .bt i{ background:var(--st-ink) !important; border-radius:0 !important; width:46% !important; margin:0 auto; } html.studio .s3-bars .bt{ background:transparent !important; }
 html.studio .s3-bars .bt i.ok, html.studio .s3-bars .bt i.w{ background:var(--s2-tone) !important; }
+html.studio[data-studio="colour"] .s3-bars .bt i.ok, html.studio[data-studio="colour"] .s3-bars .bt i.w{ background:var(--st-ink) !important; }
+html.studio[data-studio="colour"] #trendMetricPills .type-btn.active{ box-shadow:inset 4px 0 0 var(--st-ink) !important; }
 html.studio #logFab{ background:var(--st-ink) !important; color:var(--st-paper) !important; }
 html.studio .s3-hero .mins{ font-size:80px !important; }
 html.studio .s3-hero .mins small{ font-size:.22em; letter-spacing:0; font-weight:500; margin-left:6px; vertical-align:baseline; }
@@ -15249,7 +15256,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.122';
+const APP_VERSION = '2026.11.30.123';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15645,6 +15652,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.123': 'Studio look: Full colour now paints the whole page in the tab colour (white and black do the same in paper and black). Every label, number and button is Inter at light or medium weight, Settings rows are flat hairlines.',
   '2026.11.30.122': 'Studio look now reaches past the banner: big light figures, hairline lists, text tabs, plain buttons and quieter sheets across Fuel, Recover, Build, Track, Train and what they open. Still optional, in Settings, Appearance.',
   '2026.11.30.121': 'New optional Studio look in Settings, Appearance: flat colour banners with a line drawing of each animal, one big title and a text tab bar, in colour, white or black, with new tab colours. Off by default.',
   '2026.11.30.120': 'The coach export now shows both the Charge score and its raw value, includes Apple Health HRV, and names exercises exactly as the library does so imports stop duplicating.',
