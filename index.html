@@ -7078,8 +7078,8 @@ html.studio .s2-hero .art{ display:none !important; }
 
 html.studio #s2banner .st-dots:not(#_):not(#__):not(#___):not(#____){ position:absolute; z-index:1; right:0 !important; left:auto !important; top:0 !important; width:300px !important; height:auto !important; max-width:none !important; overflow:visible; pointer-events:none; fill:var(--s2-tone); stroke:none !important; opacity:1; }
 html.studio[data-studio="colour"] #s2banner .st-dots:not(#_):not(#__):not(#___):not(#____){ fill:#111; opacity:.5; }
-html.studio :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet,#logSheet) .lift-sheet-head::after{ content:''; position:absolute; right:0; top:0; width:120px; height:90px; pointer-events:none; background-image:radial-gradient(circle,var(--s2-tone) .9px,transparent 1.3px); background-size:9px 9px; -webkit-mask-image:radial-gradient(circle at 100% 0,#000,transparent 75%); mask-image:radial-gradient(circle at 100% 0,#000,transparent 75%); }
-html.studio[data-studio="colour"] :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet,#logSheet) .lift-sheet-head::after{ background-image:radial-gradient(circle,#111 .9px,transparent 1.3px); opacity:.5; }
+html.studio :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet,#logSheet) .lift-sheet-head::after{ content:''; position:absolute; right:0; top:0; width:120px; height:90px; pointer-events:none; background-image:radial-gradient(circle,var(--s2-tone) 1.5px,transparent 1.9px); background-size:9px 9px; -webkit-mask-image:radial-gradient(circle at 100% 0,#000,transparent 75%); mask-image:radial-gradient(circle at 100% 0,#000,transparent 75%); }
+html.studio[data-studio="colour"] :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet,#logSheet) .lift-sheet-head::after{ background-image:radial-gradient(circle,#111 1.5px,transparent 1.9px); opacity:.5; }
 html.studio .st-blk svg rect{ fill:var(--st-ink); } html.studio .st-blk svg rect.hl{ fill:var(--st-hl); }
 html.studio body .st-blk svg rect.hl:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________){ fill:var(--st-hl) !important; }
 html.studio body.first-run :is(#stTrainHero,#stBuildHero){ display:none !important; }
@@ -15413,7 +15413,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.159';
+const APP_VERSION = '2026.11.30.160';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15809,6 +15809,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.160': 'Studio look: the corner dots are full size again and thin out only behind the sub-tabs.',
   '2026.11.30.159': 'Studio look: the corner dots are thinner, so the sub-tabs behind them read clearly.',
   '2026.11.30.158': 'Studio look: a halftone dot fade in the top-right corner of every tab, in ink on Full colour and in the tab colour on White and Black, with a smaller one on the sheet headers.',
   '2026.11.30.157': 'Studio look: the animal line drawing is retired, so the top of each tab is just the colour, the figure and the text.',
@@ -49686,11 +49687,24 @@ loadGoalProfile().then(async ()=>{
     var old=banner.querySelector('.st-shape'); if(old) old.remove();
     /* The corner halftone: dots that shrink away from the top-right corner. Ink in Full colour, the tab's own colour in White and Black. */
     var NS='http://www.w3.org/2000/svg', W=230, H=170, g='';
-    for(var y=0;y<H;y+=9) for(var x=0;x<W;x+=9){ var dd=Math.hypot(x-W,y)/205, r=Math.max(0,1.45*(1-dd)); if(r>.2) g+='<circle cx="'+x+'" cy="'+y+'" r="'+r.toFixed(2)+'"/>'; }
+    for(var y=0;y<H;y+=9) for(var x=0;x<W;x+=9){ var dd=Math.hypot(x-W,y)/205, r=Math.max(0,2.6*(1-dd)); if(r>.25) g+='<circle cx="'+x+'" cy="'+y+'" r="'+r.toFixed(2)+'"/>'; }
     var sv=document.createElementNS(NS,'svg'); sv.setAttribute('class','st-shape st-dots'); sv.setAttribute('viewBox','0 0 '+W+' '+H); sv.setAttribute('aria-hidden','true'); sv.innerHTML=g;
     banner.insertBefore(sv,banner.firstChild);
     if(!reduced() && sv.animate){ try{ sv.animate([{opacity:0},{opacity:1}],{duration:520,easing:'cubic-bezier(.2,.7,.2,1)'}); }catch(e){} }
   }
+  /* Behind the sub-tabs (Today/Week, Nutrition/Hydration, Trends/History and the like) the dots thin out so the labels stay readable; everywhere else they keep their full size. */
+  function stThin(){
+    var sv=banner.querySelector('.st-dots'); if(!sv) return;
+    var r0=sv.getBoundingClientRect(); if(!r0.width) return; var k=r0.width/230;
+    var boxes=[].map.call(document.querySelectorAll('.panel.active .s3-seg button, .panel.active .s3-chips button, .panel.active .type-btn, .panel.active .tabs span, #trendPeriodPills .type-btn, #dataViewPills .type-btn'),function(e){ return e.offsetParent?e.getBoundingClientRect():null; }).filter(function(b){ return b&&b.top<r0.bottom; });
+    [].forEach.call(sv.querySelectorAll('circle'),function(c){
+      var o=c.getAttribute('data-r'); if(!o){ o=c.getAttribute('r'); c.setAttribute('data-r',o); } o=parseFloat(o);
+      var x=r0.left+parseFloat(c.getAttribute('cx'))*k, y=r0.top+parseFloat(c.getAttribute('cy'))*k, hit=false;
+      for(var i=0;i<boxes.length;i++){ var b=boxes[i]; if(x>b.left-8&&x<b.right+8&&y>b.top-8&&y<b.bottom+8){ hit=true; break; } }
+      c.setAttribute('r',(hit?o*.45:o).toFixed(2));
+    });
+  }
+  window.__stThin=stThin; [150,700,1600].forEach(function(t){ setTimeout(stThin,t); });
   function sync(name,first){
     var t=TABS[name]||TABS.insights; name=TABS[name]?name:'insights';
     var changed=(name!==cur); if(!changed && !first) return;
@@ -49972,7 +49986,7 @@ loadGoalProfile().then(async ()=>{
       }
     }catch(e){}
   }
-  if(STUDIO){ setTimeout(stRefresh,600); setInterval(stRefresh,4000); document.addEventListener('click',function(){ setTimeout(stRefresh,500); },true); }
+  if(STUDIO){ setTimeout(stRefresh,600); setInterval(function(){ stRefresh(); if(window.__stThin) window.__stThin(); },4000); document.addEventListener('click',function(){ setTimeout(function(){ if(window.__stThin) window.__stThin(); },450); },true); document.addEventListener('click',function(){ setTimeout(stRefresh,500); },true); }
   if(STUDIO){ document.addEventListener('click',function(e){ var r=e.target.closest&&e.target.closest('#trendMetricPills .type-btn,#trendPeriodPills .type-btn'); if(!r) return; setTimeout(stTrack,140); if(r.closest('#trendMetricPills')&&window.scrollTo) window.scrollTo({top:0,behavior:'smooth'}); },true); }
   document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#trendMetricPills,#trendPeriodPills')) setTimeout(headline,80); });
   var rowsBusy=false;
