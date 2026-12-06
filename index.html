@@ -7259,6 +7259,15 @@ html.studio #stHero .fig:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#
 html.studio, html.studio body{ overflow-x:clip; }
 html.studio #s2banner .st-shape:not(#_):not(#__):not(#___):not(#____){ width:450px !important; max-width:none !important; right:-175px !important; top:calc(var(--s2-top) - 64px) !important; }
 /* SHELL2:END */
+
+.ktw-box{ margin:14px 0 6px; padding-top:12px; border-top:1px solid currentColor; }
+.ktw-title{ font-weight:600; font-size:14px; margin-bottom:4px; }
+.ktw-help{ font-size:12px; opacity:.75; line-height:1.45; margin-bottom:10px; }
+.ktw-fields{ display:flex; gap:12px; }
+.ktw-fields label{ flex:1; display:flex; align-items:center; gap:8px; font-size:13px; }
+.ktw-fields input{ width:100%; min-width:0; min-height:44px; font:inherit; font-size:16px; padding:0 10px; border:1px solid currentColor; background:transparent; color:inherit; border-radius:0; }
+.ktw-fields i{ font-style:normal; opacity:.7; font-size:12px; }
+.ktw-read{ font-size:12px; margin-top:8px; opacity:.85; }
 </style>
 </head>
 <body>
@@ -15395,7 +15404,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.147';
+const APP_VERSION = '2026.11.30.148';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15791,6 +15800,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.148': 'Mobility assessment now saves what you ticked even if you save right after tapping (it could store an empty assessment). New knee-to-wall test in cm, left and right, which sets the Ankles rung from the weaker side.',
   '2026.11.30.147': 'Studio look: the animal line is large and cropped by the right edge, so it reads as an abstract contour.',
   '2026.11.30.146': 'Studio look: the animal line is a little smaller, the same width on every tab.',
   '2026.11.30.145': 'Studio look: the animal line sits at the top right, tucked under the top bar.',
@@ -23759,6 +23769,35 @@ function skillPickerGoals(category){
 
 
 
+// Knee-to-wall, in cm: how far back the toes can sit with the knee still reaching the wall
+// and the heel down. The weaker side decides, because that is the side that limits a squat.
+// Rungs on the ankles ladder: 0cm = 2, 5cm = 3, 10cm = 4. Rung 5 also needs the deep squat
+// hold, so a distance alone never goes past 4, and under 0 (cannot reach with toes at the
+// wall) is rung 1.
+let ktwDraft = { l:null, r:null }, ktwLoaded = false;
+function ktwRung(){
+  const v = [ktwDraft.l, ktwDraft.r].filter(x=> x != null && !isNaN(x));
+  if(!v.length) return null;
+  const w = Math.min(...v);
+  return w >= 10 ? 4 : w >= 5 ? 3 : w > 0 ? 2 : 1;
+}
+function ktwReadout(){
+  const v = [ktwDraft.l, ktwDraft.r].filter(x=> x != null && !isNaN(x));
+  if(!v.length) return 'Enter a distance and the Ankles rating follows it.';
+  const w = Math.min(...v);
+  let t = `Weaker side ${w} cm \u2014 Ankles set to rung ${ktwRung()}.`;
+  if(v.length === 2 && Math.abs(ktwDraft.l - ktwDraft.r) >= 2) t += ` Sides differ by ${Math.abs(ktwDraft.l - ktwDraft.r)} cm.`;
+  return t;
+}
+async function getKneeToWall(){
+  try{ const r = await window.storage.get('settings:kneeToWall'); return r && r.value ? JSON.parse(r.value) : null; }catch(e){ return null; }
+}
+async function saveKneeToWall(){
+  if(ktwDraft.l == null && ktwDraft.r == null) return;
+  const rec = { l:ktwDraft.l, r:ktwDraft.r, date: todayStr };
+  try{ await window.storage.set('settings:kneeToWall', JSON.stringify(rec)); await window.storage.set(`ktwHist:${todayStr}`, JSON.stringify(rec)); }catch(e){}
+}
+
 let staleBreathShown = null;
 async function renderMobilityAssessment(skipCollapse){
   const container = document.getElementById('mobilityAssessmentRows');
@@ -23845,13 +23884,36 @@ async function renderMobilityAssessment(skipCollapse){
       <div class="skill-board mob-board">${boardHtml}</div>
       <div class="mob-step-count">Tick the last one you can do \u00b7 ${rated} of ${MOBILITY_DOMAINS.length} rated</div>
     </div>
+    <div class="ktw-box">
+      <div class="ktw-title">Knee-to-wall test</div>
+      <div class="ktw-help">Barefoot, toes against a wall, heel down. Move your foot back until your knee only just touches the wall without the heel lifting, then measure toe to wall in cm. Test each side.</div>
+      <div class="ktw-fields">
+        <label>Left <input type="number" inputmode="decimal" min="0" max="30" step="0.5" id="ktwL" value="${ktwDraft.l == null ? '' : ktwDraft.l}"><i>cm</i></label>
+        <label>Right <input type="number" inputmode="decimal" min="0" max="30" step="0.5" id="ktwR" value="${ktwDraft.r == null ? '' : ktwDraft.r}"><i>cm</i></label>
+      </div>
+      <div class="ktw-read" id="ktwRead">${ktwReadout()}</div>
+    </div>
     <div style="display:none;">
       ${MOBILITY_DOMAINS.map(d=>`<div class="mobility-domain-row" data-domain="${d}">${
         [0,1,2,3,4,5].map(l=>`<div class="rating-btn ${mobilityDraftScores[d]===l?'active':''}" data-level="${l}"></div>`).join('')
       }</div>`).join('')}
     </div>`;
 
+  if(!ktwLoaded){ ktwLoaded = true; try{ const k = await getKneeToWall(); if(k){ ktwDraft = { l:k.l, r:k.r }; } }catch(e){} }
   container.innerHTML = legendHtml + stepperHtml;
+  ['ktwL','ktwR'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.addEventListener('input', ()=>{
+      const v = el.value === '' ? null : Math.max(0, Math.min(30, parseFloat(el.value)));
+      ktwDraft[id === 'ktwL' ? 'l' : 'r'] = (v == null || isNaN(v)) ? null : v;
+      const rung = ktwRung();
+      // Suggest, then let the draft carry it: a measured distance is better evidence than a
+      // self-rating, but it only ever moves the ankles rung, and can still be changed by hand.
+      if(rung != null) mobilityDraftScores.ankles = rung;
+      const rd = document.getElementById('ktwRead'); if(rd) rd.innerHTML = ktwReadout();
+    });
+  });
 
   const goTo = i => {
     // -1 closes everything. Tapping the open lane again is how you put a domain away
@@ -24003,11 +24065,11 @@ function mobilityRungJumps(next, prev){
 }
 document.getElementById('saveMobilityAssessmentBtn').addEventListener('click', async (e)=>{
   const result = document.getElementById('saveMobilityAssessmentResult');
+  // From the draft itself. It used to read the hidden .rating-btn rows, which only catch up
+  // after a tap's re-render — save inside that gap, or after the knee-to-wall box moved the
+  // ankles rung, and it stored an empty assessment while saying "saved".
   const scores = {};
-  document.querySelectorAll('.mobility-domain-row').forEach(row=>{
-    const activeBtn = row.querySelector('.rating-btn.active');
-    if(activeBtn) scores[row.dataset.domain] = parseInt(activeBtn.dataset.level, 10);
-  });
+  MOBILITY_DOMAINS.forEach(d=>{ if(mobilityDraftScores && mobilityDraftScores[d] != null) scores[d] = mobilityDraftScores[d]; });
 
   // Ratings made against an older wording are not on this scale, so there is nothing to
   // have jumped from — same reason renderMobilityAssessment drops them rather than showing
@@ -24033,6 +24095,7 @@ document.getElementById('saveMobilityAssessmentBtn').addEventListener('click', a
   }
 
   try{
+    await saveKneeToWall();
     const saved = await saveMobilityAssessment(scores);
     if(!saved) throw new Error('save failed');
     result.textContent = 'Assessment saved — generated mobility work will now prioritize your lowest-scoring domains.';
