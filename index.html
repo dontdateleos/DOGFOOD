@@ -15112,7 +15112,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.110';
+const APP_VERSION = '2026.11.30.111';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15508,6 +15508,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.111': 'The sync section draws even if the folder check is slow, scrolls into view when switched on, and shows its own error if it cannot draw.',
   '2026.11.30.110': 'Personal sync can use your own cloud (sign in, plans pulled in, summary pushed, coach keys) as well as the folder.',
   '2026.11.30.109': 'Personal file-drop sync (hidden, off by default): read a plan from a OneDrive folder with Accept / Revert and a change list, plan history, and a summary export for your coach.',
   '2026.11.30.108': 'In the workout screen each lift states the day\u2019s target at the top (sets \u00d7 reps and the weight), and the figures in each set row are marked as targets: grey until you tick the set, then black.',
@@ -51389,7 +51390,8 @@ loadGoalProfile().then(async ()=>{
   var tokenRows='';
   async function loadTokens(){ if(!sess()){ tokenRows=''; return; } try{ var rows=await (await sbFetch('/rest/v1/agent_tokens?select=id,scope,label,created_at,last_used_at,revoked&order=created_at.desc&limit=10')).json(); tokenRows=rows.map(function(t){ return '<div class="sync-line"><span>'+(t.scope==='read'?'Read':'Write')+' key'+(t.label?' · '+esc(t.label):'')+(t.revoked?' (revoked)':'')+'</span>'+(t.revoked?'':'<button type="button" data-a="revoke" data-id="'+esc(t.id)+'">Revoke</button>')+'</div>'; }).join(''); }catch(e){ tokenRows=''; } }
   var INP='width:100%;margin:2px 0 6px;padding:10px;border-radius:10px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;font:inherit;';
-  async function paintSettings(){
+  async function paintSettings(){ try{ await paintSettings0(); }catch(e){ var g=document.getElementById('syncGroup'); if(g&&enabled()){ g.style.display=''; g.innerHTML='<div class="group-head"><div class="group-title">Sync (personal)</div></div><div class="fields" style="padding:0 16px 14px;"><div class="sync-line warn">Could not draw: '+esc(String(e&&e.message||e))+'</div></div>'; g.dataset.h=''; } } }
+  async function paintSettings0(){
     var g=document.getElementById('syncGroup'); if(!g) return;
     g.style.display=enabled()?'':'none'; if(!enabled()) return;
     var P=plugin(), s={linked:false}, S=sess(), st=state(), html;
@@ -51399,7 +51401,7 @@ loadGoalProfile().then(async ()=>{
       html=head+'<div class="sync-line"><span>Cloud</span><b>'+esc(S.email||'signed in')+'</b></div>'+tail+tokenRows
         +'<div class="sync-btns"><button type="button" data-a="export">Export now</button><button type="button" data-a="check">Check for plan</button><button type="button" data-a="history">Plan history</button><button type="button" data-a="keyw">New coach key (plans)</button><button type="button" data-a="keyr">New coach key (plans + data)</button><button type="button" data-a="signout">Sign out</button><button type="button" data-a="off">Turn off</button></div></div>';
     } else {
-      var native=P&&!window.__syncMock; if(native){ try{ s=await P.status(); }catch(e){} }
+      var native=P&&!window.__syncMock; if(native){ try{ s=await Promise.race([P.status(),new Promise(function(r){ setTimeout(function(){ r({}); },1500); })])||{}; }catch(e){} }
       var line=!native?'':(!s.linked?'No folder chosen':(!s.available?'Folder unavailable — pick it again':(s.name||'Folder chosen')));
       html=head+'<div class="sync-line"><span>Cloud sign-in</span></div><input id="syncEmail" type="email" autocomplete="email" placeholder="Email" style="'+INP+'"><input id="syncPass" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" style="'+INP+'">'
         +'<div class="sync-btns"><button type="button" data-a="signin">Sign in</button><button type="button" data-a="signup">Create account</button></div>'
@@ -51446,7 +51448,7 @@ loadGoalProfile().then(async ()=>{
   (function(){ var n=0,t0=0; document.addEventListener('click',function(ev){
     var h=ev.target&&ev.target.closest&&ev.target.closest('[data-collapse="backupampr"].group-head'); if(!h) return;
     var now=Date.now(); if(now-t0>2500) n=0; t0=now; n++;
-    if(n>=5){ n=0; var on=!enabled(); lset(FLAG,on?'1':'0'); toast(on?'Personal sync switched on':'Personal sync switched off'); mount(); if(on){ checkPlan(); } }
+    if(n>=5){ n=0; var on=!enabled(); lset(FLAG,on?'1':'0'); toast(on?'Personal sync switched on':'Personal sync switched off'); mount(); if(on){ checkPlan(); setTimeout(function(){ var g=document.getElementById('syncGroup'); if(g&&g.scrollIntoView) g.scrollIntoView({block:'center'}); },600); } }
   },true); })();
 
   function mount(){
