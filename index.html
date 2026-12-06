@@ -25,6 +25,7 @@
    the top one. In a browser or the home-screen web app nothing here runs. */
 try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()){document.documentElement.classList.add('native-app');var vp=document.querySelector('meta[name=viewport]');if(vp&&vp.content.indexOf('viewport-fit')<0)vp.content+=', viewport-fit=cover';}}catch(e){}</script>
 <script>try{var g=localStorage.getItem('ground')||'bone';if(g==='bone')document.documentElement.dataset.ground='bone';var m=localStorage.getItem('masthead')||'bright';if(m!=='deep')document.documentElement.dataset.masthead=m;}catch(e){}</script>
+<script>try{ if(document.documentElement.classList.contains("studio")){ if(document.documentElement.getAttribute("data-studio")==="black") delete document.documentElement.dataset.ground; else document.documentElement.dataset.ground="bone"; } }catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Dogfood">
@@ -67,6 +68,7 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
 <link rel="stylesheet" media="print" onload="this.media='all'; this.onload=null;"
       href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500;700&display=swap">
 <link rel="stylesheet" media="print" onload="this.media='all'; this.onload=null;" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'; this.onload=null;" href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&display=swap">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500;700&display=swap"></noscript>
 <style>
 @property --mc-shell{ syntax:'<color>'; inherits:true; initial-value:transparent; }
@@ -7028,6 +7030,88 @@ html.studio #s2nav button.on{ opacity:1; font-weight:700; color:#151515; }
 html.studio[data-studio="black"] #s2nav button.on{ color:#EFEDE8; }
 html.studio #s2nav .ic{ display:none; }
 html.studio .s2-seg{ border-radius:0; }
+
+/* ---- Studio look, page level: layout C across the tabs and what they open ---- */
+html.studio{ --st-ink:#111; --st-paper:#E9E7E2; --st-line:rgba(17,17,17,.2); --st-dim:rgba(17,17,17,.62); --st-font:'Inter',system-ui,-apple-system,sans-serif; }
+html.studio[data-studio="black"]{ --st-ink:#EFEDE8; --st-paper:#0B0B0B; --st-line:rgba(239,237,232,.22); --st-dim:rgba(239,237,232,.62); }
+html.studio[data-studio="colour"], html.studio[data-studio="white"]{ --ground:#E9E7E2; --ground-rgb:233,231,226; }
+html.studio[data-studio="black"]{ --ground:#0B0B0B; --ground-rgb:11,11,11; --ink-rgb:239,237,232; }
+html.studio body, html.studio main{ background:var(--st-paper); color:var(--st-ink); }
+html.studio body *:not(svg):not(svg *){ font-family:var(--st-font) !important; font-style:normal !important; letter-spacing:normal; }
+html.studio body *:not(svg):not(svg *):not(.big):not(.mins){ font-weight:500; }
+/* cards and groups: no boxes, just hairlines */
+html.studio :is(.s3-card,.s2-weekcard,.s2-hist,.s2-rows,.s2-menu,.group,.form-panel,.s3-pn){ background:transparent !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; color:var(--st-ink); }
+html.studio .s3-pn{ background:var(--st-paper) !important; border-radius:22px 22px 0 0 !important; }
+html.studio :is(.s3-row,.s2-menu .row,.row){ border-top:1px solid var(--st-line) !important; color:var(--st-ink) !important; background:transparent !important; }
+html.studio :is(.s3-row,.row) .ri{ display:none; }
+html.studio :is(.s3-row,.row) .rt b, html.studio .s3-status b{ font-size:11px; letter-spacing:.09em; text-transform:uppercase; font-weight:500; }
+html.studio :is(.s3-row,.row) .rt i{ font-size:12px; color:var(--st-dim) !important; }
+html.studio .s3-row .rm{ background:transparent !important; padding:0; font-size:22px; font-weight:300 !important; letter-spacing:-.03em; }
+html.studio .s3-status{ background:transparent !important; padding:12px 22px; }
+html.studio .s3-status .si{ display:none; }
+html.studio .s3-status p{ color:var(--st-dim) !important; font-size:12px; }
+html.studio :is(.s3-row,.row){ padding-left:22px !important; padding-right:22px !important; }
+/* the hero card becomes the big figure */
+html.studio .s3-hero{ height:auto !important; margin:6px 0 0 !important; padding:14px 22px 12px; background:transparent !important; color:var(--st-ink) !important; border-radius:0 !important; overflow:visible; }
+html.studio .s3-hero .cdeco, html.studio .s3-hero .art{ display:none !important; }
+html.studio .s3-hero .ttl{ position:static !important; display:block; font-size:11px !important; letter-spacing:.09em; text-transform:uppercase; font-weight:500; margin:0 0 4px; }
+html.studio .s3-hero .mins{ position:static !important; display:block; font-size:92px !important; line-height:.9; font-weight:200 !important; letter-spacing:-.075em; text-transform:none; margin:0 0 10px -4px; }
+html.studio .s3-hero .go{ position:static !important; display:inline-flex !important; height:42px !important; padding:0 18px !important; border-radius:999px !important; background:var(--st-ink) !important; color:var(--st-paper) !important; font-size:11px !important; letter-spacing:.09em; text-transform:uppercase; }
+html.studio .s3-hero .go .br{ color:var(--st-paper) !important; display:none; }
+html.studio .s3-hero .go svg{ stroke:var(--st-paper) !important; }
+html.studio .s2-hero{ background:transparent !important; color:var(--st-ink) !important; border-radius:0 !important; }
+html.studio .s2-hero .cdeco{ display:none !important; }
+html.studio .s2-hero .ttl{ font-size:44px !important; font-weight:200 !important; letter-spacing:-.06em; text-transform:none !important; }
+html.studio .s2-hero .go{ background:var(--st-ink) !important; color:var(--st-paper) !important; border-radius:999px !important; font-size:11px !important; letter-spacing:.09em; text-transform:uppercase; }
+html.studio .s2-hero .eyebrow{ background:transparent !important; padding:0 !important; }
+/* tabs and chips become text */
+html.studio :is(.s3-seg,.s2-seg){ background:transparent !important; border:0 !important; border-radius:0 !important; padding:0 !important; margin:14px 22px 0 !important; display:flex; gap:20px; justify-content:flex-start; }
+html.studio :is(.s3-seg,.s2-seg) button{ background:transparent !important; border:0 !important; border-bottom:1.5px solid transparent !important; border-radius:0 !important; width:auto !important; flex:none !important; padding:0 0 4px !important; font-size:12px !important; letter-spacing:.02em; text-transform:none; color:var(--st-ink) !important; opacity:.45; }
+html.studio :is(.s3-seg,.s2-seg) button.on{ opacity:1; border-bottom-color:var(--st-ink) !important; }
+html.studio .s3-chips{ padding:0 22px !important; margin:12px 0 0 !important; gap:14px; }
+html.studio .s3-chips button{ background:transparent !important; border:0 !important; border-bottom:1.5px solid transparent !important; border-radius:0 !important; padding:0 0 3px !important; min-height:0 !important; color:var(--st-ink) !important; opacity:.45; font-size:12px !important; }
+html.studio .s3-chips button.on{ opacity:1; border-bottom-color:var(--st-ink) !important; }
+html.studio .s3-chips button svg{ display:none; }
+html.studio :is(.type-btn){ background:transparent !important; border:1px solid var(--st-line) !important; color:var(--st-ink) !important; border-radius:999px !important; }
+html.studio .type-btn.active{ background:var(--st-ink) !important; border-color:var(--st-ink) !important; color:var(--st-paper) !important; }
+/* section titles and controls */
+html.studio :is(.group-title,.group-head .group-title,.s3-hd h3,.s2-weekcard h3,.s2-hist h3){ font-size:11px !important; letter-spacing:.09em; text-transform:uppercase; font-weight:500 !important; color:var(--st-ink) !important; }
+html.studio .group-head{ border-bottom:1px solid var(--st-line); padding-left:22px; padding-right:22px; }
+html.studio button.primary, html.studio .s3-save, html.studio .btn-primary{ background:var(--st-ink) !important; color:var(--st-paper) !important; border:0 !important; border-radius:999px !important; letter-spacing:.09em; text-transform:uppercase; font-size:12px !important; }
+html.studio .s3-save.ghost{ background:transparent !important; color:var(--st-ink) !important; border:1px solid var(--st-line) !important; }
+html.studio input:not([type=checkbox]):not([type=radio]), html.studio select, html.studio textarea{ background:transparent !important; border:0 !important; border-bottom:1px solid var(--st-line) !important; border-radius:0 !important; color:var(--st-ink) !important; }
+html.studio :is(.score-note,.head-est,.field-label){ color:var(--st-dim) !important; }
+html.studio .s3-bars .bt i{ background:var(--st-ink) !important; border-radius:0 !important; width:46% !important; margin:0 auto; } html.studio .s3-bars .bt{ background:transparent !important; }
+html.studio .s3-bars .bt i.ok, html.studio .s3-bars .bt i.w{ background:var(--s2-tone) !important; }
+html.studio #logFab{ background:var(--st-ink) !important; color:var(--st-paper) !important; }
+html.studio .s3-hero .mins{ font-size:80px !important; }
+html.studio .s3-hero .mins small{ font-size:.22em; letter-spacing:0; font-weight:500; margin-left:6px; vertical-align:baseline; }
+html.studio .session-type{ background:transparent !important; border:0 !important; box-shadow:none !important; border-radius:0 !important; }
+html.studio #trendMetricPills .type-btn > svg:first-child, html.studio #trendMetricPills .type-btn > .ic{ display:none !important; }
+html.studio :is(#dataViewPills,#trendPeriodPills){ display:flex !important; gap:20px !important; padding:0 22px !important; margin:14px 0 0 !important; }
+html.studio :is(#dataViewPills,#trendPeriodPills) .type-btn{ background:transparent !important; border:0 !important; border-bottom:1.5px solid transparent !important; border-radius:0 !important; padding:0 0 4px !important; min-height:0 !important; width:auto !important; flex:none !important; font-size:12px !important; color:var(--st-ink) !important; opacity:.45; }
+html.studio :is(#dataViewPills,#trendPeriodPills) .type-btn.active{ opacity:1; border-bottom-color:var(--st-ink) !important; background:transparent !important; color:var(--st-ink) !important; }
+html.studio #trendMetricPills{ padding:0 !important; margin:10px 0 0 !important; display:block !important; }
+html.studio #trendMetricPills .s2-glab{ padding:14px 22px 6px; font-size:11px !important; letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim) !important; }
+html.studio #trendMetricPills .type-btn{ display:flex !important; width:100% !important; align-items:center; justify-content:space-between; background:transparent !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; padding:12px 22px !important; min-height:54px; color:var(--st-ink) !important; box-shadow:none !important; }
+html.studio #trendMetricPills .type-btn.active{ background:transparent !important; box-shadow:inset 4px 0 0 var(--s2-tone) !important; color:var(--st-ink) !important; }
+html.studio #trendMetricPills .type-btn .ml{ font-size:11px !important; letter-spacing:.09em; text-transform:uppercase; }
+html.studio #trendMetricPills .type-btn .mv2{ font-size:22px !important; font-weight:300 !important; letter-spacing:-.03em; }
+html.studio #trendMetricPills .type-btn svg{ opacity:.7; max-width:70px; }
+html.studio body .lift-sheet-panel .lift-sheet-head span, html.studio body .morning-panel .lift-sheet-head span{ color:var(--st-ink) !important; font-size:30px !important; font-weight:300 !important; text-transform:none !important; letter-spacing:-.05em !important; }
+html.studio body .lift-sheet-panel{ background:var(--st-paper) !important; color:var(--st-ink) !important; }
+html.studio .lift-sheet-panel :is(.fields,.field-row,[class*="-card"],[class*="-box"]):not(.lift-sheet-head){ border:0 !important; background:transparent !important; border-radius:0 !important; box-shadow:none !important; }
+html.studio .lift-sheet-panel button:not(.lift-sheet-x):not(.type-btn){ font-size:12px !important; letter-spacing:.09em !important; text-transform:uppercase !important; font-weight:500 !important; min-height:44px; border:1px solid var(--st-line) !important; background:transparent !important; color:var(--st-ink) !important; border-radius:999px !important; box-shadow:none !important; }
+html.studio .lift-sheet-panel button:is(.primary,.go,.s3-save,[class*="gen"],[id*="generate" i]){ background:var(--st-ink) !important; color:var(--st-paper) !important; border-color:var(--st-ink) !important; }
+html.studio .lift-sheet-panel :is(.field-label,label,.eyebrow){ font-size:11px !important; letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim) !important; }
+html.studio :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet,#logSheet) .lift-sheet-head > span:first-child{ position:static !important; color:var(--st-ink) !important; font:300 34px/1 var(--st-font) !important; text-transform:none !important; letter-spacing:-.05em !important; -webkit-text-stroke:0 !important; right:auto !important; }
+html.studio :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet,#logSheet) .lift-sheet-panel > .lift-sheet-head, html.studio #logSheet .lift-sheet-panel[data-kind] > .lift-sheet-head{ background:transparent !important; background-color:transparent !important; color:var(--st-ink) !important; padding-top:66px !important; min-height:0 !important; height:auto !important; }
+html.studio :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet) .lift-sheet-panel{ background:var(--st-paper) !important; }
+html.studio .lift-sheet-panel div:not(.lift-sheet-head){ background-color:transparent !important; border-radius:0 !important; box-shadow:none !important; border-color:var(--st-line) !important; }
+/* sheets */
+html.studio .lift-sheet-panel > .lift-sheet-head, html.studio .morning-panel > .lift-sheet-head{ background:transparent !important; border-bottom:1px solid var(--st-line); color:var(--st-ink) !important; }
+html.studio .lift-sheet-head > span, html.studio .lift-sheet-head .lift-sheet-title{ font-size:26px !important; font-weight:300 !important; text-transform:none !important; letter-spacing:-.04em !important; color:var(--st-ink) !important; }
+html.studio .lift-sheet-x, html.studio .s3-x{ background:transparent !important; border:1px solid var(--st-line) !important; color:var(--st-ink) !important; }
 /* SHELL2:END */
 </style>
 </head>
@@ -15165,7 +15249,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.121';
+const APP_VERSION = '2026.11.30.122';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15561,6 +15645,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.122': 'Studio look now reaches past the banner: big light figures, hairline lists, text tabs, plain buttons and quieter sheets across Fuel, Recover, Build, Track, Train and what they open. Still optional, in Settings, Appearance.',
   '2026.11.30.121': 'New optional Studio look in Settings, Appearance: flat colour banners with a line drawing of each animal, one big title and a text tab bar, in colour, white or black, with new tab colours. Off by default.',
   '2026.11.30.120': 'The coach export now shows both the Charge score and its raw value, includes Apple Health HRV, and names exercises exactly as the library does so imports stop duplicating.',
   '2026.11.30.119': 'Ankle and knee (deep-squat) drills are no longer trimmed to fit session length, and thoracic spine work now shows on lower-body days too.',
@@ -51743,6 +51828,13 @@ loadGoalProfile().then(async ()=>{
 })();
 /* DOGFOOD SYNC END */
 
+
+/* Studio look: split a trailing unit off the big figure so it sits small beside the number */
+(function(){ if(!document.documentElement.classList.contains('studio')) return;
+  function fix(el){ if(el.querySelector('small')) return; var t=(el.textContent||'').trim(), m=t.match(/^(.*?\d)\s*(cal|kcal|min|h|bpm|kg|\/100|g)$/i); if(!m) return; mo.disconnect(); el.textContent=''; el.appendChild(document.createTextNode(m[1])); var u=document.createElement('small'); u.textContent=m[2]; el.appendChild(u); arm(); }
+  function scan(){ [].forEach.call(document.querySelectorAll('.s3-hero .mins'),fix); }
+  var mo=new MutationObserver(function(){ scan(); }); function arm(){ mo.observe(document.body,{subtree:true,childList:true,characterData:true}); } arm(); scan();
+})();
 /* SHELL2:END */
 </script>
 <script>
