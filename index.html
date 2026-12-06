@@ -7048,6 +7048,37 @@ html.studio body, html.studio main{ background:var(--st-paper); color:var(--st-i
 html.studio body *:not(svg):not(svg *){ font-family:var(--st-font) !important; font-style:normal !important; letter-spacing:normal; }
 html.studio body *:not(svg):not(svg *):not(.big):not(.mins):not(.lift-sheet-head > span){ font-weight:500 !important; }
 html.studio .mv2{ text-transform:none !important; }
+/* Studio: metric detail overlay */
+html.studio body #s2detail.on{ background:var(--st-paper) !important; color:var(--st-ink) !important; }
+html.studio[data-studio="colour"] body #s2detail.on{ background:var(--s2-tone) !important; }
+html.studio #s2detail .bn{ background:transparent !important; height:calc(150px + env(safe-area-inset-top, 0px)); }
+html.studio #s2detail .bk{ background:transparent !important; border:1px solid var(--st-line) !important; }
+html.studio #s2detail .bk svg{ stroke:var(--st-ink) !important; stroke-width:2; }
+html.studio #s2detail h2{ font:300 54px/.95 var(--st-font) !important; font-style:normal !important; text-transform:none !important; letter-spacing:-.06em !important; color:var(--st-ink) !important; }
+html.studio #s2detail .per{ background:transparent !important; border:0 !important; gap:20px; padding:0 22px; margin:0 !important; }
+html.studio #s2detail .per button{ font:500 12px var(--st-font) !important; font-style:normal !important; text-transform:none !important; color:var(--st-ink) !important; background:transparent !important; opacity:.5; flex:none; border-bottom:2px solid transparent; border-radius:0 !important; padding:0 0 4px !important; }
+html.studio #s2detail .per button.on{ opacity:1; border-bottom-color:var(--st-ink); color:var(--st-ink) !important; background:transparent !important; }
+html.studio #s2detail #s2head{ margin:20px 22px 4px !important; color:var(--st-ink) !important; }
+html.studio #s2detail #s2head .big{ font:300 96px/.85 var(--st-font) !important; font-style:normal !important; letter-spacing:-.075em !important; color:var(--st-ink) !important; }
+html.studio #s2detail #s2head .cap, html.studio #s2detail #s2head .md{ color:var(--st-ink) !important; font:500 11px var(--st-font) !important; letter-spacing:.09em; text-transform:uppercase; }
+html.studio #s2detail .s2-chartgrp, html.studio #s2detail #trendFlags, html.studio #s2detail #chartMetricNote{ background:transparent !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; color:var(--st-ink) !important; }
+html.studio #s2detail #trendFlags *, html.studio #s2detail #chartMetricNote *{ color:var(--st-ink) !important; font-family:var(--st-font) !important; }
+html.studio #s2detail text{ fill:var(--st-ink) !important; font-family:var(--st-font) !important; }
+
+/* Studio: Track hero. One figure, one chart, then the rows. */
+html.studio #stHero{ padding:4px 22px 18px; color:var(--st-ink); --st-hl:var(--s2-tone); }
+html.studio[data-studio="colour"] #stHero{ --st-hl:#fff; }
+html.studio #stHero .lab{ font:500 10px/1 var(--st-font); letter-spacing:.09em; text-transform:uppercase; margin:10px 0 10px; }
+html.studio #stHero .fig{ font:300 128px/.82 var(--st-font); letter-spacing:-.075em; margin-left:-5px; }
+html.studio #stHero .fig small{ font:400 24px var(--st-font); letter-spacing:-.01em; margin-left:8px; }
+html.studio #stHero .cap{ font:400 13px/1.4 var(--st-font); margin:14px 0 0; max-width:260px; opacity:.78; }
+html.studio #stHero .lab.cl{ margin-top:30px; opacity:.7; }
+html.studio #stHero svg{ display:block; width:100%; height:120px; overflow:visible; }
+html.studio #stHero svg rect{ fill:var(--st-ink); } html.studio #stHero svg rect.hl{ fill:var(--st-hl); }
+html.studio #stHero svg .base{ stroke:var(--st-ink); stroke-width:1.4; fill:none; opacity:.4; }
+html.studio #s2head, html.studio #trendsDataView > .group, html.studio #chartMetricNote, html.studio #trendsDataView > .score-note{ display:none !important; }
+html.studio #trendMetricPills .type-btn.st-sel{ box-shadow:inset 4px 0 0 var(--st-ink) !important; }
+
 /* Studio: icons redrawn as thin line glyphs, no ring, no fills. */
 html.studio body svg.df-icon:not(#_){ overflow:visible; }
 html.studio body svg.df-icon.halo > circle:first-child:not(#_){ display:none; }
@@ -15308,7 +15339,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.128';
+const APP_VERSION = '2026.11.30.129';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15704,6 +15735,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.129': 'Studio look: Track opens on one big figure and a bar chart for the metric you pick, then the rows.',
   '2026.11.30.128': 'Studio look: back to the big title header. Icons are redrawn as thin line glyphs without rings or fills.',
   '2026.11.30.127': 'Studio look: header like the reference, a small 01 \u2014 TRAIN mark with the date and the gear at the right instead of the giant title. Only ink, paper and the tab colour are used: score chips, week dots, toast and chart lines no longer bring their own colours.',
   '2026.11.30.126': 'Studio look: the animal line is thinner and broken by small gaps, black on Full colour and White, white on Black. Big figures, bars, tab underlines and rules are a little heavier.',
@@ -49585,12 +49617,36 @@ loadGoalProfile().then(async ()=>{
     headEl.innerHTML='<span class="big">'+(Math.round(last*10)/10)+(m[1]?'<small>'+m[1].trim()+'</small>':'')+'</span>'+(dt?'<span class="'+cls+'">'+dt+'</span>':'')+'<span class="cap">'+m[0]+(v.length>1?' · vs last week':'')+'</span>';
     headEl.classList.add('on');
   }
+  /* Studio look: Track opens on one big figure and one chart, then the rows. Tapping a row picks what the figure and chart show. */
+  var stHeroEl=null;
+  function stTrack(){
+    if(!STUDIO) return; var tv=document.getElementById('trendsDataView'); if(!tv) return;
+    var ser=window.__s2ser||{}; var k=(typeof selectedTrendMetric==='string')?selectedTrendMetric:'charge';
+    if(!(ser[k]&&ser[k].length)) k=(ser.sleepHrs&&ser.sleepHrs.length)?'sleepHrs':(['charge','restingHR','sleepDebt','weight','bodyFat'].filter(function(x){ return ser[x]&&ser[x].length; })[0]||k);
+    var m=MET[k]; if(!m) return; var per=(typeof selectedTrendPeriod==='string')?selectedTrendPeriod:'daily';
+    var raw=(ser[k]||[]).slice(), vals=raw, unitWord='days', n=30;
+    function chunk(a,sz,cnt){ var out=[]; for(var i=a.length;i>0&&out.length<cnt;i-=sz){ var sl=a.slice(Math.max(0,i-sz),i); out.unshift(sl.reduce(function(x,y){ return x+y; },0)/sl.length); } return out; }
+    if(per==='weekly'){ vals=chunk(raw,7,12); unitWord='weeks'; n=12; } else if(per==='monthly'){ vals=chunk(raw,30,12); unitWord='months'; n=12; } else { vals=raw.slice(-30); }
+    var last=raw.length?raw[raw.length-1]:null;
+    var NOUN={sleepHrs:'nights',sleepDebt:'nights',charge:'days',restingHR:'days',weight:'weigh-ins',bodyFat:'readings'};
+    var kick=m[0]+' · '+(k==='sleepHrs'?'last night':'latest');
+    var label=m[0]+' · '+(per==='daily'?'last '+vals.length+' '+(NOUN[k]||'days'):'last '+vals.length+' '+unitWord);
+    var parts=[]; [['sleepDebt','Debt',' h'],['restingHR','Resting HR',' bpm'],['charge','Charge','']].forEach(function(p){ if(p[0]!==k&&ser[p[0]]&&ser[p[0]].length){ var v=ser[p[0]][ser[p[0]].length-1]; parts.push(p[1]+' '+(Math.round(v*10)/10)+p[2]); } });
+    var W=330,H=120,gap=3.2, bw=(W-gap*(vals.length-1))/Math.max(1,vals.length), lo=Math.min.apply(null,vals.concat([0])), hi=Math.max.apply(null,vals.concat([1])), r=(hi-lo)||1, bars='';
+    if(vals.length>=2){ vals.forEach(function(v,i){ var h=Math.max(3,(v-lo)/r*(H-6)); bars+='<rect class="'+(i===vals.length-1?'hl':'')+'" x="'+(i*(bw+gap)).toFixed(1)+'" y="'+(H-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'"/>'; }); }
+    else bars='<path d="M0 '+(H-1)+'H'+W+'" class="base"/>';
+    if(!stHeroEl){ stHeroEl=document.createElement('div'); stHeroEl.id='stHero'; tv.insertBefore(stHeroEl,tv.firstChild); }
+    var fig=last==null?'–':String(Math.round(last*10)/10);
+    stHeroEl.innerHTML='<div class="lab">'+kick+'</div><div class="fig">'+fig+(last!=null&&m[1]?'<small>'+m[1].trim()+'</small>':'')+'</div><p class="cap">'+(parts.length?parts.join(' · '):'Log a few days and this fills in.')+'</p><div class="lab cl">'+label+'</div><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+bars+'</svg>';
+    [].forEach.call(document.querySelectorAll('#trendMetricPills .type-btn'),function(b){ b.classList.toggle('st-sel',b.dataset.metric===k); });
+  }
+  if(STUDIO){ document.addEventListener('click',function(e){ var r=e.target.closest&&e.target.closest('#trendMetricPills .type-btn,#trendPeriodPills .type-btn'); if(!r) return; setTimeout(stTrack,140); if(r.closest('#trendMetricPills')&&window.scrollTo) window.scrollTo({top:0,behavior:'smooth'}); },true); }
   document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#trendMetricPills,#trendPeriodPills')) setTimeout(headline,80); });
   var rowsBusy=false;
   async function paintRows(){
     if(rowsBusy) return; rowsBusy=true;
     try{
-      var ser=await metricSeries(); window.__s2ser=ser; headline();
+      var ser=await metricSeries(); window.__s2ser=ser; headline(); stTrack();
       [].forEach.call(document.querySelectorAll('#trendMetricPills .type-btn'),function(b){
         var k=b.dataset.metric, m=MET[k]; if(!m) return; var v=ser[k]||[], last=v.length?v[v.length-1]:null;
         var icon=(b.querySelector('.df-icon')||{}).outerHTML||''; var legend=(b.querySelector('.btn-legend')||{}).textContent||'';
