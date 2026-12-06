@@ -15404,7 +15404,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.148';
+const APP_VERSION = '2026.11.30.149';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15800,6 +15800,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.149': 'The data export now explains that the readiness charge is a ranking against your own days, so it is not meant to equal the raw score.',
   '2026.11.30.148': 'Mobility assessment now saves what you ticked even if you save right after tapping (it could store an empty assessment). New knee-to-wall test in cm, left and right, which sets the Ankles rung from the weaker side.',
   '2026.11.30.147': 'Studio look: the animal line is large and cropped by the right edge, so it reads as an abstract contour.',
   '2026.11.30.146': 'Studio look: the animal line is a little smaller, the same width on every tab.',
@@ -52153,7 +52154,7 @@ loadGoalProfile().then(async ()=>{
     var pending=jget(PENDING,null), ps=st.proposal||'none'; if(pending) ps='proposed';
     return {schema_version:1,exported_at:iso(Date.now()),source:'app',
       plan_sync:{active_plan_id:st.acceptedId||null,accepted_updated_at:st.acceptedUpdatedAt||null,accepted_revision:st.acceptedRevision==null?null:st.acceptedRevision,last_seen_plan_updated_at:st.lastSeenUpdatedAt||null,rejected_updated_at:st.rejectedUpdatedAt||null,proposal_status:ps},
-      exercise_library:Object.keys(lib).map(function(k){ return lib[k]; }),completed_sessions:sessions,readiness:readiness,sleep:sleep,hrv:hrv,bodyweight:bw,nutrition:nut,fuel_log:fuelLog,targets:targets,injuries:injuries};
+      exercise_library:Object.keys(lib).map(function(k){ return lib[k]; }),completed_sessions:sessions,readiness_note:'charge is the score shown in the app: for the morning reading it is where that raw score ranks against your own history (percentile), so 98 means better than about 98% of your own days. raw_score is the unscaled model output and percentile repeats the ranking. They are not meant to match.',readiness:readiness,sleep:sleep,hrv:hrv,bodyweight:bw,nutrition:nut,fuel_log:fuelLog,targets:targets,injuries:injuries};
   }
   var exportTimer=null, exporting=false;
   async function doExport(){
