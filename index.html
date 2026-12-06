@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DOGFOOD</title>
 <script>try{ if(localStorage.getItem("shell2:off")!=="1") document.documentElement.classList.add("s2"); }catch(e){ document.documentElement.classList.add("s2"); }</script>
+<script>try{ var __sm=localStorage.getItem("studio:mode"); if(__sm&&__sm!=="off"&&localStorage.getItem("shell2:off")!=="1"){ document.documentElement.classList.add("studio"); document.documentElement.setAttribute("data-studio",__sm); } }catch(e){}</script>
 <!-- Home screen / "Add to Home Screen" support — makes the app launch fullscreen
      (no Safari address bar) with a proper icon and name, rather than opening as a
      plain bookmarked webpage. -->
@@ -6997,6 +6998,36 @@ html.s2 body.tab-insights .s2-prev.on{ display:block; margin:12px 16px 0; paddin
 .s2-prev .pd{ flex:none; text-align:right; font:700 15px/1.25 var(--sans); white-space:nowrap; }
 .s2-prev .pd i{ display:block; font-style:normal; font-weight:500; font-size:12px; opacity:.65; }
 .s2-prev .pg{ margin:10px 0 2px; font:700 12px/1 var(--sans); letter-spacing:.08em; text-transform:uppercase; opacity:.65; }
+/* STUDIO LOOK (opt-in, Settings → Appearance): flat banner in the tab's colour, a smoothed outline of the animal,
+   one big light title, and a text-only tab bar. Three themes: colour, white, black. */
+html.studio #s2banner{ height:calc(214px + env(safe-area-inset-top, 0px)); clip-path:none; overflow:hidden; }
+html.studio #s2banner .s2-deco, html.studio #s2banner .s2-pin{ display:none !important; }
+html.studio[data-studio="colour"] #s2banner{ background:var(--s2-tone); color:#151515; }
+html.studio[data-studio="white"] #s2banner{ background:#E9E7E2; color:#151515; }
+html.studio[data-studio="black"] #s2banner{ background:#0B0B0B; color:#EFEDE8; }
+html.studio[data-studio="colour"] body::before{ background:var(--s2-tone); }
+html.studio[data-studio="white"] body::before{ background:#E9E7E2; }
+html.studio[data-studio="black"] body::before{ background:#0B0B0B; }
+html.studio #s2banner[data-light="1"]{ color:inherit; }
+html.studio #s2banner .s2-title{ font:300 78px/.9 var(--sans),sans-serif; font-style:normal; text-transform:none; letter-spacing:-.065em; max-width:70%; top:calc(var(--s2-top) + 52px); z-index:3; }
+html.studio #s2banner.has-back .s2-title{ top:calc(var(--s2-top) + 70px); font-size:58px; }
+html.studio #s2banner .s2-line{ font:500 11px/1.35 var(--sans),sans-serif; font-style:normal; text-transform:uppercase; letter-spacing:.09em; transform:none; top:calc(var(--s2-top) + 128px); left:22px; opacity:.75; max-width:60%; }
+html.studio #s2banner.has-back .s2-line{ top:calc(var(--s2-top) + 128px); }
+html.studio #s2banner .s2-actions{ top:calc(var(--s2-top) + 166px); left:20px; }
+html.studio #s2banner .s2-chip{ background:#151515; color:#fff; }
+html.studio[data-studio="black"] #s2banner .s2-chip{ background:#EFEDE8; color:#0B0B0B; }
+html.studio #s2banner .st-shape{ position:absolute; z-index:1; right:-14px; top:calc(var(--s2-top) + 10px); width:214px; height:auto; overflow:visible; pointer-events:none; fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+html.studio[data-studio="colour"] #s2banner .st-shape{ stroke:#151515; }
+html.studio[data-studio="white"] #s2banner .st-shape, html.studio[data-studio="black"] #s2banner .st-shape{ stroke:var(--s2-tone); stroke-width:2.4; }
+html.studio #s2nav{ left:0; right:0; max-width:none; bottom:0; height:calc(66px + env(safe-area-inset-bottom, 0px)); padding-bottom:env(safe-area-inset-bottom, 0px); border-radius:0; border:0; border-top:1px solid rgba(0,0,0,.12); margin:0; }
+html.studio[data-studio="colour"] #s2nav, html.studio[data-studio="white"] #s2nav{ background:#E9E7E2; }
+html.studio[data-studio="black"] #s2nav{ background:#0B0B0B; border-top-color:rgba(255,255,255,.14); }
+html.studio #s2nav button{ color:#151515; opacity:.45; font:500 12px var(--sans); letter-spacing:.02em; }
+html.studio[data-studio="black"] #s2nav button{ color:#EFEDE8; }
+html.studio #s2nav button.on{ opacity:1; font-weight:700; color:#151515; }
+html.studio[data-studio="black"] #s2nav button.on{ color:#EFEDE8; }
+html.studio #s2nav .ic{ display:none; }
+html.studio .s2-seg{ border-radius:0; }
 /* SHELL2:END */
 </style>
 </head>
@@ -8676,6 +8707,15 @@ if(!window.__pnHold)window.__curtain();
           <input type="checkbox" id="newLookToggle">
           <span>New look &mdash; piñata banners and three tabs. Turn off for the old header and five tabs.</span>
         </label>
+        <div class="field-row"><span class="field-label">Studio look</span>
+          <select id="studioSelect" aria-label="Studio look">
+            <option value="off">Off</option>
+            <option value="colour">Full colour</option>
+            <option value="white">White</option>
+            <option value="black">Black</option>
+          </select>
+        </div>
+        <div class="score-note">Flat colour banners with a line drawing of the animal, one big title and a text tab bar. New colours for each tab. Needs the new look on.</div>
         <div class="score-note">Colours stay the same. Only the page and text colours change.</div>
         <div class="field-row" style="margin-top:14px;"><span class="field-label">Banner</span>
           <select id="mastheadSelect" aria-label="Masthead treatment">
@@ -15125,7 +15165,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.120';
+const APP_VERSION = '2026.11.30.121';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15521,6 +15561,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.121': 'New optional Studio look in Settings, Appearance: flat colour banners with a line drawing of each animal, one big title and a text tab bar, in colour, white or black, with new tab colours. Off by default.',
   '2026.11.30.120': 'The coach export now shows both the Charge score and its raw value, includes Apple Health HRV, and names exercises exactly as the library does so imports stop duplicating.',
   '2026.11.30.119': 'Ankle and knee (deep-squat) drills are no longer trimmed to fit session length, and thoracic spine work now shows on lower-body days too.',
   '2026.11.30.118': 'Days already planned are cleaned of skill ladders you switched off, jumps/throws/sprints in a hypertrophy block, and lower-body extras on upper days.',
@@ -49018,6 +49059,10 @@ loadGoalProfile().then(async ()=>{
     injuries:{bar:'plan',key:'b',tone:'#FF3E9E',art:'flamingo',title:'Skills',line:'Levels, injuries<br>and tests.',dir:'right',light:1,back:'plan'},
     settings:{bar:'plan',key:'s',tone:'#F4C99C',art:'zebra',title:'Settings',line:'Your setup,<br>your way.',dir:'up',back:'insights'}
   };
+  var STUDIO=root.classList.contains('studio')?(root.getAttribute('data-studio')||'colour'):'';
+  var STSH={"donkey":{"w":280,"h":294,"d":"M144.5 0.0 Q150.0 0.0 159.0 9.0 Q168.0 18.0 179.0 45.0 Q190.0 72.0 201.0 41.0 Q212.0 10.0 216.0 6.0 Q220.0 2.0 226.0 4.5 Q232.0 7.0 236.5 33.5 Q241.0 60.0 235.5 77.0 Q230.0 94.0 243.5 133.5 Q257.0 173.0 255.5 179.5 Q254.0 186.0 264.5 211.0 Q275.0 236.0 272.5 241.5 Q270.0 247.0 274.5 254.0 Q279.0 261.0 275.0 269.0 Q271.0 277.0 249.0 281.5 Q227.0 286.0 164.0 289.5 Q101.0 293.0 88.0 287.0 Q75.0 281.0 63.5 261.0 Q52.0 241.0 38.0 240.0 Q24.0 239.0 15.0 233.5 Q6.0 228.0 3.0 209.5 Q0.0 191.0 6.5 177.5 Q13.0 164.0 22.0 157.0 Q31.0 150.0 51.0 153.5 Q71.0 157.0 78.0 169.0 Q85.0 181.0 95.5 186.5 Q106.0 192.0 112.5 185.5 Q119.0 179.0 105.0 172.0 Q91.0 165.0 88.0 155.5 Q85.0 146.0 87.0 139.0 Q89.0 132.0 120.0 105.0 Q151.0 78.0 144.5 59.5 Q138.0 41.0 138.5 21.0 Q139.0 1.0 139.0 0.5 Q139.0 0.0 144.5 0.0Z"},"bull":{"w":280,"h":284,"d":"M230.5 7.0 Q241.0 14.0 247.5 29.5 Q254.0 45.0 250.5 60.5 Q247.0 76.0 236.0 86.5 Q225.0 97.0 233.0 111.5 Q241.0 126.0 235.5 130.0 Q230.0 134.0 236.0 141.5 Q242.0 149.0 238.5 156.0 Q235.0 163.0 246.0 199.0 Q257.0 235.0 251.0 249.0 Q245.0 263.0 197.0 273.0 Q149.0 283.0 103.5 280.5 Q58.0 278.0 50.5 275.5 Q43.0 273.0 42.0 264.5 Q41.0 256.0 37.5 259.0 Q34.0 262.0 29.5 259.5 Q25.0 257.0 26.0 244.5 Q27.0 232.0 32.5 220.5 Q38.0 209.0 31.5 209.0 Q25.0 209.0 12.5 218.0 Q0.0 227.0 8.5 214.0 Q17.0 201.0 36.0 198.5 Q55.0 196.0 62.0 187.0 Q69.0 178.0 64.0 160.0 Q59.0 142.0 70.0 131.0 Q81.0 120.0 84.0 110.5 Q87.0 101.0 78.5 94.0 Q70.0 87.0 65.5 75.0 Q61.0 63.0 62.0 52.5 Q63.0 42.0 69.0 31.0 Q75.0 20.0 83.0 17.0 Q91.0 14.0 90.5 28.5 Q90.0 43.0 96.5 52.5 Q103.0 62.0 118.5 53.5 Q134.0 45.0 151.0 44.5 Q168.0 44.0 187.0 50.0 Q206.0 56.0 213.5 46.5 Q221.0 37.0 220.0 19.0 Q219.0 1.0 219.5 0.5 Q220.0 0.0 230.5 7.0Z"},"horse":{"w":280,"h":250,"d":"M167.5 6.5 Q177.0 13.0 183.5 23.5 Q190.0 34.0 202.5 18.0 Q215.0 2.0 221.0 5.0 Q227.0 8.0 232.0 21.5 Q237.0 35.0 236.5 48.5 Q236.0 62.0 242.5 70.0 Q249.0 78.0 246.5 83.5 Q244.0 89.0 251.5 100.5 Q259.0 112.0 256.0 116.0 Q253.0 120.0 257.5 127.0 Q262.0 134.0 259.5 140.0 Q257.0 146.0 263.0 155.5 Q269.0 165.0 263.5 176.0 Q258.0 187.0 266.0 199.5 Q274.0 212.0 271.5 217.5 Q269.0 223.0 274.0 232.0 Q279.0 241.0 210.5 241.5 Q142.0 242.0 111.0 245.5 Q80.0 249.0 72.5 243.5 Q65.0 238.0 57.0 220.0 Q49.0 202.0 31.0 199.5 Q13.0 197.0 6.5 187.0 Q0.0 177.0 4.5 157.0 Q9.0 137.0 19.5 127.5 Q30.0 118.0 48.5 121.5 Q67.0 125.0 73.0 136.5 Q79.0 148.0 88.5 153.0 Q98.0 158.0 114.5 144.5 Q131.0 131.0 131.0 126.5 Q131.0 122.0 113.0 116.0 Q95.0 110.0 95.0 104.5 Q95.0 99.0 89.5 96.0 Q84.0 93.0 84.5 85.0 Q85.0 77.0 88.5 69.0 Q92.0 61.0 114.5 55.5 Q137.0 50.0 142.0 44.5 Q147.0 39.0 152.5 20.0 Q158.0 1.0 158.0 0.5 Q158.0 0.0 167.5 6.5Z"},"flamingo":{"w":280,"h":286,"d":"M150.0 3.0 Q170.0 6.0 190.5 23.0 Q211.0 40.0 218.5 58.0 Q226.0 76.0 223.0 78.5 Q220.0 81.0 222.0 99.0 Q224.0 117.0 219.0 119.0 Q214.0 121.0 206.5 137.0 Q199.0 153.0 161.5 177.0 Q124.0 201.0 120.0 208.0 Q116.0 215.0 135.0 205.5 Q154.0 196.0 170.0 195.5 Q186.0 195.0 205.5 201.0 Q225.0 207.0 242.0 221.0 Q259.0 235.0 257.5 238.5 Q256.0 242.0 267.0 254.0 Q278.0 266.0 275.5 271.0 Q273.0 276.0 253.5 279.0 Q234.0 282.0 136.5 282.5 Q39.0 283.0 24.0 276.0 Q9.0 269.0 15.0 256.5 Q21.0 244.0 18.5 239.5 Q16.0 235.0 25.0 222.5 Q34.0 210.0 33.5 205.0 Q33.0 200.0 50.0 184.5 Q67.0 169.0 100.5 151.0 Q134.0 133.0 137.0 124.0 Q140.0 115.0 117.5 111.0 Q95.0 107.0 82.5 109.5 Q70.0 112.0 49.0 134.5 Q28.0 157.0 21.0 152.0 Q14.0 147.0 9.0 137.0 Q4.0 127.0 2.0 111.5 Q0.0 96.0 3.0 89.0 Q6.0 82.0 16.0 69.0 Q26.0 56.0 77.5 28.5 Q129.0 1.0 129.5 0.5 Q130.0 0.0 150.0 3.0Z"},"croc":{"w":280,"h":231,"d":"M154.0 3.5 Q160.0 7.0 170.0 5.5 Q180.0 4.0 186.0 15.5 Q192.0 27.0 206.0 29.0 Q220.0 31.0 225.0 36.0 Q230.0 41.0 229.0 47.0 Q228.0 53.0 235.0 59.0 Q242.0 65.0 236.0 84.0 Q230.0 103.0 240.5 125.5 Q251.0 148.0 245.0 153.0 Q239.0 158.0 247.0 171.0 Q255.0 184.0 254.0 188.0 Q253.0 192.0 266.0 207.5 Q279.0 223.0 263.0 226.5 Q247.0 230.0 148.0 227.5 Q49.0 225.0 63.0 205.5 Q77.0 186.0 54.5 184.5 Q32.0 183.0 25.0 175.5 Q18.0 168.0 24.5 154.0 Q31.0 140.0 37.0 140.0 Q43.0 140.0 46.5 133.5 Q50.0 127.0 55.5 127.5 Q61.0 128.0 65.0 122.0 Q69.0 116.0 66.0 111.0 Q63.0 106.0 58.0 107.5 Q53.0 109.0 49.5 102.5 Q46.0 96.0 40.5 98.0 Q35.0 100.0 31.0 92.0 Q27.0 84.0 21.0 85.5 Q15.0 87.0 7.5 73.0 Q0.0 59.0 12.0 40.0 Q24.0 21.0 39.0 23.0 Q54.0 25.0 64.0 22.5 Q74.0 20.0 82.5 29.5 Q91.0 39.0 98.5 41.5 Q106.0 44.0 126.5 22.5 Q147.0 1.0 147.5 0.5 Q148.0 0.0 154.0 3.5Z"}};
+  if(STUDIO){ var STC={insights:'#FF5C8A',fuel:'#FFD23F',recover:'#3EC6FF',data:'#B26BFF',plan:'#7BE04A',injuries:'#7BE04A'};
+    Object.keys(STC).forEach(function(k){ TABS[k].tone=STC[k]; TABS[k].light=0; }); }
   var NAV=[['insights','Train','m_donkey'],['fuel','Fuel','m_bull_head'],['recover','Recover','m_horse'],['plan','Build','m_flamingo'],['data','Track','m_croc']];
   var seed=11; function rnd(){ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; }
   function hash(t){ var h=7; for(var i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))%2147483647; return h||1; }
@@ -49197,6 +49242,12 @@ loadGoalProfile().then(async ()=>{
   }
   function refreshLine(){ if(cur==='insights'||cur==='fuel'){ scoreEl.innerHTML=trainLine(); } }
   setInterval(function(){ if(!document.hidden&&(cur==='insights'||cur==='fuel')) bannerStats(); },4000);
+  function paintStudio(art){
+    var old=banner.querySelector('.st-shape'); if(old) old.remove();
+    var d=STSH[art]; if(!d) return;
+    var NS='http://www.w3.org/2000/svg', sv=document.createElementNS(NS,'svg'); sv.setAttribute('class','st-shape'); sv.setAttribute('viewBox','0 0 '+d.w+' '+d.h); sv.setAttribute('aria-hidden','true');
+    var p=document.createElementNS(NS,'path'); p.setAttribute('d',d.d); sv.appendChild(p); banner.insertBefore(sv,titleEl);
+  }
   function sync(name,first){
     var t=TABS[name]||TABS.insights; name=TABS[name]?name:'insights';
     var changed=(name!==cur); if(!changed && !first) return;
@@ -49224,6 +49275,7 @@ loadGoalProfile().then(async ()=>{
       if(animate) pop([titleEl,pEl,backEl,actions],60);
       return;
     }
+    if(STUDIO){ paintStudio(t.art); return; }
     paintDeco(t.tone); buildPin(t.art);
     if(!animate) return;
     tear(t.dir,name);
@@ -51694,6 +51746,9 @@ loadGoalProfile().then(async ()=>{
 /* SHELL2:END */
 </script>
 <script>
+(function(){ var q=document.getElementById('studioSelect'); if(!q) return; try{ q.value=localStorage.getItem('studio:mode')||'off'; }catch(e){}
+  q.addEventListener('change',function(){ try{ localStorage.setItem('studio:mode',q.value); }catch(e){} location.reload(); });
+})();
 (function(){ var t=document.getElementById('newLookToggle'); if(!t) return;
   t.checked=document.documentElement.classList.contains('s2');
   t.addEventListener('change',function(){ try{ localStorage.setItem('shell2:off',t.checked?'0':'1'); }catch(e){} location.reload(); });
