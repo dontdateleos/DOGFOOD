@@ -15112,7 +15112,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.109';
+const APP_VERSION = '2026.11.30.110';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15508,6 +15508,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.110': 'Personal sync can use your own cloud (sign in, plans pulled in, summary pushed, coach keys) as well as the folder.',
   '2026.11.30.109': 'Personal file-drop sync (hidden, off by default): read a plan from a OneDrive folder with Accept / Revert and a change list, plan history, and a summary export for your coach.',
   '2026.11.30.108': 'In the workout screen each lift states the day\u2019s target at the top (sets \u00d7 reps and the weight), and the figures in each set row are marked as targets: grey until you tick the set, then black.',
   '2026.11.30.107': 'Stretching has a guided flow: the stretch you are on has a card with a hold countdown that ticks the set and moves on by itself (or a reps count with a Done button), plus Pause and Skip. Save logs only what you ticked.',
@@ -51044,7 +51045,23 @@ loadGoalProfile().then(async ()=>{
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   var FLAG='sync:personal', STATE='sync:state', ACCEPTED='sync:plan:accepted', PENDING='sync:plan:pending', HIST='sync:history', PMAP='sync:planmap', IDS='sync:ids', DAYS='sync:charge';
   function enabled(){ return lget(FLAG)==='1'; }
-  function plugin(){ return window.__syncMock || (typeof nativePlugin==='function' ? nativePlugin('SyncFolder') : null); }
+  /* ---------- cloud: your own Supabase project, signed in as you ---------- */
+  var SB='https://ytrrtjujfcxrvrjnhrpw.supabase.co', SBK='sb_publishable_PZahMMg-ZT2Ii36FYeZRVg_hAQdZUIU', SESS='sync:cloud:session';
+  function sess(){ return jget(SESS,null); }
+  function keepSession(j,email){ if(!j||!j.access_token) return null; var o={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:(j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)),user_id:(j.user&&j.user.id)||(sess()||{}).user_id,email:(j.user&&j.user.email)||email||(sess()||{}).email}; lset(SESS,JSON.stringify(o)); return o; }
+  async function sbAuth(path,body){ var r=await fetch(SB+'/auth/v1/'+path,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify(body)}); var j={}; try{ j=await r.json(); }catch(e){} if(!r.ok) throw new Error(j.msg||j.error_description||j.message||('Sign-in failed ('+r.status+')')); return j; }
+  async function freshSession(){ var s=sess(); if(!s) return null; if(s.expires_at>Date.now()/1000+60) return s; try{ return keepSession(await sbAuth('token?grant_type=refresh_token',{refresh_token:s.refresh_token})); }catch(e){ ldel(SESS); return null; } }
+  async function sbFetch(path,opt){
+    var s=await freshSession(); if(!s) throw new Error('Signed out');
+    opt=opt||{}; var h={apikey:SBK,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'}; for(var k in (opt.headers||{})) h[k]=opt.headers[k];
+    var r=await fetch(SB+path,{method:opt.method||'GET',headers:h,body:opt.body}); if(!r.ok){ var t=''; try{ t=await r.text(); }catch(e){} throw new Error('Cloud '+r.status+' '+t.slice(0,160)); } return r;
+  }
+  var cloudShim={
+    status:async function(){ var s=sess(); return {linked:!!s,available:!!s,name:s?s.email:''}; },
+    readPlan:async function(){ var rows=await (await sbFetch('/rest/v1/plans?select=plan&order=received_at.desc&limit=1')).json(); return rows&&rows.length?{exists:true,text:JSON.stringify(rows[0].plan)}:{exists:false}; },
+    writeExport:async function(o){ var s=sess(); await sbFetch('/rest/v1/exports?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:s.user_id,exported_at:new Date().toISOString(),data:JSON.parse(o.text)})}); return {written:true}; }
+  };
+  function plugin(){ if(window.__syncMock) return window.__syncMock; if(sess()) return cloudShim; return typeof nativePlugin==='function' ? nativePlugin('SyncFolder') : null; }
   function state(){ return jget(STATE,{}); }
   function saveState(p){ var s=state(); for(var k in p) s[k]=p[k]; lset(STATE,JSON.stringify(s)); }
   var UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -51252,7 +51269,7 @@ loadGoalProfile().then(async ()=>{
       if(st.acceptedId===plan.id && st.acceptedUpdatedAt && Date.parse(plan.updated_at)<=Date.parse(st.acceptedUpdatedAt)) return;
       if(st.rejectedUpdatedAt && st.rejectedUpdatedAt===plan.updated_at) return;
       lset(PENDING,JSON.stringify(plan)); saveState({proposal:'proposed'});
-    }catch(e){ lastMsg='Could not read the folder — pick it again in Settings'; }
+    }catch(e){ lastMsg=sess()?'Could not reach your cloud — will retry':'Could not read the folder — pick it again in Settings'; }
     finally{ busy=false; paintBanner(); paintSettings(); }
   }
 
@@ -51363,34 +51380,61 @@ loadGoalProfile().then(async ()=>{
   async function doExport(){
     if(!enabled()||exporting) return false; var P=plugin(); if(!P) return false; exporting=true;
     try{ var data=await buildExport(); await P.writeExport({text:JSON.stringify(data,null,1)}); saveState({lastExportAt:Date.now()}); lastMsg=''; return true; }
-    catch(e){ lastMsg='Could not write export.json — pick the folder again'; return false; }
+    catch(e){ lastMsg=sess()?'Could not upload your export — will retry':'Could not write export.json — pick the folder again'; return false; }
     finally{ exporting=false; paintSettings(); }
   }
   function queueExport(){ if(!enabled()) return; clearTimeout(exportTimer); exportTimer=setTimeout(doExport,4000); }
 
   /* ---------- Settings rows ---------- */
+  var tokenRows='';
+  async function loadTokens(){ if(!sess()){ tokenRows=''; return; } try{ var rows=await (await sbFetch('/rest/v1/agent_tokens?select=id,scope,label,created_at,last_used_at,revoked&order=created_at.desc&limit=10')).json(); tokenRows=rows.map(function(t){ return '<div class="sync-line"><span>'+(t.scope==='read'?'Read':'Write')+' key'+(t.label?' · '+esc(t.label):'')+(t.revoked?' (revoked)':'')+'</span>'+(t.revoked?'':'<button type="button" data-a="revoke" data-id="'+esc(t.id)+'">Revoke</button>')+'</div>'; }).join(''); }catch(e){ tokenRows=''; } }
+  var INP='width:100%;margin:2px 0 6px;padding:10px;border-radius:10px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;font:inherit;';
   async function paintSettings(){
     var g=document.getElementById('syncGroup'); if(!g) return;
     g.style.display=enabled()?'':'none'; if(!enabled()) return;
-    var P=plugin(), s={linked:false}, line='';
-    if(P){ try{ s=await P.status(); }catch(e){} }
-    var st=state();
-    if(!P) line='Only available in the iPhone app';
-    else if(!s.linked) line='No folder chosen';
-    else if(!s.available) line='Folder unavailable — pick it again';
-    else line=s.name||'Folder chosen';
-    var html='<div class="group-head"><div class="group-title">Sync (personal)</div></div><div class="fields" style="padding:0 16px 14px;">'
-      +'<div class="sync-line"><span>Sync folder</span><b>'+esc(line)+'</b></div>'
-      +(lastMsg?'<div class="sync-line warn">'+esc(lastMsg)+'</div>':'')
-      +(st.lastExportAt?'<div class="sync-line"><span>Last export</span><b>'+esc(new Date(st.lastExportAt).toLocaleString())+'</b></div>':'')
-      +'<div class="sync-btns"><button type="button" data-a="pick">'+(s.linked?'Change folder':'Choose folder')+'</button><button type="button" data-a="export">Export now</button><button type="button" data-a="check">Check for plan</button><button type="button" data-a="history">Plan history</button><button type="button" data-a="off">Turn off</button></div></div>';
-    if(g.dataset.h!==html){ g.innerHTML=html; g.dataset.h=html; }
+    var P=plugin(), s={linked:false}, S=sess(), st=state(), html;
+    var head='<div class="group-head"><div class="group-title">Sync (personal)</div></div><div class="fields" style="padding:0 16px 14px;">';
+    var tail=(lastMsg?'<div class="sync-line warn">'+esc(lastMsg)+'</div>':'')+(st.lastExportAt?'<div class="sync-line"><span>Last export</span><b>'+esc(new Date(st.lastExportAt).toLocaleString())+'</b></div>':'');
+    if(S){
+      html=head+'<div class="sync-line"><span>Cloud</span><b>'+esc(S.email||'signed in')+'</b></div>'+tail+tokenRows
+        +'<div class="sync-btns"><button type="button" data-a="export">Export now</button><button type="button" data-a="check">Check for plan</button><button type="button" data-a="history">Plan history</button><button type="button" data-a="keyw">New coach key (plans)</button><button type="button" data-a="keyr">New coach key (plans + data)</button><button type="button" data-a="signout">Sign out</button><button type="button" data-a="off">Turn off</button></div></div>';
+    } else {
+      var native=P&&!window.__syncMock; if(native){ try{ s=await P.status(); }catch(e){} }
+      var line=!native?'':(!s.linked?'No folder chosen':(!s.available?'Folder unavailable — pick it again':(s.name||'Folder chosen')));
+      html=head+'<div class="sync-line"><span>Cloud sign-in</span></div><input id="syncEmail" type="email" autocomplete="email" placeholder="Email" style="'+INP+'"><input id="syncPass" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" style="'+INP+'">'
+        +'<div class="sync-btns"><button type="button" data-a="signin">Sign in</button><button type="button" data-a="signup">Create account</button></div>'
+        +(native?'<div class="sync-line"><span>Or a OneDrive folder</span><b>'+esc(line)+'</b></div>':'')+tail
+        +'<div class="sync-btns">'+(native?'<button type="button" data-a="pick">'+(s.linked?'Change folder':'Choose folder')+'</button><button type="button" data-a="export">Export now</button><button type="button" data-a="check">Check for plan</button>':'')+'<button type="button" data-a="history">Plan history</button><button type="button" data-a="off">Turn off</button></div></div>';
+    }
+    if(g.dataset.h!==html){ var ae=document.activeElement; if(ae&&g.contains(ae)&&ae.tagName==='INPUT') return; g.innerHTML=html; g.dataset.h=html; }
+  }
+  async function makeKey(scope){
+    try{
+      var raw=await (await sbFetch('/rest/v1/rpc/create_agent_token',{method:'POST',body:JSON.stringify({p_scope:scope,p_label:scope==='read'?'coach (plans + data)':'coach (plans)'})})).json();
+      var how='DOGFOOD coach access\nKey: '+raw+'\nSend a plan:  POST '+SB+'/rest/v1/rpc/submit_plan\n  headers: apikey: '+SBK+' ; Content-Type: application/json\n  body: {"p_token":"'+raw+'","p_plan":<plan.json contents>}\nRead current plan: POST '+SB+'/rest/v1/rpc/read_plan  body {"p_token":"'+raw+'"}'+(scope==='read'?'\nRead data: POST '+SB+'/rest/v1/rpc/read_export  body {"p_token":"'+raw+'"}':'')+'\nPlans are proposals; the app asks before applying.';
+      var o=sheet('<h3>Coach key</h3><p class="sx-note">Shown once. Copy it now and give it to your coach.</p><textarea readonly style="width:100%;height:220px;font-size:12px;background:transparent;color:inherit;border-radius:10px;padding:8px;">'+esc(how)+'</textarea><div class="sx-btns"><button type="button" data-a="copy" class="go">Copy</button><button type="button" data-a="close">Done</button></div>');
+      o.addEventListener('click',function(ev){ var a=ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-a'); if(a==='close') closeSheet(); if(a==='copy'){ try{ navigator.clipboard.writeText(how); toast('Copied'); }catch(e){ o.querySelector('textarea').select(); toast('Select and copy'); } } });
+      await loadTokens(); var g=document.getElementById('syncGroup'); if(g) g.dataset.h=''; paintSettings();
+    }catch(e){ toast('Could not create a key'); lastMsg=String(e.message||e); paintSettings(); }
   }
   document.addEventListener('click',async function(ev){
     var t=ev.target; if(!t||!t.closest) return;
     var ban=t.closest('#syncBanner'); if(ban&&t.getAttribute('data-a')==='review'){ review(); return; }
     var g=t.closest('#syncGroup'); if(g){
       var a=t.getAttribute('data-a'), P=plugin(); if(!a) return;
+      if(a==='signin'||a==='signup'){
+        var em=(document.getElementById('syncEmail')||{}).value, pw=(document.getElementById('syncPass')||{}).value;
+        if(!em||!pw||pw.length<8){ lastMsg='Enter your email and a password of 8+ characters'; g.dataset.h=''; paintSettings(); return; }
+        try{ var j=await sbAuth(a==='signin'?'token?grant_type=password':'signup',{email:em,password:pw});
+          if(!keepSession(j,em)){ lastMsg='Account created. Confirm it from the email, then sign in.'; g.dataset.h=''; paintSettings(); return; }
+          lastMsg=''; await loadTokens(); g.dataset.h=''; await checkPlan(); doExport(); toast('Signed in'); }
+        catch(e){ lastMsg=String(e.message||e); }
+        g.dataset.h=''; paintSettings(); return;
+      }
+      if(a==='signout'){ ldel(SESS); tokenRows=''; lastMsg=''; g.dataset.h=''; paintSettings(); toast('Signed out'); return; }
+      if(a==='keyw'||a==='keyr'){ makeKey(a==='keyr'?'read':'write'); return; }
+      if(a==='revoke'){ try{ await sbFetch('/rest/v1/rpc/revoke_agent_token',{method:'POST',body:JSON.stringify({p_id:t.getAttribute('data-id')})}); await loadTokens(); g.dataset.h=''; paintSettings(); toast('Key revoked'); }catch(e){ toast('Could not revoke'); } return; }
+
       if(a==='pick'&&P){ try{ var r=await P.pickFolder(); if(r&&!r.cancelled){ lastMsg=''; await checkPlan(); doExport(); } }catch(e){ lastMsg=(e&&e.message)||'Could not use that folder'; } paintSettings(); }
       if(a==='export'){ var ok=await doExport(); toast(ok?'Exported':'Export failed'); }
       if(a==='check'){ await checkPlan(); toast(jget(PENDING,null)?'A plan is waiting on Train':(lastMsg||'No new plan')); }
@@ -51413,13 +51457,13 @@ loadGoalProfile().then(async ()=>{
   }
   var css=document.createElement('style'); css.textContent='.sync-banner{margin:10px 16px;padding:12px 14px;border-radius:14px;background:var(--block-lime,#cfe86a);color:#111;display:flex;flex-direction:column;gap:4px}.sync-banner b{font-size:15px}.sync-banner span{font-size:13px;opacity:.85}.sync-banner .sb-row{margin-top:6px}.sync-banner button,.sync-btns button,.sx-btns button,.sx-g button{font:inherit;font-weight:600;padding:9px 14px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer;margin:4px 6px 0 0}.sync-line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:14px}.sync-line.warn{color:#c0392b}.sync-sheet{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}.sx-card{background:var(--bg,#fff);color:var(--ink,#111);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}.sx-card h3{margin:0 0 6px}.sx-note{margin:0 0 10px;font-size:14px;opacity:.85}.sx-g{padding:8px 0;border-top:1px solid rgba(128,128,128,.25)}.sx-g h4{margin:0 0 4px;font-size:14px}.sx-g p{margin:2px 0;font-size:13px}.sx-g.add h4{color:#2e8b3d}.sx-g.rem h4{color:#c0392b}.sx-fine{font-size:12px;opacity:.7}.sx-btns .go{background:var(--ink,#111);color:var(--bg,#fff)}';
   document.head.appendChild(css);
-  window.__sync={validate:validate,flatten:flatten,diff:diffPlans,toBlock:toBlock,accept:accept,checkPlan:checkPlan,buildExport:buildExport,doExport:doExport,mount:mount,enabled:enabled,restoreEntry:restoreEntry};
+  window.__sync={sbAuth:sbAuth,keepSession:keepSession,sess:sess,cloud:cloudShim,validate:validate,flatten:flatten,diff:diffPlans,toBlock:toBlock,accept:accept,checkPlan:checkPlan,buildExport:buildExport,doExport:doExport,mount:mount,enabled:enabled,restoreEntry:restoreEntry};
   function boot(){
     mount();
     document.addEventListener('visibilitychange',function(){ if(!enabled()) return; if(document.hidden){ queueExport(); } else { checkPlan(); } });
-    if(enabled()){ checkPlan(); queueExport(); }
+    if(enabled()){ checkPlan(); queueExport(); loadTokens().then(paintSettings); }
     var last='';
-    setInterval(async function(){ if(!enabled()||document.hidden) return; try{ var l=await window.storage.list('training:'); var sig=((l&&l.keys)||[]).length+'|'+(jget(DAYS,{})[todayStr]||{}).c; if(last&&sig!==last) queueExport(); last=sig; }catch(e){} },30000);
+    setInterval(async function(){ if(!enabled()||document.hidden) return; try{ var l=await window.storage.list('training:'); var sig=((l&&l.keys)||[]).length+'|'+(jget(DAYS,{})[todayStr]||{}).c; if(last&&sig!==last) queueExport(); last=sig; if(sess()&&!jget(PENDING,null)) checkPlan(); }catch(e){} },30000);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(boot,1200); }); else setTimeout(boot,1200);
 })();
