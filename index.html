@@ -7045,6 +7045,20 @@ html.studio body, html.studio main{ background:var(--st-paper); color:var(--st-i
 html.studio body *:not(svg):not(svg *){ font-family:var(--st-font) !important; font-style:normal !important; letter-spacing:normal; }
 html.studio body *:not(svg):not(svg *):not(.big):not(.mins):not(.lift-sheet-head > span){ font-weight:500 !important; }
 html.studio .mv2{ text-transform:none !important; }
+html.studio body #s3guide{ background:var(--st-paper) !important; color:var(--st-ink) !important; }
+/* Studio: swept classes */
+html.studio body :is(.st-flat):not(#_):not(#__){ background:transparent !important; border-radius:0 !important; box-shadow:none !important; border-color:var(--st-line) !important; color:var(--st-ink) !important; }
+html.studio body :is(.st-flat) *:not(svg *):not(.st-dark):not(.st-pill):not(#_){ color:var(--st-ink) !important; }
+html.studio body :is(.st-pill):not(.st-dark):not(#_):not(#__){ background:transparent !important; box-shadow:none !important; border:1px solid var(--st-line) !important; color:var(--st-ink) !important; }
+html.studio body :is(.st-pill):not(.st-dark) *:not(svg *):not(#_){ color:var(--st-ink) !important; }
+html.studio body :is(.st-dark):not(#_):not(#__){ background:var(--st-ink) !important; color:var(--st-paper) !important; border-color:var(--st-ink) !important; }
+html.studio body :is(.st-dark) *:not(svg *):not(#_){ color:var(--st-paper) !important; }
+html.studio body :is(.on.st-pill,.active.st-pill,.st-pill.on){ border-color:var(--st-ink) !important; box-shadow:inset 0 0 0 1px var(--st-ink) !important; }
+html.studio body :not(.st-dark):not(.st-dark *):not(svg):not(svg *):not(#s2banner):not(#s2banner *):not(#s2nav):not(#s2nav *):not(#logFab):not(#logFab *):not(.st-shape):not(#_):not(#__){ color:var(--st-ink) !important; }
+html.studio body .st-head:not(#_):not(#__){ text-transform:none !important; font-weight:300 !important; letter-spacing:-.04em !important; line-height:1.05 !important; }
+html.studio body .st-head:not(#_):not(#__):not([class*="rest-word"]){ font-size:min(1em,28px); }
+html.studio body :is(main,.panel,.sub,.s2-sub) :is(h1,h2,h3,b,span,div,p,i):not(.st-dark):not(.st-dark *):not(.st-pill):not(.st-pill *):not(.big):not(.mins):not(.st-shape *):not(#s2banner *):not(#s2nav *):not(.go):not(.go *):not(#_){ color:var(--st-ink); }
+
 html.studio body :not(svg):not(svg *):not(#_):not(#__){ font-family:var(--st-font) !important; font-style:normal !important; }
 html.studio body :not(svg):not(svg *):not(.big):not(.mins):not(.rec-title):not(.rest-word):not(.s2-donehd):not(.lift-sheet-head > span):not(#_):not(#__){ font-weight:500 !important; }
 html.studio body :is(.rec-title,.rest-word,.s2-donehd,.s2-weekbtn .wt b):not(#_):not(#__){ font-weight:300 !important; text-transform:none !important; letter-spacing:-.04em !important; }
@@ -15277,7 +15291,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.124';
+const APP_VERSION = '2026.11.30.125';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15673,6 +15687,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.125': 'Studio look reaches the sub-screens: Body guide, Block, Plan the week, Goals, Skills, Track history and muscles and every Settings page now follow the theme. Cards go flat, chips become outlines, big uppercase headings go light.',
   '2026.11.30.124': 'Studio look: animal outlines are bigger and sit behind the text, white lines on Full colour and Black, black lines on White. Train cards, rest day, week review, weight and Track chips restyled to match.',
   '2026.11.30.123': 'Studio look: Full colour now paints the whole page in the tab colour (white and black do the same in paper and black). Every label, number and button is Inter at light or medium weight, Settings rows are flat hairlines.',
   '2026.11.30.122': 'Studio look now reaches past the banner: big light figures, hairline lists, text tabs, plain buttons and quieter sheets across Fuel, Recover, Build, Track, Train and what they open. Still optional, in Settings, Appearance.',
@@ -51864,6 +51879,45 @@ loadGoalProfile().then(async ()=>{
   function fix(el){ if(el.querySelector('small')) return; var t=(el.textContent||'').trim(), m=t.match(/^(.*?\d)\s*(cal|kcal|min|h|bpm|kg|\/100|g)$/i); if(!m) return; mo.disconnect(); el.textContent=''; el.appendChild(document.createTextNode(m[1])); var u=document.createElement('small'); u.textContent=m[2]; el.appendChild(u); arm(); }
   function scan(){ [].forEach.call(document.querySelectorAll('.s3-hero .mins'),fix); }
   var mo=new MutationObserver(function(){ scan(); }); function arm(){ mo.observe(document.body,{subtree:true,childList:true,characterData:true}); } arm(); scan();
+})();
+/* Studio look: sweep. Screens that were never rebuilt keep their own cream cards, lime chips and heavy
+   uppercase headings. This pass reads the computed look of what is on screen and tags it, so the CSS can
+   flatten cards, outline chips and lighten headings without a rule for every class. */
+(function(){ if(!document.documentElement.classList.contains('studio')) return;
+  function rgb(c){ var m=(c||'').match(/rgba?\(([^)]+)\)/); if(!m) return null; var p=m[1].split(',').map(parseFloat); return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}; }
+  function lum(o){ return (0.2126*o.r+0.7152*o.g+0.0722*o.b)/255; }
+  function sat(o){ var mx=Math.max(o.r,o.g,o.b), mn=Math.min(o.r,o.g,o.b); return mx?(mx-mn)/mx:0; }
+  var busy=false, timer=0;
+  function sweep(){ if(busy) return; busy=true; mo.disconnect();
+    try{
+      var els=document.body.querySelectorAll('*');
+      for(var i=0;i<els.length;i++){ var e=els[i];
+        if(e.namespaceURI!=='http://www.w3.org/1999/xhtml'||e.closest('#s2banner,#s2nav,#logFab,.st-shape')) continue;
+        if(!e.offsetParent && getComputedStyle(e).position!=='fixed') continue;
+        var s=getComputedStyle(e), b=rgb(s.backgroundColor);
+        var cls=e.classList;
+        if(b && b.a>0.4 && !cls.contains('st-ink')){
+          var r=parseFloat(s.borderRadius)||0, h=e.offsetHeight, w=e.offsetWidth;
+          if(w>24&&h>16&&r>=6&&e.tagName!=='INPUT'&&e.tagName!=='SELECT'&&e.tagName!=='TEXTAREA'){
+            var L=lum(b), S=sat(b);
+            if(L<0.22){ cls.add('st-dark'); cls.remove('st-flat','st-pill'); }
+            else if(S>0.35 || (r>=h/2-2 && h<64)){ cls.add('st-pill'); cls.remove('st-flat','st-dark'); }
+            else if(h>=40){ cls.add('st-flat'); cls.remove('st-pill','st-dark'); }
+            else { cls.add('st-pill'); cls.remove('st-flat','st-dark'); }
+          }
+        }
+        if(e.childNodes.length){ var tx=false; for(var k=0;k<e.childNodes.length;k++){ var n=e.childNodes[k]; if(n.nodeType===3&&n.textContent.trim()){tx=true;break;} }
+          if(tx){ var fs=parseFloat(s.fontSize);
+            if(s.textTransform==='uppercase'&&fs>14) cls.add('st-head'); }
+        }
+      }
+    }catch(err){}
+    arm(); busy=false; }
+  function later(){ if(timer) return; timer=setTimeout(function(){ timer=0; sweep(); },260); }
+  var mo=new MutationObserver(later);
+  function arm(){ mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']}); }
+  window.__stSweep=sweep; arm(); later();
+  document.addEventListener('click',function(){ later(); setTimeout(later,600); setTimeout(later,1400); },true); setInterval(function(){ if(!document.hidden) sweep(); },1800);
 })();
 /* SHELL2:END */
 </script>
