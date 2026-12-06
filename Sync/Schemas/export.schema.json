@@ -438,6 +438,14 @@
         },
         "recorded_at": {
           "$ref": "#/definitions/datetime"
+        },
+        "raw_score": {
+          "type": "number",
+          "description": "Today only: the uncompressed score before it is scaled to 0-100. Charge is the scaled number."
+        },
+        "percentile": {
+          "type": "integer",
+          "description": "Today only: better than this percent of your own days."
         }
       }
     },

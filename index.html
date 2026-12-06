@@ -15125,7 +15125,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.119';
+const APP_VERSION = '2026.11.30.120';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15521,6 +15521,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.120': 'The coach export now shows both the Charge score and its raw value, includes Apple Health HRV, and names exercises exactly as the library does so imports stop duplicating.',
   '2026.11.30.119': 'Ankle and knee (deep-squat) drills are no longer trimmed to fit session length, and thoracic spine work now shows on lower-body days too.',
   '2026.11.30.118': 'Days already planned are cleaned of skill ladders you switched off, jumps/throws/sprints in a hypertrophy block, and lower-body extras on upper days.',
   '2026.11.30.117': 'Hypertrophy weeks no longer open with jumps, throws or sprints; upper days stay upper (no Nordics, sprints or hip work riding along).',
@@ -51557,9 +51558,9 @@ loadGoalProfile().then(async ()=>{
           var x=t.exercises[e], reps=Array.isArray(x.repsPerSet)&&x.repsPerSet.length?x.repsPerSet:(x.sets?new Array(x.sets).fill(x.reps):[]), ws=Array.isArray(x.weightPerSet)&&x.weightPerSet.length?x.weightPerSet:null;
           var slug=null; try{ var g=guessTagsFromLibrary(x.name); if(g&&g.exerciseId&&EXERCISE_LIBRARY[g.exerciseId]) slug=g.exerciseId; }catch(_){}
           var eid=await exId(x.name,slug), L=slug?EXERCISE_LIBRARY[slug]:null;
-          if(!lib[eid]){ var le={id:eid,name:x.name}; if(slug) le.slug=slug; if(L){ le.area=L.area; le.secondary_area=L.secondaryArea||null; le.movement=L.movement; le.equipment=(L.equipment&&L.equipment[0])||null; } else if(x.area){ le.area=x.area; le.movement=x.movement; } lib[eid]=le; }
+          if(!lib[eid]){ var le={id:eid,name:(L&&L.name)||x.name}; if(L&&L.name&&L.name!==x.name) le.variant=x.name; if(slug) le.slug=slug; if(L){ le.area=L.area; le.secondary_area=L.secondaryArea||null; le.movement=L.movement; le.equipment=(L.equipment&&L.equipment[0])||null; } else if(x.area){ le.area=x.area; le.movement=x.movement; } lib[eid]=le; }
           var pe=planned&&planned.ex.filter(function(q){ return q.n===(x.name||'').toLowerCase(); })[0];
-          var ce={id:await detId('ex:'+key+':'+e),exercise_id:eid,name:x.name,sets:[]}; if(slug) ce.slug=slug; if(pe&&pe.id) ce.plan_exercise_id=pe.id;
+          var ce={id:await detId('ex:'+key+':'+e),exercise_id:eid,name:(L&&L.name)||x.name,sets:[]}; if(L&&L.name&&L.name!==x.name) ce.variant=x.name; if(slug) ce.slug=slug; if(pe&&pe.id) ce.plan_exercise_id=pe.id;
           for(var q=0;q<reps.length;q++){ var w=ws?ws[q]:x.weight; var set={id:await detId('set:'+key+':'+e+':'+q),set_number:q+1,reps:reps[q]==null?null:reps[q],completed:true}; set.load=(w!=null&&w>0)?{type:'weight',value:w,unit:'kg'}:{type:'bodyweight'}; ce.sets.push(set); }
           s.exercises.push(ce);
         }
@@ -51568,15 +51569,15 @@ loadGoalProfile().then(async ()=>{
     }
     /* the daily numbers */
     var readiness=[], sleep=[], hrv=[], bw=[], nut=[], fuelLog=[], days=jget(DAYS,{});
-    try{ if(typeof computeSystemicReadiness==='function'){ var sr=await computeSystemicReadiness(todayStr); if(sr&&sr.available&&isFinite(sr.shown)){ days[todayStr]={c:Math.round(sr.shown),at:Date.now()}; } } }catch(e){}
-    var dk=Object.keys(days).sort().slice(-60), nd={}; dk.forEach(function(d){ nd[d]=days[d]; readiness.push({date:d,charge:days[d].c,recorded_at:iso(days[d].at)}); }); lset(DAYS,JSON.stringify(nd));
+    try{ if(typeof computeSystemicReadiness==='function'){ var sr=await computeSystemicReadiness(todayStr); if(sr&&sr.available&&isFinite(sr.shown)){ days[todayStr]={c:Math.round(sr.shown),at:Date.now()}; try{ var smp=(typeof SCORE_SAMPLES!=='undefined'&&SCORE_SAMPLES.length)?SCORE_SAMPLES[SCORE_SAMPLES.length-1]:null; if(smp&&smp.raw!=null) days[todayStr].r=smp.raw; if(smp&&smp.pct!=null) days[todayStr].p=Math.round(smp.pct); }catch(_){} } } }catch(e){}
+    var dk=Object.keys(days).sort().slice(-60), nd={}; dk.forEach(function(d){ nd[d]=days[d]; readiness.push(Object.assign({date:d,charge:days[d].c,recorded_at:iso(days[d].at)},days[d].r!=null?{raw_score:days[d].r}:{},days[d].p!=null?{percentile:days[d].p}:{})); }); lset(DAYS,JSON.stringify(nd));
     for(var i=0;i<45;i++){
       var d=shiftDateStr(todayStr,-i), en=null;
       try{ en=JSON.parse((await window.storage.get(keyFor(d))).value); }catch(e){}
       if(en){
         var hrs=parseFloat(en.durationHrs), sc=parseInt(en.sleepScoreOura||en.sleepScoreGarmin,10);
         if(isFinite(hrs)&&hrs>0){ var o={date:d,duration_min:Math.round(hrs*60),source:(en.sleepScoreOura?'oura':'manual')}; if(isFinite(sc)) o.score=sc; sleep.push(o); }
-        var hv=parseFloat(en.hrvOura||en.hrvGarmin); if(isFinite(hv)&&hv>0) hrv.push({date:d,value_ms:hv,source:en.hrvOura?'oura':'manual'});
+        var hv=parseFloat(en.hrvOura||en.hrvGarmin||en.hrvApple); if(isFinite(hv)&&hv>0) hrv.push({date:d,value_ms:hv,source:en.hrvOura?'oura':(en.hrvApple?'apple_health':'manual')});
       }
       try{ var bm=JSON.parse((await window.storage.get('bodymetrics:'+d)).value); var wt=parseFloat(bm.weight); if(isFinite(wt)&&wt>0) bw.push({date:d,kg:wt,source:'manual'}); }catch(e){}
       try{ var fr=JSON.parse((await window.storage.get('fuel:'+d)).value); if(fr&&Array.isArray(fr.meals)&&(fr.meals.length||fr.water)) fuelLog.push({date:d,meals:fr.meals.map(function(m){ return {name:m.n||'',calories:+m.cal||0,protein_g:m.p==null?null:+m.p}; }),water_ml:+fr.water||0}); var fe=fuelEffective(fr); if(fe&&fe.logged&&fe.cal>0){ var n={date:d,calories:Math.round(fe.cal)}; if(fe.hasProtein) n.protein_g=Math.round(fe.protein); nut.push(n); } }catch(e){}
