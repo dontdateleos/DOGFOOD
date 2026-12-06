@@ -1,5 +1,5 @@
 {
- "generatedFrom": "2026.11.30.130",
+ "generatedFrom": "2026.11.30.131",
  "generatedBy": "tools/spec-dump.mjs",
  "constants": {
   "EYE_ANIM": {
@@ -1572,7 +1572,7 @@
    "DEC"
   ],
   "EPOCH_SANE": 946684800000,
-  "APP_VERSION": "2026.11.30.130",
+  "APP_VERSION": "2026.11.30.131",
   "APP_NOTES": {
    "2026.08.31.229": "A chart with nothing in it says why, and names the tab to log it on.",
    "2026.08.31.232": "Recent entries moved next to the form it fills, and repaints when you open it.",
@@ -1950,6 +1950,7 @@
    "2026.10.20.001": "New tab: Plan, between Today and Body. Three rows, one line each — which block you are in and what comes next, your goals, and your sport — and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.",
    "2026.10.20.002": "Icons. The week calendar shows each session as a shape instead of a letter — a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.",
    "2026.10.20.003": "Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport — a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks — and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today’s weight. When you are off target, Today says so under the block line.",
+   "2026.11.30.131": "Studio look: new solid symbols, bold shapes with round cut-outs built on a four-point sparkle, in the bottom bar, Track rows, chips and the settings badge.",
    "2026.11.30.130": "Studio look: Train, Build, Fuel and Recover get the same structure as Track, a big figure, a bar chart and then the list.",
    "2026.11.30.129": "Studio look: Track opens on one big figure and a bar chart for the metric you pick, then the rows.",
    "2026.11.30.128": "Studio look: back to the big title header. Icons are redrawn as thin line glyphs without rings or fills.",
