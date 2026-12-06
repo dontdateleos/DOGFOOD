@@ -7002,7 +7002,9 @@ html.s2 body.tab-insights .s2-prev.on{ display:block; margin:12px 16px 0; paddin
 .s2-prev .pg{ margin:10px 0 2px; font:700 12px/1 var(--sans); letter-spacing:.08em; text-transform:uppercase; opacity:.65; }
 /* STUDIO LOOK (opt-in, Settings → Appearance): flat banner in the tab's colour, a smoothed outline of the animal,
    one big light title, and a text-only tab bar. Three themes: colour, white, black. */
-html.studio #s2banner{ height:calc(214px + env(safe-area-inset-top, 0px)); clip-path:none; overflow:hidden; }
+html.studio #s2banner{ height:calc(214px + env(safe-area-inset-top, 0px)); clip-path:none; overflow:visible; }
+html.studio #s2banner{ z-index:0; }
+html.studio :is(#panel-insights,#panel-fuel,#panel-recover,#panel-plan,#panel-data,#panel-settings,.panel){ position:relative; z-index:1; }
 html.studio #s2banner .s2-deco, html.studio #s2banner .s2-pin{ display:none !important; }
 html.studio[data-studio="colour"] #s2banner{ background:var(--s2-tone); color:#151515; }
 html.studio[data-studio="white"] #s2banner{ background:#E9E7E2; color:#151515; }
@@ -7018,9 +7020,9 @@ html.studio #s2banner.has-back .s2-line{ top:calc(var(--s2-top) + 128px); }
 html.studio #s2banner .s2-actions{ top:calc(var(--s2-top) + 166px); left:20px; }
 html.studio #s2banner .s2-chip{ background:#151515; color:#fff; }
 html.studio[data-studio="black"] #s2banner .s2-chip{ background:#EFEDE8; color:#0B0B0B; }
-html.studio #s2banner .st-shape{ position:absolute; z-index:1; right:-14px; top:calc(var(--s2-top) + 10px); width:214px; height:auto; overflow:visible; pointer-events:none; fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
-html.studio[data-studio="colour"] #s2banner .st-shape{ stroke:#151515; }
-html.studio[data-studio="white"] #s2banner .st-shape, html.studio[data-studio="black"] #s2banner .st-shape{ stroke:var(--s2-tone); stroke-width:2.4; }
+html.studio #s2banner .st-shape{ position:absolute; z-index:1; right:4px; top:calc(var(--s2-top) + 6px); width:min(352px, calc(100vw - 8px)); max-width:calc(100vw - 8px); height:auto; overflow:visible; pointer-events:none; fill:none; stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+html.studio[data-studio="colour"] #s2banner .st-shape, html.studio[data-studio="black"] #s2banner .st-shape{ stroke:#fff; stroke-width:2.2; }
+html.studio[data-studio="white"] #s2banner .st-shape{ stroke:#111; stroke-width:2.2; }
 html.studio #s2nav{ left:0; right:0; max-width:none; bottom:0; height:calc(66px + env(safe-area-inset-bottom, 0px)); padding-bottom:env(safe-area-inset-bottom, 0px); border-radius:0; border:0; border-top:1px solid rgba(0,0,0,.12); margin:0; }
 html.studio[data-studio="white"] #s2nav{ background:#E9E7E2; }
 html.studio[data-studio="colour"] #s2nav{ background:var(--s2-tone); border-top-color:rgba(17,17,17,.25); }
@@ -7043,6 +7045,15 @@ html.studio body, html.studio main{ background:var(--st-paper); color:var(--st-i
 html.studio body *:not(svg):not(svg *){ font-family:var(--st-font) !important; font-style:normal !important; letter-spacing:normal; }
 html.studio body *:not(svg):not(svg *):not(.big):not(.mins):not(.lift-sheet-head > span){ font-weight:500 !important; }
 html.studio .mv2{ text-transform:none !important; }
+html.studio body :not(svg):not(svg *):not(#_):not(#__){ font-family:var(--st-font) !important; font-style:normal !important; }
+html.studio body :not(svg):not(svg *):not(.big):not(.mins):not(.rec-title):not(.rest-word):not(.s2-donehd):not(.lift-sheet-head > span):not(#_):not(#__){ font-weight:500 !important; }
+html.studio body :is(.rec-title,.rest-word,.s2-donehd,.s2-weekbtn .wt b):not(#_):not(#__){ font-weight:300 !important; text-transform:none !important; letter-spacing:-.04em !important; }
+html.studio body .rest-word:not(#_):not(#__){ font-size:44px !important; }
+html.studio body .s2-weekbtn .fl:not(#_){ background:transparent !important; border:1px solid var(--st-line); color:var(--st-ink) !important; }
+html.studio body .s2-weekbtn .wt i:not(#_){ color:var(--st-dim) !important; }
+html.studio body :is(.s2-sumcard .chs span):not(#_){ background:transparent !important; border:1px solid var(--st-ink) !important; color:var(--st-ink) !important; }
+html.studio body :is(.rec-pill,.pill,.s2-time,.rm .pl,.row .rc .pl):not(#_){ background:transparent !important; border:1px solid var(--st-line) !important; color:var(--st-ink) !important; }
+
 html.studio body .s2-menu button.row{ border-radius:0 !important; box-shadow:none !important; background:transparent !important; border:0 !important; border-top:1px solid var(--st-line) !important; }
 /* cards and groups: no boxes, just hairlines */
 html.studio :is(.s3-card,.s2-weekcard,.s2-hist,.s2-rows,.s2-menu,.group,.form-panel,.s3-pn){ background:transparent !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; color:var(--st-ink); }
@@ -7087,6 +7098,16 @@ html.studio .s3-save.ghost{ background:transparent !important; color:var(--st-in
 html.studio input:not([type=checkbox]):not([type=radio]), html.studio select, html.studio textarea{ background:transparent !important; border:0 !important; border-bottom:1px solid var(--st-line) !important; border-radius:0 !important; color:var(--st-ink) !important; }
 html.studio :is(.score-note,.head-est,.field-label){ color:var(--st-dim) !important; }
 html.studio .s3-bars .bt i{ background:var(--st-ink) !important; border-radius:0 !important; width:46% !important; margin:0 auto; } html.studio .s3-bars .bt{ background:transparent !important; }
+/* Studio: Train cards */
+html.studio body :is(.s2-focus,.rec-card,#restDayPlate,.rest-plate,.s2-weekbtn,.rec-card.week_review){ background:transparent !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; box-shadow:none !important; color:var(--st-ink) !important; }
+html.studio body :is(.s2-focus,.rec-card,#restDayPlate,.s2-weekbtn) :is(div,span,p,b,h1,h2,h3,i,em,strong,small){ color:var(--st-ink) !important; }
+html.studio body :is(.s2-focus,.rec-card,#restDayPlate,.s2-weekbtn,.s2-donehd) :is(div,span,p,b,h1,h2,h3):not(.rec-type):not(.fab-word){ text-transform:none !important; letter-spacing:-.03em; }
+html.studio body :is(.rec-title,.s2-focus h3,.s2-focus .ttl,.rest-word,.s2-donehd,.s2-weekbtn .t){ font-weight:300 !important; text-transform:none !important; letter-spacing:-.04em !important; line-height:1.05 !important; }
+html.studio body .rec-type{ background:transparent !important; border:1px solid var(--st-ink) !important; color:var(--st-ink) !important; font-size:10px !important; letter-spacing:.09em !important; text-transform:uppercase !important; border-radius:999px !important; }
+html.studio body :is(.review-done-btn,.rest-build){ background:var(--st-ink) !important; color:var(--st-paper) !important; border:0 !important; border-radius:999px !important; font-size:12px !important; letter-spacing:.09em !important; text-transform:uppercase !important; font-weight:500 !important; }
+html.studio body .s2-sumcard, html.studio body .s2-sumcard.on{ background:transparent !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; box-shadow:none !important; color:var(--st-ink) !important; }
+html.studio body .s2-sumcard.on{ box-shadow:inset 4px 0 0 var(--st-ink) !important; }
+html.studio body :is(.s2-sumcard,.s2-pill,.s2-tag,.chip)[class*="on"], html.studio body .s2-sumcard .tag{ color:var(--st-ink) !important; }
 html.studio .s3-bars .bt i.ok, html.studio .s3-bars .bt i.w{ background:var(--s2-tone) !important; }
 html.studio[data-studio="colour"] .s3-bars .bt i.ok, html.studio[data-studio="colour"] .s3-bars .bt i.w{ background:var(--st-ink) !important; }
 html.studio[data-studio="colour"] #trendMetricPills .type-btn.active{ box-shadow:inset 4px 0 0 var(--st-ink) !important; }
@@ -15256,7 +15277,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.123';
+const APP_VERSION = '2026.11.30.124';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15652,6 +15673,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.124': 'Studio look: animal outlines are bigger and sit behind the text, white lines on Full colour and Black, black lines on White. Train cards, rest day, week review, weight and Track chips restyled to match.',
   '2026.11.30.123': 'Studio look: Full colour now paints the whole page in the tab colour (white and black do the same in paper and black). Every label, number and button is Inter at light or medium weight, Settings rows are flat hairlines.',
   '2026.11.30.122': 'Studio look now reaches past the banner: big light figures, hairline lists, text tabs, plain buttons and quieter sheets across Fuel, Recover, Build, Track, Train and what they open. Still optional, in Settings, Appearance.',
   '2026.11.30.121': 'New optional Studio look in Settings, Appearance: flat colour banners with a line drawing of each animal, one big title and a text tab bar, in colour, white or black, with new tab colours. Off by default.',
