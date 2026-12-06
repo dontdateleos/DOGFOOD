@@ -24,3 +24,17 @@ Headers: apikey: sb_publishable_PZahMMg-ZT2Ii36FYeZRVg_hAQdZUIU and Content-Type
 Body: {"p_token":"<MY KEY>","p_plan":<the plan>}
 To see the plan currently on file: POST .../rest/v1/rpc/read_plan with {"p_token":"<MY KEY>"}.
 If you cannot make web requests, just output the JSON and I will paste it into the app (Settings, Backup & data, Sync, Paste a plan).
+
+## Other changes you can propose (not plans)
+Send with: POST https://ytrrtjujfcxrvrjnhrpw.supabase.co/rest/v1/rpc/submit_change
+Body: {"p_token":"<MY KEY>","p_type":"<type>","p_payload":{...},"p_note":"one plain sentence on why"}
+Each one waits for my Accept in the app. Types and payloads:
+- fuel_targets: {"calories":3000,"protein_g":180,"water_l":3.5} (any of the three)
+- fuel_log: {"date":"YYYY-MM-DD","mode":"add"|"replace","meals":[{"name":"Eggs and toast","calories":520,"protein_g":32}],"water_ml":1500}
+- body_metrics: {"date":"YYYY-MM-DD","weight_kg":81.4}
+- training_setup: any of sessionLength ("15","20","30","45","60","75","90"), availableDays (["Mon","Wed",...]), multiSessionOk, bodyweightAll, bodyweightMobility, useSupersets, useDropSets, finishers, growth (true/false)
+- injury_add: {"part":"Left shoulder","severity":1-10,"injury_type":"general"|"tendinopathy"|"sprain_strain","date":"YYYY-MM-DD","movement":"squat"|"hinge"|"push"|"pull"|"isolation","irritability":"low"|"moderate"|"high","notes":"..."}
+To see what happened to your proposals: POST .../rest/v1/rpc/read_proposals with {"p_token":"<MY KEY>"}.
+
+## Reading my data
+With a plans-and-data key: POST .../rest/v1/rpc/read_export with {"p_token":"<MY KEY>"}. It returns my recent sessions (sets, reps, loads, mobility), readiness (Charge), sleep, HRV, bodyweight, daily nutrition totals and each meal, my nutrition and training targets, and injuries. Read it before proposing anything.

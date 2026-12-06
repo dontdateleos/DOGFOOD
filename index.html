@@ -15112,7 +15112,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.114';
+const APP_VERSION = '2026.11.30.115';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15508,6 +15508,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.115': 'Sync: a coach can propose nutrition targets, meals, bodyweight, training setup and injuries; each waits for your Accept and can be undone. The export now includes meals, targets, injuries and logged mobility.',
   '2026.11.30.114': 'Sync: paste a plan from your coach straight into the app (checked first, then shown as a proposal).',
   '2026.11.30.113': 'Plan review sheet is readable (fixed light card) and Accept / Revert stay pinned at the bottom while the list scrolls.',
   '2026.11.30.112': 'The hidden sync section now shows on the Backup & data page (the Settings page was hiding it).',
@@ -51284,9 +51285,10 @@ loadGoalProfile().then(async ()=>{
     return el;
   }
   function paintBanner(){
-    var el=banner(); if(!el) return; var p=enabled()?jget(PENDING,null):null;
-    if(!p){ el.style.display='none'; el.innerHTML=''; return; }
-    var html='<b>Plan updated by your coach</b><span>'+esc(p.change_note||p.title||'A new plan is waiting')+'</span><div class="sb-row"><button type="button" data-a="review">Review changes</button></div>';
+    var el=banner(); if(!el) return; var p=enabled()?jget(PENDING,null):null, cn=pendingChanges();
+    if(!p&&!cn.length){ el.style.display='none'; el.innerHTML=''; return; }
+    var html=(p?'<b>Plan updated by your coach</b><span>'+esc(p.change_note||p.title||'A new plan is waiting')+'</span><div class="sb-row"><button type="button" data-a="review">Review changes</button></div>':'')
+      +(cn.length?'<b'+(p?' style="margin-top:8px"':'')+'>'+cn.length+(cn.length>1?' changes':' change')+' from your coach</b><span>'+esc(cn.map(function(c){ return LABELS[c.type]||c.type; }).join(', '))+'</span><div class="sb-row"><button type="button" data-a="rchanges">Review</button></div>':'');
     if(el.dataset.h!==html){ el.innerHTML=html; el.dataset.h=html; }
     el.style.display='';
   }
@@ -51321,12 +51323,93 @@ loadGoalProfile().then(async ()=>{
       lset(PENDING,JSON.stringify(plan)); saveState({proposal:'proposed',rejectedUpdatedAt:null}); closeSheet(); paintBanner(); toast('Plan added. Review it on Train.');
     });
   }
+  /* ---------- change proposals: nutrition, body metrics, training setup, injuries ---------- */
+  var CH='sync:changes:pending', CHIST='sync:changes:history';
+  async function rd(key){ try{ return JSON.parse((await window.storage.get(key)).value); }catch(e){ return null; } }
+  function num(v){ v=parseFloat(v); return isFinite(v)?v:null; }
+  function okDate(d){ return typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d); }
+  var TS_KEYS={sessionLength:'str',multiSessionOk:'bool',bodyweightAll:'bool',bodyweightMobility:'bool',useSupersets:'bool',useDropSets:'bool',finishers:'bool',growth:'bool',availableDays:'days'};
+  var LABELS={fuel_targets:'Nutrition targets',fuel_log:'Nutrition log',body_metrics:'Bodyweight',training_setup:'Training setup',injury_add:'New injury'};
+  /* Turns a proposal into the exact writes it would make, plus lines a person can read. Nothing is written here. */
+  async function buildChange(p){
+    var pl=p.payload||{}, L=[], W=[], bad=null;
+    if(p.type==='fuel_targets'){
+      var cur=(await rd('settings:fuelTarget'))||{}, nx=Object.assign({},cur);
+      [['calories','cal','Calories','kcal',500,8000],['protein_g','protein','Protein','g',20,500],['water_l','waterL','Water','L',0.5,10]].forEach(function(f){ var v=num(pl[f[0]]); if(v==null) return; if(v<f[4]||v>f[5]){ bad=f[2]+' must be between '+f[4]+' and '+f[5]; return; } nx[f[1]]=v; L.push(f[2]+': '+(cur[f[1]]!=null?cur[f[1]]:'auto')+' → '+v+' '+f[3]); });
+      if(!L.length&&!bad) bad='No targets in this change'; if(!bad) W.push({key:'settings:fuelTarget',json:JSON.stringify(nx)});
+    } else if(p.type==='fuel_log'){
+      if(!okDate(pl.date)) bad='Needs a date'; else {
+        var rec=(await rd('fuel:'+pl.date))||{meals:[],water:0,energy:null}; if(!Array.isArray(rec.meals)) rec.meals=[];
+        var before=rec.meals.length, rep=pl.mode==='replace'; if(rep){ rec.meals.forEach(function(m){ L.push('− '+(m.n||'meal')+' — '+(m.cal||0)+' kcal'); }); rec.meals=[]; }
+        (Array.isArray(pl.meals)?pl.meals:[]).slice(0,20).forEach(function(m){ var c=num(m.calories); if(c==null||c<0||c>5000){ bad='A meal needs calories between 0 and 5000'; return; } var pr=num(m.protein_g); rec.meals.push({n:String(m.name||'Meal').slice(0,60),cal:Math.round(c),p:pr==null?null:Math.round(pr),t:Date.now()}); L.push('+ '+String(m.name||'Meal').slice(0,60)+' — '+Math.round(c)+' kcal'+(pr!=null?', '+Math.round(pr)+' g protein':'')); });
+        var wm=num(pl.water_ml); if(wm!=null){ if(wm<0||wm>10000) bad='Water must be 0–10000 ml'; else { L.push('Water: '+(rec.water||0)+' → '+Math.round(wm)+' ml'); rec.water=Math.round(wm); } }
+        if(!L.length&&!bad) bad='Nothing to log'; if(!bad) W.push({key:'fuel:'+pl.date,json:JSON.stringify(rec)});
+      }
+    } else if(p.type==='body_metrics'){
+      var kgv=num(pl.weight_kg); if(!okDate(pl.date)||kgv==null||kgv<30||kgv>300) bad='Needs a date and a weight between 30 and 300 kg'; else {
+        var bm=(await rd('bodymetrics:'+pl.date))||{date:pl.date}; L.push('Bodyweight '+pl.date+': '+(bm.weight!=null?bm.weight:'—')+' → '+kgv+' kg'); bm.weight=kgv; W.push({key:'bodymetrics:'+pl.date,json:JSON.stringify(bm)});
+      }
+    } else if(p.type==='training_setup'){
+      var cs=(await rd('settings:trainingSetup'))||{}, ns=Object.assign({},cs);
+      Object.keys(pl).forEach(function(k){
+        var t=TS_KEYS[k]; if(!t){ bad='"'+k+'" can not be changed this way'; return; } var v=pl[k];
+        if(t==='bool'){ if(typeof v!=='boolean'){ bad=k+' must be true or false'; return; } }
+        else if(t==='str'){ if(['15','20','30','45','60','75','90'].indexOf(String(v))<0){ bad='sessionLength must be 15, 20, 30, 45, 60, 75 or 90'; return; } v=String(v); }
+        else if(t==='days'){ if(!Array.isArray(v)||!v.length||v.some(function(d){ return WD.indexOf(d)<0; })){ bad='availableDays must be a list like ["Mon","Wed"]'; return; } }
+        ns[k]=v; L.push(k+': '+JSON.stringify(cs[k]==null?'—':cs[k])+' → '+JSON.stringify(v));
+      });
+      if(!L.length&&!bad) bad='No settings in this change'; if(!bad) W.push({key:'settings:trainingSetup',json:JSON.stringify(ns)});
+    } else if(p.type==='injury_add'){
+      var sev=num(pl.severity), part=String(pl.part||'').trim().slice(0,40), ty=['general','tendinopathy','sprain_strain'].indexOf(pl.injury_type)>=0?pl.injury_type:'general';
+      if(!part||sev==null||sev<1||sev>10) bad='Needs a body part and severity 1–10'; else {
+        var date=okDate(pl.date)?pl.date:todayStr, id=String(Date.now());
+        var inj={id:id,part:part,type:ty,date:date,initialSeverity:sev,movement:['squat','hinge','push','pull','isolation'].indexOf(pl.movement)>=0?pl.movement:'',irritability:['low','moderate','high'].indexOf(pl.irritability)>=0?pl.irritability:'',halfLife:(typeof INJURY_TYPE_HALFLIFE_DEFAULT!=='undefined'&&INJURY_TYPE_HALFLIFE_DEFAULT[ty])||14,notes:String(pl.notes||'').slice(0,200),resolved:false};
+        L.push('+ '+part+' ('+ty.replace('_',' ')+'), severity '+sev+', from '+date); W.push({key:'injury:'+id,json:JSON.stringify(inj)});
+      }
+    } else bad='Unknown change type';
+    return {id:p.id,type:p.type,title:LABELS[p.type]||p.type,note:p.note||'',lines:L,writes:W,bad:bad};
+  }
+  function pendingChanges(){ return enabled()?jget(CH,[]):[]; }
+  async function pullChanges(){
+    if(!enabled()||!sess()) return;
+    try{
+      var rows=await (await sbFetch('/rest/v1/proposals?select=id,type,note,payload,created_at&status=eq.pending&order=created_at.asc&limit=20')).json();
+      lset(CH,JSON.stringify(rows||[])); paintBanner();
+    }catch(e){}
+  }
+  async function decide(id,status){ if(!sess()) return; try{ await sbFetch('/rest/v1/proposals?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:status,decided_at:new Date().toISOString()})}); }catch(e){} }
+  function dropPending(id){ lset(CH,JSON.stringify(jget(CH,[]).filter(function(x){ return x.id!==id; }))); }
+  async function acceptChange(c){
+    var snap=[]; for(var i=0;i<c.writes.length;i++){ var v=null; try{ v=(await window.storage.get(c.writes[i].key)).value; }catch(e){} snap.push({key:c.writes[i].key,value:v}); }
+    for(var j=0;j<c.writes.length;j++) await window.storage.set(c.writes[j].key,c.writes[j].json);
+    var h=jget(CHIST,[]); h.unshift({at:new Date().toISOString(),id:c.id,title:c.title,lines:c.lines.slice(0,6),snap:snap}); lset(CHIST,JSON.stringify(h.slice(0,15)));
+    dropPending(c.id); await decide(c.id,'accepted'); queueExport();
+  }
+  async function restoreChange(i){
+    var h=jget(CHIST,[]), e=h[i]; if(!e) return false;
+    for(var k=0;k<e.snap.length;k++){ var s=e.snap[k]; if(s.value==null){ try{ await window.storage.delete(s.key); }catch(x){} } else await window.storage.set(s.key,s.value); }
+    h.splice(i,1); lset(CHIST,JSON.stringify(h)); queueExport(); return true;
+  }
+  async function reviewChanges(){
+    var list=pendingChanges(); if(!list.length) return; var built=[]; for(var i=0;i<list.length;i++) built.push(await buildChange(list[i]));
+    var inner=built.map(function(c,i){ return '<div class="sx-g"><h4>'+esc(c.title)+'</h4>'+(c.note?'<p>'+esc(c.note)+'</p>':'')+(c.bad?'<p style="color:#b3261e">Can not be applied: '+esc(c.bad)+'</p>':c.lines.map(function(l){ return '<p>'+esc(l)+'</p>'; }).join(''))+'<div>'+(c.bad?'':'<button type="button" data-a="cacc" data-i="'+i+'">Accept</button>')+'<button type="button" data-a="crej" data-i="'+i+'">Revert</button></div></div>'; }).join('');
+    var o=sheet('<h3>Changes from your coach</h3><div class="sx-list">'+inner+'</div><div class="sx-btns"><button type="button" data-a="close">Close</button></div>');
+    o.addEventListener('click',async function(ev){
+      var t=ev.target, a=t&&t.getAttribute&&t.getAttribute('data-a'); if(!a) return; if(a==='close') return closeSheet();
+      var c=built[parseInt(t.getAttribute('data-i'),10)]; if(!c) return; t.disabled=true;
+      if(a==='cacc'){ try{ await acceptChange(c); toast(c.title+' applied'); }catch(e){ toast('Could not apply'); } }
+      if(a==='crej'){ dropPending(c.id); await decide(c.id,'rejected'); toast('Dismissed'); }
+      closeSheet(); paintBanner(); if(pendingChanges().length) reviewChanges(); else if(a==='cacc') setTimeout(function(){ location.reload(); },700);
+    });
+  }
   function historySheet(){
-    var h=jget(HIST,[]);
-    var rows=h.length?h.map(function(e,i){ return '<div class="sx-g"><h4>'+esc(e.title||'Plan')+(e.revision?' · rev '+e.revision:'')+'</h4><p>Accepted '+esc(new Date(e.at).toLocaleString())+'</p>'+(e.note?'<p>'+esc(e.note)+'</p>':'')+'<button type="button" data-a="restore" data-i="'+i+'">Restore what this replaced</button></div>'; }).join(''):'<p>No plan has been accepted yet.</p>';
+    var h=jget(HIST,[]), ch=jget(CHIST,[]);
+    var rows0=ch.length?'<h4 style="margin:6px 0">Other changes</h4>'+ch.map(function(e,i){ return '<div class="sx-g"><h4>'+esc(e.title)+'</h4><p>Applied '+esc(new Date(e.at).toLocaleString())+'</p>'+(e.lines||[]).map(function(l){ return '<p>'+esc(l)+'</p>'; }).join('')+'<button type="button" data-a="crestore" data-i="'+i+'">Undo this change</button></div>'; }).join(''):'';
+    var rows=rows0+(h.length?'<h4 style="margin:6px 0">Plans</h4>':'')+(h.length?h.map(function(e,i){ return '<div class="sx-g"><h4>'+esc(e.title||'Plan')+(e.revision?' · rev '+e.revision:'')+'</h4><p>Accepted '+esc(new Date(e.at).toLocaleString())+'</p>'+(e.note?'<p>'+esc(e.note)+'</p>':'')+'<button type="button" data-a="restore" data-i="'+i+'">Restore what this replaced</button></div>'; }).join(''):(ch.length?'':'<p>Nothing has been accepted yet.</p>'));
     var o=sheet('<h3>Plan history</h3><div class="sx-list">'+rows+'</div><div class="sx-btns"><button type="button" data-a="close">Close</button></div>');
     o.addEventListener('click',async function(ev){
       var a=ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-a'); if(a==='close') return closeSheet();
+      if(a==='crestore'){ ev.target.disabled=true; var okc=await restoreChange(parseInt(ev.target.getAttribute('data-i'),10)); closeSheet(); toast(okc?'Change undone':'Nothing to undo'); if(okc) setTimeout(function(){ location.reload(); },900); return; }
       if(a==='restore'){ ev.target.disabled=true; var ok=await restoreEntry(parseInt(ev.target.getAttribute('data-i'),10)); closeSheet(); toast(ok?'Earlier plan restored':'Nothing to restore'); if(ok) setTimeout(function(){ queueExport(); location.reload(); },900); }
     });
   }
@@ -51354,6 +51437,7 @@ loadGoalProfile().then(async ()=>{
       if(t.slot==='am'||t.slot==='pm') s.slot=t.slot; if(t.workoutTag) s.tag=t.workoutTag; if(t.durationMin) s.duration_min=t.durationMin;
       if(t.morningScore!=null&&isFinite(t.morningScore)) s.charge_at_start=Math.round(t.morningScore);
       if(t.notes) s.notes=t.notes;
+      if(kind==='mobility'&&Array.isArray(t.stretches)) s.stretches=t.stretches.map(function(x){ return {name:x.name,category:x.category||null,sets:x.sets||null,hold_seconds:x.holdSeconds||null,reps:x.reps||null}; });
       if(kind==='run'){ if(t.runType) s.run_type=t.runType; if(t.distanceKm!=null) s.distance_km=t.distanceKm; if(t.durationMin!=null&&!s.duration_min) s.duration_min=t.durationMin; }
       if(kind==='training'){
         s.exercises=[];
@@ -51371,7 +51455,7 @@ loadGoalProfile().then(async ()=>{
       sessions.push(s);
     }
     /* the daily numbers */
-    var readiness=[], sleep=[], hrv=[], bw=[], nut=[], days=jget(DAYS,{});
+    var readiness=[], sleep=[], hrv=[], bw=[], nut=[], fuelLog=[], days=jget(DAYS,{});
     try{ if(typeof computeSystemicReadiness==='function'){ var sr=await computeSystemicReadiness(todayStr); if(sr&&sr.available&&isFinite(sr.shown)){ days[todayStr]={c:Math.round(sr.shown),at:Date.now()}; } } }catch(e){}
     var dk=Object.keys(days).sort().slice(-60), nd={}; dk.forEach(function(d){ nd[d]=days[d]; readiness.push({date:d,charge:days[d].c,recorded_at:iso(days[d].at)}); }); lset(DAYS,JSON.stringify(nd));
     for(var i=0;i<45;i++){
@@ -51383,13 +51467,15 @@ loadGoalProfile().then(async ()=>{
         var hv=parseFloat(en.hrvOura||en.hrvGarmin); if(isFinite(hv)&&hv>0) hrv.push({date:d,value_ms:hv,source:en.hrvOura?'oura':'manual'});
       }
       try{ var bm=JSON.parse((await window.storage.get('bodymetrics:'+d)).value); var wt=parseFloat(bm.weight); if(isFinite(wt)&&wt>0) bw.push({date:d,kg:wt,source:'manual'}); }catch(e){}
-      try{ var fr=JSON.parse((await window.storage.get('fuel:'+d)).value); var fe=fuelEffective(fr); if(fe&&fe.logged&&fe.cal>0){ var n={date:d,calories:Math.round(fe.cal)}; if(fe.hasProtein) n.protein_g=Math.round(fe.protein); nut.push(n); } }catch(e){}
+      try{ var fr=JSON.parse((await window.storage.get('fuel:'+d)).value); if(fr&&Array.isArray(fr.meals)&&(fr.meals.length||fr.water)) fuelLog.push({date:d,meals:fr.meals.map(function(m){ return {name:m.n||'',calories:+m.cal||0,protein_g:m.p==null?null:+m.p}; }),water_ml:+fr.water||0}); var fe=fuelEffective(fr); if(fe&&fe.logged&&fe.cal>0){ var n={date:d,calories:Math.round(fe.cal)}; if(fe.hasProtein) n.protein_g=Math.round(fe.protein); nut.push(n); } }catch(e){}
     }
-    [sleep,hrv,bw,nut].forEach(function(a){ a.sort(function(x,y){ return x.date<y.date?-1:1; }); });
+    var targets={fuel:(await rd('settings:fuelTarget'))||{},training_setup:(await rd('settings:trainingSetup'))||{},block_config:(await rd('settings:blockConfig'))||{}}, injuries=[];
+    try{ var il=await window.storage.list('injury:'); for(var q2=0;q2<((il&&il.keys)||[]).length;q2++){ var ij=await rd(il.keys[q2]); if(ij&&ij.part) injuries.push({id:ij.id,part:ij.part,type:ij.type,date:ij.date,severity:ij.initialSeverity,movement:ij.movement||null,irritability:ij.irritability||null,resolved:!!ij.resolved}); } }catch(e){}
+    [sleep,hrv,bw,nut,fuelLog].forEach(function(a){ a.sort(function(x,y){ return x.date<y.date?-1:1; }); });
     var pending=jget(PENDING,null), ps=st.proposal||'none'; if(pending) ps='proposed';
     return {schema_version:1,exported_at:iso(Date.now()),source:'app',
       plan_sync:{active_plan_id:st.acceptedId||null,accepted_updated_at:st.acceptedUpdatedAt||null,accepted_revision:st.acceptedRevision==null?null:st.acceptedRevision,last_seen_plan_updated_at:st.lastSeenUpdatedAt||null,rejected_updated_at:st.rejectedUpdatedAt||null,proposal_status:ps},
-      exercise_library:Object.keys(lib).map(function(k){ return lib[k]; }),completed_sessions:sessions,readiness:readiness,sleep:sleep,hrv:hrv,bodyweight:bw,nutrition:nut};
+      exercise_library:Object.keys(lib).map(function(k){ return lib[k]; }),completed_sessions:sessions,readiness:readiness,sleep:sleep,hrv:hrv,bodyweight:bw,nutrition:nut,fuel_log:fuelLog,targets:targets,injuries:injuries};
   }
   var exportTimer=null, exporting=false;
   async function doExport(){
@@ -51435,7 +51521,7 @@ loadGoalProfile().then(async ()=>{
   }
   document.addEventListener('click',async function(ev){
     var t=ev.target; if(!t||!t.closest) return;
-    var ban=t.closest('#syncBanner'); if(ban&&t.getAttribute('data-a')==='review'){ review(); return; }
+    var ban=t.closest('#syncBanner'); if(ban&&t.getAttribute('data-a')==='review'){ review(); return; } if(ban&&t.getAttribute('data-a')==='rchanges'){ reviewChanges(); return; }
     var g=t.closest('#syncGroup'); if(g){
       var a=t.getAttribute('data-a'), P=plugin(); if(!a) return;
       if(a==='signin'||a==='signup'){
@@ -51476,13 +51562,13 @@ loadGoalProfile().then(async ()=>{
   }
   var css=document.createElement('style'); css.textContent='.sync-banner{margin:10px 16px;padding:12px 14px;border-radius:14px;background:var(--block-lime,#cfe86a);color:#111;display:flex;flex-direction:column;gap:4px}.sync-banner b{font-size:15px}.sync-banner span{font-size:13px;opacity:.85}.sync-banner .sb-row{margin-top:6px}.sync-banner button,.sync-btns button,.sx-btns button,.sx-g button{font:inherit;font-weight:600;padding:9px 14px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer;margin:4px 6px 0 0}.sync-line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:14px}.sync-line.warn{color:#c0392b}.sync-sheet{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}.sx-card{background:#f5f1e6;color:#161616;width:100%;max-width:560px;max-height:88vh;display:flex;flex-direction:column;border-radius:20px 20px 0 0;padding:18px 18px calc(14px + env(safe-area-inset-bottom,0px));box-sizing:border-box}.sx-list{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}.sx-card textarea{color:#161616 !important;border:1px solid rgba(0,0,0,.25) !important}.sx-card h3{margin:0 0 6px}.sx-note{margin:0 0 10px;font-size:14px;opacity:.85}.sx-g{padding:8px 0;border-top:1px solid rgba(128,128,128,.25)}.sx-g h4{margin:0 0 4px;font-size:14px}.sx-g p{margin:2px 0;font-size:13px}.sx-g.add h4{color:#2e8b3d}.sx-g.rem h4{color:#c0392b}.sx-fine{font-size:12px;opacity:.7}.sx-btns{flex:none;padding-top:10px;border-top:1px solid rgba(0,0,0,.15);margin-top:8px}.sx-btns .go{background:#161616;color:#f5f1e6}.sx-g.add h4{color:#1e7a2e}.sx-g.rem h4{color:#b3261e}.sx-card button{color:#161616;border-color:#161616}.sx-card .sx-btns .go{color:#f5f1e6}';
   document.head.appendChild(css);
-  window.__sync={sbAuth:sbAuth,keepSession:keepSession,sess:sess,cloud:cloudShim,validate:validate,flatten:flatten,diff:diffPlans,toBlock:toBlock,accept:accept,checkPlan:checkPlan,buildExport:buildExport,doExport:doExport,mount:mount,enabled:enabled,restoreEntry:restoreEntry};
+  window.__sync={buildChange:buildChange,acceptChange:acceptChange,pullChanges:pullChanges,sbAuth:sbAuth,keepSession:keepSession,sess:sess,cloud:cloudShim,validate:validate,flatten:flatten,diff:diffPlans,toBlock:toBlock,accept:accept,checkPlan:checkPlan,buildExport:buildExport,doExport:doExport,mount:mount,enabled:enabled,restoreEntry:restoreEntry};
   function boot(){
     mount();
-    document.addEventListener('visibilitychange',function(){ if(!enabled()) return; if(document.hidden){ queueExport(); } else { checkPlan(); } });
-    if(enabled()){ checkPlan(); queueExport(); loadTokens().then(paintSettings); }
+    document.addEventListener('visibilitychange',function(){ if(!enabled()) return; if(document.hidden){ queueExport(); } else { checkPlan(); pullChanges(); } });
+    if(enabled()){ checkPlan(); pullChanges(); queueExport(); loadTokens().then(paintSettings); }
     var last='';
-    setInterval(async function(){ if(!enabled()||document.hidden) return; try{ var l=await window.storage.list('training:'); var sig=((l&&l.keys)||[]).length+'|'+(jget(DAYS,{})[todayStr]||{}).c; if(last&&sig!==last) queueExport(); last=sig; if(sess()&&!jget(PENDING,null)) checkPlan(); }catch(e){} },30000);
+    setInterval(async function(){ if(!enabled()||document.hidden) return; try{ var l=await window.storage.list('training:'); var sig=((l&&l.keys)||[]).length+'|'+(jget(DAYS,{})[todayStr]||{}).c; if(last&&sig!==last) queueExport(); last=sig; if(sess()){ if(!jget(PENDING,null)) checkPlan(); pullChanges(); } }catch(e){} },30000);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(boot,1200); }); else setTimeout(boot,1200);
 })();
