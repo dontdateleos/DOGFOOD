@@ -6984,6 +6984,19 @@ html.s2 body.tab-insights:not(.s2-wk) .s2-done .s2-row .rt i{ white-space:normal
 .s2-target b.tbd{ background:#EFE9DC; color:#151515; }
 html.s2 #logSheet .set-ticks .st-row .s2c{ color:#8B8579; }
 html.s2 #logSheet .set-ticks .st-row:has(.st-ok[aria-pressed="true"]) .s2c{ color:#151515; }
+
+/* THE WHOLE WORKOUT, BEFORE YOU START IT. The card said "W1 \u00b7 Push, ~49 min" and a Start button; the lifts
+   only appeared once the log was open. This lists them on the card's own screen. */
+.s2-prev{ display:none; }
+html.s2 body.tab-insights .s2-prev.on{ display:block; margin:12px 16px 0; padding:14px 16px 8px; border-radius:18px; background:var(--s2-card,#faf7ef); border:1.5px solid rgba(0,0,0,.08); }
+.s2-prev h3{ margin:0 0 6px; font:italic 800 20px/1 'Barlow Condensed','Arial Narrow',sans-serif; text-transform:uppercase; letter-spacing:.02em; }
+.s2-prev ol{ list-style:none; margin:0; padding:0; }
+.s2-prev li{ display:flex; justify-content:space-between; gap:12px; align-items:baseline; padding:9px 0; border-top:1px solid rgba(0,0,0,.08); font:600 16px/1.25 var(--sans); }
+.s2-prev li:first-child{ border-top:0; }
+.s2-prev .pn{ min-width:0; overflow-wrap:anywhere; }
+.s2-prev .pd{ flex:none; text-align:right; font:700 15px/1.25 var(--sans); white-space:nowrap; }
+.s2-prev .pd i{ display:block; font-style:normal; font-weight:500; font-size:12px; opacity:.65; }
+.s2-prev .pg{ margin:10px 0 2px; font:700 12px/1 var(--sans); letter-spacing:.08em; text-transform:uppercase; opacity:.65; }
 /* SHELL2:END */
 </style>
 </head>
@@ -15112,7 +15125,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.115';
+const APP_VERSION = '2026.11.30.116';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15508,6 +15521,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.116': 'Train shows the whole workout on the card before you start. The sync export refreshes after every session, meal, weight or setting change, and now includes goals, skills and sports.',
   '2026.11.30.115': 'Sync: a coach can propose nutrition targets, meals, bodyweight, training setup and injuries; each waits for your Accept and can be undone. The export now includes meals, targets, injuries and logged mobility.',
   '2026.11.30.114': 'Sync: paste a plan from your coach straight into the app (checked first, then shown as a proposal).',
   '2026.11.30.113': 'Plan review sheet is readable (fixed light card) and Accept / Revert stay pinned at the bottom while the list scrolls.',
@@ -49216,7 +49230,32 @@ loadGoalProfile().then(async ()=>{
     hero.querySelector('.ttl').textContent=((wn&&ty==='strength')?('W'+wn+' · '):'')+t.textContent.trim();
     var est=area.querySelector('.today-session .head-est'); hero.querySelector('.mins').textContent=est?('~'+est.textContent.replace(/[^0-9]/g,'')+' min'):'';
     var w=fab?fab.textContent.trim():'Start'; goLabel(w||'Start');
+    previewWorkout(ty);
   }
+  /* The planned lifts under the card, read from the same block Start opens. */
+  var prev=null, prevSig='';
+  async function previewWorkout(ty){
+    try{
+      if(!prev){ prev=document.createElement('section'); prev.className='s2-prev'; prev.setAttribute('aria-label','Today\u2019s workout'); hero.insertAdjacentElement('afterend',prev); }
+      var found=await getTodaysBlockAndSlotForType(ty), b=found&&found.block, html='';
+      if(b&&b.type==='strength'&&b.details&&(b.details.exercises||[]).length){
+        html='<h3>The workout</h3><ol>'+b.details.exercises.map(function(e){
+          var sets=e.sets!=null?e.sets:'', rl=e.repLow, rh=e.repHigh, reps=rl!=null?(rh!=null&&rh!==rl?rl+'\u2013'+rh:rl):'', dose=sets&&reps?(sets+' \u00d7 '+reps):(e.prescription||'');
+          var last=''; try{ var h=exerciseHistory[exHistKey(e.name)]; if(h&&h.weight>0) last='last '+h.weight+' kg'; }catch(x){}
+          var coach=e.coachKg!=null?e.coachKg+' kg planned':'';
+          return '<li><span class="pn">'+esc2(e.name)+(e.supersetGroup?' <small>(superset)</small>':'')+'</span><span class="pd">'+esc2(dose)+((coach||last)?'<i>'+esc2(coach||last)+'</i>':'')+'</span></li>'; }).join('')+'</ol>';
+      } else if(b&&b.type==='mobility'&&b.details&&(b.details.stretches||[]).length){
+        var cats={access:'Access',load:'Load',integrate:'Integrate'}, cur='';
+        html='<h3>The session</h3>'+b.details.stretches.map(function(st){
+          var head=''; if(st.category&&st.category!==cur&&cats[st.category]){ cur=st.category; head='<div class="pg">'+cats[st.category]+'</div>'; }
+          var d=(st.sets||1)+' \u00d7 '+(st.holdSeconds?st.holdSeconds+'s':(st.reps||'')+' reps');
+          return head+'<ol><li><span class="pn">'+esc2(st.name)+'</span><span class="pd">'+esc2(d)+'</span></li></ol>'; }).join('');
+      }
+      if(html!==prevSig){ prevSig=html; prev.innerHTML=html; }
+      prev.classList.toggle('on',!!html&&hero.classList.contains('on'));
+    }catch(e){ if(prev) prev.classList.remove('on'); }
+  }
+  function esc2(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   var _pt=0; function schedHero(){ clearTimeout(_pt); _pt=setTimeout(paintHero,60); }
   var _wa=document.getElementById('todayWorkoutArea'); if(_wa) new MutationObserver(schedHero).observe(_wa,{childList:true,subtree:true,characterData:true});
   var _rc=document.getElementById('todayRichArea'); if(_rc) new MutationObserver(schedHero).observe(_rc,{attributes:true,attributeFilter:['style']});
@@ -51469,7 +51508,8 @@ loadGoalProfile().then(async ()=>{
       try{ var bm=JSON.parse((await window.storage.get('bodymetrics:'+d)).value); var wt=parseFloat(bm.weight); if(isFinite(wt)&&wt>0) bw.push({date:d,kg:wt,source:'manual'}); }catch(e){}
       try{ var fr=JSON.parse((await window.storage.get('fuel:'+d)).value); if(fr&&Array.isArray(fr.meals)&&(fr.meals.length||fr.water)) fuelLog.push({date:d,meals:fr.meals.map(function(m){ return {name:m.n||'',calories:+m.cal||0,protein_g:m.p==null?null:+m.p}; }),water_ml:+fr.water||0}); var fe=fuelEffective(fr); if(fe&&fe.logged&&fe.cal>0){ var n={date:d,calories:Math.round(fe.cal)}; if(fe.hasProtein) n.protein_g=Math.round(fe.protein); nut.push(n); } }catch(e){}
     }
-    var targets={fuel:(await rd('settings:fuelTarget'))||{},training_setup:(await rd('settings:trainingSetup'))||{},block_config:(await rd('settings:blockConfig'))||{}}, injuries=[];
+    var targets={fuel:(await rd('settings:fuelTarget'))||{},training_setup:(await rd('settings:trainingSetup'))||{},block_config:(await rd('settings:blockConfig'))||{},sports:(await rd('settings:sports'))||null,block_type_override:(await rd('settings:blockTypeOverride'))||null}, injuries=[];
+    try{ var gk=((await window.storage.list('goals:'))||{}).keys||[]; gk=gk.sort(); if(gk.length){ var gg=await rd(gk[gk.length-1]); if(gg) targets.goals={date:gg.date||gk[gk.length-1].slice(6),list:gg.list||[],skill_goals:(gg.skillGoals||[]).map(function(x){ return {skill:x.skill,category:x.category,level_index:x.levelIndex==null?null:x.levelIndex,maintenance:!!x.isMaintenance}; })}; } }catch(e){}
     try{ var il=await window.storage.list('injury:'); for(var q2=0;q2<((il&&il.keys)||[]).length;q2++){ var ij=await rd(il.keys[q2]); if(ij&&ij.part) injuries.push({id:ij.id,part:ij.part,type:ij.type,date:ij.date,severity:ij.initialSeverity,movement:ij.movement||null,irritability:ij.irritability||null,resolved:!!ij.resolved}); } }catch(e){}
     [sleep,hrv,bw,nut,fuelLog].forEach(function(a){ a.sort(function(x,y){ return x.date<y.date?-1:1; }); });
     var pending=jget(PENDING,null), ps=st.proposal||'none'; if(pending) ps='proposed';
@@ -51484,7 +51524,7 @@ loadGoalProfile().then(async ()=>{
     catch(e){ lastMsg=sess()?'Could not upload your export — will retry':'Could not write export.json — pick the folder again'; return false; }
     finally{ exporting=false; paintSettings(); }
   }
-  function queueExport(){ if(!enabled()) return; clearTimeout(exportTimer); exportTimer=setTimeout(doExport,4000); }
+  function queueExport(){ if(!enabled()) return; clearTimeout(exportTimer); exportTimer=setTimeout(doExport,3000); }
 
   /* ---------- Settings rows ---------- */
   var tokenRows='';
@@ -51563,6 +51603,9 @@ loadGoalProfile().then(async ()=>{
   var css=document.createElement('style'); css.textContent='.sync-banner{margin:10px 16px;padding:12px 14px;border-radius:14px;background:var(--block-lime,#cfe86a);color:#111;display:flex;flex-direction:column;gap:4px}.sync-banner b{font-size:15px}.sync-banner span{font-size:13px;opacity:.85}.sync-banner .sb-row{margin-top:6px}.sync-banner button,.sync-btns button,.sx-btns button,.sx-g button{font:inherit;font-weight:600;padding:9px 14px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer;margin:4px 6px 0 0}.sync-line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:14px}.sync-line.warn{color:#c0392b}.sync-sheet{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}.sx-card{background:#f5f1e6;color:#161616;width:100%;max-width:560px;max-height:88vh;display:flex;flex-direction:column;border-radius:20px 20px 0 0;padding:18px 18px calc(14px + env(safe-area-inset-bottom,0px));box-sizing:border-box}.sx-list{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}.sx-card textarea{color:#161616 !important;border:1px solid rgba(0,0,0,.25) !important}.sx-card h3{margin:0 0 6px}.sx-note{margin:0 0 10px;font-size:14px;opacity:.85}.sx-g{padding:8px 0;border-top:1px solid rgba(128,128,128,.25)}.sx-g h4{margin:0 0 4px;font-size:14px}.sx-g p{margin:2px 0;font-size:13px}.sx-g.add h4{color:#2e8b3d}.sx-g.rem h4{color:#c0392b}.sx-fine{font-size:12px;opacity:.7}.sx-btns{flex:none;padding-top:10px;border-top:1px solid rgba(0,0,0,.15);margin-top:8px}.sx-btns .go{background:#161616;color:#f5f1e6}.sx-g.add h4{color:#1e7a2e}.sx-g.rem h4{color:#b3261e}.sx-card button{color:#161616;border-color:#161616}.sx-card .sx-btns .go{color:#f5f1e6}';
   document.head.appendChild(css);
   window.__sync={buildChange:buildChange,acceptChange:acceptChange,pullChanges:pullChanges,sbAuth:sbAuth,keepSession:keepSession,sess:sess,cloud:cloudShim,validate:validate,flatten:flatten,diff:diffPlans,toBlock:toBlock,accept:accept,checkPlan:checkPlan,buildExport:buildExport,doExport:doExport,mount:mount,enabled:enabled,restoreEntry:restoreEntry};
+  /* Every write that changes what the export says schedules a fresh one (a few seconds later, once). */
+  (function(){ var st=window.storage; if(!st||st.__syncWrapped||typeof st.set!=='function') return; st.__syncWrapped=true; var orig=st.set.bind(st);
+    st.set=function(k){ var r=orig.apply(null,arguments); try{ if(typeof k==='string'&&/^(training|fuel|bodymetrics|entry|goals|injury|settings:(trainingSetup|fuelTarget|sports|blockConfig)):?/.test(k)) queueExport(); }catch(e){} return r; }; })();
   function boot(){
     mount();
     document.addEventListener('visibilitychange',function(){ if(!enabled()) return; if(document.hidden){ queueExport(); } else { checkPlan(); pullChanges(); } });
