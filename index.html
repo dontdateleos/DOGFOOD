@@ -15725,7 +15725,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.192';
+const APP_VERSION = '2026.11.30.193';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16121,6 +16121,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.193': 'Sport now counts as training load. A week with a match or hard practice in it gets one fewer run, so running is not stacked on top of it, and the plan check warns when sport and heavy leg days pile up.',
   '2026.11.30.192': 'Muscles you flag as priorities now get trained on at least two days a week, not just enough sets in total, as long as the week has the time for it.',
   '2026.11.30.191': 'When you miss a session, the rest of the week says what to protect: your main focus first at full, conditioning and extra accessories first to go, and the missed session is never piled on top.',
   '2026.11.30.190': 'The long run now goes where its neighbours let it: away from the days around heavy legs, hard runs and sport, instead of always the last free day. The plan check also catches a long run on Sunday followed by heavy legs on Monday.',
@@ -38890,6 +38891,13 @@ async function validateWeekPlan(dates){
     if(days[i].lowerHeavy && days[i+1].lowerHeavy)
       notes.push({ kind:'spacing', date:days[i+1].date, text:`Heavy lower-body work two days running (${dn(days[i].date)}, ${dn(days[i+1].date)}).` });
   }
+  try{
+    const sd = [];
+    for(const d of days){ if(d.carried) continue; for(const sl of ['am','pm']){ try{ const b = JSON.parse((await window.storage.get(`weekplan:${d.date}:${sl}`)).value); if(b && b.details && b.details.sport) sd.push({ date:d.date, key:b.details.sport, kind:b.details.kind }); }catch(e){} } }
+    const sl = sportWeekLoad(sd);
+    if(sl.lower + sl.impact >= SPORT_LOWER_NOTE_AT && days.filter(d=>!d.carried && d.lowerHeavy).length >= 2)
+      notes.push({ kind:'load', text:'Your sport already loads your legs this week — keep the heavy leg days to the minimum you need.' });
+  }catch(e){}
   const hard = days.filter(d => !d.carried && (d.lowerHeavy || d.quality)).length;
   if(hard > VALIDATOR_MAX_HARD_DAYS_PER_WEEK) notes.push({ kind:'load', text:`${hard} demanding days in one week is a lot — treat the lightest as optional.` });
   if(days.filter(d=>!d.carried && d.lowerHeavy).length > VALIDATOR_MAX_LOWER_HEAVY_DAYS) notes.push({ kind:'load', text:'More than three heavy lower-body days this week.' });
@@ -38960,6 +38968,11 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
   let plan = determineHybridPlan(goals.list, daysLeft, setup.sessionLength, _athlete.experience);
   const liftCap = blockType && BLOCK_TYPES[blockType] && BLOCK_TYPES[blockType].maxLiftDays;
   if(plan && liftCap && plan.strengthSessions > liftCap) plan = { ...plan, strengthSessions: liftCap };
+  /* The week's sport already carries cardio. Past the threshold, one run comes off (never the
+     only one) rather than stacking running on top of it. */
+  const _sportLoad = sportWeekLoad(sportDays);
+  if(plan && plan.runningSessions > 1 && _sportLoad.cardio >= SPORT_CARDIO_TRIM_AT)
+    plan = { ...plan, runningSessions: plan.runningSessions - 1, sportTrimmedRun: true };
   /* An Engine block trades one lift for a metcon — only from three lifts up, so the week
      never drops below two days of real lifting to make room for it. */
   const metconWanted = (blockType && BLOCK_TYPES[blockType] && BLOCK_TYPES[blockType].metconDays) || 0;
@@ -44633,6 +44646,10 @@ const ENGINE_CONSTANT_TAGS = {
   REINTRO_LONG_BREAK_CUT: 'heuristic',
   PROGRESSION_STALL_LIMIT: 'heuristic',
   PLATEAU_MIN_EXPOSURES: 'coaching-consensus',
+  SPORT_LOAD: 'estimate',
+  SPORT_SESSION_WEIGHT: 'estimate',
+  SPORT_CARDIO_TRIM_AT: 'heuristic',
+  SPORT_LOWER_NOTE_AT: 'heuristic',
   PRIORITY_MIN_EXPOSURES: 'coaching-consensus',
   PRIORITY_MAX_EXPOSURES: 'coaching-consensus',
   MISSED_SESSION_DROP_ORDER: 'coaching-consensus',
@@ -44679,6 +44696,35 @@ const MISSED_SESSION_DROP_ORDER = ['conditioning', 'accessories'];   // what goe
 const MISSED_SESSION_DROP_ORDER_TEXT = 'If time is short, conditioning and extra accessories go first; the missed session is not added back.';
 const PRIORITY_MIN_EXPOSURES = 2;     // a flagged muscle is trained on at least this many days a week
 const PRIORITY_MAX_EXPOSURES = 3;
+/* SPORT IS LOAD, NOT JUST AN OCCUPIED DAY (engine brief, section 1). Rough 0-1 estimates of what one
+   game puts on each recovery bucket: cardio, impact, lower-body and upper-body. Estimates, not
+   measurements; a practice session counts for SPORT_SESSION_WEIGHT of a game. */
+const SPORT_LOAD = {
+  golf:       { cardio:0.1, impact:0.0, lower:0.1, upper:0.2 },
+  soccer:     { cardio:0.9, impact:0.8, lower:0.8, upper:0.1 },
+  basketball: { cardio:0.8, impact:0.8, lower:0.7, upper:0.2 },
+  tennis:     { cardio:0.6, impact:0.5, lower:0.5, upper:0.3 },
+  cricket:    { cardio:0.3, impact:0.3, lower:0.3, upper:0.3 },
+  rugby:      { cardio:0.8, impact:0.9, lower:0.8, upper:0.6 },
+  afl:        { cardio:0.9, impact:0.8, lower:0.8, upper:0.4 },
+  volleyball: { cardio:0.5, impact:0.7, lower:0.6, upper:0.4 },
+  combat:     { cardio:0.8, impact:0.3, lower:0.3, upper:0.7 },
+  cycling:    { cardio:0.7, impact:0.0, lower:0.5, upper:0.1 },
+  swimming:   { cardio:0.7, impact:0.0, lower:0.2, upper:0.6 },
+  climbing:   { cardio:0.3, impact:0.1, lower:0.2, upper:0.7 }
+};
+const SPORT_SESSION_WEIGHT = 0.6;
+const SPORT_CARDIO_TRIM_AT = 1.0;     // week's sport cardio load at which one run comes off the plan
+const SPORT_LOWER_NOTE_AT = 1.2;      // sport lower-body + impact load at which a heavy-legs note is raised
+function sportWeekLoad(sportDays){
+  const t = { cardio:0, impact:0, lower:0, upper:0 };
+  (sportDays || []).forEach(sd => {
+    const l = SPORT_LOAD[sd.key]; if(!l) return;
+    const w = sd.kind === 'game' ? 1 : SPORT_SESSION_WEIGHT;
+    Object.keys(t).forEach(k => { t[k] += l[k] * w; });
+  });
+  return t;
+}
 const PLATEAU_MIN_EXPOSURES = 3;   // no rep, load or e1RM gain across this many comparable sessions
 // Reps done in one logged session: total across sets, else reps x sets, else reps.
 function sessionRepScore(h){
