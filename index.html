@@ -7451,6 +7451,27 @@ html.studio:not(.pn):not(#_):not(#__) .s3-bars .tl{ border-top:1px dashed var(--
 html.studio:not(.pn):not(#_):not(#__) .s3-bars .tl.hi span{ display:none !important; }
 html.studio:not(.pn):not(#_):not(#__) .s3-bars .tl span{ left:auto !important; right:0 !important; top:-15px !important; background:transparent !important; border:0 !important; border-radius:0 !important; padding:0 !important; font:500 9.5px/1 var(--st-font) !important; letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
 
+/* Week charts say it once: a number on today's bar only, not on all seven. */
+html.studio:not(.pn):not(#_):not(#__) .s3-weekc .s3-bars .bc:not(:last-child) .bv{ visibility:hidden; }
+/* The morning check-in in White and Black: a flat colour screen in the Recover blue instead of the Piñata card. Piñata keeps its fox. */
+html.studio:not(.pn):not(#_):not(#__) .s2-streak{ background:transparent !important; border:0 !important; border-radius:0 !important; margin:0 0 18px; }
+html.studio:not(.pn):not(#_):not(#__) .s2-streak .sh{ height:150px; background:#3EC4FF !important; border-radius:0; }
+html.studio:not(.pn):not(#_):not(#__) .s2-streak .sh::after, html.studio:not(.pn):not(#_):not(#__) .s2-streak .fx, html.studio:not(.pn):not(#_):not(#__) .s2-streak .gl, html.studio:not(.pn):not(#_):not(#__) .s2-streak .cb{ display:none !important; }
+html.studio:not(.pn):not(#_):not(#__) .s2-streak .kd{ background:transparent !important; padding:0 !important; left:16px; top:16px; font:500 10px/1 var(--st-font) !important; letter-spacing:.09em; color:#111 !important; -webkit-text-fill-color:#111 !important; }
+html.studio:not(.pn):not(#_):not(#__) .s2-streak .tt{ left:16px; top:auto; bottom:16px; max-width:85%; font:300 40px/1 var(--st-font) !important; letter-spacing:-.04em; text-transform:none !important; color:#111 !important; -webkit-text-fill-color:#111 !important; }
+html.studio:not(.pn):not(#_):not(#__) .s2-streak .ms{ background:#111 !important; color:#fff !important; -webkit-text-fill-color:#fff !important; border-radius:0; }
+html.studio:not(.pn):not(#_):not(#__) .s2-streak .sb{ padding:14px 0 0; }
+html.studio:not(.pn):not(#_):not(#__) .s2-streak .fl svg{ fill:var(--st-ink) !important; stroke:none !important; }
+html.studio:not(.pn):not(#_):not(#__) .s2-streak .fl b{ font:300 52px/.9 var(--st-font) !important; font-style:normal !important; letter-spacing:-.04em; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_):not(#__) .s2-streak .fl span{ font:500 10px/1 var(--st-font) !important; letter-spacing:.09em; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
+html.studio:not(.pn):not(#_):not(#__) .s2-streak .pl:not(#_){ border:0 !important; padding:0 !important; background:transparent !important; border-radius:0 !important; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
+html.studio:not(.pn):not(#_):not(#__) .s2-streak .dd{ background:transparent !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-bottom:1px solid var(--st-line) !important; border-radius:0 !important; padding:12px 0 !important; }
+html.studio:not(.pn):not(#_):not(#__) .s2-streak .dy{ color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; font:500 9.5px/1 var(--st-font) !important; letter-spacing:.09em; }
+html.studio:not(.pn):not(#_):not(#__) .s2-streak .dt{ background:transparent !important; border:1px solid var(--st-line) !important; }
+html.studio:not(.pn):not(#_):not(#__) .s2-streak .dt.on{ background:var(--st-ink) !important; border-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_):not(#__) .s2-streak .dt svg{ stroke:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_):not(#__) .s2-streak .dt.on svg{ stroke:var(--st-paper) !important; }
+
 /* The workout log in White and Black: one calm column. Title large and light, the clock a quiet line under it, text tabs, a hairline-ruled lift with plain figures, one ink Save, and everything else as text. Piñata keeps its own. */
 html.studio:not(.pn):not(#_) #logSheet .lift-sheet-panel{ padding-top:calc(env(safe-area-inset-top, 0px) + 14px) !important; padding-left:22px !important; padding-right:22px !important; background:var(--st-paper) !important; color:var(--st-ink) !important; }
 html.studio:not(.pn):not(#_) #logSheet .lift-sheet-head{ position:relative !important; display:grid !important; grid-template-columns:1fr auto; align-items:center; column-gap:12px; row-gap:6px; padding:44px 0 6px !important; margin:0 !important; border:0 !important; background:none !important; }
@@ -15704,7 +15725,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.184';
+const APP_VERSION = '2026.11.30.185';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16100,6 +16121,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.185': 'Fuel and Recover, Week: the repeated 14-day chart is gone and only today\'s bar carries a number. The morning check-in streak is a flat blue colour screen instead of the Piñata card (Piñata mode keeps its own).',
   '2026.11.30.184': 'Chart target lines (Fuel and Recover, Week) are now a hairline with a quiet label at the right instead of a boxed tag hiding behind the first bar.',
   '2026.11.30.183': 'Train, Week says it once: one strip of seven days (tap one to move or change it), one line of totals, and the Weekly focus. The bar chart and the three boxed figures are gone.',
   '2026.11.30.182': 'Train, Week: one clean strip of seven days (solid bar for a lift done, outline for planned, a line for rest), three plain figures between hairlines, a quieter Move a day row with a tick or a dot instead of crosses, and the Weekly focus icon now shows on Black.',
@@ -50364,7 +50386,7 @@ loadGoalProfile().then(async ()=>{
         if(fEmpty){ stRm('stFuelChart'); var tg=((document.querySelector('#panel-fuel .s3-hero .mins')||{}).textContent||'').match(/[\d,]{3,}/);
           stEmp('stEmpFuel','panel-fuel',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Fuel today',t:'Nothing logged yet',cap:'Log a meal or some water and today starts filling in'+(tg?' against your '+tg[0]+' cal target':'')+'.',btn:'Log a meal'},function(){ var g=document.querySelector('#panel-fuel .s3-hero .go'); if(g) g.click(); }); }
         else { stRm('stEmpFuel');
-        stPlace('stFuelChart','panel-fuel',function(pn){ return pn.querySelector('.s3-hero'); },(fwk?'<div class="lab">Calories · this week</div><div class="fig lg">'+(favg?favg.toLocaleString():'–')+'<small>avg</small></div><p class="cap">Calories a day, from '+w7.length+(w7.length===1?' day':' days')+' logged.</p>':'')+'<div class="lab cl">Calories · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(vals,330,100)+'</svg>'); }
+        stPlace('stFuelChart','panel-fuel',function(pn){ return pn.querySelector('.s3-hero'); },(fwk?'<div class="lab">Calories · this week</div><div class="fig lg">'+(favg?favg.toLocaleString():'–')+'<small>avg</small></div><p class="cap">Calories a day, from '+w7.length+(w7.length===1?' day':' days')+' logged.</p>':'')+(fwk?'':'<div class="lab cl">Calories · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(vals,330,100)+'</svg>')); }
       } else if(cur==='recover'){
         var ser=await metricSeries(), key=(ser.charge&&ser.charge.length>1)?'charge':'sleepHrs', v=(ser[key]||[]).slice(-14);
         var rwk=!!document.querySelector('#panel-recover .s3-seg button[data-m="week"].on'), r7=v.slice(-7), ravg=r7.length?Math.round(r7.reduce(function(a,b){ return a+b; },0)/r7.length*10)/10:null;
@@ -50373,7 +50395,7 @@ loadGoalProfile().then(async ()=>{
         else { stRm('stEmpRec'); var rThin=v.length<2;
         if(rThin){ stRm('stRecChart'); stEmp('stEmpRecChart','panel-recover',function(pn){ return pn.querySelector('.s3-hero'); },{lab:(key==='charge'?'Charge':'Sleep')+' history',t:'Not enough days yet',cap:'The chart fills in after a couple of check-ins.',mini:1}); }
         else { stRm('stEmpRecChart');
-        stPlace('stRecChart','panel-recover',function(pn){ return pn.querySelector('.s3-hero'); },(rwk?'<div class="lab">'+(key==='charge'?'Charge':'Sleep')+' · this week</div><div class="fig">'+(ravg==null?'–':ravg)+'<small>'+(key==='charge'?'avg':'h avg')+'</small></div><p class="cap">Average of the last '+r7.length+(key==='charge'?' days.':' nights.')+'</p>':'')+'<div class="lab cl">'+(key==='charge'?'Charge · last '+v.length+' days':'Sleep · last '+v.length+' nights')+'</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(v,330,100)+'</svg>'); } }
+        stPlace('stRecChart','panel-recover',function(pn){ return pn.querySelector('.s3-hero'); },(rwk?'<div class="lab">'+(key==='charge'?'Charge':'Sleep')+' · this week</div><div class="fig">'+(ravg==null?'–':ravg)+'<small>'+(key==='charge'?'avg':'h avg')+'</small></div><p class="cap">Average of the last '+r7.length+(key==='charge'?' days.':' nights.')+'</p>':'')+(rwk?'':'<div class="lab cl">'+(key==='charge'?'Charge · last '+v.length+' days':'Sleep · last '+v.length+' nights')+'</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(v,330,100)+'</svg>')); } }
       } else if(cur==='insights'||cur==='plan'){
         var res=await window.storage.list('training:'), keys=(res&&res.keys)||[], byDay={}, sess={};
         for(var j=0;j<keys.length;j++){ var m=keys[j].match(/^training:(\d{4}-\d{2}-\d{2})/); if(!m) continue; var d=m[1]; var rec=null; try{ rec=JSON.parse((await window.storage.get(keys[j])).value); }catch(e){} if(!rec) continue;
