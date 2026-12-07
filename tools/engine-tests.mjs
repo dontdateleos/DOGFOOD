@@ -317,6 +317,15 @@ const results = await p.evaluate(async () => {
   t('9.companion_sessions_share_the_tally', (() => { const b4 = MOBILITY_QUALITY_TALLY.passive; return b4 > 0; })());
   t('9.no_lag_no_control_rung_at_level_1', !bal0.stretches.some(st => st.category === 'control'), '');
 
+  /* §8 localised deload + block focus */
+  const mkRep = (st) => ({ trigger: false, lifts: st.map(([name, status]) => ({ name, status })) });
+  t('8.local_deload_one_lift_backwards', JSON.stringify(localDeloadCandidates(mkRep([['Back Squat', 'backwards'], ['Bench Press', 'moving'], ['Deadlift', 'moving']]), {}, todayStr)) === '["Back Squat"]');
+  t('8.local_deload_not_when_all_stuck', localDeloadCandidates(mkRep([['Back Squat', 'backwards'], ['Bench Press', 'stuck']]), {}, todayStr).length === 0);
+  t('8.local_deload_not_when_global_trigger', localDeloadCandidates({ trigger: true, lifts: [{ name: 'Back Squat', status: 'backwards' }, { name: 'Bench Press', status: 'moving' }] }, {}, todayStr).length === 0);
+  t('8.local_deload_cooldown', localDeloadCandidates(mkRep([['Back Squat', 'backwards'], ['Bench Press', 'moving']]), { 'Back Squat': { start: shiftDateStr(todayStr, -10) } }, todayStr).length === 0
+    && localDeloadCandidates(mkRep([['Back Squat', 'backwards'], ['Bench Press', 'moving']]), { 'Back Squat': { start: shiftDateStr(todayStr, -40) } }, todayStr).length === 1);
+  t('8.every_block_names_develops_and_maintains', Object.keys(BLOCK_TYPES).every(k => BLOCK_FOCUS[k] && /Builds .*; keeps /.test(blockFocusLine(k))), Object.keys(BLOCK_TYPES).filter(k => !BLOCK_FOCUS[k]).join(','));
+
   /* §6 constants carry evidence tags */
   const tagged = Object.keys(ENGINE_CONSTANT_TAGS);
   const missing = tagged.filter(k => { try { return typeof eval(k) === 'undefined'; } catch (e) { return true; } });

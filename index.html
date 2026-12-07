@@ -15763,7 +15763,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.225';
+const APP_VERSION = '2026.11.30.226';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16159,6 +16159,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.226': 'Each block now says what it builds and what it keeps; one lift going backwards while the others move gets its own one-week easing (sets halved, load held) instead of a whole-body deload.',
   '2026.11.30.225': 'The four-quality balance now applies to the mobility that rides on lift and run days too, sharing one running tally with the dedicated sessions.',
   '2026.11.30.224': 'Mobility planning now watches the four qualities: if the last four weeks left passive range, active range or end-range strength under 15% of the work, the next session adds one item for it.',
   '2026.11.30.223': 'Mobility: Track now shows what your stretching trains (passive range, active range, end-range strength, movement control) as a four-week mix.',
@@ -23691,7 +23692,7 @@ async function renderBlockPositionNote(){
     }
     const btNow = await getBlockTypeFor(todayStr);
     const typeLine = btNow.type
-      ? ` ${BLOCK_TYPES[btNow.type].note}` + (btNow.chosen ? ' Chosen for this block; the next one goes back to your goal\'s order.' : '')
+      ? ` ${BLOCK_TYPES[btNow.type].note} ${blockFocusLine(btNow.type)}` + (btNow.chosen ? ' Chosen for this block; the next one goes back to your goal\'s order.' : '')
       : '';
     const lenLine = pos.auto && btNow.type ? ` ${blockTypeLabel(btNow.type)} blocks run ${pos.length} weeks, deload included.` : '';
     el.textContent = `${btNow.type ? blockTypeLabel(btNow.type) + ' block' : 'Block'} ${blockNo}, week ${pos.weekInBlock} of ${pos.length} — ${phase}.`
@@ -34868,7 +34869,7 @@ async function paintPlanBlockSheet(){
       const e = b.early && earlyLog[b.start];
       const cut = e ? `<span class="plan-tl-note">Deload brought forward from week ${e.was}${e.lifts && e.lifts.length ? `: ${wordsAnd(e.lifts)} stopped improving` : ', when you marked it'}.</span>` : '';
       const name = b.type ? blockTypeLabel(b.type) : 'Block';
-      const note = b.state === 'now' && b.type ? `<span class="plan-tl-note">${BLOCK_TYPES[b.type].note}</span>` : '';
+      const note = b.state === 'now' && b.type ? `<span class="plan-tl-note">${BLOCK_TYPES[b.type].note} ${blockFocusLine(b.type)}</span>` : '';
       const when = b.state === 'now' ? 'now' : b.state === 'done' ? 'done' : 'next';
       const plan = b.weightPlan ? `<span class="plan-tl-note">Weight: ${b.weightPlan}</span>` : '';
       return `<div class="plan-tl-row ${b.state}"><b>${dfIcon(b.type && DF_ICONS[b.type] ? b.type : 'block', 16)}${name} · ${b.weeks} wk</b><span>${fmtShortDate(b.start)} – ${fmtShortDate(end)} · ${when}</span>${note}${cut}${plan}</div>`;
@@ -40098,7 +40099,7 @@ async function renderTodayBlockContext(forDate){
     else if(dl) note = 'Planned recovery week — a good score today is the deload working, not a reason to add work back.';
     else if(reintro) note = 'First week back — loads are intentionally ~10% down. Ramping, not testing.';
     else if(phase === 'intensification') note = 'Highest planned volume of the block. If the score is low, this is the week to take that seriously.';
-    else if(bt && pos.weekInBlock === 1) note = BLOCK_TYPES[bt].note;
+    else if(bt && pos.weekInBlock === 1) note = BLOCK_TYPES[bt].note + ' ' + blockFocusLine(bt);
     // Weight only speaks up when it is off what the block wants — on target is not news — and
     // on its own line, because it is the one thing here you would act on at dinner.
     let weightNote = '';
@@ -41657,6 +41658,48 @@ async function liftStallReport(){
   out.trigger = stuckEnough && (out.recovery.known ? out.recovery.poor : goingBackwards);
   return out;
 }
+/* LOCALISED DELOAD (engine brief, section 8). One main lift going backwards while the others are still
+   moving is that lift's problem, not the whole body's, so only it is deloaded: sets halved, load held,
+   RIR 4-5, for LOCAL_DELOAD_DAYS. The whole-week reactive deload still needs several lifts stuck and poor
+   recovery. A lift gets one localised deload per LOCAL_DELOAD_COOLDOWN_DAYS, so it cannot loop. */
+const LOCAL_DELOAD_DAYS = 7;
+const LOCAL_DELOAD_COOLDOWN_DAYS = 28;
+const LOCAL_DELOAD_KEY = 'settings:localDeloads';
+let _localDeloadCheck = null;
+async function readLocalDeloads(){
+  try{ return JSON.parse((await window.storage.get(LOCAL_DELOAD_KEY)).value) || {}; } catch(e){ return {}; }
+}
+/* Pure decision, so it can be tested: which lifts in a stall report are due a localised deload. */
+function localDeloadCandidates(rep, active, today){
+  if(!rep || rep.trigger || !rep.lifts || rep.lifts.length < 2) return [];
+  if(!rep.lifts.some(l => l.status === 'moving')) return [];
+  return rep.lifts.filter(l => l.status === 'backwards').map(l => l.name).filter(n => {
+    const rec = active[n];
+    return !rec || (new Date(today) - new Date(rec.start)) / 864e5 >= LOCAL_DELOAD_COOLDOWN_DAYS;
+  });
+}
+async function ensureLocalDeloadCheck(){
+  if(_localDeloadCheck && _localDeloadCheck.day === todayStr) return _localDeloadCheck.map;
+  const map = await readLocalDeloads();
+  try{
+    if(!(await isDeloadWeek(todayStr))){
+      const names = localDeloadCandidates(await liftStallReport(), map, todayStr);
+      if(names.length){ names.forEach(n => { map[n] = { start: todayStr }; }); await window.storage.set(LOCAL_DELOAD_KEY, JSON.stringify(map)); }
+    }
+  } catch(e){}
+  _localDeloadCheck = { day: todayStr, map };
+  return map;
+}
+async function isLocalDeloadFor(ex){
+  try{
+    const lib = ex && ex.exerciseId && EXERCISE_LIBRARY[ex.exerciseId];
+    if(!lib || lib.category !== 'main_strength') return false;
+    const rec = (await ensureLocalDeloadCheck())[lib.name];
+    if(!rec) return false;
+    const age = Math.round((new Date(todayStr) - new Date(rec.start)) / 864e5);
+    return age >= 0 && age < LOCAL_DELOAD_DAYS;
+  } catch(e){ return false; }
+}
 async function readEarlyDeloads(){
   try{ return JSON.parse((await window.storage.get(EARLY_DELOAD_KEY)).value) || {}; } catch(e){ return {}; }
 }
@@ -41924,6 +41967,23 @@ const BLOCK_TYPES = {
   engine:   { label:'Engine', weeks:4, liftFocus:'general', finishersAll:true, metconDays:1,
               note:'Engine block — a short finisher on lift days and one metcon a week.' }
 };
+/* WHAT EACH BLOCK DEVELOPS AND WHAT IT KEEPS (engine brief, section 8). A block is one thing pushed and the
+   rest held, so every block names both: a muscle block still keeps strength, aerobic fitness and mobility
+   exposure. Coaching convention, not a measured quantity. */
+const BLOCK_FOCUS = {
+  muscle:   { develops:'muscle size',        maintains:'strength, aerobic fitness and mobility' },
+  strength: { develops:'maximal strength',   maintains:'muscle, aerobic fitness and mobility' },
+  power:    { develops:'power',              maintains:'strength and mobility' },
+  base:     { develops:'your aerobic base',  maintains:'strength and mobility' },
+  build:    { develops:'threshold pace',     maintains:'aerobic base, strength and mobility' },
+  sharpen:  { develops:'race speed',         maintains:'aerobic base, strength and mobility' },
+  inseason: { develops:'your sport',         maintains:'strength and mobility' },
+  engine:   { develops:'work capacity',      maintains:'strength, muscle and mobility' }
+};
+function blockFocusLine(type){
+  const f = BLOCK_FOCUS[type];
+  return f ? `Builds ${f.develops}; keeps ${f.maintains}.` : '';
+}
 const BLOCK_SEQUENCES = {
   strength:    ['muscle', 'strength', 'power'],
   // Muscle stays muscle, with a heavier block every third so the heavy end is not left to rust.
@@ -45057,6 +45117,9 @@ const STALL_RESET_CUT = 0.05;   // engine brief: after a real plateau take about
    heuristic | learned-user-pref | estimate. Every new engine number is named here. */
 const ENGINE_CONSTANT_TAGS = {
   MOBILITY_QUALITY_BY_RUNG: 'heuristic',
+  LOCAL_DELOAD_DAYS: 'heuristic',
+  LOCAL_DELOAD_COOLDOWN_DAYS: 'heuristic',
+  BLOCK_FOCUS: 'coaching-consensus',
   MOBILITY_QUALITY_MIN_SHARE: 'heuristic',
   MOBILITY_QUALITY_MIN_HISTORY_SECONDS: 'heuristic',
   MOBILITY_QUALITY_RUNG: 'heuristic',
@@ -45317,6 +45380,9 @@ async function suggestProgression(ex, focusInfo){
   const exResultUnit = powerResultUnit(ex);
   /* A DELOAD WEEK HOLDS THE LOAD. The week's sets are halved on Today, and progression went
      on saying "+2.5kg" on top of them, which is the one week not to add. */
+  if(last && last.weight > 0 && await isLocalDeloadFor(ex)){
+    return { action:'hold', weight: last.weight, noteCaps:true, localDeload:true, note:`Easing this lift only — same weight, fewer sets, ${RIR_TARGETS.deload[0]}-${RIR_TARGETS.deload[1]} reps short of failure. Your other lifts carry on.` };
+  }
   if(last && last.weight > 0){
     try{ if(await isDeloadWeek(todayStr)) return { action:'hold', weight: last.weight, noteCaps:true, note:`Deload week — same weight, fewer sets, ${RIR_TARGETS.deload[0]}-${RIR_TARGETS.deload[1]} reps short of failure` }; } catch(e){}
   }
@@ -45713,7 +45779,8 @@ async function blockSummaryHtml(block){
         : (personalSets[category] || WORKOUT_TIME_ESTIMATE.strength.defaultSetsByCategory[category] || WORKOUT_TIME_ESTIMATE.strength.defaultSetsByCategory.default);
       // Only cut here if the stored plan wasn't already generated as a deload — otherwise
       // a generated deload week would be halved twice.
-      const deloadAdjustedRaw = (isDeload && !block.details.deloadApplied) ? setsRaw * (1 - DELOAD_CUT) : setsRaw;
+      const localDl = !isDeload && await isLocalDeloadFor(ex);
+      const deloadAdjustedRaw = ((isDeload && !block.details.deloadApplied) || localDl) ? setsRaw * (1 - DELOAD_CUT) : setsRaw;
       const sets = Math.max(1, Math.round(deloadAdjustedRaw) + (adjustment.lever==='sets' ? adjustment.delta : 0));
       let repLow = repRangeFallback(ex, focusInfo).repLow;
       let repHigh = repRangeFallback(ex, focusInfo).repHigh;
