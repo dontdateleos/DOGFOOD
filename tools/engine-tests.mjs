@@ -77,6 +77,22 @@ const results = await p.evaluate(async () => {
     MOBILITY_SCORE_CACHE = keep;
   }
 
+  /* §9 morning support */
+  {
+    const d = shiftDateStr(todayStr, 1);
+    const clear = async () => { for (const sl of ['am', 'pm']) try { await window.storage.delete(`weekplan:${d}:${sl}`); } catch (e) {} };
+    await clear();
+    await window.storage.set('settings:trainingSetup', JSON.stringify({ availableDays: WEEKDAY_NAMES.slice(), sessionLength: '45' }));
+    t('9.afternoon_preferred_by_default', (await pickMobilitySlot(d)) === 'pm');
+    await window.storage.set(`weekplan:${d}:pm`, JSON.stringify({ type: 'strength', details: { exercises: [] } }));
+    t('9.falls_back_to_morning_when_afternoon_taken', (await pickMobilitySlot(d)) === 'am');
+    await clear();
+    await window.storage.set('settings:trainingSetup', JSON.stringify({ availableDays: WEEKDAY_NAMES.slice(), sessionLength: '45', mobilitySlot: 'am' }));
+    t('9.morning_only_user_gets_morning', (await pickMobilitySlot(d)) === 'am');
+    t('9.morning_drops_heavy_spine_loading', MORNING_AVOID_RE.test('Jefferson curl') && !MORNING_AVOID_RE.test('Cat-camel'));
+    await clear();
+  }
+
   /* §5 return to training: planned deload does not cut, a real break does */
   const ws = getWeekStartFor(todayStr);
   const sh = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };

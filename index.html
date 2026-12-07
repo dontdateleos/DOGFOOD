@@ -15726,7 +15726,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.200';
+const APP_VERSION = '2026.11.30.201';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16122,6 +16122,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.201': 'Mobility works for morning people: if the afternoon is taken, or you only train in the morning, the session goes in the morning with the heavy spine loading left out.',
   '2026.11.30.200': 'Stretching targets now fit each area: ten minutes a week for a stiff area, less as it opens up, and a small maintenance dose once it is mastered. The plan and every screen that shows a target use the same number.',
   '2026.11.30.199': 'Log reps left. Under each lift, tap RIR to say how many reps you had left on the last set (0, 1, 2, 3, 4+). It is optional; when you set it, progression uses it instead of guessing from your reps.',
   '2026.11.30.198': 'Weight jumps now fit the kit: the next pair of dumbbells, one stack plate on a machine or cable, the next kettlebell. When the smallest jump is too big a step for the load, you keep adding reps first.',
@@ -38690,6 +38691,22 @@ function buildMobilitySession({ priorityAreas, focus, neededDomains, mobilityGoa
   return { stretches, trimNote, estimate, focus: focus || null };
 }
 
+/* MORNING SUPPORT (engine brief, section 9): the afternoon is preferred because range is greater then,
+   not required. A person who only trains in the morning (setup.mobilitySlot === 'am'), or a day whose
+   afternoon is already taken, gets the session in the morning slot instead, with the heavy spine and
+   hamstring loading left out (those cost the most first thing). Returns the free slot, or null. */
+const MORNING_AVOID_RE = /jefferson|loaded pike|weighted forward fold/i;
+async function pickMobilitySlot(date){
+  let pref = 'pm';
+  try{ const su = JSON.parse((await window.storage.get('settings:trainingSetup')).value); if(su && su.mobilitySlot === 'am') pref = 'am'; }catch(e){}
+  const order = pref === 'am' ? ['am', 'pm'] : ['pm', 'am'];
+  for(const slot of order){
+    let taken = false;
+    try{ await window.storage.get(`weekplan:${date}:${slot}`); taken = true; }catch(e){}
+    if(!taken) return slot;
+  }
+  return null;
+}
 async function generateMobilityProgram(numSessions, forcedDates, sessionType){
 
   const dates = forcedDates || await getAvailableEmptyDates();
@@ -38733,9 +38750,8 @@ async function generateMobilityProgram(numSessions, forcedDates, sessionType){
     const date = placedDates[dayIdx];
     // An occupied afternoon is skipped BEFORE anything is built. Building first charged the
     // goal's time to the week and spent its readiness test on a session that was never saved.
-    let taken = false;
-    try{ await window.storage.get(`weekplan:${date}:pm`); taken = true; } catch(e){}
-    if(taken) continue;
+    const mobSlot = await pickMobilitySlot(date);
+    if(!mobSlot) continue;
     const budget = Math.min(sessionLength, MOBILITY_SESSION_TIME_CAP);
     const weekIdx = Math.floor(new Date(placedDates[0] + 'T12:00:00').getTime() / (7 * 86400000));
     const focus = MOBILITY_FOCUS_CYCLE[(dayIdx + weekIdx) % MOBILITY_FOCUS_CYCLE.length];
@@ -38769,11 +38785,12 @@ async function generateMobilityProgram(numSessions, forcedDates, sessionType){
     // spine and hamstrings is Jefferson curls and loaded pikes, which is exactly the
     // movement that costs the most to do first thing.
     try{
-      await window.storage.get(`weekplan:${date}:pm`); // already occupied — skip silently
+      await window.storage.get(`weekplan:${date}:${mobSlot}`); // already occupied — skip silently
     } catch(e){
-      await window.storage.set(`weekplan:${date}:pm`, JSON.stringify({
+      if(mobSlot === 'am') stretches.splice(0, stretches.length, ...stretches.filter(st => !MORNING_AVOID_RE.test(st.name || '')));
+      await window.storage.set(`weekplan:${date}:${mobSlot}`, JSON.stringify({
         type:'mobility',
-        details: { stretches, focus: usedFocus, notes: 'Auto-generated — a ' + (MOBILITY_FOCUS_LABEL[usedFocus] || 'full body').toLowerCase() + ' night; Access/Control/Load/Integrate rotate through your domains, Goal tracks real progression' + trimNote }
+        details: { stretches, focus: usedFocus, notes: 'Auto-generated — a ' + (MOBILITY_FOCUS_LABEL[usedFocus] || 'full body').toLowerCase() + (mobSlot === 'am' ? ' morning; warm up first and keep the loading light; ' : ' night; ') + 'Access/Control/Load/Integrate rotate through your domains, Goal tracks real progression' + trimNote }
       }));
       // Record against the shared weekly ledger so warm-up and post-session selection can
       // see this block's contribution and steer toward areas it didn't cover.
