@@ -9149,6 +9149,7 @@ if(!window.__pnHold)window.__curtain();
         <div class="field-row"><input type="checkbox" id="multiSessionOkCheckbox" style="width:auto; flex:none;"><label for="multiSessionOkCheckbox" style="font-size:var(--fs-md);">I'm okay with multiple sessions on the same day</label></div>
         <div class="field-row"><input type="checkbox" id="bodyweightAllCheckbox" style="width:auto; flex:none;"><label for="bodyweightAllCheckbox" style="font-size:var(--fs-md);">Bodyweight only — all training</label></div>
         <div class="field-row"><input type="checkbox" id="bodyweightMobilityCheckbox" style="width:auto; flex:none;"><label for="bodyweightMobilityCheckbox" style="font-size:var(--fs-md);">Bodyweight only — mobility</label></div>
+        <div class="field-row"><input type="checkbox" id="mobilityMorningCheckbox" style="width:auto; flex:none;"><label for="mobilityMorningCheckbox" style="font-size:var(--fs-md);">Mobility in the morning (otherwise it goes in the evening slot)</label></div>
         <div class="field-row"><input type="checkbox" id="useSupersetsCheckbox" style="width:auto; flex:none;"><label for="useSupersetsCheckbox" style="font-size:var(--fs-md);">Allow supersets when short on time</label></div>
         <div class="field-row"><input type="checkbox" id="useDropSetsCheckbox" style="width:auto; flex:none;"><label for="useDropSetsCheckbox" style="font-size:var(--fs-md);">Allow drop sets when short on time</label></div>
         <div class="field-row"><input type="checkbox" id="finishersCheckbox" checked style="width:auto; flex:none;"><label for="finishersCheckbox" style="font-size:var(--fs-md);">Offer an optional finisher after lift days (not counted in the session length)</label></div>
@@ -15726,7 +15727,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.201';
+const APP_VERSION = '2026.11.30.202';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16122,6 +16123,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.202': 'Settings: a "Mobility in the morning" option in Training Setup.',
   '2026.11.30.201': 'Mobility works for morning people: if the afternoon is taken, or you only train in the morning, the session goes in the morning with the heavy spine loading left out.',
   '2026.11.30.200': 'Stretching targets now fit each area: ten minutes a week for a stiff area, less as it opens up, and a small maintenance dose once it is mastered. The plan and every screen that shows a target use the same number.',
   '2026.11.30.199': 'Log reps left. Under each lift, tap RIR to say how many reps you had left on the last set (0, 1, 2, 3, 4+). It is optional; when you set it, progression uses it instead of guessing from your reps.',
@@ -23456,6 +23458,7 @@ async function loadTrainingSetup(){
     document.getElementById('useDropSetsCheckbox').checked = !!setup.useDropSets;
     document.getElementById('finishersCheckbox').checked = setup.finishers !== false;
     document.getElementById('growthCheckbox').checked = !!setup.growth;
+    document.getElementById('mobilityMorningCheckbox').checked = setup.mobilitySlot === 'am';
   } catch(e){}
   try{
     const cfg = await getBlockConfig();
@@ -23625,7 +23628,8 @@ document.getElementById('saveTrainingSetupBtn').addEventListener('click', async 
     useSupersets: document.getElementById('useSupersetsCheckbox').checked,
     useDropSets: document.getElementById('useDropSetsCheckbox').checked,
     finishers: document.getElementById('finishersCheckbox').checked,
-    growth: document.getElementById('growthCheckbox').checked
+    growth: document.getElementById('growthCheckbox').checked,
+    mobilitySlot: document.getElementById('mobilityMorningCheckbox').checked ? 'am' : 'pm'
   };
   let finishersChanged = false;
   try{ finishersChanged = (JSON.parse((await window.storage.get('settings:trainingSetup')).value).finishers !== false) !== setup.finishers; }
