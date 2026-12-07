@@ -3462,6 +3462,7 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
   .log-sheet .week-ex-fail{ font-size:0 !important; }
   .log-sheet .week-ex-fail::before{ content:'FAIL'; font-size:var(--log-note); }
   .log-sheet .week-ex-fail.on{ background:transparent; border-color:transparent; color:var(--block-lime); }
+  .log-sheet .week-ex-rir.on{ color:var(--block-lime); }
   .log-sheet .log-fields-row{ order:-1; flex:0 0 auto; display:flex; align-items:center;
     gap:5px; margin:0; font-variant-numeric:tabular-nums; }
   .log-sheet .log-fields-row input{ flex:0 0 auto !important; min-width:0 !important;
@@ -15725,7 +15726,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.198';
+const APP_VERSION = '2026.11.30.199';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16121,6 +16122,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.199': 'Log reps left. Under each lift, tap RIR to say how many reps you had left on the last set (0, 1, 2, 3, 4+). It is optional; when you set it, progression uses it instead of guessing from your reps.',
   '2026.11.30.198': 'Weight jumps now fit the kit: the next pair of dumbbells, one stack plate on a machine or cable, the next kettlebell. When the smallest jump is too big a step for the load, you keep adding reps first.',
   '2026.11.30.197': 'When your Charge has been low for three mornings running, Today says so: it is a pattern, so ease the week\u2019s load rather than just today.',
   '2026.11.30.196': 'Dedicated mobility is capped at 60 minutes a week unless mobility is one of your goals.',
@@ -26837,7 +26839,8 @@ function collectLogDraft(panel){
     sets: typedValue(r.querySelector('.week-ex-sets')),
     reps: typedValue(r.querySelector('.week-ex-reps')),
     weight: typedValue(r.querySelector('.week-ex-weight')),
-    fail: !!r.querySelector('.week-ex-fail')?.classList.contains('on')
+    fail: !!r.querySelector('.week-ex-fail')?.classList.contains('on'),
+    rir: r.querySelector('.week-ex-rir')?.dataset.rir ?? ''
   }));
   const runMin = panel.querySelector('#weekRunActualDuration')?.value || '';
   return { rows, runMin };
@@ -26854,6 +26857,7 @@ function applyLogDraft(panel, draft){
     if(row.querySelector('.week-ex-reps')) row.querySelector('.week-ex-reps').value = d.reps || '';
     if(row.querySelector('.week-ex-weight')) row.querySelector('.week-ex-weight').value = d.weight || '';
     if(d.fail) row.querySelector('.week-ex-fail')?.classList.add('on');
+    if(d.rir !== undefined && d.rir !== '' && row.querySelector('.week-ex-rir')) setRirButton(row.querySelector('.week-ex-rir'), +d.rir);
   });
   const run = panel.querySelector('#weekRunActualDuration');
   if(run && draft.runMin) run.value = draft.runMin;
@@ -28329,6 +28333,7 @@ async function openBlockEditor(date, slot, block){
           ${lastSetsFor(name) ? '<button type="button" class="week-ex-same small" title="log exactly what you did last time">Same as last</button>' : ''}
           <button type="button" class="week-ex-bw small outline" title="fill the weight box with your logged bodyweight">Bodyweight</button>
           <button type="button" class="week-ex-fail small outline" title="mark that the last set was taken to failure">To failure</button>
+          <button type="button" class="week-ex-rir small outline" title="reps left in the tank on your last set: tap to cycle 0, 1, 2, 3, 4+, off">RIR</button>
         </div>
         <div class="ex-tags-row" style="display:none;">
           <select class="week-ex-area">${areaOptionsHtml(area)}</select>
@@ -28355,6 +28360,13 @@ async function openBlockEditor(date, slot, block){
       // different sessions, and only you know which.
       row.querySelector('.week-ex-fail').addEventListener('click', function(){
         this.classList.toggle('on');
+        blockEditDirty = true;
+      });
+      /* RIR: how many reps were left on the last set. One tap cycles 0, 1, 2, 3, 4+ and back to off, so a
+         set costs nothing to log without it and one tap to log with it. The effort estimate from the rep
+         drop-off still runs when this is left off. */
+      row.querySelector('.week-ex-rir').addEventListener('click', function(){
+        setRirButton(this, nextRir(this.dataset.rir === undefined || this.dataset.rir === '' ? null : +this.dataset.rir));
         blockEditDirty = true;
       });
       // BW fills with the most recent logged bodyweight rather than leaving weight blank.
@@ -28809,7 +28821,12 @@ document.getElementById('logWeekSessionBtn').addEventListener('click', async ()=
           weight = null; weightPerSet = null;
         }
         const volume = resultUnit ? 0 : pairedVolume(repsPerSet, reps, sets, weightPerSet, weight);
-        const effort = estimateEffortFromDropoff(repsPerSet);
+        let effort = estimateEffortFromDropoff(repsPerSet);
+        const rirEl = row.querySelector('.week-ex-rir');
+        if(rirEl && rirEl.dataset.rir !== undefined && rirEl.dataset.rir !== ''){
+          const rir = +rirEl.dataset.rir;
+          effort = { ...(effort || {}), rir, level: effortLevelFromRir(rir), label: rir >= RIR_CAP ? `${RIR_CAP}+ reps left` : `${rir} rep${rir === 1 ? '' : 's'} left`, source: 'logged' };
+        }
         const primaryVolume = secondaryArea ? volume*VOLUME_SPLIT.primary : volume;
         const secondaryVolume = secondaryArea ? volume*VOLUME_SPLIT.secondary : 0;
         // Tag work logged during a block's test week, so the next session recalibrates
@@ -34360,8 +34377,10 @@ function initSetTicks(row){
         <button type="button" class="st-ok" aria-pressed="${x.done}" aria-label="${x.done ? 'Undo' : 'Log'} set ${i + 1}">${tick}</button>
       </div>`).join('') + `<div class="st-acts">
         <button type="button" class="st-add">+ Add set</button>
-        <button type="button" class="st-copy"${sets.length > 1 ? '' : ' hidden'}>Same as set 1</button></div>`;
+        <button type="button" class="st-copy"${sets.length > 1 ? '' : ' hidden'}>Same as set 1</button>
+        <button type="button" class="st-rir${rirBtn && rirBtn.dataset.rir !== undefined ? ' on' : ''}" aria-label="Reps left on your last set. Tap to change">${rirBtn && rirBtn.dataset.rir !== undefined ? rirBtn.textContent : 'RIR'}</button></div>`;
   };
+  const rirBtn = row.querySelector('.week-ex-rir');
   host.addEventListener('click', e=>{
     const r = e.target.closest('.st-row'); const i = r ? +r.dataset.i : -1;
     if(e.target.closest('.st-ok')){
@@ -34389,6 +34408,10 @@ function initSetTicks(row){
     }
     if(e.target.closest('.st-add')){
       const last = sets[sets.length - 1]; sets.push({ reps: last.reps, weight: last.weight, done: false }); paint(); return;
+    }
+    if(e.target.closest('.st-rir') && rirBtn){
+      setRirButton(rirBtn, nextRir(rirBtn.dataset.rir === undefined || rirBtn.dataset.rir === '' ? null : +rirBtn.dataset.rir));
+      blockEditDirty = true; paint(); return;
     }
   });
   paint();
@@ -44714,6 +44737,10 @@ const ENGINE_CONSTANT_TAGS = {
   REINTRO_LONG_BREAK_CUT: 'heuristic',
   PROGRESSION_STALL_LIMIT: 'heuristic',
   PLATEAU_MIN_EXPOSURES: 'coaching-consensus',
+  RIR_CAP: 'heuristic',
+  RIR_NEAR_FAILURE_MAX: 'coaching-consensus',
+  RIR_MODERATE_MAX: 'coaching-consensus',
+  RIR_TARGETS: 'coaching-consensus',
   INCREMENT_BY_EQUIPMENT: 'heuristic',
   INCREMENT_LIGHT_UNDER_KG: 'heuristic',
   INCREMENT_MAX_SHARE_OF_LOAD: 'heuristic',
@@ -44819,6 +44846,34 @@ const RUN_INTENSITY_MIN_RUNS = 3;
 const MOBILITY_WEEKLY_CAP_SECONDS = 3600;   // 60 min of dedicated mobility a week unless mobility is primary
 const PERSISTENT_LOW_DAYS = 3;          // mornings in a row under the low-Charge line before it counts as a trend
 const PERSISTENT_LOW_CHARGE = 40;       // the existing 'low' band boundary
+/* REPS IN RESERVE (engine brief, section 3). Logged per exercise with one optional tap and stored on the
+   exercise's effort as rir, level and source:'logged'. The level uses the same three names the rep
+   drop-off estimate uses, so progression and the plateau check read a logged RIR with no other change.
+   Targets are the brief's, by goal, and are what a session is meant to land on. */
+const RIR_CAP = 4;                         // 4 means four or more
+const RIR_NEAR_FAILURE_MAX = 1;            // 0-1 reps left reads as near failure
+const RIR_MODERATE_MAX = 2;                // 2 reps left reads as moderate; 3+ as submaximal
+const RIR_TARGETS = {                      // [low, high] reps in reserve
+  beginner_strength: [3, 4], general_strength: [2, 3], hypertrophy_compound: [1, 3],
+  isolation: [0, 2], deload: [4, 5]
+};
+function effortLevelFromRir(rir){
+  return rir <= RIR_NEAR_FAILURE_MAX ? 'near_failure' : rir <= RIR_MODERATE_MAX ? 'moderate' : 'submaximal';
+}
+function nextRir(cur){ return cur == null ? 0 : cur >= RIR_CAP ? null : cur + 1; }
+function setRirButton(btn, rir){
+  if(rir == null){ delete btn.dataset.rir; btn.classList.remove('on'); btn.textContent = 'RIR'; return; }
+  btn.dataset.rir = String(rir); btn.classList.add('on'); btn.textContent = rir >= RIR_CAP ? `RIR ${RIR_CAP}+` : `RIR ${rir}`;
+}
+// What a set of this kind should land on. Power is judged on speed, never taken to fatigue, so it has none.
+function rirTargetFor(ex, focus, experience, isDeload){
+  if(isDeload) return RIR_TARGETS.deload;
+  if(isPowerExercise && ex && isPowerExercise(ex)) return null;
+  const lib = ex && ex.exerciseId ? EXERCISE_LIBRARY[ex.exerciseId] : null;
+  if(lib && lib.category === 'isolation') return RIR_TARGETS.isolation;
+  if(focus === 'strength') return experience === 'beginner' ? RIR_TARGETS.beginner_strength : RIR_TARGETS.general_strength;
+  return RIR_TARGETS.hypertrophy_compound;
+}
 const PLATEAU_MIN_EXPOSURES = 3;   // no rep, load or e1RM gain across this many comparable sessions
 // Reps done in one logged session: total across sets, else reps x sets, else reps.
 function sessionRepScore(h){

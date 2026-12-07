@@ -52,6 +52,19 @@ const results = await p.evaluate(async () => {
     window.getLoggedHistoryForExercise = orig;
   }
 
+  /* §3 RIR */
+  t('3.rir_maps_to_effort_levels', effortLevelFromRir(0) === 'near_failure' && effortLevelFromRir(2) === 'moderate' && effortLevelFromRir(3) === 'submaximal');
+  t('3.rir_tap_cycles_and_clears', nextRir(null) === 0 && nextRir(3) === 4 && nextRir(RIR_CAP) === null);
+  t('3.rir_targets_follow_the_brief', JSON.stringify(rirTargetFor({ exerciseId: 'back_squat' }, 'strength', 'beginner', false)) === '[3,4]'
+    && JSON.stringify(rirTargetFor({ exerciseId: 'back_squat' }, 'strength', 'advanced', true)) === '[4,5]');
+  {
+    const mkE = (reps, level, rir) => ({ ...mk(reps), effort: { level, rir, source: 'logged' } });
+    window.getLoggedHistoryForExercise = async () => [mkE(9, 'submaximal', 4)];
+    const q = await suggestProgression(ex, SESSION_FOCUS_INFO.hypertrophy);
+    t('3.logged_rir_with_reps_in_reserve_pushes_reps', q.action === 'push_reps', JSON.stringify(q));
+    window.getLoggedHistoryForExercise = orig;
+  }
+
   /* §5 return to training: planned deload does not cut, a real break does */
   const ws = getWeekStartFor(todayStr);
   const sh = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
