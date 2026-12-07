@@ -1,0 +1,124 @@
+// engine-tests.mjs — regression tests for the training-engine upgrade (engine brief, P0/P1).
+//
+//   npm i playwright                   (not vendored)
+//   python3 -m http.server 8899        (from www/, after node tools/build-web.mjs)
+//   node tools/engine-tests.mjs
+//
+// Exits non-zero if anything fails. Every case runs in the real app so it exercises the same
+// functions the generator does. Each test names the brief section it covers.
+import { chromium } from 'playwright';
+
+const PORT = process.env.PORT || '8899';
+const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium', args: ['--disable-gpu'] });
+const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+const errs = []; p.on('pageerror', e => errs.push(String(e)));
+await p.goto(`http://localhost:${PORT}/index.html`);
+await p.waitForTimeout(4500);
+
+const results = await p.evaluate(async () => {
+  const out = [];
+  const t = (id, ok, note) => out.push({ id, ok: !!ok, note: ok ? '' : String(note || '') });
+  const mk = (reps, w = 60, date = '2026-12-01') => ({ date, weight: w, reps, repsPerSet: [reps, reps, reps], sets: 3, effort: null });
+  const ex = { exerciseId: 'x', name: 'Bench Press', area: 'chest', repLow: 8, repHigh: 12 };
+  const orig = window.getLoggedHistoryForExercise;
+  const prog = async h => { window.getLoggedHistoryForExercise = async () => h; return suggestProgression(ex, SESSION_FOCUS_INFO.hypertrophy); };
+
+  /* §3 progression */
+  let r = await prog([mk(10), mk(9), mk(8)]);
+  t('3.rising_reps_no_reset', r.action === 'add_reps' && r.weight === 60, JSON.stringify(r));
+  r = await prog([mk(8), mk(8), mk(8)]);
+  t('3.real_plateau_cuts_5pct', r.action === 'reset' && r.weight === 57.5, JSON.stringify(r));
+  r = await prog([mk(12), mk(11)]);
+  t('3.top_of_range_adds_load', r.action === 'add_weight' && r.weight === 61.25, JSON.stringify(r));
+  r = await prog([mk(8), mk(8)]);
+  t('3.two_sessions_is_not_a_plateau', r.action === 'add_reps', JSON.stringify(r));
+  const eff = (reps, level) => ({ ...mk(reps), effort: { level } });
+  r = await prog([eff(9, 'submaximal'), eff(9, 'moderate'), eff(9, 'near_failure')]);
+  t('3.same_reps_lower_effort_is_progress', r.action !== 'reset' && r.action !== 'stalled', JSON.stringify(r));
+  window.getLoggedHistoryForExercise = orig;
+
+  /* §5 return to training: planned deload does not cut, a real break does */
+  const ws = getWeekStartFor(todayStr);
+  const sh = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const origPos = window.getBlockPosition;
+  window.getBlockPosition = async () => ({ weekInBlock: 1, blocksCompleted: 1, length: 4 });
+  for (const [label, gap, want] of [['after_deload_no_cut', 3, 60], ['after_14d_break_cut', 14, 53.75], ['after_35d_break_bigger_cut', 35, 51.25]]) {
+    window.getLoggedHistoryForExercise = async () => [mk(10, 60, sh(ws, -gap))];
+    const rr = await suggestProgression(ex, SESSION_FOCUS_INFO.hypertrophy);
+    t('5.' + label, rr.weight === want, JSON.stringify(rr));
+  }
+  window.getBlockPosition = origPos; window.getLoggedHistoryForExercise = orig;
+
+  /* §1/§2 allocation */
+  const g = (type, m) => ({ type, isMaintenance: !!m });
+  const plan = (gl, d, e) => determineHybridPlan(gl, d, 45, e);
+  let pl = plan([g('hyrox')], 7, 'advanced');
+  t('2.hyrox_not_50_50', pl.strengthSessions === 2 && pl.runningSessions === 4, JSON.stringify(pl));
+  pl = plan([g('hypertrophy')], 7, 'beginner');
+  t('1.beginner_7_days_gets_capacity', pl.strengthSessions === 3, JSON.stringify(pl));
+  pl = plan([g('hypertrophy')], 7, 'advanced');
+  t('1.advanced_7_days_keeps_availability', pl.strengthSessions === 6, JSON.stringify(pl));
+  pl = plan([g('strength'), g('running', true)], 5, 'advanced');
+  t('1.maintain_run_gets_few_sessions', pl.strengthSessions > pl.runningSessions && pl.runningSessions <= 2, JSON.stringify(pl));
+  t('1.experience_from_history', experienceFromWeeks(0) === 'beginner' && experienceFromWeeks(20) === 'intermediate' && experienceFromWeeks(80) === 'advanced');
+
+  /* §6 validator + §4 long-run placement, on a controlled week */
+  await window.storage.set('settings:trainingSetup', JSON.stringify({ availableDays: WEEKDAY_NAMES.slice(), sessionLength: '30' }));
+  const wd = getWeekDates().filter(x => x >= todayStr);
+  if (wd.length >= 2) {
+    const ids = Object.keys(EXERCISE_LIBRARY);
+    const low = ids.find(i => EXERCISE_LIBRARY[i].category === 'main_strength' && LOWER_BODY_AREAS.includes(EXERCISE_LIBRARY[i].area));
+    const iso = ids.filter(i => EXERCISE_LIBRARY[i].category === 'isolation').slice(0, 7);
+    const exs = [low, ...iso].map(i => ({ exerciseId: i, name: EXERCISE_LIBRARY[i].name, area: EXERCISE_LIBRARY[i].area, sets: 3 }));
+    await window.storage.set(`weekplan:${wd[0]}:am`, JSON.stringify({ type: 'strength', details: { exercises: exs, plannedFocus: 'hypertrophy' } }));
+    await window.storage.set(`weekplan:${wd[1]}:am`, JSON.stringify({ type: 'run', details: { runType: 'tempo', distanceKm: 6 } }));
+    const v = await validateWeekPlan(getWeekDates());
+    const after = JSON.parse((await window.storage.get(`weekplan:${wd[0]}:am`)).value).details.exercises.length;
+    t('6.over_budget_session_trimmed', after < exs.length && after >= VALIDATOR_MIN_EXERCISES_AFTER_TRIM, `after=${after}`);
+    t('6.trim_is_explained', v.notes.some(n => n.kind === 'trimmed'), JSON.stringify(v.notes));
+    t('6.heavy_legs_before_quality_run_flagged', v.notes.some(n => n.kind === 'spacing'), JSON.stringify(v.notes));
+    t('4.long_run_cost_avoids_legs', (await longRunCost(shiftDateStr(wd[0], -1))) > (await longRunCost(shiftDateStr(wd[0], 3))), 'cost not higher next to heavy legs');
+  }
+
+  /* §2 missed sessions: keep the primary stimulus, never cram */
+  const past = shiftDateStr(todayStr, -1), f1 = shiftDateStr(todayStr, 1), f2 = shiftDateStr(todayStr, 2);
+  const origWd = window.getWeekDates; window.getWeekDates = () => [past, todayStr, f1, f2];
+  await window.storage.set(`weekplan:${past}:am`, JSON.stringify({ type: 'run', details: { runType: 'easy' } }));
+  await window.storage.set(`weekplan:${f1}:am`, JSON.stringify({ type: 'strength', details: { exercises: [] } }));
+  await window.storage.set(`weekplan:${f2}:am`, JSON.stringify({ type: 'run', details: { runType: 'long' } }));
+  await window.storage.set('goals:' + todayStr, JSON.stringify({ date: todayStr, list: [{ type: 'strength', detail: 'Stronger' }, { type: 'running', isMaintenance: true, detail: 'Run' }], skillGoals: [] }));
+  const dem = await getRemainingWeekDemand();
+  t('2.missed_keeps_primary_first', dem && dem.keep[0].type === 'strength' && dem.keep[0].role === 'primary', JSON.stringify(dem));
+  t('2.missed_is_not_added_back', dem && /not added back/.test(dem.reason), dem && dem.reason);
+  window.getWeekDates = origWd;
+
+  /* §8 blocks */
+  t('8.three_week_block_has_no_own_deload', !isDeloadPosition(3, 3));
+  t('8.five_week_block_deloads_last_week', isDeloadPosition(5, 5) && !isDeloadPosition(4, 5));
+
+  /* §4 running checks */
+  const put = (d, ty, km, min) => window.storage.set(`training:${d}:r${ty}${d}`, JSON.stringify({ date: d, type: 'run', runType: ty, distanceKm: km, durationMin: min, timestamp: Date.now() }));
+  const dd = n => shiftDateStr(todayStr, -n);
+  await put(dd(20), 'easy', 8, 50); await put(dd(12), 'long', 10, 65); await put(dd(1), 'long', 14, 90);
+  const jump = await checkLongestRunJump();
+  t('4.longest_run_jump_flagged', jump && jump.overPct === 40, JSON.stringify(jump));
+
+  /* §1 sport as load */
+  const l = sportWeekLoad([{ key: 'soccer', kind: 'game' }, { key: 'soccer', kind: 'session' }]);
+  t('1.sport_counts_as_load', l.cardio > 1 && l.impact > 1, JSON.stringify(l));
+
+  /* §6 constants carry evidence tags */
+  const tagged = Object.keys(ENGINE_CONSTANT_TAGS);
+  const missing = tagged.filter(k => { try { return typeof eval(k) === 'undefined'; } catch (e) { return true; } });
+  t('ground.every_tag_names_a_real_constant', missing.length === 0, missing.join(','));
+  const okTags = new Set(['research', 'coaching-consensus', 'heuristic', 'learned-user-pref', 'estimate']);
+  t('ground.tags_are_valid', tagged.every(k => okTags.has(ENGINE_CONSTANT_TAGS[k])), '');
+  return out;
+});
+
+let fail = 0;
+for (const r of results) { if (!r.ok) fail++; console.log((r.ok ? 'ok   ' : 'FAIL ') + r.id + (r.ok ? '' : '  ' + r.note)); }
+if (errs.length) { console.log('page errors:', errs.join(' | ')); fail++; }
+console.log(`\n${results.filter(r => r.ok).length}/${results.length} passed`);
+await b.close();
+process.exit(fail ? 1 : 0);
