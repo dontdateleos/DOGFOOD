@@ -15725,7 +15725,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.189';
+const APP_VERSION = '2026.11.30.190';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16121,6 +16121,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.190': 'The long run now goes where its neighbours let it: away from the days around heavy legs, hard runs and sport, instead of always the last free day. The plan check also catches a long run on Sunday followed by heavy legs on Monday.',
   '2026.11.30.189': 'Your week now matches what you can recover from, not just the days you ticked. New lifters are capped at four training days, and a HYROX goal gets about 40% lifting and 60% running instead of an even split.',
   '2026.11.30.188': 'Coming back after a deload no longer cuts your weights. Week one of a new block starts from your working load; only a real break (10 days or more) takes 10-15% off.',
   '2026.11.30.187': 'Smarter lift progression and a plan check. A lift whose reps are climbing at the same weight is no longer told it has stalled, a real plateau now takes 5% off instead of 10%, and each week is checked against your session length and recovery before you see it.',
@@ -38793,6 +38794,33 @@ function keepHeavyOffRoundEve(tags, dates, eve){
    preferences, optional volume. So the only thing it edits is optional volume (the last
    accessory of a session that runs well over the user's time); everything else is reported
    as a plain-words note, never silently changed. Notes are saved on weekmeta:<monday>. */
+/* WHAT A DAY ALREADY CARRIES, for placing a hard run next to it (engine brief, section 4: the long
+   run goes where its neighbours let it, not automatically on the last free day). Reads the saved
+   plan for one date, both slots. */
+async function dayLoadOn(date){
+  const load = { lowerHeavy:false, quality:false, sport:false, any:false };
+  for(const slot of ['am','pm']){
+    let block = null;
+    try{ block = JSON.parse((await window.storage.get(`weekplan:${date}:${slot}`)).value); }catch(e){ continue; }
+    if(!block) continue;
+    load.any = true;
+    if(block.type === 'sport') load.sport = true;
+    else if(block.type === 'run'){ const rt = block.details && (block.details.runType || block.details.type); if(VALIDATOR_QUALITY_RUN_TYPES.includes(rt)) load.quality = true; }
+    else if(block.type === 'strength' && block.details && Array.isArray(block.details.exercises)){
+      if(block.details.exercises.some(e => e && !e.skippedForInjury && LOWER_BODY_AREAS.includes(e.area) &&
+          (EXERCISE_LIBRARY[e.exerciseId] ? EXERCISE_LIBRARY[e.exerciseId].category === 'main_strength' : e.category === 'main_strength'))) load.lowerHeavy = true;
+    }
+  }
+  return load;
+}
+// Lower is better. A long run the day after heavy legs, or the day before them, or beside a
+// sport day, costs; ties fall to the later date, which is where it used to go unconditionally.
+async function longRunCost(date){
+  const prev = await dayLoadOn(shiftDateStr(date, -1)), next = await dayLoadOn(shiftDateStr(date, 1));
+  return (prev.lowerHeavy ? LONGRUN_COST_LEGS_BEFORE : 0) + (next.lowerHeavy ? LONGRUN_COST_LEGS_AFTER : 0)
+       + ((prev.sport || next.sport) ? LONGRUN_COST_SPORT_NEXT : 0) + ((prev.quality || next.quality) ? LONGRUN_COST_QUALITY_NEXT : 0);
+}
+
 async function validateWeekPlan(dates){
   const notes = [];
   const dn = d => { try{ return new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday:'long' }); }catch(e){ return d; } };
@@ -38802,6 +38830,7 @@ async function validateWeekPlan(dates){
   const beginner = (await getAthleteState([])).experience === 'beginner';
   const [personalPace, personalSets] = await Promise.all([getPersonalPaceByType(), getPersonalSetsByCategory()]);
   const days = [];
+  try{ const pl = await dayLoadOn(shiftDateStr(dates[0], -1)); days.push({ date: shiftDateStr(dates[0], -1), lowerHeavy: pl.lowerHeavy, quality: pl.quality, any: false, carried: true }); }catch(e){}
   const setsByArea = {};
   let trainingDays = 0;
   for(const date of dates){
@@ -38845,12 +38874,14 @@ async function validateWeekPlan(dates){
     const gap = VALIDATOR_MIN_DAYS_BETWEEN_HARD;
     if(days[i].lowerHeavy && days[i+gap] && days[i+gap].quality && gap === 1)
       notes.push({ kind:'spacing', date:days[i+1].date, text:`Heavy legs on ${dn(days[i].date)} sit right before a quality run — keep the run easy if your legs feel it.` });
+    if(days[i].quality && days[i+1].lowerHeavy)
+      notes.push({ kind:'spacing', date:days[i+1].date, text:`Heavy legs on ${dn(days[i+1].date)} come straight after ${dn(days[i].date)}'s hard run — consider lighter legs or moving one.` });
     if(days[i].lowerHeavy && days[i+1].lowerHeavy)
       notes.push({ kind:'spacing', date:days[i+1].date, text:`Heavy lower-body work two days running (${dn(days[i].date)}, ${dn(days[i+1].date)}).` });
   }
-  const hard = days.filter(d => d.lowerHeavy || d.quality).length;
+  const hard = days.filter(d => !d.carried && (d.lowerHeavy || d.quality)).length;
   if(hard > VALIDATOR_MAX_HARD_DAYS_PER_WEEK) notes.push({ kind:'load', text:`${hard} demanding days in one week is a lot — treat the lightest as optional.` });
-  if(days.filter(d=>d.lowerHeavy).length > VALIDATOR_MAX_LOWER_HEAVY_DAYS) notes.push({ kind:'load', text:'More than three heavy lower-body days this week.' });
+  if(days.filter(d=>!d.carried && d.lowerHeavy).length > VALIDATOR_MAX_LOWER_HEAVY_DAYS) notes.push({ kind:'load', text:'More than three heavy lower-body days this week.' });
   if(beginner && trainingDays > VALIDATOR_MAX_BEGINNER_TRAINING_DAYS)
     notes.push({ kind:'capacity', text:`${trainingDays} training days is more than a new lifter usually recovers from; ${VALIDATOR_MAX_BEGINNER_TRAINING_DAYS} is plenty to start.` });
   const cap = beginner ? VALIDATOR_BEGINNER_MAX_SETS_PER_MUSCLE : VALIDATOR_MAX_WEEKLY_SETS_PER_MUSCLE;
@@ -44204,7 +44235,11 @@ async function generateRunPlan(tierKey, maxSessions, forcedDates, runSlotByDate,
     // A week with one run in it gets an easy run, not a long one: the long run is a share of
     // a week's running, and a single run is the whole of it.
     if(tier.longCount > 0 && runDates.length >= 2){
-      const longDate = runDates[runDates.length-1];
+      let longDate = runDates[runDates.length-1], bestCost = Infinity;
+      for(let i = runDates.length - 1; i >= 0; i--){
+        const c = await longRunCost(runDates[i]);
+        if(c < bestCost){ bestCost = c; longDate = runDates[i]; }
+      }
       toPlace.push({ date: longDate, runType: 'long' });
       usedDates.add(longDate);
     }
@@ -44551,6 +44586,10 @@ const ENGINE_CONSTANT_TAGS = {
   REINTRO_LONG_BREAK_CUT: 'heuristic',
   PROGRESSION_STALL_LIMIT: 'heuristic',
   PLATEAU_MIN_EXPOSURES: 'coaching-consensus',
+  LONGRUN_COST_LEGS_BEFORE: 'coaching-consensus',
+  LONGRUN_COST_LEGS_AFTER: 'coaching-consensus',
+  LONGRUN_COST_SPORT_NEXT: 'heuristic',
+  LONGRUN_COST_QUALITY_NEXT: 'coaching-consensus',
   ATHLETE_BEGINNER_WEEKS: 'coaching-consensus',
   ATHLETE_INTERMEDIATE_WEEKS: 'coaching-consensus',
   ATHLETE_HISTORY_DAYS: 'heuristic',
@@ -44582,6 +44621,10 @@ const ATHLETE_HISTORY_DAYS = 400;
 const ATHLETE_MAX_DAYS_BY_EXPERIENCE = { beginner:4, intermediate:6, advanced:7 };  // CAPACITY, not availability
 const HYBRID_HYROX_STRENGTH_SHARE = 0.4;       // brief: HYROX is 2-3 lift days and 3-4 run days, not 50/50
 const HYBRID_HYROX_MAX_STRENGTH_DAYS = 3;
+const LONGRUN_COST_LEGS_BEFORE = 3;   // heavy legs the day before a long run: the strongest avoid
+const LONGRUN_COST_LEGS_AFTER = 2;
+const LONGRUN_COST_SPORT_NEXT = 2;
+const LONGRUN_COST_QUALITY_NEXT = 3;
 const PLATEAU_MIN_EXPOSURES = 3;   // no rep, load or e1RM gain across this many comparable sessions
 // Reps done in one logged session: total across sets, else reps x sets, else reps.
 function sessionRepScore(h){
