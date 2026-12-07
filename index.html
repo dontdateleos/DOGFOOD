@@ -7577,27 +7577,6 @@ html.studio:not(.pn):not(#_) #logSheet .s2-phase .prep-done-btn{ all:unset; box-
 html.studio:not(.pn):not(#_) #logSheet .s2-phase, html.studio:not(.pn):not(#_) #logSheet .s2-phase > div, html.studio:not(.pn):not(#_) #logSheet .s2-phase .group, html.studio:not(.pn):not(#_) #logSheet .s2-phase .fields{ margin-left:0 !important; margin-right:0 !important; padding-left:0 !important; padding-right:0 !important; border:0 !important; background:none !important; box-shadow:none !important; }
 html.studio:not(.pn):not(#_) #logSheet .s2-phase .s2-sh{ margin:0 !important; }
 html.studio:not(.pn):not(#_) #logSheet .set-ticks .st-aim{ font:400 13px/1.4 var(--st-font); color:var(--st-dim); padding:4px 0 2px; }
-/* Solus-style charts: hairline bars with one contour line through them; section labels numbered with a short rule. */
-html.studio:not(.pn) #panel-insights, html.studio:not(.pn) #panel-fuel, html.studio:not(.pn) #panel-recover, html.studio:not(.pn) #panel-plan, html.studio:not(.pn) #panel-trends{ counter-reset:stsec; }
-html.studio:not(.pn) .st-blk .lab{ counter-increment:stsec; display:flex !important; align-items:center; gap:10px; }
-html.studio:not(.pn) .st-blk .lab::before{ content:counter(stsec,decimal-leading-zero); order:-2; font-variant-numeric:tabular-nums; opacity:.6; }
-html.studio:not(.pn) .st-blk .lab::after{ content:''; order:-1; flex:0 0 26px; height:1px; background:currentColor; opacity:.5; }
-/* Collection cards, as in Solus: the second-level chips become small square cards, the chosen one in solid ink. */
-html.studio:not(.pn):not(#_):not(#__) .s3-chips{ display:flex !important; gap:8px !important; padding:0 22px !important; margin:14px 0 0 !important; }
-html.studio:not(.pn):not(#_):not(#__) .s3-chips button{ flex:1 1 0 !important; min-width:0; min-height:56px !important; display:flex !important; align-items:flex-end !important; justify-content:flex-start !important; padding:10px 12px !important; border:0 !important; border-radius:12px !important; background:color-mix(in srgb,var(--st-ink) 7%,transparent) !important; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; opacity:1 !important; font:500 13px/1.1 var(--st-font) !important; letter-spacing:0 !important; text-transform:none !important; }
-html.studio:not(.pn):not(#_):not(#__) .s3-chips button.on{ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; }
-html.studio:not(.pn):not(#_):not(#__) .s3-chips button::after{ display:none !important; }
-html.studio:not(.pn):not(#_):not(#__) .s3-chips button svg{ display:none !important; }
-/* The story card: one flat tab-colour card, a huge figure, a bar chart. */
-html.studio:not(.pn):not(#_):not(#__) .st-blk .stcard{ margin-top:34px; padding:20px 20px 16px; border-radius:22px; background:var(--st-hl) !important; border:0 !important; box-shadow:none !important; color:#111 !important; -webkit-text-fill-color:#111 !important; }
-html.studio:not(.pn):not(#_):not(#__) .st-blk .stcard .sk, html.studio:not(.pn):not(#_):not(#__) .st-blk .stcard .sf{ display:flex; justify-content:space-between; font:500 11px/1 var(--st-font); letter-spacing:.1em; text-transform:uppercase; }
-html.studio:not(.pn):not(#_):not(#__) .st-blk .stcard .sn{ font:300 112px/.9 var(--st-font); letter-spacing:-.07em; margin:14px 0 6px -4px; }
-html.studio:not(.pn):not(#_):not(#__) .st-blk .stcard svg{ height:72px; margin:6px 0 12px; }
-html.studio:not(.pn):not(#_):not(#__) .st-blk .stcard svg rect{ fill:#111; }
-html.studio:not(.pn):not(#_):not(#__) .st-blk .stcard svg rect.hl{ fill:#fff !important; }
-html.studio:not(.pn):not(#_):not(#__) .st-blk .stcard svg path.base{ stroke:#111; opacity:.6; }
-html.studio:not(.pn):not(#_):not(#__) .st-blk .stcard :is(span,div,svg,path,rect){ -webkit-text-fill-color:#111 !important; color:#111; }
-html.studio body .st-blk .stcard svg rect.hl:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________){ fill:#fff !important; }
 </style>
 </head>
 <body>
@@ -15689,7 +15668,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.179';
+const APP_VERSION = '2026.11.30.178';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16085,7 +16064,6 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
-  '2026.11.30.179': 'Solus-style visuals: numbered section labels with a short rule, second-level chips as small collection cards, and a flat colour story card for your week on Train.',
   '2026.11.30.178': 'Log sheet finished in White and Black: set rows with ruled lines and round ticks, a quiet Aim line under each lift, and the Warm-up and Cooldown tabs in the same plain list.',
   '2026.11.30.177': 'Set rows now show your target (one more rep than last time, inside the plan\'s range) instead of last session\'s numbers, so ticking them no longer re-logs the old reps. The workout log, redone in White and Black: one calm column with a large title, a quiet clock that now counts from the start of the session instead of from each time you open the sheet, text tabs, plain figures, one Save button and everything else as text.',
   '2026.11.30.176': 'The corner dots are quieter and gently alive: they breathe and some twinkle. The gaps cut out behind labels are gone.',
@@ -50377,8 +50355,7 @@ loadGoalProfile().then(async ()=>{
           }
           if(wk===0&&pw===0){ stRm('stTrainHero'); stEmp('stEmpTrain','panel-insights',function(){ return anchorEl; },{lab:'Training · this week',t:'No sets logged yet',cap:'Log a session and your weekly sets, and how they compare with last week, build up here.',mini:1}); }
           else { stRm('stEmpTrain');
-          stPlace('stTrainHero','panel-insights',function(pn){ return anchorEl; },'<div class="lab">Training · this week</div><div class="fig">'+wk+'<small>sets</small></div><p class="cap">'+trainIns+'</p><div class="lab cl">Sets · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(dv,330,100)+'</svg>'
-            +'<div class="stcard" role="group" aria-label="Your week"><div class="sk"><span>Week in sets</span><span>'+ns+(ns===1?' session':' sessions')+'</span></div><div class="sn">'+wk+'</div><svg viewBox="0 0 300 72" preserveAspectRatio="none" aria-hidden="true">'+stBars(dv,300,72)+'</svg><div class="sf"><span>'+(wk===pw?'Level with last week':(wk>pw?'+':'\u2212')+Math.abs(wk-pw)+' on last week')+'</span><span>14 days</span></div></div>'); }
+          stPlace('stTrainHero','panel-insights',function(pn){ return anchorEl; },'<div class="lab">Training · this week</div><div class="fig">'+wk+'<small>sets</small></div><p class="cap">'+trainIns+'</p><div class="lab cl">Sets · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(dv,330,100)+'</svg>'); }
         } else {
           var wv=[]; for(var w=7;w>=0;w--){ var t=0; for(var x=0;x<7;x++) t+=sess[stDay(w*7+x)]||0; wv.push(t); } var mo=wv.slice(-4).reduce(function(a,b){ return a+b; },0);
           var pv=wv.slice(0,4).reduce(function(a,b){ return a+b; },0), bw=((document.getElementById('panel-plan')||{textContent:''}).textContent.match(/Week (\d+) of (\d+)/)||[]), bi2=await blockInfo(todayStr), buildIns=(bi2?bi2.title+'. ':(bw[1]?'Block week '+bw[1]+' of '+bw[2]+'. ':''))+(mo===0&&pv===0?'No sessions logged in the last 8 weeks.':mo+(mo===1?' session':' sessions')+' in the last 4 weeks, '+(mo===pv?'the same as the 4 before.':Math.abs(mo-pv)+(mo>pv?' more':' fewer')+' than the 4 before.'));
