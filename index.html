@@ -7362,8 +7362,34 @@ html.studio #syncBanner{ display:grid; grid-template-columns:54px 1fr; column-ga
 html.studio #syncBanner > *{ grid-column:2; }
 html.studio #syncBanner::before{ content:''; grid-column:1; grid-row:1 / span 6; width:42px; height:26px; margin-top:2px; background:var(--st-ink); transform-origin:50% 55%; animation:stblink 11s infinite;
   -webkit-mask:var(--mk-neutral) center/contain no-repeat; mask:var(--mk-neutral) center/contain no-repeat; }
-html.studio #syncBanner:has(b:first-child:not([style])):has(.sb-row button[data-a="review"])::before{ -webkit-mask-image:var(--mk-happy); mask-image:var(--mk-happy); }
+html.studio #syncBanner:has(b:first-child:not([style])):has(.sb-row button[data-a="review"])::before{ -webkit-mask-image:var(--mk-surprised); mask-image:var(--mk-surprised); }
 @media (prefers-reduced-motion:reduce){ html.studio #syncBanner::before{ animation:none; } }
+/* The eyes everywhere the app speaks: coach sheets, the Sync group, toasts, the footer, the finished-workout card. */
+html.studio .sx-card h3::before, html.studio #syncGroup .group-title::before{ content:''; display:inline-block; vertical-align:-5px; width:42px; height:26px; margin-right:12px; background:currentColor; transform-origin:50% 55%; animation:stblink 11s infinite;
+  -webkit-mask:var(--mk) center/contain no-repeat; mask:var(--mk) center/contain no-repeat; }
+html.studio .sx-card h3[data-mood="neutral"], html.studio #syncGroup .group-title[data-mood="neutral"]{ --mk:var(--mk-neutral); }
+html.studio .sx-card h3[data-mood="happy"], html.studio #syncGroup .group-title[data-mood="happy"]{ --mk:var(--mk-happy); }
+html.studio .sx-card h3[data-mood="sleepy"], html.studio #syncGroup .group-title[data-mood="sleepy"]{ --mk:var(--mk-sleepy); }
+html.studio .sx-card h3[data-mood="worried"], html.studio #syncGroup .group-title[data-mood="worried"]{ --mk:var(--mk-worried); }
+html.studio .sx-card h3[data-mood="determined"], html.studio #syncGroup .group-title[data-mood="determined"]{ --mk:var(--mk-determined); }
+html.studio .sx-card h3[data-mood="surprised"], html.studio #syncGroup .group-title[data-mood="surprised"]{ --mk:var(--mk-surprised); }
+html.studio body #toast > :is(.toast-eyes,.toast-icon){ display:none; }
+html.studio body #toast::before{ content:''; flex:none; width:30px; height:19px; margin-right:10px; background:var(--st-paper); transform-origin:50% 55%; animation:stblink 11s infinite;
+  -webkit-mask:var(--mk-happy) center/contain no-repeat; mask:var(--mk-happy) center/contain no-repeat; }
+html.studio body #toast.error::before{ -webkit-mask-image:var(--mk-worried); mask-image:var(--mk-worried); }
+html.studio .colophon-eyes{ display:inline-block; width:42px; height:26px; background:var(--st-ink); opacity:.7; animation:stblink 11s infinite;
+  -webkit-mask:var(--mk-neutral) center/contain no-repeat; mask:var(--mk-neutral) center/contain no-repeat; }
+html.studio .colophon-eyes > *{ display:none; }
+html.studio .session-complete::before{ content:''; display:block; width:63px; height:39px; margin-bottom:14px; background:currentColor; animation:stblink 11s infinite;
+  -webkit-mask:var(--mk-happy) center/contain no-repeat; mask:var(--mk-happy) center/contain no-repeat; }
+@media (prefers-reduced-motion:reduce){ html.studio :is(.sx-card h3,#syncGroup .group-title,#toast,.colophon-eyes,.session-complete)::before, html.studio .colophon-eyes{ animation:none; } }
+html.studio .sx-card:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________):not(#_____________):not(#______________){ background:var(--st-paper) !important; color:var(--st-ink) !important; border-top:1px solid var(--st-line); }
+html.studio .sx-card :is(h3,h4,p,span,b,div):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________):not(#_____________):not(#______________){ color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio .sx-card button:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________):not(#_____________):not(#______________){ color:var(--st-ink) !important; border:1px solid var(--st-ink) !important; background:transparent !important; border-radius:999px !important; }
+html.studio .sx-card button.go:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________):not(#_____________):not(#______________){ background:var(--st-ink) !important; color:var(--st-paper) !important; }
+html.studio body #toast:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________):not(#_____________):not(#______________){ background:var(--st-ink) !important; color:var(--st-paper) !important; border:0 !important; border-radius:999px !important; }
+html.studio :is(.st-blk:not(#stSessHero) .cap,.st-ins):not(:has(*)):not(#_){ display:grid; grid-template-columns:auto 1fr; align-items:start; }
+html.studio :is(.st-blk:not(#stSessHero) .cap,.st-ins):not(:has(*))::before{ float:none; margin:0 12px 0 0; }
 html.studio .st-blk .cap:not(#_){ max-width:310px; }
 @keyframes stblink{ 0%,9.6%,24%,41%,56.4%,100%{ scale:1 1; } 10%{ scale:1 .08; } 11.6%{ scale:1 1; } 24.5%{ scale:1 .08; } 26.1%{ scale:1 1; } 56.8%{ scale:1 .08; } 58.4%{ scale:1 1; } }
 @keyframes stbob{ 0%,100%{ translate:0 0; } 50%{ translate:0 -1.4px; } }
@@ -15527,7 +15553,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.172';
+const APP_VERSION = '2026.11.30.174';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15923,6 +15949,8 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.174': 'The eyes sit in their own column so long lines no longer wrap underneath them.',
+  '2026.11.30.173': 'The eyes now appear wherever the app speaks: coach sheets, the Sync settings, toasts, the footer and the finished-workout card. Each place only gets the moods that fit it.',
   '2026.11.30.172': 'The little eyes now sit beside anything from your coach: plan updates and changes to review.',
   '2026.11.30.171': 'The workout start screen and the rest timer now match White and Black: paper and ink, a big light number and the little eyes.',
   '2026.11.30.170': 'Fixed: the Start button was catching taps all over the Train page, so Review on a coach change opened the workout instead.',
@@ -50137,15 +50165,19 @@ loadGoalProfile().then(async ()=>{
     if(el.textContent!==txt) el.textContent=txt;
   }
   /* The mascot's mood follows the words it sits beside. */
-  function stMood(t){
-    if(/\b(behind|missed|down|dropped|dip|short|low|over target|careful|sore|pain|injur|warning|slipp|worse|fell|debt)\b/.test(t)) return 'worried';
-    if(/\b(rest|sleep|tired|easy|steady|recover|deload|nothing (planned|logged)|quiet|light day|slow)\b/.test(t)) return 'sleepy';
-    if(/\b(new|record|best|first|pb|pr)\b/.test(t)) return 'surprised';
-    if(/\b(push|heavy|hard|test|peak|max|go for|big)\b/.test(t)) return 'determined';
-    if(/\b(up|on target|on track|strong|great|good|ahead|streak|hit|more)\b/.test(t)) return 'happy';
-    return 'neutral';
+  /* Each place the eyes sit only has the moods that make sense there: a sleepy line makes sense on Recover, never on Track. */
+  var STM={insights:['happy','determined','surprised','sleepy','worried','neutral'],plan:['determined','happy','neutral','worried','surprised'],fuel:['happy','worried','neutral','surprised'],recover:['sleepy','worried','happy','neutral'],data:['happy','worried','neutral','surprised']};
+  function stMood(t,ctx){
+    var m='neutral';
+    if(/\b(behind|missed|down|dropped|dip|short|low|over target|careful|sore|pain|injur|warning|slipp|worse|fell|debt)\b/.test(t)) m='worried';
+    else if(/\b(rest|sleep|tired|easy|steady|recover|deload|nothing (planned|logged)|quiet|light day|slow)\b/.test(t)) m='sleepy';
+    else if(/\b(new|record|best|first|pb|pr)\b/.test(t)) m='surprised';
+    else if(/\b(push|heavy|hard|test|peak|max|go for|big)\b/.test(t)) m='determined';
+    else if(/\b(up|on target|on track|strong|great|good|ahead|streak|hit|more)\b/.test(t)) m='happy';
+    var A=STM[ctx]; if(A&&A.indexOf(m)<0) m='neutral';
+    return m;
   }
-  function stMoods(){ [].forEach.call(document.querySelectorAll('.st-ins,.st-blk:not(#stSessHero) .cap'),function(el){ var m=stMood((el.textContent||'').toLowerCase()); if(el.getAttribute('data-mood')!==m) el.setAttribute('data-mood',m); }); }
+  function stMoods(){ [].forEach.call(document.querySelectorAll('.st-ins,.st-blk:not(#stSessHero) .cap'),function(el){ var pn=el.closest('[id^="panel-"]'), m=stMood((el.textContent||'').toLowerCase(),pn?pn.id.replace('panel-',''):''); if(el.getAttribute('data-mood')!==m) el.setAttribute('data-mood',m); }); }
   async function stRefresh(){
     if(!STUDIO||document.hidden) return;
     try{
@@ -52231,7 +52263,7 @@ loadGoalProfile().then(async ()=>{
   function sheet(inner){
     var o=document.getElementById('syncSheet'); if(o) o.remove();
     o=document.createElement('div'); o.id='syncSheet'; o.className='sync-sheet'; o.innerHTML='<div class="sx-card" role="dialog" aria-modal="true">'+inner+'</div>';
-    document.body.appendChild(o); return o;
+    document.body.appendChild(o); var h3=o.querySelector('h3'); if(h3){ var tx=h3.textContent.toLowerCase(); h3.setAttribute('data-mood',/key/.test(tx)?'worried':/changes from|plan/.test(tx)&&!/history|paste/.test(tx)?'surprised':/history/.test(tx)?'sleepy':'neutral'); } return o;
   }
   function closeSheet(){ var o=document.getElementById('syncSheet'); if(o) o.remove(); }
   function diffHtml(d){
@@ -52432,7 +52464,7 @@ loadGoalProfile().then(async ()=>{
     var g=document.getElementById('syncGroup'); if(!g) return;
     g.style.display=enabled()?'':'none'; if(!enabled()) return;
     var P=plugin(), s={linked:false}, S=sess(), st=state(), html;
-    var head='<div class="group-head"><div class="group-title">Sync (personal)</div></div><div class="fields" style="padding:0 16px 14px;">';
+    var head='<div class="group-head"><div class="group-title" data-mood="neutral">Sync (personal)</div></div><div class="fields" style="padding:0 16px 14px;">';
     var tail=(lastMsg?'<div class="sync-line warn">'+esc(lastMsg)+'</div>':'')+(st.lastExportAt?'<div class="sync-line"><span>Last export</span><b>'+esc(new Date(st.lastExportAt).toLocaleString())+'</b></div>':'');
     if(S){
       html=head+'<div class="sync-line"><span>Cloud</span><b>'+esc(S.email||'signed in')+'</b></div>'+tail+tokenRows
