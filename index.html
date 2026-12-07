@@ -15725,7 +15725,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.186';
+const APP_VERSION = '2026.11.30.187';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16121,6 +16121,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.187': 'Smarter lift progression and a plan check. A lift whose reps are climbing at the same weight is no longer told it has stalled, a real plateau now takes 5% off instead of 10%, and each week is checked against your session length and recovery before you see it.',
   '2026.11.30.186': 'The morning check-in colour screen changes each day, cycling through the five tab colours.',
   '2026.11.30.185': 'Fuel and Recover, Week: the repeated 14-day chart is gone and only today\'s bar carries a number. The morning check-in streak is a flat blue colour screen instead of the Piñata card (Piñata mode keeps its own).',
   '2026.11.30.184': 'Chart target lines (Fuel and Recover, Week) are now a hairline with a quiet label at the right instead of a boxed tag hiding behind the first bar.',
@@ -38744,6 +38745,83 @@ function keepHeavyOffRoundEve(tags, dates, eve){
   return { tags, stuck };
 }
 
+/* ---------- PLAN VALIDATOR (engine brief, section 6) ----------
+   Runs on the finished week before it is shown. Resolution order from the brief: safety and
+   restrictions, recoverable demand, availability, primary stimulus, secondary stimulus,
+   preferences, optional volume. So the only thing it edits is optional volume (the last
+   accessory of a session that runs well over the user's time); everything else is reported
+   as a plain-words note, never silently changed. Notes are saved on weekmeta:<monday>. */
+async function validateWeekPlan(dates){
+  const notes = [];
+  const dn = d => { try{ return new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday:'long' }); }catch(e){ return d; } };
+  let setup = {};
+  try{ setup = JSON.parse((await window.storage.get('settings:trainingSetup')).value) || {}; }catch(e){}
+  const sessionLength = parseInt(setup.sessionLength, 10) || null;
+  const beginner = setup.experience === 'beginner' || setup.level === 'beginner';
+  const [personalPace, personalSets] = await Promise.all([getPersonalPaceByType(), getPersonalSetsByCategory()]);
+  const days = [];
+  const setsByArea = {};
+  let trainingDays = 0;
+  for(const date of dates){
+    const day = { date, lowerHeavy:false, quality:false, any:false };
+    for(const slot of ['am','pm']){
+      let key = `weekplan:${date}:${slot}`, block = null;
+      try{ block = JSON.parse((await window.storage.get(key)).value); }catch(e){ continue; }
+      if(!block || !block.details) continue;
+      if(block.type === 'strength' && Array.isArray(block.details.exercises)){
+        day.any = true;
+        const exs = block.details.exercises.filter(e => e && !e.skippedForInjury);
+        if(exs.some(e => LOWER_BODY_AREAS.includes(e.area) && (e.category === 'main_strength' ||
+            (EXERCISE_LIBRARY[e.exerciseId] && EXERCISE_LIBRARY[e.exerciseId].category === 'main_strength')))) day.lowerHeavy = true;
+        exs.forEach(e => { if(e.area) setsByArea[e.area] = (setsByArea[e.area] || 0) + (Number(e.sets) || 3); });
+        // Availability: an accessory-heavy session that runs well over the time budget loses its last accessory.
+        if(sessionLength && !block.details.metcon && date >= todayStr){
+          let mins = estimateSessionDuration(block, personalPace, personalSets, sessionLength);
+          let trimmed = 0;
+          while(mins != null && mins > sessionLength + VALIDATOR_MAX_SESSION_MIN_OVER
+                && block.details.exercises.filter(e => !e.skippedForInjury).length > VALIDATOR_MIN_EXERCISES_AFTER_TRIM){
+            const idx = block.details.exercises.map((e,i)=> e.skippedForInjury ? -1 : i).filter(i=>i>=0).pop();
+            block.details.exercises.splice(idx, 1); trimmed++;
+            mins = estimateSessionDuration(block, personalPace, personalSets, sessionLength);
+          }
+          if(trimmed){
+            try{ await window.storage.set(key, JSON.stringify(block)); }catch(e){}
+            notes.push({ kind:'trimmed', date, text:`${dn(date)}: dropped ${trimmed} accessor${trimmed>1?'ies':'y'} so the session fits your ~${sessionLength} min.` });
+          }
+        }
+      } else if(block.type === 'run'){
+        day.any = true;
+        const rt = block.details.runType || block.details.type || 'easy';
+        if(VALIDATOR_QUALITY_RUN_TYPES.includes(rt)) day.quality = true;
+      } else if(block.type === 'sport'){ day.any = true; }
+    }
+    if(day.any) trainingDays++;
+    days.push(day);
+  }
+  // Recoverable demand: heavy lower the day before a quality or long run (a strong preference, not a ban).
+  for(let i=0;i<days.length-1;i++){
+    const gap = VALIDATOR_MIN_DAYS_BETWEEN_HARD;
+    if(days[i].lowerHeavy && days[i+gap] && days[i+gap].quality && gap === 1)
+      notes.push({ kind:'spacing', date:days[i+1].date, text:`Heavy legs on ${dn(days[i].date)} sit right before a quality run — keep the run easy if your legs feel it.` });
+    if(days[i].lowerHeavy && days[i+1].lowerHeavy)
+      notes.push({ kind:'spacing', date:days[i+1].date, text:`Heavy lower-body work two days running (${dn(days[i].date)}, ${dn(days[i+1].date)}).` });
+  }
+  const hard = days.filter(d => d.lowerHeavy || d.quality).length;
+  if(hard > VALIDATOR_MAX_HARD_DAYS_PER_WEEK) notes.push({ kind:'load', text:`${hard} demanding days in one week is a lot — treat the lightest as optional.` });
+  if(days.filter(d=>d.lowerHeavy).length > VALIDATOR_MAX_LOWER_HEAVY_DAYS) notes.push({ kind:'load', text:'More than three heavy lower-body days this week.' });
+  if(beginner && trainingDays > VALIDATOR_MAX_BEGINNER_TRAINING_DAYS)
+    notes.push({ kind:'capacity', text:`${trainingDays} training days is more than a new lifter usually recovers from; ${VALIDATOR_MAX_BEGINNER_TRAINING_DAYS} is plenty to start.` });
+  const cap = beginner ? VALIDATOR_BEGINNER_MAX_SETS_PER_MUSCLE : VALIDATOR_MAX_WEEKLY_SETS_PER_MUSCLE;
+  Object.keys(setsByArea).forEach(a => { if(setsByArea[a] > cap) notes.push({ kind:'volume', text:`${a.replace('_',' ')}: ${setsByArea[a]} sets this week is above the ${cap} a week most people recover from.` }); });
+  try{
+    const mk = `weekmeta:${dates[0]}`; let meta = {};
+    try{ meta = JSON.parse((await window.storage.get(mk)).value) || {}; }catch(e){}
+    meta.validatorNotes = notes;
+    await window.storage.set(mk, JSON.stringify(meta));
+  }catch(e){}
+  return { ok: notes.length === 0, notes };
+}
+
 async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, blockPhase, splitOverride, options){
   options = options || {};
   // A direct single-week generate passes no phase, which used to mean "accumulation"
@@ -39073,6 +39151,7 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
     }
   }
 
+  try{ result.validator = await validateWeekPlan(weekDatesOverride || getWeekDates()); }catch(e){}
   return result;
 }
 
@@ -44415,7 +44494,50 @@ async function getLoggedHistoryForExercise(exerciseId, name, limit){
 // into 1.5 (20 -> 21.5 -> 23) while the note still said +1.25.
 function addLoad(weight, delta){ return Math.round((weight + delta) * 100) / 100; }
 const PROGRESSION_STALL_LIMIT = 2;
-const STALL_RESET_CUT = 0.10;   // the usual 10% reset after a stall
+const STALL_RESET_CUT = 0.05;   // engine brief: after a real plateau take about 5% off, not 10%
+/* Evidence tags for the engine constants (brief ground rule): research | coaching-consensus |
+   heuristic | learned-user-pref | estimate. Every new engine number is named here. */
+const ENGINE_CONSTANT_TAGS = {
+  STALL_RESET_CUT: 'coaching-consensus',
+  PROGRESSION_STALL_LIMIT: 'heuristic',
+  PLATEAU_MIN_EXPOSURES: 'coaching-consensus',
+  VALIDATOR_MAX_SESSION_MIN_OVER: 'heuristic',
+  VALIDATOR_MIN_DAYS_BETWEEN_HARD: 'coaching-consensus',
+  VALIDATOR_MAX_HARD_DAYS_PER_WEEK: 'heuristic',
+  VALIDATOR_MAX_LOWER_HEAVY_DAYS: 'heuristic',
+  VALIDATOR_MAX_BEGINNER_TRAINING_DAYS: 'heuristic',
+  VALIDATOR_MAX_WEEKLY_SETS_PER_MUSCLE: 'heuristic',
+  VALIDATOR_BEGINNER_MAX_SETS_PER_MUSCLE: 'heuristic',
+  VALIDATOR_QUALITY_RUN_TYPES: 'coaching-consensus',
+  VALIDATOR_MIN_EXERCISES_AFTER_TRIM: 'heuristic'
+};
+const VALIDATOR_MAX_SESSION_MIN_OVER = 10;      // minutes over the user's session length before trimming
+const VALIDATOR_MIN_DAYS_BETWEEN_HARD = 1;     // heavy lower day -> quality/long run needs a clear day between
+const VALIDATOR_MAX_HARD_DAYS_PER_WEEK = 4;    // quality runs + heavy lower days
+const VALIDATOR_MAX_LOWER_HEAVY_DAYS = 3;
+const VALIDATOR_MAX_BEGINNER_TRAINING_DAYS = 4;
+const VALIDATOR_MAX_WEEKLY_SETS_PER_MUSCLE = 20;
+const VALIDATOR_BEGINNER_MAX_SETS_PER_MUSCLE = 10;
+const VALIDATOR_QUALITY_RUN_TYPES = ['tempo','interval','long','sprint','hills','race','fartlek','threshold'];
+const VALIDATOR_MIN_EXERCISES_AFTER_TRIM = 3;
+const PLATEAU_MIN_EXPOSURES = 3;   // no rep, load or e1RM gain across this many comparable sessions
+// Reps done in one logged session: total across sets, else reps x sets, else reps.
+function sessionRepScore(h){
+  if(!h) return 0;
+  if(Array.isArray(h.repsPerSet) && h.repsPerSet.length) return h.repsPerSet.reduce((t,r)=> t + (Number(r)||0), 0);
+  return (Number(h.reps)||0) * (Number(h.sets)||1);
+}
+const EFFORT_EASE_RANK = { submaximal:0, moderate:1, near_failure:2 };
+/* IS THIS RUN OF SAME-WEIGHT SESSIONS PROGRESS? newest-first. Same weight with reps rising, or
+   the same reps at lower effort (higher RIR), is double progression working, not a stall. */
+function sameWeightIsProgress(run){
+  if(!run || run.length < 2) return false;
+  const newest = run[0], oldest = run[run.length-1];
+  if(sessionRepScore(newest) > sessionRepScore(oldest)) return true;
+  const ne = newest.effort && EFFORT_EASE_RANK[newest.effort.level];
+  const oe = oldest.effort && EFFORT_EASE_RANK[oldest.effort.level];
+  return ne != null && oe != null && ne < oe && sessionRepScore(newest) >= sessionRepScore(oldest);
+}
 function progressionIncrementFor(area, focusInfo){
   const inc = focusInfo && focusInfo.increment ? focusInfo.increment : { lower:2.5, upper:1.25 };
   return LOWER_BODY_AREAS.includes(area) ? inc.lower : inc.upper;
@@ -44496,7 +44618,9 @@ async function suggestProgression(ex, focusInfo){
   // Stall: same weight for consecutive sessions without reaching the top of the range.
   // Sessions saved exactly as prefilled are not evidence of a miss, so they don't count.
   const sameWeightRun = history.filter(h=>h.weight === last.weight && !h.repsPrefilled).length;
-  const stalled = !hitTopOnEverySet && sameWeightRun >= PROGRESSION_STALL_LIMIT + 1;
+  const sameWeightSessions = history.filter(h=>h.weight === last.weight && !h.repsPrefilled);
+  const stalled = !hitTopOnEverySet && sameWeightRun >= Math.max(PROGRESSION_STALL_LIMIT + 1, PLATEAU_MIN_EXPOSURES)
+                  && !sameWeightIsProgress(sameWeightSessions);
 
   /* ---------- POWER DOES NOT PROGRESS BY ADDING REPS ----------
 
