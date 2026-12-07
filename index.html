@@ -7421,6 +7421,40 @@ html.studio, html.studio body{ overflow-x:clip; }
 .ktw-fields input{ width:100%; min-width:0; min-height:44px; font:inherit; font-size:16px; padding:0 10px; border:1px solid currentColor; background:transparent; color:inherit; border-radius:0; }
 .ktw-fields i{ font-style:normal; opacity:.7; font-size:12px; }
 .ktw-read{ font-size:12px; margin-top:8px; opacity:.85; }
+/* The Week view in White and Black: one hairline-ruled strip of seven days, three plain figures, a quiet "Move a day" row and the focus line. No boxes, no chips, no crosses. Piñata keeps its own. */
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-weekcard .bars{ height:104px !important; align-items:flex-end; gap:0 !important; margin-top:18px !important; border-bottom:1px solid var(--st-line); padding-bottom:0; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-weekcard .bars div{ gap:8px !important; font:500 10px/1 var(--st-font) !important; letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; padding-bottom:10px; position:relative; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-weekcard .bars div.now{ color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-weekcard .bars div i{ width:100% !important; max-width:none !important; height:1px !important; border:0 !important; border-radius:0 !important; background:var(--st-line) !important; box-shadow:none !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-weekcard .bars div.done i{ height:64px !important; width:calc(100% - 14px) !important; background:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-weekcard .bars div.plan i{ height:64px !important; width:calc(100% - 14px) !important; background:transparent !important; border:1px solid var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-weekcard .bars div.now:not(.done):not(.plan) i{ height:1px !important; background:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-weekcard .bars .sc{ background:transparent !important; border:0 !important; padding:0 !important; border-radius:0 !important; font:500 12px/1 var(--st-font) !important; letter-spacing:-.01em; text-transform:none; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-wkstats{ border:0 !important; border-top:1px solid var(--st-line) !important; border-bottom:1px solid var(--st-line) !important; border-radius:0 !important; background:transparent !important; margin:18px 16px 6px !important; color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-wkstats div{ display:block !important; padding:16px 0 14px 14px !important; border-left:1px solid var(--st-line) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-wkstats div:first-child{ border-left:0 !important; padding-left:0 !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-wkstats svg{ display:none !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-wkstats b{ font:300 34px/1 var(--st-font) !important; letter-spacing:-.04em; text-transform:none; font-style:normal; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-wkstats span{ display:block; margin-top:8px; font:500 10px/1 var(--st-font) !important; letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-md{ gap:0 !important; margin:4px 16px 10px !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-md .dy{ gap:10px; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-md .dy > span{ font:500 10px/1 var(--st-font) !important; letter-spacing:.09em; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-md .dy.now > span{ color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-md .tl:not(#_):not(#__){ width:30px !important; max-width:30px !important; height:30px !important; border-radius:50% !important; border:1px solid var(--st-line) !important; background:transparent !important; color:var(--st-ink) !important; position:relative; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-md .dy:not(.done):not(.now) .tl:not(#_):not(#__){ border:0 !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-md .dy:not(.done):not(.now) .tl svg{ display:none !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-md .dy:not(.done):not(.now) .tl::before{ content:''; width:4px; height:4px; border-radius:50%; background:var(--st-line); }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-md .dy.done .tl:not(#_):not(#__){ background:var(--st-ink) !important; border-color:var(--st-ink) !important; color:var(--st-paper) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-md .dy.done .tl svg{ width:14px; height:14px; stroke-width:2.4; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-md .dy.done .tl svg *{ stroke:var(--st-paper) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-md .dy.now .tl:not(#_):not(#__){ border-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-md .sc:not(#_):not(#__){ border:0 !important; min-height:12px; padding:0 !important; border-radius:0 !important; background:transparent !important; font:500 12px/1 var(--st-font) !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-focus .fb > svg{ stroke:var(--st-ink) !important; color:var(--st-ink) !important; opacity:1 !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-focus .segs{ gap:3px; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-focus .segs i{ height:2px !important; border-radius:0 !important; background:var(--st-line) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-focus .segs i.on{ background:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-focus .fr{ font:300 30px/1 var(--st-font) !important; letter-spacing:-.04em; text-transform:none; }
+
 /* The workout log in White and Black: one calm column. Title large and light, the clock a quiet line under it, text tabs, a hairline-ruled lift with plain figures, one ink Save, and everything else as text. Piñata keeps its own. */
 html.studio:not(.pn):not(#_) #logSheet .lift-sheet-panel{ padding-top:calc(env(safe-area-inset-top, 0px) + 14px) !important; padding-left:22px !important; padding-right:22px !important; background:var(--st-paper) !important; color:var(--st-ink) !important; }
 html.studio:not(.pn):not(#_) #logSheet .lift-sheet-head{ position:relative !important; display:grid !important; grid-template-columns:1fr auto; align-items:center; column-gap:12px; row-gap:6px; padding:44px 0 6px !important; margin:0 !important; border:0 !important; background:none !important; }
@@ -15674,7 +15708,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.181';
+const APP_VERSION = '2026.11.30.182';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16070,6 +16104,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.182': 'Train, Week: one clean strip of seven days (solid bar for a lift done, outline for planned, a line for rest), three plain figures between hairlines, a quieter Move a day row with a tick or a dot instead of crosses, and the Weekly focus icon now shows on Black.',
   '2026.11.30.181': 'New launch animation: the bottom slab is mirrored under the top one like a jaw with teeth, chomps twice, then breaks apart into the logo.',
   '2026.11.30.180': 'The corner dots now bleed in from beyond the screen corner with a wider, slower fade, instead of scattering at the edge.',
   '2026.11.30.179': 'New launch animation: the logo is wiped in, the upper slab left to right and the lower right to left, holds a beat, then glides up and melts into the header mark. The corner dots now dissolve into scattered gaps at their edge instead of ending in a hard line.',
