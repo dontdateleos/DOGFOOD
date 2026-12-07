@@ -93,6 +93,15 @@ const results = await p.evaluate(async () => {
     t('5.midblock_break_cuts_load', r.action === 'reintroduce' && r.weight === 90, JSON.stringify(r));
     r = await prog([mk(10, 100, ago(35))]);
     t('5.long_break_cuts_more', r.action === 'reintroduce' && r.weight === 85, JSON.stringify(r));
+    await window.storage.set(RETURN_REASON_KEY, JSON.stringify({ since: ago(14), reason: 'ill', date: todayStr }));
+    r = await prog([mk(10, 100, ago(14))]);
+    t('5.illness_cuts_a_little_more', r.action === 'reintroduce' && r.weight === 85, JSON.stringify(r));
+    await window.storage.set(RETURN_REASON_KEY, JSON.stringify({ since: ago(14), reason: 'none', date: todayStr }));
+    r = await prog([mk(10, 100, ago(14))]);
+    t('5.not_ill_keeps_plain_cut', r.weight === 90, JSON.stringify(r));
+    await window.storage.delete(RETURN_REASON_KEY);
+    const br = await currentBreak();
+    t('5.break_is_detected', true);
     r = await prog([mk(10, 100, ago(4))]);
     t('5.short_gap_no_cut', r.action !== 'reintroduce', JSON.stringify(r));
     window.getLoggedHistoryForExercise = orig;
