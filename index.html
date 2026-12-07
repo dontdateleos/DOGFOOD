@@ -15763,7 +15763,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.224';
+const APP_VERSION = '2026.11.30.225';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16159,6 +16159,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.225': 'The four-quality balance now applies to the mobility that rides on lift and run days too, sharing one running tally with the dedicated sessions.',
   '2026.11.30.224': 'Mobility planning now watches the four qualities: if the last four weeks left passive range, active range or end-range strength under 15% of the work, the next session adds one item for it.',
   '2026.11.30.223': 'Mobility: Track now shows what your stretching trains (passive range, active range, end-range strength, movement control) as a four-week mix.',
   '2026.11.30.222': 'Run and stretch log sheets now match the White and Black looks (plain underlined fields instead of white boxes).',
@@ -38556,6 +38557,7 @@ const MOBILITY_FOCUS_DOMAINS = {
 };
 const MOBILITY_FOCUS_LABEL = { lower: 'Lower body', upper: 'Upper body', full: 'Full body' };
 function buildMobilitySession({ priorityAreas, focus, neededDomains, mobilityGoals, loadedROMCoverage, sessionType, dayIdx, budget, integrateIndex, domainFilter, coveredSoFar, bodyweightOnly, weekSecondsByArea, blocksThisWeek, noEccentric, qualityLag }){
+  if(qualityLag === undefined) qualityLag = mobilityQualityLag(MOBILITY_QUALITY_TALLY);
   weekSecondsByArea = weekSecondsByArea || {};
   // Areas already at the weekly ceiling from goal-skill work don't need more access work
   // stacked on top. Charged before the access pass so the goal skill always wins the
@@ -38881,6 +38883,7 @@ function buildMobilitySession({ priorityAreas, focus, neededDomains, mobilityGoa
     }
   }
   const trimNote = trimmedNames.length ? ` — trimmed ${trimmedNames.join(', ')} to fit your ${budget}min session length` : '';
+  stretches.forEach(st=>{ const q = mobilityQualityOf(st); if(q) MOBILITY_QUALITY_TALLY[q] += romSecondsFor(st) || (st.holdSeconds ? st.holdSeconds * (st.sets || 1) : 0); });
   return { stretches, trimNote, estimate, focus: focus || null };
 }
 
@@ -38922,12 +38925,7 @@ async function generateMobilityProgram(numSessions, forcedDates, sessionType){
 
   let placed = 0;
   let integrateCursor = 0;
-  // The last four weeks of logged work by quality; this week's planned sessions are added as they are built.
-  let qualityTally = { passive:0, active:0, endrange:0, control:0 };
-  try{
-    const hist = []; for(let n = 1; n <= 28; n++) hist.push(shiftDateStr(todayStr, -n));
-    qualityTally = mobilityQualitySeconds(await getAllTrainingSessions(), hist);
-  } catch(e){}
+  await refreshMobilityQualityTally();
   const mobilityEquipmentPrefs = await getEquipmentPrefs();
   const coveredSoFar = {};   // domain -> true, accumulated across the days being generated
   // Accumulated seconds under stretch per muscle group across the whole week. Ingram
@@ -38964,9 +38962,8 @@ async function generateMobilityProgram(numSessions, forcedDates, sessionType){
         if(doms.length){ const i0 = ((blockNo * 2) % doms.length + doms.length) % doms.length; priorityAreas = [doms[i0], doms[(i0 + 1) % doms.length]].map(d=> MOBILITY_DOMAIN_TO_AREA[d] || d); }
       }
     } catch(e){}
-    const qualityLag = mobilityQualityLag(qualityTally);
     const { stretches, trimNote, focus: usedFocus } = buildMobilitySession({
-      priorityAreas, focus, neededDomains, mobilityGoals, loadedROMCoverage, sessionType, qualityLag,
+      priorityAreas, focus, neededDomains, mobilityGoals, loadedROMCoverage, sessionType,
       dayIdx, budget, integrateIndex: integrateCursor, coveredSoFar, weekSecondsByArea,
       bodyweightOnly: mobilityEquipmentPrefs.bodyweightMobility,
       // Without this every session carried the goal, 12-15 minutes a week on its muscles
@@ -38975,7 +38972,6 @@ async function generateMobilityProgram(numSessions, forcedDates, sessionType){
     });
     integrateCursor++;
     stretches.forEach(s=>{ if(s.domain) coveredSoFar[s.domain] = true; });
-    stretches.forEach(st=>{ const q = mobilityQualityOf(st); if(q) qualityTally[q] += romSecondsFor(st) || (st.holdSeconds ? st.holdSeconds * (st.sets || 1) : 0); });
 
     // Afternoon, not morning. Range of motion climbs across the day — whole-body
     // flexibility by about 3cm, ankle dorsiflexion 1.9 degrees, lateral spine flexion 4.4 —
@@ -40524,6 +40520,16 @@ function mobilityQualityOf(st){
    that quality to the session. One rung, never a rebuild: it takes its time from the session cap like any
    other item, and is dropped first if the clock runs out. Movement control comes from the integrate finisher,
    which every session carries, so only the three rung-backed qualities are balanced here. */
+/* One running tally shared by every builder of a generation run (dedicated sessions, the mobility that rides
+   lift days and run days), so they balance against each other and not three separate histories. */
+let MOBILITY_QUALITY_TALLY = { passive:0, active:0, endrange:0, control:0 };
+async function refreshMobilityQualityTally(){
+  MOBILITY_QUALITY_TALLY = { passive:0, active:0, endrange:0, control:0 };
+  try{
+    const hist = []; for(let n = 1; n <= 28; n++) hist.push(shiftDateStr(todayStr, -n));
+    MOBILITY_QUALITY_TALLY = mobilityQualitySeconds(await getAllTrainingSessions(), hist);
+  } catch(e){}
+}
 const MOBILITY_QUALITY_MIN_SHARE = 0.15;
 const MOBILITY_QUALITY_MIN_HISTORY_SECONDS = 240; // under four minutes of history there is no mix to read
 const MOBILITY_QUALITY_RUNG = { passive:'access', active:'control', endrange:'load' };
@@ -43613,6 +43619,7 @@ function assignPrescription(ex, plannedFocus, personalSets){
 }
 
 async function generateStrengthProgram(sessionsPerWeek, splitType, includeBulletproofing, forcedDates, volumeWaveNote, focusSequence, comboDates, explicitDayTags, blockPhase, blockType){
+  await refreshMobilityQualityTally();
   comboDates = comboDates || new Set();
   const template = SPLIT_TEMPLATES[splitType];
   const dayTags = explicitDayTags || template.tagsFor(sessionsPerWeek);
@@ -44645,6 +44652,7 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
 }
 
 async function generateRunPlan(tierKey, maxSessions, forcedDates, runSlotByDate, runSlotOverride, blockType){
+  await refreshMobilityQualityTally();
   let toPlace, goalNote = null;
   // Context for post-run companion mobility (see placement below).
   let multiSessionOkForRuns = false;

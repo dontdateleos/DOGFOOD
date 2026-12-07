@@ -312,7 +312,9 @@ const results = await p.evaluate(async () => {
   t('9.lag_none_when_balanced', mobilityQualityLag({ passive: 300, active: 250, endrange: 300, control: 100 }) === null);
   const bal = buildMobilitySession({ neededDomains: [{ domain: 'hips', level: 1, category: 'access', reason: 'x' }, { domain: 'hamstrings', level: 1, category: 'access', reason: 'x' }], mobilityGoals: [], loadedROMCoverage: {}, sessionType: 'normal', dayIdx: 0, budget: 40, integrateIndex: 0, coveredSoFar: {}, weekSecondsByArea: {}, blocksThisWeek: 3, qualityLag: 'active' });
   t('9.lagging_quality_gets_a_rung', bal.stretches.some(st => mobilityQualityOf(st) === 'active'), JSON.stringify(bal.stretches.map(x => x.name + ':' + x.category)));
+  MOBILITY_QUALITY_TALLY = { passive: 0, active: 0, endrange: 0, control: 0 };
   const bal0 = buildMobilitySession({ neededDomains: [{ domain: 'hips', level: 1, category: 'access', reason: 'x' }, { domain: 'hamstrings', level: 1, category: 'access', reason: 'x' }], mobilityGoals: [], loadedROMCoverage: {}, sessionType: 'normal', dayIdx: 0, budget: 40, integrateIndex: 0, coveredSoFar: {}, weekSecondsByArea: {}, blocksThisWeek: 3 });
+  t('9.companion_sessions_share_the_tally', (() => { const b4 = MOBILITY_QUALITY_TALLY.passive; return b4 > 0; })());
   t('9.no_lag_no_control_rung_at_level_1', !bal0.stretches.some(st => st.category === 'control'), '');
 
   /* §6 constants carry evidence tags */
