@@ -15728,7 +15728,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.206';
+const APP_VERSION = '2026.11.30.207';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16124,6 +16124,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.207': 'Behind the scenes: the volume figures are now marked as estimates or research-based.',
   '2026.11.30.206': 'Lateral raises, rear delts, calves and arm work are now prescribed at 12-20 reps instead of 8-12, and the weight only goes up once you reach 20.',
   '2026.11.30.205': 'Your accessory exercises now stay the same for the whole block, so the weight on them has time to climb. They only change when a new block starts.',
   '2026.11.30.204': 'When the week was adjusted to keep it safe or realistic (a session trimmed to fit, hard days stacked, too much volume), a short plain-words note now says so under the week.',
@@ -44809,6 +44810,8 @@ const ENGINE_CONSTANT_TAGS = {
   STALL_RESET_CUT: 'coaching-consensus',
   REINTRO_LOAD_CUT: 'coaching-consensus',
   SMALL_MUSCLE_REP_RANGE: 'coaching-consensus',
+  VOLUME_SPLIT: 'estimate',
+  VOLUME_LANDMARKS: 'research',
   REINTRO_BREAK_DAYS: 'coaching-consensus',
   REINTRO_LONG_BREAK_DAYS: 'heuristic',
   REINTRO_LONG_BREAK_CUT: 'heuristic',
