@@ -15725,7 +15725,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.196';
+const APP_VERSION = '2026.11.30.197';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16121,6 +16121,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.197': 'When your Charge has been low for three mornings running, Today says so: it is a pattern, so ease the week\u2019s load rather than just today.',
   '2026.11.30.196': 'Dedicated mobility is capped at 60 minutes a week unless mobility is one of your goals.',
   '2026.11.30.195': 'Two new running checks: a heads-up when a run is well beyond your longest of the last month, and when most of your recent running time is hard instead of easy.',
   '2026.11.30.194': 'Power and Sharpen blocks of three weeks no longer deload on their own; they chain into the next block. An early deload now needs poor recovery as well as stalled lifts, so a plain stall is not mistaken for fatigue.',
@@ -19787,6 +19788,19 @@ function scoreDayMeaning(C, kind){
   if(pred != null && band !== 'vlow') say += ` Charge says you will score about ${pred}.`;
   return { band, title, say };
 }
+/* PERSISTENTLY LOW (engine brief, section 10): one low morning is a bad night; several in a row is a
+   trend, and a trend is a reason to look at the week's load rather than just today's session. Read from
+   recomputed Charge for the last few days, so nothing new is stored. */
+async function persistentLowCharge(){
+  let n = 0;
+  for(let k = 0; k < PERSISTENT_LOW_DAYS; k++){
+    let sr = null;
+    try{ sr = await computeSystemicReadiness(shiftDateStr(todayStr, -k)); }catch(e){}
+    if(!sr || !sr.available || sr.shown == null || sr.shown >= PERSISTENT_LOW_CHARGE) return null;
+    n++;
+  }
+  return { days: n };
+}
 async function renderTodayScorePlate(sr){
   const el = document.getElementById('todayScorePlate');
   if(!el) return;
@@ -19808,9 +19822,11 @@ async function renderTodayScorePlate(sr){
   const worst = drivers.find(d=> d.pts <= -1.5);
   const best = drivers.slice().reverse().find(d=> d.pts >= 1.5);
   const woke = s.charge && s.charge.spent > 0 ? ` · woke with ${s.shown}` : '';
+  let persist = null; try{ persist = await persistentLowCharge(); }catch(e){}
   el.innerHTML = `<div class="group-head"><div class="group-title">Today · ${m.title}</div><span class="head-est">Charge ${C}${woke}</span></div>
     <div class="fields">
       <div class="score-note df-title">${dfIcon(m.band === 'high' || m.band === 'mid' ? 'charge' : 'drain', 16)}<span>${m.say}</span></div>
+      ${persist ? `<div class="score-note"><b>Low for ${persist.days} mornings running.</b> That is a pattern, not one bad night. Ease this week\u2019s load, protect your sleep, and a lighter week is a fine call.</div>` : ''}
       ${worst ? `<div class="score-note"><b>Pulling it down most:</b> ${worst.label} (${fmtPts(worst.pts)}). ${SR_DRIVER_FIX[worst.k] || ''}</div>` : ''}
       ${best ? `<div class="score-note"><b>Helping most:</b> ${SR_DRIVER_GOOD[best.k] || best.label} (${fmtPts(best.pts)}).</div>` : ''}
       <div class="charge-acts"><button type="button" class="small outline" id="todayScoreDetail">The breakdown</button><button type="button" class="small outline" id="todayScoreTrends">What’s been dropping it</button></div>
@@ -44697,6 +44713,8 @@ const ENGINE_CONSTANT_TAGS = {
   REINTRO_LONG_BREAK_CUT: 'heuristic',
   PROGRESSION_STALL_LIMIT: 'heuristic',
   PLATEAU_MIN_EXPOSURES: 'coaching-consensus',
+  PERSISTENT_LOW_DAYS: 'heuristic',
+  PERSISTENT_LOW_CHARGE: 'coaching-consensus',
   MOBILITY_WEEKLY_CAP_SECONDS: 'heuristic',
   LONGEST_RUN_JUMP_PCT: 'coaching-consensus',
   LONGEST_RUN_LOOKBACK_DAYS: 'coaching-consensus',
@@ -44795,6 +44813,8 @@ const RUN_HARD_SHARE_MAX = 0.35;                // brief: about 80% easy, 20% ha
 const RUN_INTENSITY_WINDOW_DAYS = 14;
 const RUN_INTENSITY_MIN_RUNS = 3;
 const MOBILITY_WEEKLY_CAP_SECONDS = 3600;   // 60 min of dedicated mobility a week unless mobility is primary
+const PERSISTENT_LOW_DAYS = 3;          // mornings in a row under the low-Charge line before it counts as a trend
+const PERSISTENT_LOW_CHARGE = 40;       // the existing 'low' band boundary
 const PLATEAU_MIN_EXPOSURES = 3;   // no rep, load or e1RM gain across this many comparable sessions
 // Reps done in one logged session: total across sets, else reps x sets, else reps.
 function sessionRepScore(h){
