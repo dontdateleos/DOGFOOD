@@ -7668,11 +7668,9 @@ window.__curtain=function(){
   }
   cu.addEventListener('pointerdown', ()=>{ cu.style.transition = 'opacity 160ms'; cu.style.opacity = '0';
     document.documentElement.classList.remove('curtain-on'); setTimeout(finish, 170); }, { once:true });
-  // 1. The slabs slide in from opposite corners and settle with a small overshoot.
-  play(pa, [{ transform:'translate(260px,-170px)', opacity:0 }, { transform:'translate(0,0)', opacity:1 }], { duration:620, delay:60, easing:'cubic-bezier(.2,1.15,.35,1)' });
-  play(pb, [{ transform:'translate(-260px,170px)', opacity:0 }, { transform:'translate(0,0)', opacity:1 }], { duration:620, delay:150, easing:'cubic-bezier(.2,1.15,.35,1)' });
-  // 2. A small breath once together.
-  play(svg, [{ transform:mid }, { transform:pose(W/2, H/2, lw*1.05), offset:0.5 }, { transform:mid }], { duration:520, delay:760, easing:'ease-in-out' });
+  // 1. Wipe reveal: the upper slab is drawn in left to right, the lower one right to left a beat later, then the logo holds.
+  play(pa, [{ clipPath:'inset(0 100% 0 0)' }, { clipPath:'inset(0 0 0 0)' }], { duration:640, delay:60, easing:'cubic-bezier(.2,.8,.2,1)' });
+  play(pb, [{ clipPath:'inset(0 0 0 100%)' }, { clipPath:'inset(0 0 0 0)' }], { duration:640, delay:220, easing:'cubic-bezier(.2,.8,.2,1)' });
   // 3. Up to its corner, with the ground fading out behind it.
   setTimeout(()=>{
     if(done) return;
@@ -7682,7 +7680,7 @@ window.__curtain=function(){
     play(svg, [{ transform:mid }, { transform:pose(tx, ty, tw) }], { duration:560, easing:'cubic-bezier(.45,0,.2,1)' });
     play(ground, [{ opacity:1 }, { opacity:0 }], { duration:440, delay:140, easing:'ease-out' });
     setTimeout(finish, 720);
-  }, 1380);
+  }, 1500);
   // Never longer than this, whatever the page is doing.
   setTimeout(finish, 3000);
 };
@@ -15668,7 +15666,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.178';
+const APP_VERSION = '2026.11.30.179';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16064,6 +16062,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.179': 'New launch animation: the logo is wiped in, the upper slab left to right and the lower right to left, holds a beat, then shrinks up into the header.',
   '2026.11.30.178': 'Log sheet finished in White and Black: set rows with ruled lines and round ticks, a quiet Aim line under each lift, and the Warm-up and Cooldown tabs in the same plain list.',
   '2026.11.30.177': 'Set rows now show your target (one more rep than last time, inside the plan\'s range) instead of last session\'s numbers, so ticking them no longer re-logs the old reps. The workout log, redone in White and Black: one calm column with a large title, a quiet clock that now counts from the start of the session instead of from each time you open the sheet, text tabs, plain figures, one Save button and everything else as text.',
   '2026.11.30.176': 'The corner dots are quieter and gently alive: they breathe and some twinkle. The gaps cut out behind labels are gone.',
