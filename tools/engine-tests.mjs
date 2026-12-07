@@ -37,6 +37,18 @@ const results = await p.evaluate(async () => {
   t('3.same_reps_lower_effort_is_progress', r.action !== 'reset' && r.action !== 'stalled', JSON.stringify(r));
   window.getLoggedHistoryForExercise = orig;
 
+  /* §5 a break inside a block */
+  {
+    const ago = n => { const d = new Date(todayStr); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+    r = await prog([mk(10, 100, ago(14))]);
+    t('5.midblock_break_cuts_load', r.action === 'reintroduce' && r.weight === 90, JSON.stringify(r));
+    r = await prog([mk(10, 100, ago(35))]);
+    t('5.long_break_cuts_more', r.action === 'reintroduce' && r.weight === 85, JSON.stringify(r));
+    r = await prog([mk(10, 100, ago(4))]);
+    t('5.short_gap_no_cut', r.action !== 'reintroduce', JSON.stringify(r));
+    window.getLoggedHistoryForExercise = orig;
+  }
+
   /* §3 equipment-aware increments */
   {
     const ids = Object.keys(EXERCISE_LIBRARY);
