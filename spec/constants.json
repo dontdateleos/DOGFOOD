@@ -1,5 +1,5 @@
 {
- "generatedFrom": "2026.11.30.188",
+ "generatedFrom": "2026.11.30.192",
  "generatedBy": "tools/spec-dump.mjs",
  "constants": {
   "EYE_ANIM": {
@@ -1572,7 +1572,7 @@
    "DEC"
   ],
   "EPOCH_SANE": 946684800000,
-  "APP_VERSION": "2026.11.30.188",
+  "APP_VERSION": "2026.11.30.192",
   "APP_NOTES": {
    "2026.08.31.229": "A chart with nothing in it says why, and names the tab to log it on.",
    "2026.08.31.232": "Recent entries moved next to the form it fills, and repaints when you open it.",
@@ -1950,6 +1950,10 @@
    "2026.10.20.001": "New tab: Plan, between Today and Body. Three rows, one line each — which block you are in and what comes next, your goals, and your sport — and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.",
    "2026.10.20.002": "Icons. The week calendar shows each session as a shape instead of a letter — a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.",
    "2026.10.20.003": "Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport — a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks — and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today’s weight. When you are off target, Today says so under the block line.",
+   "2026.11.30.192": "Muscles you flag as priorities now get trained on at least two days a week, not just enough sets in total, as long as the week has the time for it.",
+   "2026.11.30.191": "When you miss a session, the rest of the week says what to protect: your main focus first at full, conditioning and extra accessories first to go, and the missed session is never piled on top.",
+   "2026.11.30.190": "The long run now goes where its neighbours let it: away from the days around heavy legs, hard runs and sport, instead of always the last free day. The plan check also catches a long run on Sunday followed by heavy legs on Monday.",
+   "2026.11.30.189": "Your week now matches what you can recover from, not just the days you ticked. New lifters are capped at four training days, and a HYROX goal gets about 40% lifting and 60% running instead of an even split.",
    "2026.11.30.188": "Coming back after a deload no longer cuts your weights. Week one of a new block starts from your working load; only a real break (10 days or more) takes 10-15% off.",
    "2026.11.30.187": "Smarter lift progression and a plan check. A lift whose reps are climbing at the same weight is no longer told it has stalled, a real plateau now takes 5% off instead of 10%, and each week is checked against your session length and recovery before you see it.",
    "2026.11.30.186": "The morning check-in colour screen changes each day, cycling through the five tab colours.",
@@ -25837,6 +25841,19 @@
    "REINTRO_LONG_BREAK_CUT": "heuristic",
    "PROGRESSION_STALL_LIMIT": "heuristic",
    "PLATEAU_MIN_EXPOSURES": "coaching-consensus",
+   "PRIORITY_MIN_EXPOSURES": "coaching-consensus",
+   "PRIORITY_MAX_EXPOSURES": "coaching-consensus",
+   "MISSED_SESSION_DROP_ORDER": "coaching-consensus",
+   "LONGRUN_COST_LEGS_BEFORE": "coaching-consensus",
+   "LONGRUN_COST_LEGS_AFTER": "coaching-consensus",
+   "LONGRUN_COST_SPORT_NEXT": "heuristic",
+   "LONGRUN_COST_QUALITY_NEXT": "coaching-consensus",
+   "ATHLETE_BEGINNER_WEEKS": "coaching-consensus",
+   "ATHLETE_INTERMEDIATE_WEEKS": "coaching-consensus",
+   "ATHLETE_HISTORY_DAYS": "heuristic",
+   "ATHLETE_MAX_DAYS_BY_EXPERIENCE": "coaching-consensus",
+   "HYBRID_HYROX_STRENGTH_SHARE": "heuristic",
+   "HYBRID_HYROX_MAX_STRENGTH_DAYS": "coaching-consensus",
    "VALIDATOR_MAX_SESSION_MIN_OVER": "heuristic",
    "VALIDATOR_MIN_DAYS_BETWEEN_HARD": "coaching-consensus",
    "VALIDATOR_MAX_HARD_DAYS_PER_WEEK": "heuristic",
@@ -25865,6 +25882,27 @@
    "threshold"
   ],
   "VALIDATOR_MIN_EXERCISES_AFTER_TRIM": 3,
+  "ATHLETE_BEGINNER_WEEKS": 12,
+  "ATHLETE_INTERMEDIATE_WEEKS": 52,
+  "ATHLETE_HISTORY_DAYS": 400,
+  "ATHLETE_MAX_DAYS_BY_EXPERIENCE": {
+   "beginner": 4,
+   "intermediate": 6,
+   "advanced": 7
+  },
+  "HYBRID_HYROX_STRENGTH_SHARE": 0.4,
+  "HYBRID_HYROX_MAX_STRENGTH_DAYS": 3,
+  "LONGRUN_COST_LEGS_BEFORE": 3,
+  "LONGRUN_COST_LEGS_AFTER": 2,
+  "LONGRUN_COST_SPORT_NEXT": 2,
+  "LONGRUN_COST_QUALITY_NEXT": 3,
+  "MISSED_SESSION_DROP_ORDER": [
+   "conditioning",
+   "accessories"
+  ],
+  "MISSED_SESSION_DROP_ORDER_TEXT": "If time is short, conditioning and extra accessories go first; the missed session is not added back.",
+  "PRIORITY_MIN_EXPOSURES": 2,
+  "PRIORITY_MAX_EXPOSURES": 3,
   "PLATEAU_MIN_EXPOSURES": 3,
   "EFFORT_EASE_RANK": {
    "submaximal": 0,
