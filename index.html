@@ -7629,6 +7629,7 @@ html.studio:not(.pn):not(#_) #logSheet .s2-phase .prep-done-btn{ all:unset; box-
 html.studio:not(.pn):not(#_) #logSheet .s2-phase, html.studio:not(.pn):not(#_) #logSheet .s2-phase > div, html.studio:not(.pn):not(#_) #logSheet .s2-phase .group, html.studio:not(.pn):not(#_) #logSheet .s2-phase .fields{ margin-left:0 !important; margin-right:0 !important; padding-left:0 !important; padding-right:0 !important; border:0 !important; background:none !important; box-shadow:none !important; }
 html.studio:not(.pn):not(#_) #logSheet .s2-phase .s2-sh{ margin:0 !important; }
 html.studio:not(.pn):not(#_) #logSheet .set-ticks .st-aim{ font:400 13px/1.4 var(--st-font); color:var(--st-dim); padding:4px 0 2px; }
+  html.s2 #logSheet .set-ticks .st-aim{ font:600 12px/1.3 var(--sans); letter-spacing:0.02em; opacity:.6; padding:2px 0 8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 </style>
 </head>
 <body>
@@ -15728,7 +15729,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.212';
+const APP_VERSION = '2026.11.30.214';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16124,6 +16125,8 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.214': 'The "Aim 8-12 reps" line on the log sheet is smaller and fits on one line.',
+  '2026.11.30.213': 'Lateral raises and other small-muscle work saved without a rep range now suggest 12-20 reps, not 8-12.',
   '2026.11.30.212': 'Short sessions (30 minutes or less) now use 2.5-minute rests on heavy lifts instead of 4, and shorter rests on the rest of the work, so a 20-minute day fits more than one exercise.',
   '2026.11.30.211': 'When you have accepted a change to today\u2019s session, the note now has a "Back to as planned" link to put it back.',
   '2026.11.30.210': 'Deload weeks now say how hard to go: same weights, half the sets, stopping 4-5 reps short of failure.',
@@ -25206,8 +25209,8 @@ async function extractBlockLines(block){
       // Skill work carries its own prescription text rather than a sets/reps/weight ladder.
       if(ex.isSkillWork){ out.push({ name: ex.name }); continue; }
       const sets = ex.sets != null ? ex.sets : 3;
-      const repLow = ex.repLow != null ? ex.repLow : (focusInfo ? focusInfo.repLow : 8);
-      const repHigh = ex.repHigh != null ? ex.repHigh : (focusInfo ? focusInfo.repHigh : 12);
+      const repLow = repRangeFallback(ex, focusInfo).repLow;
+      const repHigh = repRangeFallback(ex, focusInfo).repHigh;
       const repsLabel = repHigh !== repLow ? `${repLow}-${repHigh}` : `${repLow}`;
       let weightLabel = '?kg';
       try{
@@ -34426,7 +34429,7 @@ function initSetTicks(row){
     // One line a set: the number, "8 × 60 kg" as one thing to tap, and the tick.
     const sx0 = row._srcExercise || {}, aLo = +sx0.repLow, aHi = +sx0.repHigh;
     const aim = (isFinite(aLo) && aLo > 0 && isFinite(aHi) && aHi > 0)
-      ? `<div class="st-aim">Aim ${aLo === aHi ? aLo : aLo + '\u2013' + aHi} reps${sets.length && sets[0].weight != null ? ' at ' + fmt(sets[0].weight) + ' ' + unit : ''} \u00b7 tap a set\u2019s numbers to change it</div>` : '';
+      ? `<div class="st-aim">Aim ${aLo === aHi ? aLo : aLo + '\u2013' + aHi} reps${sets.length && sets[0].weight != null ? ' at ' + fmt(sets[0].weight) + ' ' + unit : ''} \u00b7 tap a set to change</div>` : '';
     host.innerHTML = aim + sets.map((x, i)=> `<div class="st-row${x.done ? ' done' : ''}" data-i="${i}">
         <span class="st-n">${i + 1}</span>
         <button type="button" class="st-v" aria-label="Set ${i + 1}: ${fmt(x.reps)} reps, ${fmt(x.weight)} ${unit}. Change">${fmt(x.reps)}<i>\u00d7</i>${fmt(x.weight)}<small>${x.weight == null ? '' : unit}</small></button>
@@ -43353,6 +43356,14 @@ const ISOLATION_REP_RANGE = { repLow: 8, repHigh: 12 };
 const SMALL_MUSCLE_REP_RANGE = { repLow: 12, repHigh: 20 };
 const SMALL_MUSCLE_AREAS = ['biceps', 'triceps', 'calves', 'forearms', 'side_delts', 'rear_delts'];
 const SMALL_SHOULDER_RE = /lateral raise|side raise|rear delt|reverse fly|reverse pec|face pull|y[- ]raise/i;
+/* The rep range a row carries, or, for a row saved without one, what it would have been given: an older plan,
+   or one built by hand, must not fall back to the session's 8-12 for a lateral raise. */
+function repRangeFallback(ex, focusInfo){
+  const lib = ex && ex.exerciseId ? EXERCISE_LIBRARY[ex.exerciseId] : null;
+  const small = lib && lib.category === 'isolation' && isSmallMuscleIsolation(ex, lib);
+  const dflt = small ? SMALL_MUSCLE_REP_RANGE : { repLow: focusInfo ? focusInfo.repLow : 8, repHigh: focusInfo ? focusInfo.repHigh : 12 };
+  return { repLow: ex.repLow != null ? ex.repLow : dflt.repLow, repHigh: ex.repHigh != null ? ex.repHigh : dflt.repHigh };
+}
 function isSmallMuscleIsolation(ex, libEntry){
   const area = ex.area || (libEntry && libEntry.area) || '';
   if(SMALL_MUSCLE_AREAS.includes(area)) return true;
@@ -45065,7 +45076,7 @@ async function suggestProgression(ex, focusInfo){
     const _midGap = last && last.date ? Math.round((new Date(todayStr) - new Date(last.date)) / 864e5) : 0;
     const _midBreak = _midGap >= REINTRO_BREAK_DAYS;
     if((_midBreak || isBlockReintroWeek(_pos.weekInBlock, _pos.blocksCompleted)) && last && last.weight){
-      const repHigh = ex.repHigh != null ? ex.repHigh : (focusInfo ? focusInfo.repHigh : 12);
+      const repHigh = repRangeFallback(ex, focusInfo).repHigh;
       const inc = progressionIncrementFor(ex.area, focusInfo);
       /* From the last session BEFORE this week. Every session of the re-entry week took 10%
          off the one before it, so a lift trained three times went 100 -> 90 -> 80 -> 72.5. */
@@ -45097,7 +45108,7 @@ async function suggestProgression(ex, focusInfo){
      "baseline" forever, so for anyone training without kit the whole progression system
      said nothing. Reps toward the top of the range, then a harder version or added load. */
   if(last && !(last.weight > 0) && last.result == null && !exResultUnit && (last.reps || (last.repsPerSet || []).length)){
-    const repHighBw = ex.repHigh != null ? ex.repHigh : (focusInfo ? focusInfo.repHigh : 12);
+    const repHighBw = repRangeFallback(ex, focusInfo).repHigh;
     const perSetBw = Array.isArray(last.repsPerSet) && last.repsPerSet.length ? last.repsPerSet : null;
     const minBw = perSetBw ? Math.min(...perSetBw) : last.reps;
     if(minBw >= repHighBw) return { action:'progress_variation', weight:null, bodyweight:true, noteCaps:true,
@@ -45110,7 +45121,7 @@ async function suggestProgression(ex, focusInfo){
     // session is noise, not guidance.
     return { action:'baseline', weight:null, note:null };
   }
-  const repHigh = ex.repHigh != null ? ex.repHigh : (focusInfo ? focusInfo.repHigh : 12);
+  const repHigh = repRangeFallback(ex, focusInfo).repHigh;
   // If the most recent session WAS this block's test set, recalibrate from it rather than
   // running normal double progression off a single all-out set (which would read as a
   // huge rep surplus and jump the load twice).
@@ -45484,8 +45495,8 @@ async function blockSummaryHtml(block){
       // a generated deload week would be halved twice.
       const deloadAdjustedRaw = (isDeload && !block.details.deloadApplied) ? setsRaw * (1 - DELOAD_CUT) : setsRaw;
       const sets = Math.max(1, Math.round(deloadAdjustedRaw) + (adjustment.lever==='sets' ? adjustment.delta : 0));
-      let repLow = ex.repLow != null ? ex.repLow : (focusInfo ? focusInfo.repLow : 8);
-      let repHigh = ex.repHigh != null ? ex.repHigh : (focusInfo ? focusInfo.repHigh : 12);
+      let repLow = repRangeFallback(ex, focusInfo).repLow;
+      let repHigh = repRangeFallback(ex, focusInfo).repHigh;
       if(adjustment.lever==='reps'){
         repLow = Math.max(1, repLow + adjustment.delta);
         repHigh = Math.max(repLow, repHigh + adjustment.delta);

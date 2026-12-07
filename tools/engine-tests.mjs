@@ -78,6 +78,14 @@ const results = await p.evaluate(async () => {
     t('10.revert_clears_adjustment', set && !adj.lever, JSON.stringify(adj));
   }
 
+  /* bug #12: a lateral raise saved with no rep range */
+  {
+    window.getLoggedHistoryForExercise = async () => [mk(12, 8), mk(12, 8)];
+    const rr = await suggestProgression({ exerciseId: 'lateral_raise', name: 'Lateral Raise', area: 'side_delts' }, SESSION_FOCUS_INFO.hypertrophy);
+    t('bug12.lateral_without_range_keeps_adding_reps', rr.action === 'add_reps', JSON.stringify(rr));
+    window.getLoggedHistoryForExercise = orig;
+  }
+
   /* §5 a break inside a block */
   {
     const ago = n => { const d = new Date(todayStr); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
