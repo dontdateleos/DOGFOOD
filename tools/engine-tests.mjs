@@ -57,6 +57,17 @@ const results = await p.evaluate(async () => {
     if(bench){ const e = mkex(EXERCISE_LIBRARY[bench].name, 'chest', bench); t('7.compound_unchanged', e.repHigh === 12, JSON.stringify([e.repLow, e.repHigh])); }
   }
 
+  /* §8 emphasis follows the real block, and block length has one source */
+  {
+    const plus = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+    const pos = await getBlockPosition(todayStr);
+    const ids = [];
+    for(let w = 0; w < Math.min(pos.length, 3); w++) ids.push((await getBlockEmphasisAreas('hypertrophy', plus(pos.start, w * 7))).blockIndex);
+    t('8.emphasis_constant_through_block', new Set(ids).size === 1, JSON.stringify(ids));
+    const tl = await blockTimeline(todayStr);
+    t('8.position_length_matches_timeline', pos.length === tl.spans[tl.spans.length - 1].weeks, JSON.stringify([pos.length]));
+  }
+
   /* §5 a break inside a block */
   {
     const ago = n => { const d = new Date(todayStr); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
