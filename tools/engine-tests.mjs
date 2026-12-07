@@ -302,6 +302,11 @@ const results = await p.evaluate(async () => {
   const l = sportWeekLoad([{ key: 'soccer', kind: 'game' }, { key: 'soccer', kind: 'session' }]);
   t('1.sport_counts_as_load', l.cardio > 1 && l.impact > 1, JSON.stringify(l));
 
+  /* §9 four mobility qualities */
+  t('9.quality_by_rung', mobilityQualityOf({ category: 'access' }) === 'passive' && mobilityQualityOf({ category: 'load' }) === 'endrange' && mobilityQualityOf({ category: 'integrate' }) === 'control' && mobilityQualityOf({ category: 'control' }) === 'active' && mobilityQualityOf({ category: 'zzz' }) === null);
+  const qs = mobilityQualitySeconds([{ type: 'mobility', date: todayStr, stretches: [{ name: 'a', category: 'access', sets: 2, holdSeconds: 40 }, { name: 'b', category: 'load', sets: 2, holdSeconds: 30 }, { name: 'c', category: 'integrate', sets: 1, holdSeconds: 45 }] }], [todayStr]);
+  t('9.quality_seconds_sum_by_quality', qs.passive >= 80 && qs.endrange >= 60 && qs.control >= 45 && qs.active === 0, JSON.stringify(qs));
+
   /* §6 constants carry evidence tags */
   const tagged = Object.keys(ENGINE_CONSTANT_TAGS);
   const missing = tagged.filter(k => { try { return typeof eval(k) === 'undefined'; } catch (e) { return true; } });

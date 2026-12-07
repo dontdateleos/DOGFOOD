@@ -15763,7 +15763,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.222';
+const APP_VERSION = '2026.11.30.223';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16159,6 +16159,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.223': 'Mobility: Track now shows what your stretching trains (passive range, active range, end-range strength, movement control) as a four-week mix.',
   '2026.11.30.222': 'Run and stretch log sheets now match the White and Black looks (plain underlined fields instead of white boxes).',
   '2026.11.30.221': 'Macro card: heading and grams laid out to match the rest of the Fuel tab.',
   '2026.11.30.220': 'The macro ring now shows in the White and Black looks, in tones of the ink.',
@@ -31142,6 +31143,8 @@ async function progressSummary(){
     .reduce((a, sn)=> a + sn.stretches.reduce((b, st)=>{ try{ return b + (romSecondsFor(st) || 0); } catch(e){ return b; } }, 0), 0);
   const stretch = { now: stretchSecs(nowDays) / 4 / 60, then: sessions.some(sn=> sn.type === 'mobility' && prevDays.includes(sn.date)) ? stretchSecs(prevDays) / 4 / 60 : null,
                     any: sessions.some(sn=> sn.type === 'mobility') };
+  const qSecs = mobilityQualitySeconds(sessions, nowDays);
+  const quality = Object.values(qSecs).some(x=> x > 0) ? { weeks: 4, secs: qSecs } : null;
   let areas = null;
   try{
     const onT = async end=>{ const led = await loadWeekStretchLedger(weekDates(end)); const v = Object.entries(led).filter(([, x])=> x > 0); return { at: v.filter(([ar, x])=> x >= mobilityTargetSeconds(ar)).length, touched: v.length, led }; };
@@ -31199,7 +31202,7 @@ async function progressSummary(){
       } catch(e){}
     }
   } catch(e){}
-  const v = { goals, bests, lifts, fit, run5, charge, rhr, sleep, freq, bw, yearAgo, blockStart, stretch, areas, mobTest, skills, injuries };
+  const v = { goals, bests, lifts, fit, run5, charge, rhr, sleep, freq, bw, yearAgo, blockStart, stretch, quality, areas, mobTest, skills, injuries };
   _progCache = { day: todayStr, at: Date.now(), v };
   return v;
 }
@@ -31278,6 +31281,12 @@ async function renderProgressPanel(){
     add('mobility', 'streak', 'Areas on target', `<b>${a.now} of ${Math.max(a.touched, a.now)}${delta(a.then != null ? a.now - a.then : null, '', true, 1, x=> Math.round(x), 'Areas on target')}</b>`,
       led.map(([ar, v])=> `<div class="tp-kv"><span>${escapeHtmlLite(BODY_AREAS[ar] || ar)}</span><b>${Math.round(v / 60)} of ${Math.round(mobilityTargetSeconds(ar) / 60)} min</b></div>`).join('')
       + `<small>Areas that reached their weekly stretching target (up to ${Math.round(MOBILITY_WEEKLY_TARGET_SECONDS / 60)} minutes, less for areas you have already opened up) in the last 7 days${a.then != null ? `, against ${a.then} four weeks ago` : ''}. Lifts through a full range count too.</small>`);
+  }
+  if(p.quality){
+    const q = p.quality, tot = Object.values(q.secs).reduce((x, y)=> x + y, 0) || 1;
+    add('mobility', 'mobility', 'What the work trains', `<b>${Math.round(tot / q.weeks / 60)} min a week</b>`,
+      Object.keys(MOBILITY_QUALITY_LABEL).map(k=> `<div class="tp-kv"><span>${MOBILITY_QUALITY_LABEL[k]}</span><b>${Math.round(100 * q.secs[k] / tot)}%</b></div>`).join('')
+      + `<small>Your stretching over the last four weeks by what it builds. Range you can reach, range you can control, strength at the end of it, and how it moves. Each is its own thing, so one can lag the others.</small>`);
   }
   if(p.stretch && p.stretch.any) add('mobility', 'timer', 'Stretching a week', `<b>${Math.round(p.stretch.now)} min${delta(p.stretch.then != null ? p.stretch.now - p.stretch.then : null, ' min', true, 3, x=> Math.round(x), 'Stretching')}</b>`,
     `<small>Minutes of stretching sessions a week over the last four weeks${p.stretch.then != null ? `, against ${Math.round(p.stretch.then)} the four before` : ''}, each stretch counted once.</small>`);
@@ -40474,6 +40483,31 @@ const MOBILITY_SKILL_MIN_WEEKS_AT_LEVEL = {
 const MOBILITY_SKILL_TEST_SETS = 1;
 const MOBILITY_SKILL_TEST_SECONDS = 45;
 const MOBILITY_WEEKLY_TARGET_SECONDS = 600;    // 10 min/week of STATIC stretching (Ingram 2024): the upper target, level 1
+/* THE FOUR MOBILITY QUALITIES (engine brief, section 9): passive range, active range, end-range strength and
+   movement control are separate; improving one does not mean improving all. Each prescribed item is read as
+   one of them from the rung it sits on (access opens passive range, control is active range, load is
+   end-range strength, integrate is movement control) and from its method (static/PNF = passive, dynamic =
+   active, eccentric = end-range). A heuristic reading, shown as a weekly mix, never as a score. */
+const MOBILITY_QUALITY_BY_RUNG = { access:'passive', static:'passive', pnf:'passive', control:'active', dynamic:'active', load:'endrange', eccentric:'endrange', integrate:'control' };
+const MOBILITY_QUALITY_LABEL = { passive:'Passive range', active:'Active range', endrange:'End-range strength', control:'Movement control' };
+function mobilityQualityOf(st){
+  const k = String((st && (st.modality || st.category)) || '').toLowerCase();
+  return MOBILITY_QUALITY_BY_RUNG[k] || null;
+}
+/* Seconds of work per quality across logged mobility sessions on the given dates. */
+function mobilityQualitySeconds(sessions, dates){
+  const out = { passive:0, active:0, endrange:0, control:0 };
+  (sessions || []).forEach(sn=>{
+    if(!sn || sn.type !== 'mobility' || !dates.includes(sn.date) || !Array.isArray(sn.stretches)) return;
+    sn.stretches.forEach(st=>{
+      const q = mobilityQualityOf(st); if(!q) return;
+      const sets = st.sets != null ? st.sets : 1;
+      const per = st.holdSeconds > 0 ? st.holdSeconds : (st.reps > 0 ? st.reps * MOBILITY_SECONDS_PER_REP : 0);
+      out[q] += sets * per * stretchSides(st);
+    });
+  });
+  return out;
+}
 /* THE TARGET SCALES WITH HOW RESTRICTED THE AREA IS (engine brief, section 9). Level 1, the most
    restricted, gets the full 10 minutes (15 for a priority area, which the generator adds); better
    ranges need less, and an area past the top of the ladder is upkeep. Read by the generator AND by every
@@ -44971,6 +45005,7 @@ const STALL_RESET_CUT = 0.05;   // engine brief: after a real plateau take about
 /* Evidence tags for the engine constants (brief ground rule): research | coaching-consensus |
    heuristic | learned-user-pref | estimate. Every new engine number is named here. */
 const ENGINE_CONSTANT_TAGS = {
+  MOBILITY_QUALITY_BY_RUNG: 'heuristic',
   STALL_RESET_CUT: 'coaching-consensus',
   PLATEAU_IGNORE_CHARGE_BELOW: 'heuristic',
   REINTRO_LOAD_CUT: 'coaching-consensus',
