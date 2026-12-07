@@ -7421,6 +7421,125 @@ html.studio, html.studio body{ overflow-x:clip; }
 .ktw-fields input{ width:100%; min-width:0; min-height:44px; font:inherit; font-size:16px; padding:0 10px; border:1px solid currentColor; background:transparent; color:inherit; border-radius:0; }
 .ktw-fields i{ font-style:normal; opacity:.7; font-size:12px; }
 .ktw-read{ font-size:12px; margin-top:8px; opacity:.85; }
+/* The workout log in White and Black: one calm column. Title large and light, the clock a quiet line under it, text tabs, a hairline-ruled lift with plain figures, one ink Save, and everything else as text. Piñata keeps its own. */
+html.studio:not(.pn):not(#_) #logSheet .lift-sheet-panel{ padding-top:calc(env(safe-area-inset-top, 0px) + 14px) !important; padding-left:22px !important; padding-right:22px !important; background:var(--st-paper) !important; color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) #logSheet .lift-sheet-head{ position:relative !important; display:grid !important; grid-template-columns:1fr auto; align-items:center; column-gap:12px; row-gap:6px; padding:44px 0 6px !important; margin:0 !important; border:0 !important; background:none !important; }
+html.studio:not(.pn):not(#_) #logSheet .lift-sheet-head > .lift-sheet-x{ position:absolute !important; left:-6px !important; top:0 !important; width:38px !important; height:38px !important; min-width:0 !important; padding:0 !important; border:0 !important; background:none !important; border-radius:50% !important; display:flex; align-items:center; justify-content:center; }
+html.studio:not(.pn):not(#_) #logSheet .lift-sheet-head > .lift-sheet-x::before{ width:18px !important; height:18px !important; background:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) #logSheet .lift-sheet-head > #logSheetTitle{ grid-column:1 / -1; grid-row:1; font:300 46px/1.05 var(--st-font) !important; letter-spacing:-.02em !important; text-transform:none !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; margin:0 !important; padding:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet .lift-sheet-head > .s2-timer{ position:static !important; grid-column:1; grid-row:2; justify-self:start; display:inline-flex !important; align-items:center; gap:8px; padding:0 !important; margin:0 !important; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; font:500 14px/1 var(--st-font) !important; letter-spacing:.04em !important; font-variant-numeric:tabular-nums; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; text-transform:none !important; min-height:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet .lift-sheet-head > .s2-timer::before{ content:''; width:7px; height:7px; border-radius:50%; background:var(--st-ink); animation:stTw 2.4s ease-in-out infinite; }
+html.studio:not(.pn):not(#_) #logSheet .s2-steps{ display:flex !important; gap:22px; margin:14px 0 0 !important; padding:0 !important; border-bottom:1px solid var(--st-line); overflow-x:auto; scrollbar-width:none; }
+html.studio:not(.pn):not(#_) #logSheet .s2-steps > button{ all:unset; box-sizing:border-box; position:relative; flex:none; cursor:pointer; padding:10px 0 12px; font:500 13px/1 var(--st-font); letter-spacing:.08em; text-transform:uppercase; color:var(--st-dim); -webkit-text-fill-color:var(--st-dim); }
+html.studio:not(.pn):not(#_) #logSheet .s2-steps > button.cur{ color:var(--st-ink); -webkit-text-fill-color:var(--st-ink); }
+html.studio:not(.pn):not(#_) #logSheet .s2-steps > button.cur::before{ content:''; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--st-ink); }
+html.studio:not(.pn):not(#_) #logSheet .s2-steps > button::after{ display:none !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-date-row{ display:flex !important; flex-wrap:nowrap !important; align-items:center; gap:4px; margin:18px 0 6px !important; padding:0 !important; border:0 !important; background:none !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-date-row > button:not(.log-slot-btn){ all:unset; box-sizing:border-box; position:relative; cursor:pointer; min-width:32px; height:32px; display:flex; align-items:center; justify-content:center; font:400 20px/1 var(--st-font); color:var(--st-dim); }
+html.studio:not(.pn):not(#_) #logSheet .log-date-row > button::after{ display:none !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-date-row .log-date-words{ font:500 15px/1 var(--st-font) !important; letter-spacing:.08em; text-transform:uppercase; color:var(--st-ink) !important; padding:0 8px; }
+html.studio:not(.pn):not(#_) #logSheet .log-slot-pair{ margin-left:auto; display:flex !important; align-items:center; gap:0 !important; border:1px solid var(--st-line); border-radius:999px; padding:2px; width:auto !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-slot-pair .log-slot-sep{ display:none !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-slot-pair .log-slot-btn{ all:unset; box-sizing:border-box; position:relative; cursor:pointer; padding:0 14px; height:28px; display:flex; align-items:center; border-radius:999px; font:500 12px/1 var(--st-font); letter-spacing:.08em; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; background:none !important; border:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-slot-pair .log-slot-btn.on{ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-slot-pair .log-slot-btn::after{ display:none !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .edit-row{ border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; background:none !important; box-shadow:none !important; padding:22px 0 14px !important; margin:0 !important; position:relative; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .week-ex-name{ all:unset; box-sizing:border-box; display:block; width:100%; font:400 30px/1.1 var(--st-font) !important; letter-spacing:-.015em; text-transform:none !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; background:none !important; border:0 !important; padding:0 0 6px !important; white-space:normal; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .week-ex-name::placeholder{ color:var(--st-dim); -webkit-text-fill-color:var(--st-dim); }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row{ display:flex !important; align-items:baseline; flex-wrap:wrap; gap:6px 22px; margin:10px 0 4px !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row input{ all:unset; box-sizing:border-box; width:auto !important; min-width:2ch; max-width:9ch; flex:none !important; text-align:left; font:300 38px/1 var(--st-font) !important; letter-spacing:-.02em; font-variant-numeric:tabular-nums; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; background:none !important; border:0 !important; border-bottom:1px solid var(--st-line) !important; border-radius:0 !important; padding:0 2px 4px !important; height:auto !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row .week-ex-sets{ max-width:2.4ch; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row input::placeholder{ color:var(--st-line); -webkit-text-fill-color:var(--st-line); }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-unit{ font:500 11px/1 var(--st-font) !important; letter-spacing:.12em; text-transform:uppercase; color:var(--st-dim) !important; margin-left:-14px; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .row-acts{ position:static !important; display:flex !important; justify-content:flex-end; gap:2px; margin:6px 0 0 !important; padding:0 !important; border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .row-acts .ra{ all:unset; box-sizing:border-box; position:relative; cursor:pointer; width:34px; height:34px; display:flex; align-items:center; justify-content:center; border-radius:50%; color:var(--st-dim); }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .row-acts .ra svg{ width:18px; height:18px; stroke:currentColor; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .row-acts .ra::after{ display:none !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-step, html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-hint, html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .score-note, html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .set-ticks .s2-th{ font:500 11px/1.4 var(--st-font) !important; letter-spacing:.1em; text-transform:uppercase; color:var(--st-dim) !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .st-pill:not(.row-acts){ border-radius:999px; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .set-ticks .st-row{ display:flex; align-items:center; gap:14px; padding:10px 0 !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; background:none !important; box-shadow:none !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .set-ticks .st-row.s2-next{ border-top-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .set-ticks .st-v{ font:300 26px/1 var(--st-font) !important; font-variant-numeric:tabular-nums; color:var(--st-ink) !important; background:none !important; border:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .set-ticks .st-ok{ all:unset; box-sizing:border-box; position:relative; margin-left:auto; width:36px; height:36px; border-radius:50%; border:1.5px solid var(--st-ink); display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--st-paper); }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .set-ticks .st-ok[aria-pressed="true"]{ background:var(--st-ink); }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .set-ticks .st-ok::after{ display:none !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .ex-tags-row select, html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-toggle-row{ color:var(--st-dim) !important; background:none !important; border:0 !important; font:500 12px var(--st-font) !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .add-row, html.studio:not(.pn):not(#_) #logSheet .add-row#addWeekExerciseRow{ border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; background:none !important; padding:16px 0 !important; margin:0 !important; font:400 17px var(--st-font) !important; color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) #logSheet .ask-q{ font:500 11px/1 var(--st-font) !important; letter-spacing:.12em; text-transform:uppercase; color:var(--st-dim) !important; margin:20px 0 8px !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-notes-row, html.studio:not(.pn):not(#_) #logSheet .log-notes-row textarea, html.studio:not(.pn):not(#_) #logSheet .log-notes-row input{ background:none !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-notes-row textarea, html.studio:not(.pn):not(#_) #logSheet .log-notes-row input, html.studio:not(.pn):not(#_) #logSheet #weekSessionNotes{ box-sizing:border-box; width:100%; border:0 !important; border-bottom:1px solid var(--st-line) !important; border-radius:0 !important; padding:6px 0 10px !important; font:400 17px var(--st-font) !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-notes-row ::placeholder, html.studio:not(.pn):not(#_) #logSheet #weekSessionNotes::placeholder{ color:var(--st-dim); -webkit-text-fill-color:var(--st-dim); }
+html.studio:not(.pn):not(#_) #logSheet .log-acts{ display:flex !important; flex-wrap:wrap; align-items:center; justify-content:center; gap:4px 22px; margin:26px 0 0 !important; padding:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-acts > button{ all:unset; box-sizing:border-box; position:relative; cursor:pointer; font:500 12px/1 var(--st-font); letter-spacing:.1em; text-transform:uppercase; color:var(--st-dim); -webkit-text-fill-color:var(--st-dim); padding:12px 0; }
+html.studio:not(.pn):not(#_) #logSheet .log-acts > button::after{ display:none !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-acts > #logWeekSessionBtn{ flex:1 1 100%; display:flex; justify-content:center; padding:0 !important; height:54px; border-radius:999px; background:var(--st-ink); color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; font-size:13px; letter-spacing:.12em; align-items:center; margin-bottom:6px; }
+html.studio:not(.pn):not(#_) #logSheet .log-acts > #deleteWeekBlockBtn{ color:var(--st-dim) !important; opacity:.7; }
+html.studio:not(.pn):not(#_) #logSheet .rest-timer{ display:flex !important; align-items:center; flex-wrap:wrap; gap:10px 14px; margin:24px 0 0 !important; padding:14px 0 0 !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; background:none !important; box-shadow:none !important; }
+html.studio:not(.pn):not(#_) #logSheet .rest-timer .rest-go{ all:unset; box-sizing:border-box; position:relative; cursor:pointer; font:500 12px/1 var(--st-font); letter-spacing:.12em; text-transform:uppercase; color:var(--st-ink); }
+html.studio:not(.pn):not(#_) #logSheet .rest-timer .rest-go::after{ display:none !important; }
+html.studio:not(.pn):not(#_) #logSheet .rest-timer svg{ display:none !important; }
+html.studio:not(.pn):not(#_) #logSheet .rest-timer .rest-clock{ font:300 28px/1 var(--st-font) !important; font-variant-numeric:tabular-nums; color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) #logSheet .rest-timer .rest-preset{ all:unset; box-sizing:border-box; position:relative; cursor:pointer; padding:7px 0; font:500 12px/1 var(--st-font); letter-spacing:.06em; text-transform:uppercase; color:var(--st-dim); }
+html.studio:not(.pn):not(#_) #logSheet .rest-timer .rest-preset::after{ display:none !important; }
+html.studio:not(.pn):not(#_) #logSheet .rest-timer .rest-preset:first-of-type{ margin-left:auto; }
+html.studio:not(.pn):not(#_) #logSheet .log-foot{ margin:12px 0 0 !important; padding:0 !important; border:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-foot button{ all:unset; box-sizing:border-box; position:relative; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:12px 0; font:500 12px/1 var(--st-font); letter-spacing:.1em; text-transform:uppercase; color:var(--st-dim); border:0 !important; background:none !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-foot button::after{ display:none !important; }
+html.studio:not(.pn):not(#_) #logSheet .s2-upnext{ font:400 14px var(--st-font) !important; color:var(--st-dim) !important; background:none !important; border:0 !important; padding:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet .s2-logbar.on{ position:sticky !important; bottom:calc(10px + env(safe-area-inset-bottom, 0px)) !important; margin:20px 0 0 !important; padding:12px 12px 12px 20px !important; border-radius:999px !important; background:var(--st-ink) !important; color:var(--st-paper) !important; box-shadow:0 10px 30px rgba(0,0,0,.18); flex-wrap:nowrap !important; }
+html.studio:not(.pn):not(#_) #logSheet .s2-logbar .t b{ font:400 17px/1.1 var(--st-font) !important; letter-spacing:0 !important; text-transform:none !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; }
+html.studio:not(.pn):not(#_) #logSheet .s2-logbar .t i{ font:500 11px/1 var(--st-font) !important; letter-spacing:.06em; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; opacity:.65; font-variant-numeric:tabular-nums; }
+html.studio:not(.pn):not(#_) #logSheet .s2-logbar .s2-logset{ height:42px !important; padding:0 20px !important; border-radius:999px !important; background:var(--st-paper) !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; font:500 12px/1 var(--st-font) !important; letter-spacing:.12em; }
+html.studio:not(.pn):not(#_) #logSheet .s2-logbar .s2-savepart{ display:none !important; }
+html.studio:not(.pn):not(#_) #logSheet .group-head, html.studio:not(.pn):not(#_) #logSheet .s2-phase .group-head{ border:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet .s2-phbtn{ all:unset; box-sizing:border-box; position:relative; display:flex; justify-content:center; align-items:center; width:100%; height:54px; margin:18px 0 0; border-radius:999px; background:var(--st-ink); color:var(--st-paper); -webkit-text-fill-color:var(--st-paper); font:500 13px/1 var(--st-font); letter-spacing:.12em; text-transform:uppercase; cursor:pointer; }
+html.studio:not(.pn):not(#_) #logSheet .s2-phbtn::after{ display:none !important; }
+html.studio:not(.pn):not(#_) #logSheet .drill{ border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; background:none !important; padding:14px 0 !important; color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) #logSheet .s2-sh{ font:500 11px/1 var(--st-font) !important; letter-spacing:.14em; color:var(--st-dim) !important; padding:16px 0 4px !important; background:none !important; }
+html.studio:not(.pn):not(#_) #logSheet :is(.s2-steps,.log-date-row,.log-acts,.rest-timer,.log-foot,.row-acts,.log-slot-pair) :is(button,.st-pill,.st-dark,.st-flat,.st-head){ border:0 !important; border-radius:0 !important; background:none !important; box-shadow:none !important; padding-left:0 !important; padding-right:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-date-row .log-date-step{ min-width:30px; justify-content:center; }
+html.studio:not(.pn):not(#_) #logSheet .log-slot-pair .log-slot-btn{ padding:0 14px !important; border-radius:999px !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-slot-pair .log-slot-btn.on{ background:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-slot-pair .log-slot-btn:not(.on){ background:none !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-slot-pair{ flex:none; }
+html.studio:not(.pn):not(#_) #logSheet .log-acts > #logWeekSessionBtn{ background:var(--st-ink) !important; border-radius:999px !important; padding:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet .s2-phbtn{ background:var(--st-ink) !important; border-radius:999px !important; }
+html.studio:not(.pn):not(#_) #logSheet .row-acts .ra{ border-radius:50% !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .edit-row{ display:flex !important; flex-direction:column; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .edit-row > *{ order:5; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .edit-row > .week-ex-name{ order:1; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .edit-row > .log-fields-row{ order:2; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .edit-row > .s2-plan{ order:3; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .edit-row > .set-ticks{ order:4; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .edit-row > .row-acts{ order:9; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .s2-plan{ display:flex !important; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:8px 0 6px !important; padding:0 !important; border:0 !important; background:none !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .s2-plan .tl{ font:500 11px/1 var(--st-font) !important; letter-spacing:.12em; text-transform:uppercase; color:var(--st-dim) !important; flex:1 1 100%; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .s2-plan b{ border:0 !important; border-radius:0 !important; background:none !important; padding:0 !important; font:400 15px/1.3 var(--st-font) !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; text-transform:none !important; letter-spacing:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .s2-plan b + b::before{ content:'·'; margin-right:10px; color:var(--st-dim); }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row{ flex-wrap:nowrap !important; gap:4px 12px !important; margin:14px 0 4px !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row .log-unit{ margin-left:-6px !important; margin-right:6px; flex:none; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row input{ font-size:32px !important; max-width:none !important; min-width:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row .week-ex-sets{ flex:0 0 2ch !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row .week-ex-reps{ flex:1 1 4ch !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row .week-ex-weight{ flex:1 1 4ch !important; }
+html.studio:not(.pn):not(#_) #logSheet .add-row#addWeekExerciseRow, html.studio:not(.pn):not(#_) #logSheet #addWeekExerciseRow{ padding-left:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet #addWeekExerciseRow > *{ margin-left:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-step{ display:flex; justify-content:space-between; margin:6px 0 0 !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .edit-row{ align-items:stretch !important; overflow:visible; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .edit-row > *{ min-width:0; max-width:100%; box-sizing:border-box; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row{ width:100% !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row input{ width:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row .week-ex-sets{ flex:0 0 2.2ch !important; width:2.2ch !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row .week-ex-reps{ flex:1 1 0 !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row .week-ex-weight{ flex:1 1 0 !important; }
+html.studio:not(.pn):not(#_) #logSheet .log-acts > #logWeekSessionBtn{ color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; }
+html.studio:not(.pn):not(#_) #logSheet #addWeekExerciseRow{ position:relative; padding-left:30px !important; }
+html.studio:not(.pn):not(#_) #logSheet #addWeekExerciseRow::before{ position:absolute !important; left:0 !important; top:50% !important; transform:translateY(-50%) !important; margin:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row input{ font-size:26px !important; }
+html.studio:not(.pn):not(#_) #logSheet #addWeekExerciseRow#addWeekExerciseRow{ padding-left:30px !important; text-indent:0 !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row .week-ex-weight{ flex:1.7 1 0 !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row input{ font-size:24px !important; }
+html.studio:not(.pn):not(#_) #logSheet #blockEditPanel .log-fields-row .log-unit{ margin-left:-4px !important; margin-right:2px !important; }
 </style>
 </head>
 <body>
@@ -15512,7 +15631,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.176';
+const APP_VERSION = '2026.11.30.177';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15908,6 +16027,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.177': 'The workout log, redone in White and Black: one calm column with a large title, a quiet clock that now counts from the start of the session instead of from each time you open the sheet, text tabs, plain figures, one Save button and everything else as text.',
   '2026.11.30.176': 'The corner dots are quieter and gently alive: they breathe and some twinkle. The gaps cut out behind labels are gone.',
   '2026.11.30.175': 'New launch: the two-slab logo on paper or black, sliding together and flying up to its corner. The launch image matches.',
   '2026.11.30.174': 'The eyes sit in their own column so long lines no longer wrap underneath them.',
@@ -50327,7 +50447,11 @@ loadGoalProfile().then(async ()=>{
     var lbar=document.createElement('div'); lbar.className='s2-logbar'; lbar.innerHTML='<div class="t"><b></b><i></i></div><button type="button" class="s2-logset">Log set</button><button type="button" class="s2-savepart" hidden>Save what I did</button>'; pnl.appendChild(lbar);
     var t0=0, iv=null, nextBtn=null;
     function pad(n){ return (n<10?'0':'')+n; }
-    function tk(){ if(window.__s2kind) window.__s2kind(); var sec=Math.floor((Date.now()-t0)/1000), h=Math.floor(sec/3600), m=Math.floor(sec/60)%60; timer.textContent=(h?h+':'+pad(m):m)+':'+pad(sec%60); }
+    function sess0(){ /* a session starts once, not each time the sheet opens; a gap of over 3 hours starts a new one */
+      var now=Date.now(), o=null; try{ o=JSON.parse(localStorage.getItem('df_sess0')||'null'); }catch(e){}
+      if(!(o&&o.t&&now-(o.seen||o.t)<3*3600*1000&&new Date(o.t).toDateString()===new Date(now).toDateString())) o={t:now};
+      o.seen=now; try{ localStorage.setItem('df_sess0',JSON.stringify(o)); }catch(e){} return o.t; }
+    function tk(){ if(window.__s2kind) window.__s2kind(); var sec=Math.max(0,Math.floor((Date.now()-t0)/1000)), h=Math.floor(sec/3600), m=Math.floor(sec/60)%60; timer.textContent=(h?h+':'+pad(m):m)+':'+pad(sec%60); var li=lbar.querySelector('i'); if(li&&li.textContent) li.textContent=li.textContent.replace(/^[\d:]+(?= \u00b7)/,timer.textContent); try{ var o=JSON.parse(localStorage.getItem('df_sess0')||'null'); if(o&&o.t===t0){ o.seen=Date.now(); localStorage.setItem('df_sess0',JSON.stringify(o)); } }catch(e){} }
     function refresh(){
       [].forEach.call(ls.querySelectorAll('.st-row.s2-next'),function(r){ r.classList.remove('s2-next'); });
       var all=[].slice.call(ls.querySelectorAll('.st-ok')); nextBtn=null;
@@ -50573,10 +50697,11 @@ loadGoalProfile().then(async ()=>{
       if(kd==='run'){ var sv=document.getElementById('logWeekSessionBtn'); if(sv) sv.click(); return; }
       if(kd==='mobility'){ flowStop(); applyTicks(); var sv2=document.getElementById('logWeekSessionBtn'); if(sv2) sv2.click(); return; }
       if(nextBtn) nextBtn.click(); });
+    document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#logWeekSessionBtn,.s2-logset')&&(pnl.getAttribute('data-kind')!=='strength'||!nextBtn)){ setTimeout(function(){ try{ localStorage.removeItem('df_sess0'); }catch(x){} },400); } });
     new MutationObserver(refresh).observe(lbody,{subtree:true,attributes:true,attributeFilter:['aria-pressed'],childList:true});
     new MutationObserver(function(){
       var open=ls.classList.contains('sheet-open');
-      if(open && !iv){ t0=Date.now(); tk(); iv=setInterval(tk,1000); startPhase(); refresh(); }
+      if(open && !iv){ t0=sess0(); tk(); iv=setInterval(tk,1000); startPhase(); refresh(); }
       if(!open && iv){ clearInterval(iv); iv=null; sendBack(); }
     }).observe(ls,{attributes:true,attributeFilter:['class']});
     refresh();
