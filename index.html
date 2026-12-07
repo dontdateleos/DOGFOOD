@@ -7240,11 +7240,9 @@ html.studio .lift-sheet-x, html.studio .s3-x{ background:transparent !important;
 
 /* ---- Solus-style symbols: solid, bold, round cut-outs ---- */
 html.studio svg .sg :is(path,circle,rect,ellipse,polygon):not(#_){ fill:currentColor !important; stroke:none !important; }
-/* Tab bar: a small solid symbol above each label; the active tab takes that tab's accent, the rest stay grey. */
+/* Tab bar: labels only, no symbols; the active tab takes that tab's accent, the rest stay grey. */
 html.studio #s2nav button[data-t="insights"]{ --nv:#FF5C8A; } html.studio #s2nav button[data-t="fuel"]{ --nv:#FFD23F; } html.studio #s2nav button[data-t="recover"]{ --nv:#3EC6FF; } html.studio #s2nav button[data-t="plan"]{ --nv:#7BE04A; } html.studio #s2nav button[data-t="data"]{ --nv:#B26BFF; }
-html.studio #s2nav .ic{ display:flex !important; width:26px; height:24px; }
-html.studio #s2nav .ic img{ display:none !important; }
-html.studio #s2nav .nsg{ display:block !important; width:23px; height:23px; color:inherit; }
+html.studio #s2nav .ic, html.studio #s2nav .nsg{ display:none !important; }
 html.studio #s2nav button{ gap:3px; padding-top:6px; }
 html.studio:not(.pn) #s2nav button.on:not(#_){ color:color-mix(in srgb,var(--nv) 68%,#111) !important; }
 html.studio:not(.pn) #s2nav button.on .nsg{ color:var(--nv); filter:drop-shadow(0 0 0 transparent); }
@@ -15492,7 +15490,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.167';
+const APP_VERSION = '2026.11.30.168';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15888,6 +15886,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.168': 'Tab bar is text only again: the little symbols are gone.',
   '2026.11.30.167': 'The eyes beside the insight now look around naturally: a quick glance, a pause, a blink.',
   '2026.11.30.166': 'New logo: the two-slab mark replaces the horse in the corner and is now the app icon. A little pair of eyes sits beside the insight on every page.',
   '2026.11.30.165': 'The piñata logo sits in the top corner of every screen in White and Black.',
