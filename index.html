@@ -34144,7 +34144,12 @@ function initSetTicks(row){
     const pn = parseInt(setsEl && setsEl.value, 10) || 0;
     if(h){
       const n = Math.max(h.reps.length, pn || 0);
-      sets = Array.from({ length: n }, (_, i)=> ({ reps: h.reps[Math.min(i, h.reps.length - 1)],
+      /* THE PLAN'S REP RANGE BOUNDS THE GHOST. Last session's reps were being shown as the target even when
+         they sat outside the range the plan prescribes (laterals planned 12-20 showed 8 because 8 was
+         last time's). Ticking logs a set as shown, so a stray ghost became the logged number. */
+      const sx = row._srcExercise || {}, lo = +sx.repLow, hi = +sx.repHigh;
+      const clampR = v => { v = +v; if(isFinite(lo) && lo > 0 && v < lo) v = lo; if(isFinite(hi) && hi > 0 && v > hi) v = hi; return v; };
+      sets = Array.from({ length: n }, (_, i)=> ({ reps: clampR(h.reps[Math.min(i, h.reps.length - 1)]),
         weight: h.weight.length ? h.weight[Math.min(i, h.weight.length - 1)] : null, done: false }));
     } else {
       const r = list(repsEl.value), w = list(weightEl.value);
