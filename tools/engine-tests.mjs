@@ -47,6 +47,16 @@ const results = await p.evaluate(async () => {
     t('7.rotation_constant_through_block', new Set(idxs).size === 1, JSON.stringify(idxs));
   }
 
+  /* §7 small-muscle rep range */
+  {
+    const mkex = (name, area, id) => assignPrescription({ name, area, exerciseId: id }, 'hypertrophy', {});
+    const lat = Object.keys(EXERCISE_LIBRARY).find(i => /lateral raise/i.test(EXERCISE_LIBRARY[i].name || ''));
+    if(!lat) t('7.laterals_12_20', false, 'no lateral raise in library');
+    else { const e = mkex(EXERCISE_LIBRARY[lat].name, EXERCISE_LIBRARY[lat].area, lat); t('7.laterals_12_20', e.repLow === 12 && e.repHigh === 20, JSON.stringify([e.repLow, e.repHigh])); }
+    const bench = Object.keys(EXERCISE_LIBRARY).find(i => EXERCISE_LIBRARY[i].category === 'compound' && EXERCISE_LIBRARY[i].area === 'chest');
+    if(bench){ const e = mkex(EXERCISE_LIBRARY[bench].name, 'chest', bench); t('7.compound_unchanged', e.repHigh === 12, JSON.stringify([e.repLow, e.repHigh])); }
+  }
+
   /* §5 a break inside a block */
   {
     const ago = n => { const d = new Date(todayStr); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };

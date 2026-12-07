@@ -15728,7 +15728,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.205';
+const APP_VERSION = '2026.11.30.206';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16124,6 +16124,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.206': 'Lateral raises, rear delts, calves and arm work are now prescribed at 12-20 reps instead of 8-12, and the weight only goes up once you reach 20.',
   '2026.11.30.205': 'Your accessory exercises now stay the same for the whole block, so the weight on them has time to climb. They only change when a new block starts.',
   '2026.11.30.204': 'When the week was adjusted to keep it safe or realistic (a session trimmed to fit, hard days stacked, too much volume), a short plain-words note now says so under the week.',
   '2026.11.30.203': 'Coming back mid-block: after 10 or more days away from a lift, its first session back starts from your last working weight, cut by how long you were off, instead of carrying on as if nothing happened.',
@@ -43303,6 +43304,16 @@ function applyInjurySafety(exercise, movementFlags){
 // raise or a curl at 3-6 reps is not a sensible prescription at any goal. Isolation sits
 // in the 8-12 range regardless, which is also where its volume landmarks were derived.
 const ISOLATION_REP_RANGE = { repLow: 8, repHigh: 12 };
+/* SMALL MUSCLES RUN HIGHER. Laterals, rear delts, calves and arms respond to (and tolerate) 12-20 reps
+   better than 8-12, and a lateral raise at 8 is mostly momentum. Applies to isolation work only. */
+const SMALL_MUSCLE_REP_RANGE = { repLow: 12, repHigh: 20 };
+const SMALL_MUSCLE_AREAS = ['biceps', 'triceps', 'calves', 'forearms', 'side_delts', 'rear_delts'];
+const SMALL_SHOULDER_RE = /lateral raise|side raise|rear delt|reverse fly|reverse pec|face pull|y[- ]raise/i;
+function isSmallMuscleIsolation(ex, libEntry){
+  const area = ex.area || (libEntry && libEntry.area) || '';
+  if(SMALL_MUSCLE_AREAS.includes(area)) return true;
+  return area === 'shoulders' && SMALL_SHOULDER_RE.test(ex.name || '');
+}
 function assignPrescription(ex, plannedFocus, personalSets){
   if(ex.skippedForInjury) return ex;
   // Skill work arrives with its own dose and its own words for it, and this was
@@ -43339,7 +43350,7 @@ function assignPrescription(ex, plannedFocus, personalSets){
   const range = powerRange
     ? { repLow: powerRange.repLow, repHigh: powerRange.repHigh }
     : isIsolation
-      ? ISOLATION_REP_RANGE
+      ? (category === 'isolation' && isSmallMuscleIsolation(ex, libEntry) ? SMALL_MUSCLE_REP_RANGE : ISOLATION_REP_RANGE)
       : { repLow: focusInfo ? focusInfo.repLow : 8, repHigh: focusInfo ? focusInfo.repHigh : 12 };
   /* EXERCISES THAT CAME FROM THE REFERENCE carry their own rep range for the goal they were
      graded for, so a neck isometric or a tibialis raise is not handed the generic 8 to 12.
@@ -44797,6 +44808,7 @@ const STALL_RESET_CUT = 0.05;   // engine brief: after a real plateau take about
 const ENGINE_CONSTANT_TAGS = {
   STALL_RESET_CUT: 'coaching-consensus',
   REINTRO_LOAD_CUT: 'coaching-consensus',
+  SMALL_MUSCLE_REP_RANGE: 'coaching-consensus',
   REINTRO_BREAK_DAYS: 'coaching-consensus',
   REINTRO_LONG_BREAK_DAYS: 'heuristic',
   REINTRO_LONG_BREAK_CUT: 'heuristic',
