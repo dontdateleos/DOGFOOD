@@ -68,6 +68,16 @@ const results = await p.evaluate(async () => {
     t('8.position_length_matches_timeline', pos.length === tl.spans[tl.spans.length - 1].weeks, JSON.stringify([pos.length]));
   }
 
+  /* §10 override back to as planned */
+  {
+    await applyTodayAdjustment('sets', -1);
+    let adj = await getTodayAdjustment();
+    const set = adj.lever === 'sets' && adj.delta === -1;
+    await revertTodayAdjustment();
+    adj = await getTodayAdjustment();
+    t('10.revert_clears_adjustment', set && !adj.lever, JSON.stringify(adj));
+  }
+
   /* §5 a break inside a block */
   {
     const ago = n => { const d = new Date(todayStr); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
