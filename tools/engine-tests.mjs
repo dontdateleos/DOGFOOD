@@ -307,6 +307,14 @@ const results = await p.evaluate(async () => {
   const qs = mobilityQualitySeconds([{ type: 'mobility', date: todayStr, stretches: [{ name: 'a', category: 'access', sets: 2, holdSeconds: 40 }, { name: 'b', category: 'load', sets: 2, holdSeconds: 30 }, { name: 'c', category: 'integrate', sets: 1, holdSeconds: 45 }] }], [todayStr]);
   t('9.quality_seconds_sum_by_quality', qs.passive >= 80 && qs.endrange >= 60 && qs.control >= 45 && qs.active === 0, JSON.stringify(qs));
 
+  t('9.lag_none_without_history', mobilityQualityLag({ passive: 60, active: 0, endrange: 0, control: 0 }) === null);
+  t('9.lag_picks_shortest_under_floor', mobilityQualityLag({ passive: 600, active: 20, endrange: 300, control: 100 }) === 'active');
+  t('9.lag_none_when_balanced', mobilityQualityLag({ passive: 300, active: 250, endrange: 300, control: 100 }) === null);
+  const bal = buildMobilitySession({ neededDomains: [{ domain: 'hips', level: 1, category: 'access', reason: 'x' }, { domain: 'hamstrings', level: 1, category: 'access', reason: 'x' }], mobilityGoals: [], loadedROMCoverage: {}, sessionType: 'normal', dayIdx: 0, budget: 40, integrateIndex: 0, coveredSoFar: {}, weekSecondsByArea: {}, blocksThisWeek: 3, qualityLag: 'active' });
+  t('9.lagging_quality_gets_a_rung', bal.stretches.some(st => mobilityQualityOf(st) === 'active'), JSON.stringify(bal.stretches.map(x => x.name + ':' + x.category)));
+  const bal0 = buildMobilitySession({ neededDomains: [{ domain: 'hips', level: 1, category: 'access', reason: 'x' }, { domain: 'hamstrings', level: 1, category: 'access', reason: 'x' }], mobilityGoals: [], loadedROMCoverage: {}, sessionType: 'normal', dayIdx: 0, budget: 40, integrateIndex: 0, coveredSoFar: {}, weekSecondsByArea: {}, blocksThisWeek: 3 });
+  t('9.no_lag_no_control_rung_at_level_1', !bal0.stretches.some(st => st.category === 'control'), '');
+
   /* §6 constants carry evidence tags */
   const tagged = Object.keys(ENGINE_CONSTANT_TAGS);
   const missing = tagged.filter(k => { try { return typeof eval(k) === 'undefined'; } catch (e) { return true; } });
