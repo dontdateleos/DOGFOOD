@@ -7669,9 +7669,12 @@ window.__curtain=function(){
   }
   cu.addEventListener('pointerdown', ()=>{ cu.style.transition = 'opacity 160ms'; cu.style.opacity = '0';
     document.documentElement.classList.remove('curtain-on'); setTimeout(finish, 170); }, { once:true });
-  // 1. Wipe reveal: the upper slab is drawn in left to right, the lower one right to left a beat later, then the logo holds.
-  play(pa, [{ clipPath:'inset(0 100% 0 0)' }, { clipPath:'inset(0 0 0 0)' }], { duration:640, delay:60, easing:'cubic-bezier(.2,.8,.2,1)' });
-  play(pb, [{ clipPath:'inset(0 0 0 100%)' }, { clipPath:'inset(0 0 0 0)' }], { duration:640, delay:220, easing:'cubic-bezier(.2,.8,.2,1)' });
+  // 1. Jaws: the lower slab starts flipped over (teeth up) and tucked corner to corner under the upper one, so the two read as a mouth.
+  //    They chomp twice, then break apart: the top lifts, the lower slab flips over into its place in the logo.
+  const JAW = 'translate(145px,-38px) scaleY(-1)', OPEN = y => 'translate(145px,' + (-38 + y) + 'px) scaleY(-1)', LOGO = 'translate(0px,0px) scaleY(1)';
+  pb.style.transformOrigin = '0px 371px';
+  play(pb, [{ transform:JAW }, { transform:OPEN(120), offset:.18 }, { transform:JAW, offset:.3 }, { transform:OPEN(120), offset:.46 }, { transform:JAW, offset:.58 }, { transform:JAW, offset:.66 }, { transform:LOGO }], { duration:1500, delay:100, easing:'ease-in-out' });
+  play(pa, [{ transform:'translateY(0px)', offset:0 }, { transform:'translateY(0px)', offset:.58 }, { transform:'translateY(-26px)', offset:.74 }, { transform:'translateY(0px)' }], { duration:1500, delay:100, easing:'ease-in-out' });
   // 3. Up to its corner, with the ground fading out behind it.
   setTimeout(()=>{
     if(done) return;
@@ -7685,9 +7688,9 @@ window.__curtain=function(){
     play(ground, [{ opacity:1 }, { opacity:0 }], { duration:560, easing:'ease-in-out' });
     if(host) setTimeout(()=>{ host.style.transition = 'opacity 240ms ease-out'; host.style.opacity = ''; }, 600);
     setTimeout(finish, 840);
-  }, 1500);
+  }, 1750);
   // Never longer than this, whatever the page is doing.
-  setTimeout(finish, 3000);
+  setTimeout(finish, 3600);
 };
 window.__pnAfter=window.__curtain;
 if(!window.__pnHold)window.__curtain();
@@ -15671,7 +15674,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.180';
+const APP_VERSION = '2026.11.30.181';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16067,6 +16070,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.181': 'New launch animation: the bottom slab is mirrored under the top one like a jaw with teeth, chomps twice, then breaks apart into the logo.',
   '2026.11.30.180': 'The corner dots now bleed in from beyond the screen corner with a wider, slower fade, instead of scattering at the edge.',
   '2026.11.30.179': 'New launch animation: the logo is wiped in, the upper slab left to right and the lower right to left, holds a beat, then glides up and melts into the header mark. The corner dots now dissolve into scattered gaps at their edge instead of ending in a hard line.',
   '2026.11.30.178': 'Log sheet finished in White and Black: set rows with ruled lines and round ticks, a quiet Aim line under each lift, and the Warm-up and Cooldown tabs in the same plain list.',
