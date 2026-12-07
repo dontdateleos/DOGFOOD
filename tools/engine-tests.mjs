@@ -211,7 +211,7 @@ const results = await p.evaluate(async () => {
     let threw = null; try { await generateProgramFromGoals(wd, null, null, null, {}); } catch (e) { threw = String(e); }
     const mins = [];
     for (const d of wd) for (const sl of ['am', 'pm']) { try { const bk = JSON.parse((await window.storage.get(`weekplan:${d}:${sl}`)).value); if (bk.type === 'strength') mins.push([estimateSessionDuration(bk, null, null, 20), (bk.details.exercises || []).length]); } catch (e) {} }
-    t('edge.short_bodyweight_week_fits', !threw && mins.length >= 1 && mins.every(([m, n]) => n >= 1 && m <= 20 + VALIDATOR_MAX_SESSION_MIN_OVER), threw || JSON.stringify(mins));
+    t('edge.short_bodyweight_week_fits', !threw && mins.length >= 1 && mins.every(([m, n]) => n >= 2 && m <= 20 + VALIDATOR_MAX_SESSION_MIN_OVER), threw || JSON.stringify(mins));
     for (const d of wd) for (const sl of ['am', 'pm']) try { await window.storage.delete(`weekplan:${d}:${sl}`); } catch (e) {}
   }
   window.getWeekDates = origWd;
