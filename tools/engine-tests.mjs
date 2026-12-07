@@ -86,6 +86,22 @@ const results = await p.evaluate(async () => {
     window.getLoggedHistoryForExercise = orig;
   }
 
+  /* §11 fuel follows the day */
+  {
+    const d = todayStr;
+    for (const sl of ['am', 'pm']) try { await window.storage.delete(`weekplan:${d}:${sl}`); } catch (e) {}
+    await window.storage.set(`weekplan:${d}:am`, JSON.stringify({ type: 'run', details: { runType: 'long', distanceKm: 14 } }));
+    const tl = await pillarFuelTargets(d);
+    await window.storage.set(`weekplan:${d}:am`, JSON.stringify({ type: 'strength', details: { exercises: [], plannedFocus: 'hypertrophy' } }));
+    const tm = await pillarFuelTargets(d);
+    t('11.long_run_day_eats_more_than_training_day', tl.dayType === 'long' && tm.dayType === 'moderate' && tl.cal > tm.cal && tl.water > tm.water && tl.protein === tm.protein, JSON.stringify([tl, tm]));
+    await window.storage.set('settings:fuelTarget', JSON.stringify({ cal: 3000, waterL: 3 }));
+    const tu = await pillarFuelTargets(d);
+    t('11.own_target_is_never_changed', tu.cal === 3000 && tu.water === 3000, JSON.stringify(tu));
+    await window.storage.delete('settings:fuelTarget');
+    await window.storage.delete(`weekplan:${d}:am`);
+  }
+
   /* §5 a break inside a block */
   {
     const ago = n => { const d = new Date(todayStr); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };

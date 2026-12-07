@@ -15729,7 +15729,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.217';
+const APP_VERSION = '2026.11.30.218';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16125,6 +16125,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.218': 'Fuel targets follow the day: more energy on long-run, hard-run and heavy-lift days, a little less on a rest day, and more water on run days. The Fuel row says which kind of day it is. Targets you set yourself are not changed.',
   '2026.11.30.217': 'A lift that stalled on a morning your score was low (under 40) no longer counts toward a plateau, so a bad day cannot cost you weight.',
   '2026.11.30.216': 'Coming back after 10 or more days away, Today asks once whether you were ill. Yes starts your first lifts a little lighter. A lift that loads an area with an active injury also starts a little lighter.',
   '2026.11.30.215': 'Opening a run or stretch session from the week no longer shows the name of Today\u2019s lift in its heading.',
@@ -21375,13 +21376,52 @@ function fuelEffective(rec){
   const water = Math.max(+rec.water || 0, h && h.waterMl > 0 ? h.waterMl : 0);
   return { mealCount: useHealth ? 0 : meals.length, cal, protein, hasProtein, water, source: useHealth ? 'health' : 'manual', logged: cal > 0 || water > 0 };
 }
+/* FUEL FOLLOWS THE DAY'S TRAINING. Energy and water targets move with what the day asks, the way a
+   coach would set them: more on a long-run, quality or heavy-lift day, a little less on a rest day, and
+   more water on run days. Protein stays at 1.6 g/kg every day (inside the 1.6-2.2 range). Only the
+   figures the app works out are moved; a target you set yourself is never changed. Charge's formula is
+   untouched: it reads these targets as it always did. All figures are estimates. */
+const FUEL_DAY_CAL = { long: 1.12, quality: 1.06, heavy: 1.08, moderate: 1.0, rest: 0.95 };
+const FUEL_DAY_WATER_ML = { long: 750, quality: 500, heavy: 250, moderate: 250, rest: 0 };
+const FUEL_DAY_LABEL = { long: 'long run day', quality: 'hard run day', heavy: 'heavy lift day', moderate: 'training day', rest: 'rest day' };
+const FUEL_QUALITY_RUNS = ['tempo', 'interval', 'sprint', 'race', 'hills', 'fartlek'];
+async function fuelDayType(day){
+  const d = day || todayStr;
+  const tiers = { long: 4, quality: 3, heavy: 2, moderate: 1 };
+  let best = null;
+  const consider = (type, runType, focus) => {
+    let k = 'moderate';
+    if(type === 'run') k = runType === 'long' ? 'long' : (FUEL_QUALITY_RUNS.includes(runType) ? 'quality' : 'moderate');
+    else if(type === 'strength') k = (focus === 'strength' || focus === 'power') ? 'heavy' : 'moderate';
+    else if(type !== 'mobility') k = 'moderate';
+    if(!best || tiers[k] > tiers[best]) best = k;
+  };
+  try{
+    (await getAllTrainingSessions()).filter(x => x.date === d).forEach(x => consider(x.type, x.runType, x.focus));
+  }catch(e){}
+  if(!best){
+    for(const sl of ['am', 'pm']){
+      try{ const b = JSON.parse((await window.storage.get(`weekplan:${d}:${sl}`)).value); consider(b.type, b.details && b.details.runType, b.details && b.details.plannedFocus); }catch(e){}
+    }
+  }
+  if(best) return best;
+  // Nothing planned or logged: a rest day only for someone who is training around it.
+  try{
+    const near = (await getAllTrainingSessions()).some(x => Math.abs((new Date(x.date) - new Date(d)) / 864e5) <= 7);
+    return near ? 'rest' : null;
+  }catch(e){ return null; }
+}
 async function pillarFuelTargets(day){
   const t = { cal: 2450, water: 3000, protein: 130, meals: 3, weight: null };
   try{
     const bw = await bodyweightTimeline(); const w = bodyweightOn(bw, day || todayStr);
     if(w > 0){ t.weight = w; t.cal = Math.round(w * 31 / 50) * 50; t.water = Math.round(Math.max(2, w * 0.037) * 2) / 2 * 1000; t.protein = Math.round(w * 1.6); }
   } catch(e){}
-  try{ const s = JSON.parse((await window.storage.get('settings:fuelTarget')).value); if(s){ if(s.cal > 0) t.cal = +s.cal; if(s.protein > 0) t.protein = +s.protein; if(s.waterL > 0) t.water = Math.round(+s.waterL * 1000); } } catch(e){}
+  try{
+    const dt = await fuelDayType(day || todayStr);
+    if(dt){ t.dayType = dt; t.dayLabel = FUEL_DAY_LABEL[dt]; t.cal = Math.round(t.cal * FUEL_DAY_CAL[dt] / 50) * 50; t.water += FUEL_DAY_WATER_ML[dt]; }
+  }catch(e){}
+  try{ const s = JSON.parse((await window.storage.get('settings:fuelTarget')).value); if(s){ if(s.cal > 0) t.cal = +s.cal; if(s.protein > 0) t.protein = +s.protein; if(s.waterL > 0) t.water = Math.round(+s.waterL * 1000); if(s.cal > 0 && s.waterL > 0) t.dayLabel = ''; } } catch(e){}
   return t;
 }
 async function pillarScoresFor(day, atMs){
@@ -44890,6 +44930,8 @@ const ENGINE_CONSTANT_TAGS = {
   REINTRO_LOAD_CUT: 'coaching-consensus',
   SMALL_MUSCLE_REP_RANGE: 'coaching-consensus',
   VOLUME_SPLIT: 'estimate',
+  FUEL_DAY_CAL: 'estimate',
+  FUEL_DAY_WATER_ML: 'estimate',
   SHORT_SESSION_MAX_MIN: 'heuristic',
   WARMUP_SHARE_45: 'heuristic',
   WARMUP_SHARE_30: 'heuristic',
@@ -52287,7 +52329,7 @@ loadGoalProfile().then(async ()=>{
     var F={d:{meals:[],water:0,energy:null},t:{cal:2450,water:3000,protein:130,meals:3},wk:[],p:null,ea:null,bt:null,set:null,busy:false};
     function fkey(d){ return 'fuel:'+d; }
     function fsave(){ return window.storage.set(fkey(todayStr),JSON.stringify(F.d)).catch(function(){}); }
-    async function fuelTargets(){ try{ var t=await pillarFuelTargets(todayStr); F.t.cal=t.cal; F.t.water=t.water; F.t.protein=t.protein; }catch(e){} }
+    async function fuelTargets(){ try{ var t=await pillarFuelTargets(todayStr); F.t.cal=t.cal; F.t.water=t.water; F.t.protein=t.protein; F.t.dayLabel=t.dayLabel||''; }catch(e){} }
     async function fuelLoad(){
       if(F.busy) return; F.busy=true;
       try{
@@ -52327,7 +52369,7 @@ loadGoalProfile().then(async ()=>{
         +rowHTML(IC.bolt,'Energy availability',eaSub,'<span class="rm">'+(EA&&EA.ea!=null?EA.ea:'-')+'</span>',' data-r="ea"')
         +rowHTML(IC.scale,'Body trend',btSub,'<span class="rm">'+(BT&&BT.score!=null?BT.score:'-')+'</span>',' data-r="body"')
         +(HEALTH_NATIVE()?rowHTML(IC.bolt,'Apple Health',(nativeHealthOn()?'Connected. Food, water and weight come in from Health.':'Connect to bring in food, water and weight.'),'<span class="rm">'+(nativeHealthOn()?'On':'Connect')+'</span>',' data-r="health"'):'')
-        +rowHTML(IC.target,'Your targets',num(F.t.cal)+' cal · '+F.t.protein+' g protein · '+(F.t.water/1000).toFixed(1)+' L water','',' data-r="targets"');
+        +rowHTML(IC.target,'Your targets',(F.t.dayLabel?F.t.dayLabel.charAt(0).toUpperCase()+F.t.dayLabel.slice(1)+': ':'')+num(F.t.cal)+' cal · '+F.t.protein+' g protein · '+(F.t.water/1000).toFixed(1)+' L water','',' data-r="targets"');
       var days=weekDays(), labels=days.map(dayLetter), cals=F.wk.map(fcal), ws=F.wk.map(function(x){ return fuelEffective(x).water/1000; });
       var logged=cals.filter(function(v){ return v>0; }), avg=logged.length?logged.reduce(function(a,b){ return a+b; },0)/logged.length:0;
       var week='<div class="wk-h"><b>Calories</b><span>'+(logged.length?'Average '+num(avg)+' cal on '+logged.length+' logged day'+(logged.length>1?'s':''):'Nothing logged this week')+'</span></div>'
