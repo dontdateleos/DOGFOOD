@@ -15726,7 +15726,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.199';
+const APP_VERSION = '2026.11.30.200';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16122,6 +16122,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.200': 'Stretching targets now fit each area: ten minutes a week for a stiff area, less as it opens up, and a small maintenance dose once it is mastered. The plan and every screen that shows a target use the same number.',
   '2026.11.30.199': 'Log reps left. Under each lift, tap RIR to say how many reps you had left on the last set (0, 1, 2, 3, 4+). It is optional; when you set it, progression uses it instead of guessing from your reps.',
   '2026.11.30.198': 'Weight jumps now fit the kit: the next pair of dumbbells, one stack plate on a machine or cable, the next kettlebell. When the smallest jump is too big a step for the load, you keep adding reps first.',
   '2026.11.30.197': 'When your Charge has been low for three mornings running, Today says so: it is a pattern, so ease the week\u2019s load rather than just today.',
@@ -26317,8 +26318,8 @@ async function renderSessionComplete(){
         const led = await loadWeekStretchLedger(getWeekDates());
         const todaySecs = {};
         mob.forEach(x=> x.stretches.forEach(st=>{ let secs = 0; try{ secs = romSecondsFor(st) || 0; } catch(e){} const areasHit = [st.area].concat(MOBILITY_SKILL_TARGET_AREAS[st.skill] || []).filter(Boolean); areasHit.forEach(ar=>{ todaySecs[ar] = (todaySecs[ar] || 0) + secs; }); }));
-        const T = MOBILITY_WEEKLY_TARGET_SECONDS;
         mobRows = Object.keys(todaySecs).filter(ar=> todaySecs[ar] > 0).sort((x, y)=> todaySecs[y] - todaySecs[x]).slice(0, 5).map(ar=>{
+          const T = mobilityTargetSeconds(ar);
           const week = led[ar] || todaySecs[ar], before = Math.max(0, week - todaySecs[ar]);
           const b = Math.min(1, before / T), e = Math.min(1, week / T) - b;
           const done = week >= T;
@@ -31002,7 +31003,7 @@ async function progressSummary(){
                     any: sessions.some(sn=> sn.type === 'mobility') };
   let areas = null;
   try{
-    const onT = async end=>{ const led = await loadWeekStretchLedger(weekDates(end)); const v = Object.values(led).filter(x=> x > 0); return { at: v.filter(x=> x >= MOBILITY_WEEKLY_TARGET_SECONDS).length, touched: v.length, led }; };
+    const onT = async end=>{ const led = await loadWeekStretchLedger(weekDates(end)); const v = Object.entries(led).filter(([, x])=> x > 0); return { at: v.filter(([ar, x])=> x >= mobilityTargetSeconds(ar)).length, touched: v.length, led }; };
     const a1 = await onT(todayStr), a0 = await onT(shiftDateStr(todayStr, -28));
     if(a1.touched || a0.touched) areas = { now: a1.at, then: a0.touched ? a0.at : null, touched: a1.touched, led: a1.led };
   } catch(e){}
@@ -31134,8 +31135,8 @@ async function renderProgressPanel(){
     const a = p.areas;
     const led = Object.entries(a.led || {}).filter(([, v])=> v > 0).sort((x, y)=> y[1] - x[1]);
     add('mobility', 'streak', 'Areas on target', `<b>${a.now} of ${Math.max(a.touched, a.now)}${delta(a.then != null ? a.now - a.then : null, '', true, 1, x=> Math.round(x), 'Areas on target')}</b>`,
-      led.map(([ar, v])=> `<div class="tp-kv"><span>${escapeHtmlLite(BODY_AREAS[ar] || ar)}</span><b>${Math.round(v / 60)} of ${Math.round(MOBILITY_WEEKLY_TARGET_SECONDS / 60)} min</b></div>`).join('')
-      + `<small>Areas that got ${Math.round(MOBILITY_WEEKLY_TARGET_SECONDS / 60)} minutes of stretching in the last 7 days${a.then != null ? `, against ${a.then} four weeks ago` : ''}. Lifts through a full range count too.</small>`);
+      led.map(([ar, v])=> `<div class="tp-kv"><span>${escapeHtmlLite(BODY_AREAS[ar] || ar)}</span><b>${Math.round(v / 60)} of ${Math.round(mobilityTargetSeconds(ar) / 60)} min</b></div>`).join('')
+      + `<small>Areas that reached their weekly stretching target (up to ${Math.round(MOBILITY_WEEKLY_TARGET_SECONDS / 60)} minutes, less for areas you have already opened up) in the last 7 days${a.then != null ? `, against ${a.then} four weeks ago` : ''}. Lifts through a full range count too.</small>`);
   }
   if(p.stretch && p.stretch.any) add('mobility', 'timer', 'Stretching a week', `<b>${Math.round(p.stretch.now)} min${delta(p.stretch.then != null ? p.stretch.now - p.stretch.then : null, ' min', true, 3, x=> Math.round(x), 'Stretching')}</b>`,
     `<small>Minutes of stretching sessions a week over the last four weeks${p.stretch.then != null ? `, against ${Math.round(p.stretch.then)} the four before` : ''}, each stretch counted once.</small>`);
@@ -33061,11 +33062,11 @@ async function buildWeekReview(dates){
   let stretchTotal = 0, areasAtTarget = 0, areasTouched = 0;
   try{
     const led = await loadWeekStretchLedger(dates);
-    for(const secs of Object.values(led)){
+    for(const [ar, secs] of Object.entries(led)){
       if(!secs) continue;
       areasTouched++;
       stretchTotal += secs;
-      if(secs >= MOBILITY_WEEKLY_TARGET_SECONDS) areasAtTarget++;
+      if(secs >= mobilityTargetSeconds(ar)) areasAtTarget++;
     }
   } catch(e){}
 
@@ -38382,7 +38383,7 @@ function buildMobilitySession({ priorityAreas, focus, neededDomains, mobilityGoa
      keeps the 10. The next block picks different areas. The research on whether more than about 10
      minutes helps is split, so this is a modest step up, not a big one. */
   const prio = new Set(priorityAreas || []);
-  const weekTarget = a => prio.has(a) ? Math.round(MOBILITY_WEEKLY_TARGET_SECONDS * 1.5) : MOBILITY_WEEKLY_TARGET_SECONDS;
+  const weekTarget = a => sessionType === 'maintenance' ? MOBILITY_TARGET_BY_LEVEL.maintenance : prio.has(a) ? Math.round(mobilityTargetSeconds(a) * 1.5) : mobilityTargetSeconds(a);
   /* TOTAL WEEKLY CAP (engine brief, section 9): dedicated mobility stops at MOBILITY_WEEKLY_CAP_SECONDS
      for the whole week unless mobility is a goal in its own right (a mobility goal is present). */
   const weekTotal = () => Object.keys(weekSecondsByArea).reduce((t, k) => t + (weekSecondsByArea[k] || 0), 0);
@@ -38991,6 +38992,7 @@ async function validateWeekPlan(dates){
 
 async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, blockPhase, splitOverride, options){
   options = options || {};
+  await warmMobilityTargets();
   // A direct single-week generate passes no phase, which used to mean "accumulation"
   // permanently — the periodization model existed but was never reached by the button
   // people actually press. Resolve it from the persisted block anchor instead.
@@ -40283,7 +40285,26 @@ const MOBILITY_SKILL_MIN_WEEKS_AT_LEVEL = {
 // One attempt at the next level's target, about 45 s of held work on average.
 const MOBILITY_SKILL_TEST_SETS = 1;
 const MOBILITY_SKILL_TEST_SECONDS = 45;
-const MOBILITY_WEEKLY_TARGET_SECONDS = 600;    // 10 min/week of STATIC stretching (Ingram 2024)
+const MOBILITY_WEEKLY_TARGET_SECONDS = 600;    // 10 min/week of STATIC stretching (Ingram 2024): the upper target, level 1
+/* THE TARGET SCALES WITH HOW RESTRICTED THE AREA IS (engine brief, section 9). Level 1, the most
+   restricted, gets the full 10 minutes (15 for a priority area, which the generator adds); better
+   ranges need less, and an area past the top of the ladder is upkeep. Read by the generator AND by every
+   screen that shows a per-area target, so what is prescribed and what is shown cannot disagree. An area
+   with no assessment keeps the full target. */
+const MOBILITY_TARGET_BY_LEVEL = { 1:600, 2:480, 3:300, maintenance:150 };
+let MOBILITY_SCORE_CACHE = {};
+async function warmMobilityTargets(){
+  try{ const a = await getCurrentMobilityAssessment(); MOBILITY_SCORE_CACHE = (a && a.scores) || {}; }catch(e){}
+}
+function mobilityTargetSeconds(area){
+  const dom = (typeof AREA_TO_MOBILITY_DOMAIN !== 'undefined' && AREA_TO_MOBILITY_DOMAIN[area]) || area;
+  const sc = MOBILITY_SCORE_CACHE[dom];
+  if(sc == null) return MOBILITY_WEEKLY_TARGET_SECONDS;
+  const ladderTop = Math.max(...Object.keys(MOBILITY_LEVEL_TO_CATEGORY).map(Number));
+  if(sc > ladderTop) return MOBILITY_TARGET_BY_LEVEL.maintenance;
+  return MOBILITY_TARGET_BY_LEVEL[Math.max(1, Math.round(sc))] || MOBILITY_WEEKLY_TARGET_SECONDS;
+}
+setTimeout(()=>{ warmMobilityTargets(); }, 1500);
 // The threshold where stretching starts working, as opposed to where it stops improving.
 // Ingram's chronic spline puts its knots at 3, 8, 16 and 173 min/week and is close to flat
 // by 10, and the review it cites (Thomas et al.) is explicit: "static stretching for either
@@ -48343,7 +48364,7 @@ async function generateWarmup(){
       (MOBILITY_SKILL_TARGET_AREAS[sg.skill]||[]).forEach(a=>_goalAreasW.add(a));
     });
   } catch(e){}
-  const _needW = rotatedBase.filter(a => mustKeep[a] || _goalAreasW.has(a) || (_ledgerW[a] || 0) < MOBILITY_WEEKLY_TARGET_SECONDS);
+  const _needW = rotatedBase.filter(a => mustKeep[a] || _goalAreasW.has(a) || (_ledgerW[a] || 0) < mobilityTargetSeconds(a));
   // If everything has hit target, fall back to the full list rather than emptying the
   // warm-up entirely — being at the ROM ceiling is no reason to skip movement prep.
   /* THE GROUND PAIR YIELDS THE LAST SLOT.
@@ -49061,7 +49082,7 @@ async function generateMobility(){
       try{ weekLedger = await loadWeekStretchLedger(); } catch(e){}
       remaining = remaining.filter(a =>
         (pinnedAreas && pinnedAreas.has(a)) || injuryByArea[a] ||
-        (weekLedger[a] || 0) < MOBILITY_WEEKLY_TARGET_SECONDS);
+        (weekLedger[a] || 0) < mobilityTargetSeconds(a));
     }
   }
   if(remaining.length === 0 && !plannedCool.length){
@@ -49094,7 +49115,7 @@ async function generateMobility(){
       (MOBILITY_SKILL_TARGET_AREAS[sg.skill]||[]).forEach(a=>_goalAreasM.add(a));
     });
   } catch(e){}
-  const _needM = remainingBase.filter(a => mustKeep[a] || _goalAreasM.has(a) || (_ledgerM[a] || 0) < MOBILITY_WEEKLY_TARGET_SECONDS);
+  const _needM = remainingBase.filter(a => mustKeep[a] || _goalAreasM.has(a) || (_ledgerM[a] || 0) < mobilityTargetSeconds(a));
   const remainingRot = (_needM.length ? _needM : remainingBase)
     .slice().sort((a, b) => (_ledgerM[a] || 0) - (_ledgerM[b] || 0));
   /* What the planned work already spends comes off the budget the area drills get, so the

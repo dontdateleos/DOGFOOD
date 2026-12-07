@@ -65,6 +65,18 @@ const results = await p.evaluate(async () => {
     window.getLoggedHistoryForExercise = orig;
   }
 
+  /* §9 level-scaled mobility targets */
+  {
+    const keep = MOBILITY_SCORE_CACHE;
+    MOBILITY_SCORE_CACHE = {};
+    t('9.unassessed_area_keeps_full_target', mobilityTargetSeconds('hips') === 600);
+    MOBILITY_SCORE_CACHE = { hips: 1, ankles: 2, knees: 3, shoulders: 5 };
+    t('9.targets_scale_by_level', mobilityTargetSeconds('hips') === 600 && mobilityTargetSeconds('ankles') === 480
+      && mobilityTargetSeconds('knees') === 300 && mobilityTargetSeconds('shoulders') === 150,
+      [mobilityTargetSeconds('hips'), mobilityTargetSeconds('ankles'), mobilityTargetSeconds('knees'), mobilityTargetSeconds('shoulders')].join(','));
+    MOBILITY_SCORE_CACHE = keep;
+  }
+
   /* §5 return to training: planned deload does not cut, a real break does */
   const ws = getWeekStartFor(todayStr);
   const sh = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
