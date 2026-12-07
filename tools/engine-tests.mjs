@@ -216,6 +216,26 @@ const results = await p.evaluate(async () => {
   }
   window.getWeekDates = origWd;
 
+  /* edge cases: two-a-days off, morning-only, goal change mid-block */
+  {
+    const wd = origWd();
+    const clear = async () => { for (const d of wd) for (const sl of ['am', 'pm']) try { await window.storage.delete(`weekplan:${d}:${sl}`); } catch (e) {} };
+    const read = async () => { const o = []; for (const d of wd) for (const sl of ['am', 'pm']) { try { const bk = JSON.parse((await window.storage.get(`weekplan:${d}:${sl}`)).value); o.push({ d, sl, type: bk.type }); } catch (e) {} } return o; };
+    const goals = l => window.storage.set('goals:' + todayStr, JSON.stringify({ date: todayStr, list: l, skillGoals: [] }));
+    await window.storage.set('settings:trainingSetup', JSON.stringify({ availableDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], sessionLength: '45', multiSessionOk: false, mobilitySlot: 'am', finishers: false }));
+    await goals([{ type: 'strength', detail: 'Stronger' }, { type: 'running', detail: 'Run' }]);
+    await clear(); let e1 = null; try { await generateProgramFromGoals(wd, null, null, null, {}); } catch (e) { e1 = String(e); }
+    const a = await read();
+    t('edge.no_two_a_days_when_off', !e1 && a.length > 0 && new Set(a.map(x => x.d)).size === a.length, e1 || JSON.stringify(a));
+    await goals([{ type: 'running', detail: 'Run' }]);
+    await clear(); let e2 = null; try { await generateProgramFromGoals(wd, null, null, null, {}); } catch (e) { e2 = String(e); }
+    const b2 = await read();
+    t('edge.goal_change_regenerates', !e2 && b2.length > 0 && !b2.some(x => x.type === 'strength'), e2 || JSON.stringify(b2));
+    t('edge.morning_only_mobility_in_am', b2.filter(x => x.type === 'mobility').every(x => x.sl === 'am'), JSON.stringify(b2));
+    await clear();
+  }
+  window.getWeekDates = origWd;
+
   /* §8 blocks */
   t('8.three_week_block_has_no_own_deload', !isDeloadPosition(3, 3));
   t('8.five_week_block_deloads_last_week', isDeloadPosition(5, 5) && !isDeloadPosition(4, 5));
