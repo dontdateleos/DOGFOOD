@@ -201,6 +201,21 @@ const results = await p.evaluate(async () => {
   t('2.missed_is_not_added_back', dem && /not added back/.test(dem.reason), dem && dem.reason);
   window.getWeekDates = origWd;
 
+  window.getWeekDates = origWd;
+  /* edge case: 20 minutes, bodyweight only, three days */
+  {
+    const wd = origWd();
+    await window.storage.set('settings:trainingSetup', JSON.stringify({ availableDays: ['Mon', 'Wed', 'Fri'], sessionLength: '20', bodyweightAll: true, multiSessionOk: false, finishers: false }));
+    await window.storage.set('goals:' + todayStr, JSON.stringify({ date: todayStr, list: [{ type: 'strength', detail: 'Stronger' }], skillGoals: [] }));
+    for (const d of wd) for (const sl of ['am', 'pm']) try { await window.storage.delete(`weekplan:${d}:${sl}`); } catch (e) {}
+    let threw = null; try { await generateProgramFromGoals(wd, null, null, null, {}); } catch (e) { threw = String(e); }
+    const mins = [];
+    for (const d of wd) for (const sl of ['am', 'pm']) { try { const bk = JSON.parse((await window.storage.get(`weekplan:${d}:${sl}`)).value); if (bk.type === 'strength') mins.push([estimateSessionDuration(bk, null, null, 20), (bk.details.exercises || []).length]); } catch (e) {} }
+    t('edge.short_bodyweight_week_fits', !threw && mins.length >= 1 && mins.every(([m, n]) => n >= 1 && m <= 20 + VALIDATOR_MAX_SESSION_MIN_OVER), threw || JSON.stringify(mins));
+    for (const d of wd) for (const sl of ['am', 'pm']) try { await window.storage.delete(`weekplan:${d}:${sl}`); } catch (e) {}
+  }
+  window.getWeekDates = origWd;
+
   /* §8 blocks */
   t('8.three_week_block_has_no_own_deload', !isDeloadPosition(3, 3));
   t('8.five_week_block_deloads_last_week', isDeloadPosition(5, 5) && !isDeloadPosition(4, 5));
