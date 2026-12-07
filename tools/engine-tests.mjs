@@ -37,6 +37,16 @@ const results = await p.evaluate(async () => {
   t('3.same_reps_lower_effort_is_progress', r.action !== 'reset' && r.action !== 'stalled', JSON.stringify(r));
   window.getLoggedHistoryForExercise = orig;
 
+  /* §7 exercise stability: one rotation index for every week of a block */
+  {
+    const plus = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+    const pos = await getBlockPosition(todayStr);
+    const start = pos.start;
+    const idxs = [];
+    for(let w = 0; w < Math.min(pos.length, 3); w++) idxs.push(await rotationIndexFor(plus(start, w * 7)));
+    t('7.rotation_constant_through_block', new Set(idxs).size === 1, JSON.stringify(idxs));
+  }
+
   /* §5 a break inside a block */
   {
     const ago = n => { const d = new Date(todayStr); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
