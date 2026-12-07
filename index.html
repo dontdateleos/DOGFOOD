@@ -15725,7 +15725,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.197';
+const APP_VERSION = '2026.11.30.198';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16121,6 +16121,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.198': 'Weight jumps now fit the kit: the next pair of dumbbells, one stack plate on a machine or cable, the next kettlebell. When the smallest jump is too big a step for the load, you keep adding reps first.',
   '2026.11.30.197': 'When your Charge has been low for three mornings running, Today says so: it is a pattern, so ease the week\u2019s load rather than just today.',
   '2026.11.30.196': 'Dedicated mobility is capped at 60 minutes a week unless mobility is one of your goals.',
   '2026.11.30.195': 'Two new running checks: a heads-up when a run is well beyond your longest of the last month, and when most of your recent running time is hard instead of easy.',
@@ -44713,6 +44714,9 @@ const ENGINE_CONSTANT_TAGS = {
   REINTRO_LONG_BREAK_CUT: 'heuristic',
   PROGRESSION_STALL_LIMIT: 'heuristic',
   PLATEAU_MIN_EXPOSURES: 'coaching-consensus',
+  INCREMENT_BY_EQUIPMENT: 'heuristic',
+  INCREMENT_LIGHT_UNDER_KG: 'heuristic',
+  INCREMENT_MAX_SHARE_OF_LOAD: 'heuristic',
   PERSISTENT_LOW_DAYS: 'heuristic',
   PERSISTENT_LOW_CHARGE: 'coaching-consensus',
   MOBILITY_WEEKLY_CAP_SECONDS: 'heuristic',
@@ -44833,9 +44837,31 @@ function sameWeightIsProgress(run){
   const oe = oldest.effort && EFFORT_EASE_RANK[oldest.effort.level];
   return ne != null && oe != null && ne < oe && sessionRepScore(newest) >= sessionRepScore(oldest);
 }
-function progressionIncrementFor(area, focusInfo){
+/* THE SMALLEST REAL JUMP FOR THE KIT (engine brief, section 3). A barbell goes up by plates, a pair of
+   dumbbells to the next pair on the rack, a machine or cable by one stack plate, a kettlebell to the next
+   bell. Equipment comes from the exercise library entry; the first match in this order wins. Barbell and
+   anything unlisted keep the focus's own steps (lower 2.5, upper 1.25), so nothing changes for them. */
+const INCREMENT_BY_EQUIPMENT = {
+  dumbbell:   { light:1, heavy:2 },       // per hand: next pair on a typical rack
+  kettlebell: { light:2, heavy:4 },
+  machine:    { lower:5, upper:2.5 },     // one stack plate
+  cable:      { lower:5, upper:2.5 }
+};
+const INCREMENT_EQUIPMENT_ORDER = ['barbell', 'trap_bar', 'machine', 'cable', 'dumbbell', 'kettlebell'];
+const INCREMENT_LIGHT_UNDER_KG = 10;      // dumbbell/kettlebell loads below this use the finer step
+const INCREMENT_MAX_SHARE_OF_LOAD = 0.20; // a jump bigger than this share of the load is too big: keep adding reps instead
+function equipmentOfExercise(ex){
+  const lib = ex && ex.exerciseId ? EXERCISE_LIBRARY[ex.exerciseId] : null;
+  const eq = (lib && lib.equipment) || [];
+  return INCREMENT_EQUIPMENT_ORDER.find(e => eq.includes(e)) || null;
+}
+function progressionIncrementFor(area, focusInfo, ex, weight){
   const inc = focusInfo && focusInfo.increment ? focusInfo.increment : { lower:2.5, upper:1.25 };
-  return LOWER_BODY_AREAS.includes(area) ? inc.lower : inc.upper;
+  const base = LOWER_BODY_AREAS.includes(area) ? inc.lower : inc.upper;
+  const eq = equipmentOfExercise(ex), t = eq && INCREMENT_BY_EQUIPMENT[eq];
+  if(!t) return base;
+  if(t.light != null) return weight != null && weight < INCREMENT_LIGHT_UNDER_KG ? t.light : t.heavy;
+  return LOWER_BODY_AREAS.includes(area) ? t.lower : t.upper;
 }
 async function suggestProgression(ex, focusInfo){
   const history = await getLoggedHistoryForExercise(ex.exerciseId, ex.name, 3);
@@ -44919,7 +44945,7 @@ async function suggestProgression(ex, focusInfo){
   const perSet = Array.isArray(last.repsPerSet) && last.repsPerSet.length ? last.repsPerSet : null;
   const minReps = perSet ? Math.min(...perSet) : last.reps;
   const hitTopOnEverySet = minReps >= repHigh;
-  const increment = progressionIncrementFor(ex.area, focusInfo);
+  const increment = progressionIncrementFor(ex.area, focusInfo, ex, last.weight);
   const effort = last.effort || null;
 
   // Stall: same weight for consecutive sessions without reaching the top of the range.
@@ -44998,6 +45024,11 @@ async function suggestProgression(ex, focusInfo){
              note: `+${increment}kg — every rep stayed fast` };
   }
 
+  if(hitTopOnEverySet && last.weight > 0 && increment > last.weight * INCREMENT_MAX_SHARE_OF_LOAD){
+    /* The smallest jump this kit offers is too big a step for this load: keep progressing reps. */
+    return { action:'add_reps', weight: last.weight, noteCaps:true,
+             note: `Next jump (+${increment}kg) is too big at this load — add reps past ${repHigh} first` };
+  }
   if(hitTopOnEverySet){
     const next = addLoad(last.weight, increment);
     // fromWeight is what to fall back to if something downstream decides the increase should

@@ -37,6 +37,21 @@ const results = await p.evaluate(async () => {
   t('3.same_reps_lower_effort_is_progress', r.action !== 'reset' && r.action !== 'stalled', JSON.stringify(r));
   window.getLoggedHistoryForExercise = orig;
 
+  /* §3 equipment-aware increments */
+  {
+    const ids = Object.keys(EXERCISE_LIBRARY);
+    const pick = eq => ids.find(i => equipmentOfExercise({ exerciseId: i }) === eq && EXERCISE_LIBRARY[i].category !== 'power');
+    const run = async (eq, w) => { const id = pick(eq); const e = EXERCISE_LIBRARY[id]; window.getLoggedHistoryForExercise = async () => [mk(12, w)];
+      return suggestProgression({ exerciseId: id, name: e.name, area: e.area, repLow: 8, repHigh: 12 }, SESSION_FOCUS_INFO.hypertrophy); };
+    let q = await run('dumbbell', 20);
+    t('3.dumbbell_goes_to_next_pair', q.action === 'add_weight' && q.weight === 22, JSON.stringify(q));
+    q = await run('machine', 40);
+    t('3.machine_goes_one_stack_plate', q.action === 'add_weight' && q.weight === 45, JSON.stringify(q));
+    q = await run('machine', 20);
+    t('3.too_big_a_jump_keeps_adding_reps', q.action === 'add_reps' && q.weight === 20, JSON.stringify(q));
+    window.getLoggedHistoryForExercise = orig;
+  }
+
   /* §5 return to training: planned deload does not cut, a real break does */
   const ws = getWeekStartFor(todayStr);
   const sh = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
