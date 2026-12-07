@@ -326,6 +326,31 @@ const results = await p.evaluate(async () => {
     && localDeloadCandidates(mkRep([['Back Squat', 'backwards'], ['Bench Press', 'moving']]), { 'Back Squat': { start: shiftDateStr(todayStr, -40) } }, todayStr).length === 1);
   t('8.every_block_names_develops_and_maintains', Object.keys(BLOCK_TYPES).every(k => BLOCK_FOCUS[k] && /Builds .*; keeps /.test(blockFocusLine(k))), Object.keys(BLOCK_TYPES).filter(k => !BLOCK_FOCUS[k]).join(','));
 
+  /* own carb/fat targets */
+  await window.storage.set('settings:fuelTarget', JSON.stringify({ carbs: 300 }));
+  const ft = await pillarFuelTargets(todayStr);
+  t('fuel.own_carbs_wins_and_fat_fills_rest', ft.carbs === 300 && ft.fat === Math.max(0, Math.round((ft.cal - ft.protein * 4 - 1200) / 9)), JSON.stringify({ c: ft.carbs, f: ft.fat, cal: ft.cal }));
+  await window.storage.set('settings:fuelTarget', JSON.stringify({ fat: 70, carbs: 250 }));
+  const ft2 = await pillarFuelTargets(todayStr);
+  t('fuel.own_both_used', ft2.carbs === 250 && ft2.fat === 70, JSON.stringify({ c: ft2.carbs, f: ft2.fat }));
+  await window.storage.set('settings:fuelTarget', JSON.stringify({}));
+
+  /* edge cases: beginner overreaching on distance; no wearable */
+  for (const k of (await window.storage.list('training:')).keys || []) { if (k.includes(':r')) await window.storage.delete(k); }
+  await put(dd(12), 'easy', 3, 25); await put(dd(6), 'easy', 3, 25); await put(dd(1), 'easy', 7, 55);
+  const bj = await checkLongestRunJump();
+  t('edge.beginner_distance_jump_flagged', !!bj && bj.longest === 3 && bj.distanceKm === 7, JSON.stringify(bj));
+  t('edge.beginner_all_easy_not_flagged_for_intensity', (await checkRunIntensityShare()) === null);
+  let wearOk = true, wearNote = '';
+  try {
+    const sr = await computeSystemicReadiness(shiftDateStr(todayStr, -30));
+    wearOk = sr == null || typeof sr === 'object';
+    await generateRecommendations();
+    const dl = await checkDeloadSignal();
+    wearOk = wearOk && (dl === null || typeof dl === 'object');
+  } catch (e) { wearOk = false; wearNote = String(e); }
+  t('edge.no_wearable_data_does_not_break_readiness_or_recs', wearOk, wearNote);
+
   /* §6 constants carry evidence tags */
   const tagged = Object.keys(ENGINE_CONSTANT_TAGS);
   const missing = tagged.filter(k => { try { return typeof eval(k) === 'undefined'; } catch (e) { return true; } });

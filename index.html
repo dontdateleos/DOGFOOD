@@ -15767,7 +15767,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.227';
+const APP_VERSION = '2026.11.30.229';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16163,6 +16163,8 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.229': 'The back-from-a-break card now asks Yes, I was ill / No instead of Accept / Dismiss.',
+  '2026.11.30.228': 'Fuel targets: you can set your own carbs and fat, as well as calories, protein and water. Anything you leave alone stays automatic.',
   '2026.11.30.227': 'White and Black looks: the morning check-in Done button is solid instead of see-through, and the Up next pill in the log sheet has its padding back.',
   '2026.11.30.226': 'Each block now says what it builds and what it keeps; one lift going backwards while the others move gets its own one-week easing (sets halved, load held) instead of a whole-body deload.',
   '2026.11.30.225': 'The four-quality balance now applies to the mobility that rides on lift and run days too, sharing one running tally with the dedicated sessions.',
@@ -21475,8 +21477,11 @@ async function pillarFuelTargets(day){
     if(dt){ t.dayType = dt; t.dayLabel = FUEL_DAY_LABEL[dt]; t.cal = Math.round(t.cal * FUEL_DAY_CAL[dt] / 50) * 50; t.water += FUEL_DAY_WATER_ML[dt]; }
   }catch(e){}
   try{ const s = JSON.parse((await window.storage.get('settings:fuelTarget')).value); if(s){ if(s.cal > 0) t.cal = +s.cal; if(s.protein > 0) t.protein = +s.protein; if(s.waterL > 0) t.water = Math.round(+s.waterL * 1000); if(s.cal > 0 && s.waterL > 0) t.dayLabel = ''; } } catch(e){}
-  t.fat = Math.round(t.cal * MACRO_FAT_SHARE / KCAL_PER_G.f);
-  t.carbs = Math.max(0, Math.round((t.cal - t.protein * KCAL_PER_G.p - t.fat * KCAL_PER_G.f) / KCAL_PER_G.c));
+  /* Your own carb or fat target wins. With only one of them set, the other fills what is left of the calories. */
+  let uFat = 0, uCarb = 0;
+  try{ const s = JSON.parse((await window.storage.get('settings:fuelTarget')).value); if(s){ if(s.fat > 0) uFat = +s.fat; if(s.carbs > 0) uCarb = +s.carbs; } } catch(e){}
+  t.fat = uFat || (uCarb ? Math.max(0, Math.round((t.cal - t.protein * KCAL_PER_G.p - uCarb * KCAL_PER_G.c) / KCAL_PER_G.f)) : Math.round(t.cal * MACRO_FAT_SHARE / KCAL_PER_G.f));
+  t.carbs = uCarb || Math.max(0, Math.round((t.cal - t.protein * KCAL_PER_G.p - t.fat * KCAL_PER_G.f) / KCAL_PER_G.c));
   return t;
 }
 async function pillarScoresFor(day, atMs){
@@ -30096,8 +30101,8 @@ function buildRecCard(type, title, signals, confidence, meta){
       <div class="rec-actions">
         ${isReview
           ? `<button class="small review-done-btn">Done</button>`
-          : `<button class="small accept-btn">Accept</button>
-             <button class="small outline dismiss-btn">Dismiss</button>`}
+          : `<button class="small accept-btn">${type === 'return_break' ? 'Yes, I was ill' : 'Accept'}</button>
+             <button class="small outline dismiss-btn">${type === 'return_break' ? 'No' : 'Dismiss'}</button>`}
       </div>
     </div>`;
   if(isReview){
@@ -47123,8 +47128,8 @@ async function generateRecommendations(){
     const known = br ? await getReturnReason() : null;
     if(br && (!known || known.since !== br.since)){
       cardQueue.push({ type:'return_break', title:`Back after ${br.days} days \u2014 were you ill?`,
-        signals:['Accept if illness kept you out: your first lifts back start a little lighter than after a plain break.',
-                 'Dismiss if it was just time away or something else. If something hurts, use Hurt something.'],
+        signals:['Yes if illness kept you out: your first lifts back start a little lighter than after a plain break.',
+                 'No if it was just time away or something else. If something hurts, use Hurt something.'],
         meta:{ since: br.since } });
     }
   }catch(e){}
@@ -52645,12 +52650,16 @@ loadGoalProfile().then(async ()=>{
       openSheet('Your targets','<p class="s3-p">These start from your weight. Change any of them and they stick.</p>'
         +'<label class="s3-f"><span>Calories a day</span><input id="s3tCal" type="number" inputmode="numeric" min="800" max="8000" value="'+Math.round(F.t.cal)+'"></label>'
         +'<label class="s3-f"><span>Protein in grams</span><input id="s3tPro" type="number" inputmode="numeric" min="20" max="400" value="'+Math.round(F.t.protein)+'"></label>'
+        +'<label class="s3-f"><span>Carbs in grams</span><input id="s3tCarb" type="number" inputmode="numeric" min="0" max="1200" value="'+Math.round(F.t.carbs||0)+'" data-auto="'+Math.round(F.t.carbs||0)+'"></label>'
+        +'<label class="s3-f"><span>Fat in grams</span><input id="s3tFat" type="number" inputmode="numeric" min="0" max="400" value="'+Math.round(F.t.fat||0)+'" data-auto="'+Math.round(F.t.fat||0)+'"></label>'
         +'<label class="s3-f"><span>Water in litres</span><input id="s3tWat" type="number" inputmode="decimal" step="0.1" min="1" max="8" value="'+(F.t.water/1000).toFixed(1)+'"></label>'
         +'<button type="button" class="s3-save">Save targets</button><button type="button" class="s3-save ghost" data-reset="1" style="margin-top:8px">Go back to automatic</button>',function(s){
         s.addEventListener('click',function(e){
           if(e.target.closest('[data-reset]')){ window.storage.set('settings:fuelTarget',JSON.stringify({})).catch(function(){}).then(function(){ fuelLoad(); closeSheet(); }); return; }
           if(e.target.closest('.s3-save')){ var c=parseInt(s.querySelector('#s3tCal').value,10), p=parseInt(s.querySelector('#s3tPro').value,10), w=parseFloat(s.querySelector('#s3tWat').value);
-            window.storage.set('settings:fuelTarget',JSON.stringify({cal:c>0?c:null,protein:p>0?p:null,waterL:w>0?w:null})).catch(function(){}).then(function(){ fuelLoad(); closeSheet(); try{ showToast('Targets saved.'); }catch(x){} }); }
+            (function(){ var ce=s.querySelector('#s3tCarb'), fe=s.querySelector('#s3tFat'), cv=parseInt(ce.value,10), fv=parseInt(fe.value,10);
+              /* Only a number you changed is saved as yours; an untouched one stays automatic. */
+              return window.storage.set('settings:fuelTarget',JSON.stringify({cal:c>0?c:null,protein:p>0?p:null,waterL:w>0?w:null,carbs:(cv>0&&String(cv)!==ce.dataset.auto)?cv:null,fat:(fv>0&&String(fv)!==fe.dataset.auto)?fv:null})); })().catch(function(){}).then(function(){ fuelLoad(); closeSheet(); try{ showToast('Targets saved.'); }catch(x){} }); }
         });
       });
     }
