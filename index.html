@@ -15725,7 +15725,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.190';
+const APP_VERSION = '2026.11.30.191';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16121,6 +16121,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.191': 'When you miss a session, the rest of the week says what to protect: your main focus first at full, conditioning and extra accessories first to go, and the missed session is never piled on top.',
   '2026.11.30.190': 'The long run now goes where its neighbours let it: away from the days around heavy legs, hard runs and sport, instead of always the last free day. The plan check also catches a long run on Sunday followed by heavy legs on Monday.',
   '2026.11.30.189': 'Your week now matches what you can recover from, not just the days you ticked. New lifters are capped at four training days, and a HYROX goal gets about 40% lifting and 60% running instead of an even split.',
   '2026.11.30.188': 'Coming back after a deload no longer cuts your weights. Week one of a new block starts from your working load; only a real break (10 days or more) takes 10-15% off.',
@@ -32904,19 +32905,28 @@ async function getRemainingWeekDemand(){
       reason: `${describe(missedByType)} missed earlier this week, and nothing's left scheduled to adjust — no need to cram anything into what's left, there isn't anything left. Worth just picking back up next week rather than trying to make it up.` };
   }
 
-  // Hyrox is genuinely dual-domain (backlog note from earlier this session) — both
-  // strength and running serve it equally, so there's no single type to prioritize.
-  const topDomain = topGoal.type==='hyrox' ? 'both' : GOAL_DOMAIN[topGoal.type];
-  const protectedType = topDomain==='lift' ? 'strength' : topDomain==='run' ? 'run' : null;
-
+  /* WHAT TO KEEP, IN ORDER (engine brief, section 2): the primary stimulus first, then the
+     essential secondary work and recovery; optional accessories and conditioning go first when
+     time is short. A missed session is never added back on top. Roles come from the athlete state
+     (primary / secondary / maintain per discipline), so the answer follows the goals the way the
+     week was built, and Hyrox, which is both, ranks its two disciplines equally. */
+  const athlete = await getAthleteState(goals.list);
+  const roleOf = type => topGoal.type === 'hyrox' ? 'primary' : (athlete.roles[type === 'strength' ? 'lift' : 'run'] || 'secondary');
+  const rank = { primary:0, secondary:1, maintain:2 };
+  const keep = [...status.remaining].sort((a,b)=> (rank[roleOf(a.type)] - rank[roleOf(b.type)]) || (a.date < b.date ? -1 : 1))
+    .map(r => ({ date:r.date, slot:r.slot, type:r.type, role:roleOf(r.type) }));
+  const missedPrimary = status.missed.some(m => roleOf(m.type) === 'primary');
+  const keepPrimary = keep.filter(k => k.role === 'primary');
+  const names = { strength:'lifting', run:'running' };
   let priorityNote;
-  if(protectedType && remainingByType[protectedType]){
-    priorityNote = `prioritize the remaining ${protectedType} session${remainingByType[protectedType]>1?'s':''} — that's what your top goal (${topGoal.detail||GOAL_TYPE_LABELS[topGoal.type]}) actually needs. The rest is more flexible.`;
+  if(keepPrimary.length){
+    const t = [...new Set(keepPrimary.map(k=>names[k.type]))].join(' and ');
+    priorityNote = `prioritize the remaining ${t} at full — that is your main focus${missedPrimary ? ', and the miss does not change what it needs' : ''}. ${MISSED_SESSION_DROP_ORDER_TEXT}`;
   } else {
-    priorityNote = `still scheduled: ${describe(remainingByType)} — no single type stands out as more essential than the other for your current top goal.`;
+    priorityNote = `still scheduled: ${describe(remainingByType)} — keep them as planned. ${MISSED_SESSION_DROP_ORDER_TEXT}`;
   }
 
-  return { missedCount: status.missed.length,
+  return { missedCount: status.missed.length, keep, dropFirst: MISSED_SESSION_DROP_ORDER,
     reason: `${describe(missedByType)} missed earlier this week. Rather than trying to fit those in on top of what's already planned, ${priorityNote}` };
 }
 
@@ -44586,6 +44596,7 @@ const ENGINE_CONSTANT_TAGS = {
   REINTRO_LONG_BREAK_CUT: 'heuristic',
   PROGRESSION_STALL_LIMIT: 'heuristic',
   PLATEAU_MIN_EXPOSURES: 'coaching-consensus',
+  MISSED_SESSION_DROP_ORDER: 'coaching-consensus',
   LONGRUN_COST_LEGS_BEFORE: 'coaching-consensus',
   LONGRUN_COST_LEGS_AFTER: 'coaching-consensus',
   LONGRUN_COST_SPORT_NEXT: 'heuristic',
@@ -44625,6 +44636,8 @@ const LONGRUN_COST_LEGS_BEFORE = 3;   // heavy legs the day before a long run: t
 const LONGRUN_COST_LEGS_AFTER = 2;
 const LONGRUN_COST_SPORT_NEXT = 2;
 const LONGRUN_COST_QUALITY_NEXT = 3;
+const MISSED_SESSION_DROP_ORDER = ['conditioning', 'accessories'];   // what goes first when a missed session leaves the week short
+const MISSED_SESSION_DROP_ORDER_TEXT = 'If time is short, conditioning and extra accessories go first; the missed session is not added back.';
 const PLATEAU_MIN_EXPOSURES = 3;   // no rep, load or e1RM gain across this many comparable sessions
 // Reps done in one logged session: total across sets, else reps x sets, else reps.
 function sessionRepScore(h){
