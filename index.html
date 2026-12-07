@@ -15725,7 +15725,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.188';
+const APP_VERSION = '2026.11.30.189';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16121,6 +16121,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.189': 'Your week now matches what you can recover from, not just the days you ticked. New lifters are capped at four training days, and a HYROX goal gets about 40% lifting and 60% running instead of an even split.',
   '2026.11.30.188': 'Coming back after a deload no longer cuts your weights. Week one of a new block starts from your working load; only a real break (10 days or more) takes 10-15% off.',
   '2026.11.30.187': 'Smarter lift progression and a plan check. A lift whose reps are climbing at the same weight is no longer told it has stalled, a real plateau now takes 5% off instead of 10%, and each week is checked against your session length and recovery before you see it.',
   '2026.11.30.186': 'The morning check-in colour screen changes each day, cycling through the five tab colours.',
@@ -33547,7 +33548,7 @@ async function paintSplitRecommendation(list){
     const setup = JSON.parse((await window.storage.get('settings:trainingSetup')).value);
     const goals = (list && list.length) ? { list } : await getCurrentGoals(todayStr);
     const gl = (goals && goals.list) || [];
-    const plan = gl.length ? determineHybridPlan(gl, (setup.availableDays || []).length, setup.sessionLength) : null;
+    const plan = gl.length ? determineHybridPlan(gl, (setup.availableDays || []).length, setup.sessionLength, (await getAthleteState(gl)).experience) : null;
     if(plan && plan.strengthSessions > 0){
       /* The same number Generate works from: a block that caps lifting days (in-season) caps it here too. */
       let n = plan.strengthSessions;
@@ -36645,8 +36646,46 @@ async function distributeSessionFocuses(goalList, strengthSessionCount, blockPha
 // volume proportionally, and weekly volume is the variable that actually drives
 // adaptation. Time tiering therefore belongs in session LENGTH and in how much fits
 // inside each session, not in how many days are trained.
-function determineHybridPlan(goalList, totalDaysRaw, sessionLength){
+/* ---------- ATHLETE STATE (engine brief, section 1) ----------
+   What the engine knows about the person, built from COMPLETED training. Availability is what
+   the user ticked; capacity is what they can recover from, and a beginner with seven days
+   ticked does not get six training days. Lifting experience is counted in distinct weeks with
+   a logged strength session over the last year, so it needs no setting and cannot be wrong
+   about itself. Roles follow goal order: the top goal of each discipline is PRIMARY (at most
+   two), the rest SECONDARY, and a goal flagged maintenance is MAINTAIN. */
+function experienceFromWeeks(weeks){
+  return weeks < ATHLETE_BEGINNER_WEEKS ? 'beginner' : weeks < ATHLETE_INTERMEDIATE_WEEKS ? 'intermediate' : 'advanced';
+}
+function capacityDaysFor(experience, availableDays){
+  const cap = ATHLETE_MAX_DAYS_BY_EXPERIENCE[experience];
+  return cap == null ? availableDays : Math.min(availableDays, cap);
+}
+async function getAthleteState(goalList){
+  let setup = {};
+  try{ setup = JSON.parse((await window.storage.get('settings:trainingSetup')).value) || {}; }catch(e){}
+  let weeks = 0;
+  try{
+    const since = shiftDateStr(todayStr, -ATHLETE_HISTORY_DAYS);
+    const seen = new Set();
+    (await getAllTrainingSessions()).forEach(s => { if(s.type === 'strength' && s.date >= since) seen.add(getWeekStartFor(s.date)); });
+    weeks = seen.size;
+  }catch(e){}
+  const experience = experienceFromWeeks(weeks);
+  const available = (setup.availableDays || []).length;
+  const roles = {};
+  let primaries = 0;
+  (goalList || []).forEach(g => {
+    const d = GOAL_DOMAIN[g.type] || g.type;
+    if(roles[d]) return;
+    roles[d] = g.isMaintenance ? 'maintain' : (primaries < 2 ? (primaries++, 'primary') : 'secondary');
+  });
+  return { experience, strengthWeeks: weeks, availableDays: available, capacityDays: capacityDaysFor(experience, available),
+           sessionLength: parseInt(setup.sessionLength, 10) || null, multiSessionOk: !!setup.multiSessionOk, roles };
+}
+
+function determineHybridPlan(goalList, totalDaysRaw, sessionLength, experience){
   if(totalDaysRaw === 0) return null;
+  if(experience) totalDaysRaw = capacityDaysFor(experience, totalDaysRaw);
   // Reserve at least one rest day once there's enough available days to do so.
   // Previously every single marked-available day got filled regardless of goal —
   // that's bad program design independent of what's being trained, not a hybrid-
@@ -36668,7 +36707,9 @@ function determineHybridPlan(goalList, totalDaysRaw, sessionLength){
     // A standalone Hyrox goal (nothing else covering either domain) — genuine
     // balanced split, not defaulting to the running-priority ratio formula, which
     // assumes running explicitly outranks strength rather than being tied with it.
-    const strengthSessions = Math.round(totalDays/2);
+    const strengthSessions = hyroxGoal && liftGoal === hyroxGoal
+      ? Math.max(1, Math.min(HYBRID_HYROX_MAX_STRENGTH_DAYS, Math.round(totalDays * HYBRID_HYROX_STRENGTH_SHARE)))
+      : Math.round(totalDays/2);
     return { emphasis:'balanced', strengthSessions, runningSessions: totalDays-strengthSessions, liftGoal, runGoal, secondaryLevel:'modest_progress' };
   }
 
@@ -38758,7 +38799,7 @@ async function validateWeekPlan(dates){
   let setup = {};
   try{ setup = JSON.parse((await window.storage.get('settings:trainingSetup')).value) || {}; }catch(e){}
   const sessionLength = parseInt(setup.sessionLength, 10) || null;
-  const beginner = setup.experience === 'beginner' || setup.level === 'beginner';
+  const beginner = (await getAthleteState([])).experience === 'beginner';
   const [personalPace, personalSets] = await Promise.all([getPersonalPaceByType(), getPersonalSetsByCategory()]);
   const days = [];
   const setsByArea = {};
@@ -38873,7 +38914,8 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
      weeks" placed nothing at all. Passing the week over lets the loop go on to the weeks
      that can still be planned; a single-week generate already says "this week is over". */
   if(daysLeft === 0) return { weekPassed: true, goalsUsed: goals.list.map(g=>g.type) };
-  let plan = determineHybridPlan(goals.list, daysLeft, setup.sessionLength);
+  const _athlete = await getAthleteState(goals.list);
+  let plan = determineHybridPlan(goals.list, daysLeft, setup.sessionLength, _athlete.experience);
   const liftCap = blockType && BLOCK_TYPES[blockType] && BLOCK_TYPES[blockType].maxLiftDays;
   if(plan && liftCap && plan.strengthSessions > liftCap) plan = { ...plan, strengthSessions: liftCap };
   /* An Engine block trades one lift for a metcon — only from three lifts up, so the week
@@ -38994,7 +39036,7 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
     try{
       const fullDays = (setup.availableDays || []).length;
       if(fullDays && plan.runningSessions === 0){
-        const fullPlan = determineHybridPlan(goals.list, fullDays, setup.sessionLength);
+        const fullPlan = determineHybridPlan(goals.list, fullDays, setup.sessionLength, _athlete.experience);
         if(fullPlan && fullPlan.strengthSessions > basis) basis = Math.min(fullPlan.strengthSessions, liftCap || fullPlan.strengthSessions);
       }
     } catch(e){}
@@ -44509,6 +44551,12 @@ const ENGINE_CONSTANT_TAGS = {
   REINTRO_LONG_BREAK_CUT: 'heuristic',
   PROGRESSION_STALL_LIMIT: 'heuristic',
   PLATEAU_MIN_EXPOSURES: 'coaching-consensus',
+  ATHLETE_BEGINNER_WEEKS: 'coaching-consensus',
+  ATHLETE_INTERMEDIATE_WEEKS: 'coaching-consensus',
+  ATHLETE_HISTORY_DAYS: 'heuristic',
+  ATHLETE_MAX_DAYS_BY_EXPERIENCE: 'coaching-consensus',
+  HYBRID_HYROX_STRENGTH_SHARE: 'heuristic',
+  HYBRID_HYROX_MAX_STRENGTH_DAYS: 'coaching-consensus',
   VALIDATOR_MAX_SESSION_MIN_OVER: 'heuristic',
   VALIDATOR_MIN_DAYS_BETWEEN_HARD: 'coaching-consensus',
   VALIDATOR_MAX_HARD_DAYS_PER_WEEK: 'heuristic',
@@ -44528,6 +44576,12 @@ const VALIDATOR_MAX_WEEKLY_SETS_PER_MUSCLE = 20;
 const VALIDATOR_BEGINNER_MAX_SETS_PER_MUSCLE = 10;
 const VALIDATOR_QUALITY_RUN_TYPES = ['tempo','interval','long','sprint','hills','race','fartlek','threshold'];
 const VALIDATOR_MIN_EXERCISES_AFTER_TRIM = 3;
+const ATHLETE_BEGINNER_WEEKS = 12;          // fewer weeks with logged lifting than this = beginner capacity
+const ATHLETE_INTERMEDIATE_WEEKS = 52;
+const ATHLETE_HISTORY_DAYS = 400;
+const ATHLETE_MAX_DAYS_BY_EXPERIENCE = { beginner:4, intermediate:6, advanced:7 };  // CAPACITY, not availability
+const HYBRID_HYROX_STRENGTH_SHARE = 0.4;       // brief: HYROX is 2-3 lift days and 3-4 run days, not 50/50
+const HYBRID_HYROX_MAX_STRENGTH_DAYS = 3;
 const PLATEAU_MIN_EXPOSURES = 3;   // no rep, load or e1RM gain across this many comparable sessions
 // Reps done in one logged session: total across sets, else reps x sets, else reps.
 function sessionRepScore(h){
