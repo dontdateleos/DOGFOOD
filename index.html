@@ -6774,8 +6774,22 @@ html.s2 #s2nav button.on .ic img{ transform:scale(1.08); }
 .s3-macro{ padding:16px 4px 4px; }
 .s3-macro .wk-h{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin:0 0 10px; }
 .s3-macro .mc-wrap{ display:flex; align-items:center; gap:18px; }
-.s3-macro svg{ width:112px; height:112px; flex:none; }
+.s3-macro svg{ flex:none; }
 .s3-macro .mc-leg{ list-style:none; margin:0; padding:0; flex:1; min-width:0; display:grid; gap:10px; }
+.s3-macro .mc-leg li span{ white-space:nowrap; }
+.s3-macro .mc-leg li{ grid-template-columns:12px 1fr; row-gap:0; font-size:14px; }
+.s3-macro .mc-leg li em{ grid-column:2; white-space:nowrap; font-size:13px; }
+.s3-macro .wk-h{ display:block !important; }
+.s3-macro .wk-h b{ display:block; text-transform:uppercase; letter-spacing:.12em; font-size:13px; margin-bottom:2px; }
+.s3-macro .wk-h span{ display:block; font-size:13px; opacity:.7; line-height:1.35; }
+.s3-macro svg{ width:104px; height:104px; }
+/* Studio is monochrome: the three shares are three tones of the ink, so the ring reads in white and in black. */
+html.studio .s3-macro .mc-p{ stroke:var(--st-ink) !important; }
+html.studio .s3-macro .mc-c{ stroke:color-mix(in srgb, var(--st-ink) 52%, transparent) !important; }
+html.studio .s3-macro .mc-f{ stroke:color-mix(in srgb, var(--st-ink) 22%, transparent) !important; }
+html.studio .s3-macro .mk-p{ background:var(--st-ink) !important; }
+html.studio .s3-macro .mk-c{ background:color-mix(in srgb, var(--st-ink) 52%, transparent) !important; }
+html.studio .s3-macro .mk-f{ background:color-mix(in srgb, var(--st-ink) 22%, transparent) !important; }
 .s3-macro .mc-leg li{ display:grid; grid-template-columns:12px 1fr auto; align-items:center; gap:8px; font-size:14px; }
 .s3-macro .mc-leg i{ width:12px; height:12px; border-radius:50%; }
 .s3-macro .mc-leg em{ font-style:normal; opacity:.65; font-variant-numeric:tabular-nums; }
@@ -15737,7 +15751,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.219';
+const APP_VERSION = '2026.11.30.221';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16133,6 +16147,8 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.221': 'Macro card: heading and grams laid out to match the rest of the Fuel tab.',
+  '2026.11.30.220': 'The macro ring now shows in the White and Black looks, in tones of the ink.',
   '2026.11.30.219': 'Fuel now splits into protein, carbs and fat. Log carbs and fat with a meal (both optional) and the Fuel tab shows your split as a ring against your target. Carbs follow the day: more on long-run and heavy days.',
   '2026.11.30.218': 'Fuel targets follow the day: more energy on long-run, hard-run and heavy-lift days, a little less on a rest day, and more water on run days. The Fuel row says which kind of day it is. Targets you set yourself are not changed.',
   '2026.11.30.217': 'A lift that stalled on a morning your score was low (under 40) no longer counts toward a plateau, so a bad day cannot cost you weight.',
@@ -52369,8 +52385,8 @@ loadGoalProfile().then(async ()=>{
       var got={p:fe.protein||0,c:fe.carbs||0,f:fe.fat||0}, any=(fe.hasCarbs||fe.hasFat);
       var src=any?got:tg, kc={p:src.p*KCAL_PER_G.p,c:src.c*KCAL_PER_G.c,f:src.f*KCAL_PER_G.f}, tot=kc.p+kc.c+kc.f||1;
       var R=42, C=2*Math.PI*R, off=0, arcs='';
-      ['p','c','f'].forEach(function(k){ var len=C*kc[k]/tot; arcs+='<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="'+MACRO_COL[k]+'" stroke-width="16" stroke-dasharray="'+len.toFixed(2)+' '+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 60 60)"/>'; off+=len; });
-      var legend=['p','c','f'].map(function(k){ return '<li><i style="background:'+MACRO_COL[k]+'"></i><span><b>'+MACRO_NAME[k]+'</b> '+Math.round(100*kc[k]/tot)+'%</span><em>'+(any||k==='p'&&fe.hasProtein?Math.round(got[k])+' of ':'')+Math.round(tg[k])+' g</em></li>'; }).join('');
+      ['p','c','f'].forEach(function(k){ var len=C*kc[k]/tot; var gap=(len>3?1.6:0); arcs+='<circle class="mc-'+k+'" cx="60" cy="60" r="'+R+'" fill="none" stroke="'+MACRO_COL[k]+'" stroke-width="16" stroke-dasharray="'+Math.max(0,len-gap).toFixed(2)+' '+(C-len+gap).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 60 60)"/>'; off+=len; });
+      var legend=['p','c','f'].map(function(k){ return '<li><i class="mk-'+k+'" style="background:'+MACRO_COL[k]+'"></i><span><b>'+MACRO_NAME[k]+'</b> '+Math.round(100*kc[k]/tot)+'%</span><em>'+(any||k==='p'&&fe.hasProtein?Math.round(got[k])+' of ':'')+Math.round(tg[k])+' g</em></li>'; }).join('');
       return '<div class="s3-macro"><div class="wk-h"><b>Macros</b><span>'+(any?'Share of calories logged today':'Your target split. Add carbs and fat to meals to see yours')+'</span></div>'
         +'<div class="mc-wrap"><svg viewBox="0 0 120 120" role="img" aria-label="Protein, carbs and fat split">'+arcs+'</svg><ul class="mc-leg">'+legend+'</ul></div></div>';
     }
