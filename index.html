@@ -7263,7 +7263,7 @@ html.studio[data-studio="black"] body .s3-pn :is(input,textarea,select)::placeho
 html.studio .s3-sheet :focus:not(#_):not(#__){ outline:2px solid var(--st-ink) !important; outline-offset:2px; }
 html.studio[data-studio="black"] .s3-x:not(#_) svg :is(path,line,polyline):not(#_){ stroke:#EFEDE8 !important; }
 html.studio .s3-x:not(#_):not(#__){ border-color:var(--st-line) !important; }
-html.studio body :is(.s3-hero,.s2-hero) .go:not(#_):not(#__):not(#___){ background:var(--st-ink) !important; color:var(--st-paper) !important; border:0 !important; }
+html.studio body :is(.s3-hero,.s2-hero) .go:not(#_):not(#__):not(#___){ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border:0 !important; }
 html.studio body :is(.s3-hero,.s2-hero) .go *:not(#_):not(#__):not(#___){ color:var(--st-paper) !important; }
 html.studio[data-studio="colour"] body :is(.s3-hero,.s2-hero) .go:not(#_):not(#__):not(#___){ color:var(--s2-tone) !important; } html.studio[data-studio="colour"] body :is(.s3-hero,.s2-hero) .go *:not(#_):not(#__):not(#___){ color:var(--s2-tone) !important; }
 html.studio body.tab-insights #logFab:not(#_){ left:auto !important; right:16px !important; margin:0 !important; height:44px !important; padding:0 20px !important; bottom:calc(66px + 14px + var(--fab-lift,0px) + env(safe-area-inset-bottom,0px)) !important; }
@@ -7277,7 +7277,7 @@ html.studio .s3-bars .bt i:is(.ok,.w,.on):not(#_):not(#__):not(#___){ background
 html.studio .s3-bars .bt i:not(#_):not(#__):not(#___){ opacity:1 !important; }
 html.studio .st-blk .fig.lg:not(#_){ font-size:96px; }
 html.studio .st-blk .fig.sess:not(#_){ font-size:58px; line-height:1; letter-spacing:-.055em; margin-left:-2px; margin-top:2px; }
-html.studio .st-btn:not(#_){ all:unset; box-sizing:border-box; cursor:pointer; display:inline-flex; align-items:center; height:42px; padding:0 22px; margin-top:18px; border-radius:999px; background:var(--st-ink); color:var(--st-paper); font-size:11px; letter-spacing:.09em; text-transform:uppercase; }
+html.studio .st-btn:not(#_){ all:unset; box-sizing:border-box; position:relative; cursor:pointer; display:inline-flex; align-items:center; height:42px; padding:0 22px; margin-top:18px; border-radius:999px; background:var(--st-ink); color:var(--st-paper); font-size:11px; letter-spacing:.09em; text-transform:uppercase; }
 html.studio[data-studio="colour"] .st-btn:not(#_){ color:var(--s2-tone); }
 html.studio .st-btn:focus-visible{ outline:3px solid var(--st-ink); outline-offset:3px; }
 html.studio body.s2-wk #stSessHero{ display:none; }
@@ -7287,6 +7287,29 @@ html.studio #s2done .bn:not(#_){ background:transparent !important; }
 html.studio #s2done h2:not(#_){ color:#111 !important; font:300 64px/.95 var(--st-font) !important; letter-spacing:-.06em; text-transform:none !important; font-style:normal !important; }
 html.studio #s2done :is(.session-complete,.body) :is(div,span,p,b,i,small,h3):not(#_){ color:#111 !important; }
 html.studio #s2done .btns .dn:not(#_){ background:#111 !important; color:#fff !important; border-radius:999px !important; }
+/* The start screen and the rest timer in White and Black: paper and ink, a big light number, the mascot instead of the animals. Piñata keeps its own look. */
+html.studio:not(.pn) #s2start{ background:var(--st-paper); color:var(--st-ink); }
+html.studio:not(.pn) #s2start :is(.cf,.pin){ display:none; }
+html.studio:not(.pn) #s2start .txt::before{ content:''; display:block; width:84px; height:52px; margin-bottom:22px; background:var(--st-ink);
+  -webkit-mask:var(--mk-happy) center/contain no-repeat; mask:var(--mk-happy) center/contain no-repeat; }
+html.studio:not(.pn) #s2start .sm{ font:500 12px var(--st-font); letter-spacing:.14em; color:var(--st-dim); }
+html.studio:not(.pn) #s2start h2{ font:300 clamp(56px,16vw,76px)/.95 var(--st-font); font-style:normal; letter-spacing:-.06em; text-transform:none; max-width:92%; color:var(--st-ink); }
+html.studio:not(.pn) #s2start .go{ height:56px; border-radius:999px; background:var(--st-ink); color:var(--st-paper); font:500 14px var(--st-font); font-style:normal; letter-spacing:.12em; text-transform:uppercase; }
+html.studio:not(.pn) #s2start .go::before{ border-left-color:var(--st-paper); }
+html.studio:not(.pn) #s2start .go:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________):not(#_____________):not(#______________){ background:var(--st-ink) !important; color:var(--st-paper) !important; border:0 !important; }
+html.studio:not(.pn) #s2rest{ background:var(--st-paper); color:var(--st-ink); }
+html.studio:not(.pn) #s2rest .x{ background:transparent; border:1px solid var(--st-line); color:var(--st-ink); }
+html.studio:not(.pn) #s2rest .lbl{ font:500 12px var(--st-font); font-style:normal; letter-spacing:.14em; text-transform:uppercase; color:var(--st-dim); }
+html.studio:not(.pn) #s2rest .ringwrap line{ stroke:var(--st-ink); }
+html.studio:not(.pn) #s2rest .clock{ font:300 clamp(60px,18vw,88px)/1 var(--st-font); font-style:normal; letter-spacing:-.05em; font-variant-numeric:tabular-nums; color:var(--st-ink); top:20%; }
+html.studio:not(.pn) #s2rest .pin{ display:none; }
+html.studio:not(.pn) #s2rest .ringwrap::after{ content:''; position:absolute; left:50%; bottom:19%; width:84px; height:52px; transform:translateX(-50%); background:var(--st-ink);
+  -webkit-mask:var(--mk-sleepy) center/contain no-repeat; mask:var(--mk-sleepy) center/contain no-repeat; }
+html.studio:not(.pn) #s2rest .btns button{ border:1px solid var(--st-ink); border-radius:999px; padding:15px 0; color:var(--st-ink); font:500 13px var(--st-font); font-style:normal; letter-spacing:.12em; text-transform:uppercase; }
+html.studio:not(.pn) #s2rest .next{ background:transparent; border:1px solid var(--st-line); color:var(--st-ink); }
+html.studio:not(.pn) #s2rest .next small{ color:var(--st-dim); letter-spacing:.12em; }
+html.studio:not(.pn) #s2rest .next b{ font:300 28px/1.05 var(--st-font); font-style:normal; letter-spacing:-.04em; text-transform:none; }
+html.studio:not(.pn) #s2rest .next span{ color:var(--st-dim); }
 html.studio.pn body .st-btn:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________):not(#_____________):not(#______________){ background:#fff !important; color:var(--s2-tone) !important; border:0 !important; }
 html.studio.pn body.tab-data .st-btn:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________):not(#_____________):not(#______________){ background:#111 !important; color:#fff !important; }
 html.studio body.st-e-fuel #panel-fuel .s3-hero, html.studio body.st-e-recover #panel-recover .s3-hero, html.studio body.st-e-data #trendPeriodPills{ display:none !important; }
@@ -15497,7 +15520,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.169';
+const APP_VERSION = '2026.11.30.171';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -15893,6 +15916,8 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.171': 'The workout start screen and the rest timer now match White and Black: paper and ink, a big light number and the little eyes.',
+  '2026.11.30.170': 'Fixed: the Start button was catching taps all over the Train page, so Review on a coach change opened the workout instead.',
   '2026.11.30.169': 'The little eyes lose their pupils and take a mood that matches the line beside them: happy, sleepy, worried, determined or surprised.',
   '2026.11.30.168': 'Tab bar is text only again: the little symbols are gone.',
   '2026.11.30.167': 'The eyes beside the insight now look around naturally: a quick glance, a pause, a blink.',
