@@ -107,6 +107,15 @@ const results = await p.evaluate(async () => {
     window.getLoggedHistoryForExercise = orig;
   }
 
+  {
+    const low = (reps, ms) => ({ ...mk(reps), morningScore: ms });
+    r = await prog([low(8, 30), low(8, 30), low(8, 30)]);
+    t('3.low_charge_sessions_are_not_a_plateau', r.action !== 'reset', JSON.stringify(r));
+    r = await prog([low(8, 70), low(8, 72), low(8, 65)]);
+    t('3.normal_charge_plateau_still_resets', r.action === 'reset', JSON.stringify(r));
+    window.getLoggedHistoryForExercise = orig;
+  }
+
   /* §3 equipment-aware increments */
   {
     const ids = Object.keys(EXERCISE_LIBRARY);

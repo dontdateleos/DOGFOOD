@@ -15729,7 +15729,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.216';
+const APP_VERSION = '2026.11.30.217';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16125,6 +16125,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.217': 'A lift that stalled on a morning your score was low (under 40) no longer counts toward a plateau, so a bad day cannot cost you weight.',
   '2026.11.30.216': 'Coming back after 10 or more days away, Today asks once whether you were ill. Yes starts your first lifts a little lighter. A lift that loads an area with an active injury also starts a little lighter.',
   '2026.11.30.215': 'Opening a run or stretch session from the week no longer shows the name of Today\u2019s lift in its heading.',
   '2026.11.30.214': 'The "Aim 8-12 reps" line on the log sheet is smaller and fits on one line.',
@@ -44859,7 +44860,7 @@ async function getLoggedHistoryForExercise(exerciseId, name, limit){
       || ((b.slot === 'pm') - (a.slot === 'pm')) || ((b.timestamp||0)-(a.timestamp||0))).forEach(s=>{
     if(out.length >= (limit||3)) return;
     const match = (s.exercises||[]).find(e => (exerciseId && e.exerciseId===exerciseId) || (!exerciseId && e.name===name));
-    if(match) out.push({ ...match, date: s.date, timestamp: s.timestamp });
+    if(match) out.push({ ...match, date: s.date, timestamp: s.timestamp, morningScore: s.morningScore });
   });
   return out;
 }
@@ -44879,11 +44880,13 @@ async function getLoggedHistoryForExercise(exerciseId, name, limit){
 // into 1.5 (20 -> 21.5 -> 23) while the note still said +1.25.
 function addLoad(weight, delta){ return Math.round((weight + delta) * 100) / 100; }
 const PROGRESSION_STALL_LIMIT = 2;
+const PLATEAU_IGNORE_CHARGE_BELOW = 40;   // a session on a morning scored under this does not count toward a plateau (the Low band)
 const STALL_RESET_CUT = 0.05;   // engine brief: after a real plateau take about 5% off, not 10%
 /* Evidence tags for the engine constants (brief ground rule): research | coaching-consensus |
    heuristic | learned-user-pref | estimate. Every new engine number is named here. */
 const ENGINE_CONSTANT_TAGS = {
   STALL_RESET_CUT: 'coaching-consensus',
+  PLATEAU_IGNORE_CHARGE_BELOW: 'heuristic',
   REINTRO_LOAD_CUT: 'coaching-consensus',
   SMALL_MUSCLE_REP_RANGE: 'coaching-consensus',
   VOLUME_SPLIT: 'estimate',
@@ -45187,8 +45190,12 @@ async function suggestProgression(ex, focusInfo){
 
   // Stall: same weight for consecutive sessions without reaching the top of the range.
   // Sessions saved exactly as prefilled are not evidence of a miss, so they don't count.
-  const sameWeightRun = history.filter(h=>h.weight === last.weight && !h.repsPrefilled).length;
-  const sameWeightSessions = history.filter(h=>h.weight === last.weight && !h.repsPrefilled);
+  /* A SESSION ON A BAD MORNING IS NOT EVIDENCE OF A PLATEAU. It was saved with the Charge the app showed that
+     morning (morningScore); one under PLATEAU_IGNORE_CHARGE_BELOW is left out of the count. A session saved
+     before that was recorded has no score and counts as it always did. */
+  const lowDay = h => h.morningScore != null && h.morningScore < PLATEAU_IGNORE_CHARGE_BELOW;
+  const sameWeightSessions = history.filter(h=>h.weight === last.weight && !h.repsPrefilled && !lowDay(h));
+  const sameWeightRun = sameWeightSessions.length;
   const stalled = !hitTopOnEverySet && sameWeightRun >= Math.max(PROGRESSION_STALL_LIMIT + 1, PLATEAU_MIN_EXPOSURES)
                   && !sameWeightIsProgress(sameWeightSessions);
 
