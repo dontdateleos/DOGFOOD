@@ -102,6 +102,15 @@ const results = await p.evaluate(async () => {
     await window.storage.delete(`weekplan:${d}:am`);
   }
 
+  /* macro split */
+  {
+    const tg = await pillarFuelTargets(todayStr);
+    const kcal = tg.protein * 4 + tg.carbs * 4 + tg.fat * 9;
+    t('macros.targets_add_up_to_calories', Math.abs(kcal - tg.cal) <= 20 && tg.fat > 0 && tg.carbs > 0, JSON.stringify(tg));
+    const fe = fuelEffective({ meals: [{ cal: 500, p: 25, c: 80, f: 10 }, { cal: 700, p: 50, c: 90, f: 15 }], water: 0 });
+    t('macros.logged_grams_are_summed', fe.protein === 75 && fe.carbs === 170 && fe.fat === 25 && fe.hasCarbs && fe.hasFat, JSON.stringify(fe));
+  }
+
   /* §5 a break inside a block */
   {
     const ago = n => { const d = new Date(todayStr); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
