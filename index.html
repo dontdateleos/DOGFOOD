@@ -7134,6 +7134,13 @@ html.studio:not(.pn) #panel-data .s2-glab:not(#_):not(#__)::before{ content:coun
 html.studio:not(.pn) #panel-data svg path[stroke]:not(#_):not(#__), html.studio:not(.pn) #panel-data svg polyline:not(#_):not(#__), html.studio:not(.pn) #trendMetricPills .spark path:not(#_):not(#__){ stroke-width:1.1px !important; vector-effect:non-scaling-stroke; stroke-linecap:round; }
 html.studio:not(.pn) #panel-data .pg-area:not(#_):not(#__){ display:none !important; }
 html.studio:not(.pn) #panel-data svg line:not(#_):not(#__){ stroke:var(--st-line) !important; stroke-width:.6px !important; }
+.s3-recl{ font-size:11px; letter-spacing:.12em; text-transform:uppercase; opacity:.6; margin:0 0 8px; }
+.s3-recs{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px; }
+.s3-rc{ all:unset; box-sizing:border-box; cursor:pointer; border:1px solid currentColor; border-radius:12px; padding:8px 12px; display:flex; flex-direction:column; gap:2px; max-width:100%; min-width:0; }
+.s3-rc b{ font-weight:500; font-size:14px; } .s3-rc small{ font-size:11px; opacity:.65; } .s3-rc.yd{ background:var(--st-ink,#151515); color:var(--st-paper,#fff); border-color:transparent; }
+html.studio:not(.pn) .s3-rc:not(#_):not(#__){ background:transparent !important; color:var(--st-ink) !important; border:1px solid var(--st-ink) !important; border-radius:12px !important; }
+html.studio:not(.pn) .s3-rc b:not(#_):not(#__), html.studio:not(.pn) .s3-rc small:not(#_):not(#__){ color:inherit !important; }
+html.studio:not(.pn) .s3-rc.yd:not(#_):not(#__){ background:var(--st-ink) !important; color:var(--st-paper) !important; }
 html.studio:not(.pn) #stContours{ animation:stContourBreath 11s ease-in-out 1.8s infinite; }
 @keyframes stContourBreath{ 0%,100%{ opacity:.13; } 50%{ opacity:.17; } }
 @media (prefers-reduced-motion:reduce){ html.studio:not(.pn) #stContours, html.studio:not(.pn) #stContours svg path{ animation:none !important; } }
@@ -15879,7 +15886,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.247';
+const APP_VERSION = '2026.11.30.248';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16275,6 +16282,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.248': 'Fuel is simpler: Calories, Protein and Water with what is left, and the rest under More details. Log a meal shows your recent meals as one-tap chips, plus Same as yesterday.',
   '2026.11.30.247': 'Track gets numbered section rules and thin ink chart lines. New medium widget. New app icon and launch screens with the contour lines.',
   '2026.11.30.246': 'Lines drift faster when you flick and settle back. Recover names what is dragging Charge down. A Sunday-evening reminder opens your week in review. Health can now wake the app to refresh the widget.',
   '2026.11.30.245': 'The contour lines move with the page: they scroll at about half its speed, so the landscape slides by as you go down and back up.',
@@ -52899,6 +52907,7 @@ loadGoalProfile().then(async ()=>{
       else if(cal>=F.t.cal*.9&&water>=F.t.water*.9) status={t:'Target hit',p:'You have eaten and drunk what you aimed for today.',k:'good',ic:IC.bolt};
       else if(cal>=F.t.cal*frac*.8&&water>=F.t.water*frac*.6) status={t:'On track',p:'You are meeting your fuel target today.',k:'good',ic:IC.bolt};
       else status={t:'A little behind',p:'Have a meal and some water to catch up.',k:'warn',ic:IC.bolt};
+      if(c==='nutrition' && cal>0 && status.k!=='good'||c==='nutrition'&&cal>0&&cal<F.t.cal){ var _pl=(F.p&&F.p.hasProtein)?Math.max(0,F.t.protein-Math.round(F.p.protein)):null; status.p=num(Math.max(0,F.t.cal-cal))+' cal'+(_pl!=null?' and '+_pl+' g protein':'')+' left today.'; }
       var e=d.energy?EN[d.energy]:null;
       var bar='<span class="en" aria-hidden="true">'+[1,2,3].map(function(n){ return '<i class="'+(e&&n<=e[1]?'on':'')+'" style="height:'+(8+n*7)+'px"></i>'; }).join('')+'</span>';
       var P=F.p, sc=(P&&P.fuel!=null)?P.fuel:null, hy=(P&&P.hydration!=null)?P.hydration:null, EA=F.ea, BT=F.bt;
@@ -52906,6 +52915,11 @@ loadGoalProfile().then(async ()=>{
       var goalWord=BT?{lose:'losing',maintain:'staying the same',gain:'gaining'}[BT.goal]:'';
       var btSub=(BT&&BT.pct!=null)?((BT.pct>0?'+':'')+BT.pct.toFixed(2)+'% a week · goal: '+goalWord):('Needs four weigh-ins over ten days · goal: '+goalWord);
       var scSub=sc!=null?('Calories '+Math.round(P.calR*100)+'% of what you need by now'+(P.hasProtein?' · Protein '+Math.round(P.proteinR*100)+'%':'')):(P&&P.early?'Fills in as the day goes on':'Log a meal and it shows here');
+      var calLeft=Math.max(0,F.t.cal-cal), proG=(P&&P.hasProtein)?Math.round(P.protein):0, proLeft=Math.max(0,F.t.protein-proG);
+      var simple=rowHTML(IC.fork,'Calories',num(cal)+' of '+num(F.t.cal)+(cal<F.t.cal?' \u00b7 '+num(calLeft)+' left':' \u00b7 target reached'),'<span class="rm">'+Math.round(cal/F.t.cal*100)+'%</span>',' data-r="meal"')
+        +rowHTML(IC.bolt,'Protein',(P&&P.hasProtein)?(proG+' of '+F.t.protein+' g'+(proLeft?' \u00b7 '+proLeft+' g left':' \u00b7 target reached')):'Add grams when you log a meal','<span class="rm">'+((P&&P.hasProtein)?Math.round(proG/F.t.protein*100)+'%':'-')+'</span>',' data-r="meal"')
+        +rowHTML(IC.drop,'Water',(water/1000).toFixed(1)+' of '+(F.t.water/1000).toFixed(1)+' L','<span class="rm">'+Math.round(water/F.t.water*100)+'%</span>',' data-r="water"')
+        +rowHTML(IC.target,F.more?'Fewer details':'More details',F.more?'Hide score, energy and body trend':'Fuel score, energy, body trend and your targets','',' data-r="more"');
       var rows=rowHTML(IC.bolt,'Fuel score',scSub,'<span class="rm">'+(sc==null?'-':sc)+'</span>',' data-r="score"')
         +rowHTML(IC.fork,fromH?'Food from Apple Health':'Meals logged',fromH?(num(cal)+' cal today'):(meals+' of '+F.t.meals+' meals'+(cal?' · '+num(cal)+' cal':'')),'<span class="rm">'+(fromH?'Health':meals+'/'+F.t.meals)+'</span>',' data-r="meal"')
         +rowHTML(IC.fork,'Protein',(P&&P.hasProtein)?(Math.round(P.protein)+' of '+F.t.protein+' g'):'Add grams when you log a meal','<span class="rm">'+((P&&P.hasProtein)?Math.round(P.protein/F.t.protein*100)+'%':'-')+'</span>',' data-r="meal"')
@@ -52919,7 +52933,8 @@ loadGoalProfile().then(async ()=>{
       var logged=cals.filter(function(v){ return v>0; }), avg=logged.length?logged.reduce(function(a,b){ return a+b; },0)/logged.length:0;
       var week='<div class="wk-h"><b>Calories</b><span>'+(logged.length?'Average '+num(avg)+' cal on '+logged.length+' logged day'+(logged.length>1?'s':''):'Nothing logged this week')+'</span></div>'
         +bars(cals,labels,F.t.cal,num)+'<div class="wk-h"><b>Water</b><span>Litres per day</span></div>'+bars(ws,labels,F.t.water/1000,function(v){ return v.toFixed(1); },'w');
-      if(c!=='hydration'&&c!=='energy') rows+=macroCard(fe);
+      if(c==='nutrition'){ rows=F.more?simple+rows+macroCard(fe):simple; }
+      else if(c!=='hydration'&&c!=='energy') rows+=macroCard(fe);
       paintShared(fp,fp.__st,hero,status,rows,week);
     }
     function scoreSheet(kind){
@@ -52984,7 +52999,7 @@ loadGoalProfile().then(async ()=>{
     function mealSheet(){
       var hr=new Date().getHours(), nm=hr<11?'Breakfast':(hr<15?'Lunch':(hr<21?'Dinner':'Snack'));
       function list(){ return F.d.meals.length?'<ul class="s3-list">'+F.d.meals.map(function(m,i){ return '<li><span><b>'+esc(m.n||'Meal')+'</b><i>'+num(m.cal)+' cal'+(m.p!=null&&m.p!==''?' \u00b7 '+m.p+' g protein':'')+(m.c!=null&&m.c!==''?' \u00b7 '+m.c+' g carbs':'')+(m.f!=null&&m.f!==''?' \u00b7 '+m.f+' g fat':'')+'</i></span><button type="button" class="s3-del" data-i="'+i+'" aria-label="Remove '+esc(m.n||'meal')+'">'+svg('<path d="M6 6l12 12M18 6 6 18"/>')+'</button></li>'; }).join('')+'</ul>':''; }
-      openSheet('Log a meal','<div class="s3-ls"></div><label class="s3-f"><span>What was it?</span><input id="s3Name" type="text" maxlength="40" placeholder="'+nm+'" autocomplete="off"></label>'
+      openSheet('Log a meal','<div class="s3-rec" id="s3Rec"></div><div class="s3-ls"></div><label class="s3-f"><span>What was it?</span><input id="s3Name" type="text" maxlength="40" placeholder="'+nm+'" autocomplete="off"></label>'
         +'<label class="s3-f"><span>Calories</span><input id="s3Cal" type="number" inputmode="numeric" min="0" max="5000" placeholder="600"></label>'
         +'<label class="s3-f"><span>Protein in grams (optional)</span><input id="s3Pro" type="number" inputmode="numeric" min="0" max="300" placeholder="35"></label>'
         +'<label class="s3-f"><span>Carbs in grams (optional)</span><input id="s3Carb" type="number" inputmode="numeric" min="0" max="600" placeholder="60"></label>'
@@ -52992,6 +53007,15 @@ loadGoalProfile().then(async ()=>{
         +'<div class="s3-picks" role="group" aria-label="Quick sizes"><button type="button" class="s3-pick" data-v="350">Light<small>350</small></button><button type="button" class="s3-pick" data-v="600">Normal<small>600</small></button><button type="button" class="s3-pick" data-v="900">Big<small>900</small></button></div>'
         +'<button type="button" class="s3-save">Save meal</button>',function(s){
           var ls=s.querySelector('.s3-ls'); ls.innerHTML=list();
+          /* RECENT MEALS: what you ate in the last two weeks, most often first. One tap logs it again. */
+          (async function(){ try{ var seen={}, out=[], yMeals=[];
+            for(var k=1;k<=14;k++){ var dd=await jget(fkey(shiftDateStr(todayStr,-k)),null); if(!dd||!dd.meals) continue; if(k===1) yMeals=dd.meals.slice();
+              dd.meals.forEach(function(m){ if(!(m.cal>0)) return; var key=(m.n||'')+'|'+m.cal; if(!seen[key]){ seen[key]={m:m,n:0}; out.push(seen[key]); } seen[key].n++; }); }
+            out.sort(function(a,b){ return b.n-a.n; }); out=out.slice(0,6); var box=s.querySelector('#s3Rec'); if(!box||(!out.length&&!yMeals.length)) return;
+            box.innerHTML='<div class="s3-recl">Recent</div><div class="s3-recs">'+out.map(function(o,i){ return '<button type="button" class="s3-rc" data-i="'+i+'"><b>'+esc(o.m.n||'Meal')+'</b><small>'+num(o.m.cal)+' cal'+(o.m.p!=null&&o.m.p!==''?' \u00b7 '+o.m.p+' g':'')+'</small></button>'; }).join('')+(yMeals.length?'<button type="button" class="s3-rc yd"><b>Same as yesterday</b><small>'+yMeals.length+' meal'+(yMeals.length>1?'s':'')+' \u00b7 '+num(yMeals.reduce(function(a,m){ return a+(+m.cal||0); },0))+' cal</small></button>':'')+'</div>';
+            box.addEventListener('click',function(e){ var b=e.target.closest('.s3-rc'); if(!b) return; var add=b.classList.contains('yd')?yMeals:[out[+b.dataset.i].m];
+              add.forEach(function(m){ F.d.meals.push({n:m.n,cal:m.cal,p:m.p!=null?m.p:null,c:m.c!=null?m.c:null,f:m.f!=null?m.f:null,t:Date.now()}); }); fsave(); fuelLoad(); closeSheet(); try{ showToast(add.length>1?'Yesterday\u2019s meals added.':'Meal added.'); }catch(x){} });
+          }catch(x){} })();
           s.addEventListener('click',function(e){
             var p=e.target.closest('.s3-pick'); if(p){ s.querySelector('#s3Cal').value=p.dataset.v; return; }
             var dl=e.target.closest('.s3-del'); if(dl){ F.d.meals.splice(+dl.dataset.i,1); fsave(); ls.innerHTML=list(); fuelLoad(); return; }
@@ -53012,7 +53036,7 @@ loadGoalProfile().then(async ()=>{
     }
     if(fp){
       fp.__st=wire(fp,function(){ fuelPaint(); }); clickHero(fp);
-      fp.querySelector('.s3-rows').addEventListener('click',function(e){ var b=e.target.closest('.s3-row'); if(!b) return; var r=b.dataset.r; if(r==='meal') mealSheet(); else if(r==='water') waterSheet(); else if(r==='score') scoreSheet('fuel'); else if(r==='ea') scoreSheet('ea'); else if(r==='body') bodySheet(); else if(r==='targets') targetsSheet(); else if(r==='health') healthConnect(); else energySheet(); });
+      fp.querySelector('.s3-rows').addEventListener('click',function(e){ var b=e.target.closest('.s3-row'); if(!b) return; var r=b.dataset.r; if(r==='meal') mealSheet(); else if(r==='water') waterSheet(); else if(r==='score') scoreSheet('fuel'); else if(r==='ea') scoreSheet('ea'); else if(r==='body') bodySheet(); else if(r==='targets') targetsSheet(); else if(r==='health') healthConnect(); else if(r==='more'){ F.more=!F.more; fuelPaint(); } else energySheet(); });
     }
 
     /* =========================== RECOVER =========================== */
