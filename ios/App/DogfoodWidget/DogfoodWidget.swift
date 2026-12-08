@@ -218,7 +218,7 @@ struct ContourCorner: View {
                     }
                 }
             }
-            .stroke(ink.opacity(0.42), lineWidth: 0.7)
+            .stroke(ink.opacity(0.28), lineWidth: 0.7)
         }
         .clipped()
         .allowsHitTesting(false)
