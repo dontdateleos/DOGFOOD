@@ -7602,6 +7602,24 @@ html.studio:not(.pn):not(#_) #logSheet .rest-timer .rest-preset:first-of-type{ m
 html.studio:not(.pn):not(#_) #logSheet .log-foot{ margin:12px 0 0 !important; padding:0 !important; border:0 !important; }
 html.studio:not(.pn):not(#_) #logSheet .log-foot button{ all:unset; box-sizing:border-box; position:relative; cursor:pointer; display:inline-flex; align-items:center; gap:6px; padding:12px 0; font:500 12px/1 var(--st-font); letter-spacing:.1em; text-transform:uppercase; color:var(--st-dim); border:0 !important; background:none !important; }
 html.studio:not(.pn):not(#_) #logSheet .log-foot button::after{ display:none !important; }
+/* THE MORNING CHECK-IN IN WHITE AND BLACK: paper and ink like every other sheet. It had no paper of its own, so the page showed through it and the colour block, flame and cream fields from the old look were all that was left of it. */
+html.studio:not(.pn) body .morning-sheet{ background:var(--st-paper) !important; }
+html.studio:not(.pn) body .morning-sheet .morning-panel:not(#_):not(#__){ background:var(--st-paper) !important; color:var(--st-ink) !important; --bg:var(--st-ink); --ground:var(--st-paper); --text:var(--st-ink); --accent:var(--st-ink); --ink-rgb:var(--st-ink-rgb,17,17,17); height:100dvh !important; max-height:none !important; border-radius:0 !important; padding:calc(env(safe-area-inset-top,0px) + 14px) 22px 24px !important; box-shadow:none !important; transform:none !important; }
+html.studio:not(.pn) body .morning-panel .lift-sheet-head{ margin:0 0 6px !important; padding:44px 0 10px !important; border-bottom:1px solid var(--st-line) !important; position:relative; }
+html.studio:not(.pn) body .morning-panel .lift-sheet-x{ position:absolute !important; right:0; top:0; }
+html.studio:not(.pn) body .morning-panel .morning-q:not(#_){ font:500 11px/1 var(--st-font) !important; letter-spacing:.09em !important; text-transform:uppercase !important; color:var(--st-dim) !important; margin:26px 0 8px !important; }
+html.studio:not(.pn) body .morning-panel .subj-dot:not(#_):not(#__){ font:300 26px/1.25 var(--st-font) !important; letter-spacing:-.03em !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; background:transparent !important; border:0 !important; }
+html.studio:not(.pn) body .morning-panel .subj-scale.answered .subj-dot:not(.on):not(#_){ color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
+html.studio:not(.pn) body .morning-panel .mn-field input:not(#_):not(#__){ background:transparent !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; border:0 !important; border-bottom:1px solid var(--st-ink) !important; border-radius:0 !important; font:300 30px/1.1 var(--st-font) !important; padding:6px 0 !important; }
+html.studio:not(.pn) body .morning-panel .mn-unit, html.studio:not(.pn) body .morning-panel .morning-why, html.studio:not(.pn) body .morning-panel .morning-usual, html.studio:not(.pn) body .morning-panel .score-note{ font:500 11px/1.5 var(--st-font) !important; letter-spacing:.04em; color:var(--st-dim) !important; }
+html.studio:not(.pn) body .morning-panel button.small:not(.morning-done):not(#_){ border:1px solid var(--st-line) !important; background:transparent !important; color:var(--st-ink) !important; border-radius:999px !important; letter-spacing:.09em; text-transform:uppercase; font-size:12px !important; min-height:44px; }
+html.studio:not(.pn) body .morning-panel button.primary.morning-done:not(#_){ box-shadow:none !important; }
+html.studio:not(.pn) body .morning-sheet .s2-streak .sh:not(#_):not(#__){ background:transparent !important; height:auto !important; padding:22px 0 4px; }
+html.studio:not(.pn) body .morning-sheet .s2-streak .kd:not(#_):not(#__){ position:static !important; display:block; margin:0 0 10px; }
+html.studio:not(.pn) body .morning-sheet .s2-streak .tt:not(#_):not(#__){ position:static !important; max-width:none !important; font-size:46px !important; }
+html.studio:not(.pn) body .morning-sheet .s2-streak .fl svg{ display:none !important; }
+html.studio:not(.pn) body .morning-sheet .s2-streak :is(.kd,.tt):not(#_):not(#__):not(#___){ color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn) body .morning-panel .subj-dot::before{ margin-right:0 !important; width:1.6em !important; }
 html.studio body .morning-panel button.primary.morning-done:not(#_):not(#__):not(#___){ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border:0 !important; border-radius:999px !important; }
 html.studio:not(.pn):not(#_) #logSheet .s2-upnext{ font:400 14px var(--st-font) !important; color:var(--st-dim) !important; background:none !important; border:0 !important; padding:0 !important; }
 html.studio:not(.pn):not(#_) #logSheet .s2-upnext button{ padding:14px 18px !important; border:1px solid var(--st-line) !important; border-radius:999px !important; margin:6px 0 0 !important; }
@@ -15804,7 +15822,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.233';
+const APP_VERSION = '2026.11.30.234';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16200,6 +16218,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.234': 'The morning check-in sheet is White and Black like the rest: paper and ink, light type, underlined fields, plain answers. It had no paper of its own, so the page showed through it.',
   '2026.11.30.233': 'Settings, Apple Health now says what it knows about your scale: the last weigh-in it read, or why none is showing (nothing came back, or a weight you entered yourself for that day is kept).',
   '2026.11.30.232': 'Warm-up and Cooldown pages in the Black look: the Mark done button is solid and readable, and the stray date and slot row no longer sits under the list.',
   '2026.11.30.231': 'Today in the White and Black looks is one column: the session once (the duplicate second hero and Start are gone), the type pills straight under it, a flat workout list, then the block and week, with Accept/Dismiss as pills.',
