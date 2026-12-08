@@ -46,7 +46,8 @@ public class HealthBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "isAvailable", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestAuthorization", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readDays", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "readVO2", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "readVO2", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "watchChanges", returnType: CAPPluginReturnPromise)
     ]
 
     private let store = HKHealthStore()
@@ -92,6 +93,33 @@ public class HealthBridgePlugin: CAPPlugin, CAPBridgedPlugin {
             call.resolve(["samples": out])
         }
         store.execute(query)
+    }
+
+    /* BACKGROUND SYNC. Asks Health to wake the app when sleep, heart rate, weight, steps or workouts
+       change, even with the app closed. Each wake is announced to the page as "healthChanged";
+       the page reads the days again and pushes the widget. iOS decides how often it really wakes
+       the app (usually within the hour). Safe to call more than once. */
+    private var watching = false
+    @objc func watchChanges(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable() else { call.resolve(["watching": false]); return }
+        if watching { call.resolve(["watching": true]); return }
+        watching = true
+        var types: [HKSampleType] = []
+        for id in [HKQuantityTypeIdentifier.stepCount, .bodyMass, .restingHeartRate, .heartRate] {
+            if let t = HKObjectType.quantityType(forIdentifier: id) { types.append(t) }
+        }
+        if let t = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { types.append(t) }
+        types.append(HKObjectType.workoutType())
+        for t in types {
+            let q = HKObserverQuery(sampleType: t, predicate: nil) { [weak self] _, done, error in
+                if error == nil { self?.notifyListeners("healthChanged", data: ["type": t.identifier]) }
+                // give the page a few seconds to read before iOS puts the app back to sleep
+                DispatchQueue.global().asyncAfter(deadline: .now() + 8) { done() }
+            }
+            store.execute(q)
+            store.enableBackgroundDelivery(for: t, frequency: .hourly) { _, _ in }
+        }
+        call.resolve(["watching": true])
     }
 
     @objc func isAvailable(_ call: CAPPluginCall) {

@@ -14,7 +14,7 @@ import UserNotifications
  sent through a server, and nothing is scheduled until you say yes to notifications.
 */
 @objc(RemindersPlugin)
-public class RemindersPlugin: CAPPlugin, CAPBridgedPlugin {
+public class RemindersPlugin: CAPPlugin, CAPBridgedPlugin, NotificationHandlerProtocol {
     public let identifier = "RemindersPlugin"
     public let jsName = "Reminders"
     public let pluginMethods: [CAPPluginMethod] = [
@@ -22,6 +22,19 @@ public class RemindersPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "schedule", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancel", returnType: CAPPluginReturnPromise)
     ]
+
+    /* A TAP ON A REMINDER: its link ("today", "review"...) goes the same way a widget tap does. */
+    override public func load() {
+        bridge?.notificationRouter.localNotificationHandler = self
+    }
+
+    public func willPresent(notification: UNNotification) -> UNNotificationPresentationOptions { [] }
+
+    public func didReceive(response: UNNotificationResponse) {
+        guard let link = response.notification.request.content.userInfo["link"] as? String,
+              let url = URL(string: "dogfood://\(link)") else { return }
+        DispatchQueue.main.async { WidgetBridgePlugin.receive(url) }
+    }
 
     @objc func permission(_ call: CAPPluginCall) {
         let center = UNUserNotificationCenter.current()

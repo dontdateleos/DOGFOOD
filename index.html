@@ -15872,7 +15872,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.245';
+const APP_VERSION = '2026.11.30.246';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16268,6 +16268,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.246': 'Lines drift faster when you flick and settle back. Recover names what is dragging Charge down. A Sunday-evening reminder opens your week in review. Health can now wake the app to refresh the widget.',
   '2026.11.30.245': 'The contour lines move with the page: they scroll at about half its speed, so the landscape slides by as you go down and back up.',
   '2026.11.30.244': 'The contour lines are lighter again, about 40% fainter than the last build; Subtle is fainter still.',
   '2026.11.30.243': 'The contour lines are fainter: about a third less strong when On, and Subtle is fainter again.',
@@ -17498,6 +17499,14 @@ if(NativeHealth && nativeHealthOn()){
     syncNativeHealth(3).then(r => { if(r && r.synced){ renderNativeHealthStatus(); try{ refreshHeaderLogBadge(); }catch(e){} } });
   });
   /* AND WHILE IT IS OPEN: a quiet read every ten minutes, so a weigh-in, a night or a run that lands from the scale, Oura or the watch shows up without a pull, and the widget is handed the new Charge as soon as it moves. (Reads after the first are short: three days.) */
+  /* BACKGROUND: Health tells the app when something new lands, even closed. Read it, then hand the widget the new Charge. */
+  try{
+    NativeHealth.addListener('healthChanged', ()=>{
+      if(Date.now() - (window.__nhBgAt || 0) < 60000) return; window.__nhBgAt = Date.now();
+      syncNativeHealth(3).then(r => { if(r && r.synced){ try{ renderNativeHealthStatus(); }catch(e){} } return refreshCharge(true); }).catch(()=>{});
+    });
+    NativeHealth.watchChanges().catch(()=>{});
+  } catch(e){}
   setInterval(()=>{ if(document.hidden) return; _nhLastFront = Date.now(); syncNativeHealth(3).then(r => { if(r && r.synced){ renderNativeHealthStatus(); try{ refreshHeaderLogBadge(); }catch(e){} } }); }, 10*60*1000);
 }
 if(!NativeHealth && appleHealthSyncOn()){
@@ -22113,6 +22122,18 @@ async function scheduleBedtimeReminder(a){
       body: `Tomorrow is ${a.title}.${a.pred != null ? ` A night like that has you waking near ${a.pred}.` : ''}` });
   } catch(e){}
 }
+/* SUNDAY EVENING: one quiet nudge to look at the week. Opens the Week in review. */
+async function scheduleWeekRecap(){
+  if(!Reminders) return;
+  try{
+    if(localStorage.getItem('settings:weekRecap')==='off') return;
+    const d = new Date(); d.setHours(19,0,0,0); d.setDate(d.getDate() + ((7 - d.getDay()) % 7));
+    if(d.getTime() <= Date.now()) d.setDate(d.getDate() + 7);
+    await Reminders.cancel({ id:'weekRecap' }).catch(()=>{});
+    await Reminders.schedule({ id:'weekRecap', at:d.getTime(), link:'review', title:'Your week', body:'Your week in review is ready. Take a look, and share it if you like.' });
+  } catch(e){}
+}
+setTimeout(()=>{ scheduleWeekRecap(); }, 4000);
 async function renderBedtimeNote(){
   const el = document.getElementById('bedtimeNote');
   if(!el) return null;
@@ -22171,13 +22192,14 @@ function handleWidgetLink(to){
   if(!to) return;
   try{ activateTab('insights'); } catch(e){}
   if(to === 'session') setTimeout(()=>{ openLogFromAnywhere().catch(()=>{}); }, 450);
+  if(to === 'review') setTimeout(()=>{ try{ window.__s2openReview && window.__s2openReview(); }catch(e){} }, 450);
 }
 if(WidgetBridge){
   try{ WidgetBridge.addListener('link', d=> handleWidgetLink(d && d.to)); } catch(e){}
   setTimeout(()=>{ try{ WidgetBridge.takeLink().then(r=> handleWidgetLink(r && r.to)).catch(()=>{}); } catch(e){} }, 1500);
 }
-async function refreshCharge(){
-  if(!lastSrResult || !lastSrResult.available || document.hidden) return;
+async function refreshCharge(force){
+  if(!lastSrResult || !lastSrResult.available || (document.hidden && force !== true)) return;
   try{
     lastSrResult.charge = await computeCharge(lastSrResult);
     const shown = updateOverallScore(null, null, null, null, null, lastSrResult);
@@ -51302,7 +51324,13 @@ loadGoalProfile().then(async ()=>{
   window.__stClimb=stClimb;
   /* THE LINES FOLLOW THE SCROLL, at about half the speed of the page: the landscape slides by under the text as you move down and back up. */
   (function(){ var tick=false;
-    function go(){ tick=false; var svg=document.querySelector('#stContours svg'); if(!svg) return; var y=window.pageYOffset||document.documentElement.scrollTop||0; svg.style.transform='translate3d(0,'+(-Math.round(y*0.5))+'px,0)'; }
+    var lastY=0, lastT=0, extra=0, relax=0;
+    function relaxGo(){ relax=0; extra*=0.9; if(Math.abs(extra)<0.3) extra=0; go(true); if(extra) relax=requestAnimationFrame(relaxGo); }
+    function go(keep){ tick=false; var svg=document.querySelector('#stContours svg'); if(!svg) return; var y=window.pageYOffset||document.documentElement.scrollTop||0;
+      if(keep!==true){ var t=performance.now(), dt=Math.max(8,t-lastT), v=(y-lastY)/dt; lastY=y; lastT=t;
+        /* a flick pushes the lines a little further, then they settle back */
+        if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.getAttribute('data-contours')!=='subtle'){ extra=Math.max(-60,Math.min(60,extra+v*6)); if(!relax) relax=requestAnimationFrame(relaxGo); } }
+      svg.style.transform='translate3d(0,'+(-Math.round(y*0.5+extra))+'px,0)'; }
     window.addEventListener('scroll',function(){ if(!tick){ tick=true; requestAnimationFrame(go); } },{passive:true});
     window.addEventListener('resize',go); })();
   /* Something was logged: a session or food or water. A beat later, the extra lines. */
@@ -53094,6 +53122,7 @@ loadGoalProfile().then(async ()=>{
       else if(ch>=70) status={t:'Ready to push',p:'You are well recovered. A hard session is fine today.',k:'good',ic:IC.bolt};
       else if(ch>=40) status={t:'Take it steady',p:'Train as planned, but keep it controlled.',k:'warn',ic:IC.bolt};
       else status={t:'Rest up',p:'Go light today. Sleep and food will help most.',k:'low',ic:IC.moon};
+      try{ if(ch!=null && ch<70 && typeof lastSrResult!=='undefined' && lastSrResult && lastSrResult.available){ var _w=srDriversToday(lastSrResult).find(function(d){ return d.pts<=-1.5; }); if(_w) status.p+=' Biggest drag: '+String(_w.label).toLowerCase()+' ('+fmtPts(_w.pts)+').'; } }catch(e){}
       var B=R.bal, balSub=(B&&B.score!=null)?((B.acwr!=null?'Training '+Math.round(B.acwr*100)+'% of your usual week':'Not enough training logged to compare')+' · sleep '+B.sleepAvg.toFixed(1)+' h on average'):'Needs three nights of sleep logged';
       var P=R.p, slS=(P&&P.sleep!=null)?P.sleep:null, fuS=(P&&P.fuel!=null)?P.fuel:null, hyS=(P&&P.hydration!=null)?P.hydration:null;
       var rows=rowHTML(IC.bolt,'Charge',ch!=null?'Sleep, training, food and water':'Not set yet','<span class="rm">'+(ch!=null?ch:'-')+'</span>',' data-r="charge"')
