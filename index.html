@@ -15804,7 +15804,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.232';
+const APP_VERSION = '2026.11.30.233';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16200,6 +16200,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.233': 'Settings, Apple Health now says what it knows about your scale: the last weigh-in it read, or why none is showing (nothing came back, or a weight you entered yourself for that day is kept).',
   '2026.11.30.232': 'Warm-up and Cooldown pages in the Black look: the Mark done button is solid and readable, and the stray date and slot row no longer sits under the list.',
   '2026.11.30.231': 'Today in the White and Black looks is one column: the session once (the duplicate second hero and Start are gone), the type pills straight under it, a flat workout list, then the block and week, with Accept/Dismiss as pills.',
   '2026.11.30.230': 'Celebrations: finishing a session with a new best now says New best on the full-screen moment, and a check-in streak reaching 7, 14, 30, 50, 100, 200 or 365 days says so once.',
@@ -17135,6 +17136,12 @@ async function syncNativeHealthOnce(days){
       const d = shiftDateStr(first, -i);
       try{ const e = JSON.parse((await window.storage.get(keyFor(d))).value); if(e && typeof e.wristTempC === 'number') temps[d] = e.wristTempC; } catch(e){}
     }
+    /* WHAT HEALTH SAID ABOUT WEIGHT, kept so Settings can say why a scale looks missing: nothing came back
+       (permission, or the scale's app is not writing to Health), or it came back and a day you entered yourself kept. */
+    try{
+      const withW = list.filter(x => typeof x.weightKg === 'number' && x.weightKg > 20).sort((x, y) => x.date < y.date ? 1 : -1);
+      localStorage.setItem('settings:healthWeightSeen', JSON.stringify({ checked: todayStr, days: list.length, latest: withW[0] ? { date: withW[0].date, kg: withW[0].weightKg } : null }));
+    } catch(e){}
     const changed = [];
     for(const d of list){
       let existing = {};
@@ -17305,6 +17312,7 @@ function renderNativeHealthStatus(message){
        <div class="score-note">Read every time you open the app. To change what Dogfood can see, go to the Health app \u2192 your profile \u2192 Apps \u2192 Dogfood.</div>
        ${message ? `<div class="score-note" style="font-family:var(--mono); font-size:var(--fs-tag);">${message}</div>` : ''}
        <div class="score-note" id="nativeHealthSources"></div>
+       <div class="score-note" id="nativeHealthScale"></div>
        <button id="nativeHealthSyncBtn" class="small">Read Apple Health now</button>`
     : `<div class="score-note">Apple Health</div>
        <div class="score-note">Let Dogfood read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your Oura and Garmin apps put there. It only reads, and it fills days you have not logged yourself.</div>
@@ -17331,6 +17339,23 @@ function renderNativeHealthStatus(message){
     if(runFrom.size) bits.push(`runs from ${[...runFrom].join(' and ')}`);
     // textContent: the names are whatever the apps call themselves in Health.
     out.textContent = bits.length ? bits.join(' \u00b7 ') + '.' : 'Nothing read from a sleep tracker in the last week yet.';
+    /* THE SCALE, in words. */
+    try{
+      const wOut = document.getElementById('nativeHealthScale'); if(!wOut) return;
+      const seen = JSON.parse(localStorage.getItem('settings:healthWeightSeen') || 'null');
+      let ah = null, own = null;
+      for(let i = 0; i < 14; i++){
+        const d = shiftDateStr(todayStr, -i);
+        let bm = null; try{ bm = JSON.parse((await window.storage.get('bodymetrics:' + d)).value); } catch(err){}
+        if(!bm || !(bm.weight > 0)) continue;
+        if(bm.source === 'Apple Health' && !ah) ah = { d, w: bm.weight };
+        if(bm.source !== 'Apple Health' && !own) own = { d, w: bm.weight };
+      }
+      const dayName = d => new Date(d + 'T12:00:00').toLocaleDateString([], { weekday:'short', day:'numeric', month:'short' });
+      if(ah) wOut.textContent = `Scale: ${ah.w} kg on ${dayName(ah.d)}, from Apple Health.`;
+      else if(seen && seen.latest) wOut.textContent = `Apple Health has ${seen.latest.kg} kg on ${dayName(seen.latest.date)}, but you entered a weight for that day yourself, so yours is kept. Delete that entry to use the scale.`;
+      else if(seen) wOut.textContent = 'No weight came from Apple Health in the last two weeks. Check Health \u2192 your profile \u2192 Apps \u2192 Dogfood that Weight is on, and that your scale\u2019s own app is set to write to Apple Health.';
+    } catch(err){}
   })().catch(()=>{});
   const conn = document.getElementById('nativeHealthConnectBtn');
   if(conn) conn.addEventListener('click', async ()=>{ renderNativeHealthStatus('Asking Apple Health...'); renderNativeHealthStatus(say(await connectNativeHealth())); });
