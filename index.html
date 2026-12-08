@@ -7308,6 +7308,35 @@ html.studio .st-btn:not(#_){ all:unset; box-sizing:border-box; position:relative
 html.studio[data-studio="colour"] .st-btn:not(#_){ color:var(--s2-tone); }
 html.studio .st-btn:focus-visible{ outline:3px solid var(--st-ink); outline-offset:3px; }
 html.studio body.s2-wk #stSessHero{ display:none; }
+/* TODAY, ONE COLUMN (Studio looks). The page used to say the session twice (a hero, then a second hero with its own Start)
+   and put the session-type pills between unrelated blocks. Now: the day's session, the pills that change it, the workout
+   list, then the block and week context, and the empty training-this-week note last. One left edge for everything. */
+html.studio:not(.pn) body.tab-insights:not(.s2-wk) .s2-hero:not(#_){ display:none !important; }
+html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active:not(#_){ display:flex; flex-direction:column; }
+html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active > *:not(#_){ order:5; margin-left:0 !important; margin-right:0 !important; }
+html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active > .s2-seg:not(#_){ order:0; }
+html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active > #stSessHero:not(#_){ order:1; }
+html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active > #todaySessionTypePills:not(#_){ order:2; margin:4px 0 14px !important; }
+html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active > .s2-prev:not(#_){ order:3; }
+html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active > .s2-focus:not(#_){ order:4; }
+html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active > #stEmpTrain:not(#_){ order:6; }
+html.studio:not(.pn) body.tab-insights .s2-prev.on:not(#_):not(#__){ background:none !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; padding:16px 0 6px !important; margin:0 !important; }
+html.studio:not(.pn) body.tab-insights .s2-prev h3:not(#_){ font:500 12px/1 var(--st-font) !important; letter-spacing:.1em; text-transform:uppercase !important; color:var(--st-dim) !important; margin:0 0 4px !important; }
+html.studio:not(.pn) body.tab-insights .s2-prev li:not(#_){ border-top:1px solid var(--st-line) !important; padding:14px 0 !important; font:400 20px/1.25 var(--st-font) !important; letter-spacing:-.02em; }
+html.studio:not(.pn) body.tab-insights .s2-prev li:first-child:not(#_){ border-top:0 !important; }
+html.studio:not(.pn) body.tab-insights .s2-prev .pd:not(#_){ font:400 16px/1.25 var(--st-font) !important; color:var(--st-dim) !important; }
+html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active :is(.st-blk,.session-type):not(#_):not(#__){ padding-left:0 !important; padding-right:0 !important; }
+html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active :is(.s2-focus,.s2-row,.s2-weekbtn,.rec-card):not(#_):not(#__){ margin-left:0 !important; margin-right:0 !important; padding-left:0 !important; padding-right:0 !important; width:100% !important; max-width:none !important; box-sizing:border-box; text-align:left; }
+html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active .fields > *:not(#_):not(#__), html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active .fields > * > *:not(.s2-weekbtn):not(.s2-row):not(.rec-card):not(#_):not(#__){ margin-left:0 !important; margin-right:0 !important; }
+html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active :is(.week-panel,.week-panel > .fields):not(#_):not(#__){ padding-left:0 !important; padding-right:0 !important; }
+html.studio:not(.pn) body.tab-insights.s2-wk #panel-insights.active :is(.st-blk,.session-type):not(#_):not(#__){ padding-left:0 !important; padding-right:0 !important; margin-left:0 !important; margin-right:0 !important; }
+html.studio:not(.pn) body.tab-insights.s2-wk #panel-insights.active :is(.s2-focus,.s2-row,.s2-weekbtn,.rec-card,.s2-prev):not(#_):not(#__){ margin-left:0 !important; margin-right:0 !important; padding-left:0 !important; padding-right:0 !important; width:100% !important; max-width:none !important; box-sizing:border-box; text-align:left; }
+html.studio:not(.pn) body.tab-insights.s2-wk #panel-insights.active :is(.week-panel,.week-panel > .fields):not(#_):not(#__){ padding-left:0 !important; padding-right:0 !important; margin-left:0 !important; margin-right:0 !important; }
+html.studio:not(.pn) body.tab-insights.s2-wk #panel-insights.active .fields > *:not(#_):not(#__), html.studio:not(.pn) body.tab-insights.s2-wk #panel-insights.active .fields > * > *:not(.s2-weekbtn):not(.s2-row):not(.rec-card):not(#_):not(#__){ margin-left:0 !important; margin-right:0 !important; }
+html.studio:not(.pn) body .rec-card .rec-actions button:not(#_):not(#__){ border-radius:999px !important; padding:12px 22px !important; min-height:0 !important; height:auto !important; font:500 12px/1 var(--st-font) !important; letter-spacing:.09em; text-transform:uppercase; }
+html.studio:not(.pn) body .rec-card .rec-actions .accept-btn:not(#_):not(#__){ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border:0 !important; }
+html.studio:not(.pn) body .rec-card .rec-actions .dismiss-btn:not(#_):not(#__){ background:transparent !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; border:1px solid var(--st-line) !important; }
+html.studio:not(.pn) body .rec-card .rec-actions:not(#_){ display:flex; gap:10px; }
 /* Full colour is for moments, not a theme: finishing a session takes over the whole screen in the tab's colour. */
 html.studio #s2done.on:not(#_){ background:var(--s2-tone,#FF5C8A) !important; color:#111 !important; }
 html.studio #s2done .bn:not(#_){ background:transparent !important; }
@@ -7585,6 +7614,10 @@ html.studio:not(.pn):not(#_) #logSheet .s2-logbar .s2-logset{ height:42px !impor
 html.studio:not(.pn):not(#_) #logSheet .s2-logbar .s2-savepart{ display:none !important; }
 html.studio:not(.pn):not(#_) #logSheet .group-head, html.studio:not(.pn):not(#_) #logSheet .s2-phase .group-head{ border:0 !important; }
 html.studio:not(.pn):not(#_) #logSheet .s2-phbtn{ all:unset; box-sizing:border-box; position:relative; display:flex; justify-content:center; align-items:center; width:100%; height:54px; margin:18px 0 0; border-radius:999px; background:var(--st-ink); color:var(--st-paper); -webkit-text-fill-color:var(--st-paper); font:500 13px/1 var(--st-font); letter-spacing:.12em; text-transform:uppercase; cursor:pointer; }
+html.studio body #logSheet .s2-phbtn:not(#_):not(#__):not(#___){ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border:0 !important; box-shadow:none !important; }
+html.studio body #logSheet .s2-phbtn *:not(#_):not(#__):not(#___){ color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; }
+/* Warm-up and cooldown are their own pages: the date and slot row belongs to the lifts page only. */
+html.studio:not(.pn) body #logSheet .lift-sheet-panel:is([data-phase="warm"],[data-phase="cool"]) #logDateRow:not(#_):not(#__){ display:none !important; }
 html.studio:not(.pn):not(#_) #logSheet .s2-phbtn::after{ display:none !important; }
 html.studio:not(.pn):not(#_) #logSheet .drill{ border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; background:none !important; padding:14px 0 !important; color:var(--st-ink) !important; }
 html.studio:not(.pn):not(#_) #logSheet .s2-sh{ font:500 11px/1 var(--st-font) !important; letter-spacing:.14em; color:var(--st-dim) !important; padding:16px 0 4px !important; background:none !important; }
@@ -15771,7 +15804,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.230';
+const APP_VERSION = '2026.11.30.232';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16167,6 +16200,8 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.232': 'Warm-up and Cooldown pages in the Black look: the Mark done button is solid and readable, and the stray date and slot row no longer sits under the list.',
+  '2026.11.30.231': 'Today in the White and Black looks is one column: the session once (the duplicate second hero and Start are gone), the type pills straight under it, a flat workout list, then the block and week, with Accept/Dismiss as pills.',
   '2026.11.30.230': 'Celebrations: finishing a session with a new best now says New best on the full-screen moment, and a check-in streak reaching 7, 14, 30, 50, 100, 200 or 365 days says so once.',
   '2026.11.30.229': 'The back-from-a-break card now asks Yes, I was ill / No instead of Accept / Dismiss.',
   '2026.11.30.228': 'Fuel targets: you can set your own carbs and fat, as well as calories, protein and water. Anything you leave alone stays automatic.',
