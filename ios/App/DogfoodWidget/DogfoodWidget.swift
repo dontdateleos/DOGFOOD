@@ -307,6 +307,39 @@ struct ChargeView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .dogfoodBackground(true)
+        case .systemMedium:
+            let rows: [String] = [subline, r.bedtime, r.next, r.lastPerf, r.session].compactMap { $0 }
+            ZStack(alignment: .topLeading) {
+                ContourCorner(ink: pal.ink)
+                HStack(alignment: .top, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text("CHARGE").font(.system(size: 10, weight: .medium)).kerning(1.6).foregroundColor(pal.dim)
+                            BatteryGlyph(level: r.charge).foregroundColor(pal.dim).scaleEffect(0.7)
+                        }
+                        Text(chargeText).font(.system(size: 64, weight: .light)).foregroundColor(pal.ink)
+                        Spacer(minLength: 0)
+                        if let u = r.updatedAt {
+                            Text(u, style: .time).font(.system(size: 10)).foregroundColor(pal.dim)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        Spacer(minLength: 0)
+                        ForEach(Array(rows.prefix(4).enumerated()), id: \.offset) { item in
+                            let i = item.offset, line = item.element
+                            Rectangle().fill(pal.ink.opacity(0.25)).frame(height: 0.5)
+                            Text(line).font(.system(size: 12, weight: i == 0 ? .regular : .medium))
+                                .foregroundColor(i == 0 ? pal.dim : pal.ink).lineLimit(1).minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 5)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                DogfoodMark().fill(pal.ink).frame(width: 30, height: 18)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            }
+            .dogfoodBackground(false, paper: pal.paper)
         default:
             ZStack(alignment: .topLeading) {
                 ContourCorner(ink: pal.ink)
@@ -345,7 +378,7 @@ struct ChargeWidget: Widget {
         }
         .configurationDisplayName("Charge")
         .description("What you have left to perform with today, what your next session will cost, and how the last one went.")
-        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .systemSmall])
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .systemSmall, .systemMedium])
     }
 }
 
