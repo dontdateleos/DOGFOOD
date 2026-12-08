@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DOGFOOD</title>
 <script>try{ if(localStorage.getItem("shell2:off")!=="1") document.documentElement.classList.add("s2"); }catch(e){ document.documentElement.classList.add("s2"); }</script>
+<script>try{ document.documentElement.setAttribute("data-contours",localStorage.getItem("studio:contours")||"on"); }catch(e){}</script>
 <script>try{ var __sm=localStorage.getItem("studio:mode"); if(__sm==="colour"){ __sm="white"; localStorage.setItem("studio:mode","white"); } if(__sm&&__sm!=="off"&&localStorage.getItem("shell2:off")!=="1"){ document.documentElement.classList.add("studio"); if(__sm==="pinata"){ document.documentElement.classList.add("pn"); __sm="white"; } document.documentElement.setAttribute("data-studio",__sm); } }catch(e){}</script>
 <!-- Home screen / "Add to Home Screen" support — makes the app launch fullscreen
      (no Safari address bar) with a proper icon and name, rather than opening as a
@@ -7103,13 +7104,33 @@ html.studio .s2-hero .art{ display:none !important; }
 #stContours{ display:none; }
 html.studio:not(.pn) #stContours{ display:block; position:fixed; inset:0; z-index:0; pointer-events:none; color:var(--st-ink); opacity:.34; }
 /* The lines arrive: each level swells out from the top right corner and fades in, the outer ones first, about a second in all, then the whole field breathes very slowly. New elements on every tab change, so it replays then. */
+/* CONTOUR SETTING: Subtle is faint and still, Off removes the layer. */
+html[data-contours="off"] #stContours{ display:none !important; }
+html.studio:not(.pn)[data-contours="subtle"] #stContours{ opacity:.16; animation:none !important; }
+html.studio:not(.pn)[data-contours="subtle"] #stContours svg path{ animation:none !important; }
+/* EMPTY STATES: a contour ring where the mascot's eyes were. The eyes stay in the page (their code still runs); they just do not show. */
+html.studio:not(.pn)[data-contours="on"] .empty-state .empty-eyes, html.studio:not(.pn)[data-contours="subtle"] .empty-state .empty-eyes{ position:relative; width:46px; height:46px; flex:none; background:repeating-radial-gradient(circle at 50% 50%, transparent 0 4px, var(--st-ink) 4px 5px); border-radius:50%; opacity:.55; -webkit-mask:radial-gradient(circle,#000 62%,transparent 63%); mask:radial-gradient(circle,#000 62%,transparent 63%); }
+html.studio:not(.pn)[data-contours="on"] .empty-state .empty-eyes > *, html.studio:not(.pn)[data-contours="subtle"] .empty-state .empty-eyes > *{ visibility:hidden; }
+html.studio:not(.pn):not([data-contours="off"]) .st-emp .art{ background:repeating-radial-gradient(circle at 50% 50%, transparent 0 5px, var(--st-ink) 5px 6px); -webkit-mask:radial-gradient(circle,#000 64%,transparent 65%); mask:radial-gradient(circle,#000 64%,transparent 65%); opacity:.5; width:92px; }
+html.studio:not(.pn):not([data-contours="off"]) .st-emp .art > *{ visibility:hidden; }
+html.studio:not(.pn):not([data-contours="off"]) .st-emp .cap:not(#_):not(#__)::before{ background:repeating-radial-gradient(circle at 50% 50%, transparent 0 2.5px, var(--st-ink) 2.5px 3.5px) !important; -webkit-mask:radial-gradient(circle,#000 66%,transparent 67%) !important; mask:radial-gradient(circle,#000 66%,transparent 67%) !important; width:28px !important; height:28px !important; border-radius:50%; animation:none !important; scale:1 1 !important; translate:0 0 !important; opacity:.8; }
+/* CELEBRATION: the field swells out again behind a finished session. */
+.st-celeb{ display:none; }
+html.studio:not(.pn):not([data-contours="off"]) #s2done .st-celeb{ display:block; position:absolute; inset:0; z-index:0; pointer-events:none; color:#111; opacity:.3; overflow:hidden; }
+html.studio:not(.pn) #s2done .st-celeb svg{ position:absolute; inset:0; width:100%; height:100%; }
+html.studio:not(.pn) #s2done .st-celeb svg path{ transform-box:view-box; transform-origin:100% 0; animation:stContourIn 1300ms cubic-bezier(.2,.7,.2,1) both; animation-delay:calc(var(--i) * 70ms); }
+html.studio:not(.pn) #s2done > *:not(.st-celeb){ position:relative; z-index:1; }
+@media (prefers-reduced-motion:reduce){ html.studio:not(.pn) #s2done .st-celeb svg path{ animation:none !important; } }
 html.studio:not(.pn) #stContours svg path{ transform-box:view-box; transform-origin:100% 0; animation:stContourIn 1100ms cubic-bezier(.2,.7,.2,1) both; animation-delay:calc(var(--i) * 55ms); }
 @keyframes stContourIn{ from{ opacity:0; transform:scale(.82); } to{ opacity:1; transform:scale(1); } }
 html.studio:not(.pn) #stContours{ animation:stContourBreath 11s ease-in-out 1.8s infinite; }
 @keyframes stContourBreath{ 0%,100%{ opacity:.34; } 50%{ opacity:.44; } }
 @media (prefers-reduced-motion:reduce){ html.studio:not(.pn) #stContours, html.studio:not(.pn) #stContours svg path{ animation:none !important; } }
 html.studio:not(.pn) #stContours svg{ position:absolute; inset:0; width:100%; height:100%; }
-html.studio:not(.pn) #s2banner .st-dots, html.studio:not(.pn) :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet,#logSheet) .lift-sheet-head::after{ display:none !important; }
+html.studio:not(.pn) #s2banner .st-dots{ display:none !important; }
+/* SHEET CORNERS: a few contour arcs in the top right of each sheet, where the dots used to be. */
+html.studio:not(.pn) :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet,#logSheet) .lift-sheet-head::after{ content:'' !important; display:block !important; position:absolute; right:0; top:0; width:150px; height:110px; pointer-events:none; background:repeating-radial-gradient(circle at 100% 0, transparent 0 13px, var(--st-ink) 13px 14px) !important; -webkit-mask-image:radial-gradient(circle at 100% 0,#000,transparent 80%) !important; mask-image:radial-gradient(circle at 100% 0,#000,transparent 80%) !important; opacity:.35; }
+html.studio:not(.pn)[data-contours="off"] :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet,#logSheet) .lift-sheet-head::after{ display:none !important; }
 html.studio #s2banner .st-dots:not(#_):not(#__):not(#___):not(#____){ position:absolute; z-index:1; right:0 !important; left:auto !important; top:0 !important; width:300px !important; height:auto !important; max-width:none !important; overflow:visible; pointer-events:none; fill:var(--s2-tone); stroke:none !important; opacity:.55; animation:stDotBreath 7s ease-in-out infinite; }
 @keyframes stDotBreath{ 0%,100%{ opacity:.5; } 50%{ opacity:.62; } }
 @keyframes stTw{ 0%,100%{ transform:scale(1); opacity:1; } 50%{ transform:scale(.5); opacity:.4; } }
@@ -9389,6 +9410,14 @@ if(!window.__pnHold)window.__curtain();
         </div>
         <div class="score-note">Flat colour banners, one big figure and a text tab bar, in white or black, with full colour kept for the big moments like a finished session. Piñata is the alternate: the old banner with its piñata and confetti, the score inside it, and the tab colours matching the banner. Needs the new look on.</div>
         <div class="score-note">Colours stay the same. Only the page and text colours change.</div>
+        <div class="field-row" style="margin-top:14px;"><span class="field-label">Contour lines</span>
+          <select id="contourSelect" aria-label="Contour lines">
+            <option value="on">On</option>
+            <option value="subtle">Subtle</option>
+            <option value="off">Off</option>
+          </select>
+        </div>
+        <div class="score-note">The fine map lines behind every screen in White and Black. Subtle keeps them faint and still; Off removes them.</div>
         <div class="field-row" style="margin-top:14px;"><span class="field-label">Banner</span>
           <select id="mastheadSelect" aria-label="Masthead treatment">
             <option value="deep">Deep &mdash; the default</option>
@@ -15839,7 +15868,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.237';
+const APP_VERSION = '2026.11.30.238';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16235,6 +16264,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.238': 'Contour lines: a Settings choice (On, Subtle, Off), a soft haptic as they arrive on a tab, a contour ring on empty screens instead of the eyes, and the lines swell out again behind a finished session.',
   '2026.11.30.237': 'The contour lines arrive: each level swells out from the top right corner and fades in, outer lines first, and the field then breathes very slowly. Replays on every tab.',
   '2026.11.30.236': 'White and Black: the corner dots are replaced by fine ink contour lines across every screen, widely spaced, a different landscape on each tab.',
   '2026.11.30.235': 'The logo in the top corner waves while Apple Health is being read: the two halves rise and fall, one a beat behind the other.',
@@ -51151,8 +51181,19 @@ loadGoalProfile().then(async ()=>{
     var host=document.getElementById('stContours');
     if(!host){ host=document.createElement('div'); host.id='stContours'; host.setAttribute('aria-hidden','true'); document.body.insertBefore(host,document.body.firstChild); }
     var seed=({insights:0,fuel:1,recover:2,plan:3,data:4})[name]; if(seed==null) seed=0;
+    var first=!host.firstChild;
     host.innerHTML=stContourSVG(seed);
+    if(!first && !reduced() && document.documentElement.getAttribute('data-contours')==='on'){ try{ haptic('tick'); }catch(e){} }
   }
+  /* A finished session: the same lines swell out again behind the Done screen. */
+  (function(){
+    function hook(dn){ if(dn.__stc) return; dn.__stc=1;
+      new MutationObserver(function(){ if(!dn.classList.contains('on')) return; if(!STUDIO||PN) return;
+        var el=dn.querySelector('.st-celeb'); if(!el){ el=document.createElement('div'); el.className='st-celeb'; el.setAttribute('aria-hidden','true'); dn.insertBefore(el,dn.firstChild); }
+        el.innerHTML=stContourSVG(5); }).observe(dn,{attributes:true,attributeFilter:['class']}); }
+    var have=document.getElementById('s2done'); if(have) hook(have);
+    else new MutationObserver(function(m,ob){ var d=document.getElementById('s2done'); if(d){ hook(d); ob.disconnect(); } }).observe(document.body,{childList:true});
+  })();
   var _stCont={};
   /* Marching squares over a few smooth hills: one path per level, 300 x 700 units, anchored to the top right. Deterministic per tab. */
   function stContourSVG(seed){
@@ -53959,6 +54000,7 @@ loadGoalProfile().then(async ()=>{
 /* SHELL2:END */
 </script>
 <script>
+(function(){ var cq=document.getElementById('contourSelect'); if(cq){ try{ cq.value=localStorage.getItem('studio:contours')||'on'; }catch(e){} cq.addEventListener('change',function(){ try{ localStorage.setItem('studio:contours',cq.value); }catch(e){} document.documentElement.setAttribute('data-contours',cq.value); }); } })();
 (function(){ var q=document.getElementById('studioSelect'); if(!q) return; try{ var sv=localStorage.getItem('studio:mode')||'off'; q.value=(sv==='colour')?'white':sv; }catch(e){}
   q.addEventListener('change',function(){ try{ localStorage.setItem('studio:mode',q.value); }catch(e){} location.reload(); });
 })();
