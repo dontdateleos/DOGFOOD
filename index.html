@@ -7102,6 +7102,12 @@ html.studio .s2-hero .art{ display:none !important; }
 /* CONTOUR LINES: fixed behind every screen, ink on paper, wide spacing. Not in Piñata. */
 #stContours{ display:none; }
 html.studio:not(.pn) #stContours{ display:block; position:fixed; inset:0; z-index:0; pointer-events:none; color:var(--st-ink); opacity:.34; }
+/* The lines arrive: each level swells out from the top right corner and fades in, the outer ones first, about a second in all, then the whole field breathes very slowly. New elements on every tab change, so it replays then. */
+html.studio:not(.pn) #stContours svg path{ transform-box:view-box; transform-origin:100% 0; animation:stContourIn 1100ms cubic-bezier(.2,.7,.2,1) both; animation-delay:calc(var(--i) * 55ms); }
+@keyframes stContourIn{ from{ opacity:0; transform:scale(.82); } to{ opacity:1; transform:scale(1); } }
+html.studio:not(.pn) #stContours{ animation:stContourBreath 11s ease-in-out 1.8s infinite; }
+@keyframes stContourBreath{ 0%,100%{ opacity:.34; } 50%{ opacity:.44; } }
+@media (prefers-reduced-motion:reduce){ html.studio:not(.pn) #stContours, html.studio:not(.pn) #stContours svg path{ animation:none !important; } }
 html.studio:not(.pn) #stContours svg{ position:absolute; inset:0; width:100%; height:100%; }
 html.studio:not(.pn) #s2banner .st-dots, html.studio:not(.pn) :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet,#logSheet) .lift-sheet-head::after{ display:none !important; }
 html.studio #s2banner .st-dots:not(#_):not(#__):not(#___):not(#____){ position:absolute; z-index:1; right:0 !important; left:auto !important; top:0 !important; width:300px !important; height:auto !important; max-width:none !important; overflow:visible; pointer-events:none; fill:var(--s2-tone); stroke:none !important; opacity:.55; animation:stDotBreath 7s ease-in-out infinite; }
@@ -15833,7 +15839,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.236';
+const APP_VERSION = '2026.11.30.237';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16229,6 +16235,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.237': 'The contour lines arrive: each level swells out from the top right corner and fades in, outer lines first, and the field then breathes very slowly. Replays on every tab.',
   '2026.11.30.236': 'White and Black: the corner dots are replaced by fine ink contour lines across every screen, widely spaced, a different landscape on each tab.',
   '2026.11.30.235': 'The logo in the top corner waves while Apple Health is being read: the two halves rise and fall, one a beat behind the other.',
   '2026.11.30.234': 'The morning check-in sheet is White and Black like the rest: paper and ink, light type, underlined fields, plain answers. It had no paper of its own, so the page showed through it.',
@@ -51145,7 +51152,6 @@ loadGoalProfile().then(async ()=>{
     if(!host){ host=document.createElement('div'); host.id='stContours'; host.setAttribute('aria-hidden','true'); document.body.insertBefore(host,document.body.firstChild); }
     var seed=({insights:0,fuel:1,recover:2,plan:3,data:4})[name]; if(seed==null) seed=0;
     host.innerHTML=stContourSVG(seed);
-    if(!reduced() && host.animate){ try{ host.animate([{opacity:0},{opacity:1}],{duration:520,easing:'cubic-bezier(.2,.7,.2,1)'}); }catch(e){} }
   }
   var _stCont={};
   /* Marching squares over a few smooth hills: one path per level, 300 x 700 units, anchored to the top right. Deterministic per tab. */
@@ -51154,9 +51160,9 @@ loadGoalProfile().then(async ()=>{
     var W=300,H=700,rnd=function(a,b,k){ var v=Math.sin(seed*12.9898+k*78.233)*43758.5453; v=v-Math.floor(v); return a+v*(b-a); };
     var P=[[W,0,170,260,2.3],[W*rnd(.15,.45,1),H*rnd(.5,.65,2),130,80,.55],[W*rnd(.6,.9,3),H*rnd(.7,.85,4),110,90,.45],[rnd(0,W*.5,5),rnd(60,H*.3,6),90,120,.35]];
     var f=function(x,y){ var v=0; for(var q=0;q<P.length;q++){ var p=P[q],dx=(x-p[0])/p[2],dy=(y-p[1])/p[3]; v+=p[4]*Math.exp(-(dx*dx+dy*dy)); } return v; };
-    var N=11,mn=.08,mx=2.3,s=5,cols=Math.ceil(W/s),rows=Math.ceil(H/s),d='';
+    var N=11,mn=.08,mx=2.3,s=5,cols=Math.ceil(W/s),rows=Math.ceil(H/s),out='';
     for(var i=1;i<=N;i++){
-      var lv=mn+(mx-mn)*i/(N+1);
+      var d='', lv=mn+(mx-mn)*i/(N+1);
       for(var j=0;j<rows;j++) for(var c=0;c<cols;c++){
         var x=c*s,y=j*s,a=f(x,y),b=f(x+s,y),cc=f(x+s,y+s),dd=f(x,y+s);
         var idx=(a>lv?8:0)|(b>lv?4:0)|(cc>lv?2:0)|(dd>lv?1:0); if(idx===0||idx===15) continue;
@@ -51165,8 +51171,10 @@ loadGoalProfile().then(async ()=>{
         var m={1:[L,B],2:[B,R],3:[L,R],4:[T,R],5:[T,L,B,R],6:[T,B],7:[T,L],8:[T,L],9:[T,B],10:[T,R,L,B],11:[T,R],12:[L,R],13:[B,R],14:[L,B]}[idx];
         for(var k=0;k<m.length;k+=2) d+='M'+m[k][0].toFixed(1)+' '+m[k][1].toFixed(1)+'L'+m[k+1][0].toFixed(1)+' '+m[k+1][1].toFixed(1);
       }
+      /* one path per level, so each can arrive in its own time: the outer lines first, the summit last */
+      out+='<path style="--i:'+(N-i)+'" d="'+d+'" fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/>';
     }
-    return _stCont[seed]='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMaxYMin slice"><path d="'+d+'" fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>';
+    return _stCont[seed]='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMaxYMin slice">'+out+'</svg>';
   }
   /* Behind the sub-tabs (Today/Week, Nutrition/Hydration, Trends/History and the like) the dots thin out so the labels stay readable; everywhere else they keep their full size. */
   function stThin(){
