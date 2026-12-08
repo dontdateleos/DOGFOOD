@@ -7116,7 +7116,6 @@ html.studio:not(.pn)[data-contours="subtle"] #stContours svg path{ animation:non
 /* EMPTY STATES: a contour ring where the mascot's eyes were. The eyes stay in the page (their code still runs); they just do not show. */
 html.studio:not(.pn)[data-contours="on"] .empty-state .empty-eyes, html.studio:not(.pn)[data-contours="subtle"] .empty-state .empty-eyes{ position:relative; width:46px; height:46px; flex:none; background:repeating-radial-gradient(circle at 50% 50%, transparent 0 4px, var(--st-ink) 4px 5px); border-radius:50%; opacity:.55; -webkit-mask:radial-gradient(circle,#000 62%,transparent 63%); mask:radial-gradient(circle,#000 62%,transparent 63%); }
 html.studio:not(.pn)[data-contours="on"] .empty-state .empty-eyes > *, html.studio:not(.pn)[data-contours="subtle"] .empty-state .empty-eyes > *{ visibility:hidden; }
-html.studio:not(.pn):not([data-contours="off"]) .st-emp .art{ background:repeating-radial-gradient(circle at 50% 50%, transparent 0 5px, var(--st-ink) 5px 6px); -webkit-mask:radial-gradient(circle,#000 64%,transparent 65%); mask:radial-gradient(circle,#000 64%,transparent 65%); opacity:.5; width:92px; }
 html.studio:not(.pn):not([data-contours="off"]) .st-emp .art > *{ visibility:hidden; }
 html.studio:not(.pn):not([data-contours="off"]) .st-emp .cap:not(#_):not(#__)::before{ background:repeating-radial-gradient(circle at 50% 50%, transparent 0 2.5px, var(--st-ink) 2.5px 3.5px) !important; -webkit-mask:radial-gradient(circle,#000 66%,transparent 67%) !important; mask:radial-gradient(circle,#000 66%,transparent 67%) !important; width:28px !important; height:28px !important; border-radius:50%; animation:none !important; scale:1 1 !important; translate:0 0 !important; opacity:.8; }
 /* CELEBRATION: the field swells out again behind a finished session. */
@@ -7131,7 +7130,7 @@ html.studio:not(.pn) #stContours svg path{ transform-box:view-box; transform-ori
 html.studio:not(.pn) #stContours{ animation:stContourBreath 11s ease-in-out 1.8s infinite; }
 @keyframes stContourBreath{ 0%,100%{ opacity:.13; } 50%{ opacity:.17; } }
 @media (prefers-reduced-motion:reduce){ html.studio:not(.pn) #stContours, html.studio:not(.pn) #stContours svg path{ animation:none !important; } }
-html.studio:not(.pn) #stContours svg{ position:absolute; inset:0; width:100%; height:100%; }
+html.studio:not(.pn) #stContours svg{ position:absolute; top:0; left:0; width:100%; height:auto; will-change:transform; }
 html.studio:not(.pn) #s2banner .st-dots{ display:none !important; }
 /* SHEET CORNERS: a few contour arcs in the top right of each sheet, where the dots used to be. */
 html.studio:not(.pn) :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet,#logSheet) .lift-sheet-head::after{ content:'' !important; display:block !important; position:absolute; right:0; top:0; width:150px; height:110px; pointer-events:none; background:repeating-radial-gradient(circle at 100% 0, transparent 0 13px, var(--st-ink) 13px 14px) !important; -webkit-mask-image:radial-gradient(circle at 100% 0,#000,transparent 80%) !important; mask-image:radial-gradient(circle at 100% 0,#000,transparent 80%) !important; opacity:.35; }
@@ -15873,7 +15872,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.244';
+const APP_VERSION = '2026.11.30.245';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16269,6 +16268,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.245': 'The contour lines move with the page: they scroll at about half its speed, so the landscape slides by as you go down and back up.',
   '2026.11.30.244': 'The contour lines are lighter again, about 40% fainter than the last build; Subtle is fainter still.',
   '2026.11.30.243': 'The contour lines are fainter: about a third less strong when On, and Subtle is fainter again.',
   '2026.11.30.242': 'The widget has the app\u2019s own contour lines in its corner and the Dogfood mark.',
@@ -51216,7 +51216,7 @@ loadGoalProfile().then(async ()=>{
     var black=document.documentElement.getAttribute('data-studio')==='black', paper=black?'#0c0c0c':'#e9e7e2', ink=black?'#efece4':'#111', dim=black?'#a8a49a':'#6b6860';
     var FONT="Inter, -apple-system, system-ui, 'Helvetica Neue', Arial, sans-serif";
     x.fillStyle=paper; x.fillRect(0,0,W,H);
-    var k=W/300, f=stField(o.seed==null?2:o.seed, o.amp||1.25);
+    var k=W/300, f=stGrid(stField(o.seed==null?2:o.seed, o.amp||1.25),700);
     x.save(); x.scale(k,k); x.strokeStyle=ink; x.globalAlpha=.4; x.lineWidth=3/k;
     for(var i=1;i<=ST_N;i++){ x.stroke(new Path2D(stLevelPath(f,ST_MN+(ST_MX-ST_MN)*i/(ST_N+1)))); }
     x.restore(); x.globalAlpha=1;
@@ -51250,14 +51250,22 @@ loadGoalProfile().then(async ()=>{
   }
   function stField(seed,amp){
     var W=300,H=700,rnd=function(a,b,k){ var v=Math.sin(seed*12.9898+k*78.233)*43758.5453; v=v-Math.floor(v); return a+v*(b-a); };
-    var P=[[W,0,170,260,2.3*amp],[W*rnd(.15,.45,1),H*rnd(.5,.65,2),130,80,.55],[W*rnd(.6,.9,3),H*rnd(.7,.85,4),110,90,.45],[rnd(0,W*.5,5),rnd(60,H*.3,6),90,120,.35]];
+    var P=[[W,0,170,260,2.3*amp],[W*rnd(.15,.45,1),H*rnd(.5,.65,2),130,80,.55],[W*rnd(.6,.9,3),H*rnd(.7,.85,4),110,90,.45],[rnd(0,W*.5,5),rnd(60,H*.3,6),90,120,.35],
+      /* below the first screen, more landscape for the lines to scroll into */
+      [W*rnd(.55,1,7),rnd(820,980,8),140,200,1.3],[W*rnd(0,.4,9),rnd(1050,1200,10),150,170,1.0],[W*rnd(.5,1,11),rnd(1250,1400,12),120,160,.8]];
     return function(x,y){ var v=0; for(var q=0;q<P.length;q++){ var p=P[q],dx=(x-p[0])/p[2],dy=(y-p[1])/p[3]; v+=p[4]*Math.exp(-(dx*dx+dy*dy)); } return v; };
   }
+  /* the field sampled once on a grid, so every level reads the same numbers */
+  function stGrid(f,H){
+    var s=5,cols=Math.ceil(300/s)+1,rows=Math.ceil(H/s)+1,v=new Float32Array(cols*rows);
+    for(var j=0;j<rows;j++) for(var i=0;i<cols;i++) v[j*cols+i]=f(i*s,j*s);
+    return { v:v, cols:cols, rows:rows, s:s };
+  }
   /* marching squares for one level: the path data of that contour */
-  function stLevelPath(f,lv){
-    var W=300,H=700,s=5,cols=Math.ceil(W/s),rows=Math.ceil(H/s),d='';
-    for(var j=0;j<rows;j++) for(var c=0;c<cols;c++){
-      var x=c*s,y=j*s,a=f(x,y),b=f(x+s,y),cc=f(x+s,y+s),dd=f(x,y+s);
+  function stLevelPath(g,lv){
+    var s=g.s,cols=g.cols,v=g.v,d='';
+    for(var j=0;j<g.rows-1;j++) for(var c=0;c<cols-1;c++){
+      var x=c*s,y=j*s,a=v[j*cols+c],b=v[j*cols+c+1],cc=v[(j+1)*cols+c+1],dd=v[(j+1)*cols+c];
       var idx=(a>lv?8:0)|(b>lv?4:0)|(cc>lv?2:0)|(dd>lv?1:0); if(idx===0||idx===15) continue;
       var l=function(p,q){ return (lv-p)/(q-p); };
       var T=[x+s*l(a,b),y],R=[x+s,y+s*l(b,cc)],B=[x+s*l(dd,cc),y+s],L=[x,y+s*l(a,dd)];
@@ -51267,22 +51275,23 @@ loadGoalProfile().then(async ()=>{
     return d;
   }
   var ST_N=11, ST_MN=.08, ST_MX=2.3;
+  var ST_H=1500;
   function stContourSVG(seed,amp){
     amp=amp||1; var key=seed+'|'+amp; if(_stCont[key]) return _stCont[key];
-    var f=stField(seed,amp), out='';
+    var g=stGrid(stField(seed,amp),ST_H), out='';
     for(var i=1;i<=ST_N;i++){
       var lv=ST_MN+(ST_MX-ST_MN)*i/(ST_N+1);
       /* one path per level, so each can arrive in its own time: the outer lines first, the summit last */
-      out+='<path style="--i:'+(ST_N-i)+'" d="'+stLevelPath(f,lv)+'" fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+      out+='<path style="--i:'+(ST_N-i)+'" d="'+stLevelPath(g,lv)+'" fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/>';
     }
-    return _stCont[key]='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 700" preserveAspectRatio="xMaxYMin slice">'+out+'</svg>';
+    return _stCont[key]='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 '+ST_H+'" preserveAspectRatio="xMaxYMin slice">'+out+'</svg>';
   }
   /* A MOMENT OF EXTRA LINES, then back to normal: the contours between the usual ones swell in, hold, and fade away. Logging something is a short one; a streak milestone is a longer one, on the Done screen. */
   var _stClimbing=false;
   function stClimb(hold,target,seed){
     if(!STUDIO||PN||reduced()||document.documentElement.getAttribute('data-contours')!=='on') return;
     var host=target||document.getElementById('stContours'); var svg=host&&host.querySelector('svg'); if(!svg||svg.querySelector('.st-ex')) return;
-    var f=stField(seed==null?(host.__seed||0):seed,host.__amp||1), g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.setAttribute('class','st-ex');
+    var f=stGrid(stField(seed==null?(host.__seed||0):seed,host.__amp||1),ST_H), g=document.createElementNS('http://www.w3.org/2000/svg','g'); g.setAttribute('class','st-ex');
     var html=''; for(var i=0;i<ST_N;i++){ var lv=ST_MN+(ST_MX-ST_MN)*(i+1.5)/(ST_N+1); html+='<path style="--e:'+(ST_N-i)+'" d="'+stLevelPath(f,lv)+'" fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/>'; }
     g.innerHTML=html; svg.appendChild(g);
     var ps=[].slice.call(g.querySelectorAll('path'));
@@ -51291,6 +51300,11 @@ loadGoalProfile().then(async ()=>{
     setTimeout(function(){ if(g.parentNode) g.remove(); }, (hold||3200)+ST_N*45+80);
   }
   window.__stClimb=stClimb;
+  /* THE LINES FOLLOW THE SCROLL, at about half the speed of the page: the landscape slides by under the text as you move down and back up. */
+  (function(){ var tick=false;
+    function go(){ tick=false; var svg=document.querySelector('#stContours svg'); if(!svg) return; var y=window.pageYOffset||document.documentElement.scrollTop||0; svg.style.transform='translate3d(0,'+(-Math.round(y*0.5))+'px,0)'; }
+    window.addEventListener('scroll',function(){ if(!tick){ tick=true; requestAnimationFrame(go); } },{passive:true});
+    window.addEventListener('resize',go); })();
   /* Something was logged: a session or food or water. A beat later, the extra lines. */
   (function(){ var st=window.storage; if(!st||st.__stc) return; var set=st.set; st.__stc=1;
     st.set=function(k){ var r=set.apply(this,arguments); try{ if(typeof k==='string'&&(k.indexOf('training:')===0||k.indexOf('fuel:')===0)){ clearTimeout(window.__stCT); window.__stCT=setTimeout(function(){ stClimb(3200); },500); } }catch(e){} return r; }; })();
