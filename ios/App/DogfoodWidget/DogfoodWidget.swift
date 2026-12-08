@@ -137,7 +137,9 @@ struct ChargeProvider: TimelineProvider {
             t = t.addingTimeInterval(15 * 60)
         }
         entries.append(ChargeEntry(date: midnight, reading: ChargeReading(snap, at: midnight, unreadable: bad)))
-        completion(Timeline(entries: entries, policy: .after(midnight.addingTimeInterval(60))))
+        /* Ask again within half an hour, not at midnight: the app writes a fresh reading each time it syncs, and this makes the widget pick up whatever it has written without waiting for the day to end. */
+        let soon = now.addingTimeInterval(30 * 60)
+        completion(Timeline(entries: entries, policy: .after(min(soon, midnight.addingTimeInterval(60)))))
     }
     private func load() -> ChargeSnapshot? {
         guard let data = UserDefaults(suiteName: dogfoodAppGroup)?.data(forKey: "chargeSnapshot") else { return nil }
@@ -150,14 +152,52 @@ struct ChargeProvider: TimelineProvider {
     }
 }
 
+/* THE LOOK: the app's White and Black. Paper and ink, light type, fine lines. The widget follows the
+   phone's own light or dark appearance, as the app's Studio look does. */
+struct DogfoodPalette {
+    let paper: Color
+    let ink: Color
+    let dim: Color
+    init(_ scheme: ColorScheme) {
+        if scheme == .dark {
+            paper = Color(red: 0.047, green: 0.047, blue: 0.047)
+            ink = Color(red: 0.937, green: 0.925, blue: 0.894)
+            dim = Color(red: 0.66, green: 0.645, blue: 0.604)
+        } else {
+            paper = Color(red: 0.914, green: 0.906, blue: 0.886)
+            ink = Color(red: 0.067, green: 0.067, blue: 0.067)
+            dim = Color(red: 0.42, green: 0.408, blue: 0.376)
+        }
+    }
+}
+
 extension View {
-    @ViewBuilder func dogfoodBackground(_ accessory: Bool) -> some View {
+    @ViewBuilder func dogfoodBackground(_ accessory: Bool, paper: Color = Color(red: 0.914, green: 0.906, blue: 0.886)) -> some View {
         if #available(iOSApplicationExtension 17.0, *) {
             if accessory { self.containerBackground(for: .widget) { Color.clear } }
-            else { self.containerBackground(for: .widget) { Color(red: 0.047, green: 0.051, blue: 0.043) } }
+            else { self.containerBackground(for: .widget) { paper } }
         } else {
-            if accessory { self } else { self.background(Color(red: 0.047, green: 0.051, blue: 0.043)) }
+            if accessory { self } else { self.background(paper) }
         }
+    }
+}
+
+/* A few fine contour rings in the top right corner, the app's map lines in miniature. */
+struct ContourCorner: View {
+    let ink: Color
+    var body: some View {
+        GeometryReader { g in
+            ZStack {
+                ForEach(1..<8, id: \.self) { i in
+                    Circle()
+                        .stroke(ink.opacity(0.5 - Double(i) * 0.05), lineWidth: 0.8)
+                        .frame(width: CGFloat(i) * 30, height: CGFloat(i) * 30)
+                }
+            }
+            .position(x: g.size.width, y: 0)
+        }
+        .clipped()
+        .allowsHitTesting(false)
     }
 }
 
@@ -183,7 +223,9 @@ struct BatteryGlyph: View {
 
 struct ChargeView: View {
     @Environment(\.widgetFamily) var family
+    @Environment(\.colorScheme) var scheme
     let entry: ChargeEntry
+    var pal: DogfoodPalette { DogfoodPalette(scheme) }
 
     var r: ChargeReading { entry.reading }
     var chargeText: String { r.charge.map { String($0) } ?? "\u{2013}" }
@@ -227,27 +269,30 @@ struct ChargeView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .dogfoodBackground(true)
         default:
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .center, spacing: 6) {
-                    Text("CHARGE").font(.system(size: 11, weight: .bold)).foregroundColor(Color(white: 0.75))
+            ZStack(alignment: .topLeading) {
+                ContourCorner(ink: pal.ink)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .center, spacing: 6) {
+                        Text("CHARGE").font(.system(size: 10, weight: .medium)).kerning(1.6).foregroundColor(pal.dim)
+                        Spacer(minLength: 0)
+                        BatteryGlyph(level: r.charge).foregroundColor(pal.dim).scaleEffect(0.8)
+                    }
+                    Text(chargeText).font(.system(size: 56, weight: .light)).foregroundColor(pal.ink)
+                    if let line = subline {
+                        Text(line).font(.system(size: 12)).foregroundColor(pal.dim).lineLimit(2).minimumScaleFactor(0.8)
+                    }
                     Spacer(minLength: 0)
-                    BatteryGlyph(level: r.charge).foregroundColor(Color(white: 0.75)).scaleEffect(0.8)
+                    if let s = lastLine {
+                        Text(s).font(.system(size: 12, weight: .medium)).foregroundColor(pal.ink).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    if let u = r.updatedAt {
+                        Text(u, style: .time).font(.system(size: 10)).foregroundColor(pal.dim)
+                    }
                 }
-                Text(chargeText).font(.system(size: 46, weight: .heavy, design: .rounded)).foregroundColor(.white)
-                if let line = subline {
-                    Text(line).font(.system(size: 12)).foregroundColor(Color(white: 0.8)).lineLimit(2).minimumScaleFactor(0.8)
-                }
-                Spacer(minLength: 0)
-                if let s = lastLine {
-                    Text(s).font(.system(size: 12, weight: .semibold)).foregroundColor(.white).lineLimit(1).minimumScaleFactor(0.8)
-                }
-                if let u = r.updatedAt {
-                    Text(u, style: .time).font(.system(size: 10)).foregroundColor(Color(white: 0.6))
-                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(2)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(2)
-            .dogfoodBackground(false)
+            .dogfoodBackground(false, paper: pal.paper)
         }
     }
 }
