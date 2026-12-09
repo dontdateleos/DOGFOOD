@@ -7843,6 +7843,74 @@ html.studio:not(.pn):not(#_) #logSheet .set-ticks .st-acts{ display:flex !import
 html.studio:not(.pn):not(#_) #logSheet .set-ticks .st-acts button{ all:unset; box-sizing:border-box; position:relative; cursor:pointer; padding:10px 0 !important; font:500 12px/1 var(--st-font); letter-spacing:.1em; text-transform:uppercase; color:var(--st-dim) !important; border:0 !important; background:none !important; }
 html.studio:not(.pn):not(#_) #logSheet .set-ticks .st-acts button::after{ display:none !important; }
 html.studio:not(.pn):not(#_) #logSheet .lift-sheet-panel{ padding-bottom:120px !important; }
+/* ---- LIFT FOCUS: one set per row, last time beside it, a current set that leads, swipe to delete ---- */
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-rw{ position:relative; overflow:hidden; border-bottom:1px solid var(--st-line); }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-rw .st-row{ position:relative; z-index:1; background:var(--st-paper); transition:transform .22s cubic-bezier(.2,.7,.2,1), opacity .2s; grid-template-columns:24px 62px 1fr 1fr 40px !important; border:0 !important; min-height:58px; touch-action:pan-y; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-rw.open .st-row{ transform:translateX(-96px); }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-del{ all:unset; box-sizing:border-box; position:absolute; right:0; top:0; bottom:0; width:96px; z-index:0; background:var(--st-ink); color:var(--st-paper); text-align:center; font:500 11px var(--st-font); letter-spacing:.12em; text-transform:uppercase; cursor:pointer; visibility:hidden; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-rw.open .st-del{ visibility:visible; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-n{ cursor:pointer; padding:14px 0; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-last{ grid-column:2; grid-row:1; font:300 12px/1 var(--st-font); color:var(--st-dim); white-space:nowrap; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row .st-v{ grid-column:3 / 5 !important; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row .s2c.k{ grid-column:3 !important; justify-self:end; padding-right:10px; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row .s2c.r{ grid-column:4 !important; justify-self:end; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-ok{ grid-column:5 !important; position:relative; overflow:hidden; background:transparent !important; border:1px solid var(--st-ink) !important; border-radius:50% !important; color:transparent !important; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-ok::before{ content:''; position:absolute; inset:0; border-radius:50%; background:var(--st-ink); transform:scale(0); transition:transform .32s cubic-bezier(.2,.8,.2,1); }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-ok svg{ position:relative; z-index:1; stroke:var(--st-paper); opacity:0; transition:opacity .15s .1s; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-ok[aria-pressed="true"]::before{ transform:scale(1); }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-ok[aria-pressed="true"] svg{ opacity:1; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row.s2-next .s2c{ font-size:36px !important; font-weight:200 !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row:has(.st-ok[aria-pressed="true"]) .s2c{ font-size:19px !important; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row:has(.st-ok[aria-pressed="true"]) .st-last{ opacity:0; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row.warm .st-n{ border:1px solid var(--st-line); border-radius:4px; text-align:center; padding:3px 0; font-size:10px !important; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-pr{ position:absolute; left:112px; top:6px; font:500 9px/1 var(--st-font); letter-spacing:.1em; border:1px solid var(--st-ink); border-radius:99px; padding:2px 6px; color:var(--st-ink); z-index:2; pointer-events:none; }
+@keyframes lfroll{ from{ transform:translateY(.45em); opacity:0 } to{ transform:none; opacity:1 } }
+html.studio:not(.pn) #logSheet .set-ticks .st-row.lf-roll-k .s2c.k, html.studio:not(.pn) #logSheet .set-ticks .st-row.lf-roll-r .s2c.r{ animation:lfroll .28s cubic-bezier(.2,.7,.2,1); }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-aim{ font:300 12px var(--st-font); letter-spacing:.03em; color:var(--st-dim); padding:6px 0 10px; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-acts{ flex-wrap:wrap; gap:4px 18px; justify-content:flex-start !important; }
+.lf-plate{ display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:12px 0 0; font:300 12px var(--st-font, inherit); color:var(--st-dim, #7a776f); }
+.lf-plate-b, html.studio:not(.pn) #logSheet .set-ticks .lf-plate .lf-plate-b:not(#_){ all:unset !important; cursor:pointer; font:500 10px var(--st-font, inherit); letter-spacing:.09em; text-transform:uppercase; border-bottom:1px solid currentColor; }
+.lf-rirq{ margin:14px 0 6px; font:300 12px var(--st-font, inherit); color:var(--st-dim, #7a776f); }
+.lf-rir{ display:flex; gap:6px; }
+.lf-rir button, html.studio:not(.pn) #logSheet .set-ticks .lf-rir button:not(#_){ all:unset !important; box-sizing:border-box; cursor:pointer; min-width:40px; text-align:center; padding:7px 12px; border:1px solid var(--st-line, #c9c6bd); border-radius:99px; font:400 13px var(--st-font, inherit); color:var(--st-ink, #141414); }
+.lf-rir button.on{ background:var(--st-ink, #141414); color:var(--st-paper, #f3f1ec); border-color:var(--st-ink, #141414); }
+.lf-sug{ margin:12px 0 0; border:1px solid var(--st-ink, #141414); border-radius:12px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px; font:300 13px var(--st-font, inherit); color:var(--st-ink, #141414); }
+.lf-sug button, html.studio:not(.pn) #logSheet .set-ticks .lf-sug button:not(#_){ all:unset !important; cursor:pointer; font:500 11px var(--st-font, inherit); letter-spacing:.09em; text-transform:uppercase; border-bottom:1px solid currentColor; }
+html.studio .lf-prev{ all:unset; cursor:pointer; display:block; padding:10px 0; font:500 11px var(--st-font); letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim); }
+/* sheets above the log sheet: keypad, tips */
+.lf-scrim{ position:fixed; inset:0; z-index:100000; background:rgba(0,0,0,.28); opacity:0; transition:opacity .25s; display:flex; align-items:flex-end; }
+.lf-scrim.on{ opacity:1; }
+.lf-sheet{ width:100%; max-height:92vh; overflow:auto; background:var(--st-paper, #f3f1ec); color:var(--st-ink, #141414); border-top:1px solid var(--st-ink, #141414); padding:16px 22px calc(22px + env(safe-area-inset-bottom, 0px)); transform:translateY(100%); transition:transform .3s cubic-bezier(.2,.7,.2,1); font-family:var(--st-font, inherit); }
+.lf-scrim.on .lf-sheet{ transform:none; }
+.lf-sh-h{ display:flex; justify-content:space-between; font:500 11px var(--st-font, inherit); letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim, #7a776f); margin-bottom:8px; }
+.lf-x, .lf-sh-h .lf-x{ all:unset; cursor:pointer; }
+.lf-plates{ min-height:16px; font:300 12px var(--st-font, inherit); color:var(--st-dim, #7a776f); }
+.lf-kv{ display:flex; align-items:center; justify-content:space-between; margin:6px 0 14px; }
+.lf-v{ font:200 58px/1 var(--st-font, inherit); letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+.lf-pm{ all:unset; box-sizing:border-box; width:56px; height:56px; border-radius:50%; border:1px solid var(--st-line, #c9c6bd); display:grid; place-items:center; font:300 13px var(--st-font, inherit); cursor:pointer; }
+.lf-keys{ display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--st-line, #c9c6bd); border:1px solid var(--st-line, #c9c6bd); }
+.lf-keys button, .lf-keys span{ all:unset; box-sizing:border-box; background:var(--st-paper, #f3f1ec); text-align:center; padding:15px; font:300 24px var(--st-font, inherit); cursor:pointer; }
+.lf-done{ all:unset; box-sizing:border-box; display:block; width:100%; text-align:center; margin-top:14px; padding:15px; border-radius:99px; background:var(--st-ink, #141414); color:var(--st-paper, #f3f1ec); font:500 12px var(--st-font, inherit); letter-spacing:.12em; text-transform:uppercase; cursor:pointer; }
+.lf-tips{ margin:8px 0; padding-left:18px; font-size:15px; line-height:1.5; } .lf-tips li{ margin:0 0 10px; }
+.lf-bad{ color:var(--st-dim, #7a776f); font-size:14px; margin:6px 0; } .lf-why{ color:var(--st-dim, #7a776f); font-size:12px; margin:12px 0 0; }
+/* the screen after a lift */
+.lf-sum{ position:fixed; inset:0; z-index:100001; background:var(--st-paper, #f3f1ec); color:var(--st-ink, #141414); padding:calc(90px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px)); display:flex; flex-direction:column; transform:translateY(100%); transition:transform .4s cubic-bezier(.2,.8,.2,1); font-family:var(--st-font, inherit); }
+.lf-sum.on{ transform:none; }
+.lf-auto{ position:absolute; left:0; right:0; top:0; height:3px; background:var(--st-line, #c9c6bd); } .lf-auto i{ display:block; height:100%; background:var(--st-ink, #141414); transform-origin:left; transition:transform 4.5s linear; }
+.lf-sk{ font:500 11px var(--st-font, inherit); letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim, #7a776f); }
+.lf-sum h3{ font:200 38px/1.05 var(--st-font, inherit); letter-spacing:-.04em; margin:8px 0 22px; }
+.lf-big3{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; border-top:1px solid var(--st-line, #c9c6bd); border-bottom:1px solid var(--st-line, #c9c6bd); padding:16px 0; }
+.lf-big3 b{ display:block; font:200 30px/1 var(--st-font, inherit); letter-spacing:-.04em; } .lf-big3 span{ font:500 10px var(--st-font, inherit); letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim, #7a776f); }
+.lf-chart{ display:flex; align-items:flex-end; gap:14px; height:130px; margin:24px 0 6px; }
+.lf-col{ flex:1; display:flex; flex-direction:column; justify-content:flex-end; height:100%; } .lf-wrap{ position:relative; flex:1; display:flex; justify-content:center; align-items:flex-end; }
+.lf-col i{ display:block; width:34px; background:var(--st-ink, #141414); transform-origin:bottom; animation:lfgrow .6s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes lfgrow{ from{ transform:scaleY(0) } }
+.lf-col u{ position:absolute; left:50%; width:50px; margin-left:-25px; border-top:1.5px dashed var(--st-dim, #7a776f); height:0; text-decoration:none; }
+.lf-col span{ font:300 10px var(--st-font, inherit); color:var(--st-dim, #7a776f); text-align:center; margin-top:4px; }
+.lf-cap{ font:300 11px var(--st-font, inherit); color:var(--st-dim, #7a776f); }
+.lf-nx{ margin-top:auto; } .lf-hint{ text-align:center; font:300 11px var(--st-font, inherit); color:var(--st-dim, #7a776f); padding-top:10px; }
+.lf-undo{ position:fixed; left:14px; right:14px; top:calc(14px + env(safe-area-inset-top, 0px)); z-index:100002; background:var(--st-ink, #141414); color:var(--st-paper, #f3f1ec); border-radius:12px; padding:12px 16px; display:flex; justify-content:space-between; font-size:13px; transform:translateY(-90px); transition:transform .3s; }
+.lf-undo.on{ transform:none; } .lf-undo button{ all:unset; cursor:pointer; letter-spacing:.09em; text-transform:uppercase; font-size:11px; }
 html.studio:not(.pn):not(#_) #logSheet .s2-ph{ margin:18px 0 6px !important; font:500 11px/1 var(--st-font) !important; letter-spacing:.12em; color:var(--st-dim) !important; }
 html.studio:not(.pn):not(#_) #logSheet .s2-ph .bar{ height:3px !important; max-width:none; background:var(--st-line) !important; border-radius:3px; }
 html.studio:not(.pn):not(#_) #logSheet .s2-ph .bar i{ background:var(--st-ink) !important; }
@@ -15972,7 +16040,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.263';
+const APP_VERSION = '2026.11.30.264';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16368,6 +16436,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.264': 'New workout logging: a set list with last time beside it, tap to log, a number pad instead of wheels, swipe to delete a set, warm-up sets, auto-adjust after effort, tips per lift, supersets, smart rest, and a quick summary after each lift.',
   '2026.11.30.263': 'Today\u2019s workout now shows the weight to aim for under each lift\u2019s sets and reps, with how far it is from last time and an arrow when it goes up or down.',
   '2026.11.30.262': 'Empty Track pages say what they need instead of going blank. Muscle detail and the log sheet choices restyled.',
   '2026.11.30.261': 'Track pages now match the rest of the app: thin line charts, History and Muscles restyled, numbered sections. Fixed a crash on sessions with no date.',
@@ -34804,6 +34873,116 @@ function openSetWheelPicker({ title, reps, weight, repsValues, weightValues, set
    only commits once something was actually done in the sheet), so an untouched plan keeps
    its dim .dataset.planned — the same rule typing always followed. Once something WAS done,
    only the fields whose value actually changed are written. */
+/* ------------------------------------------------------------------------------------------------
+   THE LIFT FOCUS KIT: what sits around a set row now that the wheels are gone.
+   Plates, a keypad with plus and minus, how-to tips, smart rest, and the summary after a lift.
+   Everything here is pure display or arithmetic; the rows still write through initSetTicks.
+   ------------------------------------------------------------------------------------------------ */
+const LF_PLATES = { gym:{ label:'Gym plates', min:1.25 }, home:{ label:'Home plates', min:2.5 } };
+function lfPlateMode(){ try{ return localStorage.getItem('df_plates') === 'home' ? 'home' : 'gym'; }catch(e){ return 'gym'; } }
+function lfPlateJump(){ return LF_PLATES[lfPlateMode()].min * 2; }
+function lfRound(kg){ const j = lfPlateJump(); return Math.max(20, Math.round(kg / j) * j); }
+function lfPlateList(kg){
+  let side = (kg - 20) / 2; const out = [];
+  if(!(side > 0)) return out;
+  [25, 20, 15, 10, 5, 2.5, 1.25].filter(p=> p >= LF_PLATES[lfPlateMode()].min).forEach(p=>{ while(side >= p - 1e-9){ out.push(p); side -= p; } });
+  return out;
+}
+function lfPlateText(kg, name){
+  const lib = name ? guessTagsFromLibrary(name) : null, e = lib && lib.exerciseId ? EXERCISE_LIBRARY[lib.exerciseId] : null;
+  const eq = (e && e.equipment) || [];
+  if(eq.length && eq.indexOf('barbell') < 0) return '';
+  const ps = lfPlateList(kg);
+  return ps.length ? '20 kg bar + ' + ps.join(' + ') + ' each side' : (kg > 0 && kg <= 20 ? 'Bar only' : '');
+}
+/* How to do the lift: by movement pattern, since the library carries why a lift is ranked, not how to perform it. */
+const LF_TIPS = {
+  squat:{ cues:['Feet about shoulder width, toes slightly out.','Brace first, then sit down between the hips.','Drive the floor away and keep the chest up.'], bad:'Knees caving in, or the heels lifting off the floor.' },
+  hinge:{ cues:['Push the hips back, keep the shins close to vertical.','Spine long, lats tight, bar close to the legs.','Squeeze the glutes to stand, do not lean back.'], bad:'Rounding the lower back to reach the weight.' },
+  push:{ cues:['Shoulder blades back and down before every rep.','Elbows about 45° from your sides, not flared.','Press the weight in a slight arc, finish over the shoulders.'], bad:'Bouncing the weight, or letting the shoulders roll forward.' },
+  pull:{ cues:['Start by pulling the shoulder blades, then the elbows.','Pull to the lower ribs, not the neck.','Lower under control, full stretch at the bottom.'], bad:'Swinging the body to move the weight.' },
+  lunge:{ cues:['Long step so the front shin stays near vertical.','Torso tall, front foot flat.','Drive up through the whole front foot.'], bad:'Front knee collapsing inward.' },
+  isolation:{ cues:['Light enough to control the whole range.','Two seconds up, two seconds down.','Stop short of using momentum.'], bad:'Swinging the weight with the back or hips.' },
+  core:{ cues:['Ribs down, pelvis tucked.','Breathe out on the hard part.','Move slowly, stop if the lower back takes over.'], bad:'Holding the breath and arching the back.' },
+  carry:{ cues:['Stand tall, ribs over hips.','Short quick steps.','Squeeze the handles hard.'], bad:'Leaning to one side.' },
+  power:{ cues:['Move it fast; speed is the point.','Land quietly and reset between reps.','Stop when speed drops.'], bad:'Grinding slow reps.' }
+};
+function lfTipsFor(name){
+  const g = guessTagsFromLibrary(name) || {}, e = g.exerciseId ? EXERCISE_LIBRARY[g.exerciseId] : null;
+  const key = (e && e.category === 'isolation') ? 'isolation' : (e && e.movement) || 'push';
+  const t = LF_TIPS[key] || LF_TIPS.push;
+  return { cues:t.cues, bad:t.bad, why: e && e.tierNote ? e.tierNote : '' };
+}
+function lfOpenTips(name){
+  const t = lfTipsFor(name), esc = x=> String(x).replace(/[&<>"]/g, c=> ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+  lfSheet('How to · ' + esc(name), '<ul class="lf-tips">' + t.cues.map(c=> '<li>' + esc(c) + '</li>').join('') + '</ul><p class="lf-bad">Common mistake: ' + esc(t.bad) + '</p>' + (t.why ? '<p class="lf-why">' + esc(t.why) + '</p>' : ''));
+}
+/* One bottom sheet, rebuilt each time, above the log sheet. */
+function lfSheet(title, html, after){
+  let sc = document.getElementById('lfScrim'); if(sc) sc.remove();
+  sc = document.createElement('div'); sc.id = 'lfScrim'; sc.className = 'lf-scrim';
+  sc.innerHTML = '<div class="lf-sheet" role="dialog" aria-label="' + title.replace(/"/g, '') + '"><div class="lf-sh-h"><span>' + title + '</span><button type="button" class="lf-x" aria-label="Close">Close</button></div><div class="lf-sh-b">' + html + '</div></div>';
+  document.body.appendChild(sc);
+  const close = ()=>{ sc.classList.remove('on'); setTimeout(()=> sc.remove(), 260); };
+  sc.addEventListener('click', e=>{ if(e.target === sc || e.target.closest('.lf-x')) close(); });
+  requestAnimationFrame(()=> sc.classList.add('on'));
+  if(after) after(sc, close);
+  return { el: sc, close };
+}
+/* The keypad: type a number, or nudge it by one plate jump. onChange fires on every change. */
+function openSetKeypad({ title, value, step, decimals, unit, name, onChange }){
+  let v = +value || 0, buf = '', first = true;
+  const show = ()=> (Math.round(v * 100) / 100) + '';
+  const h = '<div class="lf-plates"></div><div class="lf-kv"><button type="button" class="lf-pm" data-d="-1">−' + step + '</button><div class="lf-v">' + show() + '</div><button type="button" class="lf-pm" data-d="1">+' + step + '</button></div>'
+    + '<div class="lf-keys">' + ['1','2','3','4','5','6','7','8','9', decimals ? '.' : '', '0', '⌫'].map(k=> k ? '<button type="button" data-k="' + k + '">' + k + '</button>' : '<span></span>').join('') + '</div><button type="button" class="lf-done">Done</button>';
+  const sh = lfSheet(title, h, (sc, close)=>{
+    const vEl = sc.querySelector('.lf-v'), pl = sc.querySelector('.lf-plates');
+    const paintV = (txt)=>{ vEl.textContent = txt == null ? show() : txt; pl.textContent = unit === 'kg' ? lfPlateText(v, name) : ''; };
+    const set = nv=>{ v = Math.max(0, nv); paintV(); onChange(v); };
+    paintV();
+    sc.addEventListener('click', e=>{
+      const pm = e.target.closest('.lf-pm'), k = e.target.closest('[data-k]');
+      if(pm){ buf = ''; first = false; set(v + (+pm.dataset.d) * step); return; }
+      if(k){ const c = k.dataset.k;
+        if(first){ buf = ''; first = false; }
+        if(c === '⌫') buf = buf.slice(0, -1); else if(c === '.'){ if(buf.indexOf('.') < 0) buf += buf ? '.' : '0.'; } else buf += c;
+        const n = parseFloat(buf); v = isFinite(n) ? Math.max(0, n) : 0; vEl.textContent = buf || '0'; pl.textContent = unit === 'kg' ? lfPlateText(v, name) : ''; onChange(v); return; }
+      if(e.target.closest('.lf-done')) close();
+    });
+  });
+  return sh;
+}
+/* Rest that fits the set: a heavy compound needs longer than a lateral raise, and a grinder longer than either. */
+function lfRestSeconds(name, rir, warm){
+  if(warm) return 45;
+  const g = guessTagsFromLibrary(name) || {}, e = g.exerciseId ? EXERCISE_LIBRARY[g.exerciseId] : null;
+  const heavy = e && e.category !== 'isolation' && /main_strength|secondary_strength|power/.test(e.category || '') && e.movement !== 'isolation';
+  return (heavy ? 180 : 75) + (rir === 0 ? 30 : 0);
+}
+/* The screen after a lift: what you moved, against last time. Up for a few seconds, tap to skip. */
+function lfLiftSummary({ name, sets, last, unit, index, total, nextName, onDone }){
+  const work = sets.filter(x=> !x.w && x.done);
+  if(!work.length){ if(onDone) onDone(); return; }
+  const vol = work.reduce((a, x)=> a + (+x.weight || 0) * (+x.reps || 0), 0);
+  const pv = work.reduce((a, x, i)=> { const l = last && last.reps[i] != null ? last.reps[i] : null, w = last && last.weight && last.weight[i] != null ? last.weight[i] : (last && last.weight ? last.weight[last.weight.length - 1] : null); return a + (l != null && w != null ? l * w : 0); }, 0);
+  const dv = pv ? vol - pv : null;
+  const per = work.map((x, i)=> { const l = last && last.reps[i] != null ? last.reps[i] : null, w = last && last.weight && last.weight.length ? last.weight[Math.min(i, last.weight.length - 1)] : null; return { v: (+x.weight || 0) * (+x.reps || 0), p: l != null && w != null ? l * w : null, label: (x.weight != null ? +(+x.weight).toFixed(2) + '×' : '') + (+x.reps), pr: x.pr }; });
+  const mx = Math.max.apply(null, per.map(b=> Math.max(b.v, b.p || 0), 1)) * 1.08 || 1;
+  const esc = x=> String(x).replace(/[&<>"]/g, c=> ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+  const root = document.createElement('div'); root.className = 'lf-sum';
+  root.innerHTML = '<div class="lf-auto"><i></i></div><div class="lf-sk">Lift ' + index + ' of ' + total + ' done</div><h3>' + esc(name) + '</h3>'
+    + '<div class="lf-big3"><div><b>' + work.length + '</b><span>Sets</span></div><div><b>' + Math.round(vol).toLocaleString() + '</b><span>' + (unit === 'kg' ? 'Kg moved' : 'Total') + '</span></div><div><b>' + (dv == null ? '–' : (dv >= 0 ? '+' : '−') + Math.abs(Math.round(dv))) + '</b><span>Vs last</span></div></div>'
+    + '<div class="lf-chart">' + per.map((b, i)=> '<div class="lf-col"><div class="lf-wrap"><i style="height:' + Math.max(3, b.v / mx * 100) + '%;animation-delay:' + (i * 90) + 'ms"></i>' + (b.p != null ? '<u style="bottom:' + (b.p / mx * 100) + '%"></u>' : '') + '</div><span>' + esc(b.label) + (b.pr ? ' PR' : '') + '</span></div>').join('') + '</div>'
+    + '<div class="lf-cap">Each bar is one set. The dashed line is the same set last time; above it means more work.</div>'
+    + '<div class="lf-nx"><button type="button" class="lf-done">' + (nextName ? 'Next · ' + esc(nextName) : 'Done') + '</button><div class="lf-hint">Tap anywhere to skip</div></div>';
+  document.body.appendChild(root);
+  let finished = false, timer = null;
+  const fin = ()=>{ if(finished) return; finished = true; clearTimeout(timer); root.classList.remove('on'); setTimeout(()=> root.remove(), 380); if(onDone) onDone(); };
+  root.addEventListener('click', fin);
+  requestAnimationFrame(()=> requestAnimationFrame(()=>{ root.classList.add('on'); const b = root.querySelector('.lf-auto i'); if(b) b.style.transform = 'scaleX(0)'; }));
+  timer = setTimeout(fin, 4500);
+}
+
 /* ONE TICK A SET.
 
    Under each lift, its sets as rows: last time's reps and weight for that set, dimmed (or
@@ -34815,6 +34994,7 @@ function openSetWheelPicker({ title, reps, weight, repsValues, weightValues, set
    The sets/reps/weight boxes are still what Save reads. Ticked sets are written into them
    as per-set lists; untick everything and the boxes go back to the plan they opened on, so
    a lift you never touch saves as planned, as it always has. */
+const lfPairs = {};
 function initSetTicks(row){
   const host = row.querySelector('.set-ticks');
   if(!host) return;
@@ -34856,7 +35036,7 @@ function initSetTicks(row){
   const fmt = v => v == null ? '\u2013' : String(+(+v).toFixed(2));
   const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
   const write = ()=>{
-    const done = sets.filter(x => x.done);
+    const done = sets.filter(x => x.done && !x.w);
     const put = (el, v, planned)=>{ if(!el || el.value === v) { if(el){ if(planned) el.dataset.planned = planned; else delete el.dataset.planned; } return; }
       el.value = v; if(planned) el.dataset.planned = planned; else delete el.dataset.planned;
       el.dispatchEvent(new Event('input', { bubbles:true })); el.dispatchEvent(new Event('change', { bubbles:true })); };
@@ -34866,46 +35046,111 @@ function initSetTicks(row){
     put(setsEl, String(done.length), null);
     blockEditDirty = true;
   };
-  const restNow = ()=>{
+  const restNow = (x)=>{
     const go = document.getElementById('restGoBtn');
     if(go && !restTimerId) go.click();
-    else if(restTimerId){ restEndsAt = Date.now() + restChosen * 1000; tickRestTimer(); }
-  };
-  const paint = ()=>{
-    // One line a set: the number, "8 × 60 kg" as one thing to tap, and the tick.
-    const sx0 = row._srcExercise || {}, aLo = +sx0.repLow, aHi = +sx0.repHigh;
-    const aim = (isFinite(aLo) && aLo > 0 && isFinite(aHi) && aHi > 0)
-      ? `<div class="st-aim">Aim ${aLo === aHi ? aLo : aLo + '\u2013' + aHi} reps${sets.length && sets[0].weight != null ? ' at ' + fmt(sets[0].weight) + ' ' + unit : ''} \u00b7 tap a set to change</div>` : '';
-    host.innerHTML = aim + sets.map((x, i)=> `<div class="st-row${x.done ? ' done' : ''}" data-i="${i}">
-        <span class="st-n">${i + 1}</span>
-        <button type="button" class="st-v" aria-label="Set ${i + 1}: ${fmt(x.reps)} reps, ${fmt(x.weight)} ${unit}. Change">${fmt(x.reps)}<i>\u00d7</i>${fmt(x.weight)}<small>${x.weight == null ? '' : unit}</small></button>
-        <button type="button" class="st-ok" aria-pressed="${x.done}" aria-label="${x.done ? 'Undo' : 'Log'} set ${i + 1}">${tick}</button>
-      </div>`).join('') + `<div class="st-acts">
-        <button type="button" class="st-add">+ Add set</button>
-        <button type="button" class="st-copy"${sets.length > 1 ? '' : ' hidden'}>Same as set 1</button>
-        <button type="button" class="st-rir${rirBtn && rirBtn.dataset.rir !== undefined ? ' on' : ''}" aria-label="Reps left on your last set. Tap to change">${rirBtn && rirBtn.dataset.rir !== undefined ? rirBtn.textContent : 'RIR'}</button></div>`;
+    // Left alone if you picked a rest of your own; otherwise the rest fits the set.
+    const secs = restChosen !== REST_DEFAULT ? restChosen : lfRestSeconds(nameEl ? nameEl.value : '', null, x && x.w);
+    if(restTimerId){ restEndsAt = Date.now() + secs * 1000; tickRestTimer(); }
   };
   const rirBtn = row.querySelector('.week-ex-rir');
+  let openRow = null, sug = null, rollKey = null, undoSet = null;
+  const liftName = ()=> nameEl ? nameEl.value : '';
+  const workIdx = ()=> sets.map((x, i)=> x.w ? -1 : i).filter(i=> i >= 0);
+  const card = row;
+  const pairOf = ()=> lfPairs[liftName()] || null;
+  const nextCard = ()=> { const n = card.nextElementSibling; return n && n.classList.contains('edit-row') ? n : null; };
+  const paint = ()=>{
+    const sx0 = row._srcExercise || {}, aLo = +sx0.repLow, aHi = +sx0.repHigh;
+    const lastS = nameEl ? lastSetsFor(nameEl.value) : null;
+    const wk = sets.find(x=> !x.w) || sets[0];
+    let delta = '';
+    if(wk && wk.weight != null && lastS && lastS.weight.length){
+      const d = Math.round((wk.weight - lastS.weight[0]) * 100) / 100;
+      delta = d > 0 ? ' ↑ +' + d + ' vs last' : d < 0 ? ' ↓ ' + d + ' vs last' : ' · same as last';
+    }
+    const aim = (isFinite(aLo) && aLo > 0 && isFinite(aHi) && aHi > 0)
+      ? `<div class="st-aim">Aim ${aLo === aHi ? aLo : aLo + '–' + aHi} reps${wk && wk.weight != null ? ' at ' + fmt(wk.weight) + ' ' + unit + delta : ''}</div>` : '';
+    let wn = 0;
+    const rows = sets.map((x, i)=>{
+      const wi = x.w ? -1 : wn++;
+      const lr = wi >= 0 && lastS && lastS.reps[wi] != null ? lastS.reps[wi] : null;
+      const lw = wi >= 0 && lastS && lastS.weight.length ? lastS.weight[Math.min(wi, lastS.weight.length - 1)] : null;
+      const lastTxt = x.w ? 'warm-up' : lr != null ? fmt(lr) + (lw != null ? ' × ' + fmt(lw) : '') : '';
+      const rk = rollKey && rollKey.i === i ? ' lf-roll-' + rollKey.f : '';
+      return `<div class="st-rw${openRow === i ? ' open' : ''}" data-i="${i}"><div class="st-row${x.done ? ' done' : ''}${x.w ? ' warm' : ''}${rk}" data-i="${i}">
+        <span class="st-n">${x.w ? 'W' : wi + 1}</span><span class="st-last">${lastTxt}</span>
+        <button type="button" class="st-v" aria-label="Set ${i + 1}: ${fmt(x.reps)} reps, ${fmt(x.weight)} ${unit}. Change">${fmt(x.reps)}<i>×</i>${fmt(x.weight)}<small>${x.weight == null ? '' : unit}</small></button>
+        <button type="button" class="st-ok" aria-pressed="${x.done}" aria-label="${x.done ? 'Undo' : 'Log'} set ${i + 1}">${tick}</button>${x.pr ? '<span class="st-pr">PR</span>' : ''}</div><button type="button" class="st-del" aria-label="Delete set ${i + 1}">Delete</button></div>`;
+    }).join('');
+    rollKey = null;
+    const ref = sets.find(x=> !x.done && !x.w) || sets[sets.length - 1];
+    const ptxt = ref && ref.weight != null && unit === 'kg' ? lfPlateText(ref.weight, liftName()) : '';
+    const plates = unit === 'kg' && ref && ref.weight != null && ptxt
+      ? `<div class="lf-plate"><span>${ptxt}</span><button type="button" class="lf-plate-b">${LF_PLATES[lfPlateMode()].label} · ${lfPlateJump()} kg jumps</button></div>` : '';
+    let lastDone = -1; sets.forEach((x, i)=>{ if(x.done && !x.w) lastDone = i; });
+    const curRir = rirBtn && rirBtn.dataset.rir !== undefined ? +rirBtn.dataset.rir : null;
+    const rir = lastDone >= 0 ? `<div class="lf-rirq">Reps in reserve on set ${workIdx().indexOf(lastDone) + 1}?</div><div class="lf-rir">${[0, 1, 2, 3].map(r=> `<button type="button" data-r="${r}" class="${curRir === r ? 'on' : ''}">${r === 3 ? '3+' : r}</button>`).join('')}</div>` : '';
+    const sugH = sug ? `<div class="lf-sug"><span>${sug.t}</span><button type="button" class="lf-sug-y">Yes</button></div>` : '';
+    const first = !!card.previousElementSibling === false;
+    const canWarm = first && !sets.some(x=> x.w) && !sets.some(x=> x.done) && unit === 'kg' && sets.some(x=> x.weight != null && x.weight >= 40);
+    const pr = pairOf(), canPair = !!nextCard();
+    host.innerHTML = aim + rows + plates + rir + sugH + `<div class="st-acts">
+        <button type="button" class="st-add">+ Add set</button>
+        <button type="button" class="st-copy"${sets.length > 1 ? '' : ' hidden'}>Same as set 1</button>
+        ${canWarm ? '<button type="button" class="lf-warm">Warm-up</button>' : ''}
+        <button type="button" class="lf-tip">Tips</button>
+        ${pr ? '<button type="button" class="lf-ss">Unpair superset</button>' : (canPair ? '<button type="button" class="lf-ss">Superset with next</button>' : '')}
+      </div>`;
+  };
+  const showUndo = (msg, fn)=>{
+    let t = document.getElementById('lfUndo'); if(t) t.remove();
+    t = document.createElement('div'); t.id = 'lfUndo'; t.className = 'lf-undo';
+    t.innerHTML = '<span>' + msg + '</span><button type="button">Undo</button>'; document.body.appendChild(t);
+    t.querySelector('button').onclick = ()=>{ fn(); t.remove(); };
+    requestAnimationFrame(()=> t.classList.add('on')); setTimeout(()=>{ t.classList.remove('on'); setTimeout(()=> t.remove(), 300); }, 4000);
+  };
+  const liftDone = ()=>{
+    const idx = workIdx(); if(!idx.length || !idx.every(i=> sets[i].done)) return;
+    const all = [...document.querySelectorAll('#weekExerciseRows > .edit-row')], at = all.indexOf(card);
+    const nx = all.slice(at + 1).find(c=> c.querySelector('.st-ok[aria-pressed="false"]'));
+    const nm = nx && nx.querySelector('.week-ex-name');
+    setTimeout(()=> lfLiftSummary({ name: liftName(), sets, last: nameEl ? lastSetsFor(nameEl.value) : null, unit, index: at + 1, total: all.length, nextName: nm ? nm.value : '' }), 350);
+  };
   host.addEventListener('click', e=>{
-    const r = e.target.closest('.st-row'); const i = r ? +r.dataset.i : -1;
+    const rw = e.target.closest('.st-rw'); const i = rw ? +rw.dataset.i : -1;
+    if(e.target.closest('.st-del')){
+      if(sets.length < 2){ showToast('A lift needs at least one set'); return; }
+      const gone = sets[i]; sets.splice(i, 1); openRow = null; paint(); write();
+      showUndo('Set deleted', ()=>{ sets.splice(i, 0, gone); paint(); write(); });
+      return;
+    }
+    if(e.target.closest('.st-n') && i >= 0){ openRow = openRow === i ? null : i; paint(); return; }
     if(e.target.closest('.st-ok')){
-      sets[i].done = !sets[i].done; paint(); write();
-      if(sets[i].done){ restNow(); liveSessionSet(nameEl ? nameEl.value : '', i, sets, unit); }
+      openRow = null; const x = sets[i];
+      x.done = !x.done;
+      if(x.done && !x.w){
+        const h = exerciseHistory[exHistKey(liftName())], best = Math.max(h && h.bestBefore || 0, h && h.weight || 0);
+        x.pr = best > 0 && +x.weight > best;
+      } else x.pr = false;
+      sug = null; paint(); write();
+      if(x.done){
+        const pr = pairOf();
+        const wi = workIdx().indexOf(i);
+        if(!x.w) liveSessionSet(liftName(), wi, workIdx().map(k=> sets[k]), unit);
+        if(pr && pr.role === 'a'){ if(window.__s2pickByName) setTimeout(()=> window.__s2pickByName(pr.to), 350); }
+        else { restNow(x); if(pr && pr.role === 'b' && window.__s2pickByName) setTimeout(()=> window.__s2pickByName(pr.to), 350); }
+        liftDone();
+      }
       return;
     }
     if(e.target.closest('.st-v')){
-      const x = sets[i];
-      openSetWheelPicker({ title: `Set ${i + 1}`, reps: { title:'Reps', min:1, max:50, step:1, unit:'reps' },
-        weight: { title: unit === 'kg' ? 'Weight' : 'Result', min:0, max: unit === 'kg' ? 400 : 500, step: unit === 'kg' ? 2.5 : 1, decimalStep:0.5, decimals:2, allowDecimal:true, unit },
-        repsValues: [x.reps], weightValues: x.weight != null ? [x.weight] : [], setsValue: 1, lift: nameEl ? nameEl.value : '',
-        onCommit: (rj, wj)=>{
-          const rr = list(rj), ww = list(wj);
-          if(!rr.length && !ww.length) return;
-          if(rr.length) x.reps = rr[rr.length - 1];
-          if(ww.length) x.weight = ww[ww.length - 1];
-          const wasDone = x.done; x.done = true; paint(); write();
-          if(!wasDone){ restNow(); liveSessionSet(nameEl ? nameEl.value : '', i, sets, unit); }
-        } });
+      const x = sets[i], btn = e.target.closest('.st-v'), rc = btn.getBoundingClientRect();
+      const field = x.weight == null ? 'reps' : (e.clientX > rc.left + rc.width / 2 ? 'reps' : 'weight');
+      const isKg = field === 'weight' && unit === 'kg';
+      openSetKeypad({ title: `Set ${i + 1} · ${field === 'reps' ? 'Reps' : (unit === 'kg' ? 'Weight' : 'Result')}`, value: x[field], step: field === 'reps' ? 1 : (isKg ? lfPlateJump() : 1),
+        decimals: field === 'weight', unit: field === 'reps' ? 'reps' : unit, name: liftName(),
+        onChange: v=>{ x[field] = v; rollKey = { i, f: field === 'reps' ? 'r' : 'k' }; paint(); if(x.done) write(); } });
       return;
     }
     if(e.target.closest('.st-copy')){
@@ -34914,10 +35159,49 @@ function initSetTicks(row){
     if(e.target.closest('.st-add')){
       const last = sets[sets.length - 1]; sets.push({ reps: last.reps, weight: last.weight, done: false }); paint(); return;
     }
-    if(e.target.closest('.st-rir') && rirBtn){
-      setRirButton(rirBtn, nextRir(rirBtn.dataset.rir === undefined || rirBtn.dataset.rir === '' ? null : +rirBtn.dataset.rir));
-      blockEditDirty = true; paint(); return;
+    if(e.target.closest('.lf-warm')){
+      const w = sets.find(x=> !x.w).weight;
+      [[0.8, 3], [0.6, 5], [0.4, 8]].forEach(([f, r])=> sets.unshift({ reps: r, weight: lfRound(w * f), done: false, w: true }));
+      paint(); return;
     }
+    if(e.target.closest('.lf-tip')){ lfOpenTips(liftName()); return; }
+    if(e.target.closest('.lf-ss')){
+      const me = liftName(), nx = nextCard(), nm = nx && nx.querySelector('.week-ex-name');
+      if(lfPairs[me]){ const o = lfPairs[me].to; delete lfPairs[me]; delete lfPairs[o]; }
+      else if(nm){ lfPairs[me] = { to: nm.value, role: 'a' }; lfPairs[nm.value] = { to: me, role: 'b' }; showToast('Paired with ' + nm.value); }
+      paint(); return;
+    }
+    if(e.target.closest('.lf-plate-b')){
+      try{ localStorage.setItem('df_plates', lfPlateMode() === 'gym' ? 'home' : 'gym'); }catch(x){}
+      sets.forEach(x=>{ if(!x.done && !x.w && x.weight != null && lfPlateText(x.weight, liftName())) x.weight = lfRound(x.weight); });
+      paint(); showToast(LF_PLATES[lfPlateMode()].label + ': weights re-rounded'); return;
+    }
+    const rb = e.target.closest('.lf-rir button');
+    if(rb && rirBtn){
+      const v = +rb.dataset.r; setRirButton(rirBtn, v); blockEditDirty = true;
+      if(v === 0 && restTimerId){ restEndsAt += 30000; tickRestTimer(); }
+      let li = -1; sets.forEach((x, k)=>{ if(x.done && !x.w) li = k; });
+      sug = null;
+      const more = sets.some((x, k)=> k > li && !x.done && !x.w);
+      const cur = sets[li], sx = row._srcExercise || {}, lo = +sx.repLow;
+      if(cur && more && cur.weight != null && unit === 'kg'){
+        if(v === 0 || (isFinite(lo) && lo > 0 && cur.reps < lo)){ const kg = lfRound(cur.weight - lfPlateJump()); sug = { kg, t: 'That was a grinder. Drop the next sets to ' + fmt(kg) + ' kg?' }; }
+        else if(v >= 3){ const kg = lfRound(cur.weight + lfPlateJump()); sug = { kg, t: 'Felt easy. Go up to ' + fmt(kg) + ' kg for the next sets?' }; }
+      }
+      paint(); return;
+    }
+    if(e.target.closest('.lf-sug-y') && sug){
+      let first = -1; sets.forEach((x, k)=>{ if(!x.done && !x.w){ x.weight = sug.kg; if(first < 0) first = k; } });
+      rollKey = first >= 0 ? { i: first, f: 'k' } : null; sug = null; paint(); return;
+    }
+  });
+  /* Swipe a row left to delete it; swipe right to put it back. */
+  let sx0p = null, swRow = null;
+  host.addEventListener('pointerdown', e=>{ const r = e.target.closest('.st-rw'); if(!r || e.target.closest('.st-v,.st-ok,.st-del')){ sx0p = null; return; } sx0p = e.clientX; swRow = r; });
+  window.addEventListener('pointerup', e=>{
+    if(sx0p == null || !swRow) return;
+    const d = e.clientX - sx0p, i = +swRow.dataset.i; sx0p = null;
+    if(d < -40 && openRow !== i){ openRow = i; paint(); } else if(d > 40 && openRow === i){ openRow = null; paint(); }
   });
   /* WHAT YOU TYPE WINS OVER WHAT THE ROWS SHOW. The rows are seeded once, from the plan or last time. Type 8,8,8 in
      the boxes afterwards and the rows still showed 6,6,4; ticking them wrote the suggestion over your numbers. A
@@ -52071,8 +52355,8 @@ loadGoalProfile().then(async ()=>{
       if(!L.length){ upn.classList.remove('on'); return; }
       var at=L.indexOf(curCard); if(at<0) at=0;
       var rest=L.slice(at+1,at+4);
-      if(!rest.length){ upn.classList.remove('on'); return; }
-      upn.innerHTML='<h3>Up next</h3>'+rest.map(function(c,k){ var n=c.querySelector('.week-ex-name'); return '<button type="button" data-k="'+(at+1+k)+'">'+((n&&n.value)||'Lift')+'<span>'+fmt(c)+'</span></button>'; }).join('');
+      if(!rest.length&&at<1){ upn.classList.remove('on'); return; }
+      upn.innerHTML=(at>0?'<button type="button" class="lf-prev" data-prev="1">\u2039 Previous lift</button>':'')+(rest.length?'<h3>Up next</h3>':'')+rest.map(function(c,k){ var n=c.querySelector('.week-ex-name'); return '<button type="button" data-k="'+(at+1+k)+'">'+((n&&n.value)||'Lift')+'<span>'+fmt(c)+'</span></button>'; }).join('');
       upn.classList.add('on');
     }
     var wuEl=document.getElementById('warmupSection'), cdEl=document.getElementById('mobilitySection');
@@ -52131,13 +52415,17 @@ loadGoalProfile().then(async ()=>{
     }
     var _wd=false; if(wuEl) new MutationObserver(function(){ var d=doneOf(wuEl); if(d&&!_wd&&phase==='warm'&&moved) setTimeout(function(){ if(phase==='warm') setPhase('lift'); },500); _wd=d; chips(); }).observe(wuEl,{childList:true,subtree:true,characterData:true});
     window.__s2phaseStart=startPhase; window.__s2phaseEnd=sendBack;
-    upn.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var c=lifts()[+b.dataset.k]; if(c){ userPick=c; refresh(); pnl.scrollTop=0; } });
+    upn.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; if(b.dataset.prev){ window.__s2step(-1); return; } var c=lifts()[+b.dataset.k]; if(c){ userPick=c; refresh(); pnl.scrollTop=0; } });
     window.__s2next=function(){ if(!nextBtn) return null; var row=nextBtn.closest('.st-row'), card=nextBtn.closest('.edit-row'), nm=card&&card.querySelector('.week-ex-name'), n=row&&row.querySelector('.st-n'), v=row&&row.querySelector('.st-v'), all=card?card.querySelectorAll('.st-ok').length:0;
       return { name:(nm&&nm.value)||'Next set', set:n?n.textContent.trim():'', of:all, detail:v?v.textContent.replace(/\s+/g,' ').replace('×',' × ').replace(/\s+/g,' ').trim():'' }; };
-    var curCard=null, userPick=null;
+    var curCard=null, userPick=null, keepPick=null;
+    window.__s2pickByName=function(nm){ var c=lifts().filter(function(x){ var n=x.querySelector('.week-ex-name'); return n&&n.value===nm; })[0]; if(c&&c.querySelector('.st-ok[aria-pressed="false"]')){ userPick=c; refresh(); pnl.scrollTop=0; } };
+    window.__s2step=function(d){ var L=lifts(), at=Math.max(0,L.indexOf(curCard)), c=L[at+d]; if(c){ userPick=keepPick=c; refresh(); pnl.scrollTop=0; } };
+    (function(){ var x0=null,y0=null; pnl.addEventListener('touchstart',function(e){ if(e.target.closest('.st-rw,input,select,textarea')){ x0=null; return; } x0=e.touches[0].clientX; y0=e.touches[0].clientY; },{passive:true});
+      pnl.addEventListener('touchend',function(e){ if(x0==null) return; var dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0; x0=null; if(Math.abs(dx)>90&&Math.abs(dy)<50&&pnl.getAttribute('data-phase')!=='warm'&&pnl.getAttribute('data-phase')!=='cool') window.__s2step(dx<0?1:-1); }); })();
     function pickCurrent(){
       var L=lifts(); if(!L.length){ curCard=null; pnl.removeAttribute('data-lifts'); return; }
-      if(userPick && (L.indexOf(userPick)<0 || !userPick.querySelector('.st-ok[aria-pressed="false"]'))) userPick=null;
+      if(userPick && (L.indexOf(userPick)<0 || (userPick!==keepPick && !userPick.querySelector('.st-ok[aria-pressed="false"]')))) userPick=null;
       var auto=nextBtn?nextBtn.closest('.edit-row'):L[L.length-1];
       curCard=userPick||auto||L[0];
       L.forEach(function(c){ c.classList.toggle('s2-cur',c===curCard); });
@@ -52151,7 +52439,7 @@ loadGoalProfile().then(async ()=>{
     }
     function columns(){
       [].forEach.call(ls.querySelectorAll('.set-ticks'),function(tb){
-        if(!tb.querySelector('.s2-th')){ var th=document.createElement('div'); th.className='s2-th'; th.innerHTML='<span>Set</span><span>Target kg</span><span>Target reps</span><span></span>'; tb.insertBefore(th,tb.firstChild); }
+        if(!tb.querySelector('.s2-th')){ var th=document.createElement('div'); th.className='s2-th'; th.innerHTML='<span>Set</span><span>Last</span><span>Kg</span><span>Reps</span><span></span>'; tb.insertBefore(th,tb.firstChild); }
         [].forEach.call(tb.querySelectorAll('.st-row'),function(r){
           var v=r.querySelector('.st-v'); if(!v) return;
           var m=/(-?[\d.,]+)\s*×\s*(-?[\d.,]+)?/.exec(v.textContent.replace(/\s+/g,' ')); var reps=m?m[1]:'', kg=m&&m[2]?m[2]:'–';
