@@ -7135,7 +7135,7 @@ html.studio:not(.pn) #panel-data svg path[stroke]:not(#_):not(#__), html.studio:
 html.studio:not(.pn) #trendMetricPills .spark path[opacity]:not(#_):not(#__){ stroke-dasharray:1 5 !important; opacity:.5 !important; }
 html.studio:not(.pn) #panel-data .pg-area:not(#_):not(#__){ display:none !important; }
 html.studio:not(.pn) #panel-data svg line:not(#_):not(#__){ stroke:var(--st-line) !important; stroke-width:.6px !important; }
-#fuelRings{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding:6px 0 18px; color:var(--st-ink,#151515); } #fuelRings > div{ white-space:nowrap; min-width:0; } #fuelRings b{ display:inline-block; font-size:34px; font-weight:200; letter-spacing:-.03em; line-height:1; } #fuelRings small{ font-size:13px; opacity:.6; margin-left:3px; } #fuelRings span{ display:block; font-size:9px; letter-spacing:.06em; white-space:nowrap; text-transform:uppercase; opacity:.6; margin-top:8px; }
+#fuelRings{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; padding:14px 22px 6px; color:var(--st-ink,#151515); } #fuelRings > div{ white-space:nowrap; min-width:0; } #fuelRings b{ display:inline-block; font-size:34px; font-weight:200; letter-spacing:-.03em; line-height:1; } #fuelRings small{ font-size:13px; opacity:.6; margin-left:3px; } #fuelRings span{ display:block; font-size:9px; letter-spacing:.06em; white-space:nowrap; text-transform:uppercase; opacity:.6; margin-top:8px; }
 .s3-recl{ font-size:11px; letter-spacing:.12em; text-transform:uppercase; opacity:.6; margin:0 0 8px; }
 .s3-recs{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px; }
 .s3-rc{ all:unset; box-sizing:border-box; cursor:pointer; border:1px solid currentColor; border-radius:12px; padding:8px 12px; display:flex; flex-direction:column; gap:2px; max-width:100%; min-width:0; }
@@ -15892,7 +15892,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.254';
+const APP_VERSION = '2026.11.30.255';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16288,6 +16288,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.255': 'Fuel: the three numbers sit above the chart.',
   '2026.11.30.254': 'Fuel: calories, protein and water left are three equal numbers, and the score and the other measures sit down the page as before.',
   '2026.11.30.253': 'Fuel shows calories, protein and water left as three big numbers. The climbing line is gone.',
   '2026.11.30.252': 'Fuel shows your day as a climbing line: calories eaten against the clock, with a faint pace line to the target and a dot for now. The rings are gone.',
@@ -51737,7 +51738,7 @@ loadGoalProfile().then(async ()=>{
         if(fEmpty){ stRm('stFuelChart'); var tg=((document.querySelector('#panel-fuel .s3-hero .mins')||{}).textContent||'').match(/[\d,]{3,}/);
           stEmp('stEmpFuel','panel-fuel',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Fuel today',t:'Nothing logged yet',cap:'Log a meal or some water and today starts filling in'+(tg?' against your '+tg[0]+' cal target':'')+'.',btn:'Log a meal'},function(){ var g=document.querySelector('#panel-fuel .s3-hero .go'); if(g) g.click(); }); }
         else { stRm('stEmpFuel');
-        stPlace('stFuelChart','panel-fuel',function(pn){ return pn.querySelector('.s3-hero'); },(fwk?'<div class="lab">Calories · this week</div><div class="fig lg">'+(favg?favg.toLocaleString():'–')+'<small>avg</small></div><p class="cap">Calories a day, from '+w7.length+(w7.length===1?' day':' days')+' logged.</p>':'')+(fwk?'':'<div class="lab cl">Calories · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(vals,330,100)+'</svg>')); }
+        stPlace('stFuelChart','panel-fuel',function(pn){ return pn.querySelector('#fuelRings')||pn.querySelector('.s3-hero'); },(fwk?'<div class="lab">Calories · this week</div><div class="fig lg">'+(favg?favg.toLocaleString():'–')+'<small>avg</small></div><p class="cap">Calories a day, from '+w7.length+(w7.length===1?' day':' days')+' logged.</p>':'')+(fwk?'':'<div class="lab cl">Calories · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(vals,330,100)+'</svg>')); }
       } else if(cur==='recover'){
         var ser=await metricSeries(), key=(ser.charge&&ser.charge.length>1)?'charge':'sleepHrs', v=(ser[key]||[]).slice(-14);
         var rwk=!!document.querySelector('#panel-recover .s3-seg button[data-m="week"].on'), r7=v.slice(-7), ravg=r7.length?Math.round(r7.reduce(function(a,b){ return a+b; },0)/r7.length*10)/10:null;
@@ -52991,7 +52992,7 @@ loadGoalProfile().then(async ()=>{
       paintShared(fp,fp.__st,hero,status,rows,week);
       try{ var rh=fp.querySelector('#fuelRings'), rr=fp.querySelector('.s3-rows');
         if(c!=='nutrition'||fp.__st.m==='week'){ if(rh) rh.remove(); }
-        else{ if(!rh){ rh=document.createElement('div'); rh.id='fuelRings'; rr.parentNode.insertBefore(rh,rr); }
+        else{ var hh=fp.querySelector('.s3-hero'); if(!rh){ rh=document.createElement('div'); rh.id='fuelRings'; } if(hh&&hh.nextSibling!==rh) hh.parentNode.insertBefore(rh,hh.nextSibling);
           /* THE THREE THAT MATTER, as big numbers: what is left of calories, protein and water today. */
           var pg=(P&&P.hasProtein)?Math.round(P.protein):0, pl=Math.max(0,F.t.protein-pg), wl=Math.max(0,(F.t.water-water)/1000);
           function fn(n,u,l){ return '<div><b>'+n+'</b><span>'+l+'</span></div>'; }
