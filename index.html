@@ -7891,6 +7891,15 @@ html.studio .lf-prev{ all:unset; cursor:pointer; display:block; padding:10px 0; 
 .lf-keys{ display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--st-line, #c9c6bd); border:1px solid var(--st-line, #c9c6bd); }
 .lf-keys button, .lf-keys span{ all:unset; box-sizing:border-box; background:var(--st-paper, #f3f1ec); text-align:center; padding:15px; font:300 24px var(--st-font, inherit); cursor:pointer; }
 .lf-done{ all:unset; box-sizing:border-box; display:block; width:100%; text-align:center; margin-top:14px; padding:15px; border-radius:99px; background:var(--st-ink, #141414); color:var(--st-paper, #f3f1ec); font:500 12px var(--st-font, inherit); letter-spacing:.12em; text-transform:uppercase; cursor:pointer; }
+.lf-kind{ margin:16px 0 4px; font:500 10px var(--st-font, inherit); letter-spacing:.14em; text-transform:uppercase; color:var(--st-dim, #777); }
+.lf-alt{ display:flex; align-items:center; gap:8px; padding:12px 0; border-top:1px solid var(--st-line, #d8d5cc); }
+.lf-alt-t{ flex:1; min-width:0; } .lf-alt-t b{ display:block; font-weight:400; font-size:16px; } .lf-alt-t i{ display:block; font-style:normal; font-size:12px; color:var(--st-dim, #777); margin-top:2px; }
+.lf-use, .lf-keep, .lf-chartb{ all:unset; box-sizing:border-box; cursor:pointer; font:500 10px var(--st-font, inherit); letter-spacing:.1em; text-transform:uppercase; padding:9px 12px; border-radius:99px; border:1px solid var(--st-line, #d8d5cc); white-space:nowrap; }
+.lf-use{ background:var(--st-ink, #141414); color:var(--st-paper, #f3f1ec); border-color:transparent; }
+.lf-chartb{ display:block; width:100%; text-align:center; margin-top:16px; padding:14px; }
+.cvt{ display:block; width:100%; font-size:13px; } .cvt-r{ display:grid; grid-template-columns:minmax(0,1.9fr) repeat(5,minmax(0,1fr)); align-items:center; padding:9px 0; border-top:1px solid var(--st-line, #d8d5cc); }
+.cvt-r span{ text-align:right; font-weight:300; } .cvt-r span.n{ text-align:left; font-weight:400; } .cvt-r i{ display:block; font-style:normal; font-size:10px; color:var(--st-dim, #777); }
+.cvt-r.me span{ font-weight:500; } .cvt-h span{ font-size:10px; color:var(--st-dim, #777); letter-spacing:.06em; }
 .lf-tips{ margin:8px 0; padding-left:18px; font-size:15px; line-height:1.5; } .lf-tips li{ margin:0 0 10px; }
 .lf-bad{ color:var(--st-dim, #7a776f); font-size:14px; margin:6px 0; } .lf-why{ color:var(--st-dim, #7a776f); font-size:12px; margin:12px 0 0; }
 /* the screen after a lift */
@@ -16040,7 +16049,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.264';
+const APP_VERSION = '2026.11.30.265';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16436,6 +16445,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.265': 'Tap a lift\u2019s name during a workout to swap it: the same lift on other equipment or similar lifts, each with the weight to start at, plus a conversion chart (barbell, dumbbell, machine, cable).',
   '2026.11.30.264': 'New workout logging: a set list with last time beside it, tap to log, a number pad instead of wheels, swipe to delete a set, warm-up sets, auto-adjust after effort, tips per lift, supersets, smart rest, and a quick summary after each lift.',
   '2026.11.30.263': 'Today\u2019s workout now shows the weight to aim for under each lift\u2019s sets and reps, with how far it is from last time and an arrow when it goes up or down.',
   '2026.11.30.262': 'Empty Track pages say what they need instead of going blank. Muscle detail and the log sheet choices restyled.',
@@ -34917,6 +34927,119 @@ function lfOpenTips(name){
   const t = lfTipsFor(name), esc = x=> String(x).replace(/[&<>"]/g, c=> ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
   lfSheet('How to · ' + esc(name), '<ul class="lf-tips">' + t.cues.map(c=> '<li>' + esc(c) + '</li>').join('') + '</ul><p class="lf-bad">Common mistake: ' + esc(t.bad) + '</p>' + (t.why ? '<p class="lf-why">' + esc(t.why) + '</p>' : ''));
 }
+
+/* ALTERNATIVES AND THE CONVERSION CHART. Tap a lift's name: same lift on other equipment, and similar lifts, each with the
+   weight to start at. Conversions are a starting point (barbell = 1): the same work takes less per hand with dumbbells. */
+const LF_EQ = {
+  barbell:{ label:'Barbell', hint:'total on the bar', step:null },
+  smith:{ label:'Smith machine', hint:'total on the bar', step:null },
+  plate:{ label:'Plate-loaded machine', hint:'total plates', step:5 },
+  stack:{ label:'Machine (stack)', hint:'stack setting', step:5 },
+  dumbbell:{ label:'Dumbbells', hint:'each hand', step:2 },
+  cable:{ label:'Cable', hint:'each side', step:2.5 },
+  kettlebell:{ label:'Kettlebell', hint:'each hand', step:4 }
+};
+function lfEqOf(name){
+  const n = String(name || '').toLowerCase();
+  if(/smith/.test(n)) return 'smith';
+  if(/dumbbell|\bdb\b/.test(n)) return 'dumbbell';
+  if(/kettlebell|goblet/.test(n)) return 'kettlebell';
+  if(/cable|pushdown|pulldown|face pull/.test(n)) return 'cable';
+  if(/machine|pec deck|leg press|hack squat/.test(n)) return 'stack';
+  const g = guessTagsFromLibrary(name) || {}, e = g.exerciseId ? EXERCISE_LIBRARY[g.exerciseId] : null, q = e && e.equipment && e.equipment[0];
+  if(q === 'dumbbell') return 'dumbbell'; if(q === 'cable') return 'cable'; if(q === 'machine') return 'stack'; if(q === 'kettlebell') return 'kettlebell';
+  if(q === 'barbell' || q === 'trap_bar') return 'barbell';
+  return /press|squat|deadlift|row|thrust/.test(n) ? 'barbell' : null;
+}
+function lfEqFactor(eq, name, movement, isolation){
+  const n = String(name || '').toLowerCase();
+  if(eq === 'barbell' || eq === 'smith') return 1;
+  if(eq === 'plate') return .9;
+  if(eq === 'stack') return .85;
+  if(eq === 'cable') return .3;
+  if(eq === 'kettlebell') return /goblet/.test(n) ? .25 : .3;
+  if(eq === 'dumbbell') return /goblet/.test(n) ? .25 : movement === 'pull' ? .4 : isolation ? .42 : .38;
+  return 1;
+}
+function lfConvert(w, fromEq, toEq, name, movement, isolation){
+  const raw = (+w) / lfEqFactor(fromEq, name, movement, isolation) * lfEqFactor(toEq, name, movement, isolation);
+  const st = (LF_EQ[toEq] && LF_EQ[toEq].step) || 0;
+  if(st) return Math.max(st, Math.round(raw / st) * st);
+  return lfRound(raw);
+}
+function lfOpenAlternatives(row){
+  const nameEl = row.querySelector('.week-ex-name'), weightEl = row.querySelector('.week-ex-weight'), repsEl = row.querySelector('.week-ex-reps');
+  if(!nameEl) return;
+  const esc = x=> String(x).replace(/[&<>"]/g, c=> ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+  const cur = nameEl.value, g = guessTagsFromLibrary(cur) || {}, ce = g.exerciseId ? EXERCISE_LIBRARY[g.exerciseId] : null;
+  const mv = (ce && ce.movement) || (row.querySelector('.week-ex-movement') || {}).value || 'push', iso = !!ce && ce.category === 'isolation';
+  const fromEq = lfEqOf(cur);
+  const wk = (String(weightEl && weightEl.value || '').split(SET_LIST_SEP).map(parseFloat).filter(isFinite)[0]) || ((lastSetsFor(cur) || {}).weight || [])[0] || 0;
+  const fmtW = (v, eq)=> (+v.toFixed(2)) + ' kg' + (eq && LF_EQ[eq] && LF_EQ[eq].hint !== 'total on the bar' && LF_EQ[eq].hint !== 'total plates' ? ' ' + LF_EQ[eq].hint : '');
+  const items = [];
+  const base = String(cur).replace(/\b(barbell|dumbbell|db|smith machine|smith|machine|cable|kettlebell)\b\s*/ig, '').trim();
+  if(fromEq && wk && /press|row|squat|deadlift|curl|raise|fly|lunge|extension|thrust/i.test(base)){
+    [['barbell','Barbell'],['dumbbell','Dumbbell'],['smith','Smith Machine'],['stack','Machine'],['cable','Cable']].forEach(([eq, lab])=>{
+      if(eq === fromEq || (eq === 'barbell' && fromEq === 'smith')) return;
+      if(eq === 'cable' && !/row|curl|fly|extension|raise/i.test(base)) return;
+      items.push({ name: lab + ' ' + base, eq, kind:'Same lift, other equipment' });
+    });
+  }
+  const area = (ce && ce.area) || (row.querySelector('.week-ex-area') || {}).value;
+  if(ce && area){
+    Object.keys(EXERCISE_LIBRARY).filter(id=>{ const e = EXERCISE_LIBRARY[id]; return id !== g.exerciseId && e.area === area && e.movement === ce.movement && e.category === ce.category && !/bodyweight/.test((e.equipment || [])[0] || ''); })
+      .sort((a, b)=> (HYPERTROPHY_TIER_RANK[EXERCISE_LIBRARY[b].hypertrophyTier] || 0) - (HYPERTROPHY_TIER_RANK[EXERCISE_LIBRARY[a].hypertrophyTier] || 0)).slice(0, 5)
+      .forEach(id=>{ const e = EXERCISE_LIBRARY[id]; if(!items.some(x=> x.name.toLowerCase() === e.name.toLowerCase())) items.push({ name:e.name, eq:lfEqOf(e.name), id, kind:'Similar lifts' }); });
+  }
+  let h = '<p class="s3-p">Instead of <b>' + esc(cur) + '</b>' + (wk ? ' at ' + esc(fmtW(wk, fromEq)) : '') + '. Weights are a starting point; the first set tells you.</p>';
+  let kind = '';
+  items.forEach((it, k)=>{
+    if(it.kind !== kind){ kind = it.kind; h += '<p class="lf-kind">' + esc(kind) + '</p>'; }
+    const cw = (wk && fromEq && it.eq) ? lfConvert(wk, fromEq, it.eq, it.name, mv, iso) : null;
+    h += '<div class="lf-alt"><div class="lf-alt-t"><b>' + esc(it.name) + '</b><i>' + (cw ? 'Start near ' + esc(fmtW(cw, it.eq)) : 'No weight to convert') + '</i></div><button type="button" class="lf-use" data-k="' + k + '">Use today</button>' + (it.id ? '<button type="button" class="lf-keep" data-k="' + k + '">Keep in plan</button>' : '') + '</div>';
+  });
+  if(!items.length) h += '<p class="s3-p">No close alternatives for this one in the library.</p>';
+  h += '<button type="button" class="lf-chartb">Conversion chart</button>';
+  lfSheet('Swap ' + esc(cur), h, (sc, close)=>{
+    sc.addEventListener('click', e=>{
+      if(e.target.closest('.lf-chartb')){ close(); setTimeout(()=> lfOpenChart(cur, wk, fromEq, mv, iso), 280); return; }
+      const u = e.target.closest('.lf-use'), kp = e.target.closest('.lf-keep');
+      const b = u || kp; if(!b) return; const it = items[+b.dataset.k]; if(!it) return;
+      if(kp){ togglePinnedExercise(it.id).then(on=>{ kp.textContent = on ? 'Kept' : 'Keep in plan'; try{ showToast(on ? it.name + ' stays in your plan.' : 'Removed from your plan.'); }catch(x){} }); return; }
+      const cw = (wk && fromEq && it.eq) ? lfConvert(wk, fromEq, it.eq, it.name, mv, iso) : null;
+      nameEl.value = it.name;
+      if(cw && weightEl){ weightEl.value = String(cw); weightEl.dataset.planned = '1'; }
+      if(repsEl) repsEl.dataset.planned = '1';
+      const e2 = it.id && EXERCISE_LIBRARY[it.id]; if(e2){ const a1 = row.querySelector('.week-ex-area'), m1 = row.querySelector('.week-ex-movement'); if(a1) a1.value = e2.area || a1.value; if(m1) m1.value = e2.movement || m1.value; }
+      ['input','change'].forEach(t=> nameEl.dispatchEvent(new Event(t, { bubbles:true })));
+      initSetTicks(row); try{ window.__s2next && window.__s2next(); }catch(x){}
+      close(); try{ showToast('Swapped to ' + it.name + (cw ? ' · start near ' + cw + ' kg' : '') + '.'); }catch(x){}
+    });
+  });
+}
+function lfOpenChart(name, wk, fromEq, mv, iso){
+  const esc = x=> String(x).replace(/[&<>"]/g, c=> ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+  const base = fromEq && wk ? wk : 60, from = fromEq || 'barbell';
+  const eqs = ['barbell','dumbbell','smith','plate','stack','cable','kettlebell'];
+  const cols = [40, 60, 80, 100];
+  const cell = (t, c)=> '<span class="' + (c || '') + '">' + t + '</span>';
+  let h = '<p class="s3-p">' + (fromEq && wk ? esc(name) + ' at ' + esc(String(wk)) + ' kg, in other equipment:' : 'Barbell weight in other equipment:') + '</p><div class="cvt"><div class="cvt-r cvt-h">' + cell('', 'n') + cell(esc(String(base)) + (fromEq && wk ? ' now' : '')) + cols.map(c=> cell(String(c))).join('') + '</div>';
+  eqs.forEach(eq=>{
+    h += '<div class="cvt-r' + (eq === from ? ' me' : '') + '">' + cell(esc(LF_EQ[eq].label) + '<i>' + esc(LF_EQ[eq].hint) + '</i>', 'n') + cell(String(lfConvert(base, from, eq, name, mv, iso))) + cols.map(c=> cell(String(lfConvert(c, 'barbell', eq, name, mv, iso)))).join('') + '</div>';
+  });
+  h += '</div><p class="s3-p">Columns after the first are barbell weights. Rule of thumb: each dumbbell is about 40% of the barbell, a machine about 85–90%, a cable stack about 30% per side.</p>';
+  lfSheet('Conversion chart', h);
+}
+/* Tap the lift's name during a workout and the alternatives open, rather than the keyboard. */
+document.addEventListener('focusin', e=>{
+  const el = e.target;
+  if(!el || !el.classList || !el.classList.contains('week-ex-name')) return;
+  const row = el.closest('.edit-row, .week-ex-row, [data-ex-row]') || el.parentElement && el.closest('div');
+  const sheet = el.closest('#logSheet'); if(!sheet || !sheet.querySelector('.s2-logbar')) return;
+  const r = (function(){ let n = el; while(n && n !== sheet){ if(n.querySelector && n.querySelector('.set-ticks') && n.querySelector('.week-ex-weight')) return n; n = n.parentElement; } return null; })();
+  if(!r) return;
+  el.blur(); lfOpenAlternatives(r);
+}, true);
 /* One bottom sheet, rebuilt each time, above the log sheet. */
 function lfSheet(title, html, after){
   let sc = document.getElementById('lfScrim'); if(sc) sc.remove();
@@ -34996,8 +35119,11 @@ function lfLiftSummary({ name, sets, last, unit, index, total, nextName, onDone 
    a lift you never touch saves as planned, as it always has. */
 const lfPairs = {};
 function initSetTicks(row){
-  const host = row.querySelector('.set-ticks');
+  let host = row.querySelector('.set-ticks');
   if(!host) return;
+  /* Re-running (after a swap) must not stack a second set of listeners on the same row. */
+  if(row.__lfAbort){ row.__lfAbort.abort(); const fresh = host.cloneNode(false); host.replaceWith(fresh); host = fresh; }
+  const lfAc = new AbortController(); row.__lfAbort = lfAc;
   const repsEl = row.querySelector('.week-ex-reps'), weightEl = row.querySelector('.week-ex-weight'), setsEl = row.querySelector('.week-ex-sets');
   if(!repsEl || !weightEl) return;
   const nameEl = row.querySelector('.week-ex-name');
@@ -35202,7 +35328,7 @@ function initSetTicks(row){
     if(sx0p == null || !swRow) return;
     const d = e.clientX - sx0p, i = +swRow.dataset.i; sx0p = null;
     if(d < -40 && openRow !== i){ openRow = i; paint(); } else if(d > 40 && openRow === i){ openRow = null; paint(); }
-  });
+  }, { signal: lfAc.signal });
   /* WHAT YOU TYPE WINS OVER WHAT THE ROWS SHOW. The rows are seeded once, from the plan or last time. Type 8,8,8 in
      the boxes afterwards and the rows still showed 6,6,4; ticking them wrote the suggestion over your numbers. A
      real keystroke (not the write() above, which is synthetic) now rebuilds the rows from the boxes, as done. */
@@ -35212,7 +35338,7 @@ function initSetTicks(row){
     if(!r.length || !n) return;
     sets = Array.from({ length: n }, (_, i)=> ({ reps: r[Math.min(i, r.length - 1)], weight: w.length ? w[Math.min(i, w.length - 1)] : null, done: true }));
     paint();
-  }));
+  }, { signal: lfAc.signal }));
   paint();
 }
 /* Last session of a lift: { reps:[...], weight:[...] }, or null with no history.
