@@ -7132,12 +7132,18 @@ html.studio:not(.pn) #panel-data{ counter-reset:stsec; }
 html.studio:not(.pn) #panel-data .s2-glab:not(#_):not(#__){ counter-increment:stsec; }
 html.studio:not(.pn) #panel-data .s2-glab:not(#_):not(#__)::before{ content:counter(stsec,decimal-leading-zero); color:var(--st-dim); margin-right:12px; font-variant-numeric:tabular-nums; }
 html.studio:not(.pn) #panel-data svg path[stroke]:not(#_):not(#__), html.studio:not(.pn) #panel-data svg polyline:not(#_):not(#__), html.studio:not(.pn) #trendMetricPills .spark path:not(#_):not(#__){ stroke-width:1.1px !important; vector-effect:non-scaling-stroke; stroke-linecap:round; }
+html.studio:not(.pn) #trendMetricPills .spark path[opacity]:not(#_):not(#__){ stroke-dasharray:1 5 !important; opacity:.5 !important; }
 html.studio:not(.pn) #panel-data .pg-area:not(#_):not(#__){ display:none !important; }
 html.studio:not(.pn) #panel-data svg line:not(#_):not(#__){ stroke:var(--st-line) !important; stroke-width:.6px !important; }
+#fuelRings{ display:flex; justify-content:center; padding:6px 0 14px; color:var(--st-ink,#151515); } #fuelRings svg{ width:190px; max-width:60%; }
 .s3-recl{ font-size:11px; letter-spacing:.12em; text-transform:uppercase; opacity:.6; margin:0 0 8px; }
 .s3-recs{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 16px; }
 .s3-rc{ all:unset; box-sizing:border-box; cursor:pointer; border:1px solid currentColor; border-radius:12px; padding:8px 12px; display:flex; flex-direction:column; gap:2px; max-width:100%; min-width:0; }
 .s3-rc b{ font-weight:500; font-size:14px; } .s3-rc small{ font-size:11px; opacity:.65; } .s3-rc.yd{ background:var(--st-ink,#151515); color:var(--st-paper,#fff); border-color:transparent; }
+html.studio:not(.pn) .s3-rc.on:not(#_):not(#__){ background:var(--st-ink) !important; color:var(--st-paper) !important; }
+.s3-foods{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; } .s3-recs .s3-rc, .s3-foods .s3-rc{ flex:0 1 auto; }
+.s3-step{ display:flex; align-items:center; justify-content:space-between; border:1px solid currentColor; border-radius:99px; padding:6px 8px; margin:0 0 14px; } .s3-step[hidden]{ display:none; }
+.s3-step button{ all:unset; cursor:pointer; width:36px; height:36px; border-radius:50%; border:1px solid currentColor; display:grid; place-items:center; font-size:20px; } .s3-step span{ font-size:22px; font-weight:200; }
 html.studio:not(.pn) .s3-rc:not(#_):not(#__){ background:transparent !important; color:var(--st-ink) !important; border:1px solid var(--st-ink) !important; border-radius:12px !important; }
 html.studio:not(.pn) .s3-rc b:not(#_):not(#__), html.studio:not(.pn) .s3-rc small:not(#_):not(#__){ color:inherit !important; }
 html.studio:not(.pn) .s3-rc.yd:not(#_):not(#__){ background:var(--st-ink) !important; color:var(--st-paper) !important; }
@@ -15886,7 +15892,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.249';
+const APP_VERSION = '2026.11.30.251';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16282,6 +16288,8 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.251': 'The lock-screen session card gets the ink look with contour lines. The app icon has dark and tinted versions. Empty Track charts show a dotted line.',
+  '2026.11.30.250': 'Fuel shows calories and protein as two thin rings. Log a meal has common foods with a portion stepper that fill calories and protein together.',
   '2026.11.30.249': 'Pull down from the top of any screen to sync: Health is read again, Charge and the widget refresh, and the logo does its wave.',
   '2026.11.30.248': 'Fuel is simpler: Calories, Protein and Water with what is left, and the rest under More details. Log a meal shows your recent meals as one-tap chips, plus Same as yesterday.',
   '2026.11.30.247': 'Track gets numbered section rules and thin ink chart lines. New medium widget. New app icon and launch screens with the contour lines.',
@@ -52979,6 +52987,11 @@ loadGoalProfile().then(async ()=>{
       if(c==='nutrition'){ rows=F.more?simple+rows+macroCard(fe):simple; }
       else if(c!=='hydration'&&c!=='energy') rows+=macroCard(fe);
       paintShared(fp,fp.__st,hero,status,rows,week);
+      try{ var rh=fp.querySelector('#fuelRings'), rr=fp.querySelector('.s3-rows');
+        if(c!=='nutrition'||fp.__st.m==='week'){ if(rh) rh.remove(); }
+        else{ if(!rh){ rh=document.createElement('div'); rh.id='fuelRings'; rr.parentNode.insertBefore(rh,rr); }
+          var fc=Math.min(1,cal/(F.t.cal||1)), fpr=Math.min(1,((P&&P.hasProtein)?P.protein:0)/(F.t.protein||1));
+          rh.innerHTML='<svg viewBox="0 0 200 200" role="img" aria-label="Calories and protein against today\u2019s targets" fill="none" stroke="currentColor"><circle cx="100" cy="100" r="88" stroke-opacity=".15"/>'+(fc>0.005?'<circle cx="100" cy="100" r="88" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="'+(553*fc).toFixed(1)+' 553" transform="rotate(-90 100 100)"/>':'')+'<circle cx="100" cy="100" r="68" stroke-opacity=".15"/>'+(fpr>0.005?'<circle cx="100" cy="100" r="68" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="'+(427*fpr).toFixed(1)+' 427" transform="rotate(-90 100 100)"/>':'')+'<text x="100" y="104" text-anchor="middle" font-size="34" font-weight="200" fill="currentColor" stroke="none">'+num(Math.max(0,F.t.cal-cal))+'</text><text x="100" y="124" text-anchor="middle" font-size="9" letter-spacing="2" fill="currentColor" stroke="none" opacity=".6">CAL LEFT</text></svg>'; } }catch(x){}
     }
     function scoreSheet(kind){
       var T={
@@ -53039,6 +53052,7 @@ loadGoalProfile().then(async ()=>{
         });
       });
     }
+    var FOODS=[['Chicken 150 g',250,46],['Whey shake',130,25],['Eggs \u00d73',210,18],['Greek yoghurt',150,15],['Tuna tin',120,26],['Rice cup',200,4]];
     function mealSheet(){
       var hr=new Date().getHours(), nm=hr<11?'Breakfast':(hr<15?'Lunch':(hr<21?'Dinner':'Snack'));
       function list(){ return F.d.meals.length?'<ul class="s3-list">'+F.d.meals.map(function(m,i){ return '<li><span><b>'+esc(m.n||'Meal')+'</b><i>'+num(m.cal)+' cal'+(m.p!=null&&m.p!==''?' \u00b7 '+m.p+' g protein':'')+(m.c!=null&&m.c!==''?' \u00b7 '+m.c+' g carbs':'')+(m.f!=null&&m.f!==''?' \u00b7 '+m.f+' g fat':'')+'</i></span><button type="button" class="s3-del" data-i="'+i+'" aria-label="Remove '+esc(m.n||'meal')+'">'+svg('<path d="M6 6l12 12M18 6 6 18"/>')+'</button></li>'; }).join('')+'</ul>':''; }
@@ -53047,6 +53061,8 @@ loadGoalProfile().then(async ()=>{
         +'<label class="s3-f"><span>Protein in grams (optional)</span><input id="s3Pro" type="number" inputmode="numeric" min="0" max="300" placeholder="35"></label>'
         +'<label class="s3-f"><span>Carbs in grams (optional)</span><input id="s3Carb" type="number" inputmode="numeric" min="0" max="600" placeholder="60"></label>'
         +'<label class="s3-f"><span>Fat in grams (optional)</span><input id="s3Fat" type="number" inputmode="numeric" min="0" max="300" placeholder="20"></label>'
+        +'<div class="s3-foods" role="group" aria-label="Common foods">'+FOODS.map(function(f,i){ return '<button type="button" class="s3-rc s3-fd" data-f="'+i+'"><b>'+f[0]+'</b><small>'+f[1]+' cal \u00b7 '+f[2]+' g</small></button>'; }).join('')+'</div>'
+        +'<div class="s3-step" id="s3Step" hidden><button type="button" data-d="-0.5" aria-label="Less">\u2212</button><span id="s3StepV">\u00d71</span><button type="button" data-d="0.5" aria-label="More">+</button></div>'
         +'<div class="s3-picks" role="group" aria-label="Quick sizes"><button type="button" class="s3-pick" data-v="350">Light<small>350</small></button><button type="button" class="s3-pick" data-v="600">Normal<small>600</small></button><button type="button" class="s3-pick" data-v="900">Big<small>900</small></button></div>'
         +'<button type="button" class="s3-save">Save meal</button>',function(s){
           var ls=s.querySelector('.s3-ls'); ls.innerHTML=list();
@@ -53059,7 +53075,11 @@ loadGoalProfile().then(async ()=>{
             box.addEventListener('click',function(e){ var b=e.target.closest('.s3-rc'); if(!b) return; var add=b.classList.contains('yd')?yMeals:[out[+b.dataset.i].m];
               add.forEach(function(m){ F.d.meals.push({n:m.n,cal:m.cal,p:m.p!=null?m.p:null,c:m.c!=null?m.c:null,f:m.f!=null?m.f:null,t:Date.now()}); }); fsave(); fuelLoad(); closeSheet(); try{ showToast(add.length>1?'Yesterday\u2019s meals added.':'Meal added.'); }catch(x){} });
           }catch(x){} })();
+          var cur=null, mult=1;
+          function applyFood(){ if(!cur) return; s.querySelector('#s3Name').value=cur[0]; s.querySelector('#s3Cal').value=Math.round(cur[1]*mult); s.querySelector('#s3Pro').value=Math.round(cur[2]*mult); s.querySelector('#s3StepV').textContent='\u00d7'+mult; }
           s.addEventListener('click',function(e){
+            var fd=e.target.closest('.s3-fd'); if(fd){ cur=FOODS[+fd.dataset.f]; mult=1; [].forEach.call(s.querySelectorAll('.s3-fd'),function(x){ x.classList.toggle('on',x===fd); }); s.querySelector('#s3Step').hidden=false; applyFood(); return; }
+            var sp=e.target.closest('#s3Step button'); if(sp){ mult=Math.max(0.5,Math.round((mult+(+sp.dataset.d))*10)/10); applyFood(); return; }
             var p=e.target.closest('.s3-pick'); if(p){ s.querySelector('#s3Cal').value=p.dataset.v; return; }
             var dl=e.target.closest('.s3-del'); if(dl){ F.d.meals.splice(+dl.dataset.i,1); fsave(); ls.innerHTML=list(); fuelLoad(); return; }
             if(e.target.closest('.s3-save')){ var v=parseInt(s.querySelector('#s3Cal').value,10); if(!(v>=0)||isNaN(v)){ s.querySelector('#s3Cal').focus(); return; }

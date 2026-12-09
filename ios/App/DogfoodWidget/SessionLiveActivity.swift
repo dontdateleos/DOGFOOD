@@ -9,8 +9,9 @@ import ActivityKit
  without unlocking the phone. The countdown runs on the lock screen's own clock from an end
  time (see SessionActivityAttributes); once it is up the line says so instead of sitting at 0:00.
 */
-private let ground = Color(red: 0.047, green: 0.051, blue: 0.043)
-private let lime = Color(red: 0.776, green: 0.953, blue: 0.2)
+private let ground = Color(red: 0.067, green: 0.067, blue: 0.067)
+private let lime = Color(red: 0.949, green: 0.937, blue: 0.91)   // cream ink; the name stays so the island code below is untouched
+private let dimInk = Color(red: 0.54, green: 0.54, blue: 0.54)
 
 private struct RestClock: View {
     let ends: Date?
@@ -27,25 +28,32 @@ private struct RestClock: View {
 struct SessionLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: SessionActivityAttributes.self) { context in
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(context.attributes.title.uppercased())
-                        .font(.system(size: 11, weight: .bold)).foregroundColor(Color(white: 0.7))
-                    Text(context.state.exercise).font(.headline).foregroundColor(.white).lineLimit(1)
-                    Text(context.state.detail).font(.subheadline).foregroundColor(Color(white: 0.85)).lineLimit(1)
-                    if let next = context.state.next {
-                        Text(next).font(.caption).foregroundColor(lime).lineLimit(1)
+            ZStack(alignment: .topTrailing) {
+                ContourCorner(ink: lime).frame(width: 150, height: 110)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(context.attributes.title.uppercased())
+                            .font(.system(size: 10, weight: .medium)).kerning(1.6).foregroundColor(dimInk)
+                        Spacer()
+                        if let c = context.state.charge {
+                            Text("CHARGE \(c)").font(.system(size: 10, weight: .medium)).kerning(1.6).foregroundColor(dimInk)
+                        }
                     }
-                }
-                Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("REST").font(.system(size: 11, weight: .bold)).foregroundColor(Color(white: 0.7))
-                    RestClock(ends: context.state.restEnds)
-                        .font(.system(size: 28, weight: .bold, design: .rounded))
-                        .foregroundColor(lime)
-                        .frame(minWidth: 70, alignment: .trailing)
-                    if let c = context.state.charge {
-                        Text("Charge \(c)").font(.caption).foregroundColor(Color(white: 0.7))
+                    HStack(alignment: .firstTextBaseline) {
+                        RestClock(ends: context.state.restEnds)
+                            .font(.system(size: 38, weight: .light))
+                            .foregroundColor(lime)
+                        Text("REST").font(.system(size: 10, weight: .medium)).kerning(1.6).foregroundColor(dimInk)
+                        Spacer(minLength: 0)
+                    }
+                    Rectangle().fill(lime.opacity(0.3)).frame(height: 0.5)
+                    Text(context.state.exercise).font(.system(size: 15, weight: .regular)).foregroundColor(lime).lineLimit(1)
+                    HStack {
+                        Text(context.state.detail).font(.system(size: 12)).foregroundColor(dimInk).lineLimit(1)
+                        if let next = context.state.next {
+                            Spacer(minLength: 8)
+                            Text(next).font(.system(size: 12, weight: .medium)).foregroundColor(lime).lineLimit(1)
+                        }
                     }
                 }
             }
