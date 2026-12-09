@@ -7170,6 +7170,9 @@ html.studio:not(.pn) #panel-fuel:has(.s3-seg button[data-m="today"].on):has(.s3-
 html.studio:not(.pn) .s3-row .rc:not(#_):not(#__){ display:none !important; }
 html.studio:not(.pn) .s3-row .rm:not(#_):not(#__){ font-size:15px !important; opacity:.75; letter-spacing:0 !important; }
 #fuelRings{ flex-wrap:wrap; } #fuelRings > div:first-child b{ font-size:clamp(34px,11vw,46px); } #fuelRings .fr-bar{ flex:0 0 100%; height:2px; background:var(--st-line,rgba(0,0,0,.15)); position:relative; margin-top:4px; } #fuelRings .fr-bar i{ position:absolute; left:0; top:0; bottom:0; background:var(--st-ink,#151515); }
+html.studio:not(.pn) .st-blk svg rect.hit{ fill:transparent !important; stroke:none !important; cursor:pointer; pointer-events:all; }
+html.studio:not(.pn) .st-blk svg[aria-hidden]{ pointer-events:auto; }
+html.studio:not(.pn) .s3-bars .bc{ cursor:pointer; }
 html.studio:not(.pn) #stContours{ animation:stContourBreath 11s ease-in-out 1.8s infinite; }
 @keyframes stContourBreath{ 0%,100%{ opacity:.13; } 50%{ opacity:.17; } }
 @media (prefers-reduced-motion:reduce){ html.studio:not(.pn) #stContours, html.studio:not(.pn) #stContours svg path{ animation:none !important; } }
@@ -15915,7 +15918,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.259';
+const APP_VERSION = '2026.11.30.260';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16311,6 +16314,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.260': 'Tap a bar in any chart to see that day\u2019s number and date.',
   '2026.11.30.259': 'Simpler screens: Today and Week become a small link beside one row of tabs, Fuel loses its repeated target heading and 14-day chart on Today (it keeps a progress line), and list rows lose the arrow and show a quieter value.',
   '2026.11.30.258': 'Smoother: every press answers at once with a small squeeze, taps skip the double-tap wait, and the contour lines are painted on their own layer.',
   '2026.11.30.257': 'Spacing pass: Fuel numbers no longer crowd on small phones, page titles use the same light weight everywhere, and the log sheet choices have room inside their outlines.',
@@ -51729,9 +51733,19 @@ loadGoalProfile().then(async ()=>{
     [].forEach.call(rs,function(r,i){ r.style.transformBox='fill-box'; r.style.transformOrigin='50% 100%'; r.animate([{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:560,delay:200+i*st,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'}); });
   }
   if(STUDIO) document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.s3-seg button,.s3-chips button,#trendMetricPills .type-btn,#trendPeriodPills .type-btn')){ stFresh(); setTimeout(function(){ var h=document.querySelector('#panel-'+cur+' .s3-hero'); if(h&&h.offsetHeight) stIntro(h,'hero'); },60); } },true);
-  function stBars(vals,W,H){ var gap=3.2, bw=(W-gap*(vals.length-1))/Math.max(1,vals.length), hi=Math.max.apply(null,vals.concat([1])), out='';
+  function stBars(vals,W,H,lab){ var gap=3.2, bw=(W-gap*(vals.length-1))/Math.max(1,vals.length), hi=Math.max.apply(null,vals.concat([1])), out='';
     if(vals.length<2) return '<path d="M0 '+(H-1)+'H'+W+'" class="base"/>';
-    vals.forEach(function(v,i){ var h=Math.max(3,v/hi*(H-6)); out+='<rect class="'+(i===vals.length-1?'hl':'')+'" x="'+(i*(bw+gap)).toFixed(1)+'" y="'+(H-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'"/>'; }); return out; }
+    vals.forEach(function(v,i){ var h=Math.max(3,v/hi*(H-6)); out+='<rect class="'+(i===vals.length-1?'hl':'')+'" x="'+(i*(bw+gap)).toFixed(1)+'" y="'+(H-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'"/>';
+      if(lab) out+='<rect class="hit" data-l="'+String(lab(i,v)).replace(/"/g,'&quot;')+'" x="'+(i*(bw+gap)-gap/2).toFixed(1)+'" y="0" width="'+(bw+gap).toFixed(1)+'" height="'+H+'"/>'; }); return out; }
+  /* TAP A BAR, SEE THE DAY: the number and when it was, in a small label above the bar. */
+  function stDayLabel(n){ var x=new Date(); x.setDate(x.getDate()-n); return x.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}); }
+  (function(){ var tip=null, timer=null;
+    function hide(){ if(tip) tip.style.opacity=0; }
+    function show(el,txt){ if(!tip){ tip=document.createElement('div'); tip.style.cssText='position:fixed;z-index:99980;pointer-events:none;padding:7px 11px;border-radius:99px;font:400 12px/1 Inter,system-ui,sans-serif;white-space:nowrap;background:var(--st-ink,#151515);color:var(--st-paper,#fff);transform:translate(-50%,-100%);transition:opacity .15s'; document.body.appendChild(tip); }
+      var r=el.getBoundingClientRect(); tip.textContent=txt; tip.style.left=Math.min(innerWidth-70,Math.max(70,r.left+r.width/2))+'px'; tip.style.top=Math.max(60,r.top+Math.min(r.height,40)-4)+'px'; tip.style.opacity=1; clearTimeout(timer); timer=setTimeout(hide,2600); try{ if(typeof haptic==='function') haptic('tick'); }catch(e){} }
+    document.addEventListener('click',function(e){ var t=e.target; if(!t||!t.closest) return; var hit=t.closest('rect.hit'); if(hit){ var svg=hit.ownerSVGElement; [].forEach.call(svg.querySelectorAll('rect.sel'),function(x){ x.classList.remove('sel'); }); show(hit,hit.getAttribute('data-l')); return; }
+      var bc=t.closest('.s3-bars .bc'); if(bc){ var bv=bc.querySelector('.bv'), bl=bc.querySelector('.bl'), i=bc.querySelector('.bt i'); var wrap=bc.parentNode; [].forEach.call(wrap.querySelectorAll('.bc.sel'),function(x){ x.classList.remove('sel'); }); bc.classList.add('sel'); if(bv&&bv.textContent) show(i||bc,(bl?bl.textContent+' · ':'')+bv.textContent); else show(i||bc,(bl?bl.textContent+' · ':'')+'nothing logged'); return; }
+      hide(); }); })();
   function stPlace(id,panelId,where,html){
     var pn=document.getElementById(panelId); if(!pn) return; var el=document.getElementById(id);
     if(!el){ el=document.createElement('div'); el.id=id; el.className='st-blk'; }
@@ -51775,7 +51789,7 @@ loadGoalProfile().then(async ()=>{
         if(fEmpty){ stRm('stFuelChart'); var tg=((document.querySelector('#panel-fuel .s3-hero .mins')||{}).textContent||'').match(/[\d,]{3,}/);
           stEmp('stEmpFuel','panel-fuel',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Fuel today',t:'Nothing logged yet',cap:'Log a meal or some water and today starts filling in'+(tg?' against your '+tg[0]+' cal target':'')+'.',btn:'Log a meal'},function(){ var g=document.querySelector('#panel-fuel .s3-hero .go'); if(g) g.click(); }); }
         else { stRm('stEmpFuel');
-        stPlace('stFuelChart','panel-fuel',function(pn){ return pn.querySelector('#fuelRings')||pn.querySelector('.s3-hero'); },(fwk?'<div class="lab">Calories · this week</div><div class="fig lg">'+(favg?favg.toLocaleString():'–')+'<small>avg</small></div><p class="cap">Calories a day, from '+w7.length+(w7.length===1?' day':' days')+' logged.</p>':'')+(fwk?'':'<div class="lab cl">Calories · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(vals,330,100)+'</svg>')); }
+        stPlace('stFuelChart','panel-fuel',function(pn){ return pn.querySelector('#fuelRings')||pn.querySelector('.s3-hero'); },(fwk?'<div class="lab">Calories · this week</div><div class="fig lg">'+(favg?favg.toLocaleString():'–')+'<small>avg</small></div><p class="cap">Calories a day, from '+w7.length+(w7.length===1?' day':' days')+' logged.</p>':'')+(fwk?'':'<div class="lab cl">Calories · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(vals,330,100,function(i,v){ return stDayLabel(vals.length-1-i)+' · '+(v?Math.round(v).toLocaleString()+' cal':'nothing logged'); })+'</svg>')); }
       } else if(cur==='recover'){
         var ser=await metricSeries(), key=(ser.charge&&ser.charge.length>1)?'charge':'sleepHrs', v=(ser[key]||[]).slice(-14);
         var rwk=!!document.querySelector('#panel-recover .s3-seg button[data-m="week"].on'), r7=v.slice(-7), ravg=r7.length?Math.round(r7.reduce(function(a,b){ return a+b; },0)/r7.length*10)/10:null;
@@ -51784,7 +51798,7 @@ loadGoalProfile().then(async ()=>{
         else { stRm('stEmpRec'); var rThin=v.length<2;
         if(rThin){ stRm('stRecChart'); stEmp('stEmpRecChart','panel-recover',function(pn){ return pn.querySelector('.s3-hero'); },{lab:(key==='charge'?'Charge':'Sleep')+' history',t:'Not enough days yet',cap:'The chart fills in after a couple of check-ins.',mini:1}); }
         else { stRm('stEmpRecChart');
-        stPlace('stRecChart','panel-recover',function(pn){ return pn.querySelector('.s3-hero'); },(rwk?'<div class="lab">'+(key==='charge'?'Charge':'Sleep')+' · this week</div><div class="fig">'+(ravg==null?'–':ravg)+'<small>'+(key==='charge'?'avg':'h avg')+'</small></div><p class="cap">Average of the last '+r7.length+(key==='charge'?' days.':' nights.')+'</p>':'')+(rwk?'':'<div class="lab cl">'+(key==='charge'?'Charge · last '+v.length+' days':'Sleep · last '+v.length+' nights')+'</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(v,330,100)+'</svg>')); } }
+        stPlace('stRecChart','panel-recover',function(pn){ return pn.querySelector('.s3-hero'); },(rwk?'<div class="lab">'+(key==='charge'?'Charge':'Sleep')+' · this week</div><div class="fig">'+(ravg==null?'–':ravg)+'<small>'+(key==='charge'?'avg':'h avg')+'</small></div><p class="cap">Average of the last '+r7.length+(key==='charge'?' days.':' nights.')+'</p>':'')+(rwk?'':'<div class="lab cl">'+(key==='charge'?'Charge · last '+v.length+' days':'Sleep · last '+v.length+' nights')+'</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(v,330,100,function(i,x){ return stDayLabel(v.length-1-i)+' · '+(x?(Math.round(x*10)/10)+(key==='charge'?' charge':' h'):'nothing logged'); })+'</svg>')); } }
       } else if(cur==='insights'||cur==='plan'){
         var res=await window.storage.list('training:'), keys=(res&&res.keys)||[], byDay={}, sess={};
         for(var j=0;j<keys.length;j++){ var m=keys[j].match(/^training:(\d{4}-\d{2}-\d{2})/); if(!m) continue; var d=m[1]; var rec=null; try{ rec=JSON.parse((await window.storage.get(keys[j])).value); }catch(e){} if(!rec) continue;
@@ -51808,13 +51822,13 @@ loadGoalProfile().then(async ()=>{
           }
           if(wk===0&&pw===0){ stRm('stTrainHero'); stEmp('stEmpTrain','panel-insights',function(){ return anchorEl; },{lab:'Training · this week',t:'No sets logged yet',cap:'Log a session and your weekly sets, and how they compare with last week, build up here.',mini:1}); }
           else { stRm('stEmpTrain');
-          stPlace('stTrainHero','panel-insights',function(pn){ return anchorEl; },'<div class="lab">Training · this week</div><div class="fig">'+wk+'<small>sets</small></div><p class="cap">'+trainIns+'</p><div class="lab cl">Sets · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(dv,330,100)+'</svg>'); }
+          stPlace('stTrainHero','panel-insights',function(pn){ return anchorEl; },'<div class="lab">Training · this week</div><div class="fig">'+wk+'<small>sets</small></div><p class="cap">'+trainIns+'</p><div class="lab cl">Sets · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(dv,330,100,function(i,x){ return stDayLabel(dv.length-1-i)+' · '+(x?x+' set'+(x===1?'':'s'):'no sets'); })+'</svg>'); }
         } else {
           var wv=[]; for(var w=7;w>=0;w--){ var t=0; for(var x=0;x<7;x++) t+=sess[stDay(w*7+x)]||0; wv.push(t); } var mo=wv.slice(-4).reduce(function(a,b){ return a+b; },0);
           var pv=wv.slice(0,4).reduce(function(a,b){ return a+b; },0), bw=((document.getElementById('panel-plan')||{textContent:''}).textContent.match(/Week (\d+) of (\d+)/)||[]), bi2=await blockInfo(todayStr), buildIns=(bi2?bi2.title+'. ':(bw[1]?'Block week '+bw[1]+' of '+bw[2]+'. ':''))+(mo===0&&pv===0?'No sessions logged in the last 8 weeks.':mo+(mo===1?' session':' sessions')+' in the last 4 weeks, '+(mo===pv?'the same as the 4 before.':Math.abs(mo-pv)+(mo>pv?' more':' fewer')+' than the 4 before.'));
           if(mo===0&&pv===0){ stRm('stBuildHero'); stEmp('stEmpBuild','panel-plan',null,{lab:'Sessions',t:'No sessions yet',cap:(bi2?bi2.title+'. ':(bw[1]?'Block week '+bw[1]+' of '+bw[2]+'. ':''))+'Log your first workout and your block starts building here.',btn:'Go to Train'},function(){ stNav('insights'); }); }
           else { stRm('stEmpBuild');
-          stPlace('stBuildHero','panel-plan',null,'<div class="lab">Sessions · last 4 weeks</div><div class="fig">'+mo+'</div><p class="cap">'+buildIns+'</p><div class="lab cl">Sessions · last 8 weeks</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(wv,330,100)+'</svg>'); }
+          stPlace('stBuildHero','panel-plan',null,'<div class="lab">Sessions · last 4 weeks</div><div class="fig">'+mo+'</div><p class="cap">'+buildIns+'</p><div class="lab cl">Sessions · last 8 weeks</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(wv,330,100,function(i,x){ var k=wv.length-1-i; return (k===0?'This week':k+' week'+(k===1?'':'s')+' ago')+' · '+(x?x+' session'+(x===1?'':'s'):'none'); })+'</svg>'); }
         }
       }
     }catch(e){}
