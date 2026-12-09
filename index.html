@@ -15972,7 +15972,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.262';
+const APP_VERSION = '2026.11.30.263';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16368,6 +16368,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.263': 'Today\u2019s workout now shows the weight to aim for under each lift\u2019s sets and reps, with how far it is from last time and an arrow when it goes up or down.',
   '2026.11.30.262': 'Empty Track pages say what they need instead of going blank. Muscle detail and the log sheet choices restyled.',
   '2026.11.30.261': 'Track pages now match the rest of the app: thin line charts, History and Muscles restyled, numbered sections. Fixed a crash on sessions with no date.',
   '2026.11.30.260': 'Tap a bar in any chart to see that day\u2019s number and date.',
@@ -51672,11 +51673,26 @@ loadGoalProfile().then(async ()=>{
       if(!prev){ prev=document.createElement('section'); prev.className='s2-prev'; prev.setAttribute('aria-label','Today\u2019s workout'); hero.insertAdjacentElement('afterend',prev); }
       var found=await getTodaysBlockAndSlotForType(ty), b=found&&found.block, html='';
       if(b&&b.type==='strength'&&b.details&&(b.details.exercises||[]).length){
-        html='<h3>The workout</h3><ol>'+b.details.exercises.map(function(e){
+        try{ await loadExerciseHistory(todayStr); }catch(x){}
+        var fInfo=SESSION_FOCUS_INFO[b.details.plannedFocus], items='';
+        for(var xi=0;xi<b.details.exercises.length;xi++){
+          var e=b.details.exercises[xi];
           var sets=e.sets!=null?e.sets:'', rl=e.repLow, rh=e.repHigh, reps=rl!=null?(rh!=null&&rh!==rl?rl+'\u2013'+rh:rl):'', dose=sets&&reps?(sets+' \u00d7 '+reps):(e.prescription||'');
-          var last=''; try{ var h=exerciseHistory[exHistKey(e.name)]; if(h&&h.weight>0) last='last '+h.weight+' kg'; }catch(x){}
-          var coach=e.coachKg!=null?e.coachKg+' kg planned':'';
-          return '<li><span class="pn">'+esc2(e.name)+(e.supersetGroup?' <small>(superset)</small>':'')+'</span><span class="pd">'+esc2(dose)+((coach||last)?'<i>'+esc2(coach||last)+'</i>':'')+'</span></li>'; }).join('')+'</ol>';
+          /* THE WEIGHT WE ARE AIMING FOR, AND HOW FAR IT SITS FROM LAST TIME. The same
+             progression the plan card uses, so this never disagrees with what Start opens. */
+          var wl='';
+          try{
+            var pg=await suggestProgression(e,fInfo), h=exerciseHistory[exHistKey(e.name)], lastW=h&&h.weight>0?h.weight:null, tw=pg&&pg.weight!=null?pg.weight:(e.coachKg!=null?e.coachKg:null);
+            if(tw!=null){
+              var arr=pg&&pg.action==='add_weight'?' \u2191':(pg&&pg.action==='reset'?' \u2193':'');
+              var dl=lastW!=null?Math.round((tw-lastW)*100)/100:null;
+              wl=tw+' kg'+arr+(dl==null?'':(dl===0?' \u00b7 same as last':' \u00b7 '+(dl>0?'+':'\u2212')+Math.abs(dl)+' vs last'));
+            } else if(pg&&pg.bodyweight){ wl='Bodyweight'; }
+            else if(lastW!=null){ wl='last '+lastW+' kg'; }
+          }catch(x){}
+          items+='<li><span class="pn">'+esc2(e.name)+(e.supersetGroup?' <small>(superset)</small>':'')+'</span><span class="pd">'+esc2(dose)+(wl?'<i>'+esc2(wl)+'</i>':'')+'</span></li>';
+        }
+        html='<h3>The workout</h3><ol>'+items+'</ol>';
       } else if(b&&b.type==='mobility'&&b.details&&(b.details.stretches||[]).length){
         var cats={access:'Access',load:'Load',integrate:'Integrate'}, cur='';
         html='<h3>The session</h3>'+b.details.stretches.map(function(st){
