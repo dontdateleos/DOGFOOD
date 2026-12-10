@@ -47,3 +47,9 @@ There is no purchase code in the app. A paywall without working purchases would 
 - [ ] Age rating: 4+; category Health & Fitness
 - [ ] Screenshots (6.7" and 6.1"), subtitle, keywords
 - [ ] Final TestFlight build checked on a real phone: Health permission, widget, Live Activity, notifications
+
+
+## Support and policy URLs (set)
+- Support URL: https://github.com/dontdateleos/dogfood/issues (public issue tracker; the policy asks people not to post personal details).
+- Privacy Policy URL: https://dontdateleos.github.io/dogfood/privacy.html once GitHub Pages serves `docs/` (Settings, Pages, branch main, folder /docs). Open it in a browser to confirm it loads before submitting.
+- Replace with a real support email or site when you have one.
