@@ -7587,6 +7587,10 @@ html.studio:not(.pn) :is(#historyDataView > .s2-hist,#musclesDataView,#panel-ins
 html.studio:not(.pn) :is(.lift-sheet-panel,.morning-panel):not(#_):not(#__):not(#___):not(#____){ background-image:linear-gradient(180deg,var(--tb,transparent) 0,var(--tb,transparent) 65px,transparent 130px) !important; background-repeat:no-repeat !important; background-attachment:local !important; }
 html.studio:not(.pn) .lf-sheet:not(#_){ background-image:linear-gradient(180deg,var(--tb,transparent) 0,var(--tb,transparent) 32px,transparent 64px); background-repeat:no-repeat; background-attachment:local; }
 /* THE BUTTON SITS AT THE BOTTOM OF THE BLOCK, so blocks with little text don't leave a gap under their button. */
+/* Black look: the colour band at the top is bright, so the words sitting on it are dark and the band runs a little lower. */
+html.studio[data-studio="black"]:not(.pn) :is(#stSessHero,#stBuildHero,#stHero,#stEmpFuel,#stEmpRec,#stEmpBuild,#stEmpData,#panel-fuel .s3-hero,#panel-recover .s3-hero):not(.mini):not(#_):not(#__):not(#___){ background:linear-gradient(180deg,var(--blk,#FFD23F) 0,var(--blk,#FFD23F) 88%,transparent 100%) !important; }
+html.studio[data-studio="black"]:not(.pn) :is(#stSessHero,#stBuildHero,#stHero,#stEmpFuel,#stEmpRec,#stEmpBuild,#stEmpData,#panel-fuel .s3-hero,#panel-recover .s3-hero):not(.mini) :is(.lab,.fig,.cap,.ttl,.mins,.big,small,b,span,p,div):not(.st-btn):not(.go):not(#_):not(#__):not(#___):not(#____):not(#_____){ color:#111 !important; -webkit-text-fill-color:#111 !important; }
+html.studio[data-studio="black"]:not(.pn) :is(#stSessHero,#stBuildHero,#stHero,#stEmpFuel,#stEmpRec,#stEmpBuild,#stEmpData,#panel-fuel .s3-hero,#panel-recover .s3-hero):not(.mini) :is(.st-btn,.go) *:not(#_):not(#__){ color:inherit !important; }
 html.studio:not(.pn) :is(#stSessHero,#stEmpFuel,#stEmpRec,#stEmpBuild,#stEmpData,#panel-fuel .s3-hero,#panel-recover .s3-hero):not(.mini):not(#_):not(#__){ display:flex !important; flex-direction:column; }
 html.studio:not(.pn) :is(#stSessHero,#stEmpFuel,#stEmpRec,#stEmpBuild,#stEmpData,#panel-fuel .s3-hero,#panel-recover .s3-hero):not(.mini) :is(.st-btn,.go):not(#_):not(#__){ margin-top:auto !important; align-self:flex-start; }
 /* TOP BAR READABLE: gear, date, tab label and inactive sub-tabs go solid ink on the colour. */
@@ -16246,7 +16250,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.281';
+const APP_VERSION = '2026.11.30.282';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16642,6 +16646,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.282': 'Charge on Track now ends with today\'s live score, so it matches Recover. Fuel says "Well short today" late in the day when you are far behind, and reads "% of today\'s target" once the day is over. Water no longer loses a Health reading when a meal is saved. Build says "up from N the 4 weeks before". Black look: dark text on the bright tab headers. Recover eyes go sleepy when Charge is low.',
   '2026.11.30.281': 'The top colour now lands as soon as you switch tabs (about a quarter of a second), and Track measure pages (Charge, Resting HR, Sleep) carry the tab colour at the top like every other page.',
   '2026.11.30.280': 'Easier to tap: the small Today / Week, Nutrition / Hydration and Trends / History tabs now answer a tap over a taller area, and settings group headers are full height.',
   '2026.11.30.279': 'Every sheet checked. Bottom sheets no longer let the page show through, focus rings follow the ink, long sheet titles clear the close button, morning-check chips keep their text, and the rest-day block lines up.',
@@ -52365,7 +52370,7 @@ loadGoalProfile().then(async ()=>{
     out.weight=[]; out.bodyFat=[];
     try{ var br=await window.storage.list('bodymetrics:'); var bd=((br&&br.keys)||[]).map(function(k){ return k.replace('bodymetrics:',''); }).sort();
       for(var j=0;j<bd.length;j++){ var b=JSON.parse((await window.storage.get('bodymetrics:'+bd[j])).value); if(b.weight!=null) out.weight.push(+b.weight); if(b.bodyFat!=null) out.bodyFat.push(+b.bodyFat); } }catch(e){}
-    out.charge=[]; try{ var sr=await computeSystemicReadiness(todayStr); var ser=(sr&&sr.available&&sr.shownSeries)||{}; Object.keys(ser).sort().forEach(function(d){ out.charge.push(Math.round(ser[d])); }); }catch(e){}
+    out.charge=[]; try{ var sr=await computeSystemicReadiness(todayStr); var ser=Object.assign({},(sr&&sr.available&&sr.shownSeries)||{}); if(sr&&sr.available&&sr.shown!=null&&isFinite(sr.shown)) ser[todayStr]=sr.shown; Object.keys(ser).sort().forEach(function(d){ out.charge.push(Math.round(ser[d])); }); }catch(e){}
     return out;
   }
   function spark(v){
@@ -52485,7 +52490,7 @@ loadGoalProfile().then(async ()=>{
     var A=STM[ctx]; if(A&&A.indexOf(m)<0) m='neutral';
     return m;
   }
-  function stMoods(){ [].forEach.call(document.querySelectorAll('.st-ins,.st-blk:not(#stSessHero) .cap'),function(el){ var pn=el.closest('[id^="panel-"]'), m=stMood((el.textContent||'').toLowerCase(),pn?pn.id.replace('panel-',''):''); if(el.getAttribute('data-mood')!==m) el.setAttribute('data-mood',m); }); }
+  function stMoods(){ [].forEach.call(document.querySelectorAll('.st-ins,.st-blk:not(#stSessHero) .cap'),function(el){ var pn=el.closest('[id^="panel-"]'), m=stMood((el.textContent||'').toLowerCase(),pn?pn.id.replace('panel-',''):''); if(pn&&pn.id==='panel-recover'&&m!=='worried'){ var _hm=((pn.querySelector('.s3-hero')||{}).textContent||'').match(/(\d{1,3})\s*\/\s*100/), _cv=_hm?+_hm[1]:null; if(_cv!=null&&_cv<45) m='sleepy'; } if(el.getAttribute('data-mood')!==m) el.setAttribute('data-mood',m); }); }
   async function stRefresh(){
     if(!STUDIO||document.hidden) return;
     try{
@@ -52533,7 +52538,7 @@ loadGoalProfile().then(async ()=>{
           stPlace('stTrainHero','panel-insights',function(pn){ return anchorEl; },'<div class="lab">Training · this week</div><div class="fig">'+wk+'<small>sets</small></div><p class="cap">'+trainIns+'</p><div class="lab cl">Sets · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(dv,330,100,function(i,x){ return stDayLabel(dv.length-1-i)+' · '+(x?x+' set'+(x===1?'':'s'):'no sets'); })+'</svg>'); }
         } else {
           var wv=[]; for(var w=7;w>=0;w--){ var t=0; for(var x=0;x<7;x++) t+=sess[stDay(w*7+x)]||0; wv.push(t); } var mo=wv.slice(-4).reduce(function(a,b){ return a+b; },0);
-          var pv=wv.slice(0,4).reduce(function(a,b){ return a+b; },0), bw=((document.getElementById('panel-plan')||{textContent:''}).textContent.match(/Week (\d+) of (\d+)/)||[]), bi2=await blockInfo(todayStr), buildIns=(bi2?bi2.title+'. ':(bw[1]?'Block week '+bw[1]+' of '+bw[2]+'. ':''))+(mo===0&&pv===0?'No sessions logged in the last 8 weeks.':mo+(mo===1?' session':' sessions')+' in the last 4 weeks, '+(mo===pv?'the same as the 4 before.':Math.abs(mo-pv)+(mo>pv?' more':' fewer')+' than the 4 before.'));
+          var pv=wv.slice(0,4).reduce(function(a,b){ return a+b; },0), bw=((document.getElementById('panel-plan')||{textContent:''}).textContent.match(/Week (\d+) of (\d+)/)||[]), bi2=await blockInfo(todayStr), buildIns=(bi2?bi2.title+'. ':(bw[1]?'Block week '+bw[1]+' of '+bw[2]+'. ':''))+(mo===0&&pv===0?'No sessions logged in the last 8 weeks.':mo+(mo===1?' session':' sessions')+' in the last 4 weeks, '+(mo===pv?'the same as the 4 weeks before.':(mo>pv?'up':'down')+' from '+pv+' the 4 weeks before.'));
           if(mo===0&&pv===0){ stRm('stBuildHero'); stEmp('stEmpBuild','panel-plan',null,{lab:'Sessions',t:'No sessions yet.',cap:(bi2?bi2.title+'. ':(bw[1]?'Block week '+bw[1]+' of '+bw[2]+'. ':''))+'Do your first workout and the block starts building.',btn:'Go to Train'},function(){ stNav('insights'); }); }
           else { stRm('stEmpBuild');
           stPlace('stBuildHero','panel-plan',null,'<div class="lab">Sessions · last 4 weeks</div><div class="fig">'+mo+'</div><p class="cap">'+buildIns+'</p><div class="lab cl">Sessions · last 8 weeks</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(wv,330,100,function(i,x){ var k=wv.length-1-i; return (k===0?'This week':k+' week'+(k===1?'':'s')+' ago')+' · '+(x?x+' session'+(x===1?'':'s'):'none'); })+'</svg>'); }
@@ -53686,7 +53691,7 @@ loadGoalProfile().then(async ()=>{
     var fp=mk('panel-fuel','fuel',[['nutrition','Nutrition',IC.fork],['hydration','Hydration',IC.drop],['energy','Energy',IC.bolt]]);
     var F={d:{meals:[],water:0,energy:null},t:{cal:2450,water:3000,protein:130,meals:3},wk:[],p:null,ea:null,bt:null,set:null,busy:false};
     function fkey(d){ return 'fuel:'+d; }
-    function fsave(){ return window.storage.set(fkey(todayStr),JSON.stringify(F.d)).catch(function(){}); }
+    function fsave(){ return (async function(){ try{ var cur=await window.storage.get(fkey(todayStr)); var o=cur&&cur.value?JSON.parse(cur.value):null; if(o&&o.health&&(!F.d.health||(+o.health.at||0)>(+F.d.health.at||0))) F.d.health=o.health; }catch(e){} return window.storage.set(fkey(todayStr),JSON.stringify(F.d)); })().catch(function(){}); }
     async function fuelTargets(){ try{ var t=await pillarFuelTargets(todayStr); F.t.cal=t.cal; F.t.water=t.water; F.t.protein=t.protein; F.t.carbs=t.carbs; F.t.fat=t.fat; F.t.dayLabel=t.dayLabel||''; }catch(e){} }
     async function fuelLoad(){
       if(F.busy) return; F.busy=true;
@@ -53724,6 +53729,7 @@ loadGoalProfile().then(async ()=>{
       else if(F.p&&F.p.early) status={t:'Good start',p:'Your scores fill in as the day goes on.',k:'good',ic:IC.bolt};
       else if(cal>=F.t.cal*.9&&water>=F.t.water*.9) status={t:'Target hit',p:'You have eaten and drunk what you aimed for today.',k:'good',ic:IC.bolt};
       else if(cal>=F.t.cal*frac*.8&&water>=F.t.water*frac*.6) status={t:'On track',p:'You are meeting your fuel target today.',k:'good',ic:IC.bolt};
+      else if(frac>=.85&&cal<F.t.cal*.7) status={t:'Well short today',p:'You are at '+Math.round(cal/F.t.cal*100)+'% of your calories with the day nearly over. Eat what you can and drink some water.',k:'warn',ic:IC.bolt};
       else status={t:'A little behind',p:'Have a meal and some water to catch up.',k:'warn',ic:IC.bolt};
       if(c==='nutrition' && cal>0 && status.k!=='good'||c==='nutrition'&&cal>0&&cal<F.t.cal){ var _pl=(F.p&&F.p.hasProtein)?Math.max(0,F.t.protein-Math.round(F.p.protein)):null; status.p=num(Math.max(0,F.t.cal-cal))+' cal'+(_pl!=null?' and '+_pl+' g protein':'')+' left today.'; }
       var e=d.energy?EN[d.energy]:null;
@@ -53732,7 +53738,7 @@ loadGoalProfile().then(async ()=>{
       var eaSub=(EA&&EA.ea!=null)?('Yesterday '+EA.ea+' calories per kg of lean mass. 45 or more is ideal.'):(EA&&EA.reason==='bodyfat'?'Add your body fat to see this':(EA&&EA.reason==='weight'?'Add your weight to see this':'Needs two meals logged yesterday'));
       var goalWord=BT?{lose:'losing',maintain:'staying the same',gain:'gaining'}[BT.goal]:'';
       var btSub=(BT&&BT.pct!=null)?((BT.pct>0?'+':'')+BT.pct.toFixed(2)+'% a week · goal: '+goalWord):('Needs four weigh-ins over ten days · goal: '+goalWord);
-      var scSub=sc!=null?('Calories '+Math.round(P.calR*100)+'% of what you need by now'+(P.hasProtein?' · Protein '+Math.round(P.proteinR*100)+'%':'')):(P&&P.early?'Fills in as the day goes on':'Log a meal and it shows here');
+      var scSub=sc!=null?('Calories '+Math.round(P.calR*100)+(P.frac>=.95?'% of today\'s target':'% of what you need by now')+(P.hasProtein?' · Protein '+Math.round(P.proteinR*100)+'%':'')):(P&&P.early?'Fills in as the day goes on':'Log a meal and it shows here');
       var calLeft=Math.max(0,F.t.cal-cal), proG=(P&&P.hasProtein)?Math.round(P.protein):0, proLeft=Math.max(0,F.t.protein-proG);
       var simple=rowHTML(IC.fork,'Calories',num(cal)+' of '+num(F.t.cal)+(cal<F.t.cal?' \u00b7 '+num(calLeft)+' left':' \u00b7 target reached'),'<span class="rm">'+Math.round(cal/F.t.cal*100)+'%</span>',' data-r="meal"')
         +rowHTML(IC.bolt,'Protein',(P&&P.hasProtein)?(proG+' of '+F.t.protein+' g'+(proLeft?' \u00b7 '+proLeft+' g left':' \u00b7 target reached')):'Add grams when you log a meal','<span class="rm">'+((P&&P.hasProtein)?Math.round(proG/F.t.protein*100)+'%':'-')+'</span>',' data-r="meal"')
@@ -53990,9 +53996,9 @@ loadGoalProfile().then(async ()=>{
       var P=R.p, slS=(P&&P.sleep!=null)?P.sleep:null, fuS=(P&&P.fuel!=null)?P.fuel:null, hyS=(P&&P.hydration!=null)?P.hydration:null;
       var rows=rowHTML(IC.bolt,'Charge',ch!=null?'Sleep, training, food and water':'Not set yet','<span class="rm">'+(ch!=null?ch:'-')+'</span>',' data-r="charge"')
         +rowHTML(IC.moon,'Sleep score',last?last.toFixed(1)+' h last night, 7.5 h or more is full marks':'Not logged for today','<span class="rm">'+(slS!=null?slS:'-')+'</span>',' data-r="sleep"')
-        +rowHTML(IC.fork,'Fuel score',fuS!=null?'Calories '+Math.round(P.calR*100)+'% of what you need by now':(P&&P.early?'Fills in as the day goes on':'Log a meal on the Fuel tab'),'<span class="rm">'+(fuS!=null?fuS:'-')+'</span>',' data-r="fuel"')
+        +rowHTML(IC.fork,'Fuel score',fuS!=null?'Calories '+Math.round(P.calR*100)+(P.frac>=.95?'% of today\'s target':'% of what you need by now'):(P&&P.early?'Fills in as the day goes on':'Log a meal on the Fuel tab'),'<span class="rm">'+(fuS!=null?fuS:'-')+'</span>',' data-r="fuel"')
         +rowHTML(IC.scale,'Training and sleep',balSub,'<span class="rm">'+(B&&B.score!=null?B.score:'-')+'</span>',' data-r="balance"')
-        +rowHTML(IC.drop,'Hydration score',hyS!=null?'Water '+Math.round(P.waterR*100)+'% of what you need by now':(P&&P.early?'Fills in as the day goes on':'Log water on the Fuel tab'),'<span class="rm">'+(hyS!=null?hyS:'-')+'</span>',' data-r="fuel"')
+        +rowHTML(IC.drop,'Hydration score',hyS!=null?'Water '+Math.round(P.waterR*100)+(P.frac>=.95?'% of today\'s target':'% of what you need by now'):(P&&P.early?'Fills in as the day goes on':'Log water on the Fuel tab'),'<span class="rm">'+(hyS!=null?hyS:'-')+'</span>',' data-r="fuel"')
         +rowHTML(IC.flame,'Check-in streak',R.todayDone?'Done for today':'Not done yet today','<span class="rm">'+R.streak+' day'+(R.streak===1?'':'s')+'</span>',' data-r="streak"')
         +(R.ts?rowHTML(IC.flame,'Training streak',R.ts.thisWeek+' of '+R.ts.need+' sessions so far this week','<span class="rm">'+R.ts.n+' week'+(R.ts.n===1?'':'s')+'</span>',' data-r="train"'):'')
         +(R.ss?rowHTML(IC.moon,'Sleep streak','Nights in a row of 7 hours or more','<span class="rm">'+R.ss.n+' night'+(R.ss.n===1?'':'s')+'</span>',' data-r="sleepstreak"'):'')
