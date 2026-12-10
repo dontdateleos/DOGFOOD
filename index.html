@@ -7551,6 +7551,18 @@ html.studio:not(.pn) body[class*="tab-"] #s2banner :is(.st-subs,[role=tablist]) 
 html.studio:not(.pn) body[class*="tab-"] #s2banner :is(.st-mark,.s2-line,.s2-title):not(#_):not(#__){ text-shadow:0 0 6px var(--tb,transparent),0 0 3px var(--tb,transparent); }
 html.studio:not(.pn) body[class*="tab-"] :is(.s3-chips button,.s2-seg button,.st-seg button,#dataViewPills .type-btn):not(.on):not(.active):not(#_):not(#__){ opacity:.8 !important; color:#111 !important; }
 html.studio:not(.pn) body[class*="tab-"] :is(.s3-chips button,#dataViewPills .type-btn){ text-shadow:0 0 5px var(--tb,transparent); }
+/* TAB FEEL */
+html.studio .panel.tab-peek:not(#_):not(#__){ position:absolute !important; z-index:2; }
+html.studio:not(.pn) :is(main.tab-dragging .panel.active,.panel.tab-peek):not(#_):not(#__){ background:transparent !important; }
+
+html.studio:not(.pn) #nvDot{ position:absolute; bottom:calc(env(safe-area-inset-bottom,0px) + 3px); left:0; width:5px; height:5px; margin-left:-2.5px; border-radius:50%; background:#111; pointer-events:none; opacity:0; z-index:2; }
+html.studio[data-studio="black"]:not(.pn) #nvDot{ background:#EFEDE8; }
+html.studio:not(.pn) #s2nav button.pop{ animation:tfPop .45s cubic-bezier(.3,1.6,.5,1); }
+@keyframes tfPop{ 0%{ transform:scale(.88); } 60%{ transform:translateY(-3px) scale(1.08); } 100%{ transform:none; } }
+html.studio:not(.pn) .panel.active.panel-enter > *{ animation:tfUp .42s cubic-bezier(.2,.7,.2,1) backwards; }
+html.studio:not(.pn) .panel.active.panel-enter > :nth-child(2){ animation-delay:40ms; } html.studio:not(.pn) .panel.active.panel-enter > :nth-child(3){ animation-delay:80ms; } html.studio:not(.pn) .panel.active.panel-enter > :nth-child(4){ animation-delay:120ms; } html.studio:not(.pn) .panel.active.panel-enter > :nth-child(5){ animation-delay:160ms; } html.studio:not(.pn) .panel.active.panel-enter > :nth-child(n+6){ animation-delay:200ms; }
+@keyframes tfUp{ from{ opacity:0; transform:translateY(12px); } to{ opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce){ html.studio:not(.pn) .panel.active.panel-enter > *, html.studio:not(.pn) #s2nav button.pop{ animation:none; } }
 /* ONE TOP EDGE: every tab's colour block starts at the same height (111px), whatever sits above it (one row of tabs, two, or a pill). */
 html.studio:not(.pn) :is(#stHero,#stEmpData):not(#_){ margin-top:21px !important; }
 html.studio:not(.pn) :is(#stBuildHero,#stEmpBuild):not(#_){ margin-top:7px !important; }
@@ -15413,7 +15425,7 @@ applyA11yToInteractiveDivs(document);
    is a candidate, and with that one line the same sweep reported 35. */
 const SWEEP_TABS = ['insights', 'fuel', 'recover', 'plan', 'injuries', 'data', 'settings'];
 // what a swipe moves through: the old five, or the three on the new bar
-const SWIPE_TABS = () => document.documentElement.classList.contains('s2') ? ['insights', 'data', 'plan'] : SWEEP_TABS;
+const SWIPE_TABS = () => document.documentElement.classList.contains('s2') ? ['insights', 'fuel', 'recover', 'plan', 'data'] : SWEEP_TABS;
 const SWEEP_RENDER_MS = 900;
 const SWEEP_NATIVE = new Set(['BUTTON', 'A', 'INPUT', 'SELECT', 'TEXTAREA', 'SUMMARY', 'DETAILS']);
 function interfaceSweepFindings(){
@@ -15543,6 +15555,79 @@ tabs.forEach(t=>{
   });
 });
 
+/* TAB FEEL: the top colour blends with the finger, a dot rides the bar, the new tab's figure counts up. */
+window.tabFx=(function(){
+  const COL={insights:'#FF5C8A',fuel:'#FFD23F',recover:'#3EC6FF',plan:'#7BE04A',data:'#B26BFF'};
+  const body=()=>document.body;
+  const lit=()=>{ try{ const v=getComputedStyle(body()).getPropertyValue('--tb').trim(); return !!v && v!=='transparent'; }catch(e){ return false; } };
+  const mix=(a,b,f)=> f<=0.001 ? a : (f>=0.999 ? b : `color-mix(in srgb, ${b} ${Math.round(f*100)}%, ${a})`);
+  let tween=0;
+  function dotEl(){
+    const n=document.getElementById('s2nav'); if(!n) return null;
+    let d=document.getElementById('nvDot');
+    if(!d){ d=document.createElement('i'); d.id='nvDot'; d.setAttribute('aria-hidden','true'); n.appendChild(d); }
+    return d;
+  }
+  function centreOf(name){
+    const n=document.getElementById('s2nav'), b=n&&n.querySelector('button[data-t="'+name+'"]'); if(!b) return null;
+    const r=b.getBoundingClientRect(), nr=n.getBoundingClientRect(); return r.left+r.width/2-nr.left;
+  }
+  function place(name, instant){
+    const d=dotEl(), x=centreOf(name); if(!d||x==null) return;
+    d.style.transition = instant ? 'none' : 'left .32s cubic-bezier(.2,.8,.2,1)';
+    d.style.left = x+'px'; d.style.opacity = 1;
+  }
+  function drag(a,b,f){
+    cancelAnimationFrame(tween);
+    if(lit() && COL[a] && COL[b]) body().style.setProperty('--tb', mix(COL[a],COL[b],f));
+    const xa=centreOf(a), xb=centreOf(b), d=dotEl();
+    if(d && xa!=null && xb!=null){ d.style.transition='none'; d.style.left=(xa+(xb-xa)*f)+'px'; }
+  }
+  function settle(a,b,f,to,ms){
+    cancelAnimationFrame(tween);
+    const t0=performance.now();
+    (function step(t){
+      const k=Math.min(1,(t-t0)/ms), e=1-Math.pow(1-k,3), v=f+(to-f)*e;
+      drag(a,b,v);
+      if(k<1) tween=requestAnimationFrame(step); else { body().style.removeProperty('--tb'); place(to>=0.5?b:a); }
+    })(t0);
+  }
+  function countUp(panel){
+    if(!panel || (typeof uiAnim==='function' && !uiAnim('tabLift'))) return;
+    panel.querySelectorAll('.big').forEach(el=>{
+      const txt=el.textContent.trim();
+      if(!/^\d[\d,]*$/.test(txt) || el.children.length) return;
+      const to=parseInt(txt.replace(/,/g,''),10); if(!(to>9)) return;
+      const t0=performance.now(), comma=txt.indexOf(',')>-1;
+      (function step(t){
+        const k=Math.min(1,(t-t0)/700), e=1-Math.pow(1-k,3), v=Math.round(to*e);
+        if(el.__tfv!==undefined && el.textContent!==el.__tfv) return;   // something else wrote to it: leave it be
+        const out = k>=1 ? txt : (comma ? v.toLocaleString('en-GB') : String(v));
+        el.textContent=out; el.__tfv=out;
+        if(k<1) requestAnimationFrame(step);
+      })(t0);
+    });
+  }
+  function watch(){
+    const main=document.querySelector('main'); if(!main) return setTimeout(watch,400);
+    new MutationObserver(ms=>{
+      for(const m of ms){ const el=m.target;
+        if(el.classList && el.classList.contains('panel') && el.classList.contains('active') && el.classList.contains('panel-enter') && !(m.oldValue||'').includes('panel-enter')) countUp(el); }
+    }).observe(main,{subtree:true,attributes:true,attributeFilter:['class'],attributeOldValue:true});
+    const iv=setInterval(()=>{
+      const n=document.getElementById('s2nav'); if(!n) return; clearInterval(iv);
+      const act=()=>{ const b=n.querySelector('button.on'); if(b) place(b.dataset.t); };
+      act(); window.addEventListener('resize',act);
+      new MutationObserver(ms=>{ for(const m of ms){ const b=m.target;
+        if(b.tagName==='BUTTON' && b.classList.contains('on') && !(m.oldValue||'').split(' ').includes('on')){
+          b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); place(b.dataset.t); } } })
+        .observe(n,{subtree:true,attributes:true,attributeFilter:['class'],attributeOldValue:true});
+    },300);
+  }
+  watch();
+  return { drag, settle, place };
+})();
+
 /* LEFT AND RIGHT MOVE BETWEEN TABS.
 
    The bar is four lines 150px wide now, which is a fine thing to read and a poor thing to
@@ -15603,7 +15688,7 @@ tabs.forEach(t=>{
     if(!el) return;
     const main = document.querySelector('main');
     const mainAt = main.getBoundingClientRect(), curAt = cur.getBoundingClientRect();
-    const hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 0;
+    const hdr = document.documentElement.classList.contains('studio') ? mainAt.top : (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 0);
     // Its top shows just under the header even when this page is scrolled down, so what
     // slides in is the start of the next page, not a slice of its middle.
     const topVp = Math.max(curAt.top, hdr);
@@ -15621,6 +15706,7 @@ tabs.forEach(t=>{
     const atEdge = (dx > 0 && here === 0) || (dx < 0 && here === SWIPE_TABS().length - 1);
     const x = atEdge ? dx * 0.25 : dx;
     cur.style.transform = `translate3d(${x}px,0,0)`;
+    if(peek && window.tabFx) window.tabFx.drag(SWIPE_TABS()[here], SWIPE_TABS()[peekIdx], Math.min(1, Math.abs(dx) / (W || 1)));
     if(peek) peek.style.transform = `translate3d(${x + (dx < 0 ? W : -W)}px,0,0)`;
   }
   function update(x, y, ev){
@@ -15656,8 +15742,8 @@ tabs.forEach(t=>{
     if(mode === 'x-late'){
       mode = 'off';
       if(Math.abs(dx) < 56) return;
-      const h = SWEEP_TABS.indexOf(document.querySelector('.tab.active').dataset.tab), n = h + (dx < 0 ? 1 : -1);
-      const t = n >= 0 && n < SWEEP_TABS.length && document.querySelector(`.tab[data-tab="${SWEEP_TABS[n]}"]`);
+      const h = SWIPE_TABS().indexOf(document.querySelector('.tab.active').dataset.tab), n = h + (dx < 0 ? 1 : -1);
+      const t = n >= 0 && n < SWIPE_TABS().length && document.querySelector(`.tab[data-tab="${SWIPE_TABS()[n]}"]`);
       if(t){ haptic('tick'); activateTabViaUi(t); }
       return;
     }
@@ -15677,8 +15763,9 @@ tabs.forEach(t=>{
     anim = [cur.animate([{ transform:`translate3d(${from}px,0,0)` }, { transform:`translate3d(${to}px,0,0)` }], { duration: ms, easing: ease, fill:'forwards' })];
     if(peek) anim.push(peek.animate([{ transform:`translate3d(${from + dir * W}px,0,0)` }, { transform:`translate3d(${to + dir * W}px,0,0)` }], { duration: ms, easing: ease, fill:'forwards' }));
     cur.style.removeProperty('transform'); if(peek) peek.style.removeProperty('transform');
-    const name = commit ? SWEEP_TABS[here + dir] : null;
+    const name = commit ? SWIPE_TABS()[here + dir] : null;
     if(commit) haptic('tick');
+    if(peek && window.tabFx) window.tabFx.settle(SWIPE_TABS()[here], SWIPE_TABS()[peekIdx], Math.min(1, Math.abs(dx) / (W || 1)), commit ? 1 : 0, ms);
     anim[0].onfinish = ()=>{
       if(commit){
         const t = document.querySelector(`.tab[data-tab="${name}"]`);
@@ -16100,7 +16187,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.269';
+const APP_VERSION = '2026.11.30.270';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16496,6 +16583,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.270': 'Swipe between all five tabs again, with the page following your finger and the top colour blending into the next tab. A dot glides under the active tab, the label bounces, figures count up and rows fade in when a tab opens.',
   '2026.11.30.269': 'Top bar is easier to read on the colour: a lighter settings button, solid date and tab labels, and darker sub-tabs.',
   '2026.11.30.268': 'Start, Log meal and See why now sit at the bottom of their coloured blocks, and Skills and Injuries get the fade too.',
   '2026.11.30.267': 'The fade now runs from the very top of the screen, behind the header, and across History, Muscles, the Week view, Settings and its pages too, with a thinner fade on pop-ups.',
