@@ -7516,18 +7516,18 @@ html.studio .st-blk.st-emp.mini .fig.sess:not(#_){ font-size:30px; }
 html.studio .st-emp.mini{ padding-top:2px; padding-bottom:10px; } html.studio .st-emp.mini .cap{ margin-top:8px; }
 /* THE COLOUR BLOCK. Each tab's headline block is a full block of that tab's own colour (the one on its tab-bar dot),
    ink on top, bled to the edges. The small "mini" blocks stay paper. */
-html.studio:not(.pn) :is(#stBuildHero,#stHero,#stEmpFuel,#stEmpRec,#stEmpBuild,#stEmpData,#panel-fuel .s3-hero,#panel-recover .s3-hero):not(.mini):not(#_){ background:var(--blk,#FFD23F); margin:0 -22px 6px; padding:26px 44px 30px; position:relative; overflow:hidden; }
-html.studio:not(.pn) :is(#panel-fuel,#panel-recover) .s3-hero:not(#_):not(#__){ background:var(--blk) !important; margin:0 -22px 6px !important; padding:26px 44px 30px !important; border-radius:0 !important; }
+html.studio:not(.pn) :is(#stBuildHero,#stHero,#stEmpFuel,#stEmpRec,#stEmpBuild,#stEmpData,#panel-fuel .s3-hero,#panel-recover .s3-hero):not(.mini):not(#_){ background:linear-gradient(180deg,var(--blk,#FFD23F) 0,var(--blk,#FFD23F) 30%,transparent 100%); margin:0 -22px 6px; padding:26px 44px 30px; position:relative; overflow:hidden; }
+html.studio:not(.pn) :is(#panel-fuel,#panel-recover) .s3-hero:not(#_):not(#__){ background:linear-gradient(180deg,var(--blk) 0,var(--blk) 30%,transparent 100%) !important; margin:0 -22px 6px !important; padding:26px 44px 30px !important; border-radius:0 !important; }
 /* ONE HEIGHT: every colour block is the same 264px of colour. A block with a chart under its headline (Build, Track) is colour for its first 264px and the chart sits on paper below; shorter ones are padded up to it. */
 html.studio:not(.pn) :is(#stSessHero,#stEmpFuel,#stEmpRec,#stEmpBuild,#stEmpData,#panel-fuel .s3-hero,#panel-recover .s3-hero):not(.mini):not(#_):not(#__){ min-height:264px !important; box-sizing:border-box; }
-html.studio:not(.pn) :is(#stBuildHero,#stHero):not(#_):not(#__){ background:linear-gradient(var(--blk),var(--blk)) top / 100% 264px no-repeat !important; }
+html.studio:not(.pn) :is(#stBuildHero,#stHero):not(#_):not(#__){ background:linear-gradient(180deg,var(--blk) 0,var(--blk) 30%,transparent 100%) top / 100% 264px no-repeat !important; }
 /* ONE TOP EDGE: every tab's colour block starts at the same height (111px), whatever sits above it (one row of tabs, two, or a pill). */
 html.studio:not(.pn) :is(#stHero,#stEmpData):not(#_){ margin-top:21px !important; }
 html.studio:not(.pn) :is(#stBuildHero,#stEmpBuild):not(#_){ margin-top:7px !important; }
 html.studio:not(.pn) :is(#panel-fuel,#stEmpFuel){ --blk:#FFD23F; } html.studio:not(.pn) :is(#panel-recover,#stEmpRec){ --blk:#3EC6FF; } html.studio:not(.pn) :is(#panel-plan,#stEmpBuild,#stBuildHero){ --blk:#7BE04A; }
 html.studio:not(.pn) :is(#panel-data,#trendsDataView,#stEmpData){ --blk:#B26BFF; } html.studio:not(.pn) #panel-insights{ --blk:#FF5C8A; }
 html.studio:not(.pn) #panel-insights:not(#_){ overflow:visible !important; }
-html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active #stSessHero.st-blk:not(#_):not(#__):not(#___){ background:#FF5C8A; margin:21px -22px 6px !important; padding:26px 22px 30px !important; width:auto !important; max-width:none !important; }
+html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active #stSessHero.st-blk:not(#_):not(#__):not(#___){ --blk:#FF5C8A; background:linear-gradient(180deg,var(--blk) 0,var(--blk) 30%,transparent 100%); margin:21px -22px 6px !important; padding:26px 22px 30px !important; width:auto !important; max-width:none !important; }
 html.studio:not(.pn) .st-blk:not(.mini) .fig.sess:not(#_){ font-weight:700; letter-spacing:-.03em; line-height:.95; }
 html.studio:not(.pn) .st-blk:not(.mini) .cap{ opacity:.88; }
 html.studio:not(.pn) .st-blk:not(.mini) .st-btn:not(#_){ background:var(--st-ink) !important; color:var(--st-paper) !important; border-color:var(--st-ink) !important; }
