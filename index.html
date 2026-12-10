@@ -7552,6 +7552,15 @@ html.studio:not(.pn) body[class*="tab-"] #s2banner :is(.st-mark,.s2-line,.s2-tit
 html.studio:not(.pn) body[class*="tab-"] :is(.s3-chips button,.s2-seg button,.st-seg button,#dataViewPills .type-btn):not(.on):not(.active):not(#_):not(#__){ opacity:.8 !important; color:#111 !important; }
 html.studio:not(.pn) body[class*="tab-"] :is(.s3-chips button,#dataViewPills .type-btn){ text-shadow:0 0 5px var(--tb,transparent); }
 /* TAB FEEL */
+html.studio:not(.pn) #tfSlim{ position:fixed; left:0; right:0; top:env(safe-area-inset-top,0px); height:44px; z-index:8; display:flex; align-items:center; padding:0 22px; background:linear-gradient(var(--tb,transparent),var(--tb,transparent)),var(--st-paper,#E9E7E2); border-bottom:1px solid rgba(17,17,17,.14); opacity:0; visibility:hidden; pointer-events:none; transition:opacity .18s; font:500 14px/1 var(--st-font,inherit); letter-spacing:.02em; color:#111; }
+html.studio[data-studio="black"]:not(.pn) #tfSlim{ color:#EFEDE8; background:#0B0B0B; border-bottom-color:rgba(255,255,255,.14); }
+html.studio:not(.pn) :is(.st-btn,.go,.s2-chip,#s2banner .s2-actions button,.btn-pill,.st-pill-btn):active:not(#_){ transform:scale(.95); opacity:.86; }
+html.studio:not(.pn) :is(.st-btn,.go,.s2-chip,#s2banner .s2-actions button,.btn-pill,.st-pill-btn):not(#_){ transition:transform .12s ease, opacity .12s ease; }
+html.studio:not(.pn) .skeleton-row{ opacity:1 !important; background:linear-gradient(90deg,rgba(17,17,17,.09) 0,rgba(17,17,17,.2) 50%,rgba(17,17,17,.09) 100%) !important; background-size:220% 100%; animation:tfShim 1.3s linear infinite !important; }
+@keyframes tfShim{ from{ background-position:120% 0; } to{ background-position:-120% 0; } }
+html.studio:not(.pn) .panel.active.panel-enter > :nth-child(6){ animation-delay:200ms; } html.studio:not(.pn) .panel.active.panel-enter > :nth-child(7){ animation-delay:240ms; } html.studio:not(.pn) .panel.active.panel-enter > :nth-child(8){ animation-delay:280ms; } html.studio:not(.pn) .panel.active.panel-enter > :nth-child(9){ animation-delay:320ms; } html.studio:not(.pn) .panel.active.panel-enter > :nth-child(n+10){ animation-delay:360ms; }
+@media (prefers-reduced-motion:reduce){ html.studio:not(.pn) #tfSlim{ transition:none; } html.studio:not(.pn) .skeleton-row{ animation:none !important; } html.studio:not(.pn) #nvDot{ transition:none !important; } }
+
 html.studio .panel.tab-peek:not(#_):not(#__){ position:absolute !important; z-index:2; }
 html.studio:not(.pn) :is(main.tab-dragging .panel.active,.panel.tab-peek):not(#_):not(#__){ background:transparent !important; }
 
@@ -9678,6 +9687,7 @@ if(!window.__pnHold)window.__curtain();
         <div class="field-row"><span class="field-label">Text size</span><select id="textScaleSelect"><option value="1">Standard</option><option value="1.12">Large</option><option value="1.25">Extra large</option></select></div>
         <label class="week-deload" for="highContrastToggle"><input type="checkbox" id="highContrastToggle"><span>High contrast</span></label>
         <label class="week-deload native-only" for="hapticsToggle"><input type="checkbox" id="hapticsToggle"><span>Haptics &mdash; feel taps, swipes and wheel rows</span></label>
+        <label class="week-deload" for="smartRestToggle"><input type="checkbox" id="smartRestToggle"><span>Smart rest &mdash; 45, 75 or 180 seconds by lift, plus 30 after a grinder</span></label>
         <label class="week-deload" for="workoutRemindersToggle"><input type="checkbox" id="workoutRemindersToggle"><span>Workout reminders — asks your browser before enabling notifications</span></label>
         <div class="score-note">Keeps the useful animations and drops the decorative ones.</div>
         <div class="dev-only" id="eyesDevGroup" style="margin-top:14px;">
@@ -15538,6 +15548,7 @@ document.addEventListener('keydown', (e)=>{
 });
 
 function activateTabViaUi(t){
+  const prevTabName = (document.querySelector('.tab.active') || {}).dataset ? document.querySelector('.tab.active').dataset.tab : '';
   tabs.forEach(tb=>{
     const isActive = tb===t;
     tb.classList.toggle('active', isActive);
@@ -15547,6 +15558,7 @@ function activateTabViaUi(t){
   document.getElementById('currentTabWord').textContent = t.textContent;
   noteTabTap(t);
   transitionToTab(t.dataset.tab);
+  try{ if(prevTabName && window.tabFx) window.tabFx.blend(prevTabName, t.dataset.tab); }catch(e){}
 }
 tabs.forEach(t=>{
   t.addEventListener('click', ()=>activateTabViaUi(t));
@@ -15554,6 +15566,36 @@ tabs.forEach(t=>{
     if(e.key==='Enter' || e.key===' '){ e.preventDefault(); activateTabViaUi(t); }
   });
 });
+
+/* POP-UPS FOLLOW THE FINGER DOWN. Drag the top strip of a sheet and it comes with you; past about a third of its height it closes, otherwise it springs back. */
+(function sheetDrag(){
+  let el=null, y0=0, dy=0, on=false, id=null;
+  const find=t=> t && t.closest && t.closest('.lf-sheet, .lift-sheet-panel');
+  const closeIt=p=>{
+    const lf=p.classList.contains('lf-sheet');
+    const btn= lf ? p.querySelector('.lf-x') : (p.querySelector('.lift-sheet-close, .sheet-close, [data-close], button[aria-label="Close"]') || null);
+    if(btn){ btn.click(); } else { const host=p.closest('.lift-sheet'); if(host) host.click(); }
+  };
+  function down(x,y,t){
+    const p=find(t); if(!p) return; const r=p.getBoundingClientRect();
+    if(y-r.top>46 || (p.scrollTop||0)>0) return;
+    if(t.closest('input,select,textarea')) return;
+    el=p; y0=y; dy=0; on=true; el.style.transition='none';
+  }
+  function move(y,ev){ if(!on) return; dy=Math.max(0,y-y0); if(dy>4 && ev && ev.cancelable) ev.preventDefault(); el.style.transform='translateY('+dy+'px)'; }
+  function up(){
+    if(!on) return; on=false; const p=el, h=p.getBoundingClientRect().height||400; el=null;
+    p.style.transition='transform .28s cubic-bezier(.2,.8,.2,1)';
+    if(dy>Math.min(140,h*0.3)){ p.style.transform='translateY('+h+'px)'; setTimeout(()=>{ closeIt(p); setTimeout(()=>{ p.style.transition=''; p.style.transform=''; },320); },180); }
+    else { p.style.transform=''; setTimeout(()=>{ p.style.transition=''; },300); }
+  }
+  document.addEventListener('touchstart',e=>{ if(e.touches.length===1) down(e.touches[0].clientX,e.touches[0].clientY,e.target); },{passive:true});
+  document.addEventListener('touchmove',e=>{ if(on) move(e.touches[0].clientY,e); },{passive:false});
+  document.addEventListener('touchend',up,{passive:true}); document.addEventListener('touchcancel',up,{passive:true});
+  document.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch'||e.button!==0) return; id=e.pointerId; down(e.clientX,e.clientY,e.target); },{passive:true});
+  document.addEventListener('pointermove',e=>{ if(e.pointerType!=='touch') move(e.clientY,null); },{passive:true});
+  document.addEventListener('pointerup',e=>{ if(e.pointerType!=='touch') up(); },{passive:true});
+})();
 
 /* TAB FEEL: the top colour blends with the finger, a dot rides the bar, the new tab's figure counts up. */
 window.tabFx=(function(){
@@ -15577,19 +15619,21 @@ window.tabFx=(function(){
     d.style.transition = instant ? 'none' : 'left .32s cubic-bezier(.2,.8,.2,1)';
     d.style.left = x+'px'; d.style.opacity = 1;
   }
-  function drag(a,b,f){
+  function drag(a,b,f,px){
     cancelAnimationFrame(tween);
+    if(px!=null) contour(px,false);
     if(lit() && COL[a] && COL[b]) body().style.setProperty('--tb', mix(COL[a],COL[b],f));
     const xa=centreOf(a), xb=centreOf(b), d=dotEl();
     if(d && xa!=null && xb!=null){ d.style.transition='none'; d.style.left=(xa+(xb-xa)*f)+'px'; }
   }
   function settle(a,b,f,to,ms){
-    cancelAnimationFrame(tween);
+    cancelAnimationFrame(tween); contour(0,true);
     const t0=performance.now();
     (function step(t){
       const k=Math.min(1,(t-t0)/ms), e=1-Math.pow(1-k,3), v=f+(to-f)*e;
       drag(a,b,v);
       if(k<1) tween=requestAnimationFrame(step); else { body().style.removeProperty('--tb'); place(to>=0.5?b:a); }
+      if(k>=1) contour(0,true);
     })(t0);
   }
   function countUp(panel){
@@ -15612,7 +15656,7 @@ window.tabFx=(function(){
     const main=document.querySelector('main'); if(!main) return setTimeout(watch,400);
     new MutationObserver(ms=>{
       for(const m of ms){ const el=m.target;
-        if(el.classList && el.classList.contains('panel') && el.classList.contains('active') && el.classList.contains('panel-enter') && !(m.oldValue||'').includes('panel-enter')) countUp(el); }
+        if(el.classList && el.classList.contains('panel') && el.classList.contains('active') && el.classList.contains('panel-enter') && !(m.oldValue||'').includes('panel-enter')) { countUp(el); draw(el); } }
     }).observe(main,{subtree:true,attributes:true,attributeFilter:['class'],attributeOldValue:true});
     const iv=setInterval(()=>{
       const n=document.getElementById('s2nav'); if(!n) return; clearInterval(iv);
@@ -15625,7 +15669,41 @@ window.tabFx=(function(){
     },300);
   }
   watch();
-  return { drag, settle, place };
+  function contour(px, ease){
+    const c=document.getElementById('stContours'); if(!c) return;
+    c.style.transition = ease ? 'transform .3s cubic-bezier(.2,.8,.2,1)' : 'none';
+    c.style.transform = px ? 'translateX('+(px*0.22)+'px)' : '';
+  }
+  const calm=()=> window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function blend(a,b){
+    if(calm() || !COL[a] || !COL[b] || a===b || !lit()) return;
+    settle(a,b,0,1,420);
+  }
+  function draw(panel){
+    if(calm() || !panel) return;
+    panel.querySelectorAll('svg path').forEach(p=>{ try{
+      const cs=getComputedStyle(p); if(cs.fill!=='none' || !cs.stroke || cs.stroke==='none') return;
+      if(p.closest('#s2nav,#s2banner,button,.st-shape,.st-emp,.s2-gear')) return;
+      const L=p.getTotalLength(); if(!(L>120)) return;
+      p.animate([{strokeDasharray:L,strokeDashoffset:L},{strokeDasharray:L,strokeDashoffset:0}],{duration:900,delay:150,easing:'cubic-bezier(.3,.7,.2,1)',fill:'backwards'});
+    }catch(e){} });
+    panel.querySelectorAll('.skg-bar-fill,.conf-bar-fill').forEach(b=>{
+      b.animate([{transform:'scaleX(0)',transformOrigin:'left center'},{transform:'scaleX(1)',transformOrigin:'left center'}],{duration:700,delay:150,easing:'cubic-bezier(.3,.7,.2,1)',fill:'backwards'});
+    });
+  }
+  /* The slim bar: once the big colour block has scrolled away, the tab name stays pinned in its colour. */
+  (function slim(){
+    let el=null, tick=0;
+    const make=()=>{ el=document.createElement('div'); el.id='tfSlim'; el.setAttribute('aria-hidden','true'); el.innerHTML='<span></span>'; document.body.appendChild(el); };
+    const upd=()=>{ tick=0; if(!el) make();
+      const y=window.scrollY||0, k=Math.max(0,Math.min(1,(y-150)/50));
+      el.style.opacity=k; el.style.visibility=k>0?'visible':'hidden';
+      const w=document.getElementById('currentTabWord'); const t=w?w.textContent:''; if(el.firstChild.textContent!==t) el.firstChild.textContent=t;
+    };
+    window.addEventListener('scroll',()=>{ if(!tick) tick=requestAnimationFrame(upd); },{passive:true});
+    document.addEventListener('DOMContentLoaded',upd);
+  })();
+  return { drag, settle, place, contour, blend, draw };
 })();
 
 /* LEFT AND RIGHT MOVE BETWEEN TABS.
@@ -15658,6 +15736,7 @@ window.tabFx=(function(){
   const LOCK_PX = 10, SLOPE = 1.2;
   const COMMIT_FRAC = 0.32, FLICK_V = 0.35;   // px per ms
   let x0 = 0, y0 = 0, dx = 0, mode = null;   // null: undecided, 'x': ours, 'y': the page's
+  let crossed = false;
   let here = -1, cur = null, peek = null, peekIdx = -1, W = 0, samples = [], anim = [];
 
   const scrollsSideways = el =>{
@@ -15677,7 +15756,7 @@ window.tabFx=(function(){
     if(window.__weekHold || scrollsSideways(target)) return;
     if([...document.querySelectorAll('.lift-sheet.sheet-open, .morning-sheet')].some(el=> getComputedStyle(el).display !== 'none')) return;
     if(anim.length) return;                    // still settling the last one
-    x0 = x; y0 = y; dx = 0; mode = null; samples = [{ x, t: performance.now() }];
+    crossed = false; x0 = x; y0 = y; dx = 0; mode = null; samples = [{ x, t: performance.now() }];
   }
   function setPeek(dir){
     const idx = here + dir;
@@ -15706,7 +15785,8 @@ window.tabFx=(function(){
     const atEdge = (dx > 0 && here === 0) || (dx < 0 && here === SWIPE_TABS().length - 1);
     const x = atEdge ? dx * 0.25 : dx;
     cur.style.transform = `translate3d(${x}px,0,0)`;
-    if(peek && window.tabFx) window.tabFx.drag(SWIPE_TABS()[here], SWIPE_TABS()[peekIdx], Math.min(1, Math.abs(dx) / (W || 1)));
+    if(peek && window.tabFx) window.tabFx.drag(SWIPE_TABS()[here], SWIPE_TABS()[peekIdx], Math.min(1, Math.abs(dx) / (W || 1)), dx);
+    { const over = !!peek && Math.abs(dx) > W * COMMIT_FRAC; if(over !== crossed){ crossed = over; if(over) haptic('tick'); } }
     if(peek) peek.style.transform = `translate3d(${x + (dx < 0 ? W : -W)}px,0,0)`;
   }
   function update(x, y, ev){
@@ -16187,7 +16267,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.270';
+const APP_VERSION = '2026.11.30.271';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16583,6 +16663,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.271': 'The colour fades between tabs when you tap them, the contour lines drift with a swipe, and a slim coloured bar with the tab name stays pinned once you scroll. Pop-ups follow your finger down and close. Charts draw themselves, bars fill in, buttons press in, and swiping gives a tick at the point of no return. After swapping a lift the target line updates, and Settings has a Smart rest switch.',
   '2026.11.30.270': 'Swipe between all five tabs again, with the page following your finger and the top colour blending into the next tab. A dot glides under the active tab, the label bounces, figures count up and rows fade in when a tab opens.',
   '2026.11.30.269': 'Top bar is easier to read on the colour: a lighter settings button, solid date and tab labels, and darker sub-tabs.',
   '2026.11.30.268': 'Start, Log meal and See why now sit at the bottom of their coloured blocks, and Skills and Injuries get the fade too.',
@@ -35155,6 +35236,7 @@ function lfOpenAlternatives(row){
       if(repsEl) repsEl.dataset.planned = '1';
       const e2 = it.id && EXERCISE_LIBRARY[it.id]; if(e2){ const a1 = row.querySelector('.week-ex-area'), m1 = row.querySelector('.week-ex-movement'); if(a1) a1.value = e2.area || a1.value; if(m1) m1.value = e2.movement || m1.value; }
       ['input','change'].forEach(t=> nameEl.dispatchEvent(new Event(t, { bubbles:true })));
+      { const card = row.closest('.edit-row') || row; card.querySelectorAll('.s2-plan, .s2-last, .s2-lpill').forEach(n=> n.remove()); }
       initSetTicks(row); try{ window.__s2next && window.__s2next(); }catch(x){}
       close(); try{ showToast('Swapped to ' + it.name + (cw ? ' · start near ' + cw + ' kg' : '') + '.'); }catch(x){}
     });
@@ -35219,7 +35301,10 @@ function openSetKeypad({ title, value, step, decimals, unit, name, onChange }){
   return sh;
 }
 /* Rest that fits the set: a heavy compound needs longer than a lateral raise, and a grinder longer than either. */
+const SMARTREST_KEY = 'settings:smartRest';
+function smartRestOn(){ try{ return localStorage.getItem(SMARTREST_KEY) !== 'off'; }catch(e){ return true; } }
 function lfRestSeconds(name, rir, warm){
+  if(!smartRestOn()) return 90;
   if(warm) return 45;
   const g = guessTagsFromLibrary(name) || {}, e = g.exerciseId ? EXERCISE_LIBRARY[g.exerciseId] : null;
   const heavy = e && e.category !== 'isolation' && /main_strength|secondary_strength|power/.test(e.category || '') && e.movement !== 'isolation';
@@ -51541,6 +51626,8 @@ if(eyeCalmToggleEl){
 const textScaleSelectEl = document.getElementById('textScaleSelect');
 const highContrastToggleEl = document.getElementById('highContrastToggle');
 const workoutRemindersToggleEl = document.getElementById('workoutRemindersToggle');
+const smartRestEl = document.getElementById('smartRestToggle');
+if(smartRestEl){ smartRestEl.checked = smartRestOn(); smartRestEl.addEventListener('change', ()=>{ try{ localStorage.setItem(SMARTREST_KEY, smartRestEl.checked ? 'on' : 'off'); }catch(e){} }); }
 const hapticsToggleEl = document.getElementById('hapticsToggle');
 if(hapticsToggleEl){
   hapticsToggleEl.checked = hapticsOn();
