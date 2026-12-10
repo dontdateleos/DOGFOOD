@@ -7161,6 +7161,9 @@ button, [role="button"], .s3-row, .tab, #s2nav button, .st-btn, .s3-pick, .s3-rc
   html.studio:not(.pn) #s2nav button:active:not(#_):not(#__){ transform:scale(.92); }
 }
 html.studio:not(.pn) #stContours{ contain:layout paint style; }
+/* THE LINES RUN THROUGH THE COLOUR BLOCKS: above the page content, still under the header, tab bar and sheets. */
+html.studio:not(.pn) #stContours:not(#_){ z-index:3; }
+html.studio:not(.pn) #s2nav:not(#_), html.studio:not(.pn) .header-brand:not(#_){ z-index:9; }
 img{ decoding:async; }
 /* SIMPLER. One row of tabs (Today/Week becomes a small link), no repeated target heading on Fuel, quieter rows. */
 html.studio:not(.pn) .s3-seg:not(#_):not(#__){ justify-content:flex-end !important; margin:10px 22px -6px !important; }
