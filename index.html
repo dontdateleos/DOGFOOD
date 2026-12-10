@@ -7563,6 +7563,15 @@ html.studio #discOverlay h2:not(#_):not(#__){ font:200 32px/1.1 Inter,system-ui,
 html.studio #discOverlay .disc-ok:not(#_):not(#__){ background:#111 !important; color:#fff !important; }
 #discOverlay .disc-ok{ all:unset; box-sizing:border-box; cursor:pointer; width:100%; text-align:center; margin-top:10px; padding:15px; border-radius:99px; background:#111; color:#fff; font:500 12px Inter,system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; }
 #discOverlay .disc-ok:active{ transform:scale(.97); }
+/* LAUNCH: after the logo lands, the colour comes down, the lines draw in, the first screen rises. */
+html.studio:not(.pn).launch-in body::after{ animation:tfWash .95s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes tfWash{ from{ opacity:0; transform:translateY(-70px); } to{ opacity:1; transform:none; } }
+html.studio.launch-in #stContours{ animation:tfLines 1.3s ease-out both; }
+@keyframes tfLines{ from{ opacity:0; transform:scale(1.06); } to{ opacity:1; transform:none; } }
+html.studio:not(.pn).launch-in .panel.active > *{ animation:tfUp .55s cubic-bezier(.2,.7,.2,1) backwards; animation-delay:240ms; }
+html.studio:not(.pn).launch-in .panel.active > :nth-child(2){ animation-delay:300ms; } html.studio:not(.pn).launch-in .panel.active > :nth-child(3){ animation-delay:360ms; } html.studio:not(.pn).launch-in .panel.active > :nth-child(4){ animation-delay:420ms; } html.studio:not(.pn).launch-in .panel.active > :nth-child(n+5){ animation-delay:480ms; }
+html.studio:not(.pn).launch-in #s2nav{ animation:tfUp .5s cubic-bezier(.2,.7,.2,1) 200ms backwards; }
+@media (prefers-reduced-motion:reduce){ html.launch-in *, html.launch-in body::after{ animation:none !important; } }
 /* TAB FEEL */
 /* BUTTONS READ ON YELLOW: dark gear, solid week switch, stronger active tab label. */
 html.studio:not(.pn) body[class*="tab-"] .s2-gear:not(#_):not(#__):not(#___){ background:#111 !important; box-shadow:none !important; }
@@ -8103,7 +8112,10 @@ window.__curtain=function(){
   const dark = document.documentElement.getAttribute('data-studio') === 'black';
   const paper = dark ? '#0B0B0B' : '#E9E7E2', ink = dark ? '#EFEDE8' : '#111111';
   const cu = document.createElement('div'); cu.id = 'curtain'; cu.setAttribute('aria-hidden', 'true');
-  cu.innerHTML = `<div class="cu-ground" style="background:${paper}"></div>`
+  const W0 = innerWidth, H0 = innerHeight, sc0 = Math.max(W0, H0) / 2732, ox0 = (W0 - 2732 * sc0) / 2, oy0 = (H0 - 2732 * sc0) / 2;
+  // The same rings as the native launch image: ellipses 224 wide and 187 tall to the step, centred top right of the 2732 square.
+  let rings = ''; for(let k = 1; k <= 16; k++) rings += `<ellipse cx="${ox0 + 2397 * sc0}" cy="${oy0 + 418 * sc0}" rx="${224 * k * sc0}" ry="${187 * k * sc0}"/>`;
+  cu.innerHTML = `<div class="cu-ground" style="background:${paper}"><svg width="${W0}" height="${H0}" style="position:absolute;inset:0" fill="none" stroke="${ink}" stroke-opacity="${dark ? .07 : .05}" stroke-width="${Math.max(.8, 2 * sc0)}">${rings}</svg></div>`
     + `<svg class="cu-logo" viewBox="0 0 799 482" style="position:fixed;left:0;top:0;transform-origin:0 0;overflow:visible;fill:${ink};will-change:transform"><path class="cu-a" d="${A}"/><path class="cu-b" d="${B}"/></svg>`;
   document.documentElement.classList.add('curtain-on');
   document.body.appendChild(cu);
@@ -8129,8 +8141,8 @@ window.__curtain=function(){
   //    They chomp twice, then break apart: the top lifts, the lower slab flips over into its place in the logo.
   const JAW = 'translate(145px,-38px) scaleY(-1)', OPEN = y => 'translate(145px,' + (-38 + y) + 'px) scaleY(-1)', LOGO = 'translate(0px,0px) scaleY(1)';
   pb.style.transformOrigin = '0px 371px';
-  play(pb, [{ transform:JAW }, { transform:OPEN(120), offset:.18 }, { transform:JAW, offset:.3 }, { transform:OPEN(120), offset:.46 }, { transform:JAW, offset:.58 }, { transform:JAW, offset:.66 }, { transform:LOGO }], { duration:1500, delay:100, easing:'ease-in-out' });
-  play(pa, [{ transform:'translateY(0px)', offset:0 }, { transform:'translateY(0px)', offset:.58 }, { transform:'translateY(-26px)', offset:.74 }, { transform:'translateY(0px)' }], { duration:1500, delay:100, easing:'ease-in-out' });
+  play(pb, [{ transform:JAW }, { transform:OPEN(120), offset:.18 }, { transform:JAW, offset:.3 }, { transform:OPEN(120), offset:.46 }, { transform:JAW, offset:.58 }, { transform:JAW, offset:.66 }, { transform:LOGO }], { duration:1250, delay:80, easing:'ease-in-out' });
+  play(pa, [{ transform:'translateY(0px)', offset:0 }, { transform:'translateY(0px)', offset:.58 }, { transform:'translateY(-26px)', offset:.74 }, { transform:'translateY(0px)' }], { duration:1250, delay:80, easing:'ease-in-out' });
   // 3. Up to its corner, with the ground fading out behind it.
   setTimeout(()=>{
     if(done) return;
@@ -8143,10 +8155,12 @@ window.__curtain=function(){
     play(svg, [{ opacity:1 }, { opacity:1, offset:.72 }, { opacity:0 }], { duration:820 });
     play(ground, [{ opacity:1 }, { opacity:0 }], { duration:560, easing:'ease-in-out' });
     if(host) setTimeout(()=>{ host.style.transition = 'opacity 240ms ease-out'; host.style.opacity = ''; }, 600);
+    // The app's own colour comes down from the top, its contour lines draw in and the first screen's blocks rise, as the ground lifts.
+    const root = document.documentElement; root.classList.add('launch-in'); setTimeout(()=> root.classList.remove('launch-in'), 1700);
     setTimeout(finish, 840);
-  }, 1750);
+  }, 1500);
   // Never longer than this, whatever the page is doing.
-  setTimeout(finish, 3600);
+  setTimeout(finish, 3400);
 };
 window.__pnAfter=window.__curtain;
 if(!window.__pnHold)window.__curtain();
@@ -16187,7 +16201,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.273';
+const APP_VERSION = '2026.11.30.274';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16583,6 +16597,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.274': 'A tighter launch: the same contour rings as the launch screen, the logo chomps and flies up, then the colour comes down from the top, the lines draw in and the first screen rises.',
   '2026.11.30.273': 'A finished privacy policy and plain terms in Settings (Version & legal), and a one-time Before you start note that Dogfood is not medical advice.',
   '2026.11.30.272': 'Easier to see on yellow: a solid dark settings button, a bolder Week switch and a darker active tab label in the bar.',
   '2026.11.30.271': 'The colour fades between tabs when you tap them, the contour lines drift with a swipe, and a slim coloured bar with the tab name stays pinned once you scroll. Pop-ups follow your finger down and close. Charts draw themselves, bars fill in, buttons press in, and swiping gives a tick at the point of no return. After swapping a lift the target line updates, and Settings has a Smart rest switch.',
