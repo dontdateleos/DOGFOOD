@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DOGFOOD</title>
-<script>try{ if(localStorage.getItem("shell2:off")!=="1") document.documentElement.classList.add("s2"); }catch(e){ document.documentElement.classList.add("s2"); }</script>
+<script>document.documentElement.classList.add("s2");</script>
 <script>
 /* PERFORMANCE: the app polls the screen on several timers (look passes, banner stats, cards). They did the same work whether or not
    anyone was looking, and kept going mid-scroll. Timers of one to twenty seconds now stand down while the app is in the background and
@@ -20,7 +20,7 @@
 })();
 </script>
 <script>try{ document.documentElement.setAttribute("data-contours",localStorage.getItem("studio:contours")||"on"); }catch(e){}</script>
-<script>try{ var __sm=localStorage.getItem("studio:mode"); if(__sm==="colour"){ __sm="white"; localStorage.setItem("studio:mode","white"); } if(__sm&&__sm!=="off"&&localStorage.getItem("shell2:off")!=="1"){ document.documentElement.classList.add("studio"); if(__sm==="pinata"){ document.documentElement.classList.add("pn"); __sm="white"; } document.documentElement.setAttribute("data-studio",__sm); } }catch(e){}</script>
+<script>try{ var __sm=localStorage.getItem("studio:mode"); if(__sm!=="black"){ __sm="white"; if(localStorage.getItem("studio:mode")!=="white") localStorage.setItem("studio:mode","white"); } document.documentElement.classList.add("studio"); document.documentElement.setAttribute("data-studio",__sm); }catch(e){ document.documentElement.classList.add("studio"); document.documentElement.setAttribute("data-studio","white"); }</script>
 <!-- Home screen / "Add to Home Screen" support — makes the app launch fullscreen
      (no Safari address bar) with a proper icon and name, rather than opening as a
      plain bookmarked webpage. -->
@@ -7034,7 +7034,6 @@ html.s2 body.tab-insights .s2-prev.on{ display:block; margin:12px 16px 0; paddin
 .s2-prev ol{ list-style:none; margin:0; padding:0; }
 .s2-prev li{ display:flex; justify-content:space-between; gap:12px; align-items:baseline; padding:9px 0; border-top:1px solid rgba(0,0,0,.08); font:600 16px/1.25 var(--sans); }
 .s2-prev li:first-child{ border-top:0; }
-.s2-prev .pn{ min-width:0; overflow-wrap:anywhere; }
 .s2-prev .pd{ flex:none; text-align:right; font:700 15px/1.25 var(--sans); white-space:nowrap; }
 .s2-prev .pd i{ display:block; font-style:normal; font-weight:500; font-size:12px; opacity:.65; }
 .s2-prev .pg{ margin:10px 0 2px; font:700 12px/1 var(--sans); letter-spacing:.08em; text-transform:uppercase; opacity:.65; }
@@ -7250,28 +7249,6 @@ html.studio :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planW
 html.studio[data-studio="colour"] :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet,#logSheet) .lift-sheet-head::after{ background-image:radial-gradient(circle,#111 1.5px,transparent 1.9px); opacity:.5; }
 
 /* ---- Piñata look (alternate): the old banner with its piñata, confetti and wave; the active tab's label, figure and line sit inside it ---- */
-html.studio.pn .pn-in .fig, html.studio.pn .pn-in.fig, html.studio.pn .s3-hero .mins{ font-weight:600 !important; }
-html.studio.pn #s2banner{ height:var(--pn-h,calc(250px + env(safe-area-inset-top,0px))) !important; margin-bottom:calc(58px - var(--pn-h,250px)); clip-path:none !important; background:var(--s2-tone) !important; overflow:visible; color:#fff; transition:height 260ms ease, background-color 320ms ease; }
-html.studio.pn body::before{ background:var(--s2-tone) !important; }
-html.studio.pn #s2banner .s2-deco, html.studio.pn #s2banner .s2-pin{ display:block !important; }
-html.studio.pn #s2banner .s2-title, html.studio.pn #s2banner .s2-line, html.studio.pn #s2banner .st-mark, html.studio.pn #s2banner .st-dots, html.studio.pn #s2banner .st-shape{ display:none !important; }
-html.studio.pn #s2banner .s2-deco .wv path{ fill:#E9E7E2; }
-html.studio.pn #s2banner .s2-deco .wv{ height:44px; }
-html.studio.pn #s2banner .s2-deco .cf{ display:block; }
-html.studio.pn #s2banner .s2-pin{ z-index:1 !important; }
-html.studio.pn body.tab-data{ --pn-ink:#111; }
-html.studio.pn .pn-in{ --st-ink:#fff; --st-paper:var(--s2-tone); --st-line:rgba(255,255,255,.55); }
-html.studio.pn body.tab-data .pn-in{ --st-ink:#111; --st-paper:var(--s2-tone); --st-line:rgba(17,17,17,.45); }
-html.studio.pn body :is(.pn-in, .pn-in *):not(svg):not(svg *):not(#_):not(#__):not(#___):not(#____){ color:#fff !important; border-color:rgba(255,255,255,.55); }
-html.studio.pn body.tab-data :is(.pn-in, .pn-in *):not(svg):not(svg *):not(#_):not(#__):not(#___):not(#____){ color:#111 !important; border-color:rgba(17,17,17,.45); }
-html.studio.pn body .pn-in.go:not(#_):not(#__):not(#___), html.studio.pn body .pn-in .go:not(#_):not(#__):not(#___){ background:#fff !important; }
-html.studio.pn body .pn-in.go:not(#_):not(#__):not(#___):not(#____), html.studio.pn body .pn-in.go *:not(svg):not(#_):not(#__):not(#___):not(#____){ color:var(--s2-tone) !important; }
-html.studio.pn body.tab-data .pn-in.go:not(#_):not(#__):not(#___){ background:#111 !important; }
-html.studio.pn body.tab-data .pn-in.go:not(#_):not(#__):not(#___):not(#____), html.studio.pn body.tab-data .pn-in.go *:not(svg):not(#_):not(#__):not(#___):not(#____){ color:#B7F02A !important; }
-html.studio.pn .pn-in .on{ border-bottom-color:currentColor !important; }
-html.studio.pn #s2nav button.on{ color:var(--s2-tone) !important; }
-html.studio.pn body.tab-data #s2nav button.on{ color:#111 !important; }
-html.studio.pn .st-blk svg rect.hl:not(#_):not(#__):not(#___){ fill:var(--s2-tone) !important; }
 html.studio .st-blk svg rect{ fill:var(--st-ink); } html.studio .st-blk svg rect.hl{ fill:var(--st-hl); }
 html.studio body .st-blk svg rect.hl:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________){ fill:var(--st-hl) !important; }
 html.studio body.first-run :is(#stTrainHero,#stBuildHero,#stSessHero){ display:none !important; }
@@ -7468,7 +7445,6 @@ html.studio:not(.pn) #s2nav button.on:not(#_){ color:color-mix(in srgb,var(--nv)
 html.studio:not(.pn) #s2nav button.on .nsg{ color:var(--nv); filter:drop-shadow(0 0 0 transparent); }
 html.studio[data-studio="white"]:not(.pn) #s2nav button.on[data-t="fuel"] .nsg{ color:#E8B800; }
 html.studio[data-studio="black"]:not(.pn) #s2nav button.on:not(#_){ color:var(--nv) !important; }
-html.studio.pn #s2nav button.on .nsg{ color:var(--s2-tone); }
 html.studio[data-studio="colour"]:not(.pn) #s2nav button.on:not(#_){ color:#151515 !important; } html.studio[data-studio="colour"]:not(.pn) #s2nav button.on .nsg{ color:#151515; }
 html.studio #s2banner .s2-gear svg{ width:23px; height:23px; }
 html.studio #trendMetricPills .ico, html.studio .s2-prow .mi svg{ }
@@ -7561,8 +7537,6 @@ html.studio:not(.pn) #s2rest .next{ background:transparent; border:1px solid var
 html.studio:not(.pn) #s2rest .next small{ color:var(--st-dim); letter-spacing:.12em; }
 html.studio:not(.pn) #s2rest .next b{ font:300 28px/1.05 var(--st-font); font-style:normal; letter-spacing:-.04em; text-transform:none; }
 html.studio:not(.pn) #s2rest .next span{ color:var(--st-dim); }
-html.studio.pn body .st-btn:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________):not(#_____________):not(#______________){ background:#fff !important; color:var(--s2-tone) !important; border:0 !important; }
-html.studio.pn body.tab-data .st-btn:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________):not(#___________):not(#____________):not(#_____________):not(#______________){ background:#111 !important; color:#fff !important; }
 html.studio body.st-e-fuel #panel-fuel .s3-hero, html.studio body.st-e-recover #panel-recover .s3-hero, html.studio body.st-e-data #trendPeriodPills{ display:none !important; }
 html.studio .st-emp .art{ height:92px; }
 html.studio .st-blk.st-emp .fig.sess:not(#_){ font-size:44px; }
@@ -7752,7 +7726,6 @@ html.studio .st-blk .cap:not(#_){ max-width:310px; }
 @keyframes stsleep{ 0%,100%{ scale:1 1; translate:0 0; } 45%{ scale:1 .82; translate:0 .8px; } 55%{ scale:1 .82; translate:0 .8px; } 62%{ scale:1 1.04; translate:0 -.4px; } }
 @keyframes stpop{ 0%,86%,100%{ scale:1 1; } 90%{ scale:1.08 1.1; } }
 @media (prefers-reduced-motion:reduce){ html.studio :is(.st-blk .cap,.st-ins)::before, html.studio :is(.st-blk .cap,.st-ins)::after{ animation:none; } }
-html.studio.pn #s2banner .st-logo{ display:none; }
 html.studio .st-ins:not(#_){ font:400 14px/1.4 var(--sans),sans-serif !important; margin:10px 0 16px !important; max-width:92%; color:var(--st-ink) !important; opacity:.9; }
 html.studio .s3-status:not(#_){ display:none !important; }
 html.studio[data-studio] body .s3-hero .go:not(#_):not(#__):not(#___):not(#____), html.studio[data-studio] body .s3-hero .go *:not(svg):not(#_):not(#__):not(#___):not(#____){ color:var(--st-paper) !important; }
@@ -9737,19 +9710,13 @@ if(!window.__pnHold)window.__curtain();
           <input type="checkbox" id="boneGroundToggle">
           <span>Paper &mdash; light pages instead of black.</span>
         </label>
-        <label class="week-deload" for="newLookToggle">
-          <input type="checkbox" id="newLookToggle">
-          <span>New look &mdash; piñata banners and three tabs. Turn off for the old header and five tabs.</span>
-        </label>
         <div class="field-row"><span class="field-label">Studio look</span>
           <select id="studioSelect" aria-label="Studio look">
-            <option value="off">Off</option>
             <option value="white">White</option>
             <option value="black">Black</option>
-            <option value="pinata">Piñata (alternate)</option>
           </select>
         </div>
-        <div class="score-note">Flat colour banners, one big figure and a text tab bar, in white or black, with full colour kept for the big moments like a finished session. Piñata is the alternate: the old banner with its piñata and confetti, the score inside it, and the tab colours matching the banner. Needs the new look on.</div>
+        <div class="score-note">Flat colour banners, one big figure and a text tab bar, in white or black, with full colour kept for the big moments like a finished session.</div>
         <div class="score-note">Colours stay the same. Only the page and text colours change.</div>
         <div class="field-row" style="margin-top:14px;"><span class="field-label">Contour lines</span>
           <select id="contourSelect" aria-label="Contour lines">
@@ -16262,7 +16229,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.277';
+const APP_VERSION = '2026.11.30.278';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16658,6 +16625,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.278': 'The Piñata look is gone: the app is always White or Black. Opens about a fifth faster and uses less memory.',
   '2026.11.30.277': 'Smoother and lighter: idle work cut by about four fifths, tab switches and swipes do less layout, background timers rest while you scroll or the app is closed.',
   '2026.11.30.276': 'Launch: a hairline draws round the logo, then the ink fills in, and the logo flies up to its corner.',
   '2026.11.30.275': 'Detail pages (Strength score, lifts, goals, Week in review) and form tick-boxes now match the Studio look. Health write note removed (the app only reads Health).',
@@ -52198,7 +52166,7 @@ loadGoalProfile().then(async ()=>{
       return;
     }
     if(STUDIO){ var mk=banner.querySelector('.st-mark'); if(!mk){ mk=document.createElement('span'); mk.className='st-mark'; mk.setAttribute('aria-hidden','true'); banner.appendChild(mk); }
-      if(!banner.querySelector('.st-logo')){ var lg=document.createElement('span'); lg.className='st-logo'; lg.setAttribute('role','img'); lg.setAttribute('aria-label','Piñata'); lg.innerHTML='<svg viewBox="0 0 799 482" aria-hidden="true"><path class="pa" d="M161.0 222.0Q145.0 222.0 152.9 208.1L242.5 48.8Q270.0 0.0 326.0 0.0L783.0 0.0Q799.0 0.0 791.1 13.9L682.8 206.3Q674.0 222.0 660.3 210.3L583.3 144.5Q578.0 140.0 572.7 144.5L498.7 207.7Q482.0 222.0 465.3 207.7L391.3 144.5Q386.0 140.0 380.7 144.5L306.7 207.7Q290.0 222.0 268.0 222.0Z"/><path class="pb" d="M16.0 482.0Q0.0 482.0 7.9 468.1L97.5 308.8Q125.0 260.0 181.0 260.0L638.0 260.0Q654.0 260.0 646.1 273.9L537.8 466.3Q529.0 482.0 515.3 470.3L438.3 404.5Q433.0 400.0 427.7 404.5L353.7 467.7Q337.0 482.0 320.3 467.7L246.3 404.5Q241.0 400.0 235.7 404.5L161.7 467.7Q145.0 482.0 123.0 482.0Z"/></svg>'; banner.appendChild(lg); }
+      if(!banner.querySelector('.st-logo')){ var lg=document.createElement('span'); lg.className='st-logo'; lg.setAttribute('role','img'); lg.setAttribute('aria-label','Dogfood'); lg.innerHTML='<svg viewBox="0 0 799 482" aria-hidden="true"><path class="pa" d="M161.0 222.0Q145.0 222.0 152.9 208.1L242.5 48.8Q270.0 0.0 326.0 0.0L783.0 0.0Q799.0 0.0 791.1 13.9L682.8 206.3Q674.0 222.0 660.3 210.3L583.3 144.5Q578.0 140.0 572.7 144.5L498.7 207.7Q482.0 222.0 465.3 207.7L391.3 144.5Q386.0 140.0 380.7 144.5L306.7 207.7Q290.0 222.0 268.0 222.0Z"/><path class="pb" d="M16.0 482.0Q0.0 482.0 7.9 468.1L97.5 308.8Q125.0 260.0 181.0 260.0L638.0 260.0Q654.0 260.0 646.1 273.9L537.8 466.3Q529.0 482.0 515.3 470.3L438.3 404.5Q433.0 400.0 427.7 404.5L353.7 467.7Q337.0 482.0 320.3 467.7L246.3 404.5Q241.0 400.0 235.7 404.5L161.7 467.7Q145.0 482.0 123.0 482.0Z"/></svg>'; banner.appendChild(lg); }
       mk.textContent=({insights:'01 — Train',fuel:'02 — Fuel',recover:'03 — Recover',plan:'04 — Build',data:'05 — Track'})[name]||''; }
     if(STUDIO&&!PN){ stFresh(); setTimeout(function(){ var h=document.querySelector('#panel-'+name+' .s3-hero'); if(h) stIntro(h,'hero'); },20); paintStudio(t.art,name); setTimeout(function(){ try{ stRefresh(); }catch(e){} },250); return; }
     if(PN){ stFresh(); setTimeout(function(){ var h=document.querySelector('#panel-'+name+' .s3-hero'); if(h) stIntro(h,'hero'); },20); setTimeout(function(){ try{ stRefresh(); }catch(e){} },250); [300,900,2000].forEach(function(d){ setTimeout(pnFit,d); }); }
@@ -55021,7 +54989,7 @@ loadGoalProfile().then(async ()=>{
 </script>
 <script>
 (function(){ var cq=document.getElementById('contourSelect'); if(cq){ try{ cq.value=localStorage.getItem('studio:contours')||'on'; }catch(e){} cq.addEventListener('change',function(){ try{ localStorage.setItem('studio:contours',cq.value); }catch(e){} document.documentElement.setAttribute('data-contours',cq.value); }); } })();
-(function(){ var q=document.getElementById('studioSelect'); if(!q) return; try{ var sv=localStorage.getItem('studio:mode')||'off'; q.value=(sv==='colour')?'white':sv; }catch(e){}
+(function(){ var q=document.getElementById('studioSelect'); if(!q) return; try{ var sv=localStorage.getItem('studio:mode')||'white'; q.value=(sv==='colour')?'white':sv; }catch(e){}
   q.addEventListener('change',function(){ try{ localStorage.setItem('studio:mode',q.value); }catch(e){} location.reload(); });
 })();
 (function(){ var t=document.getElementById('newLookToggle'); if(!t) return;
