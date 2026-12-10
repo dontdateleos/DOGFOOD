@@ -56,3 +56,11 @@ from a server.
 - Add the reviewer notes above.
 - Age rating: no objectionable content (4+); it gives training advice, not medical advice.
 - Category: Health & Fitness.
+
+## Legal and pricing
+
+See `docs/LAUNCH.md`. In short: the privacy policy is in the app (Settings, Version & legal) and as `docs/privacy.html`
+for the Privacy Policy URL; Terms are Apple's standard licence agreement; a one-time medical-advice screen shows on first
+launch. Personal sync (cloud sign-in) is a hidden switch that is off by default, so the App Privacy answer above stays
+"Data not collected". If that switch is ever made visible to users, the label must change to declare email address and
+health data as collected and linked to the user.

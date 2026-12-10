@@ -7551,6 +7551,18 @@ html.studio:not(.pn) body[class*="tab-"] #s2banner :is(.st-subs,[role=tablist]) 
 html.studio:not(.pn) body[class*="tab-"] #s2banner :is(.st-mark,.s2-line,.s2-title):not(#_):not(#__){ text-shadow:0 0 6px var(--tb,transparent),0 0 3px var(--tb,transparent); }
 html.studio:not(.pn) body[class*="tab-"] :is(.s3-chips button,.s2-seg button,.st-seg button,#dataViewPills .type-btn):not(.on):not(.active):not(#_):not(#__){ opacity:.8 !important; color:#111 !important; }
 html.studio:not(.pn) body[class*="tab-"] :is(.s3-chips button,#dataViewPills .type-btn){ text-shadow:0 0 5px var(--tb,transparent); }
+#discOverlay{ position:fixed; inset:0; z-index:5000; display:flex; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.45); padding:0 0 env(safe-area-inset-bottom,0px); transition:opacity .25s; }
+#discOverlay.out{ opacity:0; }
+html.studio #discOverlay .disc-card:not(#_):not(#__), #discOverlay .disc-card{ width:100%; max-width:520px; background:#E9E7E2 !important; color:#111; border-radius:22px 22px 0 0; padding:26px 24px 28px; font:400 15px/1.5 Inter,system-ui,sans-serif; box-shadow:0 -10px 40px rgba(0,0,0,.25); }
+#discOverlay .disc-k{ font:500 11px Inter,system-ui,sans-serif; letter-spacing:.14em; text-transform:uppercase; opacity:.6; }
+#discOverlay h2{ font:200 30px/1.1 Inter,system-ui,sans-serif; letter-spacing:-.02em; margin:8px 0 12px; color:#111; }
+#discOverlay p{ margin:0 0 10px; color:#111; }
+#discOverlay .disc-s{ opacity:.65; font-size:13px; }
+html.studio #discOverlay :is(p,h2,.disc-k):not(#_):not(#__){ color:#111 !important; background:none !important; }
+html.studio #discOverlay h2:not(#_):not(#__){ font:200 32px/1.1 Inter,system-ui,sans-serif !important; letter-spacing:-.02em !important; margin:8px 0 12px !important; }
+html.studio #discOverlay .disc-ok:not(#_):not(#__){ background:#111 !important; color:#fff !important; }
+#discOverlay .disc-ok{ all:unset; box-sizing:border-box; cursor:pointer; width:100%; text-align:center; margin-top:10px; padding:15px; border-radius:99px; background:#111; color:#fff; font:500 12px Inter,system-ui,sans-serif; letter-spacing:.12em; text-transform:uppercase; }
+#discOverlay .disc-ok:active{ transform:scale(.97); }
 /* TAB FEEL */
 /* BUTTONS READ ON YELLOW: dark gear, solid week switch, stronger active tab label. */
 html.studio:not(.pn) body[class*="tab-"] .s2-gear:not(#_):not(#__):not(#___){ background:#111 !important; box-shadow:none !important; }
@@ -9721,183 +9733,62 @@ if(!window.__pnHold)window.__curtain();
     <div class="group">
       <div class="group-head collapsible" data-collapse="datagoes" style="cursor:pointer;"><div class="group-title">Where your data goes</div><div class="group-sub">the short, true version</div><span class="collapse-chevron collapsed" data-collapse="datagoes">&#9662;</span></div>
       <div class="fields collapsible-body" data-collapse="datagoes" style="display:none;">
-        <div class="score-note" style="color:var(--bg);">Everything you log stays on this device. There’s no account and no copy online. Nobody else can see it.</div>
+        <div class="score-note" style="color:var(--bg);">Everything you log stays on this device. You don’t need an account, and nothing is copied online unless you turn on personal sync. Nobody else can see it.</div>
         <div class="score-note">Two things do leave the device, and only if you set them up:</div>
         <div class="score-note"><b>Apple Health.</b> In the iPhone app, Dogfood reads Apple Health on your phone. Nothing is sent anywhere, and it never writes to Health.</div>
-        <div class="score-note"><b>Apple Health.</b> This is off until you turn it on. Then a Shortcut you set up sends the numbers you choose to your own server, and the app picks them up.</div>
+        <div class="score-note"><b>Health Shortcut and personal sync.</b> Both are off until you turn them on. A Shortcut you set up sends the numbers you choose to your own server. Personal sync stores a copy of your plans and summary in your own cloud account.</div>
         <div class="score-note">No analytics, no ads, nothing sold. Clearing the app’s data deletes everything for good, so export a backup now and then.</div>
       </div>
     </div>
     <div class="group">
-      <div class="group-head collapsible" data-collapse="legal" style="cursor:pointer;"><div class="group-title">Legal</div><div class="group-sub">terms &amp; privacy policy — draft</div><span class="collapse-chevron" data-collapse="legal">▾</span></div><div class="fields collapsible-body" data-collapse="legal" style="display:none;">
-        <div class="score-note" style="color:var(--ink-warn); font-weight:700;">⚠️ Draft — pending legal review. Not yet finalized for real users.</div>
+      <div class="group-head collapsible" data-collapse="legal" style="cursor:pointer;"><div class="group-title">Legal</div><div class="group-sub">terms, privacy policy, not medical advice</div><span class="collapse-chevron" data-collapse="legal">▾</span></div><div class="fields collapsible-body" data-collapse="legal" style="display:none;">
+        <div class="score-note">Dogfood is not medical advice. Check with a doctor before you train hard.</div>
         <details>
-          <summary>Terms and Conditions</summary>
+          <summary>Terms</summary>
           <div style="font-size:var(--fs-sm); line-height:1.5; margin-top:8px; max-height:400px; overflow-y:auto; padding:10px; border:1px solid var(--dim); border-radius:2px;">
-<p style="margin:6px 0;"><strong>⚠️ THIS IS A DRAFT, NOT A FINAL LEGAL DOCUMENT.</strong> It's written to give you a real, substantive starting point — not filler text — but it has not been reviewed by a lawyer and should not be published or relied upon until it has been. Sections in `[brackets]` need real information filled in before this goes anywhere near production. Given this app collects health-adjacent data (sleep, HRV, injury history) and will integrate with third-party device APIs, the sections marked 🔴 below are the ones where getting real legal review matters most — don't skip those even if you're tempted to launch fast.</p>
-<div style="font-style:italic; opacity:0.7; font-size:var(--fs-tag); margin:4px 0;">Last updated: [DATE]</div>
-<h4 style="margin:18px 0 6px;">1. Acceptance of These Terms</h4>
-<p style="margin:6px 0;">By creating an account, accessing, or using [APP NAME] (the "App," "Service," "we," "us," or "our"), you agree to be bound by these Terms and Conditions ("Terms"). If you do not agree to these Terms, do not use the App.</p>
-<p style="margin:6px 0;">These Terms constitute a legally binding agreement between you and [COMPANY NAME], a [ENTITY TYPE, e.g., limited liability company] organized under the laws of [JURISDICTION].</p>
-<h4 style="margin:18px 0 6px;">2. Eligibility</h4>
-<p style="margin:6px 0;">You must be at least [16 or 18 — pick based on your jurisdiction's rules on data consent for minors] years old to use the App. By using the App, you represent that you meet this requirement. If you are using the App on behalf of a minor with appropriate parental/guardian consent, [add specific language here — this needs real legal input given health data is involved].</p>
-<h4 style="margin:18px 0 6px;">3. Description of the Service</h4>
-<p style="margin:6px 0;">[APP NAME] is a personal training and recovery tracking application that:</p>
-<ul style="margin:4px 0; padding-left:18px;">
-<li>Lets you log training sessions, recovery metrics, injuries, and goals</li>
-<li>Generates training recommendations based on the data you provide</li>
-<li>May integrate with third-party fitness and health data providers (see Section 8)</li>
-<li>Is provided on a subscription basis (see Section 6)</li>
-</ul>
-<h4 style="margin:18px 0 6px;">4. 🔴 Not Medical Advice</h4>
-<p style="margin:6px 0;"><strong>This is the single most important section in this document, given what the app does.</strong></p>
-<p style="margin:6px 0;">The App provides general fitness, training, and recovery information for educational and informational purposes only. <strong>It is not medical advice, and it is not a substitute for professional medical judgment, diagnosis, or treatment.</strong></p>
-<ul style="margin:4px 0; padding-left:18px;">
-<li>The App's recommendations (including but not limited to training loads, exercise substitutions, deload suggestions, and injury-related exercise modifications) are generated by an automated system based on data you provide. They are not reviewed by a medical professional, physical therapist, or certified trainer before being shown to you.</li>
-<li>**You should consult a physician, physical therapist, or other qualified healthcare provider before beginning any exercise program, and immediately if you experience pain, injury, or any symptom that concerns you** — regardless of what the App recommends or does not recommend.</li>
-<li>The App's injury-tracking features are for your own personal record-keeping and to inform the App's own exercise suggestions. They do not constitute a diagnosis, and the App is not a healthcare provider.</li>
-<li>If you are experiencing a medical emergency, contact emergency services immediately. Do not rely on the App.</li>
-</ul>
-<p style="margin:6px 0;">By using the App, you acknowledge and accept the inherent risks of physical exercise, and you agree that [COMPANY NAME] is not liable for any injury, health complication, or adverse outcome arising from your use of the App or reliance on its recommendations.</p>
-<h4 style="margin:18px 0 6px;">5. Your Account</h4>
-<ul style="margin:4px 0; padding-left:18px;">
-<li>You are responsible for maintaining the confidentiality of your account credentials and for all activity under your account.</li>
-<li>You agree to provide accurate information when creating your account and to keep it up to date.</li>
-<li>You are responsible for the accuracy of the data you log (training history, recovery metrics, injuries, etc.) — the App's recommendations are only as good as the data you provide, and we are not responsible for recommendations based on inaccurate or incomplete data you entered.</li>
-</ul>
-<h4 style="margin:18px 0 6px;">6. Subscription and Payment</h4>
-<ul style="margin:4px 0; padding-left:18px;">
-<li>The App is offered on a subscription basis at [PRICE] per [month/year], billed automatically until cancelled.</li>
-<li>[Free trial terms, if any — length, what happens at conversion, whether a card is required upfront]</li>
-<li>Payments are processed by Stripe. We do not store your full payment card details.</li>
-<li>You may cancel your subscription at any time through [account settings / the App / contacting support]. Cancellation takes effect at the end of the current billing period; **we do not offer partial refunds for unused time within a billing period**, except [as required by law / at our discretion — pick your actual policy].</li>
-<li>We reserve the right to change subscription pricing with [30] days' notice to existing subscribers. Price changes will not apply retroactively to a period you've already paid for.</li>
-<li>🔴 *If you plan to operate in the EU/UK, note that consumer protection law there gives users a statutory right to cancel and receive a refund within 14 days of a digital subscription purchase in many circumstances — this needs specific legal review, since it can override a "no refunds" policy you might otherwise want.*</li>
-</ul>
-<h4 style="margin:18px 0 6px;">7. Acceptable Use</h4>
-<p style="margin:6px 0;">You agree not to:</p>
-<ul style="margin:4px 0; padding-left:18px;">
-<li>Use the App for any unlawful purpose</li>
-<li>Attempt to reverse-engineer, decompile, or extract the App's underlying training-recommendation logic</li>
-<li>Share your account with others or resell access to the App</li>
-<li>Use automated systems (bots, scrapers) to access the App outside of its intended interface</li>
-<li>Upload data that is not your own without authorization</li>
-</ul>
-<p style="margin:6px 0;">We reserve the right to suspend or terminate accounts that violate this section.</p>
-<h4 style="margin:18px 0 6px;">8. 🔴 Third-Party Integrations (Oura, Garmin, and Others)</h4>
-<p style="margin:6px 0;">The App may allow you to connect third-party accounts (such as Oura or Garmin) to automatically import recovery and activity data.</p>
-<ul style="margin:4px 0; padding-left:18px;">
-<li>**Your relationship with these third-party providers is governed by their own terms of service, and is separate from your relationship with us.** We are not responsible for the accuracy, availability, or continued existence of any third-party integration.</li>
-<li>By connecting a third-party account, you authorize us to access and import the specific data categories you consent to during the connection process, for the purpose of powering the App's features.</li>
-<li>You can disconnect a third-party integration at any time through [account settings]. Disconnecting does not delete data already imported into the App — see our Privacy Policy for data deletion options.</li>
-<li>We may add, modify, or discontinue support for a given third-party integration at any time, including due to changes in that provider's own API access, policies, or availability — this has real precedent (see, e.g., how access to fitness-device APIs has fluctuated across providers).</li>
-<li>*This section will need to reflect the actual terms of whatever partner agreement you sign with Oura/Garmin — some partner agreements place specific obligations on you regarding how their data can and cannot be used, which need to be reflected here, not just in your internal code.*</li>
-</ul>
-<h4 style="margin:18px 0 6px;">9. Intellectual Property</h4>
-<ul style="margin:4px 0; padding-left:18px;">
-<li>The App, including its design, training-recommendation algorithms, and content (excluding data you provide), is owned by [COMPANY NAME] and protected by intellectual property law.</li>
-<li>You retain ownership of the data you input into the App (your training logs, goals, injury history, etc.). By using the App, you grant us a license to use that data to operate and improve the Service, as described in our Privacy Policy.</li>
-<li>You may not copy, modify, distribute, or create derivative works based on the App without our written permission.</li>
-</ul>
-<h4 style="margin:18px 0 6px;">10. Disclaimers of Warranties</h4>
-<p style="margin:6px 0;">THE APP IS PROVIDED "AS IS" AND "AS AVAILABLE," WITHOUT WARRANTIES OF ANY KIND, WHETHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. WE DO NOT WARRANT THAT THE APP WILL BE UNINTERRUPTED, ERROR-FREE, OR THAT ITS TRAINING RECOMMENDATIONS WILL BE SUITABLE FOR YOUR SPECIFIC PHYSICAL CONDITION.</p>
-<h4 style="margin:18px 0 6px;">11. Limitation of Liability</h4>
-<p style="margin:6px 0;">TO THE MAXIMUM EXTENT PERMITTED BY LAW, [COMPANY NAME] SHALL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, INCLUDING BUT NOT LIMITED TO PERSONAL INJURY, LOSS OF DATA, OR LOSS OF PROFITS, ARISING FROM YOUR USE OF THE APP.</p>
-<p style="margin:6px 0;">OUR TOTAL LIABILITY TO YOU FOR ANY CLAIM ARISING FROM THESE TERMS OR YOUR USE OF THE APP SHALL NOT EXCEED THE AMOUNT YOU PAID US IN THE [12] MONTHS PRECEDING THE CLAIM.</p>
-<div style="font-style:italic; opacity:0.7; font-size:var(--fs-tag); margin:4px 0;">🔴 Some jurisdictions do not allow the exclusion of certain warranties or the limitation of liability for personal injury — this clause needs to be checked against wherever your actual users are located, not just your own jurisdiction of incorporation.</div>
-<h4 style="margin:18px 0 6px;">12. Indemnification</h4>
-<p style="margin:6px 0;">You agree to indemnify and hold harmless [COMPANY NAME] from any claims, damages, or expenses arising from your violation of these Terms or your misuse of the App.</p>
-<h4 style="margin:18px 0 6px;">13. Termination</h4>
-<p style="margin:6px 0;">We may suspend or terminate your access to the App at any time, with or without cause, with or without notice — including for violation of these Terms. You may terminate your account at any time by [cancelling your subscription / contacting support / in-app account deletion].</p>
-<p style="margin:6px 0;">Upon termination, your right to use the App ceases immediately. Sections of these Terms that by their nature should survive termination (including Sections 4, 9, 10, 11, and 12) will survive.</p>
-<h4 style="margin:18px 0 6px;">14. Changes to These Terms</h4>
-<p style="margin:6px 0;">We may update these Terms from time to time. We will notify you of material changes by [email / in-app notice] at least [30] days before they take effect. Continued use of the App after changes take effect constitutes acceptance of the revised Terms.</p>
-<h4 style="margin:18px 0 6px;">15. Governing Law and Disputes</h4>
-<p style="margin:6px 0;">These Terms are governed by the laws of [JURISDICTION], without regard to conflict-of-law principles. [Add arbitration clause / venue selection here if desired — this is a real strategic choice, not boilerplate, and worth discussing with a lawyer given it affects how disputes actually get resolved.]</p>
-<h4 style="margin:18px 0 6px;">16. Contact</h4>
-<p style="margin:6px 0;">Questions about these Terms can be sent to [support@yourdomain.com].</p>
-<div style="font-weight:700; margin:14px 0 4px; font-size:var(--fs-sm);">What I'd flag as genuinely non-negotiable before this goes live:</div>
-<p style="margin:6px 0;">1. <strong>Section 4 (Not Medical Advice)</strong> needs a lawyer's eyes given the app handles injury data and gives exercise recommendations that touch on active injuries — this is the section with the most real liability exposure.</p>
-<p style="margin:6px 0;">2. <strong>Section 8</strong> needs to match whatever you actually sign with Oura/Garmin, not just describe the integration generically.</p>
-<p style="margin:6px 0;">3. <strong>Section 6</strong> needs your actual pricing and a real answer on refunds, especially given the EU/UK cancellation-right note.</p>
-<p style="margin:6px 0;">4. This document doesn't cover a <strong>Privacy Policy</strong> — that's a separate, equally necessary document given the health data involved, and shouldn't be skipped or treated as an afterthought to this one.</p>
+<div style="font-style:italic; opacity:0.7; font-size:var(--fs-tag); margin:4px 0;">Effective 10 December 2026</div>
+<h4 style="margin:16px 0 6px;">1. Licence</h4>
+<p style="margin:6px 0;">Dogfood is licensed to you under Apple’s standard licence agreement for apps, which you accept when you download it: <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">apple.com/legal/internet-services/itunes/dev/stdeula</a>.</p>
+<h4 style="margin:16px 0 6px;">2. Not medical advice</h4>
+<p style="margin:6px 0;">Dogfood gives general training and recovery information. It is not medical advice, and it does not replace a doctor, physiotherapist or other qualified professional. Check with a doctor before you start or push hard, especially if you have an injury, a health condition, or are pregnant. Stop and get advice if you feel chest pain, dizziness or unusual pain. Scores such as Charge are estimates, not diagnoses.</p>
+<h4 style="margin:16px 0 6px;">3. Training is your call</h4>
+<p style="margin:6px 0;">You choose what to do and how hard. Dogfood’s suggestions, including those that work around an injury, are general and may not suit you. You train at your own risk.</p>
+<h4 style="margin:16px 0 6px;">4. Subscriptions</h4>
+<p style="margin:6px 0;">If you subscribe, Apple bills you and renews the subscription automatically unless you cancel at least 24 hours before the period ends. You can manage or cancel it in iOS Settings under your Apple ID, then Subscriptions.</p>
+<h4 style="margin:16px 0 6px;">5. Your rights</h4>
+<p style="margin:6px 0;">The app is provided as it is. Nothing in these terms limits any right you have under the Australian Consumer Law or other law that cannot be excluded.</p>
+<h4 style="margin:16px 0 6px;">Contact</h4>
+<p style="margin:6px 0;" class="legal-contact">Questions, or a request to delete data we hold: use the support link on Dogfood’s App Store page.</p>
           </div>
         </details>
         <details style="margin-top:10px;">
-          <summary>Privacy Policy</summary>
+          <summary>Privacy policy</summary>
           <div style="font-size:var(--fs-sm); line-height:1.5; margin-top:8px; max-height:400px; overflow-y:auto; padding:10px; border:1px solid var(--dim); border-radius:2px;">
-<p style="margin:6px 0;"><strong>⚠️ THIS IS A DRAFT, NOT A FINAL LEGAL DOCUMENT.</strong> It has not been reviewed by a lawyer. Given this app collects health-adjacent data (sleep, HRV, injury history) and connects to third-party providers (Oura, Garmin), the sections marked 🔴 need real legal review before this is published or relied upon — not just a read-through.</p>
-<div style="font-style:italic; opacity:0.7; font-size:var(--fs-tag); margin:4px 0;">Last updated: [DATE]</div>
-<h4 style="margin:18px 0 6px;">1. Who We Are</h4>
-<p style="margin:6px 0;">[APP NAME] is operated by [COMPANY NAME] ("we," "us," "our"). This Privacy Policy explains what data we collect, why, and what rights you have over it. It should be read alongside our [Terms and Conditions].</p>
-<h4 style="margin:18px 0 6px;">2. 🔴 What Data We Collect</h4>
-<p style="margin:6px 0;"><strong>Data you provide directly:</strong></p>
-<ul style="margin:4px 0; padding-left:18px;">
-<li>Account information (email, [name if collected])</li>
-<li>Training data: logged exercises, sets, reps, weight, running distance/pace</li>
-<li>Recovery data: sleep duration and stages, wake time, resting and overnight heart rate, breathing rate, subjective soreness/mood ratings</li>
-<li>Injury data: body part, severity, irritability, movement restrictions, notes</li>
-<li>Goals and preferences: training days, session length, target exercises/weights, mobility self-assessments</li>
-</ul>
-<p style="margin:6px 0;"><strong>Data from third-party integrations (if you connect one):</strong></p>
-<ul style="margin:4px 0; padding-left:18px;">
-<li>Apple Health (iPhone app only): sleep, heart rate, resting heart rate, breathing rate, wrist temperature, steps, active calories and running workouts, including what your Oura, Garmin or other apps have written there. Read on the device, only the types you allow, never written back.</li>
-<li>*We only receive what these providers' own consent screens disclose to you at the time you connect — we do not have access to anything beyond the scopes you explicitly authorize.*</li>
-</ul>
-<p style="margin:6px 0;"><strong>Data collected automatically:</strong></p>
-<ul style="margin:4px 0; padding-left:18px;">
-<li>Basic usage/device information (e.g., device type, app version) for debugging and reliability</li>
-<li>[Add analytics tooling here once chosen — this section needs to match whatever you actually implement, not describe generic analytics you haven't built]</li>
-</ul>
-<p style="margin:6px 0;">We do <strong>not</strong> collect: [payment card details — Stripe handles this directly and we never see your full card number], [location data, unless/until a feature requires it — update this if that changes], [anything beyond what's listed above — keep this section honest and current as the app evolves].</p>
-<h4 style="margin:18px 0 6px;">3. Why We Collect It</h4>
-<p style="margin:6px 0;">We use your data to:</p>
-<ul style="margin:4px 0; padding-left:18px;">
-<li>Operate the App's core function: generating training recommendations based on your logged history, recovery state, and injuries</li>
-<li>Sync data from connected third-party devices, when you've authorized that</li>
-<li>Process your subscription payment (via Stripe)</li>
-<li>Communicate with you about your account, billing, or material changes to the Service</li>
-<li>Improve the App's recommendation logic over time — 🔴 *if this involves using aggregated/anonymized user data to refine the algorithm across all users (not just your own account), that needs to be disclosed explicitly and separately here, since that's a materially different use than "personalizing your own recommendations."*</li>
-</ul>
-<p style="margin:6px 0;">We do <strong>not</strong> sell your data. We do <strong>not</strong> use your health data for advertising or share it with advertisers.</p>
-<h4 style="margin:18px 0 6px;">4. 🔴 How We Share Your Data</h4>
-<p style="margin:6px 0;">We share data only in these circumstances:</p>
-<ul style="margin:4px 0; padding-left:18px;">
-<li>**With service providers who help us operate the App** — e.g., our hosting/database provider, Stripe for payments. These providers only receive what they need to perform their function and are contractually bound to protect it.</li>
-<li>**With Oura/Garmin, in reverse** — if you disconnect an integration or take an action within the App that they need to know about, only to the extent our partner agreement with them requires.</li>
-<li>**If required by law** — e.g., in response to a valid subpoena or legal process.</li>
-<li>**In a business transfer** — if [COMPANY NAME] is acquired or merges with another company, your data may transfer as part of that transaction, subject to this policy or a comparably protective one.</li>
-</ul>
-<p style="margin:6px 0;">We do not otherwise share, sell, or rent your personal or health data to third parties.</p>
-<h4 style="margin:18px 0 6px;">5. Data Retention</h4>
-<p style="margin:6px 0;">We retain your data for as long as your account is active, plus [X days/months] after account deletion to allow for recovery of an accidental deletion, after which it is permanently removed from our systems — except where we're required to retain it longer for legal or accounting purposes.</p>
-<h4 style="margin:18px 0 6px;">6. 🔴 Your Rights</h4>
-<p style="margin:6px 0;">Depending on where you live, you may have the right to:</p>
-<ul style="margin:4px 0; padding-left:18px;">
-<li>Access the personal data we hold about you</li>
-<li>Correct inaccurate data</li>
-<li>Delete your data ("right to erasure")</li>
-<li>Export your data in a portable format</li>
-<li>Withdraw consent for a specific data use (e.g., disconnecting a third-party integration)</li>
-<li>Object to certain processing</li>
-</ul>
-<div style="font-style:italic; opacity:0.7; font-size:var(--fs-tag); margin:4px 0;">This section needs real legal tailoring depending on your actual user base's location — GDPR (EU/UK users), CCPA/CPRA (California users), and other regional frameworks each impose specific, different obligations (like required response timeframes, specific notice language, and in some cases a formal Data Protection Officer). A generic "you have rights" paragraph is not sufficient on its own once you have real users in these regions.</div>
-<p style="margin:6px 0;">To exercise these rights, contact us at [privacy@yourdomain.com]. [Note: the app already includes an in-app "Export All Data" / "Clear All Data" feature that covers export and deletion functionally — this section should reference that directly once it's live in the shipped version, not just describe the concept abstractly.]</p>
-<h4 style="margin:18px 0 6px;">7. Data Security</h4>
-<p style="margin:6px 0;">We use industry-standard measures to protect your data, including encryption in transit and at rest, and access controls limiting who can view your data internally. No system is perfectly secure, and we cannot guarantee absolute security — if we become aware of a breach affecting your data, we will notify you as required by applicable law.</p>
-<h4 style="margin:18px 0 6px;">8. Children's Privacy</h4>
-<p style="margin:6px 0;">The App is not intended for use by anyone under [16/18 — match whatever age you set in the Terms]. We do not knowingly collect data from children under this age. If we learn we've collected data from a child without appropriate consent, we will delete it.</p>
-<h4 style="margin:18px 0 6px;">9. International Data Transfers</h4>
-<p style="margin:6px 0;">🔴 *If your infrastructure (database, hosting) is located in a different country than some of your users — e.g., US-based servers with EU users — this requires a specific legal mechanism (such as Standard Contractual Clauses) to transfer that data lawfully. This is not optional boilerplate; it needs to reflect your actual hosting setup once chosen.*</p>
-<h4 style="margin:18px 0 6px;">10. Changes to This Policy</h4>
-<p style="margin:6px 0;">We may update this Privacy Policy from time to time. We'll notify you of material changes by [email / in-app notice] before they take effect.</p>
-<h4 style="margin:18px 0 6px;">11. Contact</h4>
-<p style="margin:6px 0;">Questions about this policy or your data can be sent to [privacy@yourdomain.com].</p>
-<div style="font-weight:700; margin:14px 0 4px; font-size:var(--fs-sm);">What I'd flag as genuinely non-negotiable before this goes live:</div>
-<p style="margin:6px 0;">1. <strong>Section 2</strong> needs to stay perfectly accurate to what the app actually collects — this document should be updated every time a new data type is added to the app, not written once and forgotten.</p>
-<p style="margin:6px 0;">2. <strong>Section 6</strong> is the one most likely to have real regulatory teeth depending on where your users are — this is where "close enough" isn't good enough.</p>
-<p style="margin:6px 0;">3. <strong>Section 9</strong> only matters once real hosting infrastructure exists, but needs to be revisited the moment it does, not left as a placeholder indefinitely.</p>
-<p style="margin:6px 0;">4. This document assumes the in-app "Export All Data" / "Clear All Data" settings features (which already exist in the app) are the mechanism fulfilling the access/deletion rights in Section 6 — worth confirming that's still true as the app evolves, since a Privacy Policy promising a right the product doesn't actually deliver is worse than not promising it.</p>
+<div style="font-style:italic; opacity:0.7; font-size:var(--fs-tag); margin:4px 0;">Effective 10 December 2026</div>
+<h4 style="margin:16px 0 6px;">1. Who this is from</h4>
+<p style="margin:6px 0;">Dogfood is made by an independent developer in Australia. In this policy, “we” means that developer. Contact details are at the bottom.</p>
+<h4 style="margin:16px 0 6px;">2. What the app handles</h4>
+<p style="margin:6px 0;"><b>What you type in:</b> morning check-ins, workouts and sets, runs, meals and water, body measurements, goals, injuries and notes.<br><b>What it reads from Apple Health, if you allow it:</b> sleep, heart rate, resting heart rate, respiratory rate, sleeping wrist temperature, body weight, body fat, VO2 max, steps, active energy and workouts. This includes data that devices such as Oura write into Apple Health. Dogfood only reads. It never writes to Health.</p>
+<h4 style="margin:16px 0 6px;">3. Where it is kept</h4>
+<p style="margin:6px 0;">On your iPhone, in the app’s own storage. A small summary (today’s Charge) is shared with the Dogfood widget on your lock screen and home screen through an app group on the same phone. You do not need an account, and none of this is sent to us.</p>
+<h4 style="margin:16px 0 6px;">4. What it is used for</h4>
+<p style="margin:6px 0;">To work out how recovered you are, plan and adjust your training, and show your history back to you. Nothing else.</p>
+<h4 style="margin:16px 0 6px;">5. What we never do</h4>
+<p style="margin:6px 0;">No ads. No analytics or tracking. No selling or sharing your data. Health data is never used for advertising or passed to anyone.</p>
+<h4 style="margin:16px 0 6px;">6. Things that can leave your phone, only if you turn them on</h4>
+<p style="margin:6px 0;"><b>Backups.</b> When you export your data, the file goes where you choose in the iOS share sheet.<br><b>Health Shortcut.</b> Off by default. If you set up a Shortcut to send numbers to your own server, they go where you point it.<br><b>Personal sync.</b> An advanced setting that is off by default. If you turn it on and create an account, your email address and the plan and summary data the app exports are stored with our cloud provider, Supabase, so that a coach tool you control can read them. You can sign out at any time.</p>
+<h4 style="margin:16px 0 6px;">7. Notifications</h4>
+<p style="margin:6px 0;">Reminders are scheduled on your phone. They are off until you ask for one. Nothing is pushed from a server.</p>
+<h4 style="margin:16px 0 6px;">8. Your choices</h4>
+<p style="margin:6px 0;">Export all your data, or erase it, from Settings. Erasing is permanent. You can switch off Dogfood’s Apple Health access at any time in iOS Settings under Health, Data Access &amp; Devices. You can turn off notifications in iOS Settings.</p>
+<h4 style="margin:16px 0 6px;">9. Children</h4>
+<p style="margin:6px 0;">Dogfood is not aimed at children under 16.</p>
+<h4 style="margin:16px 0 6px;">10. Privacy law</h4>
+<p style="margin:6px 0;">We handle personal information in line with the Australian Privacy Principles, and apply the same care to everyone wherever they live.</p>
+<h4 style="margin:16px 0 6px;">11. Changes</h4>
+<p style="margin:6px 0;">If this policy changes in a way that matters, the app will say so before the change takes effect. The date at the top is the date of the latest version.</p>
+<h4 style="margin:16px 0 6px;">Contact</h4>
+<p style="margin:6px 0;" class="legal-contact">Questions, or a request to delete data we hold: use the support link on Dogfood’s App Store page.</p>
           </div>
         </details>
       </div>
@@ -15606,6 +15497,26 @@ tabs.forEach(t=>{
   document.addEventListener('pointerup',e=>{ if(e.pointerType!=='touch') up(); },{passive:true});
 })();
 
+/* BEFORE YOU START: a one-time note that this is not medical advice. Shown once per install; the answer is kept. */
+(function disclaimer(){
+  const KEY='settings:disclaimer';
+  const done=()=>{ try{ return localStorage.getItem(KEY)==='1'; }catch(e){ return true; } };
+  function show(){
+    if(done() || document.getElementById('discOverlay')) return;
+    const o=document.createElement('div'); o.id='discOverlay'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-label','Before you start');
+    o.innerHTML='<div class="disc-card"><div class="disc-k">Before you start</div><h2>Dogfood is not medical advice.</h2>'
+      +'<p>It gives general training and recovery guidance. It can’t replace a doctor or physiotherapist.</p>'
+      +'<p>Check with a doctor before you train hard, especially with an injury, a health condition or if you’re pregnant. Stop and get advice if you feel chest pain, dizziness or unusual pain.</p>'
+      +'<p class="disc-s">Your data stays on this phone. No account, no ads, nothing sold. The full privacy policy is in Settings, under Legal.</p>'
+      +'<button type="button" class="disc-ok">I understand</button></div>';
+    document.body.appendChild(o);
+    o.querySelector('.disc-ok').addEventListener('click',()=>{ try{ localStorage.setItem(KEY,'1'); }catch(e){} o.classList.add('out'); setTimeout(()=>o.remove(),260); try{ haptic('tick'); }catch(e){} });
+  }
+  // Automated test runs drive the app with no person to tap it, so they skip it.
+  if(navigator.webdriver) return;
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>setTimeout(show,500)); else setTimeout(show,500);
+})();
+
 /* TAB FEEL: the top colour blends with the finger, a dot rides the bar, the new tab's figure counts up. */
 window.tabFx=(function(){
   const COL={insights:'#FF5C8A',fuel:'#FFD23F',recover:'#3EC6FF',plan:'#7BE04A',data:'#B26BFF'};
@@ -16276,7 +16187,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.272';
+const APP_VERSION = '2026.11.30.273';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16672,6 +16583,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.273': 'A finished privacy policy and plain terms in Settings (Version & legal), and a one-time Before you start note that Dogfood is not medical advice.',
   '2026.11.30.272': 'Easier to see on yellow: a solid dark settings button, a bolder Week switch and a darker active tab label in the bar.',
   '2026.11.30.271': 'The colour fades between tabs when you tap them, the contour lines drift with a swipe, and a slim coloured bar with the tab name stays pinned once you scroll. Pop-ups follow your finger down and close. Charts draw themselves, bars fill in, buttons press in, and swiping gives a tick at the point of no return. After swapping a lift the target line updates, and Settings has a Smart rest switch.',
   '2026.11.30.270': 'Swipe between all five tabs again, with the page following your finger and the top colour blending into the next tab. A dot glides under the active tab, the label bounces, figures count up and rows fade in when a tab opens.',
@@ -52623,7 +52535,7 @@ loadGoalProfile().then(async ()=>{
       {t:'The score',s:'Why it moves and what it is made of',ic:'bolt',g:['why the score moved','what the score is made']},
       {grp:'Look and feel',t:'Appearance',s:'Paper · banner · motion · text size',ic:'star',g:['appearance']},
       {grp:'Your data',t:'Backup & data',s:'Back up · restore · report a problem',ic:'cloud',g:['backup & restore','report a problem','where your data goes']},
-      {grp:'About',t:'Version & legal',s:'__VER__ · what changed · terms',ic:'info',g:['version']}]}
+      {grp:'About',t:'Version & legal',s:'__VER__ · what changed · terms & privacy',ic:'info',g:['version','where your data goes']}]}
   };
   var CHEV='<svg viewBox="0 0 24 24" aria-hidden="true" data-sg="1">'+((window.__stSG&&window.__stSG.chev)||'<path d="m9 5 7 7-7 7"/>')+'</svg>';
   Object.keys(MENUS).forEach(function(k){
