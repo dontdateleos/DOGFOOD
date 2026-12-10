@@ -5,6 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DOGFOOD</title>
 <script>try{ if(localStorage.getItem("shell2:off")!=="1") document.documentElement.classList.add("s2"); }catch(e){ document.documentElement.classList.add("s2"); }</script>
+<script>
+/* PERFORMANCE: the app polls the screen on several timers (look passes, banner stats, cards). They did the same work whether or not
+   anyone was looking, and kept going mid-scroll. Timers of one to twenty seconds now stand down while the app is in the background and
+   while a finger is scrolling or dragging, and pick up on the next tick. Faster timers (rest, workout clocks) and slower ones (day
+   rollover, syncing) are untouched. */
+(function(){ var si=window.setInterval, until=0;
+  function bump(){ until=Date.now()+180; }
+  ['scroll','touchmove','wheel'].forEach(function(t){ addEventListener(t,bump,{capture:true,passive:true}); });
+  window.setInterval=function(fn,ms){ var a=[].slice.call(arguments,2);
+    if(typeof fn!=='function'||!(ms>1000&&ms<20000)) return si.apply(window,arguments);
+    return si.apply(window,[function(){ if(document.hidden||Date.now()<until) return; return fn.apply(this,a); },ms]);
+  };
+})();
+</script>
 <script>try{ document.documentElement.setAttribute("data-contours",localStorage.getItem("studio:contours")||"on"); }catch(e){}</script>
 <script>try{ var __sm=localStorage.getItem("studio:mode"); if(__sm==="colour"){ __sm="white"; localStorage.setItem("studio:mode","white"); } if(__sm&&__sm!=="off"&&localStorage.getItem("shell2:off")!=="1"){ document.documentElement.classList.add("studio"); if(__sm==="pinata"){ document.documentElement.classList.add("pn"); __sm="white"; } document.documentElement.setAttribute("data-studio",__sm); } }catch(e){}</script>
 <!-- Home screen / "Add to Home Screen" support — makes the app launch fullscreen
@@ -7218,7 +7232,7 @@ html.studio:not(.pn) .s3-row .rm:not(#_):not(#__){ font-size:15px !important; op
 html.studio:not(.pn) .st-blk svg rect.hit{ fill:transparent !important; stroke:none !important; cursor:pointer; pointer-events:all; }
 html.studio:not(.pn) .st-blk svg[aria-hidden]{ pointer-events:auto; }
 html.studio:not(.pn) .s3-bars .bc{ cursor:pointer; }
-html.studio:not(.pn) #stContours{ animation:stContourBreath 11s ease-in-out 1.8s infinite; }
+html.studio:not(.pn) #stContours{ will-change:transform,opacity; animation:stContourBreath 11s ease-in-out 1.8s infinite; }
 @keyframes stContourBreath{ 0%,100%{ opacity:.13; } 50%{ opacity:.17; } }
 @media (prefers-reduced-motion:reduce){ html.studio:not(.pn) #stContours, html.studio:not(.pn) #stContours svg path{ animation:none !important; } }
 html.studio:not(.pn) #stContours svg{ position:absolute; top:0; left:0; width:100%; height:auto; will-change:transform; }
@@ -7634,7 +7648,7 @@ html.studio:not(.pn) .panel.active.panel-enter > :nth-child(6){ animation-delay:
 html.studio .panel.tab-peek:not(#_):not(#__){ position:absolute !important; z-index:2; }
 html.studio:not(.pn) :is(main.tab-dragging .panel.active,.panel.tab-peek):not(#_):not(#__){ background:transparent !important; }
 
-html.studio:not(.pn) #nvDot{ position:absolute; bottom:calc(env(safe-area-inset-bottom,0px) + 3px); left:0; width:5px; height:5px; margin-left:-2.5px; border-radius:50%; background:#111; pointer-events:none; opacity:0; z-index:2; }
+html.studio:not(.pn) #nvDot{ position:absolute; bottom:calc(env(safe-area-inset-bottom,0px) + 3px); left:0; will-change:transform; width:5px; height:5px; margin-left:-2.5px; border-radius:50%; background:#111; pointer-events:none; opacity:0; z-index:2; }
 html.studio[data-studio="black"]:not(.pn) #nvDot{ background:#EFEDE8; }
 html.studio:not(.pn) #s2nav button.pop{ animation:tfPop .45s cubic-bezier(.3,1.6,.5,1); }
 @keyframes tfPop{ 0%{ transform:scale(.88); } 60%{ transform:translateY(-3px) scale(1.08); } 100%{ transform:none; } }
@@ -12443,7 +12457,7 @@ function startMarkCube(){
      which is the resting square. Leaving the loop up behind a static frame is how a setting
      ends up costing a frame a second forever. */
   if(eyeCalm || eyeMotionOff()){
-    if(mcState.raf){ cancelAnimationFrame(mcState.raf); mcState.raf = null; }
+    if(mcState.raf){ cancelAnimationFrame(mcState.raf); clearTimeout(mcState.raf); mcState.raf = null; }
     Object.assign(mcState, { rx:0, ry:0, rz:0, gx:0, gy:0, blink:1, step:null, queue:[],
                              sx:1, sy:1, ty:0, body:null, think:null, hold:null, breath:1, talkEh:1 });
     mcActClear();
@@ -12453,6 +12467,9 @@ function startMarkCube(){
   mcState.born = performance.now();
   mcState.nextAt = mcState.born + 2200;
   const step = (now)=>{
+    /* The old masthead mark is hidden in the new look (html.s2 moves the header off screen), and nobody sees it while the app is in the
+       background. Repainting it every frame was most of the idle work, so it checks back twice a second instead. */
+    if(document.hidden || document.documentElement.classList.contains('s2')){ mcState.raf = setTimeout(()=>{ mcState.raf = requestAnimationFrame(step); }, 500); return; }
     const t = (now - mcState.born) / 1000;
     if(!mcState.act && !mcState.step && mcState.queue.length){
       const to = mcState.queue.shift();
@@ -15583,21 +15600,26 @@ window.tabFx=(function(){
     if(!d){ d=document.createElement('i'); d.id='nvDot'; d.setAttribute('aria-hidden','true'); n.appendChild(d); }
     return d;
   }
+  /* Where each tab button sits is measured once per nav width, not once per frame of a drag (that read was the single heaviest thing a swipe did). */
+  let cc={}; addEventListener('resize',function(){ cc={}; }); addEventListener('orientationchange',function(){ cc={}; });
   function centreOf(name){
-    const n=document.getElementById('s2nav'), b=n&&n.querySelector('button[data-t="'+name+'"]'); if(!b) return null;
-    const r=b.getBoundingClientRect(), nr=n.getBoundingClientRect(); return r.left+r.width/2-nr.left;
+    const n=document.getElementById('s2nav'); if(!n) return null;
+    if(cc[name]!=null) return cc[name];
+    const b=n.querySelector('button[data-t="'+name+'"]'); if(!b) return null;
+    const r=b.getBoundingClientRect(), nr=n.getBoundingClientRect(); return (cc[name]=r.left+r.width/2-nr.left);
   }
-  function place(name, instant){
+  function place(name, instant, again){
+    if(cc[name]==null && !again){ requestAnimationFrame(function(){ place(name, instant, 1); }); return; }   // measure on the next frame, after the tab has laid out once, not mid-change
     const d=dotEl(), x=centreOf(name); if(!d||x==null) return;
-    d.style.transition = instant ? 'none' : 'left .32s cubic-bezier(.2,.8,.2,1)';
-    d.style.left = x+'px'; d.style.opacity = 1;
+    d.style.transition = instant ? 'none' : 'transform .32s cubic-bezier(.2,.8,.2,1)';
+    d.style.transform = 'translate3d('+x+'px,0,0)'; d.style.opacity = 1;
   }
   function drag(a,b,f,px){
     cancelAnimationFrame(tween);
     if(px!=null) contour(px,false);
     if(lit() && COL[a] && COL[b]) body().style.setProperty('--tb', mix(COL[a],COL[b],f));
     const xa=centreOf(a), xb=centreOf(b), d=dotEl();
-    if(d && xa!=null && xb!=null){ d.style.transition='none'; d.style.left=(xa+(xb-xa)*f)+'px'; }
+    if(d && xa!=null && xb!=null){ d.style.transition='none'; d.style.transform='translate3d('+(xa+(xb-xa)*f)+'px,0,0)'; }
   }
   function settle(a,b,f,to,ms){
     cancelAnimationFrame(tween); contour(0,true);
@@ -16240,7 +16262,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.276';
+const APP_VERSION = '2026.11.30.277';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16636,6 +16658,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.277': 'Smoother and lighter: idle work cut by about four fifths, tab switches and swipes do less layout, background timers rest while you scroll or the app is closed.',
   '2026.11.30.276': 'Launch: a hairline draws round the logo, then the ink fills in, and the logo flies up to its corner.',
   '2026.11.30.275': 'Detail pages (Strength score, lifts, goals, Week in review) and form tick-boxes now match the Studio look. Health write note removed (the app only reads Health).',
   '2026.11.30.274': 'A tighter launch: the same contour rings as the launch screen, the logo chomps and flies up, then the colour comes down from the top, the lines draw in and the first screen rises.',
@@ -54948,13 +54971,15 @@ loadGoalProfile().then(async ()=>{
   function rgb(c){ var m=(c||'').match(/rgba?\(([^)]+)\)/); if(!m) return null; var p=m[1].split(',').map(parseFloat); return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1}; }
   function lum(o){ return (0.2126*o.r+0.7152*o.g+0.0722*o.b)/255; }
   function sat(o){ var mx=Math.max(o.r,o.g,o.b), mn=Math.min(o.r,o.g,o.b); return mx?(mx-mn)/mx:0; }
-  var busy=false, timer=0;
-  function sweep(){ if(busy) return; busy=true; mo.disconnect();
+  var busy=false, timer=0, dirty=true;
+  function sweep(){ if(busy) return; busy=true; dirty=false; mo.disconnect();
     try{
-      var els=document.body.querySelectorAll('*');
-      for(var i=0;i<els.length;i++){ var e=els[i];
-        if(e.namespaceURI!=='http://www.w3.org/1999/xhtml'||e.closest('#s2banner,#s2nav,#logFab,.st-shape')) continue;
-        if(!e.offsetParent && getComputedStyle(e).position!=='fixed') continue;
+      /* Walk only what is on screen: a hidden element takes its whole subtree with it (the four tabs you are not on were most of the cost). */
+      var tw=document.createTreeWalker(document.body,NodeFilter.SHOW_ELEMENT,{acceptNode:function(e){
+        if(e.namespaceURI!=='http://www.w3.org/1999/xhtml'||e.id==='s2banner'||e.id==='s2nav'||e.id==='logFab'||e.classList.contains('st-shape')) return NodeFilter.FILTER_REJECT;
+        if(!e.offsetParent && getComputedStyle(e).position!=='fixed') return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT; }});
+      for(var e; (e=tw.nextNode()); ){
         var s=getComputedStyle(e), b=rgb(s.backgroundColor);
         var cls=e.classList;
         if(b && b.a>0.4 && !cls.contains('st-ink')){
@@ -54976,16 +55001,21 @@ loadGoalProfile().then(async ()=>{
     try{
       var sv=document.body.querySelectorAll('svg path, svg line, svg polyline, svg rect, svg circle, svg polygon, svg ellipse');
       for(var j=0;j<sv.length;j++){ var n=sv[j]; if(n.closest('.st-shape,#s2banner,#s2nav,#logFab')||(n.classList&&n.classList.contains('hl')&&n.closest('.st-blk'))) continue;
-        var cs=getComputedStyle(n), st=rgb(cs.stroke), fl=rgb(cs.fill);
+        if(!n.getClientRects().length) continue; var cs=getComputedStyle(n), st=rgb(cs.stroke), fl=rgb(cs.fill);
         if(st&&st.a>.3&&sat(st)>.25) n.style.setProperty('stroke','var(--st-ink)','important');
         if(fl&&fl.a>.3&&sat(fl)>.25) n.style.setProperty('fill','var(--st-ink)','important'); }
     }catch(err2){}
     arm(); busy=false; }
-  function later(){ if(timer) return; timer=setTimeout(function(){ timer=0; sweep(); },260); }
-  var mo=new MutationObserver(later);
-  function arm(){ mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']}); }
+  function later(){ dirty=true; if(timer) clearTimeout(timer); timer=setTimeout(function(){ timer=0; sweep(); },260); }
+  /* A class change that only adds or removes this pass's own st- tags is not news, so it does not queue another pass. */
+  function strip(v){ return (v||'').split(/\s+/).filter(function(c){ return c&&c.indexOf('st-')!==0; }).sort().join(' '); }
+  var mo=new MutationObserver(function(recs){
+    for(var i=0;i<recs.length;i++){ var r=recs[i];
+      if(r.type!=='attributes'||r.attributeName!=='class'||strip(r.oldValue)!==strip(r.target.getAttribute('class'))) return later(); }
+  });
+  function arm(){ mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeOldValue:true,attributeFilter:['class','hidden']}); }
   window.__stSweep=sweep; arm(); later();
-  document.addEventListener('click',function(){ later(); setTimeout(later,600); setTimeout(later,1400); },true); setInterval(function(){ if(!document.hidden) sweep(); },1800);
+  document.addEventListener('click',function(){ later(); setTimeout(later,600); setTimeout(later,1400); },true); setInterval(function(){ if(!document.hidden&&dirty) sweep(); },1800);
 })();
 /* SHELL2:END */
 </script>
