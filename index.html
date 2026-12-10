@@ -7511,6 +7511,17 @@ html.studio .st-emp .art{ height:92px; }
 html.studio .st-blk.st-emp .fig.sess:not(#_){ font-size:44px; }
 html.studio .st-blk.st-emp.mini .fig.sess:not(#_){ font-size:30px; }
 html.studio .st-emp.mini{ padding-top:2px; padding-bottom:10px; } html.studio .st-emp.mini .cap{ margin-top:8px; }
+/* THE COLOUR BLOCK. Each tab's headline block is a full block of that tab's own colour (the one on its tab-bar dot),
+   ink on top, bled to the edges. The small "mini" blocks stay paper. */
+html.studio:not(.pn) :is(#panel-fuel,#panel-recover,#panel-plan,#panel-data,#panel-insights,#trendsDataView) .st-blk:not(.mini):not(#_){ background:var(--blk,#FFD23F); margin:0 -22px 6px; padding:26px 44px 30px; position:relative; overflow:hidden; }
+html.studio:not(.pn) #panel-fuel .st-blk{ --blk:#FFD23F; } html.studio:not(.pn) #panel-recover .st-blk{ --blk:#3EC6FF; } html.studio:not(.pn) #panel-plan .st-blk{ --blk:#7BE04A; }
+html.studio:not(.pn) #panel-data .st-blk, html.studio:not(.pn) #trendsDataView .st-blk{ --blk:#B26BFF; } html.studio:not(.pn) #panel-insights .st-blk{ --blk:#FF5C8A; }
+html.studio:not(.pn) #panel-insights:not(#_){ overflow:visible !important; }
+html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active #stSessHero.st-blk:not(#_):not(#__):not(#___){ margin:0 -22px 6px !important; padding:26px 22px 30px !important; width:auto !important; max-width:none !important; }
+html.studio:not(.pn) .st-blk:not(.mini) .fig.sess:not(#_){ font-weight:700; letter-spacing:-.03em; line-height:.95; }
+html.studio:not(.pn) .st-blk:not(.mini) .cap{ opacity:.88; }
+html.studio:not(.pn) .st-blk:not(.mini) .st-btn:not(#_){ background:var(--st-ink) !important; color:var(--st-paper) !important; border-color:var(--st-ink) !important; }
+
 /* Nothing hides behind the tab bar: every tab scrolls far enough for its last row to clear it, and row subtitles wrap instead of cutting off. */
 html.studio main:not(#_){ padding-bottom:calc(150px + env(safe-area-inset-bottom, 0px)); }
 html.studio body.tab-insights:not(.s2-wk) main:not(#_):not(#__){ padding-bottom:calc(170px + env(safe-area-inset-bottom, 0px)); }
@@ -16049,7 +16060,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.265';
+const APP_VERSION = '2026.11.30.266';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16445,6 +16456,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.266': 'Each tab\u2019s headline is now a block of that tab\u2019s own colour, and the empty states talk in plain, short words.',
   '2026.11.30.265': 'Tap a lift\u2019s name during a workout to swap it: the same lift on other equipment or similar lifts, each with the weight to start at, plus a conversion chart (barbell, dumbbell, machine, cable).',
   '2026.11.30.264': 'New workout logging: a set list with last time beside it, tap to log, a number pad instead of wheels, swipe to delete a set, warm-up sets, auto-adjust after effort, tips per lift, supersets, smart rest, and a quick summary after each lift.',
   '2026.11.30.263': 'Today\u2019s workout now shows the weight to aim for under each lift\u2019s sets and reps, with how far it is from last time and an arrow when it goes up or down.',
@@ -48280,7 +48292,7 @@ async function renderTrendChart(){
   const bodyMetric = selectedTrendMetric === 'weight' || selectedTrendMetric === 'bodyFat';
   if(!bodyMetric && (!res||!res.keys||res.keys.length===0)){
     drawTrendChart(document.getElementById('trendChart'), [], {}, null, METRIC_LABELS[selectedTrendMetric] || selectedTrendMetric,
-      'Nothing here yet. Do a morning check-in or connect Apple Health and this fills in.');
+      'Nothing here yet. Check in, or connect Apple Health, and the line draws itself.');
     const f = document.getElementById('trendFlags'); if(f) f.innerHTML = '';
     return;
   }
@@ -52178,7 +52190,7 @@ loadGoalProfile().then(async ()=>{
     var anyData=['charge','restingHR','sleepHrs','sleepDebt','weight','bodyFat'].some(function(x){ return ser[x]&&ser[x].length; });
     document.body.classList.toggle('st-e-data',!anyData);
     if(!anyData){ if(stHeroEl&&stHeroEl.parentNode){ var pe0=document.getElementById('trendPeriodPills'); if(pe0&&stHeroEl.contains(pe0)) tv.appendChild(pe0); stHeroEl.parentNode.removeChild(stHeroEl); stHeroEl=null; }
-      stEmp('stEmpData','trendsDataView',null,{lab:'Trends',t:'Nothing to chart yet',cap:'Check in each morning and your sleep, charge and resting heart rate build up here.',btn:'Check in'},function(){ stNav('recover'); }); return; }
+      stEmp('stEmpData','trendsDataView',null,{lab:'Trends',t:'Nothing to see. Yet.',cap:'Check in each morning and the lines start drawing themselves.',btn:'Check in'},function(){ stNav('recover'); }); return; }
     stRm('stEmpData');
     var raw=(ser[k]||[]).slice(), vals=raw, unitWord='days', n=30;
     function chunk(a,sz,cnt){ var out=[]; for(var i=a.length;i>0&&out.length<cnt;i-=sz){ var sl=a.slice(Math.max(0,i-sz),i); out.unshift(sl.reduce(function(x,y){ return x+y; },0)/sl.length); } return out; }
@@ -52276,16 +52288,16 @@ loadGoalProfile().then(async ()=>{
         var fwk=!!document.querySelector('#panel-fuel .s3-seg button[data-m="week"].on'), w7=vals.slice(-7).filter(function(x){ return x>0; }), favg=w7.length?Math.round(w7.reduce(function(a,b){ return a+b; },0)/w7.length):0;
         var fEmpty=!vals.some(function(x){ return x>0; }); document.body.classList.toggle('st-e-fuel',fEmpty);
         if(fEmpty){ stRm('stFuelChart'); var tg=((document.querySelector('#panel-fuel .s3-hero .mins')||{}).textContent||'').match(/[\d,]{3,}/);
-          stEmp('stEmpFuel','panel-fuel',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Fuel today',t:'Nothing logged yet',cap:'Log a meal or some water and today starts filling in'+(tg?' against your '+tg[0]+' cal target':'')+'.',btn:'Log a meal'},function(){ var g=document.querySelector('#panel-fuel .s3-hero .go'); if(g) g.click(); }); }
+          stEmp('stEmpFuel','panel-fuel',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Fuel today',t:'Plate\u2019s empty.',cap:'Log a meal or some water and the day starts filling in'+(tg?'. Target: '+tg[0]+' cal':'')+'.',btn:'Log a meal'},function(){ var g=document.querySelector('#panel-fuel .s3-hero .go'); if(g) g.click(); }); }
         else { stRm('stEmpFuel');
         stPlace('stFuelChart','panel-fuel',function(pn){ return pn.querySelector('#fuelRings')||pn.querySelector('.s3-hero'); },(fwk?'<div class="lab">Calories · this week</div><div class="fig lg">'+(favg?favg.toLocaleString():'–')+'<small>avg</small></div><p class="cap">Calories a day, from '+w7.length+(w7.length===1?' day':' days')+' logged.</p>':'')+(fwk?'':'<div class="lab cl">Calories · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(vals,330,100,function(i,v){ return stDayLabel(vals.length-1-i)+' · '+(v?Math.round(v).toLocaleString()+' cal':'nothing logged'); })+'</svg>')); }
       } else if(cur==='recover'){
         var ser=await metricSeries(), key=(ser.charge&&ser.charge.length>1)?'charge':'sleepHrs', v=(ser[key]||[]).slice(-14);
         var rwk=!!document.querySelector('#panel-recover .s3-seg button[data-m="week"].on'), r7=v.slice(-7), ravg=r7.length?Math.round(r7.reduce(function(a,b){ return a+b; },0)/r7.length*10)/10:null;
         var rNone=!(ser.charge&&ser.charge.length)&&!(ser.sleepHrs&&ser.sleepHrs.length); document.body.classList.toggle('st-e-recover',rNone);
-        if(rNone){ stRm('stRecChart'); stEmp('stEmpRec','panel-recover',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Charge',t:'Not set yet',cap:'Check in first. Answer the morning questions and your charge shows up here.',btn:'Check in'},function(){ var g=document.querySelector('#panel-recover .s3-hero .go'); if(g) g.click(); }); }
+        if(rNone){ stRm('stRecChart'); stEmp('stEmpRec','panel-recover',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Charge',t:'Tank unknown.',cap:'Check in and we\u2019ll tell you how much you\u2019ve got.',btn:'Check in'},function(){ var g=document.querySelector('#panel-recover .s3-hero .go'); if(g) g.click(); }); }
         else { stRm('stEmpRec'); var rThin=v.length<2;
-        if(rThin){ stRm('stRecChart'); stEmp('stEmpRecChart','panel-recover',function(pn){ return pn.querySelector('.s3-hero'); },{lab:(key==='charge'?'Charge':'Sleep')+' history',t:'Not enough days yet',cap:'The chart fills in after a couple of check-ins.',mini:1}); }
+        if(rThin){ stRm('stRecChart'); stEmp('stEmpRecChart','panel-recover',function(pn){ return pn.querySelector('.s3-hero'); },{lab:(key==='charge'?'Charge':'Sleep')+' history',t:'Too early to draw.',cap:'A couple of check-ins and the line shows up.',mini:1}); }
         else { stRm('stEmpRecChart');
         stPlace('stRecChart','panel-recover',function(pn){ return pn.querySelector('.s3-hero'); },(rwk?'<div class="lab">'+(key==='charge'?'Charge':'Sleep')+' · this week</div><div class="fig">'+(ravg==null?'–':ravg)+'<small>'+(key==='charge'?'avg':'h avg')+'</small></div><p class="cap">Average of the last '+r7.length+(key==='charge'?' days.':' nights.')+'</p>':'')+(rwk?'':'<div class="lab cl">'+(key==='charge'?'Charge · last '+v.length+' days':'Sleep · last '+v.length+' nights')+'</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(v,330,100,function(i,x){ return stDayLabel(v.length-1-i)+' · '+(x?(Math.round(x*10)/10)+(key==='charge'?' charge':' h'):'nothing logged'); })+'</svg>')); } }
       } else if(cur==='insights'||cur==='plan'){
@@ -52309,13 +52321,13 @@ loadGoalProfile().then(async ()=>{
             if(sess&&sess.parentNode) sess.parentNode.removeChild(sess);
             var rp=document.getElementById('restDayPlate'); if(bd.contains('s2-resting')&&rp&&rp.parentNode===pnl&&seg0){ if(seg0.nextSibling!==rp) pnl.insertBefore(rp,seg0.nextSibling); anchorEl=rp; }
           }
-          if(wk===0&&pw===0){ stRm('stTrainHero'); stEmp('stEmpTrain','panel-insights',function(){ return anchorEl; },{lab:'Training · this week',t:'No sets logged yet',cap:'Log a session and your weekly sets, and how they compare with last week, build up here.',mini:1}); }
+          if(wk===0&&pw===0){ stRm('stTrainHero'); stEmp('stEmpTrain','panel-insights',function(){ return anchorEl; },{lab:'Training · this week',t:'No sets yet.',cap:'Lift something and this week starts adding up.',mini:1}); }
           else { stRm('stEmpTrain');
           stPlace('stTrainHero','panel-insights',function(pn){ return anchorEl; },'<div class="lab">Training · this week</div><div class="fig">'+wk+'<small>sets</small></div><p class="cap">'+trainIns+'</p><div class="lab cl">Sets · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(dv,330,100,function(i,x){ return stDayLabel(dv.length-1-i)+' · '+(x?x+' set'+(x===1?'':'s'):'no sets'); })+'</svg>'); }
         } else {
           var wv=[]; for(var w=7;w>=0;w--){ var t=0; for(var x=0;x<7;x++) t+=sess[stDay(w*7+x)]||0; wv.push(t); } var mo=wv.slice(-4).reduce(function(a,b){ return a+b; },0);
           var pv=wv.slice(0,4).reduce(function(a,b){ return a+b; },0), bw=((document.getElementById('panel-plan')||{textContent:''}).textContent.match(/Week (\d+) of (\d+)/)||[]), bi2=await blockInfo(todayStr), buildIns=(bi2?bi2.title+'. ':(bw[1]?'Block week '+bw[1]+' of '+bw[2]+'. ':''))+(mo===0&&pv===0?'No sessions logged in the last 8 weeks.':mo+(mo===1?' session':' sessions')+' in the last 4 weeks, '+(mo===pv?'the same as the 4 before.':Math.abs(mo-pv)+(mo>pv?' more':' fewer')+' than the 4 before.'));
-          if(mo===0&&pv===0){ stRm('stBuildHero'); stEmp('stEmpBuild','panel-plan',null,{lab:'Sessions',t:'No sessions yet',cap:(bi2?bi2.title+'. ':(bw[1]?'Block week '+bw[1]+' of '+bw[2]+'. ':''))+'Log your first workout and your block starts building here.',btn:'Go to Train'},function(){ stNav('insights'); }); }
+          if(mo===0&&pv===0){ stRm('stBuildHero'); stEmp('stEmpBuild','panel-plan',null,{lab:'Sessions',t:'No sessions yet.',cap:(bi2?bi2.title+'. ':(bw[1]?'Block week '+bw[1]+' of '+bw[2]+'. ':''))+'Do your first workout and the block starts building.',btn:'Go to Train'},function(){ stNav('insights'); }); }
           else { stRm('stEmpBuild');
           stPlace('stBuildHero','panel-plan',null,'<div class="lab">Sessions · last 4 weeks</div><div class="fig">'+mo+'</div><p class="cap">'+buildIns+'</p><div class="lab cl">Sessions · last 8 weeks</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(wv,330,100,function(i,x){ var k=wv.length-1-i; return (k===0?'This week':k+' week'+(k===1?'':'s')+' ago')+' · '+(x?x+' session'+(x===1?'':'s'):'none'); })+'</svg>'); }
         }
