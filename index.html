@@ -7544,6 +7544,13 @@ html.studio:not(.pn) .lf-sheet:not(#_){ background-image:linear-gradient(180deg,
 /* THE BUTTON SITS AT THE BOTTOM OF THE BLOCK, so blocks with little text don't leave a gap under their button. */
 html.studio:not(.pn) :is(#stSessHero,#stEmpFuel,#stEmpRec,#stEmpBuild,#stEmpData,#panel-fuel .s3-hero,#panel-recover .s3-hero):not(.mini):not(#_):not(#__){ display:flex !important; flex-direction:column; }
 html.studio:not(.pn) :is(#stSessHero,#stEmpFuel,#stEmpRec,#stEmpBuild,#stEmpData,#panel-fuel .s3-hero,#panel-recover .s3-hero):not(.mini) :is(.st-btn,.go):not(#_):not(#__){ margin-top:auto !important; align-self:flex-start; }
+/* TOP BAR READABLE: gear, date, tab label and inactive sub-tabs go solid ink on the colour. */
+html.studio:not(.pn) body[class*="tab-"] :is(.s2-gear):not(#_):not(#__){ background:rgba(255,255,255,.55) !important; color:#111 !important; box-shadow:0 0 0 1px rgba(17,17,17,.35) inset !important; }
+html.studio:not(.pn) body[class*="tab-"] #s2banner :is(button.s2-line,.st-mark,.s2-line):not(#_):not(#__){ opacity:1 !important; color:#111 !important; font-weight:500 !important; }
+html.studio:not(.pn) body[class*="tab-"] #s2banner :is(.st-subs,[role=tablist]) button:not(.on):not(.active):not(#_):not(#__){ opacity:.8 !important; color:#111 !important; }
+html.studio:not(.pn) body[class*="tab-"] #s2banner :is(.st-mark,.s2-line,.s2-title):not(#_):not(#__){ text-shadow:0 0 6px var(--tb,transparent),0 0 3px var(--tb,transparent); }
+html.studio:not(.pn) body[class*="tab-"] :is(.s3-chips button,.s2-seg button,.st-seg button,#dataViewPills .type-btn):not(.on):not(.active):not(#_):not(#__){ opacity:.8 !important; color:#111 !important; }
+html.studio:not(.pn) body[class*="tab-"] :is(.s3-chips button,#dataViewPills .type-btn){ text-shadow:0 0 5px var(--tb,transparent); }
 /* ONE TOP EDGE: every tab's colour block starts at the same height (111px), whatever sits above it (one row of tabs, two, or a pill). */
 html.studio:not(.pn) :is(#stHero,#stEmpData):not(#_){ margin-top:21px !important; }
 html.studio:not(.pn) :is(#stBuildHero,#stEmpBuild):not(#_){ margin-top:7px !important; }
@@ -16093,7 +16100,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.268';
+const APP_VERSION = '2026.11.30.269';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16489,6 +16496,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.269': 'Top bar is easier to read on the colour: a lighter settings button, solid date and tab labels, and darker sub-tabs.',
   '2026.11.30.268': 'Start, Log meal and See why now sit at the bottom of their coloured blocks, and Skills and Injuries get the fade too.',
   '2026.11.30.267': 'The fade now runs from the very top of the screen, behind the header, and across History, Muscles, the Week view, Settings and its pages too, with a thinner fade on pop-ups.',
   '2026.11.30.266': 'Each tab\u2019s headline is now a block of that tab\u2019s own colour, and the empty states talk in plain, short words.',
