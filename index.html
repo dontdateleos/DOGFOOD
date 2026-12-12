@@ -8020,6 +8020,8 @@ html.studio:not(.pn) #logSheet .set-ticks .st-n .st-car{ display:inline-block; w
 html.studio:not(.pn) #logSheet .set-ticks .st-n:not(#_):not(#__){ min-width:36px; }
 /* One statement of the plan per lift: the Aim line. The target line, the last-time line and the sets/reps/kg boxes repeated it, and the table already carries last time. */
 html.studio:not(.pn) #logSheet .edit-row.has-ticks :is(.ex-target-line,.ex-target-tap,.ex-last-line,.log-fields-row,.s2-target,.s2-last):not(#_):not(#__){ display:none !important; }
+html.studio:not(.pn) #logSheet .set-ticks .lf-plate{ display:flex !important; align-items:center; justify-content:space-between; gap:12px; flex-wrap:nowrap; }
+html.studio:not(.pn) #logSheet .set-ticks .lf-plate span{ min-width:0; }
 html.studio:not(.pn) #logSheet .set-ticks .st-rw{ touch-action:pan-y; }
 html.studio:not(.pn) #logSheet .set-ticks .st-types{ position:relative; z-index:2; display:flex; gap:6px; padding:8px 0 12px; background:var(--st-paper); flex-wrap:wrap; }
 html.studio:not(.pn) #logSheet .set-ticks .st-types button{ all:unset; box-sizing:border-box; cursor:pointer; padding:8px 14px; min-height:34px; border:1px solid var(--st-line); border-radius:999px; font:500 12px var(--st-font); letter-spacing:.06em; text-transform:uppercase; color:var(--st-ink); }
@@ -35422,7 +35424,7 @@ function initSetTicks(row){
     if(restTimerId){ restEndsAt = Date.now() + secs * 1000; tickRestTimer(); }
   };
   const rirBtn = row.querySelector('.week-ex-rir');
-  let openRow = null, typeMenu = null, sug = null, rollKey = null, undoSet = null;
+  let openRow = null, typeMenu = null, moreOpen = false, sug = null, rollKey = null, undoSet = null;
   const liftName = ()=> nameEl ? nameEl.value : '';
   const workIdx = ()=> sets.map((x, i)=> x.w ? -1 : i).filter(i=> i >= 0);
   const card = row;
@@ -35455,7 +35457,7 @@ function initSetTicks(row){
     const ref = sets.find(x=> !x.done && !x.w) || sets[sets.length - 1];
     const ptxt = ref && ref.weight != null && unit === 'kg' ? lfPlateText(ref.weight, liftName()) : '';
     const plates = unit === 'kg' && ref && ref.weight != null && ptxt
-      ? `<div class="lf-plate"><span>${ptxt}</span><button type="button" class="lf-plate-b">${LF_PLATES[lfPlateMode()].label} · ${lfPlateJump()} kg jumps</button></div>` : '';
+      ? `<div class="lf-plate"><span>${ptxt}</span><button type="button" class="lf-plate-b">${LF_PLATES[lfPlateMode()].label.replace(/ plates?$/i, '')} · ${lfPlateJump()} kg</button></div>` : '';
     let lastDone = -1; sets.forEach((x, i)=>{ if(x.done && !x.w) lastDone = i; });
     const curRir = rirBtn && rirBtn.dataset.rir !== undefined ? +rirBtn.dataset.rir : null;
     const rir = lastDone >= 0 ? `<div class="lf-rirq">Reps in reserve on set ${workIdx().indexOf(lastDone) + 1}?</div><div class="lf-rir">${[0, 1, 2, 3].map(r=> `<button type="button" data-r="${r}" class="${curRir === r ? 'on' : ''}">${r === 3 ? '3+' : r}</button>`).join('')}</div>` : '';
@@ -35465,10 +35467,9 @@ function initSetTicks(row){
     const pr = pairOf(), canPair = !!nextCard();
     host.innerHTML = aim + rows + plates + rir + sugH + `<div class="st-acts">
         <button type="button" class="st-add">+ Add set</button>
-        <button type="button" class="st-copy"${sets.length > 1 ? '' : ' hidden'}>Same as set 1</button>
         ${canWarm ? '<button type="button" class="lf-warm">Warm-up</button>' : ''}
-        <button type="button" class="lf-tip">Tips</button>
-        ${pr ? '<button type="button" class="lf-ss">Unpair superset</button>' : (canPair ? '<button type="button" class="lf-ss">Superset with next</button>' : '')}
+        <button type="button" class="st-more" aria-expanded="${moreOpen}">More ${moreOpen ? '\u25B4' : '\u25BE'}</button>
+        ${moreOpen ? `${sets.length > 1 ? '<button type="button" class="st-copy">Same as set 1</button>' : ''}<button type="button" class="lf-tip">Tips</button>${pr ? '<button type="button" class="lf-ss">Unpair superset</button>' : (canPair ? '<button type="button" class="lf-ss">Superset with next</button>' : '')}` : ''}
       </div>`;
   };
   const showUndo = (msg, fn)=>{
@@ -35526,6 +35527,7 @@ function initSetTicks(row){
         onChange: v=>{ x[field] = v; rollKey = { i, f: field === 'reps' ? 'r' : 'k' }; paint(); if(x.done) write(); } });
       return;
     }
+    if(e.target.closest('.st-more')){ moreOpen = !moreOpen; paint(); return; }
     if(e.target.closest('.st-copy')){
       sets.forEach((x, j)=>{ if(j && !x.done){ x.reps = sets[0].reps; x.weight = sets[0].weight; } }); paint(); return;
     }
@@ -52458,7 +52460,7 @@ loadGoalProfile().then(async ()=>{
     var NOUN={sleepHrs:'nights',sleepDebt:'nights',charge:'days',restingHR:'days',weight:'weigh-ins',bodyFat:'readings'};
     var kick=m[0]+' · '+(k==='sleepHrs'?'last night':'latest');
     var label=m[0]+' · '+(per==='daily'?'last '+vals.length+' '+(NOUN[k]||'days'):'last '+vals.length+' '+unitWord);
-    var parts=[]; [['restingHR','Resting HR',' bpm'],['charge','Charge',' / 100']].forEach(function(p){ if(p[0]!==k&&ser[p[0]]&&ser[p[0]].length){ var v=ser[p[0]][ser[p[0]].length-1]; parts.push(p[1]+' '+(Math.round(v*10)/10)+p[2]); } });
+    var parts=[]; [].forEach(function(p){ if(p[0]!==k&&ser[p[0]]&&ser[p[0]].length){ var v=ser[p[0]][ser[p[0]].length-1]; parts.push(p[1]+' '+(Math.round(v*10)/10)+p[2]); } });
     var lead=''; if(raw.length>=2){ var rf=raw[Math.max(0,raw.length-8)], dl=last-rf, ad=Math.round(Math.abs(dl)*10)/10; lead=(ad<0.1)?m[0]+' is steady on last week.':m[0]+(dl>0?' is up ':' is down ')+ad+(k==='charge'?'':(m[1]||''))+' on last week.'; }
     if(k==='sleepDebt') lead='Hours of sleep owed against 8 h a night over the last 14 days. A long night pays back half.';
     if(lead) parts.unshift(lead);
@@ -53789,7 +53791,7 @@ loadGoalProfile().then(async ()=>{
       else if(cal>=F.t.cal*frac*.8&&water>=F.t.water*frac*.6) status={t:'On track',p:'You are meeting your fuel target today.',k:'good',ic:IC.bolt};
       else if(frac>=.85&&cal<F.t.cal*.7) status={t:'Well short today',p:'You are at '+Math.round(cal/F.t.cal*100)+'% of your calories with the day nearly over. Eat what you can and drink some water.',k:'warn',ic:IC.bolt};
       else status={t:'A little behind',p:'Have a meal and some water to catch up.',k:'warn',ic:IC.bolt};
-      if(c==='nutrition' && cal>0 && status.k!=='good'||c==='nutrition'&&cal>0&&cal<F.t.cal){ var _pl=(F.p&&F.p.hasProtein)?Math.max(0,F.t.protein-Math.round(F.p.protein)):null; status.p=num(Math.max(0,F.t.cal-cal))+' cal'+(_pl!=null?' and '+_pl+' g protein':'')+' left today.'; }
+      /* The calories, protein and water left are shown as figures just below, so the sentence does not repeat them. */
       var e=d.energy?EN[d.energy]:null;
       var bar='<span class="en" aria-hidden="true">'+[1,2,3].map(function(n){ return '<i class="'+(e&&n<=e[1]?'on':'')+'" style="height:'+(8+n*7)+'px"></i>'; }).join('')+'</span>';
       var P=F.p, sc=(P&&P.fuel!=null)?P.fuel:null, hy=(P&&P.hydration!=null)?P.hydration:null, EA=F.ea, BT=F.bt;
@@ -54050,17 +54052,17 @@ loadGoalProfile().then(async ()=>{
       else if(ch>=40) status={t:'Take it steady',p:'Train as planned, but keep it controlled.',k:'warn',ic:IC.bolt};
       else status={t:'Rest up',p:'Go light today. Sleep and food will help most.',k:'low',ic:IC.moon};
       try{ if(ch!=null && ch<70 && typeof lastSrResult!=='undefined' && lastSrResult && lastSrResult.available){ var _w=srDriversToday(lastSrResult).find(function(d){ return d.pts<=-1.5; }); if(_w) status.p+=' Biggest drag: '+String(_w.label).toLowerCase()+' ('+fmtPts(_w.pts)+').'; } }catch(e){}
-      var B=R.bal, balSub=(B&&B.score!=null)?((B.acwr!=null?'Training '+Math.round(B.acwr*100)+'% of your usual week':'Not enough training logged to compare')+' · sleep '+B.sleepAvg.toFixed(1)+' h on average'):'Needs three nights of sleep logged';
+      var B=R.bal, balSub=(B&&B.score!=null)?(B.acwr!=null?'Training '+Math.round(B.acwr*100)+'% of your usual week':'Not enough training logged to compare'):'Needs three nights of sleep logged';
       var P=R.p, slS=(P&&P.sleep!=null)?P.sleep:null, fuS=(P&&P.fuel!=null)?P.fuel:null, hyS=(P&&P.hydration!=null)?P.hydration:null;
-      var rows=rowHTML(IC.bolt,'Charge',ch!=null?'Sleep, training, food and water':'Not set yet','<span class="rm">'+(ch!=null?ch:'-')+'</span>',' data-r="charge"')
-        +rowHTML(IC.moon,'Sleep score',last?last.toFixed(1)+' h last night, 7.5 h or more is full marks':'Not logged for today','<span class="rm">'+(slS!=null?slS:'-')+'</span>',' data-r="sleep"')
-        +rowHTML(IC.fork,'Fuel score',fuS!=null?'Calories '+Math.round(P.calR*100)+(P.frac>=.95?'% of today\'s target':'% of what you need by now'):(P&&P.early?'Fills in as the day goes on':'Log a meal on the Fuel tab'),'<span class="rm">'+(fuS!=null?fuS:'-')+'</span>',' data-r="fuel"')
+      var rows=rowHTML(IC.bolt,'Charge',ch!=null?'':'Not set yet','<span class="rm">'+(ch!=null?ch:'-')+'</span>',' data-r="charge"')
+        +rowHTML(IC.moon,'Sleep score',last?last.toFixed(1)+' h last night':'Not logged for today','<span class="rm">'+(slS!=null?slS:'-')+'</span>',' data-r="sleep"')
+        +rowHTML(IC.fork,'Fuel score',fuS!=null?'Calories '+Math.round(P.calR*100)+'%':(P&&P.early?'Fills in as the day goes on':'Log a meal on the Fuel tab'),'<span class="rm">'+(fuS!=null?fuS:'-')+'</span>',' data-r="fuel"')
         +rowHTML(IC.scale,'Training and sleep',balSub,'<span class="rm">'+(B&&B.score!=null?B.score:'-')+'</span>',' data-r="balance"')
-        +rowHTML(IC.drop,'Hydration score',hyS!=null?'Water '+Math.round(P.waterR*100)+(P.frac>=.95?'% of today\'s target':'% of what you need by now'):(P&&P.early?'Fills in as the day goes on':'Log water on the Fuel tab'),'<span class="rm">'+(hyS!=null?hyS:'-')+'</span>',' data-r="fuel"')
-        +rowHTML(IC.flame,'Check-in streak',R.todayDone?'Done for today':'Not done yet today','<span class="rm">'+R.streak+' day'+(R.streak===1?'':'s')+'</span>',' data-r="streak"')
-        +(R.ts?rowHTML(IC.flame,'Training streak',R.ts.thisWeek+' of '+R.ts.need+' sessions so far this week','<span class="rm">'+R.ts.n+' week'+(R.ts.n===1?'':'s')+'</span>',' data-r="train"'):'')
-        +(R.ss?rowHTML(IC.moon,'Sleep streak','Nights in a row of 7 hours or more','<span class="rm">'+R.ss.n+' night'+(R.ss.n===1?'':'s')+'</span>',' data-r="sleepstreak"'):'')
-        +(R.rhr!=null?rowHTML('<path d="M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.500-7 10-7 10Z"/>','Resting heart rate','From your latest check-in','<span class="rm">'+R.rhr+' bpm</span>',' data-r="rhr"'):'');
+        +rowHTML(IC.drop,'Hydration score',hyS!=null?'Water '+Math.round(P.waterR*100)+'%':(P&&P.early?'Fills in as the day goes on':'Log water on the Fuel tab'),'<span class="rm">'+(hyS!=null?hyS:'-')+'</span>',' data-r="fuel"')
+        +rowHTML(IC.flame,'Check-in streak',R.todayDone?'Done today':'Not yet today','<span class="rm">'+R.streak+' day'+(R.streak===1?'':'s')+'</span>',' data-r="streak"')
+        +(R.ts?rowHTML(IC.flame,'Training streak',R.ts.thisWeek+' of '+R.ts.need+' this week','<span class="rm">'+R.ts.n+' week'+(R.ts.n===1?'':'s')+'</span>',' data-r="train"'):'')
+        +(R.ss?rowHTML(IC.moon,'Sleep streak','','<span class="rm">'+R.ss.n+' night'+(R.ss.n===1?'':'s')+'</span>',' data-r="sleepstreak"'):'')
+        +(R.rhr!=null?rowHTML('<path d="M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.500-7 10-7 10Z"/>','Resting heart rate','','<span class="rm">'+R.rhr+' bpm</span>',' data-r="rhr"'):'');
       var days=weekDays(), labels=days.map(dayLetter), dots='<div class="dots">'+days.map(function(d,i){ var on=R.week.length===7&&(R.week[i]); var td=d===todayStr; return '<div class="dy"><span class="dt'+(on?' on':'')+(td&&!on?' td':'')+'">'+svg('<path d="M5 12l5 5 9-10"/>')+'</span>'+labels[i]+'</div>'; }).join('')+'</div>';
       var logged=R.sleep.filter(function(v){ return v>0; }), avg=logged.length?logged.reduce(function(a,b){ return a+b; },0)/logged.length:0;
       var week='<div class="wk-h"><b>Sleep</b><span>'+(logged.length?'Average '+avg.toFixed(1)+' h':'Nothing logged this week')+'</span></div>'+bars(R.sleep,labels,8,function(v){ return v.toFixed(1); },'w')+'<div class="wk-h"><b>Check-ins</b><span>This week</span></div>'+dots;
