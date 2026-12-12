@@ -8010,6 +8010,10 @@ html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-rw .st-row{ posit
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-rw.open .st-row{ transform:translateX(-96px); }
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-del{ all:unset; box-sizing:border-box; position:absolute; right:0; top:0; bottom:0; width:96px; z-index:0; background:var(--st-ink); color:var(--st-paper); text-align:center; font:500 11px var(--st-font); letter-spacing:.12em; text-transform:uppercase; cursor:pointer; visibility:hidden; }
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-rw.open .st-del{ visibility:visible; }
+html.studio:not(.pn) #logSheet .set-ticks .st-rw{ touch-action:pan-y; }
+html.studio:not(.pn) #logSheet .set-ticks .st-types{ position:relative; z-index:2; display:flex; gap:6px; padding:8px 0 12px; background:var(--st-paper); flex-wrap:wrap; }
+html.studio:not(.pn) #logSheet .set-ticks .st-types button{ all:unset; box-sizing:border-box; cursor:pointer; padding:8px 14px; min-height:34px; border:1px solid var(--st-line); border-radius:999px; font:500 12px var(--st-font); letter-spacing:.06em; text-transform:uppercase; color:var(--st-ink); }
+html.studio:not(.pn) #logSheet .set-ticks .st-types button.on{ background:var(--st-ink); color:var(--st-paper); border-color:var(--st-ink); }
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-n{ cursor:pointer; padding:14px 0; }
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-last{ grid-column:2; grid-row:1; font:300 12px/1 var(--st-font); color:var(--st-dim); white-space:nowrap; }
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row .st-v{ grid-column:3 / 5 !important; }
@@ -16261,7 +16265,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.284';
+const APP_VERSION = '2026.11.30.285';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16657,6 +16661,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.285': 'Fuel and Settings headers use white type. In the log, tap a set number to pick its type (Normal, Warm-up, Drop set, Failure), swipe a row left from anywhere to show Delete, and swipe it all the way to delete with an undo. Drop and failure sets are saved with the lift.',
   '2026.11.30.284': 'Fuel is orange now and Settings takes the yellow. Accepting a coach change applies in place, with no relaunch and your scroll kept. Check-in answers show a clear selected pill the moment you tap. The "move the technical work" card is gone, and the "first run back" note only appears after a real break from all training. Swipe the figure on Track to move between measures, with dots to show where you are.',
   '2026.11.30.283': 'Black look: the original bright tab colours are back on every tab.',
   '2026.11.30.282': 'Charge on Track now ends with today\'s live score, so it matches Recover. Fuel says "Well short today" late in the day when you are far behind, and reads "% of today\'s target" once the day is over. Water no longer loses a Health reading when a meal is saved. Build says "up from N the 4 weeks before". Black look: dark type on the yellow Fuel header only, so it reads; the other tabs keep their light type. Recover eyes go sleepy when Charge is low.',
@@ -29605,7 +29610,7 @@ document.getElementById('logWeekSessionBtn').addEventListener('click', async ()=
         // from the AMRAP result instead of treating it as a normal set (which would read
         // as a large rep surplus and double-increment the load).
         const toFailure = !!row.querySelector('.week-ex-fail')?.classList.contains('on');
-        exercises.push({ ...(repsPrefilled ? { repsPrefilled: true } : {}), name, sets, reps, repsPerSet, effort, weight, weightPerSet, area, secondaryArea, movement, volume, primaryVolume, secondaryVolume, exerciseId, toFailure, wasReintroSet: _isReintroWeekLog, ...(resultUnit ? { result, resultUnit } : {}) });
+        exercises.push({ ...(repsPrefilled ? { repsPrefilled: true } : {}), ...(/[df]/.test(row.dataset.setTypes || '') ? { setTypes: row.dataset.setTypes } : {}), name, sets, reps, repsPerSet, effort, weight, weightPerSet, area, secondaryArea, movement, volume, primaryVolume, secondaryVolume, exerciseId, toFailure, wasReintroSet: _isReintroWeekLog, ...(resultUnit ? { result, resultUnit } : {}) });
         totalVolume += volume;
       });
       if(!anyPerformanceEntered){
@@ -35392,10 +35397,11 @@ function initSetTicks(row){
     const put = (el, v, planned)=>{ if(!el || el.value === v) { if(el){ if(planned) el.dataset.planned = planned; else delete el.dataset.planned; } return; }
       el.value = v; if(planned) el.dataset.planned = planned; else delete el.dataset.planned;
       el.dispatchEvent(new Event('input', { bubbles:true })); el.dispatchEvent(new Event('change', { bubbles:true })); };
-    if(!done.length){ [repsEl, weightEl, setsEl].forEach((el, i)=> orig[i] && put(el, orig[i].v, orig[i].planned)); return; }
+    if(!done.length){ delete row.dataset.setTypes; [repsEl, weightEl, setsEl].forEach((el, i)=> orig[i] && put(el, orig[i].v, orig[i].planned)); return; }
     put(repsEl, done.map(x => fmt(x.reps)).join(','), null);
     put(weightEl, done.every(x => x.weight == null) ? '' : done.map(x => fmt(x.weight)).join(','), null);
     put(setsEl, String(done.length), null);
+    row.dataset.setTypes = done.map(x => x.t || 'n').join(',');
     blockEditDirty = true;
   };
   const restNow = (x)=>{
@@ -35406,7 +35412,7 @@ function initSetTicks(row){
     if(restTimerId){ restEndsAt = Date.now() + secs * 1000; tickRestTimer(); }
   };
   const rirBtn = row.querySelector('.week-ex-rir');
-  let openRow = null, sug = null, rollKey = null, undoSet = null;
+  let openRow = null, typeMenu = null, sug = null, rollKey = null, undoSet = null;
   const liftName = ()=> nameEl ? nameEl.value : '';
   const workIdx = ()=> sets.map((x, i)=> x.w ? -1 : i).filter(i=> i >= 0);
   const card = row;
@@ -35431,9 +35437,9 @@ function initSetTicks(row){
       const lastTxt = x.w ? 'warm-up' : lr != null ? fmt(lr) + (lw != null ? ' × ' + fmt(lw) : '') : '';
       const rk = rollKey && rollKey.i === i ? ' lf-roll-' + rollKey.f : '';
       return `<div class="st-rw${openRow === i ? ' open' : ''}" data-i="${i}"><div class="st-row${x.done ? ' done' : ''}${x.w ? ' warm' : ''}${rk}" data-i="${i}">
-        <span class="st-n">${x.w ? 'W' : wi + 1}</span><span class="st-last">${lastTxt}</span>
+        <span class="st-n">${x.w ? 'W' : x.t === 'd' ? 'D' : x.t === 'f' ? 'F' : wi + 1}</span><span class="st-last">${lastTxt}</span>
         <button type="button" class="st-v" aria-label="Set ${i + 1}: ${fmt(x.reps)} reps, ${fmt(x.weight)} ${unit}. Change">${fmt(x.reps)}<i>×</i>${fmt(x.weight)}<small>${x.weight == null ? '' : unit}</small></button>
-        <button type="button" class="st-ok" aria-pressed="${x.done}" aria-label="${x.done ? 'Undo' : 'Log'} set ${i + 1}">${tick}</button>${x.pr ? '<span class="st-pr">PR</span>' : ''}</div><button type="button" class="st-del" aria-label="Delete set ${i + 1}">Delete</button></div>`;
+        <button type="button" class="st-ok" aria-pressed="${x.done}" aria-label="${x.done ? 'Undo' : 'Log'} set ${i + 1}">${tick}</button>${x.pr ? '<span class="st-pr">PR</span>' : ''}</div><button type="button" class="st-del" aria-label="Delete set ${i + 1}">Delete</button>${typeMenu === i ? `<div class="st-types" role="menu" aria-label="Set type">${[['n', 'Normal'], ['w', 'Warm-up'], ['d', 'Drop set'], ['f', 'Failure']].map(([k, t])=> `<button type="button" role="menuitemradio" data-t="${k}" aria-checked="${(x.w ? 'w' : x.t || 'n') === k}" class="${(x.w ? 'w' : x.t || 'n') === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}</div>`;
     }).join('');
     rollKey = null;
     const ref = sets.find(x=> !x.done && !x.w) || sets[sets.length - 1];
@@ -35477,7 +35483,12 @@ function initSetTicks(row){
       showUndo('Set deleted', ()=>{ sets.splice(i, 0, gone); paint(); write(); });
       return;
     }
-    if(e.target.closest('.st-n') && i >= 0){ openRow = openRow === i ? null : i; paint(); return; }
+    const tb = e.target.closest('.st-types button');
+    if(tb && i >= 0){
+      const x = sets[i], t = tb.dataset.t; x.w = t === 'w'; x.t = t === 'w' ? 'n' : t; if(x.w) x.pr = false;
+      typeMenu = null; paint(); write(); return;
+    }
+    if(e.target.closest('.st-n') && i >= 0){ typeMenu = typeMenu === i ? null : i; openRow = null; paint(); return; }
     if(e.target.closest('.st-ok')){
       openRow = null; const x = sets[i];
       x.done = !x.done;
@@ -35547,13 +35558,17 @@ function initSetTicks(row){
       rollKey = first >= 0 ? { i: first, f: 'k' } : null; sug = null; paint(); return;
     }
   });
-  /* Swipe a row left to delete it; swipe right to put it back. */
-  let sx0p = null, swRow = null;
-  host.addEventListener('pointerdown', e=>{ const r = e.target.closest('.st-rw'); if(!r || e.target.closest('.st-v,.st-ok,.st-del')){ sx0p = null; return; } sx0p = e.clientX; swRow = r; });
+  /* Swipe a row left to show Delete; keep going (or swipe far) and it deletes with an undo. Swipe right to put it back. It starts from anywhere on the row, and a swipe never also counts as a tap. */
+  let sx0p = null, sy0p = null, swRow = null, swiped = false;
+  host.addEventListener('pointerdown', e=>{ const r = e.target.closest('.st-rw'); if(!r || e.target.closest('.st-del,.st-types')){ sx0p = null; return; } sx0p = e.clientX; sy0p = e.clientY; swRow = r; swiped = false; });
+  host.addEventListener('click', e=>{ if(swiped){ swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);
   window.addEventListener('pointerup', e=>{
     if(sx0p == null || !swRow) return;
-    const d = e.clientX - sx0p, i = +swRow.dataset.i; sx0p = null;
-    if(d < -40 && openRow !== i){ openRow = i; paint(); } else if(d > 40 && openRow === i){ openRow = null; paint(); }
+    const d = e.clientX - sx0p, dy = e.clientY - (sy0p || 0), i = +swRow.dataset.i; sx0p = null;
+    if(Math.abs(d) < 40 || Math.abs(d) < Math.abs(dy) * 1.5) return;
+    swiped = true; setTimeout(()=>{ swiped = false; }, 350);
+    if(d < -150 && sets.length > 1){ const gone = sets[i]; sets.splice(i, 1); openRow = null; typeMenu = null; paint(); write(); showUndo('Set deleted', ()=>{ sets.splice(i, 0, gone); paint(); write(); }); return; }
+    if(d < 0 && openRow !== i){ openRow = i; typeMenu = null; paint(); } else if(d > 0 && openRow === i){ openRow = null; paint(); }
   }, { signal: lfAc.signal });
   /* WHAT YOU TYPE WINS OVER WHAT THE ROWS SHOW. The rows are seeded once, from the plan or last time. Type 8,8,8 in
      the boxes afterwards and the rows still showed 6,6,4; ticking them wrote the suggestion over your numbers. A
