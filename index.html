@@ -7126,6 +7126,9 @@ html.studio #s2review .shr:not(#_){ width:calc(100% - 32px) !important; border:1
 html.studio body .rest-plate:not(#_):not(#__){ margin-left:0 !important; margin-right:0 !important; padding-left:0 !important; padding-right:0 !important; }
 /* STUDIO: the morning-check chips (A drink or two) were cut off at the edge; they now wrap and keep their text. */
 html.studio .subj-scale .subj-dot:not(#_):not(#__){ white-space:normal !important; overflow:visible !important; letter-spacing:.04em !important; line-height:1.15; padding-left:8px !important; padding-right:8px !important; min-height:38px; }
+html.studio .subj-scale .subj-dot.on:not(#_):not(#__):not(#___):not(#____){ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border-color:var(--st-ink) !important; border-radius:999px !important; opacity:1 !important; }
+html.studio .subj-scale .subj-dot:not(#_):not(#__):active{ transform:scale(.97); }
+html.studio .subj-scale .subj-dot:not(#_):not(#__){ transition:background-color .12s, color .12s, transform .08s; }
 /* STUDIO: long sheet titles (Thursday 10 Dec · today) stop short of the close button instead of running under it. */
 html.studio .lift-sheet-head > span:not(#_):not(#__){ min-width:0; padding-right:14px; overflow-wrap:anywhere; }
 html.studio #dayActionSheet .lift-sheet-head > span:not(#_):not(#__){ font-size:22px !important; }
@@ -7455,7 +7458,7 @@ html.studio .lift-sheet-x, html.studio .s3-x{ background:transparent !important;
 /* ---- Solus-style symbols: solid, bold, round cut-outs ---- */
 html.studio svg .sg :is(path,circle,rect,ellipse,polygon):not(#_){ fill:currentColor !important; stroke:none !important; }
 /* Tab bar: labels only, no symbols; the active tab takes that tab's accent, the rest stay grey. */
-html.studio #s2nav button[data-t="insights"]{ --nv:#FF5C8A; } html.studio #s2nav button[data-t="fuel"]{ --nv:#FFD23F; } html.studio #s2nav button[data-t="recover"]{ --nv:#3EC6FF; } html.studio #s2nav button[data-t="plan"]{ --nv:#7BE04A; } html.studio #s2nav button[data-t="data"]{ --nv:#B26BFF; }
+html.studio #s2nav button[data-t="insights"]{ --nv:#FF5C8A; } html.studio #s2nav button[data-t="fuel"]{ --nv:#FF8A00; } html.studio #s2nav button[data-t="recover"]{ --nv:#3EC6FF; } html.studio #s2nav button[data-t="plan"]{ --nv:#7BE04A; } html.studio #s2nav button[data-t="data"]{ --nv:#B26BFF; }
 html.studio #s2nav .ic, html.studio #s2nav .nsg{ display:none !important; }
 html.studio #s2nav button{ gap:3px; padding-top:6px; }
 html.studio:not(.pn) #s2nav button.on:not(#_){ color:color-mix(in srgb,var(--nv) 68%,#111) !important; }
@@ -7561,7 +7564,7 @@ html.studio .st-blk.st-emp.mini .fig.sess:not(#_){ font-size:30px; }
 html.studio .st-emp.mini{ padding-top:2px; padding-bottom:10px; } html.studio .st-emp.mini .cap{ margin-top:8px; }
 /* THE COLOUR BLOCK. Each tab's headline block is a full block of that tab's own colour (the one on its tab-bar dot),
    ink on top, bled to the edges. The small "mini" blocks stay paper. */
-html.studio:not(.pn) :is(#stBuildHero,#stHero,#stEmpFuel,#stEmpRec,#stEmpBuild,#stEmpData,#panel-fuel .s3-hero,#panel-recover .s3-hero):not(.mini):not(#_){ background:linear-gradient(180deg,var(--blk,#FFD23F) 0,var(--blk,#FFD23F) 30%,transparent 100%); margin:0 -22px 6px; padding:26px 44px 30px; position:relative; overflow:hidden; }
+html.studio:not(.pn) :is(#stBuildHero,#stHero,#stEmpFuel,#stEmpRec,#stEmpBuild,#stEmpData,#panel-fuel .s3-hero,#panel-recover .s3-hero):not(.mini):not(#_){ background:linear-gradient(180deg,var(--blk,#FF8A00) 0,var(--blk,#FF8A00) 30%,transparent 100%); margin:0 -22px 6px; padding:26px 44px 30px; position:relative; overflow:hidden; }
 html.studio:not(.pn) :is(#panel-fuel,#panel-recover) .s3-hero:not(#_):not(#__){ background:linear-gradient(180deg,var(--blk) 0,var(--blk) 30%,transparent 100%) !important; margin:0 -22px 6px !important; padding:26px 44px 30px !important; border-radius:0 !important; }
 /* ONE HEIGHT: every colour block is the same 264px of colour. A block with a chart under its headline (Build, Track) is colour for its first 264px and the chart sits on paper below; shorter ones are padded up to it. */
 html.studio:not(.pn) :is(#stSessHero,#stEmpFuel,#stEmpRec,#stEmpBuild,#stEmpData,#panel-fuel .s3-hero,#panel-recover .s3-hero):not(.mini):not(#_):not(#__){ min-height:264px !important; box-sizing:border-box; }
@@ -7574,12 +7577,16 @@ html.studio:not(.pn) :is(#historyDataView,#musclesDataView){ --blk:#B26BFF; }
 html.studio:not(.pn) #panel-insights #restDayPlate{ --blk:#FF5C8A; min-height:264px; box-sizing:border-box; padding-top:26px; }
 /* ONE FADE FOR THE WHOLE TOP OF THE PAGE: colour from the very top edge (behind the status bar and header), solid to about the middle of the block and fading out by its bottom. It replaces the separate gradient on each block. */
 html.studio:not(.pn) body{ --tb:transparent; }
-html.studio:not(.pn) body.tab-insights{ --tb:#FF5C8A; } html.studio:not(.pn) body.tab-fuel{ --tb:#FFD23F; } html.studio:not(.pn) body.tab-recover{ --tb:#3EC6FF; } html.studio:not(.pn) body.tab-plan{ --tb:#7BE04A; } html.studio:not(.pn) body.tab-data{ --tb:#B26BFF; } html.studio:not(.pn) body.tab-settings{ --tb:#7BE04A; } html.studio:not(.pn) body.tab-injuries{ --tb:#7BE04A; }
+.st-dots{ display:flex; justify-content:center; gap:7px; margin:14px 0 0; }
+.st-dots i{ width:6px; height:6px; border-radius:50%; background:currentColor; opacity:.25; transition:opacity .2s, transform .2s; }
+.st-dots i.on{ opacity:.9; transform:scale(1.25); }
+html.studio:not(.pn) body.tab-insights{ --tb:#FF5C8A; } html.studio:not(.pn) body.tab-fuel{ --tb:#FF8A00; } html.studio:not(.pn) body.tab-recover{ --tb:#3EC6FF; } html.studio:not(.pn) body.tab-plan{ --tb:#7BE04A; } html.studio:not(.pn) body.tab-data{ --tb:#B26BFF; } html.studio:not(.pn) body.tab-settings{ --tb:#FFD23F; } html.studio:not(.pn) body.tab-injuries{ --tb:#7BE04A; }
 html.studio:not(.pn) body::after{ content:""; position:absolute; top:0; left:0; right:0; height:calc(375px + env(safe-area-inset-top, 0px)); z-index:0; pointer-events:none; background:linear-gradient(180deg,var(--tb) 0,var(--tb) 50%,transparent 100%); }
 html.studio:not(.pn) body[class*="tab-"]::before{ background:var(--tb) !important; }
 /* Black look, Fuel only: the yellow band is too bright for light type, so the words on it go dark. The other tabs keep their light type. */
 html.studio[data-studio="black"]:not(.pn) body.tab-fuel :is(#panel-fuel .s3-seg,#panel-fuel .s3-chips,#panel-fuel .s3-hero,#stEmpFuel) :is(button,.lab,.fig,.cap,.ttl,.mins,.big,small,b,span,p,div,.st-ins):not(#_):not(#__):not(#___):not(#____):not(#_____):not(.st-btn):not(.go){ color:#111 !important; -webkit-text-fill-color:#111 !important; }
 html.studio[data-studio="black"]:not(.pn) body.tab-fuel :is(#panel-fuel .s3-hero,#stEmpFuel) :is(.cap,.st-ins):not(#_):not(#__):not(#___):not(#____):not(#_____)::before{ background:#111 !important; }
+html.studio[data-studio="black"]:not(.pn) body.tab-settings #s2banner :not(button):not(button *):not(svg):not(path):not(#_):not(#__):not(#___){ color:#111 !important; -webkit-text-fill-color:#111 !important; text-shadow:none !important; }
 html.studio[data-studio="black"]:not(.pn) body.tab-fuel #s2banner .st-mark:not(#_):not(#__){ filter:brightness(0); }
 html.studio[data-studio="black"]:not(.pn) body.tab-fuel #s2banner :is(.s2-line,.s2-title,.s2-date,.st-mark):not(#_):not(#__):not(#___){ color:#111 !important; text-shadow:none !important; }
 html.studio:not(.pn) :is(main,.header-brand):not(#_){ position:relative; z-index:1; }
@@ -7655,7 +7662,7 @@ html.studio:not(.pn) .panel.active.panel-enter > :nth-child(2){ animation-delay:
 /* ONE TOP EDGE: every tab's colour block starts at the same height (111px), whatever sits above it (one row of tabs, two, or a pill). */
 html.studio:not(.pn) :is(#stHero,#stEmpData):not(#_){ margin-top:21px !important; }
 html.studio:not(.pn) :is(#stBuildHero,#stEmpBuild):not(#_){ margin-top:7px !important; }
-html.studio:not(.pn) :is(#panel-fuel,#stEmpFuel){ --blk:#FFD23F; } html.studio:not(.pn) :is(#panel-recover,#stEmpRec){ --blk:#3EC6FF; } html.studio:not(.pn) :is(#panel-plan,#stEmpBuild,#stBuildHero){ --blk:#7BE04A; }
+html.studio:not(.pn) :is(#panel-fuel,#stEmpFuel){ --blk:#FF8A00; } html.studio:not(.pn) :is(#panel-recover,#stEmpRec){ --blk:#3EC6FF; } html.studio:not(.pn) :is(#panel-plan,#stEmpBuild,#stBuildHero){ --blk:#7BE04A; }
 html.studio:not(.pn) :is(#panel-data,#trendsDataView,#stEmpData){ --blk:#B26BFF; } html.studio:not(.pn) #panel-insights{ --blk:#FF5C8A; }
 html.studio:not(.pn) #panel-insights:not(#_){ overflow:visible !important; }
 html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active #stSessHero.st-blk:not(#_):not(#__):not(#___){ --blk:#FF5C8A; background:linear-gradient(180deg,var(--blk) 0,var(--blk) 30%,transparent 100%); margin:21px -22px 6px !important; padding:26px 22px 30px !important; width:auto !important; max-width:none !important; }
@@ -15578,7 +15585,7 @@ tabs.forEach(t=>{
 
 /* TAB FEEL: the top colour blends with the finger, a dot rides the bar, the new tab's figure counts up. */
 window.tabFx=(function(){
-  const COL={insights:'#FF5C8A',fuel:'#FFD23F',recover:'#3EC6FF',plan:'#7BE04A',data:'#B26BFF'};
+  const COL={insights:'#FF5C8A',fuel:'#FF8A00',recover:'#3EC6FF',plan:'#7BE04A',data:'#B26BFF'};
   const body=()=>document.body;
   const lit=()=>{ try{ const v=getComputedStyle(body()).getPropertyValue('--tb').trim(); return !!v && v!=='transparent'; }catch(e){ return false; } };
   const mix=(a,b,f)=> f<=0.001 ? a : (f>=0.999 ? b : `color-mix(in srgb, ${b} ${Math.round(f*100)}%, ${a})`);
@@ -16251,7 +16258,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.283';
+const APP_VERSION = '2026.11.30.284';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16647,6 +16654,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.284': 'Fuel is orange now and Settings takes the yellow. Accepting a coach change applies in place, with no relaunch and your scroll kept. Check-in answers show a clear selected pill the moment you tap. The "move the technical work" card is gone, and the "first run back" note only appears after a real break from all training. Swipe the figure on Track to move between measures, with dots to show where you are.',
   '2026.11.30.283': 'Black look: the original bright tab colours are back on every tab. Only the yellow Fuel header uses dark type so it reads.',
   '2026.11.30.282': 'Charge on Track now ends with today\'s live score, so it matches Recover. Fuel says "Well short today" late in the day when you are far behind, and reads "% of today\'s target" once the day is over. Water no longer loses a Health reading when a meal is saved. Build says "up from N the 4 weeks before". Black look: dark type on the yellow Fuel header only, so it reads; the other tabs keep their light type. Recover eyes go sleepy when Charge is low.',
   '2026.11.30.281': 'The top colour now lands as soon as you switch tabs (about a quarter of a second), and Track measure pages (Charge, Resting HR, Sleep) carry the tab colour at the top like every other page.',
@@ -20602,19 +20610,7 @@ async function buildPrescription(sr){
   // contradicts the flags underneath it is worse than no advice at all.
   const limited = tr && tr.available ? tr.limited : [];
   if(limited.length && kind === 'add'){ kind = null; title = null; lines.length = 0; }
-  if(cr && cr.available && cr.limited){
-    if(!kind){ kind = 'modify'; title = 'Move the technical work'; }
-    lines.push('No maximal singles, no plyometrics, nothing you have not done before — sharpness is the part that is down, not strength.');
-    // Attributed rather than left as an unexplained dip. Alcohol costs REM, and REM is the
-    // sleep technical work depends on.
-    if(cr.drank) lines.push('Last night\'s drink is part of that.');
-  }
-  // The window is worth saying whether or not sharpness is flagged: it is the one piece of
-  // timing advice in the app, and it only exists because this knows when you woke up.
-  if(cr && cr.available && kind){
-    const win = cnsWindowLine(cr);
-    if(win) lines.push(win);
-  }
+  /* The "move the technical work" card and the strongest-window line are gone: they told a trained lifter to rearrange a session on a guess about sharpness. */
   if(!kind) return null;
   const TITLES = { reduce:'Reduce', modify:'Modify', add:'Add' };
   return { type:'prescription_' + kind, title, signals: lines,
@@ -31071,6 +31067,9 @@ async function checkReturnToRunRule(){
     // one clinic's number among several approaches (others use time-based intervals or
     // individualized pain-free baseline testing that can't be automated here)
     const RESTART_CAP_KM = 1.2;
+    /* A break is a gap in training, not a gap in running. Someone lifting or doing anything else every week has not been away, so say nothing. */
+    const recentAny = sessions.some(s=>{ const d=(new Date(mostRecent.date) - new Date(s.date))/(1000*60*60*24); return d > 0 && d <= 35; });
+    if(recentAny) return null;
     if(mostRecent.distanceKm > RESTART_CAP_KM){
       return { mode:'restart', distanceKm: mostRecent.distanceKm, capKm: RESTART_CAP_KM };
     }
@@ -51837,7 +51836,7 @@ loadGoalProfile().then(async ()=>{
   var STUDIO=root.classList.contains('studio')?(root.getAttribute('data-studio')||'colour'):'';
   var STSH={"donkey":{"w":280,"h":294,"d":"M144.5 0.0 Q150.0 0.0 159.0 9.0 Q168.0 18.0 179.0 45.0 Q190.0 72.0 201.0 41.0 Q212.0 10.0 216.0 6.0 Q220.0 2.0 226.0 4.5 Q232.0 7.0 236.5 33.5 Q241.0 60.0 235.5 77.0 Q230.0 94.0 243.5 133.5 Q257.0 173.0 255.5 179.5 Q254.0 186.0 264.5 211.0 Q275.0 236.0 272.5 241.5 Q270.0 247.0 274.5 254.0 Q279.0 261.0 275.0 269.0 Q271.0 277.0 249.0 281.5 Q227.0 286.0 164.0 289.5 Q101.0 293.0 88.0 287.0 Q75.0 281.0 63.5 261.0 Q52.0 241.0 38.0 240.0 Q24.0 239.0 15.0 233.5 Q6.0 228.0 3.0 209.5 Q0.0 191.0 6.5 177.5 Q13.0 164.0 22.0 157.0 Q31.0 150.0 51.0 153.5 Q71.0 157.0 78.0 169.0 Q85.0 181.0 95.5 186.5 Q106.0 192.0 112.5 185.5 Q119.0 179.0 105.0 172.0 Q91.0 165.0 88.0 155.5 Q85.0 146.0 87.0 139.0 Q89.0 132.0 120.0 105.0 Q151.0 78.0 144.5 59.5 Q138.0 41.0 138.5 21.0 Q139.0 1.0 139.0 0.5 Q139.0 0.0 144.5 0.0Z"},"bull":{"w":280,"h":284,"d":"M230.5 7.0 Q241.0 14.0 247.5 29.5 Q254.0 45.0 250.5 60.5 Q247.0 76.0 236.0 86.5 Q225.0 97.0 233.0 111.5 Q241.0 126.0 235.5 130.0 Q230.0 134.0 236.0 141.5 Q242.0 149.0 238.5 156.0 Q235.0 163.0 246.0 199.0 Q257.0 235.0 251.0 249.0 Q245.0 263.0 197.0 273.0 Q149.0 283.0 103.5 280.5 Q58.0 278.0 50.5 275.5 Q43.0 273.0 42.0 264.5 Q41.0 256.0 37.5 259.0 Q34.0 262.0 29.5 259.5 Q25.0 257.0 26.0 244.5 Q27.0 232.0 32.5 220.5 Q38.0 209.0 31.5 209.0 Q25.0 209.0 12.5 218.0 Q0.0 227.0 8.5 214.0 Q17.0 201.0 36.0 198.5 Q55.0 196.0 62.0 187.0 Q69.0 178.0 64.0 160.0 Q59.0 142.0 70.0 131.0 Q81.0 120.0 84.0 110.5 Q87.0 101.0 78.5 94.0 Q70.0 87.0 65.5 75.0 Q61.0 63.0 62.0 52.5 Q63.0 42.0 69.0 31.0 Q75.0 20.0 83.0 17.0 Q91.0 14.0 90.5 28.5 Q90.0 43.0 96.5 52.5 Q103.0 62.0 118.5 53.5 Q134.0 45.0 151.0 44.5 Q168.0 44.0 187.0 50.0 Q206.0 56.0 213.5 46.5 Q221.0 37.0 220.0 19.0 Q219.0 1.0 219.5 0.5 Q220.0 0.0 230.5 7.0Z"},"horse":{"w":280,"h":250,"d":"M167.5 6.5 Q177.0 13.0 183.5 23.5 Q190.0 34.0 202.5 18.0 Q215.0 2.0 221.0 5.0 Q227.0 8.0 232.0 21.5 Q237.0 35.0 236.5 48.5 Q236.0 62.0 242.5 70.0 Q249.0 78.0 246.5 83.5 Q244.0 89.0 251.5 100.5 Q259.0 112.0 256.0 116.0 Q253.0 120.0 257.5 127.0 Q262.0 134.0 259.5 140.0 Q257.0 146.0 263.0 155.5 Q269.0 165.0 263.5 176.0 Q258.0 187.0 266.0 199.5 Q274.0 212.0 271.5 217.5 Q269.0 223.0 274.0 232.0 Q279.0 241.0 210.5 241.5 Q142.0 242.0 111.0 245.5 Q80.0 249.0 72.5 243.5 Q65.0 238.0 57.0 220.0 Q49.0 202.0 31.0 199.5 Q13.0 197.0 6.5 187.0 Q0.0 177.0 4.5 157.0 Q9.0 137.0 19.5 127.5 Q30.0 118.0 48.5 121.5 Q67.0 125.0 73.0 136.5 Q79.0 148.0 88.5 153.0 Q98.0 158.0 114.5 144.5 Q131.0 131.0 131.0 126.5 Q131.0 122.0 113.0 116.0 Q95.0 110.0 95.0 104.5 Q95.0 99.0 89.5 96.0 Q84.0 93.0 84.5 85.0 Q85.0 77.0 88.5 69.0 Q92.0 61.0 114.5 55.5 Q137.0 50.0 142.0 44.5 Q147.0 39.0 152.5 20.0 Q158.0 1.0 158.0 0.5 Q158.0 0.0 167.5 6.5Z"},"flamingo":{"w":280,"h":286,"d":"M150.0 3.0 Q170.0 6.0 190.5 23.0 Q211.0 40.0 218.5 58.0 Q226.0 76.0 223.0 78.5 Q220.0 81.0 222.0 99.0 Q224.0 117.0 219.0 119.0 Q214.0 121.0 206.5 137.0 Q199.0 153.0 161.5 177.0 Q124.0 201.0 120.0 208.0 Q116.0 215.0 135.0 205.5 Q154.0 196.0 170.0 195.5 Q186.0 195.0 205.5 201.0 Q225.0 207.0 242.0 221.0 Q259.0 235.0 257.5 238.5 Q256.0 242.0 267.0 254.0 Q278.0 266.0 275.5 271.0 Q273.0 276.0 253.5 279.0 Q234.0 282.0 136.5 282.5 Q39.0 283.0 24.0 276.0 Q9.0 269.0 15.0 256.5 Q21.0 244.0 18.5 239.5 Q16.0 235.0 25.0 222.5 Q34.0 210.0 33.5 205.0 Q33.0 200.0 50.0 184.5 Q67.0 169.0 100.5 151.0 Q134.0 133.0 137.0 124.0 Q140.0 115.0 117.5 111.0 Q95.0 107.0 82.5 109.5 Q70.0 112.0 49.0 134.5 Q28.0 157.0 21.0 152.0 Q14.0 147.0 9.0 137.0 Q4.0 127.0 2.0 111.5 Q0.0 96.0 3.0 89.0 Q6.0 82.0 16.0 69.0 Q26.0 56.0 77.5 28.5 Q129.0 1.0 129.5 0.5 Q130.0 0.0 150.0 3.0Z"},"croc":{"w":280,"h":231,"d":"M154.0 3.5 Q160.0 7.0 170.0 5.5 Q180.0 4.0 186.0 15.5 Q192.0 27.0 206.0 29.0 Q220.0 31.0 225.0 36.0 Q230.0 41.0 229.0 47.0 Q228.0 53.0 235.0 59.0 Q242.0 65.0 236.0 84.0 Q230.0 103.0 240.5 125.5 Q251.0 148.0 245.0 153.0 Q239.0 158.0 247.0 171.0 Q255.0 184.0 254.0 188.0 Q253.0 192.0 266.0 207.5 Q279.0 223.0 263.0 226.5 Q247.0 230.0 148.0 227.5 Q49.0 225.0 63.0 205.5 Q77.0 186.0 54.5 184.5 Q32.0 183.0 25.0 175.5 Q18.0 168.0 24.5 154.0 Q31.0 140.0 37.0 140.0 Q43.0 140.0 46.5 133.5 Q50.0 127.0 55.5 127.5 Q61.0 128.0 65.0 122.0 Q69.0 116.0 66.0 111.0 Q63.0 106.0 58.0 107.5 Q53.0 109.0 49.5 102.5 Q46.0 96.0 40.5 98.0 Q35.0 100.0 31.0 92.0 Q27.0 84.0 21.0 85.5 Q15.0 87.0 7.5 73.0 Q0.0 59.0 12.0 40.0 Q24.0 21.0 39.0 23.0 Q54.0 25.0 64.0 22.5 Q74.0 20.0 82.5 29.5 Q91.0 39.0 98.5 41.5 Q106.0 44.0 126.5 22.5 Q147.0 1.0 147.5 0.5 Q148.0 0.0 154.0 3.5Z"}};
   var PN=!!STUDIO&&root.classList.contains('pn');
-  if(STUDIO&&!PN){ var STC={insights:'#FF5C8A',fuel:'#FFD23F',recover:'#3EC6FF',data:'#B26BFF',plan:'#7BE04A',injuries:'#7BE04A'};
+  if(STUDIO&&!PN){ var STC={insights:'#FF5C8A',fuel:'#FF8A00',recover:'#3EC6FF',data:'#B26BFF',plan:'#7BE04A',injuries:'#7BE04A'};
     Object.keys(STC).forEach(function(k){ TABS[k].tone=STC[k]; TABS[k].light=0; }); }
   var NAV=[['insights','Train','m_donkey'],['fuel','Fuel','m_bull_head'],['recover','Recover','m_horse'],['plan','Build','m_flamingo'],['data','Track','m_croc']];
   var seed=11; function rnd(){ seed=(seed*16807)%2147483647; return (seed-1)/2147483646; }
@@ -52426,6 +52425,17 @@ loadGoalProfile().then(async ()=>{
     stHeroEl.innerHTML='<div class="lab">'+kick+'</div><div class="fig'+(k==='charge'&&last!=null?' lg':'')+'">'+fig+(last!=null&&m[1]?(k==='charge'?' '+m[1]:'<small>'+m[1].trim()+'</small>'):'')+'</div><p class="cap">'+(parts.length?(lead?parts.slice(1).length?parts[0]+' '+parts.slice(1).join(' · ')+'.':parts[0]:parts.join(' · ')):'Log a few days and this fills in.')+'</p><div class="lab cl">'+label+'</div><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+bars+'</svg>';
     if(ppEl){ var cl=stHeroEl.querySelector('.lab.cl'); if(cl) stHeroEl.insertBefore(ppEl,cl); }
     stIntro(stHeroEl,'stHero');
+    /* Swipe the figure to move between measures; the dots say where you are. */
+    (function(){
+      var btns=[].filter.call(document.querySelectorAll('#trendMetricPills .type-btn[data-metric]'),function(x){ var kk=x.dataset.metric; return ser[kk]&&ser[kk].length; });
+      var ix=btns.map(function(x){ return x.dataset.metric; }).indexOf(k);
+      if(btns.length>1&&ix>=0){ var dots=document.createElement('div'); dots.className='st-dots'; dots.setAttribute('aria-hidden','true'); dots.innerHTML=btns.map(function(x,n){ return '<i'+(n===ix?' class="on"':'')+'></i>'; }).join(''); var cl2=stHeroEl.querySelector('.cap'); if(cl2&&cl2.nextSibling) stHeroEl.insertBefore(dots,cl2.nextSibling); else stHeroEl.appendChild(dots); }
+      stHeroEl.__swipe={btns:btns,ix:ix};
+      if(!stHeroEl.__swipeWired){ stHeroEl.__swipeWired=true; var x0=0,y0=0,t0=0;
+        stHeroEl.addEventListener('touchstart',function(e){ var t=e.touches[0]; x0=t.clientX; y0=t.clientY; t0=Date.now(); },{passive:true});
+        stHeroEl.addEventListener('touchend',function(e){ var sw=stHeroEl.__swipe; if(!sw||sw.btns.length<2||sw.ix<0) return; var t=e.changedTouches[0], dx=t.clientX-x0, dy=t.clientY-y0; if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.5||Date.now()-t0>700) return;
+          var n=sw.ix+(dx<0?1:-1); if(n<0||n>=sw.btns.length) return; var nb=sw.btns[n]; document.querySelectorAll('#trendMetricPills .type-btn').forEach(function(q){ q.classList.toggle('active',q===nb); }); selectedTrendMetric=nb.dataset.metric; try{ renderTrendChart(); }catch(er){} stFresh(); stTrack(); },{passive:true}); }
+    })();
     [].forEach.call(document.querySelectorAll('#trendMetricPills .type-btn'),function(b){ b.classList.toggle('st-sel',b.dataset.metric===k); });
   }
   /* Studio look: the same figure, chart and list structure on the other tabs. */
@@ -53588,7 +53598,7 @@ loadGoalProfile().then(async ()=>{
     }
     function mount(sheet){
       var pn=sheet.querySelector('.morning-panel'); if(!pn||pn.querySelector('.s2-streak')) return;
-      var card=document.createElement('div'); card.className='s2-streak'; /* White and Black: the colour screen changes with the day, one of the five tab colours in turn. */ (function(){ var C=['#FF5C8A','#FFD23F','#3EC4FF','#8BE04A','#A97BFF'], n=Math.floor(new Date(todayStr+'T12:00:00Z').getTime()/864e5); card.style.setProperty('--ck',C[((n%C.length)+C.length)%C.length]); })();
+      var card=document.createElement('div'); card.className='s2-streak'; /* White and Black: the colour screen changes with the day, one of the five tab colours in turn. */ (function(){ var C=['#FF5C8A','#FF8A00','#3EC4FF','#8BE04A','#A97BFF'], n=Math.floor(new Date(todayStr+'T12:00:00Z').getTime()/864e5); card.style.setProperty('--ck',C[((n%C.length)+C.length)%C.length]); })();
       card.innerHTML='<div class="sh"><span class="kd">Morning check-in</span><div class="ms"><i></i><span class="mst"></span></div><div class="tt"></div><div class="cb"></div><div class="gl"></div><img class="fx" alt="" src="shell/animals_fox.webp"></div><div class="sb"><div class="fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 3 3 3 0-4-1-6 0-9Z"/></svg><b class="fn">0</b><span>day streak</span></div><div class="dd"></div><div class="pl"></div></div>';
       var head=pn.querySelector('.lift-sheet-head'); (head||pn).insertAdjacentElement(head?'afterend':'afterbegin',card);
       compute().then(function(st){ card.__st=st; paint(card,st,st.todayDone?st.n:Math.max(st.n,0),st.todayDone); if(!st.n&&!st.todayDone){ card.querySelector('.fn').textContent='0'; card.querySelector('.tt').textContent='Day one'; } }).catch(function(){});
@@ -54745,6 +54755,15 @@ loadGoalProfile().then(async ()=>{
   }
   async function decide(id,status){ if(!sess()) return; try{ await sbFetch('/rest/v1/proposals?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({status:status,decided_at:new Date().toISOString()})}); }catch(e){} }
   function dropPending(id){ lset(CH,JSON.stringify(jget(CH,[]).filter(function(x){ return x.id!==id; }))); }
+  /* Apply a change where you are: repaint the plan and today from storage and keep the scroll position, instead of relaunching the app. */
+  async function softRefresh(){
+    var y=window.scrollY||0;
+    try{ if(typeof refreshTodayAfterBuild==='function') await refreshTodayAfterBuild(); }catch(e){}
+    try{ if(typeof renderWeekGrid==='function') await renderWeekGrid(); }catch(e){}
+    try{ if(typeof renderPlanTab==='function') await renderPlanTab(); }catch(e){}
+    try{ if(typeof renderWeekConsistency==='function') await renderWeekConsistency(); }catch(e){}
+    try{ window.scrollTo(0,y); }catch(e){}
+  }
   async function acceptChange(c){
     var snap=[]; for(var i=0;i<c.writes.length;i++){ var v=null; try{ v=(await window.storage.get(c.writes[i].key)).value; }catch(e){} snap.push({key:c.writes[i].key,value:v}); }
     for(var j=0;j<c.writes.length;j++) await window.storage.set(c.writes[j].key,c.writes[j].json);
@@ -54763,9 +54782,9 @@ loadGoalProfile().then(async ()=>{
     o.addEventListener('click',async function(ev){
       var t=ev.target, a=t&&t.getAttribute&&t.getAttribute('data-a'); if(!a) return; if(a==='close') return closeSheet();
       var c=built[parseInt(t.getAttribute('data-i'),10)]; if(!c) return; t.disabled=true;
-      if(a==='cacc'){ try{ await acceptChange(c); toast(c.title+' applied'); }catch(e){ toast('Could not apply'); } }
+      if(a==='cacc'){ try{ await acceptChange(c); toast(c.title+' applied \u2713'); }catch(e){ toast('Could not apply'); } }
       if(a==='crej'){ dropPending(c.id); await decide(c.id,'rejected'); toast('Dismissed'); }
-      closeSheet(); paintBanner(); if(pendingChanges().length) reviewChanges(); else if(a==='cacc') setTimeout(function(){ location.reload(); },700);
+      closeSheet(); paintBanner(); if(a==='cacc') await softRefresh(); if(pendingChanges().length) reviewChanges();
     });
   }
   function historySheet(){
@@ -54775,7 +54794,7 @@ loadGoalProfile().then(async ()=>{
     var o=sheet('<h3>Plan history</h3><div class="sx-list">'+rows+'</div><div class="sx-btns"><button type="button" data-a="close">Close</button></div>');
     o.addEventListener('click',async function(ev){
       var a=ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-a'); if(a==='close') return closeSheet();
-      if(a==='crestore'){ ev.target.disabled=true; var okc=await restoreChange(parseInt(ev.target.getAttribute('data-i'),10)); closeSheet(); toast(okc?'Change undone':'Nothing to undo'); if(okc) setTimeout(function(){ location.reload(); },900); return; }
+      if(a==='crestore'){ ev.target.disabled=true; var okc=await restoreChange(parseInt(ev.target.getAttribute('data-i'),10)); closeSheet(); toast(okc?'Change undone':'Nothing to undo'); if(okc) await softRefresh(); return; }
       if(a==='restore'){ ev.target.disabled=true; var ok=await restoreEntry(parseInt(ev.target.getAttribute('data-i'),10)); closeSheet(); toast(ok?'Earlier plan restored':'Nothing to restore'); if(ok) setTimeout(function(){ queueExport(); location.reload(); },900); }
     });
   }
