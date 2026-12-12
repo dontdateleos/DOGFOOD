@@ -16664,7 +16664,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
-  '2026.11.30.285': 'Fuel and Settings headers use white type. In the log, tap a set number to pick its type (Normal, Warm-up, Drop set, Failure), swipe a row left from anywhere to show Delete, and swipe it all the way to delete with an undo. Drop and failure sets are saved with the lift. Weight and reps on each set now sit on an underline with a hint line, so it is clear what to tap.',
+  '2026.11.30.285': 'Fuel and Settings headers use white type. In the log, tap a set number to pick its type (Normal, Warm-up, Drop set, Failure), swipe a row left from anywhere to show Delete, and swipe it all the way to delete with an undo. Drop and failure sets are saved with the lift. Weight and reps on each set now sit on an underline with a hint line, so it is clear what to tap. The block title now follows the plan you are on: if most of this week\'s lifts are hypertrophy, it says Muscle even when the sequence says Power.',
   '2026.11.30.284': 'Fuel is orange now and Settings takes the yellow. Accepting a coach change applies in place, with no relaunch and your scroll kept. Check-in answers show a clear selected pill the moment you tap. The "move the technical work" card is gone, and the "first run back" note only appears after a real break from all training. Swipe the figure on Track to move between measures, with dots to show where you are.',
   '2026.11.30.283': 'Black look: the original bright tab colours are back on every tab.',
   '2026.11.30.282': 'Charge on Track now ends with today\'s live score, so it matches Recover. Fuel says "Well short today" late in the day when you are far behind, and reads "% of today\'s target" once the day is over. Water no longer loses a Health reading when a meal is saved. Build says "up from N the 4 weeks before". Black look: dark type on the yellow Fuel header only, so it reads; the other tabs keep their light type. Recover eyes go sleepy when Charge is low.',
@@ -43796,9 +43796,27 @@ async function blockInfo(date){
   try{
     const bt = await getBlockTypeFor(date || todayStr), T = bt && bt.type && BLOCK_TYPES[bt.type], pos = bt && bt.pos;
     if(!pos || !pos.weekInBlock) return null;
-    const focus = T ? T.note.replace(/^[^\u2014]*\u2014\s*/, '') : '';
-    return { type: bt.type || '', name: T ? T.label : '', week: pos.weekInBlock, length: pos.length,
-      title: (T ? T.label + ' \u00b7 ' : '') + 'Week ' + pos.weekInBlock + ' of ' + pos.length,
+    let T2 = T, tkey = bt.type || '';
+    /* THE NAME FOLLOWS THE PLAN YOU ARE ACTUALLY ON. The block's type comes from the goal sequence, but a coach change or an edit can put different work in the week (a push/pull/legs hypertrophy plan inside a "Power" block). So when most of this week's planned lifts carry another focus, the title names that focus instead of the sequence's. */
+    try{
+      if(T && (T.liftFocus || T.powerLead)){
+        const d0 = new Date((date || todayStr) + 'T12:00:00'), dow = (d0.getDay() + 6) % 7, wk = [];
+        for(let k = 0; k < 7; k++){ const x = new Date(d0); x.setDate(d0.getDate() - dow + k); wk.push(x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0')); }
+        const keys = (((await window.storage.list('weekplan:')) || {}).keys) || [], tally = {};
+        let lifts = 0;
+        for(const k of keys){
+          const m = /^weekplan:(\d{4}-\d{2}-\d{2}):/.exec(k); if(!m || wk.indexOf(m[1]) < 0) continue;
+          try{ const b = JSON.parse((await window.storage.get(k)).value), f = b && b.details && b.details.plannedFocus;
+            if(b && b.type === 'strength' && f && f !== 'general'){ tally[f] = (tally[f] || 0) + 1; lifts++; } }catch(e){}
+        }
+        const top = Object.keys(tally).sort((x, y)=> tally[y] - tally[x])[0];
+        const want = T.powerLead ? 'power' : T.liftFocus, map = { hypertrophy:'muscle', strength:'strength', power:'power' };
+        if(top && lifts >= 2 && tally[top] / lifts > 0.5 && top !== want && map[top] && BLOCK_TYPES[map[top]]){ tkey = map[top]; T2 = BLOCK_TYPES[tkey]; }
+      }
+    } catch(e){}
+    const focus = T2 ? T2.note.replace(/^[^\u2014]*\u2014\s*/, '') : '';
+    return { type: tkey, name: T2 ? T2.label : '', week: pos.weekInBlock, length: pos.length,
+      title: (T2 ? T2.label + ' \u00b7 ' : '') + 'Week ' + pos.weekInBlock + ' of ' + pos.length,
       focus: focus ? focus.charAt(0).toUpperCase() + focus.slice(1) : '' };
   } catch(e){ return null; }
 }
