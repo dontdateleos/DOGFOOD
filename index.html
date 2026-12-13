@@ -7161,6 +7161,10 @@ html.studio:not(.pn) #s2page .big .n:not(#_){ font:300 96px/.85 var(--st-font) !
 html.studio:not(.pn) #s2page .big .n small:not(#_){ font:400 22px var(--st-font) !important; letter-spacing:0 !important; }
 html.studio:not(.pn) #s2page .big .md:not(#_){ background:transparent !important; border:1px solid var(--st-ink); color:var(--st-ink) !important; font:500 12px var(--st-font) !important; }
 html.studio:not(.pn) #s2page .big .md.good:not(#_){ background:var(--st-ink) !important; color:var(--st-paper) !important; }
+/* Track/Recover rows: the little change pills and sparklines were still the old lime until a script restyled them, so they flashed green as the page drew in. Right from the first paint now: outlined pill, ink for a good move, ink line. */
+html.studio:not(.pn) :is(#trendMetricPills,.s2-prow) .md:not(#_):not(#__){ background:transparent !important; border:1px solid color-mix(in srgb,var(--st-ink) 35%,transparent); color:var(--st-ink) !important; font:500 12px var(--st-font) !important; }
+html.studio:not(.pn) :is(#trendMetricPills,.s2-prow) .md.good:not(#_):not(#__){ background:var(--st-ink) !important; border-color:var(--st-ink); color:var(--st-paper) !important; }
+html.studio:not(.pn) :is(#trendMetricPills,.s2-prow) .spark path:not(#_):not(#__){ stroke:var(--st-ink) !important; }
 html.studio:not(.pn) #s2page .big .cap:not(#_){ font:500 11px var(--st-font) !important; letter-spacing:.09em !important; color:var(--st-ink) !important; }
 html.studio:not(.pn) :is(#s2page .chartc,#s2page .sec,#s2page .stats3,#s2review .tile,#s2review .nx):not(#_){ background:transparent !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; box-shadow:none !important; }
 html.studio:not(.pn) #s2page .sec h4:not(#_){ font:500 11px var(--st-font) !important; letter-spacing:.09em !important; color:var(--st-dim) !important; }
@@ -7633,7 +7637,8 @@ html.studio #discOverlay .disc-ok:not(#_):not(#__){ background:#111 !important; 
 html.studio:not(.pn).launch-in body::after{ animation:tfWash .95s cubic-bezier(.2,.7,.2,1) both; }
 @keyframes tfWash{ from{ opacity:0; transform:translateY(-70px); } to{ opacity:1; transform:none; } }
 html.studio.launch-in #stContours{ animation:tfLines 1.3s ease-out both; }
-@keyframes tfLines{ from{ opacity:0; transform:scale(1.06); } to{ opacity:1; transform:none; } }
+/* from-only: the lines settle on their own resting opacity (.13, or .07 when subtle), not a flash of full ink */
+@keyframes tfLines{ from{ opacity:0; transform:scale(1.06); } }
 html.studio:not(.pn).launch-in .panel.active > *{ animation:tfUp .55s cubic-bezier(.2,.7,.2,1) backwards; animation-delay:240ms; }
 html.studio:not(.pn).launch-in .panel.active > :nth-child(2){ animation-delay:300ms; } html.studio:not(.pn).launch-in .panel.active > :nth-child(3){ animation-delay:360ms; } html.studio:not(.pn).launch-in .panel.active > :nth-child(4){ animation-delay:420ms; } html.studio:not(.pn).launch-in .panel.active > :nth-child(n+5){ animation-delay:480ms; }
 html.studio:not(.pn).launch-in #s2nav{ animation:tfUp .5s cubic-bezier(.2,.7,.2,1) 200ms backwards; }
@@ -16288,7 +16293,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.292';
+const APP_VERSION = '2026.11.30.293';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16684,6 +16689,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.293': 'The background lines no longer flash bright white at startup; they come in at their real colour. On Track, the change pills and sparklines no longer flash green as the page draws in.',
   '2026.11.30.292': 'Quieter startup: the logo fades up and settles, the name draws together under it, then the logo travels to the header. The launch picture is now just the ground and rings.',
   '2026.11.30.291': 'New launch screen: the logo with the name under it, solid, in light and dark. The name lowers away as the slabs close and the logo flies up to the header.',
   '2026.11.30.290': 'The mark has two small points coming down from the top of its eyes.',
