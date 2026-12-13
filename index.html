@@ -8071,6 +8071,10 @@ html.studio .lf-prev{ all:unset; cursor:pointer; display:block; padding:10px 0; 
 .lf-scrim.on{ opacity:1; }
 .lf-sheet{ width:100%; max-height:92vh; overflow:auto; background:var(--st-paper, #f3f1ec); color:var(--st-ink, #141414); border-top:1px solid var(--st-ink, #141414); padding:16px 22px calc(22px + env(safe-area-inset-bottom, 0px)); transform:translateY(100%); transition:transform .3s cubic-bezier(.2,.7,.2,1); font-family:var(--st-font, inherit); }
 .lf-scrim.on .lf-sheet{ transform:none; }
+/* The app gives every button an invisible, larger tap area (button::after, absolutely placed). These buttons are all:unset, which drops their positioning, so that area was measured from the whole screen instead of the button: the Done button's covered the keypad and swallowed every tap. Positioned again here, and the extra area switched off, since the keys sit edge to edge anyway. */
+.lf-scrim button, .lf-sheet button{ position:relative; }
+.tp-more .head-action{ position:relative; }
+.lf-scrim button::after, .lf-sheet button::after{ display:none; }
 .lf-sh-h{ display:flex; justify-content:space-between; font:500 11px var(--st-font, inherit); letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim, #7a776f); margin-bottom:8px; }
 .lf-x, .lf-sh-h .lf-x{ all:unset; cursor:pointer; }
 .lf-plates{ min-height:16px; font:300 12px var(--st-font, inherit); color:var(--st-dim, #7a776f); }
@@ -16311,7 +16315,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.295';
+const APP_VERSION = '2026.11.30.296';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16707,6 +16711,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.296': 'Fixed the keypad when logging: its keys did nothing because the Done button\u2019s hidden tap area had grown to cover the whole screen. Same fix applied to three buttons on Build.',
   '2026.11.30.295': 'Tab switching reworked to be much lighter: the top colour now fades over the old one instead of re-styling the whole page every frame, the hidden old header\u2019s time-of-day shading no longer runs, the background lines stay put once drawn, and chart lines are set up in one pass. Switching to Train is about three times lighter.',
   '2026.11.30.294': 'Switching tabs no longer freezes and flashes: the new page slides in straight away instead of being dealt in over empty paper, the background lines fade in as one sheet instead of redrawing line by line, and exercise-name matching (run on every switch) is remembered instead of recomputed.',
   '2026.11.30.293': 'The background lines no longer flash bright white at startup; they come in at their real colour. On Track, the change pills and sparklines no longer flash green as the page draws in.',
