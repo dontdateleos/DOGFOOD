@@ -7272,6 +7272,9 @@ html.studio[data-studio="colour"] :is(#planWeekSheet,#goalSheet,#planBlockSheet,
 html.studio .st-blk svg rect{ fill:var(--st-ink); } html.studio .st-blk svg rect.hl{ fill:var(--st-hl); }
 html.studio body .st-blk svg rect.hl:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________){ fill:var(--st-hl) !important; }
 html.studio body.first-run :is(#stTrainHero,#stBuildHero,#stSessHero){ display:none !important; }
+html.studio #firstRun .fr-day.on:not(#_):not(#__){ background:var(--st-ink) !important; border-color:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; }
+/* SETUP IS JUST THE QUESTIONS: no Today/Week, empty-state card, lift chips or block-focus text above them. */
+html.studio body.first-run :is(#panel-insights > .s2-seg,#stEmpTrain,#todaySessionTypePills,#panel-insights > .s2-focus,#panel-insights .s2-focus,#firstRun .fr-build-help,#firstRun .fr-after):not(#_):not(#__){ display:none !important; }
 html.studio #stFuelChart,html.studio #stRecChart{ padding-top:0; }
 html.studio :is(#stBuildHero,#stEmpBuild) .lab:first-child{ margin-top:52px; }
 html.studio #panel-plan:not(.s2-open) > :is(#stBuildHero,#stEmpBuild){ display:block !important; }
