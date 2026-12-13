@@ -7203,6 +7203,7 @@ html.studio:not(.pn) #s2done .st-celeb svg path{ transform-box:view-box; transfo
 html.studio:not(.pn) #s2done > *:not(.st-celeb){ position:relative; z-index:1; }
 @media (prefers-reduced-motion:reduce){ html.studio:not(.pn) #s2done .st-celeb svg path{ animation:none !important; } }
 html.studio:not(.pn) #stContours svg path{ transform-box:view-box; transform-origin:100% 0; animation:stContourIn 1100ms cubic-bezier(.2,.7,.2,1) both; animation-delay:calc(var(--i) * 55ms); }
+html.studio:not(.pn) #stContours.st-swap svg path{ animation:none !important; }
 @keyframes stContourIn{ from{ opacity:0; transform:scale(.82); } to{ opacity:1; transform:scale(1); } }
 /* TRACK, Solus-style: numbered rules over each section, and charts as thin ink lines. */
 html.studio:not(.pn) #panel-data{ counter-reset:stsec; }
@@ -15262,7 +15263,8 @@ function transitionToTab(name){
   // the deal takes its direction from it, and the fallback plays the slide it sets up.
   slidePanelIn(null, name, 'skip');
 
-  if(!uiAnim('tabLift') || !main){
+  /* In the Studio look the lift is skipped: the new page is dealt in from off-screen, so for its first few hundred milliseconds the screen was just empty paper and lines, and on a busy phone that read as a freeze and a flash. The page slides and fades in on top of the old one's place instead, so something is always there. */
+  if(!uiAnim('tabLift') || !main || document.documentElement.matches('.studio:not(.pn)')){
     activateTab(name, { deferSlide:true });
     const panel = document.getElementById('panel-' + name);
     if(panel) slidePanelIn(panel, name, true);
@@ -16293,7 +16295,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.293';
+const APP_VERSION = '2026.11.30.294';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16689,6 +16691,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.294': 'Switching tabs no longer freezes and flashes: the new page slides in straight away instead of being dealt in over empty paper, the background lines fade in as one sheet instead of redrawing line by line, and exercise-name matching (run on every switch) is remembered instead of recomputed.',
   '2026.11.30.293': 'The background lines no longer flash bright white at startup; they come in at their real colour. On Track, the change pills and sparklines no longer flash green as the page draws in.',
   '2026.11.30.292': 'Quieter startup: the logo fades up and settles, the name draws together under it, then the logo travels to the header. The launch picture is now just the ground and rings.',
   '2026.11.30.291': 'New launch screen: the logo with the name under it, solid, in light and dark. The name lowers away as the slabs close and the logo flies up to the header.',
@@ -23889,24 +23892,34 @@ function subGroupsOfArea(area, exIds){
 
    Whitespace is collapsed for the same reason: a double space between words is not a
    different exercise. */
+/* Every alias of every exercise is normalised once, not on every call: this runs for each logged exercise each time Charge or the load factors are worked out, which is every tab switch, and the old form re-normalised the whole library each time. Answers are remembered per name; both are rebuilt if the library's size ever changes. */
+let _glNorm = null, _glCount = -1, _glCache = new Map();
 function guessTagsFromLibrary(name){
   const norm = t => String(t == null ? '' : t).toLowerCase().trim()
     .replace(/[\u2010-\u2015\-]/g, ' ')
     .replace(/[\u2018\u2019'()\[\],.]/g, '')
     .replace(/\s+/g, ' ');
-  const n = norm(name);
-  let best = null, bestAliasLen = 0;
-  for(const id in EXERCISE_LIBRARY){
-    const ex = EXERCISE_LIBRARY[id];
-    ex.aliases.forEach(raw=>{
-      const a = norm(raw);
-      if(n.includes(a) && a.length > bestAliasLen){
-        bestAliasLen = a.length;
-        best = { primary: ex.area, secondary: ex.secondaryArea, movement: ex.movement, exerciseId: id };
-      }
-    });
+  let count = 0; for(const _k in EXERCISE_LIBRARY) count++;
+  if(!_glNorm || count !== _glCount){
+    _glCount = count; _glCache = new Map(); _glNorm = [];
+    for(const id in EXERCISE_LIBRARY){
+      const ex = EXERCISE_LIBRARY[id];
+      ex.aliases.forEach(raw=>{ _glNorm.push({ a: norm(raw), id, ex }); });
+    }
   }
-  return best;
+  const n = norm(name);
+  if(_glCache.has(n)){ const hit = _glCache.get(n); return hit && Object.assign({}, hit); }
+  let best = null, bestAliasLen = 0;
+  for(let i = 0; i < _glNorm.length; i++){
+    const e = _glNorm[i];
+    if(e.a.length > bestAliasLen && n.includes(e.a)){
+      bestAliasLen = e.a.length;
+      best = { primary: e.ex.area, secondary: e.ex.secondaryArea, movement: e.ex.movement, exerciseId: e.id };
+    }
+  }
+  if(_glCache.size > 800) _glCache.clear();
+  _glCache.set(n, best);
+  return best && Object.assign({}, best);
 }
 
 const EXERCISE_AREA_MAP = [
@@ -52073,7 +52086,11 @@ loadGoalProfile().then(async ()=>{
     var seed=({insights:0,fuel:1,recover:2,plan:3,data:4})[name]; if(seed==null) seed=0;
     var first=!host.firstChild;
     var amp=stAmp(); host.__seed=seed; host.__amp=amp;
+    /* On a tab switch the new landscape fades in as one sheet (the compositor does that, so it holds even while the page is busy drawing the tab) instead of every line growing in from nothing, which stalled and flashed whenever the main thread was busy. The first paint of the app keeps the full draw-in. */
+    var swap=!first && !reduced() && document.documentElement.getAttribute('data-contours')==='on';
+    if(swap) host.classList.add('st-swap');
     host.innerHTML=stContourSVG(seed,amp);
+    if(swap){ try{ host.animate([{opacity:0},{}],{duration:420,easing:'ease-out'}); }catch(e){} clearTimeout(host.__swapT); host.__swapT=setTimeout(function(){ host.classList.remove('st-swap'); },520); }
     if(!first && !reduced() && document.documentElement.getAttribute('data-contours')==='on'){ try{ haptic('tick'); }catch(e){} }
   }
   /* A finished session: the same lines swell out again behind the Done screen. */
