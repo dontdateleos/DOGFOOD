@@ -58,7 +58,7 @@ public class RemindersPlugin: CAPPlugin, CAPBridgedPlugin, NotificationHandlerPr
         let interval = Date(timeIntervalSince1970: at / 1000).timeIntervalSinceNow
         guard interval > 1 else { call.resolve(["scheduled": false]); return }
         let content = UNMutableNotificationContent()
-        content.title = call.getString("title") ?? "Dogfood"
+        content.title = call.getString("title") ?? "Pacemade"
         content.body = call.getString("body") ?? ""
         content.sound = .default
         if let link = call.getString("link") { content.userInfo = ["link": link] }
