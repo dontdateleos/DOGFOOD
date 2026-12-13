@@ -15666,7 +15666,7 @@ window.tabFx=(function(){
     (function step(t){
       const k=Math.min(1,(t-t0)/ms), e=1-Math.pow(1-k,3), v=f+(to-f)*e;
       drag(a,b,v);
-      if(k<1) tween=requestAnimationFrame(step); else { body().style.removeProperty('--tb'); place(to>=0.5?b:a); }
+      if(k<1) tween=requestAnimationFrame(step); else { if(!window.__tbKeep) body().style.removeProperty('--tb'); place(to>=0.5?b:a); }   /* __tbKeep: a swipe that is landing on the new tab keeps the new colour until the tab itself has switched, so the band never falls back to the old tab's colour for a few frames */
       if(k>=1) contour(0,true);
     })(t0);
   }
@@ -15893,6 +15893,7 @@ window.tabFx=(function(){
     cur.style.removeProperty('transform'); if(peek) peek.style.removeProperty('transform');
     const name = commit ? SWIPE_TABS()[here + dir] : null;
     if(commit) haptic('tick');
+    window.__tbKeep = !!(commit && peek);
     if(peek && window.tabFx) window.tabFx.settle(SWIPE_TABS()[here], SWIPE_TABS()[peekIdx], Math.min(1, Math.abs(dx) / (W || 1)), commit ? 1 : 0, ms);
     anim[0].onfinish = ()=>{
       if(commit){
@@ -15901,7 +15902,10 @@ window.tabFx=(function(){
           if(on) tb.setAttribute('aria-current', 'page'); else tb.removeAttribute('aria-current'); });
         if(t){ document.getElementById('currentTabWord').textContent = t.textContent; noteTabTap(t); }
         uiLastTabDir = dir;
+        /* The page has just slid in under your finger, content and all. Do not let the tab's own entrance (everything fading up from nothing) play on top of it: that was the flash after every swipe. */
+        window.__noIntroUntil = performance.now() + 2200;
         activateTab(name, { deferSlide:true });
+        window.__tbKeep = false; try{ document.body.style.removeProperty('--tb'); }catch(e){}
         const p = document.getElementById('panel-' + name);
         if(p) p.classList.remove('panel-enter');   // it has already arrived; no fade on top
         fieldDrift(name);
@@ -16315,7 +16319,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.296';
+const APP_VERSION = '2026.11.30.297';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16711,6 +16715,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.297': 'Swiping between tabs no longer flashes: the colour band stays on the new tab\'s colour as the page lands, and the new page\'s entrance animations no longer replay over a page that was already on screen.',
   '2026.11.30.296': 'Fixed the keypad when logging: its keys did nothing because the Done button\u2019s hidden tap area had grown to cover the whole screen. Same fix applied to three buttons on Build.',
   '2026.11.30.295': 'Tab switching reworked to be much lighter: the top colour now fades over the old one instead of re-styling the whole page every frame, the hidden old header\u2019s time-of-day shading no longer runs, the background lines stay put once drawn, and chart lines are set up in one pass. Switching to Train is about three times lighter.',
   '2026.11.30.294': 'Switching tabs no longer freezes and flashes: the new page slides in straight away instead of being dealt in over empty paper, the background lines fade in as one sheet instead of redrawing line by line, and exercise-name matching (run on every switch) is remembered instead of recomputed.',
@@ -52525,7 +52530,7 @@ loadGoalProfile().then(async ()=>{
   function stDay(n){ var x=new Date(); x.setDate(x.getDate()-n); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
   /* Studio motion: when a tab or view opens, the label, figure and caption rise in, the number counts up and the bars grow from the baseline. */
   var stFreshT=null; window.__stFresh=false; window.__stPlayed={};
-  function stFresh(){ window.__stFresh=true; window.__stPlayed={}; clearTimeout(stFreshT); stFreshT=setTimeout(function(){ window.__stFresh=false; },1800); }
+  function stFresh(){ if(performance.now()<(window.__noIntroUntil||0)) return; window.__stFresh=true; window.__stPlayed={}; clearTimeout(stFreshT); stFreshT=setTimeout(function(){ window.__stFresh=false; },1800); }
   function stCount(el){
     var tn=null; for(var i=0;i<el.childNodes.length;i++){ var n=el.childNodes[i]; if(n.nodeType===3&&/\d/.test(n.nodeValue)){ tn=n; break; } } if(!tn) return;
     var m=tn.nodeValue.match(/^(\D*)([\d,]*\.?\d+)(.*)$/); if(!m) return;
@@ -53598,7 +53603,7 @@ loadGoalProfile().then(async ()=>{
   (function(){
     if(!Element.prototype.animate) return;
     var EASE='cubic-bezier(.2,.8,.2,1)', COL=['#C8F031','#FF3E9E','#151515','#ffffff','#FFC24D'];
-    function ok(){ return !reduced(); }
+    function ok(){ return !reduced() && performance.now() >= (window.__noIntroUntil || 0); }   /* not for the moment after a swipe has landed: that page was already on screen */
     /* 1. the page body rises, row by row */
     function rise(root,delay){
       if(!ok()||!root) return;
