@@ -7273,6 +7273,9 @@ html.studio .st-blk svg rect{ fill:var(--st-ink); } html.studio .st-blk svg rect
 html.studio body .st-blk svg rect.hl:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________){ fill:var(--st-hl) !important; }
 html.studio body.first-run :is(#stTrainHero,#stBuildHero,#stSessHero){ display:none !important; }
 html.studio #firstRun .fr-day.on:not(#_):not(#__){ background:var(--st-ink) !important; border-color:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; }
+html.studio #firstRun .fr-back:not(#_):not(#__){ background:none !important; border:0 !important; padding:6px 0 !important; margin:0 0 6px; font:500 12px Inter,system-ui,sans-serif !important; letter-spacing:.1em; text-transform:uppercase; color:inherit !important; cursor:pointer; width:auto !important; }
+#firstRunOftenContinue{ width:100%; margin-top:18px; }
+html.studio #firstRun .fr-back[hidden]:not(#_):not(#__){ display:none !important; }
 /* SETUP IS JUST THE QUESTIONS: no Today/Week, empty-state card, lift chips or block-focus text above them. */
 html.studio body.first-run :is(#panel-insights > .s2-seg,#stEmpTrain,#todaySessionTypePills,#panel-insights > .s2-focus,#panel-insights .s2-focus,#firstRun .fr-build-help,#firstRun .fr-after):not(#_):not(#__){ display:none !important; }
 html.studio #stFuelChart,html.studio #stRecChart{ padding-top:0; }
@@ -8330,7 +8333,8 @@ if(!window.__pnHold)window.__curtain();
            arriving once the last is answered. Nothing is hidden that has been reached — the
            thread stays on screen and every answer stays tappable, so changing your mind is
            tapping the other one rather than going back. -->
-      <div class="fr-progress" id="firstRunProgress" role="status" aria-live="polite">Step 1 of 5 · choose your primary goal</div>
+      <div class="fr-progress" id="firstRunProgress" role="status" aria-live="polite">Step 1 of 4 · your goal</div>
+      <button type="button" class="fr-back" id="firstRunBack" hidden>&larr; Back</button>
       <ol class="fr-thread">
 
         <li class="fr-step" data-step="goal">
@@ -8342,20 +8346,15 @@ if(!window.__pnHold)window.__curtain();
           </div>
         </li>
 
-        <li class="fr-step" data-step="secondary" hidden>
-          <p class="fr-q">What is your secondary goal?</p>
-          <!-- CHECKBOXES, NOT RADIOS — this is the one question in the thread with more than
-               one true answer. "No secondary goal yet" stays exclusive with the rest (and
-               still answers outright, so it advances on its own tap); picking a real goal
-               toggles it and waits for Continue, since there is no single tap that means
-               "done choosing" the way there is everywhere else in this flow. -->
-          <div class="fr-answers" id="firstRunSecondaryGoal" role="group" aria-label="What is your secondary goal? Choose as many as apply.">
-            <button type="button" class="fr-a" role="checkbox" aria-checked="false" data-goal="strength">Get stronger</button>
-            <button type="button" class="fr-a" role="checkbox" aria-checked="false" data-goal="hypertrophy">Build muscle</button>
-            <button type="button" class="fr-a" role="checkbox" aria-checked="false" data-goal="running">Run better</button>
-            <button type="button" class="fr-a" role="checkbox" aria-checked="false" data-goal="">No secondary goal yet</button>
+        <li class="fr-step" data-step="muscles" hidden>
+          <p class="fr-q">Any muscles you want to bring up?</p>
+          <div class="fr-answers" id="firstRunMuscles" role="radiogroup" aria-label="Any muscles you want to bring up?">
+            <button type="button" class="fr-a" role="radio" aria-checked="false" data-preset="arms">Arms &amp; shoulders</button>
+            <button type="button" class="fr-a" role="radio" aria-checked="false" data-preset="glutes">Glutes &amp; legs</button>
+            <button type="button" class="fr-a" role="radio" aria-checked="false" data-preset="back">Back &amp; posture</button>
+            <button type="button" class="fr-a" role="radio" aria-checked="false" data-preset="none">No priority</button>
           </div>
-          <button type="button" class="primary" id="firstRunSecondaryContinue" hidden>Continue</button>
+          <p class="fr-extra-note">Pick single muscles any time in Settings, under Training setup.</p>
         </li>
 
         <li class="fr-step" data-step="often" hidden>
@@ -8382,6 +8381,7 @@ if(!window.__pnHold)window.__curtain();
               <input type="checkbox" id="firstRunTwoSessionOk" style="width:auto; flex:none;">
               <label for="firstRunTwoSessionOk">I'm okay with two sessions on the same day sometimes</label>
             </div>
+            <button type="button" class="primary" id="firstRunOftenContinue">Continue</button>
           </div>
         </li>
 
@@ -8397,7 +8397,7 @@ if(!window.__pnHold)window.__curtain();
         </li>
 
         <li class="fr-step" data-step="done" hidden>
-          <p class="fr-says">Got it. I&rsquo;ll build around that.</p>
+          <p class="fr-says">That is everything.</p>
           <!-- Bodyweight is load-bearing and was never asked for anywhere else:
                computeAthleteLevel returns {error:'no-bodyweight'} without it, calisthenics
                volume counts as zero because a pull-up with a blank load is a pull-up moving
@@ -8409,7 +8409,7 @@ if(!window.__pnHold)window.__curtain();
             <span class="fr-extra-q">And roughly what do you weigh?</span>
             <span class="fr-extra-row">
               <input type="number" step="0.1" id="firstRunWeight" placeholder="kg" inputmode="decimal">
-              <span class="fr-extra-note">optional &mdash; it is what the strength standards are measured against</span>
+              <span class="fr-extra-note">optional, for strength standards</span>
             </span>
           </label>
           <button class="primary" id="firstRunBuildBtn">Build my first week</button>
@@ -15593,9 +15593,8 @@ tabs.forEach(t=>{
     if(done() || document.getElementById('discOverlay')) return;
     const o=document.createElement('div'); o.id='discOverlay'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-label','Before you start');
     o.innerHTML='<div class="disc-card"><div class="disc-k">Before you start</div><h2>Dogfood is not medical advice.</h2>'
-      +'<p>It gives general training and recovery guidance. It can’t replace a doctor or physiotherapist.</p>'
-      +'<p>Check with a doctor before you train hard, especially with an injury, a health condition or if you’re pregnant. Stop and get advice if you feel chest pain, dizziness or unusual pain.</p>'
-      +'<p class="disc-s">Your data stays on this phone. No account, no ads, nothing sold. The full privacy policy is in Settings, under Legal.</p>'
+      +'<p>It gives general training guidance and can’t replace a doctor. Check with one before you train hard, especially with an injury or health condition. Stop and get advice if you feel chest pain, dizziness or unusual pain.</p>'
+      +'<p class="disc-s">Your data stays on this phone. No account, no ads. Full policy: Settings, Legal.</p>'
       +'<button type="button" class="disc-ok">I understand</button></div>';
     document.body.appendChild(o);
     o.querySelector('.disc-ok').addEventListener('click',()=>{ try{ localStorage.setItem(KEY,'1'); }catch(e){} o.classList.add('out'); setTimeout(()=>o.remove(),260); try{ haptic('tick'); }catch(e){} });
@@ -16280,7 +16279,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.286';
+const APP_VERSION = '2026.11.30.287';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16676,6 +16675,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.287': 'Setup is one question per screen with a Back button: goal, muscle focus, days, session length. The secondary goal moved to Settings. Shorter first-run notice.',
   '2026.11.30.286': 'Simpler log, Recover and Fuel text; orange and yellow headers use dark type in White mode and white type in Black mode.',
   '2026.11.30.285': 'Fuel and Settings headers use white type. In the log, tap a set number to pick its type (Normal, Warm-up, Drop set, Failure), swipe a row left from anywhere to show Delete, and swipe it all the way to delete with an undo. Drop and failure sets are saved with the lift. The set log is now a table: weight and reps sit in boxes, and a small arrow beside the set number opens its type. The log says things once: the Aim line replaces the target, last-time and sets/reps/kg boxes that repeated it. The block title now follows the plan you are on: if most of this week\'s lifts are hypertrophy, it says Muscle even when the sequence says Power.',
   '2026.11.30.284': 'Fuel is orange now and Settings takes the yellow. Accepting a coach change applies in place, with no relaunch and your scroll kept. Check-in answers show a clear selected pill the moment you tap. The "move the technical work" card is gone, and the "first run back" note only appears after a real break from all training. Swipe the figure on Track to move between measures, with dots to show where you are.',
@@ -40920,7 +40920,8 @@ function firstRunSpread(n){
   const root = document.getElementById('firstRun');
   if(!root) return;
   const progress = document.getElementById('firstRunProgress');
-  const progressCopy = { goal:'Step 1 of 5 · choose your primary goal', secondary:'Step 2 of 5 · choose your secondary goal', often:'Step 3 of 5 · choose your training days', time:'Step 4 of 5 · choose your session length', done:'Step 5 of 5 · check your plan' };
+  const ORDER = ['goal','muscles','often','time','done'];
+  const progressCopy = { goal:'Step 1 of 4 · your goal', muscles:'Step 2 of 4 · muscle focus', often:'Step 3 of 4 · training days', time:'Step 4 of 4 · session length', done:'Last step · build your week' };
   const updateProgress = name => { if(progress) progress.textContent = progressCopy[name] || progressCopy.goal; };
   const step = name => root.querySelector(`.fr-step[data-step="${name}"]`);
   wireWheelField(root.querySelector('#firstRunWeight'), { title:'Weight', min:30, max:200, step:0.5, decimals:2, unit:'kg' });
@@ -40930,18 +40931,21 @@ function firstRunSpread(n){
      that jumps when it did not need to reads as a bug rather than as an answer landing. */
   function reveal(name){
     const el = step(name);
-    if(!el || !el.hidden) return;
+    if(!el) return;
+    root.querySelectorAll('.fr-step').forEach(x=>{ x.hidden = (x !== el); });
     updateProgress(name);
-    el.hidden = false;
+    const back = document.getElementById('firstRunBack');
+    if(back){ back.hidden = (name === 'goal'); back.dataset.at = name; }
     if(uiAnim('firstRunThread')){
       uiPlay(el, [{ opacity:0, transform:'translateY(12px)' }, { opacity:1, transform:'none' }],
         { duration: UI_ANIM.firstRunThread.ms, easing:'cubic-bezier(0.2,0.9,0.3,1)' });
     }
-    requestAnimationFrame(()=>{
-      try{ el.scrollIntoView({ behavior: eyeMotionOff() ? 'auto' : 'smooth', block:'nearest' }); }
-      catch(e){ el.scrollIntoView(false); }
-    });
+    try{ window.scrollTo({ top:0 }); }catch(e){}
   }
+  document.getElementById('firstRunBack')?.addEventListener('click', e=>{
+    const at = ORDER.indexOf(e.currentTarget.dataset.at || 'goal');
+    if(at > 0) reveal(ORDER[at-1]);
+  });
 
   // One answer per question: picking replaces rather than adds, and the group carries
   // .answered so the unchosen ones can take a step back without leaving the screen.
@@ -40979,43 +40983,11 @@ function firstRunSpread(n){
   });
 
   updateProgress('goal');
-  askOne('firstRunGoal', b=>{
-    document.querySelectorAll('#firstRunSecondaryGoal .fr-a').forEach(x=>{
-      x.hidden = false;
-      x.setAttribute('aria-checked', 'false');
-      const sameGoal = !!x.dataset.goal && x.dataset.goal === b.dataset.goal;
-      x.hidden = sameGoal;
-    });
-    // A changed primary clears every secondary pick above, so Continue goes back to hidden
-    // with them rather than staying up over a row of now-unchecked boxes.
-    const cont = document.getElementById('firstRunSecondaryContinue');
-    if(cont) cont.hidden = true;
-    reveal('secondary');
+  askOne('firstRunGoal', ()=> reveal('muscles'));
+  askOne('firstRunMuscles', b=>{
+    try{ savePriorityMuscles(PRIORITY_PRESETS[b.dataset.preset] || []); }catch(e){}
+    reveal('often');
   });
-  // Not askOne: this is the one question with more than one true answer, so a tap toggles
-  // rather than replaces. "No secondary goal yet" is still a single, complete answer -- it
-  // clears whatever else was picked and advances on its own, same as every other step -- but
-  // a real goal only turns itself on and waits, since there is no tap that means "done" when
-  // more than one can be true. Continue is that tap, shown only once something is.
-  (function wireSecondaryGoals(){
-    const box = document.getElementById('firstRunSecondaryGoal');
-    const cont = document.getElementById('firstRunSecondaryContinue');
-    if(!box || !cont) return;
-    box.addEventListener('click', e=>{
-      const b = e.target.closest('.fr-a');
-      if(!b) return;
-      box.classList.add('answered');
-      if(!b.dataset.goal){
-        box.querySelectorAll('.fr-a').forEach(x=> x.setAttribute('aria-checked', String(x === b)));
-        reveal('often');
-        return;
-      }
-      b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
-      box.querySelector('.fr-a[data-goal=""]')?.setAttribute('aria-checked', 'false');
-      cont.hidden = ![...box.querySelectorAll('.fr-a')].some(x=> x.getAttribute('aria-checked') === 'true');
-    });
-    cont.addEventListener('click', ()=> reveal('often'));
-  })();
   askOne('firstRunFreq', b=>{
     const spread = firstRunSpread(parseInt(b.dataset.freq, 10) || 3);
     root.querySelectorAll('.fr-day').forEach(x=>{
@@ -41025,8 +40997,8 @@ function firstRunSpread(n){
     });
     sayDays();
     if(aside) aside.hidden = false;
-    reveal('time');
   });
+  document.getElementById('firstRunOftenContinue')?.addEventListener('click', ()=> reveal('time'));
   askOne('firstRunLength', ()=> reveal('done'));
 
   const build = document.getElementById('firstRunBuildBtn');
