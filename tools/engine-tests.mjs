@@ -18,7 +18,7 @@ await p.waitForTimeout(4500);
 const results = await p.evaluate(async () => {
   const out = [];
   const t = (id, ok, note) => out.push({ id, ok: !!ok, note: ok ? '' : String(note || '') });
-  const mk = (reps, w = 60, date = '2026-12-01') => ({ date, weight: w, reps, repsPerSet: [reps, reps, reps], sets: 3, effort: null });
+  const mk = (reps, w = 60, date = shiftDateStr(todayStr, -2)) => ({ date, weight: w, reps, repsPerSet: [reps, reps, reps], sets: 3, effort: null });
   const ex = { exerciseId: 'x', name: 'Bench Press', area: 'chest', repLow: 8, repHigh: 12 };
   const orig = window.getLoggedHistoryForExercise;
   const prog = async h => { window.getLoggedHistoryForExercise = async () => h; return suggestProgression(ex, SESSION_FOCUS_INFO.hypertrophy); };
@@ -255,7 +255,7 @@ const results = await p.evaluate(async () => {
   window.getWeekDates = origWd;
   /* edge case: 20 minutes, bodyweight only, three days */
   {
-    const wd = origWd();
+    const wd = [1,2,3,4,5,6,7].map(i => shiftDateStr(todayStr, i)); /* the next seven days: this week's own days may already be past, and the generator skips those */
     await window.storage.set('settings:trainingSetup', JSON.stringify({ availableDays: ['Mon', 'Wed', 'Fri'], sessionLength: '20', bodyweightAll: true, multiSessionOk: false, finishers: false }));
     await window.storage.set('goals:' + todayStr, JSON.stringify({ date: todayStr, list: [{ type: 'strength', detail: 'Stronger' }], skillGoals: [] }));
     for (const d of wd) for (const sl of ['am', 'pm']) try { await window.storage.delete(`weekplan:${d}:${sl}`); } catch (e) {}
@@ -269,7 +269,7 @@ const results = await p.evaluate(async () => {
 
   /* edge cases: two-a-days off, morning-only, goal change mid-block */
   {
-    const wd = origWd();
+    const wd = [1,2,3,4,5,6,7].map(i => shiftDateStr(todayStr, i)); /* the next seven days: this week's own days may already be past, and the generator skips those */
     const clear = async () => { for (const d of wd) for (const sl of ['am', 'pm']) try { await window.storage.delete(`weekplan:${d}:${sl}`); } catch (e) {} };
     const read = async () => { const o = []; for (const d of wd) for (const sl of ['am', 'pm']) { try { const bk = JSON.parse((await window.storage.get(`weekplan:${d}:${sl}`)).value); o.push({ d, sl, type: bk.type }); } catch (e) {} } return o; };
     const goals = l => window.storage.set('goals:' + todayStr, JSON.stringify({ date: todayStr, list: l, skillGoals: [] }));
