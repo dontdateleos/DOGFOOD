@@ -16319,7 +16319,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.298';
+const APP_VERSION = '2026.11.30.299';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16715,6 +16715,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.299': 'Workout set rows now match the plan: the number of rows is the planned set count (it used to take the larger of the plan and last session, so you could get extra rows), and the sheet says how many sets to do above them.',
   '2026.11.30.298': 'Workout set rows: the round tick boxes now show a faint tick before you tick them, so it is clear they are there to be ticked.',
   '2026.11.30.297': 'Swiping between tabs no longer flashes: the colour band stays on the new tab\'s colour as the page lands, and the new page\'s entrance animations no longer replay over a page that was already on screen.',
   '2026.11.30.296': 'Fixed the keypad when logging: its keys did nothing because the Done button\u2019s hidden tap area had grown to cover the whole screen. Same fix applied to three buttons on Build.',
@@ -35446,7 +35447,7 @@ function initSetTicks(row){
     const h = nameEl ? lastSetsFor(nameEl.value) : null;
     const pn = parseInt(setsEl && setsEl.value, 10) || 0;
     if(h){
-      const n = Math.max(h.reps.length, pn || 0);
+      const n = pn || h.reps.length; /* the plan's set count is the target; last time's count only fills in when the plan has none */
       /* THE PLAN'S REP RANGE BOUNDS THE GHOST. Last session's reps were being shown as the target even when
          they sat outside the range the plan prescribes (laterals planned 12-20 showed 8 because 8 was
          last time's). Ticking logs a set as shown, so a stray ghost became the logged number. */
@@ -35504,8 +35505,10 @@ function initSetTicks(row){
       const d = Math.round((wk.weight - lastS.weight[0]) * 100) / 100;
       delta = d > 0 ? ' ↑ +' + d + ' vs last' : d < 0 ? ' ↓ ' + d + ' vs last' : '';
     }
-    const aim = (isFinite(aLo) && aLo > 0 && isFinite(aHi) && aHi > 0)
-      ? `<div class="st-aim">Aim ${aLo === aHi ? aLo : aLo + '–' + aHi} reps${wk && wk.weight != null ? ' at ' + fmt(wk.weight) + ' ' + unit + delta : ''}</div>` : '';
+    const nWork = sets.filter(x=> !x.w).length;
+    const aimTxt = (isFinite(aLo) && aLo > 0 && isFinite(aHi) && aHi > 0)
+      ? `Aim ${aLo === aHi ? aLo : aLo + '–' + aHi} reps${wk && wk.weight != null ? ' at ' + fmt(wk.weight) + ' ' + unit + delta : ''}` : '';
+    const aim = (nWork || aimTxt) ? `<div class="st-aim">${[nWork ? nWork + (nWork === 1 ? ' set' : ' sets') : '', aimTxt].filter(Boolean).join(' · ')}</div>` : '';
     let wn = 0;
     const rows = sets.map((x, i)=>{
       const wi = x.w ? -1 : wn++;
