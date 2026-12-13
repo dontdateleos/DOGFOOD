@@ -8045,9 +8045,9 @@ html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row .s2c.k{ grid-
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row .s2c.r{ grid-column:4 !important; justify-self:end; }
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-ok{ grid-column:5 !important; position:relative; overflow:hidden; background:transparent !important; border:1px solid var(--st-ink) !important; border-radius:50% !important; color:transparent !important; }
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-ok::before{ content:''; position:absolute; inset:0; border-radius:50%; background:var(--st-ink); transform:scale(0); transition:transform .32s cubic-bezier(.2,.8,.2,1); }
-html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-ok svg{ position:relative; z-index:1; stroke:var(--st-paper); opacity:0; transition:opacity .15s .1s; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-ok svg{ position:relative; z-index:1; stroke:var(--st-ink); opacity:.3; transition:opacity .15s .1s, stroke .15s; }
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-ok[aria-pressed="true"]::before{ transform:scale(1); }
-html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-ok[aria-pressed="true"] svg{ opacity:1; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-ok[aria-pressed="true"] svg{ opacity:1; stroke:var(--st-paper); }
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row.s2-next .s2c{ font-size:36px !important; font-weight:200 !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row:has(.st-ok[aria-pressed="true"]) .s2c{ font-size:19px !important; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row:has(.st-ok[aria-pressed="true"]) .st-last{ opacity:0; }
@@ -16319,7 +16319,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.297';
+const APP_VERSION = '2026.11.30.298';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16715,6 +16715,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.298': 'Workout set rows: the round tick boxes now show a faint tick before you tick them, so it is clear they are there to be ticked.',
   '2026.11.30.297': 'Swiping between tabs no longer flashes: the colour band stays on the new tab\'s colour as the page lands, and the new page\'s entrance animations no longer replay over a page that was already on screen.',
   '2026.11.30.296': 'Fixed the keypad when logging: its keys did nothing because the Done button\u2019s hidden tap area had grown to cover the whole screen. Same fix applied to three buttons on Build.',
   '2026.11.30.295': 'Tab switching reworked to be much lighter: the top colour now fades over the old one instead of re-styling the whole page every frame, the hidden old header\u2019s time-of-day shading no longer runs, the background lines stay put once drawn, and chart lines are set up in one pass. Switching to Train is about three times lighter.',
