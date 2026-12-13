@@ -16279,7 +16279,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.287';
+const APP_VERSION = '2026.11.30.288';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16675,7 +16675,8 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
-  '2026.11.30.287': 'Setup is one question per screen with a Back button: goal, muscle focus, days, session length. The secondary goal moved to Settings. Shorter first-run notice.',
+  '2026.11.30.288': 'Shorter block-focus note on Train.',
+  '2026.11.30.287': 'Setup is one question per screen with a Back button: goal, muscle focus, days, session length. The secondary goal is set later under Build, Goals. Shorter first-run notice.',
   '2026.11.30.286': 'Simpler log, Recover and Fuel text; orange and yellow headers use dark type in White mode and white type in Black mode.',
   '2026.11.30.285': 'Fuel and Settings headers use white type. In the log, tap a set number to pick its type (Normal, Warm-up, Drop set, Failure), swipe a row left from anywhere to show Delete, and swipe it all the way to delete with an undo. Drop and failure sets are saved with the lift. The set log is now a table: weight and reps sit in boxes, and a small arrow beside the set number opens its type. The log says things once: the Aim line replaces the target, last-time and sets/reps/kg boxes that repeated it. The block title now follows the plan you are on: if most of this week\'s lifts are hypertrophy, it says Muscle even when the sequence says Power.',
   '2026.11.30.284': 'Fuel is orange now and Settings takes the yellow. Accepting a coach change applies in place, with no relaunch and your scroll kept. Check-in answers show a clear selected pill the moment you tap. The "move the technical work" card is gone, and the "first run back" note only appears after a real break from all training. Swipe the figure on Track to move between measures, with dots to show where you are.',
@@ -54361,7 +54362,7 @@ loadGoalProfile().then(async ()=>{
         var g=window.__s3guide; if(!g) return; var parts=[];
         ['chest','thoracic','calves','biceps','hamstrings','hips','forearms','core'].forEach(function(a){ var t=g.turnFor(a); if(t) parts.push(t); });
         parts=parts.slice(0,6); var bi=await blockInfo(todayStr);
-        card.innerHTML='<b>'+(bi&&bi.name?esc(bi.name)+' block · focus':'This block’s focus')+'</b><span>'+esc(bi&&bi.focus?bi.focus:(parts.join(' · ')||'Every part gets a turn'))+'</span><i>'+(bi&&bi.focus&&parts.length?'Body parts in turn: '+esc(parts.join(' · '))+'. ':'')+'Rotates every '+EXREF_ROTATION_WEEKS+' week'+(EXREF_ROTATION_WEEKS===1?'':'s')+(PINNED_EXERCISES.size?' · '+PINNED_EXERCISES.size+' pinned':'')+'. Tap for the Body guide.</i>';
+        card.innerHTML='<b>'+(bi&&bi.name?esc(bi.name)+' block · focus':'This block’s focus')+'</b><span>'+esc(bi&&bi.focus?bi.focus:(parts.join(' · ')||'Every part gets a turn'))+'</span><i>Changes every '+EXREF_ROTATION_WEEKS+' week'+(EXREF_ROTATION_WEEKS===1?'':'s')+(PINNED_EXERCISES.size?' · '+PINNED_EXERCISES.size+' pinned':'')+' · Body guide</i>';
       };
       card.addEventListener('click',function(){ if(window.__s3guide) window.__s3guide.open(); });
       window.__s3focus=paintFocus; paintFocus(); setTimeout(paintFocus,1500);
