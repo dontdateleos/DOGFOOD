@@ -60,12 +60,16 @@ const results = await p.evaluate(async () => {
   /* §8 emphasis follows the real block, and block length has one source */
   {
     const plus = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+    /* A block starts with the first logged session; until then emphasis follows the calendar clock, which turns over on a date that has nothing to do with this test. Start one the way "Start a new block from this week" does, so the test is about the block and not the day it is run on. */
+    const hadCfg = localStorage.getItem('settings:blockConfig');
+    await saveBlockConfig({ anchor: getWeekStartFor(todayStr) });
     const pos = await getBlockPosition(todayStr);
     const ids = [];
     for(let w = 0; w < Math.min(pos.length, 3); w++) ids.push((await getBlockEmphasisAreas('hypertrophy', plus(pos.start, w * 7))).blockIndex);
     t('8.emphasis_constant_through_block', new Set(ids).size === 1, JSON.stringify(ids));
     const tl = await blockTimeline(todayStr);
     t('8.position_length_matches_timeline', pos.length === tl.spans[tl.spans.length - 1].weeks, JSON.stringify([pos.length]));
+    if(hadCfg === null) localStorage.removeItem('settings:blockConfig'); else localStorage.setItem('settings:blockConfig', hadCfg);
   }
 
   /* §10 override back to as planned */
