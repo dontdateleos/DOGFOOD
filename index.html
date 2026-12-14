@@ -16779,7 +16779,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
-  '2026.11.30.319': 'Fix: buttons unresponsive on the warm-up page. Figures now animate lighter (3 at a time, paused while you touch or scroll).',
+  '2026.11.30.319': 'Fix: buttons unresponsive. Figures now animate lighter (3 at a time, paused while you touch or scroll); small figures only in warm-up/cooldown, large one on the exercise page; search is text only.',
   '2026.11.30.318': 'Fix: rows with an animated figure could not be tapped (warm-up and cooldown ticks, exercise search). The figures no longer catch touches.',
   '2026.11.30.317': 'Figures for band pull-aparts, cable flyes, side planks, ab wheel rollouts, back extensions and the hack squat.',
   '2026.11.30.316': 'More figures: a front-on figure for lateral raises, reverse flyes, shrugs, side bends and Cossack or lateral lunges, plus chest-supported row, Pallof press and rear-delt row.',
@@ -28759,7 +28759,7 @@ async function renderExerciseSearch(){
   }
   out.innerHTML = hits.map(r=>
     `<div class="log-entry ex-search-hit" role="button" tabindex="0" data-ex="${r.key}" data-name="${r.name.replace(/"/g, '&quot;')}">`
-    + `<span class="pm-nm">${r.name}</span><span>${r.sessions} session${r.sessions === 1 ? '' : 's'}</span>${(()=>{ const i = window.PM && PM.idFor(r.name); return i ? PM.html(i, { size:'sm', animate:true }) : ''; })()}</div>`).join('');
+    + `<span class="pm-nm">${r.name}</span><span>${r.sessions} session${r.sessions === 1 ? '' : 's'}</span></div>`).join('');
 }
 /* TYPING A LIFT'S NAME EXACTLY WAS THE ONLY WAY TO GET ITS TAGS.
 
@@ -28872,7 +28872,7 @@ async function renderExSuggest(input){
   box.className = 'ex-suggest';
   box.innerHTML = hits.map(r=>
     `<button type="button" class="ex-suggest-hit" data-name="${r.name.replace(/"/g, '&quot;')}">`
-    + `<span class="pm-nm">${r.name}</span><span class="ex-suggest-sub">${r.sub}</span>${(()=>{ const i = window.PM && PM.idFor(r.name); return i ? PM.html(i, { size:'sm', animate:true }) : ''; })()}</button>`).join('');
+    + `<span class="pm-nm">${r.name}</span><span class="ex-suggest-sub">${r.sub}</span></button>`).join('');
   input.insertAdjacentElement('afterend', box);
 }
 (function wireExSuggest(){
