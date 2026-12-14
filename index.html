@@ -16382,7 +16382,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.316';
+const APP_VERSION = '2026.11.30.317';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16778,6 +16778,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.317': 'Figures for band pull-aparts, cable flyes, side planks, ab wheel rollouts, back extensions and the hack squat.',
   '2026.11.30.316': 'More figures: a front-on figure for lateral raises, reverse flyes, shrugs, side bends and Cossack or lateral lunges, plus chest-supported row, Pallof press and rear-delt row.',
   '2026.11.30.315': 'Figures come off the front page and Week view. They move in the workout itself (above each lift and beside each drill), in the How-to sheet and in the exercise search.',
   '2026.11.30.314': 'Exercise figures now animate in the workout list, the week view and warm-up lists, and a large animated figure sits above each lift while you train.',
@@ -35302,8 +35303,8 @@ function LIB(){return typeof EXERCISE_LIBRARY!=='undefined'?EXERCISE_LIBRARY:nul
 function f(x){return x.toFixed(1)}
 function dir(d){var r=d*Math.PI/180;return [Math.sin(r),-Math.cos(r)]}
 function dirD(q){var r=q*Math.PI/180;return [Math.sin(r),Math.cos(r)]}   /* from straight down, + is forward */
-function elbow(S,T,ep){var dx=T[0]-S[0],dy=T[1]-S[1],m=Math.hypot(dx,dy)||1,d=Math.min(m,L.up+L.fore-.5),
-  a=(L.up*L.up-L.fore*L.fore+d*d)/(2*d),h=Math.sqrt(Math.max(0,L.up*L.up-a*a)),ux=dx/m,uy=dy/m,
+function elbow(S,T,ep,k){k=k||1;var U=L.up*k,Fo=L.fore*k,dx=T[0]-S[0],dy=T[1]-S[1],m=Math.hypot(dx,dy)||1,d=Math.min(m,U+Fo-.5),
+  a=(U*U-Fo*Fo+d*d)/(2*d),h=Math.sqrt(Math.max(0,U*U-a*a)),ux=dx/m,uy=dy/m,
   px=S[0]+ux*a,py=S[1]+uy*a,c1=[px-uy*h,py+ux*h],c2=[px+uy*h,py-ux*h];
   if(ep==='up')return c1[1]<c2[1]?c1:c2;
   if(ep==='back')return c1[0]<c2[0]?c1:c2;
@@ -35318,7 +35319,7 @@ function ik(a,b,l1,l2,hx,hy){var dx=b[0]-a[0],dy=b[1]-a[1],m=Math.hypot(dx,dy)||
 function F(o){o.fl=1;return o}
 function JF(p,ep){var H=[p.X,p.Y],d=dir(p.u),S=[H[0]+L.torso*d[0],H[1]+L.torso*d[1]],ha=p.ha!==undefined?p.ha:Math.max(-12,Math.min(30,p.u*.42+10)),n=dir(ha),hd=[S[0]+27*n[0],S[1]+27*n[1]];
   var A=[p.fx,p.fy],K=ik(H,A,L.thigh,L.shin,p.kx,p.ky),T=[p.tx,p.ty];
-  var j={fl:1,A:A,K:K,H:H,S:S,hd:hd,T:T,E:elbow(S,T,ep),toe:p.toe>.5?[A[0]+7,A[1]+10]:[A[0]+22,Math.min(262,A[1]+4)]};
+  var j={fl:1,A:A,K:K,H:H,S:S,hd:hd,T:T,E:elbow(S,T,ep,p.al),toe:p.toe>.5?[A[0]+7,A[1]+10]:[A[0]+22,Math.min(262,A[1]+4)]};
   if(p.rx!==undefined){var A2=[p.rx,p.ry],K2=ik(H,A2,L.thigh,L.shin,p.k2x,p.k2y);j.K2=K2;j.A2=A2;j.toe2=p.toe>.5?[A2[0]+7,A2[1]+10]:[A2[0]+22,Math.min(262,A2[1]+4)]}
   if(p.Rx!==undefined)j.R=[p.Rx,p.Ry];
   return j}
@@ -35328,10 +35329,12 @@ function JFR(p){var cx=120,hx=p.hx||0,hy=p.hy||136,lt=(p.lt||0)*Math.PI/180,fl=p
   var SL=[Sc[0]-pp[0]*22,Sc[1]-pp[1]*22-sh],SR=[Sc[0]+pp[0]*22,Sc[1]+pp[1]*22-sh],HL=[Hc[0]-10,hy],HR=[Hc[0]+10,hy];
   var AL=[cx-(p.lsL||14),256],AR=[cx+(p.lsR||14),256];
   var KL=ik(HL,AL,L.thigh,L.shin,(HL[0]+AL[0])/2-9,(HL[1]+AL[1])/2),KR=ik(HR,AR,L.thigh,L.shin,(HR[0]+AR[0])/2+9,(HR[1]+AR[1])/2);
-  var th=(p.aa||0)*Math.PI/180,th2=th+(p.eb||0)*Math.PI/180;
-  var EL=[SL[0]-L.up*Math.sin(th),SL[1]+L.up*Math.cos(th)],ER=[SR[0]+L.up*Math.sin(th),SR[1]+L.up*Math.cos(th)];
-  var TL=[EL[0]-L.fore*Math.sin(th2),EL[1]+L.fore*Math.cos(th2)],TR=[ER[0]+L.fore*Math.sin(th2),ER[1]+L.fore*Math.cos(th2)];
-  return {fr:1,Hc:Hc,Sc:Sc,hd:hd,SL:SL,SR:SR,HL:HL,HR:HR,AL:AL,AR:AR,KL:KL,KR:KR,EL:EL,ER:ER,TL:TL,TR:TR,A:AR,K:KR,H:Hc,S:Sc,T:TR,E:ER,toe:[AR[0],AR[1]]}}
+  var th=(p.aa||0)*Math.PI/180,th2=th+(p.eb||0)*Math.PI/180,thL=(p.aaL!==undefined?p.aaL:p.aa||0)*Math.PI/180,thL2=thL+(p.eb||0)*Math.PI/180;
+  var EL=[SL[0]-L.up*Math.sin(thL),SL[1]+L.up*Math.cos(thL)],ER=[SR[0]+L.up*Math.sin(th),SR[1]+L.up*Math.cos(th)];
+  var TL=[EL[0]-L.fore*Math.sin(thL2),EL[1]+L.fore*Math.cos(thL2)],TR=[ER[0]+L.fore*Math.sin(th2),ER[1]+L.fore*Math.cos(th2)];
+  var o={fr:1,Hc:Hc,Sc:Sc,hd:hd,SL:SL,SR:SR,HL:HL,HR:HR,AL:AL,AR:AR,KL:KL,KR:KR,EL:EL,ER:ER,TL:TL,TR:TR,A:AR,K:KR,H:Hc,S:Sc,T:TR,E:ER,toe:[AR[0],AR[1]]};
+  if(p.rot){var r=p.rot*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r),px0=120,py0=256;for(var k in o){var q=o[k];if(q&&q.length===2&&typeof q[0]==='number'){var dx=q[0]-px0,dy=q[1]-py0;o[k]=[px0+dx*cs-dy*sn,py0+dx*sn+dy*cs]}}}
+  return o}
 function frontSil(j){var o='';
   [[j.AL,j.KL,j.HL],[j.AR,j.KR,j.HR]].forEach(function(q){o+='<ellipse cx="'+f(q[0][0])+'" cy="'+f(q[0][1]+3)+'" rx="8" ry="4.5"/>'+limb(q[0],q[1],5,7.4,2.6,.8)+limb(q[1],q[2],7.4,9,3.2,.9)});
   o+=limb(j.HL,j.HR,6,6,0,1)+limb(j.Hc,j.Sc,12,13.5,2.4,1)+limb(j.SL,j.SR,5.6,5.6,0,1);
@@ -35427,6 +35430,9 @@ function equip(eq,j,sm,a){var t=j.T,x=t[0],y=t[1],o='';
    case 'pullbar':return '<path d="M196 -22V268"'+ink(sm?6:5,.8)+' stroke-linecap="round"/><path d="M196 -22H'+f(x)+'"'+ink(sm?5:2)+' stroke-linecap="round"/>'+'<circle cx="'+f(x)+'" cy="'+f(y)+'" r="'+(sm?6:5)+'" fill="currentColor"/>';
    case 'roller':var R=j.R||[160,262];return '<circle cx="'+f(R[0])+'" cy="'+f(R[1])+'" r="10" fill="'+CARD+'" stroke="currentColor" stroke-width="'+(sm?3:1.3)+'"/><circle cx="'+f(R[0])+'" cy="'+f(R[1])+'" r="3" fill="currentColor" fill-opacity=".5"/>';
    case 'dbpair':return hex(j.TL[0],j.TL[1],8.5,'currentColor')+hex(j.TR[0],j.TR[1],8.5,'currentColor');
+   case 'bandline':return '<path d="M'+f(j.TL[0])+' '+f(j.TL[1])+'L'+f(j.TR[0])+' '+f(j.TR[1])+'" stroke="currentColor" stroke-width="'+(sm?3:1.4)+'" stroke-dasharray="3 3" fill="none"/>';
+   case 'cabpair':return '<path d="M'+f(j.TL[0])+' '+f(j.TL[1])+'L'+f(j.TL[0]-62)+' 20M'+f(j.TR[0])+' '+f(j.TR[1])+'L'+f(j.TR[0]+62)+' 20" stroke="currentColor" stroke-width="'+(sm?2.6:1.2)+'" fill="none"/><circle cx="'+f(j.TL[0]-62)+'" cy="20" r="6" fill="'+CARD+'" stroke="currentColor" stroke-width="'+(sm?2.6:1.2)+'"/><circle cx="'+f(j.TR[0]+62)+'" cy="20" r="6" fill="'+CARD+'" stroke="currentColor" stroke-width="'+(sm?2.6:1.2)+'"/>';
+   case 'wheel':return '<circle cx="'+f(x)+'" cy="'+f(y+1)+'" r="13" fill="'+CARD+'" stroke="currentColor" stroke-width="'+(sm?3.4:1.4)+'"/><circle cx="'+f(x)+'" cy="'+f(y+1)+'" r="3" fill="currentColor"/>';
    case 'handle':return '<circle cx="'+f(x)+'" cy="'+f(y)+'" r="4.5" fill="'+CARD+'" stroke="currentColor" stroke-width="'+(sm?2.6:1.3)+'"/>';
    case 'rail':return '<path d="M'+f(x+3)+' '+f(y)+'V270"'+ink(sm?6:5,.75)+' stroke-linecap="round"/><path d="M'+f(x-8)+' '+f(y)+'H'+f(x+3)+'"'+ink(sm?5:3.4)+' stroke-linecap="round"/>';
    case 'wall':var wx=(a&&a.wx)||178;return '<path d="M'+wx+' -40V272"'+ink(sm?6:5,.7)+' stroke-linecap="round"/>';
@@ -35540,7 +35546,13 @@ var ARC={
  shrug:{a:FR({aa:5,eb:0,sh:0}),b:FR({aa:5,eb:0,sh:10}),eq:'dbpair',zo:1,z:['neck','shoulders']},
  side_bend:{a:FR({aa:4,eb:0,lt:0}),b:FR({aa:4,eb:0,lt:-18}),eq:'db',zo:1,z:['core']},
  pallof:{a:P(0,0,0,22,16),b:P(0,0,0,56,10),eq:'handle',z:['core']},
- cs_row:{a:F({X:100,Y:150,u:45,ha:40,fx:86,fy:258,kx:106,ky:206,tx:156,ty:162}),b:F({X:100,Y:150,u:45,ha:40,fx:86,fy:258,kx:106,ky:206,tx:122,ty:134}),eq:'db',ep:'back',pads:[[124,146,165,105,1]],z:['thoracic']}
+ cs_row:{a:F({X:100,Y:150,u:45,ha:40,fx:86,fy:258,kx:106,ky:206,tx:156,ty:162}),b:F({X:100,Y:150,u:45,ha:40,fx:86,fy:258,kx:106,ky:206,tx:122,ty:134}),eq:'db',ep:'back',pads:[[124,146,165,105,1]],z:['thoracic']},
+ band_apart:{a:FR({aa:30,eb:-95}),b:FR({aa:88,eb:0}),eq:'bandline',z:['rear_delts']},
+ cable_fly:{a:FR({aa:84,eb:-12}),b:FR({aa:30,eb:-95}),eq:'cabpair',z:['chest']},
+ side_plank:{a:FR({rot:71,aa:71,aaL:109,eb:0,lsL:2,lsR:2}),b:FR({rot:77,aa:77,aaL:103,eb:0,lsL:2,lsR:2}),eq:null,z:['core']},
+ ab_wheel:{a:F({X:95,Y:222,u:62,ha:60,fx:56,fy:262,kx:100,ky:268,tx:160,ty:258,al:1.3}),b:F({X:118,Y:236,u:84,ha:78,fx:56,fy:262,kx:112,ky:266,tx:232,ty:258,al:1.3}),eq:'wheel',z:['core']},
+ back_ext:{a:F({X:120,Y:190,u:130,ha:130,fx:38,fy:258,kx:80,ky:230,tx:168,ty:248}),b:F({X:120,Y:190,u:50,ha:50,fx:38,fy:258,kx:80,ky:230,tx:162,ty:176}),eq:null,pads:[[20,262,122,198,0],[118,200,122,270,0]],z:['lower_back']},
+ hack:{a:F({X:80,Y:158,u:-20,ha:-14,fx:150,fy:252,kx:112,ky:205,tx:70,ty:112}),b:F({X:100,Y:214,u:-20,ha:-14,fx:150,fy:252,kx:150,ky:190,tx:90,ty:168}),eq:null,plat:1,pads:[[39,88,87,219,0]],z:['quads_knees']}
 };
 /* library id -> [archetype, equipment override] */
 var MAP={
@@ -35556,6 +35568,7 @@ var MAP={
  calf_raise:['calf'],ref_bodyweight_calf_raise:['calf'],wall_calf_raise_bw:['calf'],single_leg_calf_raise:['calf_db'],
  pull_up:['pull_up'],chin_up:['pull_up'],ref_weighted_chin_up:['pull_up'],explosive_pull_up:['pull_up'],dead_hang:['hang'],fingertip_hang:['hang'],hanging_leg_raise:['leg_raise'],
  farmers_carry:['carry'],suitcase_carry:['carry'],
+ ref_band_pull_apart:['band_apart'],cable_fly:['cable_fly'],side_plank:['side_plank'],ref_short_lever_side_plank:['side_plank'],ab_wheel_rollout:['ab_wheel'],back_extension:['back_ext'],hack_squat:['hack'],
  lateral_raise:['lat_raise'],cable_lateral_raise:['lat_raise'],reverse_fly:['rev_fly'],ref_cable_reverse_fly:['rev_fly'],cossack_squat:['lat_lunge'],lateral_lunge:['lat_lunge'],ref_dumbbell_shrug:['shrug'],ref_dumbbell_side_bend:['side_bend'],chest_supported_row:['cs_row'],pallof_press:['pallof'],ref_rear_delt_row:['row_db'],
  bench_press:['bench_bar'],close_grip_bench_press:['bench_bar'],dumbbell_bench_press:['bench_db'],skull_crusher:['skull'],jm_press:['skull'],incline_press:['incline_bar'],incline_dumbbell_press:['incline_db'],incline_db_curl:['incline_curl'],machine_chest_press:['machine_press'],lat_pulldown:['pulldown'],seated_cable_row:['cable_row'],leg_press:['leg_press'],leg_extension:['leg_ext'],leg_curl:['leg_curl'],seated_leg_curl:['leg_curl'],seated_calf_raise:['seat_calf'],seated_calf_raise_machine:['seat_calf'],hip_thrust:['hip_thrust'],preacher_curl:['preacher'],dip:['dip'],box_jump:['boxjump'],seated_box_jump:['boxjump'],a_skip:['knee_lift'],high_knees:['knee_lift'],overhead_tricep_extension:['ohext_cable'],ref_scaption_raise:['scaption'],dumbbell_kickback:['kickback'],sissy_squat:['sissy'],sissy_squat_assisted:['sissy'],pistol_squat:['pistol'],inverted_row:['inv_row'],explosive_inverted_row:['inv_row'],kettlebell_high_pull:['highpull'],ref_weighted_pull_up:['pull_up'],
  med_ball_overhead_slam:['slam'],medicine_ball_throw:['ball_throw'],med_ball_overhead_throw:['ball_throw'],med_ball_scoop_toss:['ball_throw'],med_ball_chest_pass:['chest_pass']
