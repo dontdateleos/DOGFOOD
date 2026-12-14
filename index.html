@@ -15116,9 +15116,9 @@ function activateTab(name, opts){
   else if(opts && opts.deferRenders) requestAnimationFrame(()=>setTimeout(()=>{ if(document.body.classList.contains('tab-'+name)) runAndNote(); },0)); else runAndNote();
   updateFooterVisibility();
   // The log badge only ever belongs on Today — gone the instant you leave, back the instant
-  // you return if todayNeedsLog is still true.
-  refreshHeaderLogBadge();
-  syncThemeColor();
+  // you return if todayNeedsLog is still true. With deferRenders it follows the first painted frame: neither it nor the status-bar colour is needed to show the page.
+  const lateBits = ()=>{ refreshHeaderLogBadge(); syncThemeColor(); };
+  if(opts && opts.deferRenders) requestAnimationFrame(()=>setTimeout(()=>{ if(document.body.classList.contains('tab-'+name)) lateBits(); },0)); else lateBits();
   const backdropEl = document.getElementById('scrollBackdrop');
   backdropEl.style.backgroundColor = TAB_BACKDROP_COLOR[name] || TAB_BACKDROP_COLOR.insights;
   const tabButton = document.querySelector(`.tab[data-tab="${name}"]`);
@@ -15595,7 +15595,11 @@ function activateTabViaUi(t){
     try{ if(prevTabName && window.tabFx) window.tabFx.blend(prevTabName, name); }catch(e){}
   };
   if(document.hidden || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) swap();
-  else requestAnimationFrame(()=>requestAnimationFrame(swap));
+  else requestAnimationFrame(()=>{
+    /* the first frame (dot moving) is painted by the time a message sent from inside it is delivered, so the swap follows it by one frame rather than two */
+    try{ const ch = new MessageChannel(); ch.port1.onmessage = ()=>{ ch.port1.close(); swap(); }; ch.port2.postMessage(0); }
+    catch(e){ requestAnimationFrame(swap); }
+  });
 }
 tabs.forEach(t=>{
   t.addEventListener('click', ()=>activateTabViaUi(t));
@@ -15751,15 +15755,21 @@ window.tabFx=(function(){
     if(document.documentElement.matches('.studio:not(.pn)')){ fadeOver(a); return; }
     settle(a,b,0,1,240);
   }
+  const dmemo=new WeakMap();
   function draw(panel){
     if(calm() || !panel) return;
     /* all the reads first, then all the writes: reading a path's style between two animate() calls made the browser re-style the page once per path */
     const todo=[];
+    /* what a path is, and how long, is worked out once per path: measuring every path on every visit was most of this function's cost */
     panel.querySelectorAll('svg path').forEach(p=>{ try{
-      const cs=getComputedStyle(p); if(cs.fill!=='none' || !cs.stroke || cs.stroke==='none') return;
-      if(p.closest('#s2nav,#s2banner,button,.st-shape,.st-emp,.s2-gear')) return;
-      const L=p.getTotalLength(); if(!(L>120)) return;
-      todo.push([p,L]);
+      let L=dmemo.get(p);
+      if(L===undefined){
+        L=0;
+        const cs=getComputedStyle(p);
+        if(cs.fill==='none' && cs.stroke && cs.stroke!=='none' && !p.closest('#s2nav,#s2banner,button,.st-shape,.st-emp,.s2-gear')){ const l=p.getTotalLength(); if(l>120) L=l; }
+        dmemo.set(p,L);
+      }
+      if(L>120) todo.push([p,L]);
     }catch(e){} });
     todo.forEach(([p,L])=>{ try{ p.animate([{strokeDasharray:L,strokeDashoffset:L},{strokeDasharray:L,strokeDashoffset:0}],{duration:900,delay:150,easing:'cubic-bezier(.3,.7,.2,1)',fill:'backwards'}); }catch(e){} });
     panel.querySelectorAll('.skg-bar-fill,.conf-bar-fill').forEach(b=>{
@@ -16346,7 +16356,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.303';
+const APP_VERSION = '2026.11.30.304';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16742,6 +16752,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.304': 'Tab changes a little quicker again: chart lines are measured once instead of on every visit, the log badge and status-bar colour wait for the first frame, and the page swap follows the first frame by one frame instead of two.',
   '2026.11.30.303': 'Changing tab no longer redraws a page nothing has touched: it only refreshes if something was saved since you were last there, it is a new day, or it has been a couple of minutes. Revisiting a tab is now a single short step instead of two.',
   '2026.11.30.302': 'Tab changes respond on the first frame: the bar\'s dot starts moving at once, the new page shows before its content refreshes, and the longest freeze on a tab change is about half what it was.',
   '2026.11.30.301': 'Tab change: the contour lines now start drawing in from the first frame you can see, instead of part-way through while the page was still busy.',
