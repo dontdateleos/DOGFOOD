@@ -20,6 +20,12 @@
 })();
 </script>
 <script>try{ document.documentElement.setAttribute("data-contours",localStorage.getItem("studio:contours")||"on"); }catch(e){}</script>
+<script>/* DATA VERSION: a counter that moves whenever anything stored actually changes (writing the value it already holds does not count). A tab uses it to know whether what it last drew is still true, so changing tab does not redraw a page nothing has touched. */
+try{ window.__dv=0; var __sp=Storage.prototype, __si=__sp.setItem, __sr=__sp.removeItem, __sc=__sp.clear;
+__sp.setItem=function(k,v){ try{ if(this===window.localStorage && !/^eyes:/.test(k) && this.getItem(k)!==String(v)) window.__dv++; }catch(e){} return __si.call(this,k,v); };
+__sp.removeItem=function(k){ try{ if(this===window.localStorage && !/^eyes:/.test(k) && this.getItem(k)!==null) window.__dv++; }catch(e){} return __sr.call(this,k); };
+__sp.clear=function(){ window.__dv++; return __sc.call(this); };
+addEventListener('pointerdown',function(){ window.__touchAt=Date.now(); },true); }catch(e){}</script>
 <script>try{ var __sm=localStorage.getItem("studio:mode"); if(__sm!=="black"){ __sm="white"; if(localStorage.getItem("studio:mode")!=="white") localStorage.setItem("studio:mode","white"); } document.documentElement.classList.add("studio"); document.documentElement.setAttribute("data-studio",__sm); }catch(e){ document.documentElement.classList.add("studio"); document.documentElement.setAttribute("data-studio","white"); }</script>
 <!-- Home screen / "Add to Home Screen" support — makes the app launch fullscreen
      (no Safari address bar) with a proper icon and name, rather than opening as a
@@ -15098,7 +15104,16 @@ function activateTab(name, opts){
   }
   if(name==='settings'){ loadTrainingSetup(); renderAppVersion(); applyDevMode(); if(devMode) renderEyeAnimList(); }
   };
-  if(opts && opts.deferRenders) requestAnimationFrame(()=>setTimeout(()=>{ if(document.body.classList.contains('tab-'+name)) runTabRenders(); },0)); else runTabRenders();
+  /* A TAB IS ONLY REDRAWN WHEN SOMETHING CHANGED. The renders above were running on every visit, which on Train was the largest single freeze. Now a visit skips them if nothing stored has changed since they last ran, it is the same day, and it was under two minutes ago; a first visit, a logged set, an edited plan or a new day all still redraw. The version is taken as the renders' own housekeeping writes settle, unless a finger touched the screen in between. */
+  const rr = (window.__tabRan = window.__tabRan || {}), lastRun = rr[name];
+  const stale = !lastRun || (opts && opts.force) || lastRun.v !== window.__dv || lastRun.day !== todayStr || (Date.now() - lastRun.t) > 120000;
+  const runAndNote = ()=>{
+    const v0 = window.__dv, t0 = Date.now(); rr[name] = { v: v0, day: todayStr, t: t0 };
+    runTabRenders();
+    setTimeout(()=>{ if((window.__touchAt || 0) < t0 && rr[name] && rr[name].t === t0) rr[name].v = window.__dv; }, 2500);
+  };
+  if(!stale) { /* nothing to refresh */ }
+  else if(opts && opts.deferRenders) requestAnimationFrame(()=>setTimeout(()=>{ if(document.body.classList.contains('tab-'+name)) runAndNote(); },0)); else runAndNote();
   updateFooterVisibility();
   // The log badge only ever belongs on Today — gone the instant you leave, back the instant
   // you return if todayNeedsLog is still true.
@@ -16331,7 +16346,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.302';
+const APP_VERSION = '2026.11.30.303';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16727,6 +16742,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.303': 'Changing tab no longer redraws a page nothing has touched: it only refreshes if something was saved since you were last there, it is a new day, or it has been a couple of minutes. Revisiting a tab is now a single short step instead of two.',
   '2026.11.30.302': 'Tab changes respond on the first frame: the bar\'s dot starts moving at once, the new page shows before its content refreshes, and the longest freeze on a tab change is about half what it was.',
   '2026.11.30.301': 'Tab change: the contour lines now start drawing in from the first frame you can see, instead of part-way through while the page was still busy.',
   '2026.11.30.300': 'The background contour lines draw themselves in again when you change tab, by tap or swipe.',
