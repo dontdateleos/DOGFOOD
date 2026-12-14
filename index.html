@@ -15034,8 +15034,9 @@ function activateTab(name, opts){
   document.body.classList.add('tab-'+name);
   const targetPanel = document.getElementById('panel-'+name);
   panels.forEach(p=>{
-    if(p===targetPanel){ p.classList.add('active'); p.classList.remove('panel-enter'); void p.offsetWidth; p.classList.add('panel-enter'); }
-    else p.classList.remove('active');
+    /* The fade class is cleared when a panel is LEFT, so arriving is just adding it: the animation starts from nothing without the forced style flush (remove, read offsetWidth, add) that made the browser re-style the whole panel twice. Re-tapping the tab you are already on still restarts it the old way. */
+    if(p===targetPanel){ if(p.classList.contains('panel-enter')){ p.classList.remove('panel-enter'); void p.offsetWidth; } p.classList.add('active'); p.classList.add('panel-enter'); }
+    else { p.classList.remove('active'); p.classList.remove('panel-enter'); }
   });
   // A caller that covers this swap has already worked the direction out — it needs it for
   // the wipe — and plays the slide itself once the panel is actually on screen. Working it
@@ -15593,10 +15594,15 @@ function activateTabViaUi(t){
   const name = t.dataset.tab, tok = (window.__tabSwapTok = (window.__tabSwapTok || 0) + 1);
   const swap = ()=>{
     if(tok !== window.__tabSwapTok) return;
+    const t0 = performance.now();
     transitionToTab(name);
     try{ if(prevTabName && window.tabFx) window.tabFx.blend(prevTabName, name); }catch(e){}
+    /* how long the swap itself takes on this device, smoothed over the last few switches */
+    const d = performance.now() - t0; window.__swapMs = window.__swapMs == null ? d : window.__swapMs * 0.6 + d * 0.4;
   };
-  if(document.hidden || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) swap();
+  /* ON A DEVICE THAT SWAPS QUICKLY THE PAGE CHANGES IN THE TAP ITSELF. Waiting a frame so the dot can move first only helps when the swap is slow enough to hold the dot up; where the swap takes under about 30ms it just adds a frame or two of delay to every tap. */
+  if(window.__swapMs != null && window.__swapMs < 30) swap();
+  else if(document.hidden || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) swap();
   else requestAnimationFrame(()=>{
     /* the first frame (dot moving) is painted by the time a message sent from inside it is delivered, so the swap follows it by one frame rather than two */
     try{ const ch = new MessageChannel(); ch.port1.onmessage = ()=>{ ch.port1.close(); swap(); }; ch.port2.postMessage(0); }
@@ -16358,7 +16364,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.306';
+const APP_VERSION = '2026.11.30.307';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16754,6 +16760,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.307': 'Tab taps respond straight away on a phone that swaps quickly (the page changes in the tap itself instead of a frame later), and the page fade no longer forces the whole panel to be restyled twice.',
   '2026.11.30.306': 'The pass that tags every element\'s look after a tab change now runs in short slices instead of one long stretch, so nothing freezes while it works.',
   '2026.11.30.305': 'Tab changes quicker still: the old hidden header is no longer measured before the new page shows, and the Studio chart blocks are only rebuilt when something they read has changed.',
   '2026.11.30.304': 'Tab changes a little quicker again: chart lines are measured once instead of on every visit, the log badge and status-bar colour wait for the first frame, and the page swap follows the first frame by one frame instead of two.',
