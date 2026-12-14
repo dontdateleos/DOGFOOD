@@ -16358,7 +16358,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.305';
+const APP_VERSION = '2026.11.30.306';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16754,6 +16754,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.306': 'The pass that tags every element\'s look after a tab change now runs in short slices instead of one long stretch, so nothing freezes while it works.',
   '2026.11.30.305': 'Tab changes quicker still: the old hidden header is no longer measured before the new page shows, and the Studio chart blocks are only rebuilt when something they read has changed.',
   '2026.11.30.304': 'Tab changes a little quicker again: chart lines are measured once instead of on every visit, the log badge and status-bar colour wait for the first frame, and the page swap follows the first frame by one frame instead of two.',
   '2026.11.30.303': 'Changing tab no longer redraws a page nothing has touched: it only refreshes if something was saved since you were last there, it is a new day, or it has been a couple of minutes. Revisiting a tab is now a single short step instead of two.',
@@ -55129,14 +55130,14 @@ loadGoalProfile().then(async ()=>{
   function lum(o){ return (0.2126*o.r+0.7152*o.g+0.0722*o.b)/255; }
   function sat(o){ var mx=Math.max(o.r,o.g,o.b), mn=Math.min(o.r,o.g,o.b); return mx?(mx-mn)/mx:0; }
   var busy=false, timer=0, dirty=true;
-  function sweep(){ if(busy) return; busy=true; dirty=false; mo.disconnect();
-    try{
-      /* Walk only what is on screen: a hidden element takes its whole subtree with it (the four tabs you are not on were most of the cost). */
-      var tw=document.createTreeWalker(document.body,NodeFilter.SHOW_ELEMENT,{acceptNode:function(e){
+  /* THE PASS RUNS IN SLICES. It used to walk every element on screen in one go, a long stretch in which nothing could animate or respond (about the length of a tab change on its own). It now does a few milliseconds of the walk, lets the page have the next frame, and carries on, so the same work arrives without a single long freeze. The page's own changes while it runs are noticed (dirty) and queue one more pass at the end. */
+  function sweep(){ if(busy) return; busy=true; dirty=false;   /* the observer stays armed between slices: its own tag changes are filtered out by strip(), and anything else the page changes meanwhile must be noticed */
+    var tw=document.createTreeWalker(document.body,NodeFilter.SHOW_ELEMENT,{acceptNode:function(e){
         if(e.namespaceURI!=='http://www.w3.org/1999/xhtml'||e.id==='s2banner'||e.id==='s2nav'||e.id==='logFab'||e.classList.contains('st-shape')) return NodeFilter.FILTER_REJECT;
         if(!e.offsetParent && getComputedStyle(e).position!=='fixed') return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT; }});
-      for(var e; (e=tw.nextNode()); ){
+    var sv=null, sj=0, phase=0, SLICE=6;
+    function one(e){
         var s=getComputedStyle(e), b=rgb(s.backgroundColor);
         var cls=e.classList;
         if(b && b.a>0.4 && !cls.contains('st-ink')){
@@ -55153,16 +55154,26 @@ loadGoalProfile().then(async ()=>{
           if(tx){ var fs=parseFloat(s.fontSize);
             if(s.textTransform==='uppercase'&&fs>14) cls.add('st-head'); }
         }
-      }
-    }catch(err){}
-    try{
-      var sv=document.body.querySelectorAll('svg path, svg line, svg polyline, svg rect, svg circle, svg polygon, svg ellipse');
-      for(var j=0;j<sv.length;j++){ var n=sv[j]; if(n.closest('.st-shape,#s2banner,#s2nav,#logFab')||(n.classList&&n.classList.contains('hl')&&n.closest('.st-blk'))) continue;
-        if(!n.getClientRects().length) continue; var cs=getComputedStyle(n), st=rgb(cs.stroke), fl=rgb(cs.fill);
+    }
+    function oneSvg(n){
+        if(n.closest('.st-shape,#s2banner,#s2nav,#logFab')||(n.classList&&n.classList.contains('hl')&&n.closest('.st-blk'))) return;
+        if(!n.getClientRects().length) return; var cs=getComputedStyle(n), st=rgb(cs.stroke), fl=rgb(cs.fill);
         if(st&&st.a>.3&&sat(st)>.25) n.style.setProperty('stroke','var(--st-ink)','important');
-        if(fl&&fl.a>.3&&sat(fl)>.25) n.style.setProperty('fill','var(--st-ink)','important'); }
-    }catch(err2){}
-    arm(); busy=false; }
+        if(fl&&fl.a>.3&&sat(fl)>.25) n.style.setProperty('fill','var(--st-ink)','important');
+    }
+    function finish(){ arm(); busy=false; if(dirty) later(); }
+    function step(){
+      var t0=performance.now();
+      try{
+        if(phase===0){
+          for(var e; (e=tw.nextNode()); ){ try{ one(e); }catch(err){} if(performance.now()-t0>SLICE) return void setTimeout(step,0); }
+          phase=1; sv=document.body.querySelectorAll('svg path, svg line, svg polyline, svg rect, svg circle, svg polygon, svg ellipse');
+        }
+        for(; sj<sv.length; sj++){ try{ oneSvg(sv[sj]); }catch(err2){} if(performance.now()-t0>SLICE){ sj++; return void setTimeout(step,0); } }
+      }catch(err3){}
+      finish();
+    }
+    step(); }
   function later(){ dirty=true; if(timer) clearTimeout(timer); timer=setTimeout(function(){ timer=0; sweep(); },260); }
   /* A class change that only adds or removes this pass's own st- tags is not news, so it does not queue another pass. */
   function strip(v){ return (v||'').split(/\s+/).filter(function(c){ return c&&c.indexOf('st-')!==0; }).sort().join(' '); }
