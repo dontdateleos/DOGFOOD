@@ -1016,10 +1016,10 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
 
   .morning-banner{ background:transparent; color:var(--text); padding:0; font-size:var(--fs-md); font-weight:var(--fw-bold); margin-bottom:var(--sp-3); line-height:1.35; }
 
-  .panel.active.panel-enter{ animation: panelFadeIn 0.12s ease-out; }
+  .panel.active.panel-enter{ animation: panelFadeIn 0.1s ease-out; }
   .snap-reveal{ animation: panelSnap 0.16s steps(4, end); }
   @keyframes panelSnap{ 0%{ transform:translateX(-10px); } 100%{ transform:translateX(0); } }
-  @keyframes panelFadeIn{ 0%{ opacity:0.3; } 100%{ opacity:1; } }
+  @keyframes panelFadeIn{ 0%{ opacity:0.7; } 100%{ opacity:1; } }
   @keyframes flashInvert{ 0%,24%{ filter:invert(1); } 25%,49%{ filter:invert(0); } 50%,74%{ filter:invert(1); } 75%,100%{ filter:invert(0); } }
   .flash-confirm{ animation: flashInvert 0.3s steps(1, end); }
   @media (prefers-reduced-motion: reduce){ .panel.active.panel-enter{ animation:none; } }
@@ -7677,9 +7677,9 @@ html.studio:not(.pn) #nvDot{ position:absolute; bottom:calc(env(safe-area-inset-
 html.studio[data-studio="black"]:not(.pn) #nvDot{ background:#EFEDE8; }
 html.studio:not(.pn) #s2nav button.pop{ animation:tfPop .45s cubic-bezier(.3,1.6,.5,1); }
 @keyframes tfPop{ 0%{ transform:scale(.88); } 60%{ transform:translateY(-3px) scale(1.08); } 100%{ transform:none; } }
-html.studio:not(.pn) .panel.active.panel-enter > *{ animation:tfUp .42s cubic-bezier(.2,.7,.2,1) backwards; }
-html.studio:not(.pn) .panel.active.panel-enter > :nth-child(2){ animation-delay:40ms; } html.studio:not(.pn) .panel.active.panel-enter > :nth-child(3){ animation-delay:80ms; } html.studio:not(.pn) .panel.active.panel-enter > :nth-child(4){ animation-delay:120ms; } html.studio:not(.pn) .panel.active.panel-enter > :nth-child(5){ animation-delay:160ms; } html.studio:not(.pn) .panel.active.panel-enter > :nth-child(n+6){ animation-delay:200ms; }
-@keyframes tfUp{ from{ opacity:0; transform:translateY(12px); } to{ opacity:1; transform:none; } }
+html.studio:not(.pn) .panel.active.panel-enter > *{ animation:tfUp .24s cubic-bezier(.2,.7,.2,1) backwards; }
+html.studio:not(.pn) .panel.active.panel-enter > :nth-child(2){ animation-delay:15ms; } html.studio:not(.pn) .panel.active.panel-enter > :nth-child(3){ animation-delay:30ms; } html.studio:not(.pn) .panel.active.panel-enter > :nth-child(4){ animation-delay:45ms; } html.studio:not(.pn) .panel.active.panel-enter > :nth-child(5){ animation-delay:60ms; } html.studio:not(.pn) .panel.active.panel-enter > :nth-child(n+6){ animation-delay:70ms; }
+@keyframes tfUp{ from{ opacity:.55; transform:translateY(6px); } to{ opacity:1; transform:none; } }
 @media (prefers-reduced-motion:reduce){ html.studio:not(.pn) .panel.active.panel-enter > *, html.studio:not(.pn) #s2nav button.pop{ animation:none; } }
 /* ONE TOP EDGE: every tab's colour block starts at the same height (111px), whatever sits above it (one row of tabs, two, or a pill). */
 html.studio:not(.pn) :is(#stHero,#stEmpData):not(#_){ margin-top:21px !important; }
@@ -13917,7 +13917,7 @@ const UI_ANIM = {
   substituteSwaps:{ on:true, note:'A lift the generator has learned to substitute swaps itself in as the sheet opens', ms:460 },
   logCascade:   { on:true, note:'The log sheet fills in a block at a time as it arrives', ms:208, stagger:31, px:14, max:5 },
   toastFrom:    { on:true, note:'The toast comes from wherever you just tapped', px:22 },
-  panelDirection:{ on:true, note:'A panel arrives from the side its tab sits on — what runs when the deal is off, since both write the same transform', ms:280, px:26 },
+  panelDirection:{ on:true, note:'A panel arrives from the side its tab sits on — what runs when the deal is off, since both write the same transform', ms:200, px:18 },
   tabIndicator: { on:true, note:'The light runs along the tab bar to where you tapped, rather than jumping there', ms:300 },
   rowRemove:    { on:true, note:'A removed row closes up instead of vanishing', ms:220 },
   crossFade:    { on:true, note:'A redrawn detail fades rather than hard-swaps', ms:180 },
@@ -14366,7 +14366,7 @@ function slidePanelIn(panel, name, replay){
   }
   if(replay === 'skip') return;
   if(!uiAnim('panelDirection') || !panel || !uiPendingSlideDx) return;
-  uiPlay(panel, [{ transform:`translateX(${uiPendingSlideDx}px)`, opacity:0.35 },
+  uiPlay(panel, [{ transform:`translateX(${uiPendingSlideDx}px)`, opacity:0.7 },
                  { transform:'translateX(0)', opacity:1 }],
     { duration: UI_ANIM.panelDirection.ms, easing:'cubic-bezier(0.2,0.9,0.2,1)' });
 }
@@ -15779,9 +15779,9 @@ window.tabFx=(function(){
       }
       if(L>120) todo.push([p,L]);
     }catch(e){} });
-    todo.forEach(([p,L])=>{ try{ p.animate([{strokeDasharray:L,strokeDashoffset:L},{strokeDasharray:L,strokeDashoffset:0}],{duration:900,delay:150,easing:'cubic-bezier(.3,.7,.2,1)',fill:'backwards'}); }catch(e){} });
+    todo.forEach(([p,L])=>{ try{ p.animate([{strokeDasharray:L,strokeDashoffset:L},{strokeDasharray:L,strokeDashoffset:0}],{duration:700,delay:0,easing:'cubic-bezier(.3,.7,.2,1)',fill:'backwards'}); }catch(e){} });
     panel.querySelectorAll('.skg-bar-fill,.conf-bar-fill').forEach(b=>{
-      b.animate([{transform:'scaleX(0)',transformOrigin:'left center'},{transform:'scaleX(1)',transformOrigin:'left center'}],{duration:700,delay:150,easing:'cubic-bezier(.3,.7,.2,1)',fill:'backwards'});
+      b.animate([{transform:'scaleX(0)',transformOrigin:'left center'},{transform:'scaleX(1)',transformOrigin:'left center'}],{duration:500,delay:0,easing:'cubic-bezier(.3,.7,.2,1)',fill:'backwards'});
     });
   }
   /* The slim bar: once the big colour block has scrolled away, the tab name stays pinned in its colour. */
@@ -16364,7 +16364,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.307';
+const APP_VERSION = '2026.11.30.308';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16760,6 +16760,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.308': 'Switching tabs no longer pauses then draws in: new content shows immediately and settles in about a fifth of a second.',
   '2026.11.30.307': 'Tab taps respond straight away on a phone that swaps quickly (the page changes in the tap itself instead of a frame later), and the page fade no longer forces the whole panel to be restyled twice.',
   '2026.11.30.306': 'The pass that tags every element\'s look after a tab change now runs in short slices instead of one long stretch, so nothing freezes while it works.',
   '2026.11.30.305': 'Tab changes quicker still: the old hidden header is no longer measured before the new page shows, and the Studio chart blocks are only rebuilt when something they read has changed.',
@@ -52599,7 +52600,7 @@ loadGoalProfile().then(async ()=>{
   }
   function stIntro(el,key){
     if(!window.__stFresh||reduced()||window.__stPlayed[key]) return; window.__stPlayed[key]=1;
-    [].forEach.call(el.querySelectorAll('.lab,.fig,.cap,.ttl,.mins,.go,#trendPeriodPills'),function(n,i){ n.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:480,delay:i*55,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'}); });
+    [].forEach.call(el.querySelectorAll('.lab,.fig,.cap,.ttl,.mins,.go,#trendPeriodPills'),function(n,i){ n.animate([{opacity:.4,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:260,delay:i*20,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'}); });
     [].forEach.call(el.querySelectorAll('.fig,.mins'),stCount);
     var rs=el.querySelectorAll('svg rect'), st=Math.min(18,400/Math.max(1,rs.length));
     [].forEach.call(rs,function(r,i){ r.style.transformBox='fill-box'; r.style.transformOrigin='50% 100%'; r.animate([{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:560,delay:200+i*st,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'}); });
