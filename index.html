@@ -16364,7 +16364,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.309';
+const APP_VERSION = '2026.11.30.310';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16760,6 +16760,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.310': 'Hypertrophy sessions at 45 minutes now fit four exercises on a lower day (2 minute rests, not 2.5). One-time offer to create a backup account.',
   '2026.11.30.309': 'Optional account: back up your training to the cloud and open it on a second phone. Settings → Backup & data → Account & backup. Includes delete account.',
   '2026.11.30.308': 'Switching tabs no longer pauses then draws in: new content shows immediately and settles in about a fifth of a second.',
   '2026.11.30.307': 'Tab taps respond straight away on a phone that swaps quickly (the page changes in the tap itself instead of a frame later), and the page fade no longer forces the whole panel to be restyled twice.',
@@ -33123,8 +33124,8 @@ const WORKOUT_TIME_ESTIMATE = {
     // per "REST SHOULD DEPEND ON: goal + exercise" — power/strength use their own
     // heavy-rest tier regardless of exercise category (document's default timing table).
     restSecondsHeavy: 240, // 3-5 min, midpoint — power and strength focus
-    restSecondsHypertrophyCompound: 150, // 2-3 min
-    restSecondsIsolation: 90, // 1-2 min
+    restSecondsHypertrophyCompound: 120, // 2 min. Was 150: at 45 min that left a lower day with three exercises
+    restSecondsIsolation: 75, // 1-1.5 min
     generalWarmupMin: 7, // 5-10 min, midpoint
     perCompoundExerciseRampUpMin: 2, // "a heavy squat session can easily add another
       // 5-10+ min through warm-up sets" — applied per compound exercise, conservative
@@ -55300,10 +55301,23 @@ loadGoalProfile().then(async ()=>{
         catch(err){ closeSheet(); lastMsg=String(err.message||err); g.dataset.h=''; paint(); } });
     }
   },false);
-  var css=document.createElement('style'); css.textContent='#cloudGroup .sync-btns button{font:inherit;font-weight:600;padding:9px 14px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;margin:4px 6px 0 0}#cloudGroup .sync-line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:14px}#cloudGroup .sync-line.warn{color:#c0392b}';
+  var css=document.createElement('style'); css.textContent='#cloudGroup .sync-btns button{font:inherit;font-weight:600;padding:9px 14px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;margin:4px 6px 0 0}#cloudGroup .sync-line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:14px}#cloudGroup .sync-line.warn{color:#c0392b}#syncSheet .sx-btns .go{background:#161616 !important;color:#f5f1e6 !important;-webkit-text-fill-color:#f5f1e6 !important}';
   document.head.appendChild(css);
+  /* One-time offer, after the person has set up training: back up to an account. "Not now" asks again in a week. */
+  function maybeOffer(){
+    try{
+      if(sess()||document.getElementById('syncSheet')||document.querySelector('.morning-sheet')) return;
+      if(!lget('settings:trainingSetup')) return;
+      var fr=document.getElementById('firstRunProgress'); if(fr&&fr.getBoundingClientRect().height>0) return;
+      var last=+(lget('bk:offer')||0); if(last&&Date.now()-last<7*86400000) return;
+      var o=sheet('<h3>Back up your training</h3><p class="sx-note">Create a free account to keep your training safe if you lose or change your phone. It is optional, and the app works without it.</p><div class="sx-btns"><button type="button" data-a="go" class="go">Create account</button><button type="button" data-a="later">Not now</button></div>');
+      try{ oSet.call(LS,'bk:offer',String(Date.now())); }catch(e){}
+      o.addEventListener('click',function(ev){ var a=ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-a'); if(!a) return; closeSheet();
+        if(a==='go'){ try{ activateTabViaUi(document.querySelector('.tab[data-tab="settings"]')); setTimeout(function(){ var b=document.querySelector('#panel-settings button[data-i="4"]'); if(b) b.click(); setTimeout(function(){ var g=document.getElementById('cloudGroup'); if(g&&g.scrollIntoView) g.scrollIntoView({block:'center'}); },400); },500); }catch(e){} } });
+    }catch(e){}
+  }
   window.__bk={run:run,ts:function(){ return ts; },meta:function(){ return meta; },synced:synced,paint:paint};
-  function boot(){ mount(); document.addEventListener('visibilitychange',function(){ if(!sess()) return; if(document.hidden){ clearTimeout(pushT); run(); } else run(); }); if(sess()) run(); setInterval(function(){ if(sess()&&!document.hidden&&(!meta.at||Date.now()-meta.at>120000)) run(); },30000); }
+  function boot(){ mount(); document.addEventListener('visibilitychange',function(){ if(!sess()) return; if(document.hidden){ clearTimeout(pushT); run(); } else run(); }); if(sess()) run(); else setTimeout(maybeOffer,3500); setInterval(function(){ if(document.hidden) return; if(!sess()) maybeOffer(); else if(!meta.at||Date.now()-meta.at>120000) run(); },30000); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(boot,1500); }); else setTimeout(boot,1500);
 })();
 /* PACEMADE CLOUD BACKUP END */
