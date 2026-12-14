@@ -22,8 +22,8 @@
 <script>try{ document.documentElement.setAttribute("data-contours",localStorage.getItem("studio:contours")||"on"); }catch(e){}</script>
 <script>/* DATA VERSION: a counter that moves whenever anything stored actually changes (writing the value it already holds does not count). A tab uses it to know whether what it last drew is still true, so changing tab does not redraw a page nothing has touched. */
 try{ window.__dv=0; var __sp=Storage.prototype, __si=__sp.setItem, __sr=__sp.removeItem, __sc=__sp.clear;
-__sp.setItem=function(k,v){ try{ if(this===window.localStorage && !/^eyes:/.test(k) && this.getItem(k)!==String(v)) window.__dv++; }catch(e){} return __si.call(this,k,v); };
-__sp.removeItem=function(k){ try{ if(this===window.localStorage && !/^eyes:/.test(k) && this.getItem(k)!==null) window.__dv++; }catch(e){} return __sr.call(this,k); };
+__sp.setItem=function(k,v){ try{ if(this===window.localStorage && !/^(eyes|bk|sync):/.test(k) && this.getItem(k)!==String(v)) window.__dv++; }catch(e){} return __si.call(this,k,v); };
+__sp.removeItem=function(k){ try{ if(this===window.localStorage && !/^(eyes|bk|sync):/.test(k) && this.getItem(k)!==null) window.__dv++; }catch(e){} return __sr.call(this,k); };
 __sp.clear=function(){ window.__dv++; return __sc.call(this); };
 addEventListener('pointerdown',function(){ window.__touchAt=Date.now(); },true); }catch(e){}</script>
 <script>try{ var __sm=localStorage.getItem("studio:mode"); if(__sm!=="black"){ __sm="white"; if(localStorage.getItem("studio:mode")!=="white") localStorage.setItem("studio:mode","white"); } document.documentElement.classList.add("studio"); document.documentElement.setAttribute("data-studio",__sm); }catch(e){ document.documentElement.classList.add("studio"); document.documentElement.setAttribute("data-studio","white"); }</script>
@@ -16364,7 +16364,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.308';
+const APP_VERSION = '2026.11.30.309';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16760,6 +16760,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.309': 'Optional account: back up your training to the cloud and open it on a second phone. Settings → Backup & data → Account & backup. Includes delete account.',
   '2026.11.30.308': 'Switching tabs no longer pauses then draws in: new content shows immediately and settles in about a fifth of a second.',
   '2026.11.30.307': 'Tab taps respond straight away on a phone that swaps quickly (the page changes in the tap itself instead of a frame later), and the page fade no longer forces the whole panel to be restyled twice.',
   '2026.11.30.306': 'The pass that tags every element\'s look after a tab change now runs in short slices instead of one long stretch, so nothing freezes while it works.',
@@ -55122,6 +55123,191 @@ loadGoalProfile().then(async ()=>{
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(boot,1200); }); else setTimeout(boot,1200);
 })();
 /* DOGFOOD SYNC END */
+
+/* PACEMADE CLOUD BACKUP START
+   Optional. Signed out, nothing here runs and the app is exactly as before. Signed in, every saved key (a day's
+   check-in, a session, a week's plan, settings) is copied to the user_data table (Sync/supabase-3.sql), key by key,
+   and keys changed on another phone are copied back. The phone's own copy is still the one the app reads.
+   Conflicts: the newest edit to a key wins. Deletes leave a marker so they sync instead of being undone. */
+(function(){
+  var LS=window.localStorage, SB='https://ytrrtjujfcxrvrjnhrpw.supabase.co', SBK='sb_publishable_PZahMMg-ZT2Ii36FYeZRVg_hAQdZUIU';
+  var SESS='sync:cloud:session', TSK='bk:ts', METAK='bk:meta';
+  function lget(k){ try{ return LS.getItem(k); }catch(e){ return null; } }
+  function jget(k,d){ try{ var v=lget(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+  function jset(k,v){ try{ LS.setItem(k,JSON.stringify(v)); }catch(e){} }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  /* Device-only keys never leave the phone. Everything else with a "family:" prefix is the user's data. */
+  var DEVICE=/^(sync|bk|studio|eyes|testdata|ui|debug|tmp):|^settings:(disclaimer|haptics|nativeHealth|nativeHealthLastSync|nativeHealthAuth|appleHealthSync|healthWeightSeen|workoutReminders|bedtimeReminder|lastExport|hrvSource|textSize)$/;
+  function synced(k){ return typeof k==='string' && k.indexOf(':')>0 && !DEVICE.test(k); }
+  var ts=jget(TSK,{}), meta=jget(METAK,{}), applying=false, busy=false, asking=false, lastMsg='', saveT=0, pushT=0;
+  function saveTs(){ clearTimeout(saveT); saveT=setTimeout(function(){ jset(TSK,ts); },400); }
+  function saveMeta(){ jset(METAK,meta); }
+  /* ---- note every change ---- */
+  var sp=Storage.prototype, oSet=sp.setItem, oRem=sp.removeItem;
+  sp.setItem=function(k,v){
+    var same=false;
+    try{ if(this===LS && !applying && synced(k)) same=(oGet.call(this,k)===String(v)); }catch(e){}
+    var r=oSet.call(this,k,v);
+    if(this===LS && !applying && synced(k) && !same){ ts[k]=[Date.now(),0]; saveTs(); schedule(); }
+    return r;
+  };
+  sp.removeItem=function(k){
+    var had=false; try{ had=this===LS && !applying && synced(k) && oGet.call(this,k)!==null; }catch(e){}
+    var r=oRem.call(this,k);
+    if(had){ ts[k]=[Date.now(),1]; saveTs(); schedule(); }
+    return r;
+  };
+  var oGet=sp.getItem;
+  /* ---- auth + REST ---- */
+  function sess(){ return jget(SESS,null); }
+  async function authCall(path,body){
+    var r=await fetch(SB+'/auth/v1/'+path,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify(body)}); var j={}; try{ j=await r.json(); }catch(e){}
+    if(!r.ok) throw new Error(j.msg||j.error_description||j.message||('Sign-in failed ('+r.status+')')); return j;
+  }
+  function keep(j,email){ if(!j||!j.access_token) return null; var o={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:(j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600)),user_id:(j.user&&j.user.id)||(sess()||{}).user_id,email:(j.user&&j.user.email)||email||(sess()||{}).email}; jset(SESS,o); return o; }
+  async function fresh(){ var s=sess(); if(!s) return null; if(s.expires_at>Date.now()/1000+60) return s; try{ return keep(await authCall('token?grant_type=refresh_token',{refresh_token:s.refresh_token})); }catch(e){ return s.expires_at>Date.now()/1000?s:null; } }
+  async function rest(path,opt){
+    var s=await fresh(); if(!s) throw new Error('Signed out'); opt=opt||{};
+    var h={apikey:SBK,Authorization:'Bearer '+s.access_token,'Content-Type':'application/json'}; for(var k in (opt.headers||{})) h[k]=opt.headers[k];
+    var r=await fetch(SB+'/rest/v1'+path,{method:opt.method||'GET',headers:h,body:opt.body});
+    if(!r.ok){ var t=''; try{ t=await r.text(); }catch(e){} throw new Error('Cloud '+r.status+' '+t.slice(0,140)); } return r;
+  }
+  /* ---- helpers ---- */
+  function localKeys(){ var out=[]; for(var i=0;i<LS.length;i++){ var k=LS.key(i); if(synced(k)) out.push(k); } return out; }
+  function dayCount(keys){ var n=0; keys.forEach(function(k){ if(/^(entry|training):/.test(k)) n++; }); return n; }
+  function iso(ms){ return new Date(ms).toISOString(); }
+  async function fetchRemote(since){
+    var rows=[], from=since?'&synced_at=gt.'+encodeURIComponent(since):'';
+    for(var page=0;page<200;page++){
+      var got=await (await rest('/user_data?select=k,v,deleted,updated_at,synced_at&order=synced_at.asc,k.asc&limit=1000&offset='+(page*1000)+from)).json();
+      rows=rows.concat(got); if(got.length<1000) break;
+    }
+    return rows;
+  }
+  function applyRow(row,force){
+    var k=row.k; if(!synced(k)) return false;
+    var rms=Date.parse(row.updated_at)||0, mine=ts[k];
+    if(!force && mine && mine[0]>=rms) return false;
+    applying=true;
+    try{ if(row.deleted){ if(oGet.call(LS,k)===null){ ts[k]=[rms,1]; return false; } oRem.call(LS,k); ts[k]=[rms,1]; } else { if(oGet.call(LS,k)===row.v){ ts[k]=[rms,0]; return false; } oSet.call(LS,k,row.v); ts[k]=[rms,0]; } }
+    catch(e){ return false; } finally{ applying=false; }
+    return true;
+  }
+  function afterApply(){
+    try{ invalidateTrainingSessions(); invalidateSignalWindows(); invalidateBodyweightTimeline(); }catch(e){}
+    try{ window.__tabRan={}; }catch(e){}
+  }
+  async function pushDirty(){
+    var since=meta.pushedAt||0, start=Date.now(), batch=[], keys=Object.keys(ts).filter(function(k){ return synced(k)&&ts[k][0]>=since; });
+    var uid=(sess()||{}).user_id; if(!uid||!keys.length){ meta.pushedAt=start; saveMeta(); return 0; }
+    keys.forEach(function(k){ var d=ts[k][1]===1, v=d?null:oGet.call(LS,k); if(!d&&v===null){ ts[k]=[Date.now(),1]; d=true; } batch.push({user_id:uid,k:k,v:v,deleted:d,updated_at:iso(ts[k][0])}); });
+    for(var i=0;i<batch.length;i+=200){ await rest('/user_data?on_conflict=user_id,k',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(batch.slice(i,i+200))}); }
+    meta.pushedAt=start; saveMeta(); return batch.length;
+  }
+  async function pullNew(){
+    var rows=await fetchRemote(meta.pulledAt||''), n=0;
+    rows.forEach(function(r){ if(applyRow(r)) n++; if(!meta.pulledAt||r.synced_at>meta.pulledAt) meta.pulledAt=r.synced_at; });
+    saveTs(); jset(TSK,ts); saveMeta(); return n;
+  }
+  /* ---- the sync pass ---- */
+  async function run(){
+    if(busy||asking||!sess()) return; if(meta.uid!==sess().user_id){ return firstLink(); }
+    busy=true; lastMsg='';
+    try{ var n=await pullNew(); await pushDirty(); meta.at=Date.now(); saveMeta(); if(n){ afterApply(); changedFromOutside(n); } }
+    catch(e){ lastMsg=String(e.message||e); }
+    busy=false; paint();
+  }
+  function schedule(){ if(!sess()||meta.uid!==(sess()||{}).user_id) return; clearTimeout(pushT); pushT=setTimeout(run,4000); }
+  function changedFromOutside(n){
+    var busyNow=document.querySelector('#logSheet.open,#logSheet.show,.log-sheet.open'); var last=+(sessionStorage.getItem('bk:reloaded')||0);
+    toast('Synced '+n+' change'+(n===1?'':'s')+' from your other device');
+    if(!busyNow && Date.now()-last>30000 && !(window.__touchAt&&Date.now()-window.__touchAt<4000)){ try{ sessionStorage.setItem('bk:reloaded',String(Date.now())); }catch(e){} setTimeout(function(){ location.reload(); },1100); }
+  }
+  /* ---- first time on this phone: ask what to do if both sides have data ---- */
+  async function firstLink(){
+    if(busy) return; busy=true; lastMsg='';
+    try{
+      var remote=await fetchRemote(''), live=remote.filter(function(r){ return !r.deleted&&synced(r.k); }), mine=localKeys();
+      if(!live.length||!dayCount(mine)){ await link('merge',remote); }
+      else{
+        busy=false; asking=true; var o=sheet('<h3>Back up to your account</h3><p class="sx-note">Both this phone and your account already have data.</p>'
+          +'<div class="sx-g"><h4>This phone</h4><p>'+dayCount(mine)+' days and sessions</p></div><div class="sx-g"><h4>Your account</h4><p>'+dayCount(live.map(function(r){ return r.k; }))+' days and sessions</p></div>'
+          +'<div class="sx-btns"><button type="button" data-a="merge" class="go">Keep both (newest edit wins)</button><button type="button" data-a="account">Replace this phone with my account</button><button type="button" data-a="device">Replace my account with this phone</button><button type="button" data-a="later">Not now</button></div><p class="sx-fine">Tip: Settings → Backup &amp; Restore can export a file first.</p>');
+        o.addEventListener('click',async function(ev){ var a=ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-a'); if(!a) return; if(a==='later'){ asking=false; closeSheet(); return; }
+          ev.target.disabled=true; busy=true; asking=false;
+          try{ await link(a,await fetchRemote('')); closeSheet(); } catch(e){ lastMsg=String(e.message||e); closeSheet(); busy=false; paint(); } });
+        return;
+      }
+    }catch(e){ lastMsg=String(e.message||e); busy=false; paint(); }
+  }
+  async function link(mode,remote){
+    var uid=sess().user_id, now=Date.now(), n=0;
+    try{
+      if(mode==='account'){ localKeys().forEach(function(k){ applying=true; try{ oRem.call(LS,k); }finally{ applying=false; } delete ts[k]; }); remote.forEach(function(r){ if(!r.deleted&&applyRow(r,true)) n++; }); }
+      else if(mode==='device'){ await rest('/user_data?user_id=eq.'+encodeURIComponent(uid),{method:'DELETE',headers:{Prefer:'return=minimal'}}); remote=[]; localKeys().forEach(function(k){ ts[k]=[now,0]; }); }
+      else{ var have={}; remote.forEach(function(r){ have[r.k]=1; if(applyRow(r)) n++; }); localKeys().forEach(function(k){ if(!ts[k]) ts[k]=[have[k]?0:now,0]; }); }
+      meta.uid=uid; meta.pulledAt=remote.reduce(function(m,r){ return r.synced_at>m?r.synced_at:m; },''); meta.pushedAt=mode==='account'?now:0;
+      jset(TSK,ts); saveMeta();
+      await pushDirty(); meta.at=Date.now(); saveMeta(); busy=false;
+      afterApply(); if(n||mode==='account'){ toast('Backed up and synced'); setTimeout(function(){ location.reload(); },900); } else { toast('Backed up'); paint(); }
+    }catch(e){ busy=false; throw e; }
+  }
+  /* ---- Settings: Account & backup ---- */
+  function sheet(inner){ var o=document.getElementById('syncSheet'); if(o) o.remove(); o=document.createElement('div'); o.id='syncSheet'; o.className='sync-sheet'; o.innerHTML='<div class="sx-card" role="dialog" aria-modal="true">'+inner+'</div>'; document.body.appendChild(o); return o; }
+  function closeSheet(){ var o=document.getElementById('syncSheet'); if(o) o.remove(); }
+  function toast(t){ try{ showToast(t); }catch(e){} }
+  var INP='width:100%;margin:2px 0 6px;padding:10px;border-radius:10px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;font:inherit;box-sizing:border-box;';
+  function paint(){
+    var g=document.getElementById('cloudGroup'); if(!g) return; var s=sess(), html;
+    if(!s){
+      html='<div class="group-head"><div class="group-title">Account &amp; backup</div><div class="group-sub">Optional. Back up your training and open it on a second phone.</div></div>'
+        +'<input id="bkEmail" type="email" autocomplete="email" placeholder="Email" style="'+INP+'"><input id="bkPass" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" style="'+INP+'">'
+        +(lastMsg?'<div class="sync-line warn"><span>'+esc(lastMsg)+'</span></div>':'')
+        +'<div class="sync-btns"><button type="button" data-a="signin">Sign in</button><button type="button" data-a="signup">Create account</button></div>'
+        +'<div class="sx-fine" style="font-size:12px;opacity:.7;margin-top:6px">The app works fully without an account. Your data is never sold or used for ads.</div>';
+    } else {
+      var when=meta.at?new Date(meta.at).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'not yet';
+      html='<div class="group-head"><div class="group-title">Account &amp; backup</div></div><div class="sync-line"><span>Signed in</span><b>'+esc(s.email||'')+'</b></div><div class="sync-line"><span>Last backed up</span><b>'+esc(busy?'Syncing…':when)+'</b></div>'
+        +(lastMsg?'<div class="sync-line warn"><span>'+esc(lastMsg)+'</span></div>':'')
+        +'<div class="sync-btns"><button type="button" data-a="now">Back up now</button><button type="button" data-a="out">Sign out</button><button type="button" data-a="del">Delete account</button></div>';
+    }
+    if(g.dataset.h!==html){ var ae=document.activeElement; if(ae&&g.contains(ae)&&ae.tagName==='INPUT') return; var ev0=(document.getElementById('bkEmail')||{}).value, pv0=(document.getElementById('bkPass')||{}).value; g.innerHTML=html; g.dataset.h=html; var e1=document.getElementById('bkEmail'), p1=document.getElementById('bkPass'); if(e1&&ev0) e1.value=ev0; if(p1&&pv0) p1.value=pv0; }
+  }
+  function mount(){
+    var anchor=document.querySelector('[data-collapse="backupampr"].group-head'), host=anchor&&anchor.parentNode, g=document.getElementById('cloudGroup');
+    if(!g&&host&&host.parentNode){ g=document.createElement('div'); g.id='cloudGroup'; g.className='group form-panel'; host.parentNode.insertBefore(g,host); }
+    if(g&&host&&!g.__follow){ g.__follow=1; var fl=function(){ g.classList.toggle('s2-show',host.classList.contains('s2-show')); }; fl(); new MutationObserver(fl).observe(host,{attributes:true,attributeFilter:['class']}); }
+    paint();
+  }
+  document.addEventListener('click',async function(ev){
+    var t=ev.target; if(!t||!t.closest) return; var g=t.closest('#cloudGroup'); if(!g) return; var a=t.getAttribute('data-a'); if(!a) return;
+    if(a==='signin'||a==='signup'){
+      var em=((document.getElementById('bkEmail')||{}).value||'').trim(), pw=(document.getElementById('bkPass')||{}).value||'';
+      if(!em||pw.length<8){ lastMsg='Enter your email and a password of 8+ characters'; g.dataset.h=''; paint(); return; }
+      try{ var j=await authCall(a==='signin'?'token?grant_type=password':'signup',{email:em,password:pw});
+        if(!keep(j,em)){ lastMsg='Account created. Open the confirmation email, then sign in.'; g.dataset.h=''; paint(); return; }
+        lastMsg=''; g.dataset.h=''; toast('Signed in'); paint(); run(); }
+      catch(e){ lastMsg=String(e.message||e); g.dataset.h=''; paint(); }
+      return;
+    }
+    if(a==='now'){ meta.pulledAt=meta.pulledAt||''; await run(); toast(lastMsg?'Could not back up':'Backed up'); g.dataset.h=''; paint(); return; }
+    if(a==='out'){ try{ LS.removeItem(SESS); }catch(e){} meta={}; saveMeta(); lastMsg=''; g.dataset.h=''; paint(); toast('Signed out. Your data stays on this phone.'); return; }
+    if(a==='del'){
+      var o=sheet('<h3>Delete your account?</h3><p class="sx-note">This permanently deletes your account and every backup of your data on our server. The data on this phone is not touched.</p><div class="sx-btns"><button type="button" data-a="yes" class="go">Delete account</button><button type="button" data-a="no">Cancel</button></div>');
+      o.addEventListener('click',async function(e2){ var b=e2.target&&e2.target.getAttribute&&e2.target.getAttribute('data-a'); if(b==='no') return closeSheet(); if(b!=='yes') return; e2.target.disabled=true;
+        try{ await (async function(){ var s2=await fresh(); var r=await fetch(SB+'/rest/v1/rpc/delete_my_account',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+s2.access_token,'Content-Type':'application/json'},body:'{}'}); if(!r.ok) throw new Error('Could not delete ('+r.status+')'); })();
+          try{ LS.removeItem(SESS); }catch(e){} meta={}; saveMeta(); lastMsg=''; closeSheet(); g.dataset.h=''; paint(); toast('Account deleted'); }
+        catch(err){ closeSheet(); lastMsg=String(err.message||err); g.dataset.h=''; paint(); } });
+    }
+  },false);
+  var css=document.createElement('style'); css.textContent='#cloudGroup .sync-btns button{font:inherit;font-weight:600;padding:9px 14px;border-radius:999px;border:1.5px solid currentColor;background:transparent;color:inherit;margin:4px 6px 0 0}#cloudGroup .sync-line{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:14px}#cloudGroup .sync-line.warn{color:#c0392b}';
+  document.head.appendChild(css);
+  window.__bk={run:run,ts:function(){ return ts; },meta:function(){ return meta; },synced:synced,paint:paint};
+  function boot(){ mount(); document.addEventListener('visibilitychange',function(){ if(!sess()) return; if(document.hidden){ clearTimeout(pushT); run(); } else run(); }); if(sess()) run(); setInterval(function(){ if(sess()&&!document.hidden&&(!meta.at||Date.now()-meta.at>120000)) run(); },30000); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(boot,1500); }); else setTimeout(boot,1500);
+})();
+/* PACEMADE CLOUD BACKUP END */
+
 
 
 /* Studio look: split a trailing unit off the big figure so it sits small beside the number */
