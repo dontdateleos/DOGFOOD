@@ -5054,9 +5054,6 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
      the screen edge, so its own fields put that 14px back. */
   .fields{ padding-left:0; padding-right:0; }
   .form-panel > .fields{ padding-left:var(--gutter); padding-right:var(--gutter); }
-  .trend-flag{ font-family:var(--sans); font-size:var(--fs-sm); padding:10px 12px; border:1px solid var(--hair); border-left:3px solid var(--dim); background:transparent; color:var(--dim); border-radius:0; margin-bottom:8px; line-height:1.5; }
-  .trend-flag.up{ border-left-color:var(--accent); }
-  .trend-flag.down{ border-left-color:var(--bad); }
   /* --toast-from is which way it comes in: up from below when you tapped low, down from
      above when you tapped high. */
   /* left/right 0 with an auto margin rather than left:50% — a fixed box laid out from the
@@ -6161,7 +6158,7 @@ html.s2 body.tab-data .s2-hist{ display:block; margin:16px 16px 4px; }
 .s2-hist .stats div:first-child{ border-left:0; }
 .s2-hist .stats b{ display:block; font:italic 800 28px/1 'Barlow Condensed','Arial Narrow',var(--sans),sans-serif; }
 .s2-hist .stats span{ font:700 11px var(--sans); text-transform:uppercase; letter-spacing:.06em; color:#55554f; }
-html.s2 body.tab-data #exSearchInput{ border-radius:999px; padding:12px 16px; border:1px solid rgba(var(--ink-rgb),.2); background:#fff; }
+#s2page .pg-exs input{ width:100%; box-sizing:border-box; border-radius:999px; padding:12px 16px; border:1px solid rgba(var(--ink-rgb),.2); background:#fff; }
 
 /* ARTIFACT PASS — Training copied from the design: warm paper, #FBF8F2 cards with 1.5px #E4DCCB lines */
 html.s2[data-ground="bone"]{ --ground:#F6F1E7; --ground-rgb:246,241,231; }
@@ -6274,10 +6271,6 @@ html.s2 .panel.s2-m > .s2-menu{ padding-left:12px; padding-right:12px; }
 /* PROGRESS: the goals card and the Performance group */
 .s2-sumcard{ display:none; }
 html.s2 body.tab-data .s2-sumcard.on{ display:block; margin:12px 16px 0; padding:12px 14px; border:1.5px solid #E4DCCB; border-radius:18px; background:#FBF8F2; color:#151515; }
-.s2-sumcard .chs{ display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
-.s2-sumcard .chs :is(span,button){ padding:5px 11px; border-radius:999px; background:#E9E3D6; font:700 14px 'Barlow',sans-serif; }
-.s2-sumcard .chs button{ border:0; color:inherit; cursor:pointer; }
-.s2-sumcard .chs :is(span,button):first-child{ background:#C8F031; }
 .s2-sumcard .ln{ display:flex; justify-content:space-between; gap:10px; padding:4px 0; font:700 16px 'Barlow',sans-serif; }
 .s2-sumcard .ln span{ font:500 13px 'Barlow',sans-serif; color:#2A2620; text-align:right; }
 .s2-perf{ display:none; }
@@ -6476,7 +6469,7 @@ html.s2 body.tab-insights .s2-hero.on{ background:var(--hb); }
 .s2-hero .go{ z-index:3; }
 
 /* PROGRESS DETAIL: tapping a measure opens its own page, as in the design; the chart no longer sits under the list */
-html.s2 body.tab-data #trendsDataView .s2-chartgrp, html.s2 body.tab-data #trendsDataView #trendFlags, html.s2 body.tab-data #trendsDataView #chartMetricNote, html.s2 body.tab-data #trendsDataView #s2head{ display:none !important; }
+html.s2 body.tab-data #trendsDataView .s2-chartgrp, html.s2 body.tab-data #trendsDataView #chartMetricNote, html.s2 body.tab-data #trendsDataView #s2head{ display:none !important; }
 html.s2 body.tab-data #trendsDataView > .score-note{ display:none; }
 #s2detail{ display:none; }
 html.s2 #s2detail.on{ display:block; position:fixed; inset:0; z-index:90; overflow-y:auto; background:#F6F1E7; color:#151515; padding-bottom:calc(40px + env(safe-area-inset-bottom, 0px)); }
@@ -6492,10 +6485,8 @@ html.s2 #s2detail.on{ display:block; position:fixed; inset:0; z-index:90; overfl
 #s2detail #s2head{ display:flex !important; margin:18px 16px 4px; }
 #s2detail .s2-chartgrp{ margin:6px 16px 0; border:1.5px solid #E4DCCB; border-radius:18px; background:#FBF8F2; padding:6px 4px 2px; }
 #s2detail .s2-chartgrp .fields, #s2detail .s2-chartgrp .dot-field{ background:transparent !important; padding:0; border:0; }
-#s2detail #trendFlags, #s2detail #chartMetricNote{ margin:10px 16px 0; padding:12px 14px 12px 14px; border:1.5px solid #E4DCCB; border-radius:18px; background:#FBF8F2; color:#151515; }
-#s2detail #trendFlags *{ color:#151515; }
-#s2detail #trendFlags:empty, #s2detail #chartMetricNote[style*="none"]{ display:none; }
-#s2detail #trendFlags .score-note, #s2detail #trendFlags > *{ border:0 !important; padding:0 !important; margin:0; background:none !important; font:500 16px/1.4 'Barlow',sans-serif; text-transform:none; letter-spacing:0; }
+#s2detail #chartMetricNote{ margin:10px 16px 0; padding:12px 14px 12px 14px; border:1.5px solid #E4DCCB; border-radius:18px; background:#FBF8F2; color:#151515; }
+#s2detail #chartMetricNote[style*="none"]{ display:none; }
 #s2detail .s2-chartgrp.group{ box-shadow:none; }
 #s2detail .s2-chartgrp .fields{ border:0 !important; box-shadow:none !important; background:none !important; }
 #s2page{ display:none; }
@@ -6512,7 +6503,7 @@ html.s2 #s2page.on{ display:block; position:fixed; inset:0; z-index:90; overflow
 #s2page #s2head{ display:flex !important; margin:18px 16px 4px; }
 #s2page .s2-chartgrp{ margin:6px 16px 0; border:1.5px solid #E4DCCB; border-radius:18px; background:#FBF8F2; padding:6px 4px 2px; }
 #s2page .s2-chartgrp .fields, #s2page .s2-chartgrp .dot-field{ background:transparent !important; padding:0; border:0; }
-#s2page #trendFlags, #s2page #chartMetricNote{ margin:10px 16px 0; padding:12px 14px 12px 14px; border:1.5px solid #E4DCCB; border-radius:18px; background:#FBF8F2; color:#151515; }
+#s2page #chartMetricNote{ margin:10px 16px 0; padding:12px 14px 12px 14px; border:1.5px solid #E4DCCB; border-radius:18px; background:#FBF8F2; color:#151515; }
 
 #s2page .sub{ margin:4px 20px 0; font:700 13px 'Barlow',sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#5E574C; }
 #s2page .big{ display:flex; align-items:center; gap:12px; margin:16px 16px 4px; flex-wrap:wrap; }
@@ -6532,6 +6523,7 @@ html.s2 #s2page.on{ display:block; position:fixed; inset:0; z-index:90; overflow
 #s2page .sec h4{ margin:0 0 6px; font:700 12px 'Barlow',sans-serif; letter-spacing:.06em; text-transform:uppercase; color:#5E574C; }
 #s2page .sec .r{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 0; border-top:1.5px solid #E4DCCB; }
 #s2page .sec h4 + .r{ border-top:0; }
+#s2page .sec > .r:first-child:not(#_){ border-top:0 !important; }
 #s2page .sec .r b{ font:700 16px 'Barlow',sans-serif; }
 #s2page .sec .r span{ font:500 14px 'Barlow',sans-serif; color:#2A2620; text-align:right; }
 #s2page .sec .r em{ font:italic 800 20px/1 'Barlow Condensed','Arial Narrow',sans-serif; font-style:italic; }
@@ -7151,8 +7143,8 @@ html.studio #s2detail .per button.on{ opacity:1; border-bottom-color:var(--st-in
 html.studio #s2detail #s2head{ margin:20px 22px 4px !important; color:var(--st-ink) !important; }
 html.studio #s2detail #s2head .big{ font:300 96px/.85 var(--st-font) !important; font-style:normal !important; letter-spacing:-.075em !important; color:var(--st-ink) !important; }
 html.studio #s2detail #s2head .cap, html.studio #s2detail #s2head .md{ color:var(--st-ink) !important; font:500 11px var(--st-font) !important; letter-spacing:.09em; text-transform:uppercase; }
-html.studio #s2detail .s2-chartgrp, html.studio #s2detail #trendFlags, html.studio #s2detail #chartMetricNote{ background:transparent !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; color:var(--st-ink) !important; }
-html.studio #s2detail #trendFlags *, html.studio #s2detail #chartMetricNote *{ color:var(--st-ink) !important; font-family:var(--st-font) !important; }
+html.studio #s2detail .s2-chartgrp, html.studio #s2detail #chartMetricNote{ background:transparent !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; color:var(--st-ink) !important; }
+html.studio #s2detail #chartMetricNote *{ color:var(--st-ink) !important; font-family:var(--st-font) !important; }
 html.studio #s2detail text{ fill:var(--st-ink) !important; font-family:var(--st-font) !important; }
 
 /* Studio: Track hero. One figure, one chart, then the rows. */
@@ -7262,7 +7254,6 @@ html.studio #s2page .pg-acts .st-btn:not(#_):not(#__){ margin-top:0 !important; 
 #s2page .pg-form .f-lab{ font:400 15px var(--sans); }
 #s2page .pg-all{ margin:14px 16px 0; }
 #s2page .pg-all .rh span{ font:500 11px var(--sans); opacity:.6; }
-.s2-prfeed .wr.pr{ cursor:default; }
 html.studio:not(.pn) #s2page .pg-line:not(#_){ font:400 14px/1.4 var(--st-font) !important; color:var(--st-ink) !important; padding:0 6px; }
 html.studio:not(.pn) #s2page .pg-acts :is(.pg-del,.pg-cancel):not(#_){ border-color:var(--st-ink); color:var(--st-ink); font-family:var(--st-font); }
 html.studio:not(.pn) #s2page .pg-acts .pg-del[data-arming="1"]:not(#_){ background:var(--st-ink) !important; color:var(--st-paper) !important; }
@@ -7273,7 +7264,6 @@ html.studio:not(.pn) #s2page .pg-all .wr .wi:not(#_){ display:none !important; }
 html.studio:not(.pn) #s2page .pg-all .wr b:not(#_){ font:400 15px var(--st-font) !important; }
 html.studio:not(.pn) #s2page .pg-all .wr :is(span,i,small):not(#_){ font-weight:300; color:var(--st-dim); }
 html.studio:not(.pn) #s2page .pg-all h3:not(#_){ font:500 11px var(--st-font) !important; letter-spacing:.09em; text-transform:uppercase; }
-html.studio:not(.pn) #historyDataView .s2-prfeed .wr.pr:not(#_){ cursor:default; }
 html.studio:not(.pn) :is(#musclesDataView .mv-seg,#s2detail .per):not(#_):not(#__){ display:flex !important; justify-content:flex-start !important; gap:20px !important; padding:0 22px !important; margin:14px 0 0 !important; border:0 !important; background:transparent !important; }
 html.studio:not(.pn) :is(#musclesDataView .mv-seg button,#s2detail .per button):not(#_):not(#__){ flex:none !important; width:auto !important; min-height:0 !important; background:transparent !important; border:0 !important; border-bottom:2px solid transparent !important; border-radius:0 !important; padding:0 0 4px !important; font:500 12px var(--st-font,Inter),sans-serif !important; font-style:normal !important; text-transform:none !important; letter-spacing:normal !important; color:var(--st-ink) !important; opacity:1 !important; }
 html.studio:not(.pn) :is(#musclesDataView .mv-seg button.on,#s2detail .per button.on):not(#_):not(#__){ border-bottom-color:var(--st-ink) !important; background:transparent !important; color:var(--st-ink) !important; }
@@ -7283,7 +7273,6 @@ html.studio:not(.pn) :is(#musclesDataView .mv-seg button.on,#s2detail .per butto
 html.studio:not(.pn) #musclesDataView .mv-idle summary:not(#_){ padding:10px 22px; color:var(--st-dim); font-family:var(--st-font); }
 .s2-sumcard .ln{ flex-wrap:wrap; }
 .s2-sumcard .ln span{ white-space:nowrap; margin-left:auto; }
-html.studio body .s2-sumcard .chs button:not(#_):not(#__){ display:inline-flex !important; align-items:center; width:auto !important; flex:none !important; height:auto !important; min-height:0 !important; margin:0 !important; padding:5px 11px !important; border-radius:999px !important; font:400 15px var(--st-font,Inter),sans-serif !important; letter-spacing:0 !important; text-transform:none !important; box-shadow:none !important; }
 /* CONTOUR SETTING: Subtle is faint and still, Off removes the layer. */
 html[data-contours="off"] #stContours{ display:none !important; }
 html.studio:not(.pn)[data-contours="subtle"] #stContours{ opacity:.07; animation:none !important; }
@@ -7438,7 +7427,6 @@ html.studio body :is(.rec-title,.rest-word,.s2-donehd,.s2-weekbtn .wt b):not(#_)
 html.studio body .rest-word:not(#_):not(#__){ font-size:44px !important; }
 html.studio body .s2-weekbtn .fl:not(#_){ background:transparent !important; border:1px solid var(--st-line); color:var(--st-ink) !important; }
 html.studio body .s2-weekbtn .wt i:not(#_){ color:var(--st-dim) !important; }
-html.studio body :is(.s2-sumcard .chs span,.s2-sumcard .chs button):not(#_){ background:transparent !important; border:1px solid var(--st-ink) !important; color:var(--st-ink) !important; }
 html.studio body :is(.rec-pill,.pill,.s2-time,.rm .pl,.row .rc .pl):not(#_){ background:transparent !important; border:1px solid var(--st-line) !important; color:var(--st-ink) !important; }
 
 html.studio body .s2-menu button.row{ border-radius:0 !important; box-shadow:none !important; background:transparent !important; border:0 !important; border-top:1px solid var(--st-line) !important; }
@@ -7534,8 +7522,8 @@ html.studio:not(.pn) #historyDataView .s2-hist .wr :is(span,i,small){ font-weigh
 html.studio:not(.pn) #historyDataView .s2-hist h3{ font-size:11px !important; }
 html.studio:not(.pn) #historyDataView :is(input[type=search],input[type=date]){ background:transparent !important; border:0 !important; border-bottom:1px solid var(--st-line) !important; border-radius:0 !important; color:var(--st-ink); font:300 15px var(--sans) !important; }
 html.studio:not(.pn) #historyDataView .fields{ background:transparent !important; border:0 !important; padding:0 22px; }
-html.studio:not(.pn) #blockHistoryBody :is(.bh-bar,[class*=bar],progress){ background:var(--st-line) !important; border-radius:0 !important; }
-html.studio:not(.pn) #blockHistoryBody :is(.score-note,[class*=note]){ border-left:1px solid var(--st-ink) !important; background:transparent !important; font-weight:300; }
+html.studio:not(.pn) #s2page .pg-blocks :is(.bh-bar,[class*=bar],progress){ background:var(--st-line) !important; border-radius:0 !important; }
+html.studio:not(.pn) #s2page .pg-blocks :is(.score-note,[class*=note]){ border-left:1px solid var(--st-ink) !important; background:transparent !important; font-weight:300; }
 html.studio:not(.pn) #musclesDataView .mv-ctl{ padding:0 22px; }
 html.studio:not(.pn) #musclesDataView .mv-seg:not(#_):not(#__){ display:flex !important; gap:20px !important; margin:14px 0 0 !important; padding:0 !important; border:0 !important; background:transparent !important; }
 html.studio:not(.pn) #musclesDataView .mv-seg button:not(#_):not(#__){ background:transparent !important; border:0 !important; border-bottom:2px solid transparent !important; border-radius:0 !important; padding:0 0 4px !important; font:400 12px var(--sans) !important; text-transform:none; color:var(--st-ink) !important; opacity:.45; }
@@ -7813,7 +7801,8 @@ html.studio #s2banner:not(.has-back):not(.is-sub) .s2-title, html.studio #s2bann
 html.studio #s2banner:not(.has-back):not(.is-sub) #s2score{ top:calc(var(--s2-top) + 15px); left:60px; max-width:60%; }
 html.studio #s2banner:not(.has-back):not(.is-sub) .s2-actions{ top:calc(var(--s2-top) + 52px); }
 html.studio #s2banner:not(.has-back):not(.is-sub):not([data-tab="insights"]) #s2score{ display:none !important; }
-html.studio .st-blk #trendPeriodPills:not(#_){ padding:0 !important; margin:16px 0 0 !important; }
+/* Daily / Weekly lives on the detail page only; the pills stay in the DOM as the state the detail page sets. */
+html.studio #trendsDataView #trendPeriodPills:not(#_){ display:none !important; }
 html.studio :is(.s2-bit,.s3bit){ display:none !important; }
 html.studio .s3-hero .go svg:not(#_), html.studio .s3-hero .go .br:not(#_){ display:none !important; }
 html.studio .s2-hero .go svg:not(#_){ display:none !important; }
@@ -9771,12 +9760,6 @@ if(!window.__pnHold)window.__curtain();
          on a reading tab. -->
     <div id="musclesDataView" style="display:none;"></div>
     <div id="trendsDataView" style="display:none;">
-    <!-- The chart had no head at all: no title, no band, no number, with the metric pills
-         sitting straight on the ground while the two readouts around it were banded
-         sections. It is the thing this sub-view exists for. -->
-    <div class="group">
-      <div class="group-head"><div class="group-title">Over time</div><div class="group-sub">the whole history, not a trailing window</div></div>
-    </div>
     <div class="session-type" id="trendMetricPills">
       <div class="type-btn active" data-metric="charge">Charge<i class="btn-legend">0&ndash;100</i></div>
       <div class="type-btn" data-metric="restingHR">Resting HR<i class="btn-legend">bpm</i></div>
@@ -9796,8 +9779,6 @@ if(!window.__pnHold)window.__curtain();
       </div>
     </div>
     <div class="score-note note-live" id="chartMetricNote" style="display:none;"></div>
-    <div id="trendFlags"></div>
-    <div class="score-note">Your whole history, so you can spot slow changes over months.</div>
 
     <!-- ADAPTATION TRACKING HAS GONE, AND IT IS NOT COMING BACK IN THAT SHAPE.
          It compared the last three logged instances of an exercise by WEIGHT — no time
@@ -9823,31 +9804,8 @@ if(!window.__pnHold)window.__curtain();
            under it — the coloured box, but no band, no top rule and no counter, because the
            counter increments on .group-head and there was none. Workout History's only
            number was therefore a lone 01 beside the LAST of its three sections. -->
-      <!-- ONE LIFT AT A TIME, FIRST, BECAUSE IT IS THE QUESTION PEOPLE ARRIVE WITH.
-           "How has my squat gone" was answerable — every session of every lift is in
-           storage — and had nowhere to be asked. The two sections under it are both
-           by-date: one day's workouts, or one block's totals. This is the other axis. -->
-      <div class="group">
-        <div class="group-head"><div class="group-title">Per exercise</div><div class="group-sub">search a lift to see how it has gone</div></div>
-        <div class="fields">
-          <input type="search" id="exSearchInput" placeholder="Search an exercise" autocomplete="off" aria-label="Search a logged exercise">
-          <div id="exSearchResults"></div>
-        </div>
-      </div>
-
-      <!-- The date picker repeated Recent workouts above it; See all opens the full list instead. -->
-      <div class="group" style="display:none;">
-        <div class="group-head"><div class="group-title">Workout History</div></div>
-        <div class="fields">
-          <div class="field-row"><input type="date" id="prevWorkoutsDate"></div>
-          <div id="prevWorkoutsResults"></div>
-        </div>
-      </div>
-
-      <div class="group">
-        <div class="group-head"><div class="group-title">Block history</div></div>
-        <div class="fields" id="blockHistoryBody"></div>
-      </div>
+      <!-- Per exercise and Block history are pages now (History › Lifts, History › Blocks), and the
+           hidden date picker that repeated Recent workouts is gone. -->
 
       <!-- "Looking back" was here: what preceded your flare-ups, pooled across all of them.
            It is a per-injury button on Body now. The question is one you have while looking
@@ -15402,9 +15360,6 @@ function activateDataSubView(view){
     // and the lift you just did should be in the list with its count already up.
     exSearchIndex = null;
     exSuggestIndex = null;
-    renderExerciseSearch();
-    renderBlockHistory();
-    if(document.getElementById('prevWorkoutsDate').value) renderPrevWorkoutsForDate();
   }
   updateFooterVisibility();
 }
@@ -20946,7 +20901,6 @@ function renderScoreDrivers(){
       ${costs.length ? `<div class="drv-label">Dropping it · how to improve</div>${costs.map(d=> row(d, SR_DRIVER_FIX[d.k])).join('')}`
                      : '<div class="score-note">Nothing has been costing you more than a point this week.</div>'}
       ${helps.length ? `<div class="drv-label">Holding it up</div>${helps.map(d=> row(Object.assign({}, d, { label: SR_DRIVER_GOOD[d.k] || d.label }), '')).join('')}` : ''}
-      <div class="score-note">Points are each input’s share of the morning score against an average morning (50). The breakdown sheet shows today’s.</div>
     </div>`;
   el.hidden = false;
 }
@@ -29148,9 +29102,7 @@ async function buildExerciseIndex(){
    panel reads as broken, and "what have I been doing" is a fair question in its own right —
    the list IS the answer to it until you type. */
 const EX_SEARCH_MAX = 12;
-async function renderExerciseSearch(){
-  const input = document.getElementById('exSearchInput');
-  const out = document.getElementById('exSearchResults');
+async function renderExerciseSearch(input, out){
   if(!input || !out) return;
   if(!exSearchIndex) exSearchIndex = await buildExerciseIndex();
   if(!exSearchIndex.length){
@@ -29311,19 +29263,6 @@ async function renderExSuggest(input){
   });
 })();
 
-(function wireExerciseSearch(){
-  const input = document.getElementById('exSearchInput');
-  const out = document.getElementById('exSearchResults');
-  if(!input || !out) return;
-  input.addEventListener('input', ()=> renderExerciseSearch());
-  const open = el => showLiftHistory(el.dataset.ex, el.dataset.name);
-  out.addEventListener('click', e=>{ const el = e.target.closest('.ex-search-hit'); if(el) open(el); });
-  out.addEventListener('keydown', e=>{
-    if(e.key !== 'Enter' && e.key !== ' ') return;
-    const el = e.target.closest('.ex-search-hit');
-    if(el){ e.preventDefault(); open(el); }
-  });
-})();
 
 /* THE SHAPE OF ONE LIFT OVER ITS WHOLE HISTORY.
    One point per session — the best estimated single from that day's sets, which is what makes
@@ -43687,8 +43626,7 @@ async function showInjuryDiagnosis(inj){
 // Summarises each completed block from logged sessions: total volume load, sessions
 // completed, and the working load on the most-trained lifts. Week-scoped views can't show
 // whether blocks are compounding, which is the whole point of running them.
-async function renderBlockHistory(){
-  const body = document.getElementById('blockHistoryBody');
+async function renderBlockHistory(body){
   if(!body) return;
   body.innerHTML = '<div class="skeleton tall"></div>';
   try{
@@ -48783,41 +48721,6 @@ async function blockSummaryHtml(block){
   }
   return '';
 }
-document.getElementById('prevWorkoutsDate').addEventListener('change', renderPrevWorkoutsForDate);
-async function renderPrevWorkoutsForDate(){
-  const date = document.getElementById('prevWorkoutsDate').value;
-  const container = document.getElementById('prevWorkoutsResults');
-  if(!date){ container.innerHTML = ''; return; }
-  const sessions = await getAllTrainingSessions();
-  const dayMatches = sessions.filter(s=>s.date===date).sort((a,b)=>(a.timestamp||0)-(b.timestamp||0));
-  if(dayMatches.length===0){
-    container.innerHTML = '<div class="score-note" style="margin-top:8px;">Nothing logged that day.</div>';
-    return;
-  }
-  container.innerHTML = dayMatches.map(s=>{
-    if(s.type==='strength'){
-      const exList = (s.exercises||[]).map(e=>{
-        const repsLabel = e.repsPerSet ? e.repsPerSet.join('/') : e.reps;
-        // A set logged with reps-left has a label and no drop-off; one read off the reps has both. Say what is there.
-        const eff = e.effort || {};
-        const effortBits = [eff.label, eff.dropPct != null && isFinite(eff.dropPct) ? `${eff.dropPct}% rep drop-off` : ''].filter(Boolean);
-        const effortLabel = effortBits.length
-          ? `<div class="score-note" style="margin:-4px 0 6px; padding-left:2px;">${effortBits.join(' — ')}</div>`
-          : '';
-        return `<div class="log-entry"><span>${e.name}</span><span>${e.sets}×${repsLabel} @ ${e.weight}kg</span></div>${effortLabel}`;
-      }).join('');
-      const tag = s.workoutTag ? ' — ' + s.workoutTag.replace('_',' ') : '';
-      return `<div class="log" style="margin-top:10px;"><div class="log-title">Strength${tag}</div>${exList}<div class="score-note">Total volume: ${Math.round(s.totalVolume||0)}kg</div></div>`;
-    } else if(s.type==='run'){
-      return `<div class="log" style="margin-top:10px;"><div class="log-title">Run — ${s.runType||'—'}</div><div class="log-entry"><span>${s.distanceKm ?? '—'}km</span><span>${s.durationMin ?? '—'}min${(paceLabel(s.distanceKm, s.durationMin) || s.pace) ? ' · '+(paceLabel(s.distanceKm, s.durationMin) || s.pace) : ''}</span></div></div>`;
-    } else if(s.type==='mobility'){
-      const stList = (s.stretches||[]).map(st=>
-        `<div class="log-entry"><span>${st.name}</span><span>${st.sets}×${st.holdSeconds}s</span></div>`).join('');
-      return `<div class="log" style="margin-top:10px;"><div class="log-title">Mobility</div>${stList}</div>`;
-    }
-    return '';
-  }).join('');
-}
 
 // What the day is actually called. "Today's plan" is a label for a slot; "Full body" is
 // the session, and it is the thing you would say out loud if someone asked what you were
@@ -50222,29 +50125,6 @@ const METRIC_LABELS = { charge:'Charge', restingHR:'Resting HR', sleepHrs:'Sleep
 // to your specific unit or body — provisional until checked against a real DEXA reading.
 const BODY_FAT_BAND = { low: -6.6, high: 4.6 };
 
-function renderTrendFlags(points){
-  const el = document.getElementById('trendFlags');
-  if(points.length < 4){ el.innerHTML=''; return; }
-  const half = Math.max(2, Math.floor(points.length/3));
-  const recent = points.slice(-half).map(p=>p.y);
-  const prior = points.slice(-2*half, -half).map(p=>p.y);
-  if(prior.length === 0){ el.innerHTML=''; return; }
-  const recentAvg = mean(recent), priorAvg = mean(prior);
-  if(priorAvg === 0){ el.innerHTML=''; return; }
-  const pctChange = ((recentAvg-priorAvg)/Math.abs(priorAvg))*100;
-  const label = METRIC_LABELS[selectedTrendMetric] || selectedTrendMetric;
-
-  if(Math.abs(pctChange) < 5){
-    el.innerHTML = `<div class="trend-flag">${label} has been stable — no notable trend over this window.</div>`;
-    return;
-  }
-  const dir = pctChange > 0 ? 'up' : 'down';
-  const goodDirection = (selectedTrendMetric==='sleepDebt' || selectedTrendMetric==='restingHR') ? (dir==='down') : (dir==='up');
-  el.innerHTML = `<div class="trend-flag ${goodDirection?'up':'down'}">${label} trending ${dir} ${Math.abs(pctChange).toFixed(0)}% (recent vs earlier in this view). ${
-    selectedTrendMetric==='restingHR' && dir==='up' ? 'Worth watching — a resting heart rate that climbs for days can mean fatigue or illness building.' :
-    selectedTrendMetric==='sleepDebt' && dir==='up' ? 'Deficit is building — consider prioritizing sleep duration.' : ''
-  }</div>`;
-}
 
 // Per-exercise adaptation trend: is this movement progressing, plateaued, or declining
 // for this specific person, based on their last 3 logged instances. Simple first-vs-last
@@ -50257,7 +50137,6 @@ async function renderTrendChart(){
   if(!bodyMetric && (!res||!res.keys||res.keys.length===0)){
     drawTrendChart(document.getElementById('trendChart'), [], {}, null, METRIC_LABELS[selectedTrendMetric] || selectedTrendMetric,
       'Nothing here yet. Check in, or connect Apple Health, and the line draws itself.');
-    const f = document.getElementById('trendFlags'); if(f) f.innerHTML = '';
     return;
   }
   const dates = ((res && res.keys) || []).map(k=>k.replace('entry:','')).sort();
@@ -50318,7 +50197,6 @@ async function renderTrendChart(){
   }
 
   const aggregated = aggregatePoints(dataPoints, selectedTrendPeriod);
-  renderTrendFlags(aggregated);
 
   const METRIC_COLORS = {
     charge: { line:'var(--block-lime)', fill:'color-mix(in srgb, var(--block-lime) 15%, transparent)' },
@@ -54326,7 +54204,7 @@ loadGoalProfile().then(async ()=>{
     var m=MET[k]; if(!m) return; var per=(typeof selectedTrendPeriod==='string')?selectedTrendPeriod:'daily';
     var anyData=['charge','restingHR','sleepHrs','sleepDebt','weight','bodyFat'].some(function(x){ return ser[x]&&ser[x].length; });
     document.body.classList.toggle('st-e-data',!anyData);
-    if(!anyData){ if(stHeroEl&&stHeroEl.parentNode){ var pe0=document.getElementById('trendPeriodPills'); if(pe0&&stHeroEl.contains(pe0)) tv.appendChild(pe0); stHeroEl.parentNode.removeChild(stHeroEl); stHeroEl=null; }
+    if(!anyData){ if(stHeroEl&&stHeroEl.parentNode){ stHeroEl.parentNode.removeChild(stHeroEl); stHeroEl=null; }
       stEmp('stEmpData','trendsDataView',null,{lab:'Trends',t:'Nothing to see. Yet.',cap:'Check in each morning and the lines start drawing themselves.',btn:'Check in'},function(){ stNav('recover'); }); return; }
     stRm('stEmpData');
     var raw=(ser[k]||[]).slice(), vals=raw, unitWord='days', n=30;
@@ -54345,9 +54223,7 @@ loadGoalProfile().then(async ()=>{
     else bars='<path d="M0 '+(H-1)+'H'+W+'" class="base"/>';
     if(!stHeroEl){ stHeroEl=document.createElement('div'); stHeroEl.id='stHero'; stHeroEl.className='st-blk'; tv.insertBefore(stHeroEl,tv.firstChild); }
     var fig=last==null?'–':String(Math.round(last*10)/10);
-    var ppEl=document.getElementById('trendPeriodPills'); if(ppEl&&stHeroEl.contains(ppEl)) tv.appendChild(ppEl);
     stHeroEl.innerHTML='<div class="lab">'+kick+'</div><div class="fig'+(k==='charge'&&last!=null?' lg':'')+'">'+fig+(last!=null&&m[1]?(k==='charge'?' '+m[1]:'<small>'+m[1].trim()+'</small>'):'')+'</div><p class="cap">'+(parts.length?(lead?parts.slice(1).length?parts[0]+' '+parts.slice(1).join(' · ')+'.':parts[0]:parts.join(' · ')):'Log a few days and this fills in.')+'</p><div class="lab cl">'+label+'</div><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+bars+'</svg>';
-    if(ppEl){ var cl=stHeroEl.querySelector('.lab.cl'); if(cl) stHeroEl.insertBefore(ppEl,cl); }
     stIntro(stHeroEl,'stHero');
     /* Swipe the figure to move between measures; the dots say where you are. */
     (function(){
@@ -54367,17 +54243,17 @@ loadGoalProfile().then(async ()=>{
   /* Studio motion: when a tab or view opens, the label, figure and caption rise in, the number counts up and the bars grow from the baseline. */
   var stFreshT=null; window.__stFresh=false; window.__stPlayed={};
   function stFresh(){ if(performance.now()<(window.__noIntroUntil||0)) return; window.__stFresh=true; window.__stPlayed={}; clearTimeout(stFreshT); stFreshT=setTimeout(function(){ window.__stFresh=false; },1800); }
-  function stCount(el){
+  function stCount(el,ms){
     var tn=null; for(var i=0;i<el.childNodes.length;i++){ var n=el.childNodes[i]; if(n.nodeType===3&&/\d/.test(n.nodeValue)){ tn=n; break; } } if(!tn) return;
     var m=tn.nodeValue.match(/^(\D*)([\d,]*\.?\d+)(.*)$/); if(!m) return;
-    var raw=m[2], dec=(raw.split('.')[1]||'').length, comma=raw.indexOf(',')>-1, end=parseFloat(raw.replace(/,/g,'')), t0=performance.now(), D=800;
+    var raw=m[2], dec=(raw.split('.')[1]||'').length, comma=raw.indexOf(',')>-1, end=parseFloat(raw.replace(/,/g,'')), t0=performance.now(), D=ms||800;
     function fmt(v){ var t=v.toFixed(dec); if(comma) t=Number(t).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec}); return m[1]+t+m[3]; }
     (function f(t){ var k=Math.min(1,(t-t0)/D), e=1-Math.pow(1-k,3); if(k<1){ tn.nodeValue=fmt(end*e); requestAnimationFrame(f); } else tn.nodeValue=m[1]+raw+m[3]; })(t0);
   }
   function stIntro(el,key){
     if(!window.__stFresh||reduced()||window.__stPlayed[key]) return; window.__stPlayed[key]=1;
     [].forEach.call(el.querySelectorAll('.lab,.fig,.cap,.ttl,.mins,.go,#trendPeriodPills'),function(n,i){ n.animate([{opacity:.4,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:260,delay:i*20,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'}); });
-    [].forEach.call(el.querySelectorAll('.fig,.mins'),stCount);
+    [].forEach.call(el.querySelectorAll('.fig,.mins'),function(n){ stCount(n,key==='stHero'?600:0); });
     var rs=el.querySelectorAll('svg rect'), st=Math.min(18,400/Math.max(1,rs.length));
     [].forEach.call(rs,function(r,i){ r.style.transformBox='fill-box'; r.style.transformOrigin='50% 100%'; r.animate([{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:560,delay:200+i*st,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'}); });
   }
@@ -55245,20 +55121,26 @@ loadGoalProfile().then(async ()=>{
         var bars=keys.map(function(q){ var c=cnt[q]; return '<i class="'+(c?'':'z ')+(q===thisWk?'cur':'')+'" style="height:'+Math.max(5,Math.round(c/mx*100))+'%"></i>'; }).join('');
         /* PRs in the same twelve weeks the bars and the count above cover. */
         var prs=[]; try{ var ps=await progressSummary(); prs=((ps&&ps.prs)||[]).filter(function(b){ return b.date>=keys[0]; }); }catch(e){}
-        var rec=all.slice().sort(function(a,b){ return (b.date+String(b.timestamp||'')).localeCompare(a.date+String(a.timestamp||'')); }).slice(0,5);
-        var feed=prs.length?('<div class="s2-recent s2-prfeed"><div class="rh"><h3>Recent PRs</h3></div><div class="cardl">'+prs.slice(0,3).map(function(b){
-          return '<div class="wr pr"><span class="wt"><b>'+escapeHtmlLite(b.name)+' '+b.w+' × '+b.n+'</b><span>'+trackDate(b.date)+' · '+((typeof PR_KIND_WORD!=='undefined'&&PR_KIND_WORD[b.kind])||'PR')+'</span></span></div>'; }).join('')+'</div></div>'):'';
+        /* Three recent workouts; the PR list, every lift and the blocks are each one tap in. */
+        var rec=all.slice().sort(function(a,b){ return (b.date+String(b.timestamp||'')).localeCompare(a.date+String(a.timestamp||'')); }).slice(0,3);
+        var CH='<svg class="wc" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
         var recent=rec.length?('<div class="s2-recent"><div class="rh"><h3>Recent workouts</h3><button type="button" data-see>See all ›</button></div><div class="cardl">'+rec.map(rowHtml).join('')+'</div></div>'):'';
+        var more='<div class="s2-recent s2-more"><div class="cardl"><button type="button" class="wr" data-lifts><span class="wt"><b>Lifts</b></span>'+CH+'</button><button type="button" class="wr" data-blocks><span class="wt"><b>Blocks</b></span>'+CH+'</button></div></div>';
         var tm=Math.round(mins), tTxt=(tm>=600?Math.round(tm/60)+'h':tm>=60?(Math.round(tm/6)/10)+'h':tm+' min');
-        box.innerHTML='<div class="card"><div class="top"><h3>Last 12 weeks</h3><span>'+n+' session'+(n===1?'':'s')+'</span></div><div class="bars">'+bars+'</div></div>'
-          +'<div class="stats"><div><b>'+n+'</b><span>Workouts</span></div><div><b>'+(est?'~':'')+tTxt+'</b><span>Total time</span></div><div><b>'+prs.length+'</b><span>PRs set</span></div></div>'+feed+recent;
+        box.__prFrom=keys[0];
+        box.innerHTML='<div class="card"><div class="top"><h3>Last 12 weeks</h3></div><div class="bars">'+bars+'</div></div>'
+          +'<div class="stats"><div><b>'+n+'</b><span>Workouts</span></div><div><b>'+(est?'~':'')+tTxt+'</b><span>Total time</span></div><div'+(prs.length?' data-prs role="button" tabindex="0"':'')+'><b>'+prs.length+'</b><span>PRs set'+(prs.length?' ›':'')+'</span></div></div>'+recent+(all.length?more:'');
       }catch(e){} finally{ busy=false; }
     }
     box.addEventListener('click',function(e){
-      var b=e.target.closest('button'); if(!b) return;
+      var b=e.target.closest('button,[data-prs]'); if(!b) return;
       if(b.hasAttribute('data-see')){ if(window.__s2allWorkouts) window.__s2allWorkouts(); return; }
+      if(b.hasAttribute('data-prs')){ if(window.__s2prs) window.__s2prs(box.__prFrom); return; }
+      if(b.hasAttribute('data-lifts')){ if(window.__s2lifts) window.__s2lifts(); return; }
+      if(b.hasAttribute('data-blocks')){ if(window.__s2blocks) window.__s2blocks(); return; }
       if(b.dataset.d&&window.__s2workout){ window.__s2workout(b.dataset.d,b.dataset.ts||null); return; }
     });
+    box.addEventListener('keydown',function(e){ var t=(e.key==='Enter'||e.key===' ')&&e.target.closest('[data-prs]'); if(t){ e.preventDefault(); t.click(); } });
     window.__s2histPaint=paint;
     new MutationObserver(function(){ clearTimeout(window.__s2h); window.__s2h=setTimeout(paint,200); }).observe(hv,{attributes:true,attributeFilter:['style']});
     new MutationObserver(function(){ if(cur==='data'){ clearTimeout(window.__s2h); window.__s2h=setTimeout(paint,500); } }).observe(document.body,{attributes:true,attributeFilter:['class']});
@@ -55279,14 +55161,11 @@ loadGoalProfile().then(async ()=>{
       try{
         var p=await progressSummary(); if(!p){ card.classList.remove('on'); perf.classList.remove('on'); return; } window.__s2prog=p;
         var f=p.fit||{}, kgf=function(v){ return Math.round(v*10)/10; };
-        // goals card: every line opens its page
-        var ch='', lines='';
-        var ls=(p.lifts||[]).filter(function(l){ return l.change!=null; });
-        if(p.lifts&&p.lifts.length){ var avg=ls.length?ls.reduce(function(a,l){ return a+l.change; },0)/ls.length:0; ch+='<button type="button" data-p="strength">Lifting · '+(avg>0.5?'productive':(avg<-0.5?'slipping':'maintaining'))+'</button>'; }
-        if(p.run5){ var rd=p.run5.then!=null?p.run5.now-p.run5.then:0; ch+='<button type="button" data-p="run">Running · '+(rd<-0.1?'improving':(rd>0.1?'slipping':'maintaining'))+'</button>'; }
+        // goals card: one line per goal, each opens its page. The Lifting / Running chips and the
+        // Bodyweight line repeated the Strength score, Running and Weight rows, so they went.
+        var lines='';
         (p.goals||[]).slice(0,3).forEach(function(g,gi){ lines+='<div class="ln" role="button" tabindex="0" data-g="'+gi+'">'+escapeHtmlLite(g.label)+'<span>'+goalLine(g)+'</span></div>'; });
-        if(p.bw) lines+='<div class="ln" role="button" tabindex="0" data-m="weight">Bodyweight '+kgf(p.bw.now)+' kg<span>'+(p.bw.then!=null?((p.bw.now-p.bw.then>0?'+':'−')+kgf(Math.abs(p.bw.now-p.bw.then))+' kg in 4 weeks'):'')+'</span></div>';
-        if(ch||lines){ card.innerHTML='<div class="chs">'+ch+'</div>'+lines; card.classList.add('on'); } else card.classList.remove('on');
+        if(lines){ card.innerHTML=lines; card.classList.add('on'); } else card.classList.remove('on');
         // performance
         var rows='';
         if(f.strength) rows+=row(PI.strength,'Strength score',f.strength.score,'',chip(f.strengthThen?f.strength.score-f.strengthThen.score:null,true),'strength');
@@ -55295,7 +55174,7 @@ loadGoalProfile().then(async ()=>{
         if(rn.any) rows+=row(PI.run,'Running',kgf(rn.wk[rn.wk.length-1]),' km · 7 days',chip(rn.wk.length>1?rn.wk[rn.wk.length-1]-rn.wk[rn.wk.length-2]:null,true),'run');
         // Only skills you chose: the one the app adds for you is not a goal you set.
         (p.skills||[]).filter(function(k){ return !k.auto; }).slice(0,2).forEach(function(k){ rows+=row(PI.skill,escapeHtmlLite(k.label),'L'+k.now+' / '+k.of,'',chip(k.then!=null?k.now-k.then:null,true),'skill'+(p.skills||[]).indexOf(k)); });
-        (p.lifts||[]).slice(0,4).forEach(function(l){ rows+=row(PI.strength,escapeHtmlLite(l.name),Math.round(l.now*10)/10,' kg est. max',chip(l.change,true),'lift:'+l.key); });
+        // The lifts themselves are one tap in, on the Strength score page.
         if(p.mobTest) rows+=row(PI.mob,'Mobility test',p.mobTest.now+' of '+p.mobTest.max,'',chip(p.mobTest.then!=null?p.mobTest.now-p.mobTest.then:null,true),'mob');
         if(rows){ perf.innerHTML='<div class="s2-glab">Performance</div>'+rows; perf.classList.add('on'); } else perf.classList.remove('on');
       }catch(e){} finally{ busy=false; }
@@ -55320,12 +55199,9 @@ loadGoalProfile().then(async ()=>{
     async function loadRuns(){ try{ _runs=((await getAllTrainingSessions())||[]).filter(function(x){ return x&&x.type==='run'&&x.date; }); }catch(e){} }
     window.__s2progress=paint;
     card.addEventListener('click',function(e){
-      var c=e.target.closest('.chs button'); if(c){ if(window.__s2perf) window.__s2perf(c.dataset.p); return; }
-      var l=e.target.closest('.ln'); if(!l) return;
-      if(l.dataset.g!=null&&window.__s2goal) window.__s2goal(+l.dataset.g);
-      else if(l.dataset.m){ var mb=document.querySelector('#trendMetricPills .type-btn[data-metric="'+l.dataset.m+'"]'); if(mb) mb.click(); } });
+      var l=e.target.closest('.ln'); if(l&&l.dataset.g!=null&&window.__s2goal) window.__s2goal(+l.dataset.g); });
     card.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ')&&e.target.closest('.ln')){ e.preventDefault(); e.target.closest('.ln').click(); } });
-    perf.addEventListener('click',function(e){ var r=e.target.closest('.s2-prow'); if(!r) return; var k=r.dataset.k; if(k&&k.indexOf('lift:')===0){ if(window.__s2lift) window.__s2lift(k.slice(5)); } else if(k&&window.__s2perf) window.__s2perf(k); });
+    perf.addEventListener('click',function(e){ var r=e.target.closest('.s2-prow'); if(r&&r.dataset.k&&window.__s2perf) window.__s2perf(r.dataset.k); });
     new MutationObserver(function(){ if(cur==='data'){ clearTimeout(window.__s2pp); window.__s2pp=setTimeout(paint,700); } }).observe(document.body,{attributes:true,attributeFilter:['class']});
     paint();
   })();
@@ -55371,14 +55247,15 @@ loadGoalProfile().then(async ()=>{
       var prs=0, p=null; try{ p=await progressSummary(); prs=((p&&p.prs)||[]).filter(function(b){ return dates.indexOf(b.date)>=0; }).length; }catch(e){}
       var ch=null; try{ var sr=await computeSystemicReadiness(todayStr), ser=(sr&&sr.available&&sr.shownSeries)||{}, v=dates.filter(function(d){ return ser[d]!=null; }).map(function(d){ return ser[d]; }); if(v.length) ch=Math.round(v.reduce(function(a,b){ return a+b; },0)/v.length); }catch(e){}
       var sl2=null; try{ var hrs=[]; for(var j=0;j<dates.length;j++){ try{ var e=JSON.parse((await window.storage.get(keyFor(dates[j]))).value); if(e&&e.durationHrs!=null) hrs.push(+e.durationHrs); }catch(x){} } if(hrs.length){ var av=hrs.reduce(function(a,b){ return a+b; },0)/hrs.length; sl2=Math.floor(av)+'h '+pad2(Math.round((av%1)*60))+'m'; } }catch(e){}
-      var nextTxt='Plan next week to see what changes.', nextLab='Next week'; try{ var pos=await getBlockPosition(shiftDateStr(cw[0],7)); nextLab='Next week · W'+pos.weekInBlock; nextTxt='Week '+pos.length+' is the deload.'; if(!isDeloadPosition(pos.weekInBlock,pos.length)) nextTxt='One more set on the main lifts if you keep recovering. Week '+pos.length+' is the deload.'; }catch(e){}
+      var nextTxt='Plan next week to see what changes.', nextLab='Next week'; try{ var pos=await getBlockPosition(shiftDateStr(cw[0],7)); nextLab='Next week · W'+pos.weekInBlock; nextTxt='Week '+pos.length+' is the deload.'; if(!isDeloadPosition(pos.weekInBlock,pos.length)) nextTxt='One more set on main lifts. Deload in week '+pos.length+'.'; }catch(e){}
       var good=ch!=null&&ch>=65, done=planned?sess/planned:0;
       var head=(sess===0)?'A quiet week':(good&&done>=0.75?'You’re in form':'Keep it steady');
-      var line=(ch!=null?'Charge averaged '+ch+(good?'.':' — recovery was the limit.'):'Check in each morning to see how recovery is moving.');
+      /* The average Charge is a tile already; the line only says what it meant. */
+      var line=(ch!=null?(good?'':'Recovery was the limit.'):'Check in each morning to track recovery.');
       rv.innerHTML='<div class="bn"><button type="button" class="bk" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h2>Week in<br>review</h2></div>'
         +'<div class="lab">Week of '+dm(dates[0])+' to '+dm(dates[6])+'</div>'
         +'<div class="tiles"><div class="tile"><b>'+sess+' of '+planned+'</b><span>Sessions</span></div><div class="tile"><b>'+prs+'</b><span>New PRs</span></div><div class="tile"><b>'+(ch!=null?ch+' / 100':'–')+'</b><span>Average Charge</span></div><div class="tile"><b>'+(sl2||'–')+'</b><span>Average sleep</span></div></div>'
-        +'<div class="dark st-dark"><span class="fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9Z"/></svg></span><div><b>'+head+'</b><span>'+line+'</span></div></div>'
+        +'<div class="dark st-dark"><span class="fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9Z"/></svg></span><div><b>'+head+'</b>'+(line?'<span>'+line+'</span>':'')+'</div></div>'
         +'<div class="nx"><small>'+nextLab+'</small><p>'+nextTxt+'</p></div>'
         +'<button type="button" class="go">Plan next week</button><button type="button" class="shr">Share this week</button>';
       rv.querySelector('.shr').addEventListener('click',function(){ if(!window.__stShareCard) return; window.__stShareCard({ seed:3, label:'Week of '+dm(dates[0]), big:sess+' of '+planned+'\nsessions', lines:[prs+(prs===1?' new PR':' new PRs'), ch!=null?'Average Charge '+ch:'', sl2?'Average sleep '+sl2:''].filter(Boolean), amp:ch!=null?Math.round((0.7+0.7*ch/100)*10)/10:1.2 }); });
@@ -55398,7 +55275,7 @@ loadGoalProfile().then(async ()=>{
     ov.innerHTML='<div class="bn"><button type="button" class="bk" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h2></h2></div><div class="per"><button type="button" data-p="daily">Daily</button><button type="button" data-p="weekly">Weekly</button></div><div class="body"></div>';
     var body=ov.querySelector('.body'), home=[], moved=false;
     // Charge's page also carries what has been dropping it (renderScoreDrivers), which has no other home on Track.
-    function parts(metric){ return [document.getElementById('s2head'), grp, document.getElementById('trendFlags'), document.getElementById('chartMetricNote'), metric==='charge'?document.getElementById('scoreDriversPanel'):null].filter(Boolean); }
+    function parts(metric){ return [document.getElementById('s2head'), grp, document.getElementById('chartMetricNote'), metric==='charge'?document.getElementById('scoreDriversPanel'):null].filter(Boolean); }
     function open(metric){
       var t=(MET[metric]||[metric])[0]; ov.querySelector('h2').textContent=t;
       if(!moved){ var ps=parts(metric); home=ps.map(function(el){ var m=document.createComment('s2h'); el.parentNode.insertBefore(m,el); return [el,m]; }); ps.forEach(function(el){ body.appendChild(el); }); moved=true; if(metric==='charge'){ try{ renderScoreDrivers(); }catch(e){} } }
@@ -55453,14 +55330,20 @@ loadGoalProfile().then(async ()=>{
     }
     function goBack(){ if(stack.length){ var f=stack.pop(); pg.__noPush=true; f(); } else { pg.classList.remove('on'); stack=[]; curOpen=null; } }
     pg.querySelector('.bk').addEventListener('click',goBack);
+    /* A row that names a lift opens that lift's page (Strength score, PRs, Lifts). */
+    body.addEventListener('click',function(e){ var r=e.target.closest('[data-lift]'); if(r&&window.__s2lift) window.__s2lift(r.dataset.lift,r.dataset.name||''); });
+    body.addEventListener('keydown',function(e){ var r=(e.key==='Enter'||e.key===' ')&&e.target.closest('[data-lift]'); if(r){ e.preventDefault(); r.click(); } });
     new MutationObserver(function(){ if(cur!==pg.__tab){ pg.classList.remove('on'); stack=[]; curOpen=null; } }).observe(document.body,{attributes:true,attributeFilter:['class']});
     function dstr(d){ try{ return new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',',''); }catch(e){ return d; } }
     function stats(list){ list=list.filter(function(x){ return x&&x[0]!=null&&x[0]!==''; }); if(!list.length) return ''; return '<div class="stats3">'+list.map(function(x){ return '<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>'; }).join('')+'</div>'; }
     function goalWhen(g){ if(!g||!g.targetDate) return ''; var wk=Math.round((localDateFrom(g.targetDate)-localDateFrom(todayStr))/604800000); return trackDate(g.targetDate)+(wk>0?' · '+wk+' week'+(wk===1?'':'s')+' left':''); }
 
-    window.__s2lift=async function(key){
-      var p=window.__s2prog; if(!p) return; var L=(p.lifts||[]).filter(function(l){ return l.key===key; })[0]; if(!L) return; pg.__tab=cur;
+    /* Any lift, not only the tracked four: History's lift list opens here too, so Track has one lift page. */
+    window.__s2lift=async function(key,name){
+      var p=window.__s2prog||{}; var L=(p.lifts||[]).filter(function(l){ return l.key===key; })[0]; pg.__tab=cur;
       var all=(await getAllTrainingSessions())||[], hist=[];
+      if(!L){ try{ var sr=liftSeries(all.filter(function(sn){ return sn&&sn.date<=todayStr; }))[key]; if(sr&&sr.pts&&sr.pts.length) L={key:key,name:sr.name,now:Math.max.apply(null,sr.pts.slice(-3).map(function(q){ return q.e; })),change:null,spark:sr.pts.slice(-16).map(function(q){ return q.e; })}; }catch(e){} }
+      if(!L){ if(typeof showLiftHistory==='function') showLiftHistory(key,name||key); return; }   /* no weight logged: the plain session list */
       all.forEach(function(sn){ if(!sn||sn.type!=='strength') return; (sn.exercises||[]).forEach(function(e){ if(e&&e.name&&liftKey(e.name)===key) hist.push({date:sn.date,ex:e}); }); });
       hist.sort(function(a,b){ return b.date.localeCompare(a.date); });
       var prs=(p.prs||[]).filter(function(b){ return b.key===key; }).slice(0,4);
@@ -55474,7 +55357,7 @@ loadGoalProfile().then(async ()=>{
       var p=window.__s2prog; if(!p) return; var g=(p.goals||[])[i]; if(!g) return; pg.__tab=cur;
       var cut=window.__s2cutWords||function(m){ return Math.round(m)+' min'; };
       var fmt=function(v){ return g.time?fmtRaceTime(v):(r1(v)+' kg'); };
-      var rows=[['Now',fmt(g.now)],['Goal',fmt(g.target)]];
+      var rows=[['Goal',fmt(g.target)]];
       if(!g.done) rows.push([g.time?'To cut':'To go',g.time?cut(g.toGo):(r1(g.toGo)+' kg')]);
       if(g.targetDate) rows.push(['Target date',goalWhen(g)]);
       var rate=g.done?'':(g.eta?'About '+trackDate(localDateStr(g.eta))+' at this rate.':(g.rate!=null&&g.rate<=0?'Not moving yet at this rate.':'Too early to say when.'));
@@ -55486,9 +55369,14 @@ loadGoalProfile().then(async ()=>{
     window.__s2perf=function(k){
       var p=window.__s2prog; if(!p) return; var f=p.fit||{}; pg.__tab=cur; var re=function(){ window.__s2perf(k); };
       if(k==='strength'&&f.strength){ var ch=f.strengthThen?f.strength.score-f.strengthThen.score:null;
-        show({title:'Strength score',big:f.strength.score,chip:chip(ch,true),cap:'vs 8 weeks ago',sections:[{h:'Your main lifts',rows:f.strength.parts.map(function(q){ return [esc(q.name),Math.round(q.kg)+' kg est. max · '+q.ratio.toFixed(2)+'×']; }),note:'Your main lifts against your '+f.strength.bw.toFixed(1)+' kg bodyweight. 100 is a strong lifter’s standard on every lift you do.'}]},re); }
+        /* One list: your tracked lifts (they were rows on Trends too), with the bodyweight ratio on the ones the score uses. */
+        var used=f.strength.parts.slice(), lrows=(p.lifts||[]).map(function(l){
+          var q=null; used.forEach(function(x,i){ var S=STRENGTH_STANDARDS.filter(function(L){ return L.name===x.name; })[0]; if(!q&&S&&S.test(l.key)){ q=x; used.splice(i,1); } });
+          return [esc(l.name),r1(l.now)+' kg'+(q?' · '+q.ratio.toFixed(2)+'×':'')+(l.change!=null&&Math.abs(l.change)>=0.05?' · '+(l.change>0?'↑':'↓')+r1(Math.abs(l.change)):''),'','data-lift="'+esc(l.key)+'" role="button" tabindex="0"']; });
+        used.forEach(function(q){ lrows.push([esc(q.name),Math.round(q.kg)+' kg · '+q.ratio.toFixed(2)+'×']); });
+        show({title:'Strength score',big:f.strength.score,chip:chip(ch,true),cap:'vs 8 weeks ago',sections:[{h:'Your lifts · est. max',rows:lrows,note:'× is against your '+f.strength.bw.toFixed(1)+' kg bodyweight. 100 is a strong lifter’s standard.'}]},re); }
       else if(k==='vo2'&&f.vo2){ var vs=f.vo2.series||[];
-        show({title:'VO2 max',big:f.vo2.value,unit:' ml/kg/min',chip:chip(f.vo2.change,true),cap:f.vo2.measured?'From '+esc(f.vo2.source):'Estimated',line:'How fit your heart and lungs are. Higher is better.',chart:chartSvg(vs.length>1?vs:null),sections:[{h:'About this number',rows:[],note:f.vo2.measured?'From your watch. The change is against three months ago.':'From your best run in the last 60 days, against the 60 before.'}]},re); }
+        show({title:'VO2 max',big:f.vo2.value,unit:' ml/kg/min',chip:chip(f.vo2.change,true),cap:f.vo2.measured?'From '+esc(f.vo2.source):'Estimated',line:'Heart and lung fitness. Higher is better.',chart:chartSvg(vs.length>1?vs:null),sections:[{h:'About this number',rows:[],note:f.vo2.measured?'From your watch, against three months ago.':'From your best recent run.'}]},re); }
       else if(k==='run'){ runPage(p,re); }
       else if(k.indexOf('skill')===0){ var sk=(p.skills||[])[+k.slice(5)]; if(!sk) return; show({title:sk.label,big:'L'+sk.now,unit:' of '+sk.of,chip:chip(sk.then!=null?sk.now-sk.then:null,true),cap:'Level',sections:[{h:'Now',rows:[['Level',esc(sk.level||'')]],note:sk.advancedOn?'Moved up on '+dstr(sk.advancedOn)+'.':(sk.maint?'Kept at this level on purpose.':'Each level is earned by doing the work at it.')}]},re); }
       else if(k==='mob'&&p.mobTest){ var mt=p.mobTest; show({title:'Mobility test',big:mt.now,unit:' of '+mt.max,chip:chip(mt.then!=null?mt.now-mt.then:null,true),cap:'Levels passed',sections:[{h:'By area',rows:(mt.domains||[]).map(function(x){ return [x.d.charAt(0).toUpperCase()+x.d.slice(1),x.now+' of '+x.of]; }),note:mt.lastUpdated?'Last taken '+dstr(mt.lastUpdated)+'.':''}]},re); }
@@ -55504,13 +55392,11 @@ loadGoalProfile().then(async ()=>{
       var g=(p.goals||[]).filter(function(x){ return x.time&&x.km; })[0];
       var n7=runs.filter(function(r){ return r.date>shiftDateStr(todayStr,-7); }).length;
       var paceNow=easy.length?mmss(easy[easy.length-1]):null;
-      var rows=[['Longest run · 8 weeks',longest?r1(longest)+' km':'–']];
-      if(g){ rows.push(['Goal distance',g.km+' km']); }
-      var note=g?(longest>=g.km?'You have run the goal distance.':r1(g.km-longest)+' km to build to the goal distance.'):'';
-      show({title:'Running',big:r1(last),unit:' km',chip:chip(prev!=null?last-prev:null,true,' km'),cap:'Last 7 days',
-        stats:stats([[n7,'Runs · 7 days'],[paceNow,'Easy pace /km'],[longest?r1(longest)+' km':'–','Longest']]),
+      var note=g?(longest>=g.km?'You have run the '+g.km+' km goal distance.':r1(g.km-longest)+' km more to reach '+g.km+' km.'):'';
+      show({title:'Running',big:r1(last),unit:' km',chip:chip(prev!=null?last-prev:null,true,' km'),cap:'Last 7 days',line:note,
+        stats:stats([[n7,'Runs · 7 days'],[paceNow,'Easy pace /km'],[longest?r1(longest)+' km':'–','Longest · 8 wks']]),
         chart:barSvg(wk,labs),
-        sections:[{h:'Easy pace',html:easy.length>1?chartSvg(easy,null,{fmt:mmss}):'',rows:[],note:easy.length>1?'Time per km on easy runs. Lower is faster.':'Log two easy runs and the line starts.'},{h:'Longest run',rows:rows,note:note}]},re);
+        sections:[{h:'Easy pace',html:easy.length>1?chartSvg(easy,null,{fmt:mmss}):'',rows:[],note:easy.length>1?'Lower is faster.':'Log two easy runs and the line starts.'}]},re);
     }
 
     /* ---------- One workout: what you did, against last time, with Edit and Delete ---------- */
@@ -55558,7 +55444,7 @@ loadGoalProfile().then(async ()=>{
       try{ exSearchIndex=null; exSuggestIndex=null; }catch(e){}
       try{ var tr=window.__tabRan||{}; Object.keys(tr).forEach(function(n){ delete tr[n]; }); }catch(e){}
       try{ await loadExerciseHistory(todayStr); }catch(e){}
-      [function(){ return window.__s2histPaint&&window.__s2histPaint(); },function(){ return window.__s2progress&&window.__s2progress(); },function(){ return renderBlockHistory(); },function(){ return renderExerciseSearch(); },function(){ return renderWeekGrid(); },function(){ return renderTodayWorkoutSummary(); }].forEach(function(fn){ try{ var r=fn(); if(r&&r.catch) r.catch(function(){}); }catch(e){} });
+      [function(){ return window.__s2histPaint&&window.__s2histPaint(); },function(){ return window.__s2progress&&window.__s2progress(); },function(){ return renderWeekGrid(); },function(){ return renderTodayWorkoutSummary(); }].forEach(function(fn){ try{ var r=fn(); if(r&&r.catch) r.catch(function(){}); }catch(e){} });
     }
     function inp(cls,val,ph,mode){ return '<input class="'+cls+'" value="'+esc(val==null?'':val)+'" placeholder="'+(ph||'')+'"'+(mode?' inputmode="'+mode+'"':'')+'>'; }
     function editWorkout(found){
@@ -55567,7 +55453,7 @@ loadGoalProfile().then(async ()=>{
         h+='<div class="sec pg-form"><h4>Lifts</h4><div class="pg-fh"><span></span><span>Sets</span><span>Reps</span><span>kg</span></div>'+(sn.exercises||[]).map(function(e,i){
           var rp=Array.isArray(e.repsPerSet)&&e.repsPerSet.length&&e.repsPerSet.some(function(x){ return x!==e.repsPerSet[0]; })?e.repsPerSet.join(','):(Array.isArray(e.repsPerSet)&&e.repsPerSet.length?e.repsPerSet[0]:e.reps);
           var wt=Array.isArray(e.weightPerSet)&&e.weightPerSet.length&&e.weightPerSet.some(function(x){ return x!==e.weightPerSet[0]; })?e.weightPerSet.join(','):(e.weight==null?'':e.weight);
-          return '<div class="pg-fr" data-i="'+i+'">'+inp('f-name',e.name,'Exercise')+inp('f-sets',e.sets,'0','numeric')+inp('f-reps',rp,'0','decimal')+inp('f-wt',wt,'0','decimal')+'</div>'; }).join('')+'<p>Reps or kg can be a list, like 10,8,8. Clear the reps to remove a lift.</p></div>';
+          return '<div class="pg-fr" data-i="'+i+'">'+inp('f-name',e.name,'Exercise')+inp('f-sets',e.sets,'0','numeric')+inp('f-reps',rp,'0','decimal')+inp('f-wt',wt,'0','decimal')+'</div>'; }).join('')+'<p>Lists work, like 10,8,8. Clear reps to drop a lift.</p></div>';
       } else if(ty==='run'){
         var opts=Object.keys(RUN_TYPE_LABELS).map(function(k){ return '<option value="'+k+'"'+((sn.runType||'easy')===k?' selected':'')+'>'+RUN_TYPE_LABELS[k]+'</option>'; }).join('');
         h+='<div class="sec pg-form"><h4>Run</h4><div class="pg-fr run"><select class="f-type">'+opts+'</select>'+inp('f-km',sn.distanceKm,'km','decimal')+inp('f-min',sn.durationMin,'min','decimal')+'</div><div class="pg-fh run"><span>Type</span><span>km</span><span>min</span></div></div>';
@@ -55623,6 +55509,25 @@ loadGoalProfile().then(async ()=>{
       var html=groups.map(function(g){ var y=g.m.slice(0,4), lab=trackDate(g.m)+(y!==todayStr.slice(0,4)?' '+y:''); return '<div class="s2-recent pg-all"><div class="rh"><h3>'+lab+'</h3><span>'+g.list.length+'</span></div><div class="cardl">'+g.list.map(row).join('')+'</div></div>'; }).join('')||'<p class="pg-line">Nothing logged yet.</p>';
       show({title:'All workouts',sub:all.length+' logged',sections:[],acts:html},function(){ window.__s2allWorkouts(); });
       [].forEach.call(body.querySelectorAll('.wr[data-d]'),function(b){ b.addEventListener('click',function(){ window.__s2workout(b.dataset.d,b.dataset.ts||null); }); });
+    };
+    /* PRs in the twelve weeks History counts, newest first. Each opens its lift. */
+    window.__s2prs=async function(from){
+      pg.__tab=cur; var prs=[]; try{ var ps=await progressSummary(); prs=((ps&&ps.prs)||[]).filter(function(b){ return !from||b.date>=from; }); }catch(e){}
+      show({title:'PRs',sub:prs.length+' in 12 weeks',sections:[{rows:prs.map(function(b){ return [esc(b.name)+' '+b.w+' × '+b.n,trackDate(b.date)+' · '+((typeof PR_KIND_WORD!=='undefined'&&PR_KIND_WORD[b.kind])||'PR'),'','data-lift="'+esc(b.key)+'" data-name="'+esc(b.name)+'" role="button" tabindex="0"']; })}]},function(){ window.__s2prs(from); });
+    };
+    /* Every logged lift, with a search. It was a box and eight rows on History itself. */
+    window.__s2lifts=function(){
+      pg.__tab=cur; try{ exSearchIndex=null; }catch(e){}
+      show({title:'Lifts',sections:[],acts:'<div class="sec pg-exs"><input type="search" placeholder="Search a lift" autocomplete="off" aria-label="Search a logged exercise"><div class="pg-exr"></div></div>'},function(){ window.__s2lifts(); });
+      var inp=body.querySelector('.pg-exs input'), out=body.querySelector('.pg-exr');
+      inp.addEventListener('input',function(){ renderExerciseSearch(inp,out); });
+      out.addEventListener('click',function(e){ var h=e.target.closest('.ex-search-hit'); if(h) window.__s2lift(h.dataset.ex,h.dataset.name); });
+      out.addEventListener('keydown',function(e){ var h=(e.key==='Enter'||e.key===' ')&&e.target.closest('.ex-search-hit'); if(h){ e.preventDefault(); window.__s2lift(h.dataset.ex,h.dataset.name); } });
+      renderExerciseSearch(inp,out);
+    };
+    window.__s2blocks=function(){
+      pg.__tab=cur; show({title:'Blocks',sections:[],acts:'<div class="sec pg-blocks"></div>'},function(){ window.__s2blocks(); });
+      renderBlockHistory(body.querySelector('.pg-blocks'));
     };
   })();
 
@@ -55766,7 +55671,7 @@ loadGoalProfile().then(async ()=>{
       el.__cu=1; var t0=null; function f(ts){ if(t0===null) t0=ts; var k=Math.min(1,(ts-t0)/(ms||800)), e=1-Math.pow(1-k,3), v=to*e, txt=v.toFixed(dec); if(comma) txt=Number(txt).toLocaleString(undefined,{minimumFractionDigits:dec,maximumFractionDigits:dec}); n.nodeValue=m[1]+txt+m[3]; if(k<1) requestAnimationFrame(f); else { n.nodeValue=m[1]+m[2]+m[3]; setTimeout(function(){ el.__cu=0; },200); } }
       n.nodeValue=m[1]+(0).toFixed(dec)+m[3]; requestAnimationFrame(f);
     }
-    function countAll(root){ [].forEach.call((root||document).querySelectorAll('.s2-prow .mv2, #trendMetricPills .mv2, #s2page .big .n, #s2head .big, #s2review .tile b, #s2done .session-complete .ps-k small, .s2-hist .stats b'),function(e){ countUp(e,800); }); }
+    function countAll(root){ [].forEach.call((root||document).querySelectorAll('#s2page .big .n, #s2head .big, #s2review .tile b, #s2done .session-complete .ps-k small'),function(e){ countUp(e,800); }); }
     window.__s2count=countAll;
     /* 5. a chart's line draws in */
     function drawChart(svg){
@@ -55795,7 +55700,7 @@ loadGoalProfile().then(async ()=>{
       new MutationObserver(function(){ var on=pn.classList.contains('s2-open'); if(on!==was&&ok()){ pn.animate([{opacity:0,transform:'translateX('+(on?'44':'-44')+'px)'},{opacity:1,transform:'none'}],{duration:340,easing:EASE}); } was=on; }).observe(pn,{attributes:true,attributeFilter:['class']}); });
     /* page rise + counts when a tab is shown */
     var lastTab=null;
-    new MutationObserver(function(){ var m=document.body.className.match(/\btab-(\w+)/), t=m?m[1]:''; if(t&&t!==lastTab){ lastTab=t; var pn=document.getElementById('panel-'+t); setTimeout(function(){ rise(pn,0); },430); if(t==='data') setTimeout(function(){ countAll(pn); },900); } }).observe(document.body,{attributes:true,attributeFilter:['class']});
+    new MutationObserver(function(){ var m=document.body.className.match(/\btab-(\w+)/), t=m?m[1]:''; if(t&&t!==lastTab){ lastTab=t; var pn=document.getElementById('panel-'+t); setTimeout(function(){ rise(pn,0); },430); } }   /* Track's rows no longer count up on the way in (it ran ~2 s); its hero figure still does, in 0.6 s */).observe(document.body,{attributes:true,attributeFilter:['class']});
     /* 6 + 10. Session done: the numbers tick up, the best card shakes, confetti throws from the top */
     var dn=document.getElementById('s2done');
     if(dn){ var wasD=false; new MutationObserver(function(){ var on=dn.classList.contains('on'); if(on&&!wasD&&ok()){
@@ -56715,8 +56620,10 @@ loadGoalProfile().then(async ()=>{
     function cur(){ return keyOf(todayStr,st.range); }
     /* Each trained muscle: sets against its productive weekly range (VOLUME_LANDMARKS), and stretching only where
        there is some. Muscles with nothing logged fold under Not trained. */
+    /* The list answers one question, "enough sets this week?", so it is always the last 7 days;
+       Daily / Weekly is on each muscle's page. */
     function listView(){
-      var h=ctl(), r=st.range, ck=r+':'+cur(), any=false, idle=[], rows='';
+      var h='', r='weekly', ck=r+':'+keyOf(todayStr,r), any=false, idle=[], rows='';
       ORDER.forEach(function(a){
         var sd=cache.S[a], md=cache.M[a];
         var sets=sd?(sd.sets[ck]||0):0, n=sd?Object.keys(sd.ex).length:0;
@@ -56725,9 +56632,8 @@ loadGoalProfile().then(async ()=>{
         any=true;
         var lm=(r==='weekly'&&typeof VOLUME_LANDMARKS!=='undefined')?VOLUME_LANDMARKS[a]:null, s1=Math.round(sets*10)/10;
         var band=lm?(s1<lm.mavLow?'low':(s1>lm.mavHigh?'mid':'good')):'';
-        var subs=[n?n+' exercise'+(n===1?'':'s'):'No lifts']; if(secs>0) subs.push(mins(secs)+' stretched');
-        rows+='<button type="button" class="mv-row" data-a="'+a+'"><span class="rt"><b>'+esc(nm(a))+'</b><i>'+subs.join(' · ')+'</i></span>'
-          +'<span class="rv"><strong>'+s1+(lm?'<small> / '+lm.mavLow+'–'+lm.mavHigh+'</small>':'')+' sets</strong>'+(lm?'<span class="mv-chip '+band+'">'+(band==='low'?'Below range':(band==='mid'?'Above range':'In range'))+'</span>':(secs>0?'<span class="mv-chip'+(rt[1]?' '+rt[1]:'')+'">Stretch: '+rt[0]+'</span>':''))+'</span></button>';
+        rows+='<button type="button" class="mv-row" data-a="'+a+'"><span class="rt"><b>'+esc(nm(a))+'</b>'+(secs>0?'<i>'+mins(secs)+' stretched</i>':'')+'</span>'
+          +'<span class="rv"><strong>'+s1+(lm?'<small> / '+lm.mavLow+'–'+lm.mavHigh+'</small>':'')+' sets</strong>'+(lm?'<span class="mv-chip '+band+'">'+(band==='low'?'Low':(band==='mid'?'High':'On target'))+'</span>':(secs>0?'<span class="mv-chip'+(rt[1]?' '+rt[1]:'')+'">Stretch: '+rt[0]+'</span>':''))+'</span></button>';
       });
       h+='<div class="mv-list">'+rows+'</div>';
       if(idle.length) h+='<details class="mv-idle"><summary>Not trained · '+idle.length+'</summary><p class="mv-note">'+idle.map(function(a){ return esc(nm(a)); }).join(', ')+'</p></details>';
@@ -56740,7 +56646,7 @@ loadGoalProfile().then(async ()=>{
       var win=({daily:'Last 14 days',weekly:'Last 12 weeks'})[r]||'Last 12 weeks', labels=bs.map(function(b){ return b.l; });
       var vals=bs.map(function(b){ return d.sets[r+':'+b.k]||0; });
       var lm=(r==='weekly'&&typeof VOLUME_LANDMARKS!=='undefined')?VOLUME_LANDMARKS[a]:null;
-      h+='<div class="mv-card"><h3>Sets</h3><p>'+win+'. The dark bar is '+(r==='daily'?'today':'the last 7 days')+(lm?'; the line is the low end of the '+lm.mavLow+'–'+lm.mavHigh+' range':'')+'.</p>'+bars(vals,labels,'#C9F23A',lm?lm.mavLow:0)+'</div>';
+      h+='<div class="mv-card"><h3>Sets</h3><p>'+win+(lm?'. Aim for '+lm.mavLow+'–'+lm.mavHigh+' a week':'')+'.</p>'+bars(vals,labels,'#C9F23A',lm?lm.mavLow:0)+'</div>';
       var exs=Object.keys(d.ex).map(function(k){ return d.ex[k]; }); exs.forEach(function(e){ e.pts.sort(function(x,y){ return x.d<y.d?-1:x.d>y.d?1:0; }); });
       exs.sort(function(x,y){ return (x.sec-y.sec)||(x.pts[x.pts.length-1].d<y.pts[y.pts.length-1].d?1:-1); });
       h+='<div class="mv-card"><h3>Exercises</h3>';
@@ -56761,10 +56667,10 @@ loadGoalProfile().then(async ()=>{
       var secs=m.secs[r+':'+cur()]||0, rt=rating(secs,r);
       // No stretching ever logged for this muscle: one line, not a big "None" and an empty chart.
       if(!Object.keys(m.moves).length){ h+='<p class="mv-note">No stretching logged for this muscle yet.</p>'; return h; }
-      h+='<div class="mv-card"><h3>Mobility rating</h3><div class="mv-big">'+rt[0]+'</div><p>'+mins(secs)+' stretched '+periodWord(r)+', against about '+mins(targetSecs(r))+' for a healthy dose (10 minutes a week).</p>'
-        +bars(bs.map(function(b){ return (m.secs[r+':'+b.k]||0)/60; }),labels,'#FF3E9E',targetSecs(r)/60)+'<p style="margin-top:6px">Minutes stretched, '+win.toLowerCase()+'. The dashed line is the target.</p></div>';
+      h+='<div class="mv-card"><h3>Mobility rating</h3><div class="mv-big">'+rt[0]+'</div><p>'+mins(secs)+' stretched '+periodWord(r)+'. Aim for '+mins(targetSecs(r))+'.</p>'
+        +bars(bs.map(function(b){ return (m.secs[r+':'+b.k]||0)/60; }),labels,'#FF3E9E',targetSecs(r)/60)+'</div>';
       var mv=Object.keys(m.moves).map(function(k){ return [k,m.moves[k]]; }).sort(function(x,y){ return y[1]-x[1]; });
-      h+='<div class="mv-card"><h3>Stretches</h3>'+(mv.length?mv.slice(0,12).map(function(x){ return '<div class="mv-ex"><div class="mv-ext"><b>'+esc(x[0])+'</b><span>'+mins(x[1])+'</span></div></div>'; }).join('')+'<p style="margin-top:10px">All-time time for each stretch.</p>':'<p>No stretching logged for this group yet.</p>')+'</div>';
+      h+='<div class="mv-card"><h3>Stretches</h3>'+(mv.length?mv.slice(0,12).map(function(x){ return '<div class="mv-ex"><div class="mv-ext"><b>'+esc(x[0])+'</b><span>'+mins(x[1])+'</span></div></div>'; }).join(''):'<p>No stretching logged for this group yet.</p>')+'</div>';
       return h;
     }
     function paint(){ if(!cache) return; host.innerHTML=st.area?detailView(st.area):listView(); }
