@@ -7329,7 +7329,7 @@ html.studio:not(.pn) #panel-data svg line:not(#_):not(#__){ stroke:var(--st-line
 .s3-rc{ all:unset; box-sizing:border-box; cursor:pointer; border:1px solid currentColor; border-radius:12px; padding:8px 12px; display:flex; flex-direction:column; gap:2px; max-width:100%; min-width:0; }
 .s3-rc b{ font-weight:500; font-size:14px; } .s3-rc small{ font-size:11px; opacity:.65; } .s3-rc.yd{ background:var(--st-ink,#151515); color:var(--st-paper,#fff); border-color:transparent; }
 html.studio:not(.pn) .s3-rc.on:not(#_):not(#__){ background:var(--st-ink) !important; color:var(--st-paper) !important; }
-.s3-foods{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; } .s3-recs .s3-rc, .s3-foods .s3-rc{ flex:0 1 auto; }
+.s3-foods{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; } .s3-foods[hidden]{ display:none; } .s3-recs .s3-rc, .s3-foods .s3-rc{ flex:0 1 auto; }
 .s3-step{ display:flex; align-items:center; justify-content:space-between; border:1px solid currentColor; border-radius:99px; padding:6px 8px; margin:0 0 14px; } .s3-step[hidden]{ display:none; }
 .s3-step button{ all:unset; cursor:pointer; width:36px; height:36px; border-radius:50%; border:1px solid currentColor; display:grid; place-items:center; font-size:20px; } .s3-step span{ font-size:22px; font-weight:200; }
 html.studio:not(.pn) .s3-rc:not(#_):not(#__){ background:transparent !important; color:var(--st-ink) !important; border:1px solid var(--st-ink) !important; border-radius:12px !important; }
@@ -7341,7 +7341,9 @@ html.studio:not(.pn) .s3-rc.yd:not(#_):not(#__){ background:var(--st-ink) !impor
 .s3-msg{ color:#c0392b; font-size:14px; margin:-6px 0 12px; } .s3-msg[hidden], .s3-more[hidden], .s3-mx[hidden]{ display:none; }
 .s3-more{ all:unset; cursor:pointer; display:block; font-size:13px; text-decoration:underline; text-underline-offset:3px; margin:0 0 14px; opacity:.75; }
 .s3-hl{ font-size:13px; opacity:.75; } .s3-ls{ margin-top:18px; }
-.s3-list .s3-li{ all:unset; cursor:pointer; flex:1; min-width:0; display:block; } .s3-list li.ed{ box-shadow:inset 3px 0 0 currentColor; }
+.s3-list .s3-li{ all:unset; cursor:pointer; flex:1; min-width:0; display:block; }
+/* all:unset drops position:relative, so each button's larger tap area (button::after) was measured from the whole sheet: the last meal's Edit sat over Recent and Save. Anchored again. */
+.s3-sheet :is(.s3-rc,.s3-more,.s3-li,.s3-step button):not(#_){ position:relative; } .s3-list li.ed{ box-shadow:inset 3px 0 0 currentColor; }
 .s3-list .s3-star.on svg{ fill:currentColor; }
 html.studio:not(.pn):not(#_):not(#__):not(#___) .s3-weekc .s3-bars .bc.sel .bv{ visibility:visible; }
 body:has(.s3-sheet) #toast{ z-index:210; }
@@ -7374,7 +7376,6 @@ html.studio:not(.pn) .s3-seg button.on:not(#_):not(#__){ display:none !important
 html.studio:not(.pn) .s3-seg button:not(.on):not(#_):not(#__){ font-size:11px !important; letter-spacing:.12em; text-transform:uppercase; opacity:.7; }
 html.studio:not(.pn) .s3-seg button:not(.on):not(#_):not(#__)::after{ display:none !important; }
 html.studio:not(.pn) #panel-fuel .s3-hero[data-c="nutrition"] :is(.ttl,.mins):not(#_):not(#__){ display:none !important; }
-html.studio:not(.pn) #panel-fuel:has(.s3-seg button[data-m="today"].on):has(.s3-chips button[data-c="nutrition"].on) #stFuelChart{ display:none !important; }
 html.studio:not(.pn) .s3-row .rc:not(#_):not(#__){ display:none !important; }
 html.studio:not(.pn) .s3-row .rm:not(#_):not(#__){ font-size:15px !important; opacity:.75; letter-spacing:0 !important; }
 #fuelRings{ flex-wrap:wrap; } #fuelRings > div:first-child b{ font-size:clamp(34px,11vw,46px); } #fuelRings .fr-bar{ flex:0 0 100%; height:2px; background:var(--st-line,rgba(0,0,0,.15)); position:relative; margin-top:4px; } #fuelRings .fr-bar i{ position:absolute; left:0; top:0; bottom:0; background:var(--st-ink,#151515); }
@@ -54483,16 +54484,15 @@ loadGoalProfile().then(async ()=>{
     try{
       if(cur==='fuel'||cur==='recover') stIns('panel-'+cur);
       if(cur==='fuel'){
-        /* The Hydration chip draws water; Nutrition draws calories. */
-        var fH=!document.querySelector('#panel-fuel .s3-seg button[data-m="week"].on')&&!!document.querySelector('#panel-fuel .s3-chips button[data-c="hydration"].on');
-        var vals=[], fAny=false; for(var i=13;i>=0;i--){ var c=0; try{ var fe0=fuelEffective(JSON.parse((await window.storage.get('fuel:'+stDay(i))).value)); if(fe0.logged) fAny=true; c=fH?Math.round(fe0.water/100)/10:fe0.cal; }catch(e){} vals.push(c); }
-        var fwk=!!document.querySelector('#panel-fuel .s3-seg button[data-m="week"].on'), w7=vals.slice(-7).filter(function(x){ return x>0; }), favg=w7.length?Math.round(w7.reduce(function(a,b){ return a+b; },0)/w7.length*(fH?10:1))/(fH?10:1):0;
+        /* Today has its own numbers; the past lives in Week, which leads with the calorie average. */
+        var vals=[], fAny=false; for(var i=13;i>=0;i--){ var c=0; try{ var fe0=fuelEffective(JSON.parse((await window.storage.get('fuel:'+stDay(i))).value)); if(fe0.logged) fAny=true; c=fe0.cal; }catch(e){} vals.push(c); }
+        var fwk=!!document.querySelector('#panel-fuel .s3-seg button[data-m="week"].on'), w7=vals.slice(-7).filter(function(x){ return x>0; }), favg=w7.length?Math.round(w7.reduce(function(a,b){ return a+b; },0)/w7.length):0;
         var fEmpty=!fAny; document.body.classList.toggle('st-e-fuel',fEmpty);
         if(fEmpty){ stRm('stFuelChart'); var tg=((document.querySelector('#panel-fuel .s3-hero .mins')||{}).textContent||'').match(/[\d,]{3,}/);
-          stEmp('stEmpFuel','panel-fuel',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Fuel today',t:'Plate\u2019s empty.',cap:'Log a meal or some water and the day starts filling in'+(tg?'. Target: '+tg[0]+' cal':'')+'.',btn:'Log a meal'},function(){ var g=document.querySelector('#panel-fuel .s3-hero .go'); if(g) g.click(); }); }
+          stEmp('stEmpFuel','panel-fuel',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Fuel today',t:'Plate\u2019s empty.',cap:'Log a meal or some water'+(tg?'. Target: '+tg[0]+' cal':'')+'.',btn:'Log a meal'},function(){ var g=document.querySelector('#panel-fuel .s3-hero .go'); if(g) g.click(); }); }
         else { stRm('stEmpFuel');
-        var fWord=fH?'Water':'Calories', fUnit=fH?' L':' cal';
-        stPlace('stFuelChart','panel-fuel',function(pn){ return pn.querySelector('#fuelRings')||pn.querySelector('.s3-hero'); },(fwk?'<div class="lab">'+fWord+' · this week</div><div class="fig lg">'+(favg?(fH?favg.toFixed(1):favg.toLocaleString()):'–')+'<small>'+(fH?'L avg':'avg')+'</small></div><p class="cap">A day, from '+w7.length+(w7.length===1?' day':' days')+' logged.</p>':'')+(fwk?'':'<div class="lab cl">'+fWord+' · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(vals,330,100,function(i,v){ return stDayLabel(vals.length-1-i)+' · '+(v?(fH?v.toFixed(1):Math.round(v).toLocaleString())+fUnit:'nothing logged'); })+'</svg>')); }
+          if(!fwk) stRm('stFuelChart');
+          else stPlace('stFuelChart','panel-fuel',function(pn){ return pn.querySelector('#fuelRings')||pn.querySelector('.s3-hero'); },'<div class="lab">Calories · this week</div><div class="fig lg">'+(favg?favg.toLocaleString():'–')+'<small>avg</small></div>'); }
       } else if(cur==='recover'){
         /* THE 14 DAYS FOLLOW THE CHIP: Charge each morning against your normal (50), nights slept, check-ins,
            or meditation minutes. Read from the score already worked out, not a fresh run of it. Week mode has
@@ -56040,8 +56040,6 @@ loadGoalProfile().then(async ()=>{
       if(F.again){ F.again=false; return fuelLoad(); }
       fuelPaint();
     }
-    function fcal(d){ return fuelEffective(d).cal; }
-    function pct(v){ return Math.round(Math.max(0,v||0)*100)+'%'; }
     /* THE MACRO SPLIT, AS A RING. Share of the day's energy from protein, carbs and fat (4, 4 and 9 kcal a
        gram). It shows what you have logged when there is any; before that it shows your target split. */
     var MACRO_COL={p:'#0a84ff',c:'#c8f031',f:'#ff9f0a'}, MACRO_NAME={p:'Protein',c:'Carbs',f:'Fat'};
@@ -56052,15 +56050,21 @@ loadGoalProfile().then(async ()=>{
       var R=42, C=2*Math.PI*R, off=0, arcs='';
       ['p','c','f'].forEach(function(k){ var len=C*kc[k]/tot; var gap=(len>3?1.6:0); arcs+='<circle class="mc-'+k+'" cx="60" cy="60" r="'+R+'" fill="none" stroke="'+MACRO_COL[k]+'" stroke-width="16" stroke-dasharray="'+Math.max(0,len-gap).toFixed(2)+' '+(C-len+gap).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 60 60)"/>'; off+=len; });
       var legend=['p','c','f'].map(function(k){ return '<li><i class="mk-'+k+'" style="background:'+MACRO_COL[k]+'"></i><span><b>'+MACRO_NAME[k]+'</b> '+Math.round(100*kc[k]/tot)+'%</span><em>'+(any||k==='p'&&fe.hasProtein?Math.round(got[k])+' of ':'')+Math.round(tg[k])+' g</em></li>'; }).join('');
-      return '<div class="s3-macro"><div class="wk-h"><b>Macros</b><span>'+(any?'Share of calories logged today':'Your target split. Add carbs and fat to meals to see yours')+'</span></div>'
+      return '<div class="s3-macro"><div class="wk-h"><b>Macros</b><span>'+(any?'Logged today':'Target split')+'</span></div>'
         +'<div class="mc-wrap"><svg viewBox="0 0 120 120" role="img" aria-label="Protein, carbs and fat split">'+arcs+'</svg><ul class="mc-leg">'+legend+'</ul></div></div>';
     }
     function goalWordOf(g){ return {lose:'lose',maintain:'stay',gain:'gain'}[g]||''; }
     function sgn(n){ return (n>0?'+':'−')+Math.abs(n); }
-    function targetsSub(){
+    function targetsSub(hydra){
+      var T=F.t; if(hydra) return (T.water/1000).toFixed(1)+' L a day';
+      return num(T.cal)+' cal · '+T.protein+' g protein';
+    }
+    /* What moves the calorie target today: the day type, the body goal and any weekly change. Said once, in the targets sheet. */
+    function targetsWhy(){
       var T=F.t, extra=[];
       if(!T.calOwn){ if(T.goalAdj) extra.push(goalWordOf(T.goal)+' '+sgn(T.goalAdj)); if(T.adj) extra.push(sgn(T.adj)); }
-      return (T.dayLabel?T.dayLabel.charAt(0).toUpperCase()+T.dayLabel.slice(1)+': ':'')+num(T.cal)+' cal'+(extra.length?' ('+extra.join(', ')+')':'')+' · '+T.protein+' g protein · '+(T.water/1000).toFixed(1)+' L water';
+      var dl=T.dayLabel?T.dayLabel.charAt(0).toUpperCase()+T.dayLabel.slice(1):'';
+      return [dl,extra.join(', ')].filter(Boolean).join(' · ');
     }
     function fuelPaint(){
       if(!fp) return; var d=F.d, fe=fuelEffective(d), cal=fe.cal, meals=fe.mealCount, water=fe.water, fromH=fe.source==='health', c=fp.__st.c;
@@ -56075,40 +56079,35 @@ loadGoalProfile().then(async ()=>{
       else if(early) status={t:'Good start',p:'Your scores fill in as the day goes on.',k:'good',ic:IC.bolt};
       else if(hydra){
         var _hb=water?bandSay('hydration',P&&P.hydration,false):null;
-        status=_hb?{t:_hb.t,p:_hb.p+bandFactors('hydration',{P:P}),k:_hb.k,ic:IC.drop}:{t:'No water logged yet',p:'Add a glass and this fills in.',k:'',ic:IC.drop};
+        status=_hb?{t:_hb.t,p:_hb.p,k:_hb.k,ic:IC.drop}:{t:'No water logged yet',p:'Add a glass and this fills in.',k:'',ic:IC.drop};
       }
       else if(!cal) status={t:'No meals logged yet',p:'Log a meal and this fills in.',k:'',ic:IC.fork};
       else if(P&&P.over) status={t:'Over target',p:'You are past today’s calories.',k:'',ic:IC.fork};
       else if(P&&P.ahead) status={t:'Ahead of pace',p:'Eating early is fine. Go lighter later.',k:'good',ic:IC.bolt};
       else{ var _fb=bandSay('fuel',P&&P.fuel,false); status=_fb?{t:_fb.t,p:_fb.p,k:_fb.k,ic:IC.bolt}:{t:'Logged',p:'Your score fills in as the day goes on.',k:'',ic:IC.bolt}; }
-      /* Every percent on this page is against the whole day's target. Scores (Fuel, Hydration) are against your pace so far. */
+      /* What is left is against the whole day's target. Scores (Fuel, Hydration) are against your pace so far. */
       var sc=(P&&P.fuel!=null)?P.fuel:null, hy=(P&&P.hydration!=null)?P.hydration:null, EA=F.ea, BT=F.bt;
-      var eaSub=(EA&&EA.ea!=null)?('Yesterday '+EA.ea+' calories per kg of lean mass. 45 or more is ideal.'):(EA&&EA.reason==='bodyfat'?'Add your body fat to see this':(EA&&EA.reason==='weight'?'Add your weight to see this':'Needs two meals logged yesterday'));
-      var goalWord=BT?{lose:'losing',maintain:'staying the same',gain:'gaining'}[BT.goal]:'';
-      var btSub=(BT&&BT.pct!=null)?((BT.pct>0?'+':'')+BT.pct.toFixed(2)+'% a week · goal: '+goalWord):('Needs four weigh-ins over ten days · goal: '+goalWord);
-      var scSub=sc!=null?'Against your pace so far today':(early?'Fills in as the day goes on':'Log a meal and it shows here');
-      var hySub=hy!=null?'Against your pace so far today':(early?'Fills in as the day goes on':'Add water and it shows here');
+      var eaSub=(EA&&EA.ea!=null)?'Yesterday. 45 or more is ideal':(EA&&EA.reason==='bodyfat'?'Add your body fat':(EA&&EA.reason==='weight'?'Add your weight':'Needs two meals yesterday'));
+      var btSub=(BT&&BT.pct!=null)?((BT.pct>0?'+':'')+BT.pct.toFixed(2)+'% a week · '+goalWordOf(BT.goal)):'Needs 4 weigh-ins in 10 days';
+      var scSub=sc!=null?'Against your pace so far':(early?'Fills in as the day goes on':'Log a meal to see it');
+      var hySub=hy!=null?'Against your pace so far':(early?'Fills in as the day goes on':'Add water to see it');
       var calLeft=Math.max(0,T.cal-cal), proG=fe.hasProtein?Math.round(fe.protein):0, proLeft=Math.max(0,T.protein-proG);
-      var waterRow=rowHTML(IC.drop,'Water',(water/1000).toFixed(1)+' of '+(T.water/1000).toFixed(1)+' L','<span class="rm">'+pct(water/T.water)+'</span>',' data-r="water"');
-      var top='';
-      if(!hydra&&F.nudge) top+=rowHTML(IC.bolt,F.nudge.t,F.nudge.p,'',' data-r="meal"');
-      if(!hydra&&F.chk) top+=rowHTML(IC.scale,F.chk.t,F.chk.p,'<span class="rm">'+(F.chk.dir>0?'+150':'−150')+'</span>',' data-r="check"');
       var rows;
       if(hydra){
-        rows=waterRow+rowHTML(IC.drop,'Hydration score',hySub,'<span class="rm">'+(hy==null?'-':hy)+'</span>',' data-r="hscore"')
-          +rowHTML(IC.target,'Your targets',targetsSub(),'',' data-r="targets"');
+        /* The hero has the litres and the target; here, only what sits behind them. */
+        rows=rowHTML(IC.drop,'Hydration score',hySub,'<span class="rm">'+(hy==null?'-':hy)+'</span>',' data-r="hscore"')
+          +rowHTML(IC.target,'Water target',targetsSub(true),'',' data-r="targets"');
       } else {
-        /* THE SHORT LIST: calories, protein, water. The rest waits behind More details. */
-        var simple=top+rowHTML(IC.fork,'Calories',(meals?meals+' meal'+(meals>1?'s':'')+' · ':'')+num(cal)+' of '+num(T.cal)+(fromH?' · with Apple Health':(cal<T.cal?' · '+num(calLeft)+' left':'')),'<span class="rm">'+pct(cal/T.cal)+'</span>',' data-r="meal"')
-          +rowHTML(IC.bolt,'Protein',fe.hasProtein?(proG+' of '+T.protein+' g'+(proLeft?' · '+proLeft+' g left':'')):'Add grams when you log a meal','<span class="rm">'+(fe.hasProtein?pct(proG/T.protein):'-')+'</span>',' data-r="meal"')
-          +waterRow
-          +rowHTML(IC.target,F.more?'Fewer details':'More details',F.more?'Hide score, body trend and targets':'Score, body trend, targets and macros','',' data-r="more"');
-        rows=simple;
+        /* What is left is the big numbers above. Below: today's nudge, then the rest behind More details. */
+        rows='';
+        if(F.nudge) rows+=rowHTML(IC.bolt,F.nudge.t,F.nudge.p,'',' data-r="meal"');
+        if(F.chk) rows+=rowHTML(IC.scale,F.chk.t,F.chk.p,'<span class="rm">'+(F.chk.dir>0?'+150':'−150')+'</span>',' data-r="check"');
+        rows+=rowHTML(IC.target,F.more?'Fewer details':'More details',(meals?meals+' meal'+(meals>1?'s':'')+', '+num(cal)+' cal'+(fromH?' with Health':''):'Score, targets, macros'),'',' data-r="more"');
         if(F.more){
           rows+=rowHTML(IC.bolt,'Fuel score',scSub,'<span class="rm">'+(sc==null?'-':sc)+'</span>',' data-r="score"')
             +rowHTML(IC.bolt,'Energy availability',eaSub,'<span class="rm">'+(EA&&EA.ea!=null?EA.ea:'-')+'</span>',' data-r="ea"')
             +rowHTML(IC.scale,'Body trend',btSub,'<span class="rm">'+(BT&&BT.score!=null?BT.score:'-')+'</span>',' data-r="body"')
-            +(HEALTH_NATIVE()?rowHTML(IC.bolt,'Apple Health',(nativeHealthOn()?'Connected. Food, water and weight come in from Health.':'Connect to bring in food, water and weight.'),'<span class="rm">'+(nativeHealthOn()?'On':'Connect')+'</span>',' data-r="health"'):'')
+            +(HEALTH_NATIVE()?rowHTML(IC.bolt,'Apple Health',(nativeHealthOn()?'Food, water and weight':'Bring in food, water and weight'),'<span class="rm">'+(nativeHealthOn()?'On':'Connect')+'</span>',' data-r="health"'):'')
             +rowHTML(IC.target,'Your targets',targetsSub(),'',' data-r="targets"')
             +macroCard(fe);
         }
@@ -56116,17 +56115,16 @@ loadGoalProfile().then(async ()=>{
       /* THE WEEK. The calorie average is the big figure above, so it is not said again here. */
       var days=weekDays(), labels=days.map(dayLetter), fes=F.wk.map(function(x){ return fuelEffective(x); }), cals=fes.map(function(x){ return x.cal; }), ws=fes.map(function(x){ return x.water/1000; }), ps=fes.map(function(x){ return x.hasProtein?Math.round(x.protein):0; });
       var wl=ws.filter(function(v){ return v>0; }), wavg=wl.length?wl.reduce(function(a,b){ return a+b; },0)/wl.length:0;
-      var week='<div class="wk-h"><b>Calories</b><span>'+(cals.some(function(v){ return v>0; })?'Per day':'Nothing logged this week')+'</span></div>'+bars(cals,labels,T.cal,function(v){ return num(v); })
-        +(ps.some(function(v){ return v>0; })?'<div class="wk-h"><b>Protein</b><span>Grams per day</span></div>'+bars(ps,labels,T.protein,function(v){ return v+' g'; }):'')
-        +'<div class="wk-h"><b>Water</b><span>'+(wl.length?'Average '+wavg.toFixed(1)+' L a day':'Litres per day')+'</span></div>'+bars(ws,labels,T.water/1000,function(v){ return v.toFixed(1)+' L'; },'w');
+      var week=(cals.some(function(v){ return v>0; })?'':'<div class="wk-h"><b>Calories</b><span>Nothing logged</span></div>')+bars(cals,labels,T.cal,function(v){ return num(v); })
+        +(ps.some(function(v){ return v>0; })?'<div class="wk-h"><b>Protein</b><span></span></div>'+bars(ps,labels,T.protein,function(v){ return v+' g'; }):'')
+        +'<div class="wk-h"><b>Water</b><span>'+(wl.length?wavg.toFixed(1)+' L avg':'')+'</span></div>'+bars(ws,labels,T.water/1000,function(v){ return v.toFixed(1)+' L'; },'w');
       paintShared(fp,fp.__st,hero,status,rows,week);
       try{ var rh=fp.querySelector('#fuelRings');
         if(c!=='nutrition'||fp.__st.m==='week'){ if(rh) rh.remove(); }
         else{ var hh=fp.querySelector('.s3-hero'); if(!rh){ rh=document.createElement('div'); rh.id='fuelRings'; } if(hh&&hh.nextSibling!==rh) hh.parentNode.insertBefore(rh,hh.nextSibling);
-          /* THE THREE THAT MATTER, as big numbers: what is left of calories, protein and water today. */
-          var wlft=Math.max(0,(T.water-water)/1000);
+          /* THE ANSWER, as big numbers: what is left of calories and protein today. Water has its own chip. */
           function fn(n,l){ return '<div><b>'+n+'</b><span>'+l+'</span></div>'; }
-          rh.innerHTML=fn(num(calLeft),'cal left')+fn(proLeft,'g protein left')+fn(wlft.toFixed(1),'L water left')+'<div class="fr-bar" aria-hidden="true"><i style="width:'+Math.round(Math.min(1,cal/(T.cal||1))*100)+'%"></i></div>'; } }catch(x){}
+          rh.innerHTML=fn(num(calLeft),'cal left')+fn(proLeft,'g protein left')+'<div class="fr-bar" aria-hidden="true"><i style="width:'+Math.round(Math.min(1,cal/(T.cal||1))*100)+'%"></i></div>'; } }catch(x){}
     }
     function scoreSheet(kind){
       var T={
@@ -56162,8 +56160,8 @@ loadGoalProfile().then(async ()=>{
       })().catch(function(){});
     }
     function bodySheet(){
-      var cur=F.bt?F.bt.goal:'maintain', tr=(F.bt&&F.bt.pct!=null)?('Your weight is moving '+(F.bt.pct>0?'+':'')+F.bt.pct.toFixed(2)+'% a week ('+(F.bt.kg>0?'+':'')+F.bt.kg.toFixed(2)+' kg).'):'Log your weight at least four times over ten days and the trend shows here.';
-      openSheet('Body goal','<p class="s3-p">'+tr+'</p><p class="s3-p">Scored on your weekly pace: lose 0.4 to 1%, stay within 0.25%, gain 0.1 to 0.5%. Lose takes 400 cal off your target, gain adds 250.</p><div class="s3-picks" role="group" aria-label="Body goal">'
+      var cur=F.bt?F.bt.goal:'maintain', tr=(F.bt&&F.bt.pct!=null)?('Moving '+(F.bt.kg>0?'+':'')+F.bt.kg.toFixed(2)+' kg a week.'):'Weigh in 4 times in 10 days to see a trend.';
+      openSheet('Body goal','<p class="s3-p">'+tr+' Lose takes off 400 cal, gain adds 250.</p><div class="s3-picks" role="group" aria-label="Body goal">'
         +['lose','maintain','gain'].map(function(g){ return '<button type="button" class="s3-pick'+(g===cur?' sel':'')+'" data-g="'+g+'" aria-pressed="'+(g===cur?'true':'false')+'">'+({lose:'Lose',maintain:'Stay',gain:'Gain'}[g])+'</button>'; }).join('')+'</div>'
         +'<label class="s3-f"><span>Weigh in today, in kg</span><input id="s3wKg" type="number" inputmode="decimal" step="0.1" min="30" max="300" data-focus="1"></label>'
         +'<label class="s3-f"><span>Body fat in % (optional)</span><input id="s3wBf" type="number" inputmode="decimal" step="0.1" min="3" max="60"></label>'
@@ -56192,14 +56190,19 @@ loadGoalProfile().then(async ()=>{
     function targetsSheet(){
       var T=F.t;
       function fld(id,label,v,extra){ return '<label class="s3-f"><span>'+label+'</span><input id="'+id+'" '+extra+' value="'+v+'" data-auto="'+v+'"></label>'; }
-      openSheet('Your targets','<p class="s3-p">These start from your weight. Change any of them and they stick.</p>'
+      var why=targetsWhy();
+      openSheet('Your targets','<p class="s3-p">Set from your weight'+(why?'. Today: '+esc(why):'')+'.</p>'
         +fld('s3tCal','Calories a day',Math.round(T.cal),'type="number" inputmode="numeric" min="800" max="8000"')
-        +fld('s3tPro','Protein in grams',Math.round(T.protein),'type="number" inputmode="numeric" min="20" max="400"')
-        +fld('s3tCarb','Carbs in grams',Math.round(T.carbs||0),'type="number" inputmode="numeric" min="0" max="1200"')
-        +fld('s3tFat','Fat in grams',Math.round(T.fat||0),'type="number" inputmode="numeric" min="0" max="400"')
-        +fld('s3tWat','Water in litres',(T.water/1000).toFixed(1),'type="number" inputmode="decimal" step="0.1" min="1" max="8"')
-        +'<button type="button" class="s3-save">Save targets</button><button type="button" class="s3-save ghost" data-reset="1" style="margin-top:8px">Go back to automatic</button>',function(s){
+        +fld('s3tPro','Protein, g',Math.round(T.protein),'type="number" inputmode="numeric" min="20" max="400"')
+        +fld('s3tWat','Water, L',(T.water/1000).toFixed(1),'type="number" inputmode="decimal" step="0.1" min="1" max="8"')
+        +'<button type="button" class="s3-more" aria-expanded="false">More: carbs and fat</button>'
+        +'<div class="s3-mx" hidden>'+fld('s3tCarb','Carbs, g',Math.round(T.carbs||0),'type="number" inputmode="numeric" min="0" max="1200"')
+        +fld('s3tFat','Fat, g',Math.round(T.fat||0),'type="number" inputmode="numeric" min="0" max="400"')+'</div>'
+        +'<button type="button" class="s3-save">Save targets</button>',function(s){
+        /* Go back to automatic only shows when one of them is yours. */
+        jget('settings:fuelTarget',{}).then(function(o){ if(!o||!Object.keys(o).some(function(k){ return o[k]!=null&&o[k]!==''&&o[k]!==0; })) return; var sv=s.querySelector('.s3-save'); if(sv) sv.insertAdjacentHTML('afterend','<button type="button" class="s3-save ghost" data-reset="1" style="margin-top:8px">Go back to automatic</button>'); }).catch(function(){});
         s.addEventListener('click',function(e){
+          if(e.target.closest('.s3-more')){ var mb=s.querySelector('.s3-more'); s.querySelector('.s3-mx').hidden=false; mb.hidden=true; mb.setAttribute('aria-expanded','true'); try{ s.querySelector('#s3tCarb').focus(); }catch(x){} return; }
           if(e.target.closest('[data-reset]')){ window.storage.set('settings:fuelTarget',JSON.stringify({})).catch(function(){}).then(function(){ fuelLoad(); closeSheet(); }); return; }
           if(e.target.closest('.s3-save')){
             /* Only a number you changed is saved as yours. One you left alone keeps doing what it did:
@@ -56228,19 +56231,20 @@ loadGoalProfile().then(async ()=>{
           return '<li'+(i===editIdx?' class="ed"':'')+'><button type="button" class="s3-li" data-e="'+i+'" aria-label="Edit '+esc(mName(m))+'"><b>'+esc(mName(m))+'</b><i>'+macroTxt(m)+'</i></button>'
             +'<button type="button" class="s3-del s3-star'+(fv?' on':'')+'" data-s="'+i+'" aria-pressed="'+(fv?'true':'false')+'" aria-label="'+(fv?'Unsave ':'Save ')+esc(mName(m))+'">'+svg('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z"/>')+'</button>'
             +'<button type="button" class="s3-del" data-i="'+i+'" aria-label="Remove '+esc(mName(m))+'">'+svg('<path d="M6 6l12 12M18 6 6 18"/>')+'</button></li>'; }).join('')+'</ul>':''; }
-      function healthLine(){ var h=rec&&rec.health; if(!h||!(h.cal>0)) return ''; return '<p class="s3-p s3-hl">From Apple Health: '+num(h.cal)+' cal'+(h.p>0?', '+Math.round(h.p)+' g protein':'')+'. The larger of this and your meals counts.</p>'; }
+      function healthLine(){ var h=rec&&rec.health; if(!h||!(h.cal>0)) return ''; return '<p class="s3-p s3-hl">Apple Health: '+num(h.cal)+' cal'+(h.p>0?', '+Math.round(h.p)+' g protein':'')+'. The larger counts.</p>'; }
+      /* Common foods only show until you have saved or recent meals; then those are the one-tap list. */
       openSheet('Log a meal','<div class="s3-rec" id="s3Rec"></div>'
-        +'<div class="s3-foods" role="group" aria-label="Common foods">'+FOODS.map(function(f,i){ return '<button type="button" class="s3-rc s3-fd" data-f="'+i+'"><b>'+f[0]+'</b><small>'+f[1]+' cal · '+f[2]+' g</small></button>'; }).join('')+'</div>'
+        +'<div class="s3-foods" role="group" aria-label="Common foods" hidden>'+FOODS.map(function(f,i){ return '<button type="button" class="s3-rc s3-fd" data-f="'+i+'"><b>'+f[0]+'</b><small>'+f[1]+' cal · '+f[2]+' g</small></button>'; }).join('')+'</div>'
         +'<div class="s3-step" id="s3Step" hidden><button type="button" data-d="-0.5" aria-label="Less">−</button><span id="s3StepV">×1</span><button type="button" data-d="0.5" aria-label="More">+</button></div>'
         +'<div class="s3-hlw"></div>'
         +'<label class="s3-f"><span>What was it?</span><input id="s3Name" type="text" maxlength="40" placeholder="'+nm+'" autocomplete="off"></label>'
         +'<label class="s3-f"><span>Calories</span><input id="s3Cal" type="number" inputmode="numeric" min="1" max="5000" placeholder="e.g. 600"></label>'
         +'<p class="s3-p s3-msg" role="alert" hidden></p>'
-        +'<label class="s3-f"><span>Protein in grams (optional)</span><input id="s3Pro" type="number" inputmode="numeric" min="0" max="300" placeholder="e.g. 35"></label>'
-        +'<button type="button" class="s3-more" aria-expanded="false">More: carbs and fat</button>'
-        +'<div class="s3-mx" hidden><label class="s3-f"><span>Carbs in grams (optional)</span><input id="s3Carb" type="number" inputmode="numeric" min="0" max="600"></label>'
-        +'<label class="s3-f"><span>Fat in grams (optional)</span><input id="s3Fat" type="number" inputmode="numeric" min="0" max="300"></label></div>'
-        +'<label class="s3-f"><span>Day</span><select id="s3Day">'+dayOpts+'</select></label>'
+        +'<label class="s3-f"><span>Protein, g (optional)</span><input id="s3Pro" type="number" inputmode="numeric" min="0" max="300" placeholder="e.g. 35"></label>'
+        +'<button type="button" class="s3-more" aria-expanded="false">More: carbs, fat, day</button>'
+        +'<div class="s3-mx" hidden><label class="s3-f"><span>Carbs, g (optional)</span><input id="s3Carb" type="number" inputmode="numeric" min="0" max="600"></label>'
+        +'<label class="s3-f"><span>Fat, g (optional)</span><input id="s3Fat" type="number" inputmode="numeric" min="0" max="300"></label>'
+        +'<label class="s3-f"><span>Day</span><select id="s3Day">'+dayOpts+'</select></label></div>'
         +'<button type="button" class="s3-save">Save meal</button>'
         +'<div class="s3-ls"></div>',function(s){
           var ls=s.querySelector('.s3-ls'), msg=s.querySelector('.s3-msg'), mx=s.querySelector('.s3-mx'), more=s.querySelector('.s3-more'), save=s.querySelector('.s3-save'), daySel=s.querySelector('#s3Day');
@@ -56249,7 +56253,8 @@ loadGoalProfile().then(async ()=>{
           function clearForm(){ editIdx=-1; ['#s3Name','#s3Cal','#s3Pro','#s3Carb','#s3Fat'].forEach(function(q){ s.querySelector(q).value=''; }); save.textContent='Save meal'; daySel.disabled=false; msg.hidden=true; }
           function fill(m){ s.querySelector('#s3Name').value=mName(m); s.querySelector('#s3Cal').value=m.cal; s.querySelector('#s3Pro').value=m.p!=null?m.p:''; s.querySelector('#s3Carb').value=m.c!=null?m.c:''; s.querySelector('#s3Fat').value=m.f!=null?m.f:''; if((m.c!=null&&m.c!=='')||(m.f!=null&&m.f!=='')) showMore(true); }
           paintDay();
-          daySel.addEventListener('change',function(){ day=daySel.value; dayRec(day).then(function(r){ rec=r; clearForm(); paintDay(); }); });
+          /* Picking a day keeps what you typed; only the list below changes. */
+          daySel.addEventListener('change',function(){ day=daySel.value; dayRec(day).then(function(r){ rec=r; paintDay(); }); });
           /* SAVED, THEN RECENT. Starred meals come first; recent is what you ate in the last two weeks, most often first. One tap logs it. */
           function quick(add,label){ dayRec(day).then(function(r){ rec=r; add.forEach(function(m){ rec.meals.push({n:mName(m),cal:m.cal,p:m.p!=null?m.p:null,c:m.c!=null?m.c:null,f:m.f!=null?m.f:null,t:Date.now()}); }); return daySave(day,rec); }).then(function(){ fuelLoad(); closeSheet(); try{ showToast(label); }catch(x){} }); }
           (async function(){ try{ var seen={}, out=[], yMeals=[];
@@ -56259,7 +56264,7 @@ loadGoalProfile().then(async ()=>{
             var favs=F.favs.slice(0,8), h='';
             if(favs.length) h+='<div class="s3-recl">Saved</div><div class="s3-recs">'+favs.map(function(m,i){ return '<button type="button" class="s3-rc" data-v="'+i+'"><b>'+esc(mName(m))+'</b><small>'+num(m.cal)+' cal'+(m.p!=null&&m.p!==''?' · '+m.p+' g':'')+'</small></button>'; }).join('')+'</div>';
             if(out.length||yMeals.length) h+='<div class="s3-recl">Recent</div><div class="s3-recs">'+out.map(function(o,i){ return '<button type="button" class="s3-rc" data-i="'+i+'"><b>'+esc(mName(o.m))+'</b><small>'+num(o.m.cal)+' cal'+(o.m.p!=null&&o.m.p!==''?' · '+o.m.p+' g':'')+'</small></button>'; }).join('')+(yMeals.length?'<button type="button" class="s3-rc yd"><b>Same as yesterday</b><small>'+yMeals.length+' meal'+(yMeals.length>1?'s':'')+' · '+num(yMeals.reduce(function(a,m){ return a+(+m.cal||0); },0))+' cal</small></button>':'')+'</div>';
-            box.innerHTML=h;
+            box.innerHTML=h; if(!h){ var fs=s.querySelector('.s3-foods'); if(fs) fs.hidden=false; }
             box.addEventListener('click',function(e){ var b=e.target.closest('.s3-rc'); if(!b) return;
               if(b.dataset.v!=null){ quick([favs[+b.dataset.v]],'Meal added.'); return; }
               var add=b.classList.contains('yd')?yMeals:[out[+b.dataset.i].m]; quick(add,add.length>1?'Yesterday’s meals added.':'Meal added.'); });
@@ -56293,11 +56298,11 @@ loadGoalProfile().then(async ()=>{
     }
     /* WATER. The sheet stays open while you tap, and the total moves with each tap. */
     function waterSheet(){
-      function so(){ return (F.d.water/1000).toFixed(2)+' L so far today.'; }
-      openSheet('Add water','<p class="s3-p s3-so" aria-live="polite" tabindex="-1" data-focus="1">'+so()+'</p><div class="s3-picks"><button type="button" class="s3-pick" data-a="250">+250<small>ml</small></button><button type="button" class="s3-pick" data-a="500">+500<small>ml</small></button><button type="button" class="s3-pick" data-a="750">+750<small>ml</small></button></div><div class="s3-picks"><button type="button" class="s3-pick" data-a="-250">−250<small>ml</small></button><button type="button" class="s3-pick" data-done="1">Done</button></div>',function(s){
+      function so(w){ return (w/1000).toFixed(2)+' L today'; }
+      openSheet('Add water','<p class="s3-p s3-so" aria-live="polite" tabindex="-1" data-focus="1">'+so(F.d.water)+'</p><div class="s3-picks"><button type="button" class="s3-pick" data-a="-250">−250<small>ml</small></button><button type="button" class="s3-pick" data-a="250">+250<small>ml</small></button><button type="button" class="s3-pick" data-a="500">+500<small>ml</small></button><button type="button" class="s3-pick" data-a="750">+750<small>ml</small></button></div>',function(s){
         /* One write at a time, each from what is stored, so quick taps never lose one. */
-        s.addEventListener('click',function(e){ if(e.target.closest('[data-done]')){ closeSheet(); return; } var b=e.target.closest('[data-a]'); if(!b) return; var delta=+b.dataset.a;
-          F.wq=(F.wq||Promise.resolve()).then(function(){ return jget(fkey(todayStr),null).then(function(r){ r=r||{meals:[],water:0}; if(!Array.isArray(r.meals)) r.meals=[]; r.water=Math.max(0,(+r.water||0)+delta); F.d.water=r.water; s.querySelector('.s3-so').textContent=(r.water/1000).toFixed(2)+' L so far today.'; return window.storage.set(fkey(todayStr),JSON.stringify(r)); }); }).catch(function(){}).then(function(){ fuelLoad(); }); });
+        s.addEventListener('click',function(e){ var b=e.target.closest('[data-a]'); if(!b) return; var delta=+b.dataset.a;
+          F.wq=(F.wq||Promise.resolve()).then(function(){ return jget(fkey(todayStr),null).then(function(r){ r=r||{meals:[],water:0}; if(!Array.isArray(r.meals)) r.meals=[]; r.water=Math.max(0,(+r.water||0)+delta); F.d.water=r.water; s.querySelector('.s3-so').textContent=so(r.water); return window.storage.set(fkey(todayStr),JSON.stringify(r)); }); }).catch(function(){}).then(function(){ fuelLoad(); }); });
       });
     }
     if(fp){
