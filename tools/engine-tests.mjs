@@ -113,6 +113,29 @@ const results = await p.evaluate(async () => {
     t('macros.targets_add_up_to_calories', Math.abs(kcal - tg.cal) <= 20 && tg.fat > 0 && tg.carbs > 0, JSON.stringify(tg));
     const fe = fuelEffective({ meals: [{ cal: 500, p: 25, c: 80, f: 10 }, { cal: 700, p: 50, c: 90, f: 15 }], water: 0 });
     t('macros.logged_grams_are_summed', fe.protein === 75 && fe.carbs === 170 && fe.fat === 25 && fe.hasCarbs && fe.hasFat, JSON.stringify(fe));
+    const fh = fuelEffective({ meals: [{ cal: 130, p: 25 }], water: 0, health: { cal: 1800, p: 90, c: 200, f: 60, waterMl: 0 } });
+    t('fuel.health_kept_after_a_hand_logged_meal', fh.cal === 1800 && fh.protein === 90 && fh.carbs === 200 && fh.fat === 60 && fh.mealCount === 1 && fh.source === 'health', JSON.stringify(fh));
+  }
+
+  /* fuel scoring: empty is neutral, the goal moves calories, eating early is not "over" */
+  {
+    const d = shiftDateStr(todayStr, -400);
+    try { await window.storage.delete('fuel:' + d); } catch (e) {}
+    const pe = await pillarScoresFor(d);
+    t('fuel.empty_day_has_no_score', pe.fuel === null && pe.hydration === null && pe.energy === null, JSON.stringify({ f: pe.fuel, h: pe.hydration }));
+    let g0 = null; try { g0 = (await window.storage.get('settings:bodyGoal')).value; } catch (e) {}
+    await window.storage.set('settings:bodyGoal', JSON.stringify({ dir: 'maintain' })); const tmn = await pillarFuelTargets(d);
+    await window.storage.set('settings:bodyGoal', JSON.stringify({ dir: 'gain' })); const tgn = await pillarFuelTargets(d);
+    await window.storage.set('settings:bodyGoal', JSON.stringify({ dir: 'lose' })); const tls = await pillarFuelTargets(d);
+    if (g0) await window.storage.set('settings:bodyGoal', g0); else await window.storage.delete('settings:bodyGoal');
+    t('fuel.body_goal_moves_calories', tgn.cal - tmn.cal === 250 && tmn.cal - tls.cal === 400, JSON.stringify([tls.cal, tmn.cal, tgn.cal]));
+    const tt = await pillarFuelTargets(todayStr);
+    let keep = null; try { keep = (await window.storage.get('fuel:' + todayStr)).value; } catch (e) {}
+    await window.storage.set('fuel:' + todayStr, JSON.stringify({ meals: [{ cal: Math.round(tt.cal * 0.8) }], water: 0 }));
+    const at = new Date(); at.setHours(11, 0, 0, 0);
+    const pa = await pillarScoresFor(todayStr, at.getTime());
+    if (keep) await window.storage.set('fuel:' + todayStr, keep); else await window.storage.delete('fuel:' + todayStr);
+    t('fuel.eating_early_is_ahead_not_over', pa.ahead && !pa.over && pa.energy === 100, JSON.stringify({ a: pa.ahead, o: pa.over, e: pa.energy }));
   }
 
   /* §5 a break inside a block */

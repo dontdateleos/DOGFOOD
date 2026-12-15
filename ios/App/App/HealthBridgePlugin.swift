@@ -58,7 +58,7 @@ public class HealthBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         let ids: [HKQuantityTypeIdentifier] = [
             .heartRate, .restingHeartRate, .respiratoryRate, .stepCount, .activeEnergyBurned,
             .bodyMass, .bodyFatPercentage, .vo2Max,
-            .dietaryEnergyConsumed, .dietaryProtein, .dietaryWater
+            .dietaryEnergyConsumed, .dietaryProtein, .dietaryCarbohydrates, .dietaryFatTotal, .dietaryWater
         ]
         for id in ids {
             if let t = HKObjectType.quantityType(forIdentifier: id) { types.insert(t) }
@@ -197,6 +197,12 @@ public class HealthBridgePlugin: CAPPlugin, CAPBridgedPlugin {
             }
             sum(.dietaryProtein, HKUnit.gram(), dayStart, dayEnd, group) { total in
                 if let total = total, total > 0 { set(key, "dietaryProteinG", Int(total.rounded())) }
+            }
+            sum(.dietaryCarbohydrates, HKUnit.gram(), dayStart, dayEnd, group) { total in
+                if let total = total, total > 0 { set(key, "dietaryCarbsG", Int(total.rounded())) }
+            }
+            sum(.dietaryFatTotal, HKUnit.gram(), dayStart, dayEnd, group) { total in
+                if let total = total, total > 0 { set(key, "dietaryFatG", Int(total.rounded())) }
             }
             sum(.dietaryWater, HKUnit.literUnit(with: .milli), dayStart, dayEnd, group) { total in
                 if let total = total, total > 0 { set(key, "dietaryWaterMl", Int(total.rounded())) }
