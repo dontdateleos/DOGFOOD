@@ -16402,7 +16402,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.327';
+const APP_VERSION = '2026.11.30.328';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16798,6 +16798,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.328': 'Plan fixes: chest and back kept when a session is trimmed, runners get the days their running supports, run weeks build and taper toward the race, whole-body days at one or two lifts a week, strength rep ranges only on the main lifts, finer steps for small lifts, layoffs scaled by length, isolation work checked against injuries.',
   '2026.11.30.327': 'Plan fixes: lift days spread across the week, loads restated when the rep range changes, top-up exercises respect injuries and bodyweight-only, a very low day now gets the bigger adjustment.',
   '2026.11.30.326': 'Scores re-centred: 50 is now your measured middle day and the number has real range. Sleep, Nutrition and Hydration get their own bands. After a session the pill says Session done.',
   '2026.11.30.325': 'The short advice beside each score also reads one number from its tab (sleep hours, calories and protein, water, or the biggest lift or drag on Charge).',
@@ -33618,6 +33619,9 @@ function estimateSessionDuration(block, personalPace, personalSets, sessionLengt
    10.7. And it is a starting point like every other generated number — the note says so, and
    deload weeks cut it with everything else. */
 const LONG_RUN_WEEKLY_SHARE = 0.30;
+const RUN_RAMP_WEEKLY = 0.06;       // weekly volume build per week ahead; the 10% rule itself is not supported (Buist 2008), the single-run cap is what matters
+const RUN_CUTBACK_KEEP = 0.70;      // a deload week keeps 70% of the run volume
+const RUN_TAPER_WEEK_BEFORE = 0.75, RUN_TAPER_RACE_WEEK = 0.55;   // ~2-week taper, 40-60% volume cut (Bosquet 2007)
 async function recentWeeklyRunKm(){
   const thisWeekDates = getWeekDates();
   let sum = 0, weeks = 0;
@@ -34816,7 +34820,7 @@ async function paintSplitRecommendation(list){
     const setup = JSON.parse((await window.storage.get('settings:trainingSetup')).value);
     const goals = (list && list.length) ? { list } : await getCurrentGoals(todayStr);
     const gl = (goals && goals.list) || [];
-    const plan = gl.length ? determineHybridPlan(gl, (setup.availableDays || []).length, setup.sessionLength, (await getAthleteState(gl)).experience) : null;
+    const plan = gl.length ? determineHybridPlan(gl, (setup.availableDays || []).length, setup.sessionLength, (s=> s.capacityExperience || s.experience)(await getAthleteState(gl))) : null;
     if(plan && plan.strengthSessions > 0){
       /* The same number Generate works from: a block that caps lifting days (in-season) caps it here too. */
       let n = plan.strengthSessions;
@@ -38720,6 +38724,22 @@ async function getAthleteState(goalList){
     weeks = seen.size;
   }catch(e){}
   const experience = experienceFromWeeks(weeks);
+  /* HOW MANY DAYS YOU CAN RECOVER FROM IS NOT ONLY A LIFTING QUESTION. Capacity was read off
+     lifting weeks alone, so an intermediate runner with no lifting history was a "beginner",
+     capped at four days, and with one held back as rest got three runs a week. Running weeks,
+     and the running level you gave, count too; the lifting level still sets lifting volume. */
+  let runWeeks = 0, runTier = null;
+  try{
+    const since = shiftDateStr(todayStr, -ATHLETE_HISTORY_DAYS);
+    const seenR = new Set();
+    (await getAllTrainingSessions()).forEach(s => { if(s.type === 'run' && s.date >= since) seenR.add(getWeekStartFor(s.date)); });
+    runWeeks = seenR.size;
+    runTier = await suggestRunTier();
+  }catch(e){}
+  const EXP_RANK = { beginner: 0, intermediate: 1, advanced: 2 };
+  const runExpFromTier = runTier === 'advanced' ? 'advanced' : (runTier === 'intermediate' || runTier === 'base') ? 'intermediate' : 'beginner';
+  const runExp = [experienceFromWeeks(runWeeks), runExpFromTier].sort((a, b)=> EXP_RANK[b] - EXP_RANK[a])[0];
+  const capacityExperience = EXP_RANK[runExp] > EXP_RANK[experience] ? runExp : experience;
   const available = (setup.availableDays || []).length;
   const roles = {};
   let primaries = 0;
@@ -38728,7 +38748,7 @@ async function getAthleteState(goalList){
     if(roles[d]) return;
     roles[d] = g.isMaintenance ? 'maintain' : (primaries < 2 ? (primaries++, 'primary') : 'secondary');
   });
-  return { experience, strengthWeeks: weeks, availableDays: available, capacityDays: capacityDaysFor(experience, available),
+  return { experience, capacityExperience, runWeeks, strengthWeeks: weeks, availableDays: available, capacityDays: capacityDaysFor(capacityExperience, available),
            sessionLength: parseInt(setup.sessionLength, 10) || null, multiSessionOk: !!setup.multiSessionOk, roles };
 }
 
@@ -38739,7 +38759,10 @@ function determineHybridPlan(goalList, totalDaysRaw, sessionLength, experience){
   // Previously every single marked-available day got filled regardless of goal —
   // that's bad program design independent of what's being trained, not a hybrid-
   // specific issue. "Available" should mean a ceiling, not a mandate to fill everything.
-  const totalDays = totalDaysRaw >= 3 ? totalDaysRaw - 1 : totalDaysRaw;
+  /* Only when it would otherwise be every day of the week. Taking one off any three or more
+     turned Mon/Wed/Fri into two lifts (each muscle once a week) and five days into four: the
+     days you did not tick are already rest. */
+  const totalDays = totalDaysRaw >= 7 ? totalDaysRaw - 1 : totalDaysRaw;
 
   const hyroxGoal = goalList.find(g => g.type==='hyrox');
   let liftGoal = goalList.find(g => GOAL_DOMAIN[g.type]==='lift');
@@ -38934,6 +38957,7 @@ function orderSessionExercises(list){
   units.sort((a, b)=> (a.rank - b.rank) || (a.at - b.at));
   return units.reduce((acc, u)=> acc.concat(u.items), []);
 }
+const TRIM_MAJOR_AREAS = new Set(['chest', 'thoracic', 'quads_knees', 'hamstrings', 'glutes']);
 function trimCandidateIndex(exercises, topGoalType, prefersPower){
   const order = (TRIM_ORDER_BY_GOAL[topGoalType] || TRIM_ORDER_DEFAULT).slice();
   /* A goal that leads on power keeps its lead to the end, like any other goal's own work
@@ -38955,7 +38979,14 @@ function trimCandidateIndex(exercises, topGoalType, prefersPower){
     // Direct arm work placed by the arm floor goes last of all: after every other accessory,
     // and only if the session still does not fit.
     // Among themselves, the first-priority area is kept longest (floorRank 0 is the first pick).
-    const rank = ex.skippedForInjury ? -1 : ex.armFloor ? order.length + 1 + (1 - Math.min(9, ex.floorRank || 0) / 10) : trimRankIn(order, group);
+    /* THE LAST LIFT FOR A BIG MUSCLE GOES AFTER THE ARM WORK. The arm floor kept curls and
+       triceps to the end, so the trim cut Cable Fly, Machine Chest Press and DB Row first and an
+       advanced hypertrophy week came out at 3 chest sets against 6 for biceps; at 20 minutes the
+       back got none. A compound that is the only thing left in the session for chest, back,
+       quads, hamstrings or glutes now outlasts the arm floor. */
+    const majorLast = !ex.armFloor && TRIM_MAJOR_AREAS.has(ex.area) && (ex.movement !== 'isolation')
+      && exercises.filter(o=> o !== ex && o.area === ex.area).length === 0;
+    const rank = ex.skippedForInjury ? -1 : majorLast ? order.length + 3 : ex.armFloor ? order.length + 1 + (1 - Math.min(9, ex.floorRank || 0) / 10) : trimRankIn(order, group);
     const count = remaining[group] || 0;
     // Lowest rank goes; among equals, thin whichever kind there is most of, so no single
     // kind of work is emptied out while another still has three of it.
@@ -39037,9 +39068,11 @@ const PATTERN_RECOVERY_HOURS = { squat: 72, hinge: 72, push: 48, pull: 48, lunge
 // Interleaving pressing and pulling between them gives each heavy pattern ~3 days.
 const FULL_BODY_CYCLE_5PLUS = ['squat','push','hinge','pull','squat','push','hinge'];
 function fullBodyDayPlan(sessionsPerWeek, idx){
+  /* One or two lifts a week: every session is a whole body. Squat-and-hinge one day and
+     push-and-pull the other trained each muscle once a week, and a single day a week had no
+     chest or back at all. The lower pattern alternates so both get their heavy day. */
   if(sessionsPerWeek <= 2){
-    const primary = idx % 2 === 0 ? 'squat' : 'push';
-    return primary==='squat' ? { primary:'squat', secondaries:['hinge'] } : { primary:'push', secondaries:['pull'] };
+    return idx % 2 === 0 ? { primary:'squat', secondaries:['push', 'pull'] } : { primary:'hinge', secondaries:['pull', 'push'] };
   }
   if(sessionsPerWeek === 3){
     const cycle = ['squat','hinge','push'];
@@ -41039,7 +41072,7 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
   if(daysLeft === 0) return { weekPassed: true, goalsUsed: goals.list.map(g=>g.type) };
   const _athlete = await getAthleteState(goals.list);
   CURRENT_ATHLETE_EXPERIENCE = _athlete.experience;
-  let plan = determineHybridPlan(goals.list, daysLeft, setup.sessionLength, _athlete.experience);
+  let plan = determineHybridPlan(goals.list, daysLeft, setup.sessionLength, _athlete.capacityExperience || _athlete.experience);
   const liftCap = blockType && BLOCK_TYPES[blockType] && BLOCK_TYPES[blockType].maxLiftDays;
   if(plan && liftCap && plan.strengthSessions > liftCap) plan = { ...plan, strengthSessions: liftCap };
   /* The week's sport already carries cardio. Past the threshold, one run comes off (never the
@@ -41165,7 +41198,7 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
     try{
       const fullDays = (setup.availableDays || []).length;
       if(fullDays && plan.runningSessions === 0){
-        const fullPlan = determineHybridPlan(goals.list, fullDays, setup.sessionLength, _athlete.experience);
+        const fullPlan = determineHybridPlan(goals.list, fullDays, setup.sessionLength, _athlete.capacityExperience || _athlete.experience);
         if(fullPlan && fullPlan.strengthSessions > basis) basis = Math.min(fullPlan.strengthSessions, liftCap || fullPlan.strengthSessions);
       }
     } catch(e){}
@@ -43608,6 +43641,8 @@ const REINTRO_LOAD_CUT = 0.10;   // ~10%, within the 5-20% coaching range
 const REINTRO_BREAK_DAYS = 10;        // a break this long before the week earns a load cut; a planned deload does not
 const REINTRO_LONG_BREAK_DAYS = 28;
 const REINTRO_LONG_BREAK_CUT = 0.15;
+const REINTRO_EXTENDED_BREAK_DAYS = 90, REINTRO_EXTENDED_BREAK_CUT = 0.25;      // three months off
+const REINTRO_VERY_LONG_BREAK_DAYS = 180, REINTRO_VERY_LONG_BREAK_CUT = 0.35;   // six months off
 const REINTRO_ILLNESS_EXTRA_CUT = 0.05;   // on top of the break's own cut when the break was illness
 const REINTRO_INJURY_EXTRA_CUT = 0.05;    // on top, for a lift that loads an area with an active injury
 const RETURN_REASON_KEY = 'settings:returnReason';
@@ -45348,9 +45383,28 @@ function injurySafeMoves(moves, movementFlags){
   }).filter(Boolean);
   return kept.length && kept.length * 2 >= moves.length ? kept : null;
 }
+/* ISOLATION HAS NO MOVEMENT TO MATCH. Injuries are flagged by movement (push, squat), and every
+   isolation lift carries 'isolation', so a high-irritability shoulder kept its lateral raises and
+   overhead triceps extensions. For those, the injured part is matched to the muscle instead. */
+const INJURY_PART_ISO_AREAS = [
+  [/shoulder|rotator|delt/, ['shoulders', 'side_delts', 'rear_delts', 'chest', 'triceps']],
+  [/elbow|bicep|tricep|forearm|wrist/, ['biceps', 'triceps', 'forearms']],
+  [/knee|patell|quad/, ['quads_knees']],
+  [/hamstring/, ['hamstrings']],
+  [/calf|achilles|ankle/, ['calves', 'ankles']],
+  [/hip|groin|adductor|glute/, ['hips', 'glutes', 'adductors']],
+  [/back|spine|lumbar/, ['lower_back']],
+  [/neck/, ['neck']]
+];
+function isolationInjuryFlag(exercise, movementFlags){
+  if(!exercise || exercise.movement !== 'isolation' || !movementFlags) return null;
+  const rank = { low:1, moderate:2, high:3 };
+  return Object.values(movementFlags).filter(f=> f && f.part && INJURY_PART_ISO_AREAS.some(([re, areas])=> re.test(String(f.part).toLowerCase()) && areas.includes(exercise.area)))
+    .sort((a, b)=> (rank[b.irritability]||1) - (rank[a.irritability]||1))[0] || null;
+}
 function applyInjurySafety(exercise, movementFlags){
   if(!exercise || !exercise.movement || !movementFlags) return exercise;
-  const flag = injuryFlagFor(exercise.movement, movementFlags);
+  const flag = injuryFlagFor(exercise.movement, movementFlags) || isolationInjuryFlag(exercise, movementFlags);
   if(!flag) return exercise;
   if(flag.irritability === 'high'){
     if(exercise.spineLoad === 'low' && isSpinePart(flag.part)){
@@ -45425,7 +45479,7 @@ function assignPrescription(ex, plannedFocus, personalSets){
      and this is the first thing to read them. Same argument the isolation branch above makes
      in the other direction, and the same shape of answer. */
   const powerRange = (category === 'power' || ex.isPowerLead) ? SESSION_FOCUS_INFO.power : null;
-  const range = powerRange
+  let range = powerRange
     ? { repLow: powerRange.repLow, repHigh: powerRange.repHigh }
     : isIsolation
       ? (category === 'isolation' && isSmallMuscleIsolation(ex, libEntry) ? SMALL_MUSCLE_REP_RANGE : ISOLATION_REP_RANGE)
@@ -45435,6 +45489,20 @@ function assignPrescription(ex, plannedFocus, personalSets){
      The session's focus picks the goal; failing that, what the exercise is for. Exercises the
      library already had keep the prescription they were tuned with. Timed holds have no rep
      range in the reference and keep the default, as a plank always has. */
+  /* THE SESSION'S RANGE IS FOR ITS COMPOUNDS, NOT EVERYTHING IN IT. A strength day put a
+     Farmer's Carry, a Lateral Lunge, a Hip Thrust and a rear-delt row at 3-6, against the block's
+     own note that accessories stay 8-12; heavy loads are what move a 1RM, and they belong on the
+     main and second lifts (Schoenfeld 2021). The other way round, a hypertrophy day had Deadlift
+     4x8-12: a conventional pull to near failure at 12 is mostly a back-rounding exercise. */
+  const nameLc = String(ex.name || '').toLowerCase();
+  const fRange = focusInfo ? { repLow: focusInfo.repLow, repHigh: focusInfo.repHigh } : null;
+  if(!powerRange && !isIsolation && fRange){
+    const heavyFocus = fRange.repHigh <= 6;
+    const isMainish = ex.isMainLift || category === 'main_strength';
+    if(heavyFocus && !isMainish) range = category === 'calisthenics' ? { repLow: 5, repHigh: 8 } : { repLow: 6, repHigh: 10 };
+    else if(!heavyFocus && fRange.repHigh >= 10 && /deadlift/.test(nameLc) && !/romanian|stiff|single|rdl/.test(nameLc)) range = { repLow: 5, repHigh: 8 };
+    else if(!heavyFocus && fRange.repHigh >= 10 && /front squat/.test(nameLc)) range = { repLow: 6, repHigh: 10 };
+  }
   let refRange = null;
   if(libEntry && libEntry.fromReference){
     const goalKey = ({ hypertrophy:'hypertrophy', strength:'strength', power:'power' })[plannedFocus] || (category === 'bulletproofing' ? 'joint_support' : 'hypertrophy');
@@ -45442,6 +45510,7 @@ function assignPrescription(ex, plannedFocus, personalSets){
     const ts = refs.flatMap(r=> r.t).filter(t=> t[6] && t[6].length === 2);
     const t = ts.find(x=> x[3] === goalKey) || ts.find(x=> x[3] === (category === 'bulletproofing' ? 'endurance' : 'strength')) || ts[0];
     if(t){ refRange = { repLow: t[6][0], repHigh: t[6][1] }; }
+    if(refRange && refRange.repHigh <= 6 && !(ex.isMainLift || category === 'main_strength' || category === 'power')) refRange = null;
   }
   ex.sets = sets;
   ex.repLow = (refRange || range).repLow;
@@ -45799,12 +45868,26 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
     const secondaryMovements = tag==='full_body' ? dayPlan.secondaries
       : (pairedSecondary ? [pairedSecondary] : []);
     secondaryMovements.forEach(otherMovement=>{
-      const secondary = SECONDARY_MAIN_LIFT[otherMovement];
+      /* A whole-body day at one or two lifts a week carries the week's only press and row, so
+         the press is a chest press, not the Overhead Press. Bodyweight-only gets the bodyweight
+         version of each, which these second lifts never checked for. */
+      const wholeBody = tag === 'full_body' && dayPlan.secondaries.length >= 2;
+      let secondary = SECONDARY_MAIN_LIFT[otherMovement];
+      if(wholeBody && otherMovement === 'push') secondary = { name:'Dumbbell Bench Press', area:'chest', secondaryArea:'triceps', movement:'push' };
+      if(equipmentPrefs.bodyweightAll && BODYWEIGHT_MAIN_LIFTS[otherMovement]){
+        const bw = BODYWEIGHT_MAIN_LIFTS[otherMovement];
+        secondary = otherMovement === 'pull' ? { name:'Inverted Row', area:'thoracic', secondaryArea:'biceps', movement:'pull' }
+          : otherMovement === 'hinge' ? { name:'Single-Leg Romanian Deadlift', area:'hamstrings', secondaryArea:'glutes', movement:'hinge' }
+          : otherMovement === 'squat' ? { name:'Split Squat', area:'quads_knees', secondaryArea:'glutes', movement:'squat' }
+          : { ...bw, name: bw.name === 'Push-up' ? 'Pike Push-up' : bw.name, area: bw.name === 'Push-up' ? 'shoulders' : bw.area };
+        if(wholeBody && otherMovement === 'push') secondary = { ...bw };
+      }
       if(!secondary) return;
       // The week's repeat guard applies here too: two upper days both leading with a
       // press would otherwise both carry the same Barbell Row behind it.
       let pick = { ...secondary };
-      if(usedMovementsThisWeek[otherMovement] && usedMovementsThisWeek[otherMovement].includes(pick.name)){
+      // Bodyweight-only has no barbell alternate to rotate to: repeating the push-up beats a Barbell Row.
+      if(!equipmentPrefs.bodyweightAll && usedMovementsThisWeek[otherMovement] && usedMovementsThisWeek[otherMovement].includes(pick.name)){
         const alt = getAlternateLiftForMovement(otherMovement, pick);
         if(alt) pick = alt;
       }
@@ -46731,6 +46814,7 @@ async function generateRunPlan(tierKey, maxSessions, forcedDates, runSlotByDate,
       const tierCapDistance = tierTemplate ? Math.round((tierTemplate.minKm / tierTemplate.runsPerWeek) * 10) / 10 : null;
       const wasCapped = tierCapDistance != null && tierCapDistance < timeBudgetDistance;
       distanceKm = wasCapped ? tierCapDistance : timeBudgetDistance;
+      item._budgetKm = timeBudgetDistance;
       note = wasCapped
         ? `Auto-generated — capped to a conservative ${tierKey}-level starting distance rather than your full ${sessionLength}min session length budget, adjust freely`
         : usingPersonalPace
@@ -46768,28 +46852,95 @@ async function generateRunPlan(tierKey, maxSessions, forcedDates, runSlotByDate,
 
     await placeRunCompanionMobility(item);
   }
-  /* THE LONG RUN AS A SHARE OF THE WEEK THAT WAS ACTUALLY BUILT. It is sized from the tier's
-     minimum weekly volume, while the other runs are sized from session length and capped,
-     so the week generated often ran well short of that minimum and the long run came out
-     at 40-66% of it. Brought back to 30% of the real week where it is over. */
+  /* THE WEEK HAS TO GO SOMEWHERE. Every run was sized from session length and the tier's floor,
+     so the same week came back every week of a block: a half-marathon runner got 6.7, 8 and an
+     8 km "long" run for seven weeks running, a marathon goal got the same 8 km long run, and race
+     week was a normal week. Now, after the runs are placed:
+
+       VOLUME   starts from your last four weeks (or the week as built, with no history) and rises
+                RUN_RAMP_WEEKLY a week for each week ahead, up to the tier's ceiling. A deload week
+                is a cutback to 70%, not half.
+       TAPER    the week before the race date runs at 75%, race week at 55%: about a two-week
+                taper with a 40-60% cut in volume, intensity kept (Bosquet 2007).
+       LONG RUN 30% of the week and at least a quarter longer than any other run, never more than
+                40% of the week, never past a peak set by the race distance, and never more than
+                10% past the longest run of the last 30 days: single-run spikes past that are what
+                raised injury risk in a cohort of 5,205 runners (Frandsen et al. 2025, BJSM).
+       THE REST share what is left, each kept inside the time your session length allows. */
   try{
-    let longKey = null, longBlock = null, others = 0, maxOther = 0;
-    for(const item of toPlace){
-      const slot = (runSlotOverride && runSlotOverride[item.date]) || 'am';
-      let blk = null;
-      try{ blk = JSON.parse((await window.storage.get(`weekplan:${item.date}:${slot}`)).value); } catch(e){}
-      if(!blk || blk.type !== 'run' || !blk.details) continue;
-      if(blk.details.runType === 'long' && blk.details.distanceKm){ longKey = `weekplan:${item.date}:${slot}`; longBlock = blk; }
-      else { others += blk.details.distanceKm || 0; maxOther = Math.max(maxOther, blk.details.distanceKm || 0); }
-    }
-    if(longBlock && others > 0){
-      const cap = Math.round(others * LONG_RUN_WEEKLY_SHARE / (1 - LONG_RUN_WEEKLY_SHARE) * 10) / 10;
-      if(longBlock.details.distanceKm > cap){
-        // Never shorter than the longest other run, or it stops being the long run.
-        longBlock.details.distanceKm = Math.max(cap, maxOther);
-        const combo = String(longBlock.details.notes || '').match(/ Second session today.*$/);
-        longBlock.details.notes = `Auto-generated — ${Math.round(LONG_RUN_WEEKLY_SHARE*100)}% of this week's running, adjust freely` + (combo ? combo[0] : '');
-        await window.storage.set(longKey, JSON.stringify(longBlock));
+    const tpl = RUN_PLAN_TEMPLATES[tierKey];
+    if(tpl && !tpl.walkRun && toPlace.length){
+      const keyOf = item=> `weekplan:${item.date}:${(runSlotOverride && runSlotOverride[item.date]) || 'am'}`;
+      const blocks = [];
+      for(const item of toPlace){
+        let blk = null; try{ blk = JSON.parse((await window.storage.get(keyOf(item))).value); } catch(e){}
+        if(blk && blk.type === 'run' && blk.details && blk.details.distanceKm && blk.details.runType !== 'race') blocks.push({ item, blk });
+      }
+      if(blocks.length){
+        const built = blocks.reduce((a, b)=> a + b.blk.details.distanceKm, 0);
+        let recent = null; try{ recent = await recentWeeklyRunKm(); } catch(e){}
+        const planWeek = getWeekStartFor(toPlace[0].date), nowWeek = getWeekStartFor(todayStr);
+        const weeksAhead = Math.max(0, Math.round((localDateFrom(planWeek) - localDateFrom(nowWeek)) / (7 * 86400000)));
+        let deload = false; try{ deload = await isDeloadWeek(toPlace[0].date); } catch(e){}
+        // The deload already halved each run above; start from the undeloaded week.
+        const builtFull = deload ? built / (1 - DELOAD_CUT) : built;
+        const base = recent && recent > 0 ? recent : builtFull;
+        let target = Math.min(base * Math.pow(1 + RUN_RAMP_WEEKLY, weeksAhead), Math.max(tpl.maxKm || base, base));
+        let why = weeksAhead > 0 ? `building about ${Math.round(RUN_RAMP_WEEKLY * 100)}% a week` : null;
+        if(deload){ target *= RUN_CUTBACK_KEEP; why = 'cutback week'; }
+        let goalsNow = null; try{ goalsNow = await getCurrentGoals(todayStr); } catch(e){}
+        const runGoal = goalsNow && goalsNow.list ? goalsNow.list.find(g=> g.type === 'running') : null;
+        const raceKm = runGoal && runGoal.targetDistance ? +runGoal.targetDistance : null;
+        const raceDate = runGoal && runGoal.targetDate ? runGoal.targetDate : null;
+        if(raceDate){
+          const raceWeek = getWeekStartFor(raceDate);
+          const wk = Math.round((localDateFrom(raceWeek) - localDateFrom(planWeek)) / (7 * 86400000));
+          if(wk === 0){ target = target * RUN_TAPER_RACE_WEEK; why = 'race week taper'; }
+          else if(wk === 1){ target = target * RUN_TAPER_WEEK_BEFORE; why = 'taper'; }
+        }
+        const longB = blocks.find(b=> b.blk.details.runType === 'long');
+        const others = blocks.filter(b=> b !== longB);
+        const maxOther = others.reduce((a, b)=> Math.max(a, b.blk.details.distanceKm), 0);
+        let longest30 = null;
+        try{
+          const from = shiftDateStr(todayStr, -30);
+          (await getAllTrainingSessions()).forEach(sn=>{ if(sn && sn.type === 'run' && sn.date >= from && sn.distanceKm > 0) longest30 = Math.max(longest30 || 0, +sn.distanceKm); });
+        } catch(e){}
+        const r05 = v=> Math.max(1, Math.round(v * 2) / 2);
+        let longKm = 0;
+        // The long run you can already do: the longest of the last 30 days, or the one you gave
+        // when you set your running starting point.
+        let knownLong = longest30;
+        if(!knownLong){ try{ const sp = JSON.parse((await window.storage.get('settings:runStartingPoint')).value); if(sp && sp.longestKm > 0) knownLong = +sp.longestKm; } catch(e){} }
+        if(longB){
+          longKm = Math.max(target * LONG_RUN_WEEKLY_SHARE, maxOther * 1.25,
+                            knownLong ? knownLong * Math.pow(1.05, weeksAhead) * (deload ? RUN_CUTBACK_KEEP : 1) : 0);
+          longKm = Math.min(longKm, target * 0.45);
+          if(raceKm) longKm = Math.min(longKm, raceKm <= 5 ? 10 : raceKm <= 10 ? 16 : raceKm <= 21.1 ? 21 : 32);
+          // Each week ahead may add up to 10% on the last; this week is held to 10% over the last 30 days.
+          if(knownLong) longKm = Math.min(longKm, knownLong * Math.pow(1.10, weeksAhead + 1));
+          if(why === 'taper' || why === 'race week taper') longKm = Math.min(longKm, target * 0.35);
+          longKm = r05(longKm);
+        }
+        const rest = Math.max(0, target - longKm);
+        const otherSum = others.reduce((a, b)=> a + b.blk.details.distanceKm, 0);
+        for(const b of others){
+          const share = otherSum > 0 ? b.blk.details.distanceKm / otherSum : 1 / others.length;
+          const cap = b.item._budgetKm ? b.item._budgetKm : b.blk.details.distanceKm * 1.5;
+          b.blk.details.distanceKm = r05(Math.min(cap, rest * share));
+        }
+        if(longB){
+          // Still the longest run of the week, whatever the others came to.
+          const maxNow = others.reduce((a, b)=> Math.max(a, b.blk.details.distanceKm), 0);
+          longB.blk.details.distanceKm = Math.max(longKm, r05(maxNow + 1));
+        }
+        const total = Math.round(blocks.reduce((a, b)=> a + b.blk.details.distanceKm, 0) * 10) / 10;
+        for(const b of blocks){
+          const combo = String(b.blk.details.notes || '').match(/ Second session today.*$/);
+          b.blk.details.notes = `Auto-generated — part of a ${total} km week` + (why ? ` (${why})` : '') + (b === longB ? ', the week\u2019s long run' : '') + ', adjust freely' + (combo ? combo[0] : '');
+          b.blk.details.weekKm = total;
+          await window.storage.set(keyOf(b.item), JSON.stringify(b.blk));
+        }
       }
     }
   } catch(e){}
@@ -46903,6 +47054,10 @@ const STALL_RESET_CUT = 0.05;   // engine brief: after a real plateau take about
 /* Evidence tags for the engine constants (brief ground rule): research | coaching-consensus |
    heuristic | learned-user-pref | estimate. Every new engine number is named here. */
 const ENGINE_CONSTANT_TAGS = {
+  RUN_RAMP_WEEKLY: 'coaching-consensus',
+  RUN_CUTBACK_KEEP: 'coaching-consensus',
+  RUN_TAPER_WEEK_BEFORE: 'research',
+  RUN_TAPER_RACE_WEEK: 'research',
   MOBILITY_QUALITY_BY_RUNG: 'heuristic',
   STREAK_MILESTONES: 'heuristic',
   LOCAL_DELOAD_DAYS: 'heuristic',
@@ -46932,6 +47087,10 @@ const ENGINE_CONSTANT_TAGS = {
   REINTRO_BREAK_DAYS: 'coaching-consensus',
   REINTRO_LONG_BREAK_DAYS: 'heuristic',
   REINTRO_LONG_BREAK_CUT: 'heuristic',
+  REINTRO_EXTENDED_BREAK_DAYS: 'heuristic',
+  REINTRO_EXTENDED_BREAK_CUT: 'heuristic',
+  REINTRO_VERY_LONG_BREAK_DAYS: 'heuristic',
+  REINTRO_VERY_LONG_BREAK_CUT: 'heuristic',
   REINTRO_ILLNESS_EXTRA_CUT: 'heuristic',
   REINTRO_INJURY_EXTRA_CUT: 'heuristic',
   RETURN_REASON_VALID_DAYS: 'heuristic',
@@ -46995,7 +47154,7 @@ const VALIDATOR_MIN_EXERCISES_AFTER_TRIM = 3;
 const ATHLETE_BEGINNER_WEEKS = 12;          // fewer weeks with logged lifting than this = beginner capacity
 const ATHLETE_INTERMEDIATE_WEEKS = 52;
 const ATHLETE_HISTORY_DAYS = 400;
-const ATHLETE_MAX_DAYS_BY_EXPERIENCE = { beginner:4, intermediate:6, advanced:7 };  // CAPACITY, not availability
+const ATHLETE_MAX_DAYS_BY_EXPERIENCE = { beginner:3, intermediate:6, advanced:7 };  // beginner 3: the whole-body three days a week the rest day used to carve out of four  // CAPACITY, not availability
 const HYBRID_HYROX_STRENGTH_SHARE = 0.4;       // brief: HYROX is 2-3 lift days and 3-4 run days, not 50/50
 const HYBRID_HYROX_MAX_STRENGTH_DAYS = 3;
 const LONGRUN_COST_LEGS_BEFORE = 3;   // heavy legs the day before a long run: the strongest avoid
@@ -47113,8 +47272,22 @@ function equipmentOfExercise(ex){
 function progressionIncrementFor(area, focusInfo, ex, weight){
   const inc = focusInfo && focusInfo.increment ? focusInfo.increment : { lower:2.5, upper:1.25 };
   const base = LOWER_BODY_AREAS.includes(area) ? inc.lower : inc.upper;
-  const eq = equipmentOfExercise(ex), t = eq && INCREMENT_BY_EQUIPMENT[eq];
+  let eq = equipmentOfExercise(ex);
+  /* A lateral raise is listed for cable and dumbbell, and cable came first: a 2.5 kg stack step
+     against a 20% cap meant the load could never rise under 12.5 kg. Small-muscle isolation takes
+     the finest step its kit offers: dumbbells if it can be done with them, else 1.25 kg. */
+  const lib = ex && ex.exerciseId ? EXERCISE_LIBRARY[ex.exerciseId] : null;
+  if(ex && lib && lib.category === 'isolation' && isSmallMuscleIsolation(ex, lib)){
+    if((lib.equipment || []).includes('dumbbell')) eq = 'dumbbell';
+    else if(eq === 'cable' || eq === 'machine') return 1.25;
+  }
+  const t = eq && INCREMENT_BY_EQUIPMENT[eq];
   if(!t) return base;
+  // Dumbbells come in 2.5 kg steps on most racks above 10 kg (12.5, 15, 17.5) and 2 kg on
+  // others (12, 14, 16). Follow whichever ladder the current weight is on: 22.5 went to 24.5.
+  // A weight on both ladders (20, 30) stays on the 2 kg one, the default.
+  if(eq === 'dumbbell' && weight != null && weight >= INCREMENT_LIGHT_UNDER_KG && !(Number.isInteger(weight) && weight % 2 === 0)
+     && Math.abs(weight / 2.5 - Math.round(weight / 2.5)) < 1e-6) return 2.5;
   if(t.light != null) return weight != null && weight < INCREMENT_LIGHT_UNDER_KG ? t.light : t.heavy;
   return LOWER_BODY_AREAS.includes(area) ? t.lower : t.upper;
 }
@@ -47135,7 +47308,7 @@ async function suggestProgression(ex, focusInfo){
     const _midBreak = _midGap >= REINTRO_BREAK_DAYS;
     if((_midBreak || isBlockReintroWeek(_pos.weekInBlock, _pos.blocksCompleted)) && last && last.weight){
       const repHigh = repRangeFallback(ex, focusInfo).repHigh;
-      const inc = progressionIncrementFor(ex.area, focusInfo);
+      const inc = progressionIncrementFor(ex.area, focusInfo, ex, last.weight);
       /* From the last session BEFORE this week. Every session of the re-entry week took 10%
          off the one before it, so a lift trained three times went 100 -> 90 -> 80 -> 72.5. */
       const weekStart = getWeekStartFor(todayStr);
@@ -47145,7 +47318,10 @@ async function suggestProgression(ex, focusInfo){
          previous working load at the target RIR is right and nothing is cut. Only a real
          break (illness, injury, time away) earns a reduction, sized by how long it was. */
       const gapDays = _midBreak ? _midGap : (before && before.date ? Math.round((new Date(weekStart) - new Date(before.date)) / 864e5) : 0);
-      const cut = gapDays >= REINTRO_LONG_BREAK_DAYS ? REINTRO_LONG_BREAK_CUT : (gapDays >= REINTRO_BREAK_DAYS ? REINTRO_LOAD_CUT : 0);
+      /* Scaled to how long it was: forty days off and two hundred both came back at 85%. */
+      const cut = gapDays >= REINTRO_VERY_LONG_BREAK_DAYS ? REINTRO_VERY_LONG_BREAK_CUT
+        : gapDays >= REINTRO_EXTENDED_BREAK_DAYS ? REINTRO_EXTENDED_BREAK_CUT
+        : gapDays >= REINTRO_LONG_BREAK_DAYS ? REINTRO_LONG_BREAK_CUT : (gapDays >= REINTRO_BREAK_DAYS ? REINTRO_LOAD_CUT : 0);
       let totalCut = cut;
       if(cut > 0){
         try{
@@ -47209,7 +47385,7 @@ async function suggestProgression(ex, focusInfo){
       } catch(e){}
       const rec = reintroRecommendation(last.weight, _minReps, repHigh, _effort, _back);
       if(rec){
-        const inc = progressionIncrementFor(ex.area, focusInfo);
+        const inc = progressionIncrementFor(ex.area, focusInfo, ex, last.weight);
         const rounded = Math.round((last.weight * rec.mult) / inc) * inc;
         return { action: rec.action, weight: rounded, fromWeight: last.weight, note: rec.note };
       }
@@ -47314,13 +47490,15 @@ async function suggestProgression(ex, focusInfo){
     if(repLowR != null && bestReps <= repLowR - 2){
       const want = last.weight * (1 + bestReps / 30) / (1 + (repLowR + 1) / 30);
       const capped = Math.max(last.weight * 0.8, Math.min(last.weight * 0.95, want));
-      const down = Math.max(increment, Math.floor(capped / increment) * increment);
+      const stepR = Math.max(increment, last.weight >= 40 ? 2.5 : increment);   // a restated load lands on a plate pair, not 53.75
+      const down = Math.max(stepR, Math.floor(capped / stepR) * stepR);
       if(down < last.weight) return { action:'reduce', weight: down, fromWeight: last.weight, noteCaps:true,
         note: `${down}kg \u2014 ${bestReps} reps was under the ${repLowR}-${repHigh} range` };
     }
     if(minReps >= repHigh + 3){
       const want = last.weight * (1 + minReps / 30) / (1 + repHigh / 30);
-      const up = Math.floor(Math.min(last.weight * 1.10, want) / increment) * increment;
+      const stepU = Math.max(increment, last.weight >= 40 ? 2.5 : increment);
+      const up = Math.floor(Math.min(last.weight * 1.10, want) / stepU) * stepU;
       if(up >= last.weight + 2 * increment) return { action:'add_weight', weight: up, fromWeight: last.weight, noteCaps:true,
         note: `${up}kg \u2014 ${minReps} reps a set was well over the ${repHigh} this range tops out at` };
     }
@@ -47464,7 +47642,7 @@ function injuryFlagForExercise(ex, movementFlags){
   const movement = ex.movement || (lib && lib.movement);
   const area = ex.area || (lib && lib.area);
   if(!movement) return null;
-  const flag = movementFlags[movement];
+  const flag = movementFlags[movement] || isolationInjuryFlag({ movement, area }, movementFlags);
   if(!flag) return null;
   // Severity drives the colour: red where the injury is irritable enough that the plan
   // shouldn't stand, yellow where it's a nudge. Text is kept to the part and the answer —
@@ -47715,7 +47893,7 @@ async function blockSummaryHtml(block){
       const best = hist ? Math.max(hist.bestBefore || 0, hist.weight || 0) : 0;
       if(planned != null && best > 0 && planned < best){
         const gap = best - planned;
-        if(gap <= progressionIncrementFor(ex.area, focusInfo) * 2){
+        if(gap <= progressionIncrementFor(ex.area, focusInfo, ex) * 2){
           gapNote = ` · ${Math.round(gap * 10) / 10} off`;
         }
       }
