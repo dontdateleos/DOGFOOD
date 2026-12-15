@@ -6029,21 +6029,15 @@ html.s2 #logSheet .s2-logbar.on{ flex-wrap:wrap; }
 .s2-logbar .s2-savepart[hidden]{ display:none; }
 .s2-logbar .s2-savepart::after{ display:none; }
 
-.s2-steps, .s2-upnext{ display:none; }
+.s2-steps{ display:none; }
 html.s2 #logSheet .s2-steps.on{ display:flex; gap:8px; margin:14px 0 4px; flex-wrap:wrap; }
 .s2-steps span{ display:inline-flex; align-items:center; padding:8px 14px; border-radius:999px; border:1px solid rgba(12,13,11,.2); font:700 14px var(--sans); color:#151515; }
 .s2-steps span.cur{ background:#151515; color:#fff; border-color:#151515; }
-html.s2 #logSheet .s2-upnext.on{ display:block; margin:6px 0 0; padding:6px 16px; border:1px solid rgba(12,13,11,.12); border-radius:20px; background:#fff; }
-.s2-upnext h3{ margin:8px 0 2px; font:700 12px var(--sans); letter-spacing:.08em; text-transform:uppercase; color:#55554f; }
-.s2-upnext button{ all:unset; box-sizing:border-box; width:100%; display:flex; justify-content:space-between; align-items:center; gap:10px; padding:13px 0; cursor:pointer; font:600 16px var(--sans); color:#151515; border-top:1px solid rgba(12,13,11,.1); }
-.s2-upnext h3 + button{ border-top:0; }
-.s2-upnext button::after{ display:none; }
-.s2-upnext button span{ font:500 14px var(--sans); color:#55554f; white-space:nowrap; }
 
 .s2-phase{ display:none; }
 html.s2 #logSheet .lift-sheet-panel[data-phase="warm"] > .s2-phase[data-p="warm"], html.s2 #logSheet .lift-sheet-panel[data-phase="cool"] > .s2-phase[data-p="cool"]{ display:block; padding:6px 0 90px; }
-html.s2 #logSheet .lift-sheet-panel[data-phase="warm"] > :is(#logDateRow, #logSheetBody, .log-foot, .s2-upnext, .s2-logbar),
-html.s2 #logSheet .lift-sheet-panel[data-phase="cool"] > :is(#logDateRow, #logSheetBody, .log-foot, .s2-upnext, .s2-logbar){ display:none !important; }
+html.s2 #logSheet .lift-sheet-panel[data-phase="warm"] > :is(#logDateRow, #logSheetBody, .log-foot, .s2-logbar),
+html.s2 #logSheet .lift-sheet-panel[data-phase="cool"] > :is(#logDateRow, #logSheetBody, .log-foot, .s2-logbar){ display:none !important; }
 .s2-steps button{ all:unset; box-sizing:border-box; display:inline-flex; align-items:center; padding:9px 15px; border-radius:999px; border:1px solid rgba(12,13,11,.2); font:700 14px var(--sans); color:#151515; cursor:pointer; }
 .s2-steps button::after{ display:none; }
 .s2-steps button::first-letter{ text-transform:uppercase; }
@@ -6203,23 +6197,12 @@ html.s2 body.tab-insights .s2-rows .s2-row[hidden]{ display:none !important; }
 /* gone from Training: the plan buttons (they live under 'Change today's plan'), the score note, the old Replace/Swap row */
 html.s2 body.tab-insights:not(.s2-wk) #weekControlsRow, html.s2 body.tab-insights:not(.s2-wk) #todayPlanActions, html.s2 body.tab-insights:not(.s2-wk) #todayScorePlate{ display:none !important; }
 /* the week button */
-.s2-weekbtn{ display:none; }
-html.s2 body.tab-insights:not(.s2-wk) .s2-weekbtn{ all:unset; box-sizing:border-box; display:flex; align-items:center; gap:14px; margin:14px 16px 0; padding:12px 16px; border-radius:18px; background:#151515; color:#fff; cursor:pointer; width:calc(100% - 32px); }
-.s2-weekbtn::after{ display:none !important; }
-.s2-weekbtn .fl{ flex:none; width:44px; height:44px; border-radius:12px; background:#C8F031; display:flex; align-items:center; justify-content:center; color:#151515; }
-.s2-weekbtn .fl svg{ width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
-.s2-weekbtn .wt{ flex:1; display:flex; flex-direction:column; gap:2px; }
-.s2-weekbtn .wt b, .s2-weekbtn .wt i{ color:#fff; }
-.s2-weekbtn .wt b{ font:italic 800 24px/1 'Barlow Condensed','Arial Narrow',sans-serif; text-transform:uppercase; }
-.s2-weekbtn .wt i{ font:500 13px 'Barlow',sans-serif; font-style:normal; opacity:.8; }
-.s2-weekbtn .rc svg{ width:16px; height:16px; fill:none; stroke:#fff; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
 
 /* THE LOG, COPIED FROM THE DESIGN: one lift at a time, the explaining text gone */
 html.s2 #logSheet .lift-sheet-panel:not([data-phase="warm"]):not([data-phase="cool"]) #blockEditPanel > :is(.charge-plan-note, .log-step, .log-hint, .score-note, .ask-q){ display:none !important; }
 html.s2 #logSheet .lift-sheet-panel[data-lifts] #weekExerciseRows > .edit-row:not(.s2-cur){ display:none !important; }
 html.s2 #logSheet #weekExerciseRows > .edit-row{ border:1.5px solid #E4DCCB; background:#FBF8F2; border-radius:18px; }
 .s2-plan{ margin:2px 0 8px; font:500 15px/1.3 'Barlow',sans-serif; color:#2A2620; }
-html.s2 #logSheet .s2-upnext.on{ border:1.5px solid #E4DCCB; background:#FBF8F2; }
 html.s2 #logSheet .lift-sheet-panel{ background:#F6F1E7; }
 
 /* log header as a banner: back arrow, big title, timer under it, soft wave */
@@ -6452,13 +6435,6 @@ html.s2 body.tab-insights.s2-wk #todayCardStack{ display:none !important; }
 html.s2 body.tab-insights #cardStackHead{ display:none !important; }
 html.s2 body.tab-insights #todayCardStack .rec-card{ border:1.5px solid #E4DCCB; background:#fff; border-radius:22px; padding:14px 16px 16px; color:#151515; --tone:#C8F031; --tone-ink:#151515; --tone-field:transparent; }
 html.s2 body.tab-insights #todayCardStack .rec-card.tone-down{ --tone:#FFC6DF; }
-html.s2 body.tab-insights #todayCardStack .rec-head{ display:flex; align-items:center; gap:12px; padding:0; background:none; border:0; }
-html.s2 body.tab-insights #todayCardStack .rec-symbol{ display:none; }
-html.s2 body.tab-insights #todayCardStack .rec-type{ background:var(--tone); color:#151515; border-radius:999px; padding:6px 16px; font:700 17px 'Barlow',sans-serif; text-transform:capitalize; letter-spacing:0; }
-html.s2 body.tab-insights #todayCardStack .conf-ruler{ margin-left:0; flex:1; display:flex; gap:0; align-items:center; }
-html.s2 body.tab-insights #todayCardStack .conf-ruler i{ flex:1; height:8px; background:#E4DCCB; }
-html.s2 body.tab-insights #todayCardStack .conf-ruler i:first-child{ border-radius:6px 0 0 6px; } html.s2 body.tab-insights #todayCardStack .conf-ruler i:last-child{ border-radius:0 6px 6px 0; }
-html.s2 body.tab-insights #todayCardStack .conf-ruler i.on{ background:#151515; }
 html.s2 body.tab-insights #todayCardStack .rec-body{ background:none; padding:10px 0 0; margin:0; border:0; }
 html.s2 body.tab-insights #todayCardStack .rec-title{ font:italic 800 30px/1 'Barlow Condensed','Arial Narrow',sans-serif; text-transform:uppercase; letter-spacing:0; color:#151515; }
 html.s2 body.tab-insights #todayCardStack .rec-signal{ margin-top:8px; font:500 17px/1.35 'Barlow',sans-serif; color:#151515; text-transform:none; letter-spacing:0; padding:0; border:0; }
@@ -6956,11 +6932,6 @@ html.studio .s3-macro .mk-f{ background:color-mix(in srgb, var(--st-ink) 22%, tr
 #s3guide .g-rotb::after, #s3guide .g-pin::after{ display:none; }
 #s3guide .g-rotb:focus-visible, #s3guide .g-pin:focus-visible{ outline:3px solid #0082FD; outline-offset:2px; }
 html.s2 body.tab-insights .s2-focus{ display:none; }
-html.s2 body.tab-insights:not(.s2-wk) .s2-focus{ all:unset; box-sizing:border-box; display:block; width:calc(100% - 32px); margin:12px 16px 0; padding:12px 16px; background:#FBF8F2; border:1.5px solid #E4DCCB; border-radius:18px; color:#151515; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-html.s2 body.tab-insights:not(.s2-wk) .s2-focus::after{ display:none; }
-.s2-focus b{ display:block; font:italic 800 22px/1 'Barlow Condensed','Arial Narrow',sans-serif; text-transform:uppercase; }
-.s2-focus span{ display:block; margin-top:3px; font:700 14px/1.35 var(--sans); }
-.s2-focus i{ display:block; margin-top:3px; font:500 12px/1.3 var(--sans); font-style:normal; color:#55554f; }
 .s2-focus:focus-visible{ outline:3px solid #0082FD; outline-offset:2px; }
 .s3bit{ position:absolute; z-index:7; width:9px; height:14px; border-radius:2px; pointer-events:none; }
 .s3z{ position:absolute; z-index:7; font:italic 800 26px 'Barlow Condensed','Arial Narrow',sans-serif; color:#151515; pointer-events:none; opacity:0; }
@@ -7447,8 +7418,6 @@ html.studio body :not(svg):not(svg *):not(#_):not(#__){ font-family:var(--st-fon
 html.studio body :not(svg):not(svg *):not(.big):not(.mins):not(.rec-title):not(.rest-word):not(.s2-donehd):not(.lift-sheet-head > span):not(#_):not(#__){ font-weight:500 !important; }
 html.studio body :is(.rec-title,.rest-word,.s2-donehd,.s2-weekbtn .wt b):not(#_):not(#__){ font-weight:300 !important; text-transform:none !important; letter-spacing:-.04em !important; }
 html.studio body .rest-word:not(#_):not(#__){ font-size:44px !important; }
-html.studio body .s2-weekbtn .fl:not(#_){ background:transparent !important; border:1px solid var(--st-line); color:var(--st-ink) !important; }
-html.studio body .s2-weekbtn .wt i:not(#_){ color:var(--st-dim) !important; }
 html.studio body :is(.s2-sumcard .chs span,.s2-sumcard .chs button):not(#_){ background:transparent !important; border:1px solid var(--st-ink) !important; color:var(--st-ink) !important; }
 html.studio body :is(.rec-pill,.pill,.s2-time,.rm .pl,.row .rc .pl):not(#_){ background:transparent !important; border:1px solid var(--st-line) !important; color:var(--st-ink) !important; }
 
@@ -7501,7 +7470,6 @@ html.studio body :is(.s2-focus,.rec-card,#restDayPlate,.rest-plate,.s2-weekbtn,.
 html.studio body :is(.s2-focus,.rec-card,#restDayPlate,.s2-weekbtn) :is(div,span,p,b,h1,h2,h3,i,em,strong,small){ color:var(--st-ink) !important; }
 html.studio body :is(.s2-focus,.rec-card,#restDayPlate,.s2-weekbtn,.s2-donehd) :is(div,span,p,b,h1,h2,h3):not(.rec-type):not(.fab-word){ text-transform:none !important; letter-spacing:-.03em; }
 html.studio body :is(.rec-title,.s2-focus h3,.s2-focus .ttl,.rest-word,.s2-donehd,.s2-weekbtn .t){ font-weight:300 !important; text-transform:none !important; letter-spacing:-.04em !important; line-height:1.05 !important; }
-html.studio body .rec-type{ background:transparent !important; border:1px solid var(--st-ink) !important; color:var(--st-ink) !important; font-size:10px !important; letter-spacing:.09em !important; text-transform:uppercase !important; border-radius:999px !important; }
 html.studio body :is(.review-done-btn,.rest-build){ background:var(--st-ink) !important; color:var(--st-paper) !important; border:0 !important; border-radius:999px !important; font-size:12px !important; letter-spacing:.09em !important; text-transform:uppercase !important; font-weight:500 !important; }
 html.studio body .s2-sumcard, html.studio body .s2-sumcard.on{ background:transparent !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; box-shadow:none !important; color:var(--st-ink) !important; }
 html.studio body .s2-sumcard.on{ box-shadow:inset 4px 0 0 var(--st-ink) !important; }
@@ -7643,7 +7611,6 @@ html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active > .s2-
 html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active > #stSessHero:not(#_){ order:1; }
 html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active > #todaySessionTypePills:not(#_){ order:2; margin:4px 0 14px !important; }
 html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active > .s2-prev:not(#_){ order:3; }
-html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active > .s2-focus:not(#_){ order:4; }
 html.studio:not(.pn) body.tab-insights:not(.s2-wk) #panel-insights.active > #stEmpTrain:not(#_){ order:6; }
 html.studio:not(.pn) body.tab-insights .s2-prev.on:not(#_):not(#__){ background:none !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; padding:16px 0 6px !important; margin:0 !important; }
 html.studio:not(.pn) body.tab-insights .s2-prev h3:not(#_){ font:500 12px/1 var(--st-font) !important; letter-spacing:.1em; text-transform:uppercase !important; color:var(--st-dim) !important; margin:0 0 4px !important; }
@@ -8104,9 +8071,6 @@ html.studio:not(.pn):not(#_):not(#__) #panel-recover .s3-weekc .s3-bars.rb .bc .
 .score-why .sw-r{ display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-top:1px solid var(--st-line,#ddd); font:400 13px/1.25 var(--st-font,inherit); }
 .score-why .sw-r b{ font-weight:500; white-space:nowrap; } .score-why .sw-none{ font:400 13px/1.3 var(--st-font,inherit); color:var(--st-dim,#666); padding:6px 0; }
 .score-why .sw-tag{ grid-column:1 / -1; font:400 12px/1.4 var(--st-font,inherit); color:var(--st-dim,#666); }
-html.studio:not(.pn):not(#_) #logSheet .s2-upnext{ font:400 14px var(--st-font) !important; color:var(--st-dim) !important; background:none !important; border:0 !important; padding:0 !important; }
-html.studio:not(.pn):not(#_) #logSheet .s2-upnext button{ padding:14px 18px !important; border:1px solid var(--st-line) !important; border-radius:999px !important; margin:6px 0 0 !important; }
-html.studio:not(.pn):not(#_) #logSheet .s2-upnext button span{ color:var(--st-dim) !important; }
 html.studio:not(.pn):not(#_) #logSheet .s2-last{ display:none; }
 html.studio:not(.pn):not(#_) #logSheet .s2-logbar.on{ position:sticky !important; bottom:calc(10px + env(safe-area-inset-bottom, 0px)) !important; margin:20px 0 0 !important; padding:12px 12px 12px 20px !important; border-radius:999px !important; background:var(--st-ink) !important; color:var(--st-paper) !important; box-shadow:0 10px 30px rgba(0,0,0,.18); flex-wrap:nowrap !important; }
 html.studio:not(.pn):not(#_) #logSheet .s2-logbar .t b{ font:400 17px/1.1 var(--st-font) !important; letter-spacing:0 !important; text-transform:none !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; }
@@ -8292,10 +8256,46 @@ html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .pr-lin
 html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .pr-line b:not(#_):not(#__){ font:500 14px var(--st-font) !important; text-transform:none !important; }
 html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .ps-d:not(#_):not(#__){ background:transparent !important; border:1px solid var(--st-line) !important; }
 html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .ps-d.up:not(#_):not(#__){ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border-color:var(--st-ink) !important; }
+/* TRAIN, lighter: one question per screen. */
+/* Today: the suggestion's kind chip ("ADD") and its confidence bar said nothing the title does not. */
+html.s2 body.tab-insights #todayCardStack .rec-head:not(#_):not(#__){ display:none !important; }
+html.studio:not(.pn) body.tab-insights #todayCardStack :is(#recommendationCards,.rec-card):not(#_):not(#__):not(#___){ margin-top:0 !important; padding-top:0 !important; }
+html.studio:not(.pn) body.tab-insights #todayCardStack .rec-body:not(#_):not(#__):not(#___){ padding-top:14px !important; }
+/* Accept / Dismiss as two small pills on the left, clear of the floating Start on the right. */
+html.studio:not(.pn) body.tab-insights #todayCardStack .rec-actions button:not(#_):not(#__){ flex:none !important; width:auto !important; }
+/* Week: the done / planned count is in the line above; the focus row is just the block. */
+html.s2 body.tab-insights.s2-wk .s2-wfocus :is(.segs,.fr):not(#_):not(#__){ display:none !important; }
+/* Today is today's session: "Training · this week" is on Week. */
+html.s2 body.tab-insights:not(.s2-wk) :is(#stTrainHero,#stEmpTrain):not(#_):not(#__):not(#___){ display:none !important; }
+html.s2 body.tab-insights .s2-row .rt i:empty{ display:none !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-wkstats:not(#__){ position:relative; cursor:pointer; padding-right:24px !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-wkstats::after{ content:''; position:absolute; right:4px; top:50%; width:8px; height:8px; margin-top:-5px; border-right:1.5px solid var(--st-ink); border-top:1.5px solid var(--st-ink); transform:rotate(45deg); }
+/* Live lift: the figure only on the lift you are on (⋯ How-to has it for every lift); no Charge pill, no "the bar" tag (the plate line says it). */
+html.s2 #logSheet .edit-row:not(.s2-cur) .lf-hero:not(#_):not(#__){ display:none !important; }
+/* Column heads once, on the lift you are on: the other lifts' rows read the same way. */
+html.s2 #logSheet .edit-row:not(.s2-cur) .set-ticks .s2-th:not(#_):not(#__){ display:none !important; }
+html.s2 #logSheet :is(.s2-lpill,.ex-why):not(#_):not(#__):not(#___){ display:none !important; }
+html.studio:not(.pn) #logSheet .set-ticks .lf-plate:not(#_):not(#__){ flex-direction:row !important; justify-content:space-between !important; text-align:left !important; }
+/* Warm-up / cooldown: a figure on every drill or on none, never on some. */
+html.s2 #logSheet .drill-list.s2-somefig .drill .pmfig:not(#_):not(#__){ display:none !important; }
+/* The plate setting is one setting: shown on the lift you are on, not repeated under every lift. */
+html.studio:not(.pn) #logSheet .edit-row:not(.s2-cur) .set-ticks .lf-plate .lf-plate-b:not(#_):not(#__):not(#___){ display:none !important; }
+/* A single step tab ("Run", "Stretches") is not a choice: no tab row. */
+html.s2 #logSheet .s2-steps.one:not(#_):not(#__){ display:none !important; }
+/* Cooldown with every set logged: Finish workout is the one button (it saves the cooldown with it). */
+html.s2 #logSheet .lift-sheet-panel[data-phase="cool"][data-fin] .s2-phbtn:not(#_):not(#__){ display:none !important; }
+/* Run type: the picked chip is filled. */
+html.studio:not(.pn) #logSheet .s2-rtype button.on:not(#_):not(#__):not(#___){ background:var(--st-ink) !important; border-color:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; }
+/* Mobility: a stretch name reads as a name, not a clipped headline. */
+html.studio:not(.pn):not(#_) #logSheet .mobility-row input.week-st-name:not(#__):not(#___){ font:400 20px/1.2 var(--st-font) !important; text-transform:none !important; letter-spacing:-.02em !important; text-overflow:ellipsis; }
+/* Done: the score and what got better. The forecast maths and first-time "new" rows go (Track has both). */
+html.studio:not(.pn) body :is(#sessionCompleteCard,#s2done) .session-complete .perf-vs:not(#_):not(#__):not(#___):not(#____){ display:none !important; }
+html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .ps-row.ps-new:not(#_):not(#__){ display:none !important; }
+/* Today's finisher has its own row right under the card: no second "Log result" button in the card. */
+html.s2 body.tab-insights #sessionCompleteCard .cond-done:not(#_):not(#__){ display:none !important; }
 
 .lf-sug{ margin:12px 0 0; border:1px solid var(--st-ink, #141414); border-radius:12px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px; font:300 13px var(--st-font, inherit); color:var(--st-ink, #141414); }
 .lf-sug button, html.studio:not(.pn) #logSheet .set-ticks .lf-sug button:not(#_){ all:unset !important; cursor:pointer; font:500 11px var(--st-font, inherit); letter-spacing:.09em; text-transform:uppercase; border-bottom:1px solid currentColor; }
-html.studio .lf-prev{ all:unset; cursor:pointer; display:block; padding:10px 0; font:500 11px var(--st-font); letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim); }
 /* sheets above the log sheet: keypad, tips */
 .lf-scrim{ position:fixed; inset:0; z-index:100000; background:rgba(0,0,0,.28); opacity:0; transition:opacity .25s; display:flex; align-items:flex-end; }
 .lf-scrim.on{ opacity:1; }
@@ -27652,7 +27652,7 @@ async function renderSessionComplete(){
       const hi = Math.max(it.e, it.ref || it.e);
       const base = it.ref != null ? Math.min(it.e, it.ref) / hi : 1, ext = it.ref != null && it.e > it.ref ? (it.e - it.ref) / hi : 0;
       const d = it.ref == null ? '<span class="ps-d new">new</span>' : it.e > it.ref ? `<span class="ps-d up">+${r1(it.e - it.ref)} kg</span>` : `<span class="ps-d">held ${Math.round(100 * it.e / it.ref)}%</span>`;
-      return `<div class="ps-row"><span class="ps-k">${escapeHtmlLite(it.name)}<small>${r1(it.e)} kg est. max${it.goal && it.goal.left > 0 ? ` \u00b7 ${r1(it.goal.left)} kg to ${escapeHtmlLite(it.goal.label)}` : ''}</small></span>`
+      return `<div class="ps-row${it.ref == null ? ' ps-new' : ''}"><span class="ps-k">${escapeHtmlLite(it.name)}<small>${r1(it.e)} kg est. max${it.goal && it.goal.left > 0 ? ` \u00b7 ${r1(it.goal.left)} kg to ${escapeHtmlLite(it.goal.label)}` : ''}</small></span>`
         + `<span class="ps-bar"><i style="width:${(base * 100).toFixed(1)}%"></i>${ext ? `<em style="left:${(base * 100).toFixed(1)}%;width:${(ext * 100).toFixed(1)}%"></em>` : ''}</span>${d}</div>`;
     });
     const runRows = today.filter(x=> x.type === 'run' && x.distanceKm >= 1 && x.durationMin > 0).map(x=>{
@@ -54305,7 +54305,13 @@ loadGoalProfile().then(async ()=>{
   var _rc=document.getElementById('todayRichArea'); if(_rc) new MutationObserver(schedHero).observe(_rc,{attributes:true,attributeFilter:['style']});
   var _fb=document.getElementById('logFab'); if(_fb) new MutationObserver(schedHero).observe(_fb,{childList:true,subtree:true,characterData:true});
   paintHero();
-  if(window.IntersectionObserver && hero){ new IntersectionObserver(function(es){ es.forEach(function(e){ document.body.classList.toggle('s2-herovis',e.isIntersecting); }); }).observe(hero); }
+  /* One Start on screen: the floating button waits while the card's own Start (Studio's #stSessHero, or the old card) is in view.
+     It watched only the old card, which Studio hides, so both sat on screen and the floating one covered Accept / Dismiss. */
+  (function(){
+    function inView(b){ if(!b) return false; var r=b.getBoundingClientRect(); return r.height>0 && r.bottom>0 && r.top<(window.innerHeight||800); }
+    function chk(){ var on=inView(document.querySelector('#stSessHero .st-btn'))||inView(hero&&hero.querySelector('.go')); if(document.body.classList.contains('s2-herovis')!==on) document.body.classList.toggle('s2-herovis',on); }
+    window.addEventListener('scroll',chk,{passive:true}); setInterval(chk,700); chk();
+  })();
 
   /* ---------- Training: Today / Week ---------- */
   (function(){
@@ -54761,7 +54767,7 @@ loadGoalProfile().then(async ()=>{
       var done=all.filter(function(b){ return b.getAttribute('aria-pressed')==='true'; }).length;
       lbar.querySelector('b').textContent=done&&done===all.length?'All sets done':(pnl.getAttribute('data-phase')==='cool'?'Cooldown':'Finish');
       lbar.querySelector('i').textContent=timer.textContent+' \u00b7 '+done+' of '+all.length+' sets';
-      lbar.querySelector('.s2-logset').textContent='Finish workout'; lbar.dataset.fin='1'; lbar.classList.add('on');
+      lbar.querySelector('.s2-logset').textContent='Finish workout'; lbar.dataset.fin='1'; pnl.setAttribute('data-fin','1'); lbar.classList.add('on');
     }
     function liveLabels(){
       if(!pnl.hasAttribute('data-live')) return; var sv=document.getElementById('logWeekSessionBtn');
@@ -54771,7 +54777,7 @@ loadGoalProfile().then(async ()=>{
       [].forEach.call(ls.querySelectorAll('.st-row.s2-next'),function(r){ r.classList.remove('s2-next'); });
       var all=[].slice.call(ls.querySelectorAll('.st-ok')); nextBtn=null; liveLabels();
       for(var i=0;i<all.length;i++){ if(all[i].getAttribute('aria-pressed')!=='true'){ nextBtn=all[i]; break; } }
-      delete lbar.dataset.fin; lbar.querySelector('.s2-logset').textContent='Log set';
+      delete lbar.dataset.fin; pnl.removeAttribute('data-fin'); lbar.querySelector('.s2-logset').textContent='Log set';
       if(pnl.getAttribute('data-phase')==='cool'&&all.length){ finishBar(all); return; }
       if(!nextBtn){ if(all.length&&ls.classList.contains('sheet-open')) finishBar(all); else lbar.classList.remove('on'); return; }
       var row=nextBtn.closest('.st-row'); if(row) row.classList.add('s2-next');
@@ -54784,20 +54790,11 @@ loadGoalProfile().then(async ()=>{
       if(done!==lastDoneN){ var first=lastDoneN<0; lastDoneN=done; if(!first&&row) requestAnimationFrame(function(){ var rr=row.getBoundingClientRect(), br=lbar.getBoundingClientRect(); if(br.height&&rr.bottom>br.top-12) pnl.scrollBy({top:rr.bottom-br.top+28,behavior:'smooth'}); }); }
     }
     var lastDoneN=-1;
-    var steps=document.createElement('div'); steps.className='s2-steps'; var upn=document.createElement('div'); upn.className='s2-upnext';
-    hd.insertAdjacentElement('afterend',steps); pnl.insertBefore(upn,lbar);
+    var steps=document.createElement('div'); steps.className='s2-steps';
+    hd.insertAdjacentElement('afterend',steps);
     function lifts(){ return [].slice.call(ls.querySelectorAll('#weekExerciseRows > .edit-row')); }
-    function fmt(c){ var g=function(k){ var e=c.querySelector(k); return e?e.value:''; }, sets=g('.week-ex-sets'), reps=g('.week-ex-reps'), w=g('.week-ex-weight');
-      return (sets&&reps?sets+' × '+reps:'')+(w?' · '+w+' kg':''); }
-    function more(){
-      var L=lifts(); chips();
-      if(!L.length){ upn.classList.remove('on'); return; }
-      var at=L.indexOf(curCard); if(at<0) at=0;
-      var rest=L.slice(at+1,at+4);
-      if(!rest.length&&at<1){ upn.classList.remove('on'); return; }
-      upn.innerHTML=(at>0?'<button type="button" class="lf-prev" data-prev="1">\u2039 Previous lift</button>':'')+(rest.length?'<h3>Up next</h3>':'')+rest.map(function(c,k){ var n=c.querySelector('.week-ex-name'); return '<button type="button" data-k="'+(at+1+k)+'">'+((n&&n.value)||'Lift')+'<span>'+fmt(c)+'</span></button>'; }).join('');
-      upn.classList.add('on');
-    }
+    /* "Up next" (the next three lifts as buttons) is gone: every lift is listed in the sheet itself. */
+    function more(){ chips(); }
     var wuEl=document.getElementById('warmupSection'), cdEl=document.getElementById('mobilitySection');
     var pWarm=document.createElement('div'); pWarm.className='s2-phase'; pWarm.dataset.p='warm'; var pCool=document.createElement('div'); pCool.className='s2-phase'; pCool.dataset.p='cool';
     steps.insertAdjacentElement('afterend',pWarm); pWarm.insertAdjacentElement('afterend',pCool);
@@ -54807,10 +54804,10 @@ loadGoalProfile().then(async ()=>{
     function chip(p,t){ return '<button type="button" data-p="'+p+'" class="'+(phase===p?'cur':'')+'">'+t+'</button>'; }
     function chips(){
       var L=lifts(), at=Math.max(0,L.indexOf(curCard)), w=has(wuEl), c=has(cdEl);
-      if(pnl.getAttribute('data-kind')==='run'){ w=false; c=false; }   /* a run logger is one page: no Warm-up / Cooldown tabs */
+      if(pnl.getAttribute('data-kind')==='run'){ w=w&&phase==='warm'; c=c&&phase==='cool'; }   /* a run logger is one page: a Warm-up / Cooldown tab only while you are in it (from its Today row) */
       /* "Lifts 1 of 6" read like a pager over a page that scrolls every lift: the step is just Lifts. */
       var kd2=pnl.getAttribute('data-kind')||'strength', mid=L.length?'Lifts':(kd2==='mobility'?'Stretches':(kd2==='run'?'Run':'Session'));
-      steps.innerHTML=(w?chip('warm','Warm-up'+(doneOf(wuEl)?' ✓':'')):'')+chip('lift',mid)+(c?chip('cool','Cooldown'+(doneOf(cdEl)?' ✓':'')):''); steps.classList.add('on');
+      steps.innerHTML=(w?chip('warm','Warm-up'+(doneOf(wuEl)?' ✓':'')):'')+chip('lift',mid)+(c?chip('cool','Cooldown'+(doneOf(cdEl)?' ✓':'')):''); steps.classList.add('on'); steps.classList.toggle('one',!w&&!c);
     }
     function setPhase(p){ phase=p; pnl.setAttribute('data-phase',p); chips(); if(window.scrollTo) pnl.scrollTop=0; try{ refresh(); }catch(e){} }
     steps.addEventListener('click',function(e){ var b=e.target.closest('button'); if(b) setPhase(b.dataset.p); });
@@ -54838,6 +54835,8 @@ loadGoalProfile().then(async ()=>{
       var isDone=!!el.querySelector('.prep-done-btn.is-done'); var bt=isDone?(label.charAt(0).toUpperCase()+label.slice(1)+' done ✓'):('Mark '+label+' done'); if(btn.textContent!==bt) btn.textContent=bt;
       var w=isDone?100:(d&&+d[2]?Math.round(100*d[1]/d[2]):0); var bi=head.querySelector('.bar i'); if(bi.style.width!==w+'%') bi.style.width=w+'%';
       [].forEach.call(el.querySelectorAll('.drill-list'),function(list){
+        /* A figure on every drill or on none: a few rows with one and the rest without read as broken. */
+        var dr=list.querySelectorAll(':scope > .drill'), nf=list.querySelectorAll(':scope > .drill .pmfig').length; list.classList.toggle('s2-somefig',nf>0&&nf<dr.length);
         var last=null; [].forEach.call(list.querySelectorAll(':scope > .drill'),function(r){
           var st=(r.querySelector('.drill-stage')||{}).dataset; st=st&&st.stage; if(!st) return;
           if(st!==last){ var pv=r.previousElementSibling; if(!(pv&&pv.classList.contains('s2-sh')&&pv.textContent===st)){ var h=document.createElement('div'); h.className='s2-sh'; h.textContent=st; list.insertBefore(h,r); } last=st; } });
@@ -54852,13 +54851,13 @@ loadGoalProfile().then(async ()=>{
       var live=false; try{ live=(blockEditDate===todayStr); }catch(e){} if(live) pnl.setAttribute('data-live','1'); else pnl.removeAttribute('data-live'); lastDoneN=-1;
       bring(); deco(); var tt=document.querySelector('.s2-hero .ttl'), ht=hd.querySelector('span'), own=((ht&&ht.textContent)||'').trim().toLowerCase(); if(/^(strength|run|mobility)$/.test(own)&&own!==kd) tt=null; /* a session of another kind than Today's headline keeps its own name */ if(tt&&ht&&tt.textContent.trim()) setTimeout(function(){ ht.textContent=tt.textContent.trim(); },80);
       var want=window.__s2phase; window.__s2phase=null;
-      if(!want) want=(has(wuEl)&&!doneOf(wuEl)&&!(window.__s2hero&&window.__s2hero.getAttribute('data-empty')))?'warm':'lift';
+      /* A run opens on the run itself (its warm-up is the easy start, and has its own row on Today). */
+      if(!want) want=(kd!=='run'&&has(wuEl)&&!doneOf(wuEl)&&!(window.__s2hero&&window.__s2hero.getAttribute('data-empty')))?'warm':'lift';
       if(want==='warm'&&!has(wuEl)) want='lift'; if(want==='cool'&&!has(cdEl)) want='lift';
       setPhase(want);
     }
     var _wd=false; if(wuEl) new MutationObserver(function(){ var d=doneOf(wuEl); if(d&&!_wd&&phase==='warm'&&moved) setTimeout(function(){ if(phase==='warm') setPhase('lift'); },500); _wd=d; chips(); }).observe(wuEl,{childList:true,subtree:true,characterData:true});
     window.__s2phaseStart=startPhase; window.__s2phaseEnd=sendBack;
-    upn.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; if(b.dataset.prev){ window.__s2step(-1); return; } var c=lifts()[+b.dataset.k]; if(c){ userPick=c; refresh(); pnl.scrollTop=0; } });
     window.__s2next=function(){ if(!nextBtn) return null; var row=nextBtn.closest('.st-row'), card=nextBtn.closest('.edit-row'), nm=card&&card.querySelector('.week-ex-name'), n=row&&row.querySelector('.st-n'), v=row&&row.querySelector('.st-v'), all=card?card.querySelectorAll('.st-ok').length:0;
       return { name:(nm&&nm.value)||'Next set', set:n?n.textContent.trim():'', of:all, detail:v?v.textContent.replace(/\s+/g,' ').replace('×',' × ').replace(/\s+/g,' ').trim():'' }; };
     var curCard=null, userPick=null, keepPick=null;
@@ -55118,29 +55117,25 @@ loadGoalProfile().then(async ()=>{
         if(!found.length||emptyDay){ rF.hidden=true; cpan.hidden=true; condSig=''; return; }
         var f=found[0], c=f.c, done=false; try{ done=!!(await window.storage.get('condresult:'+todayStr+':'+c.key)); }catch(e){}
         var sig=c.key+'|'+done+'|'+found.length; if(sig===condSig) return; condSig=sig;
-        rF.hidden=false; rF.querySelector('b').textContent=(c.benchmark?'Benchmark · ':f.h+' · ')+(c.name||c.title); rF.querySelector('i').textContent=(f.h==='Finisher'?'Optional · ':'')+c.format+' · '+(done?'result saved':'tap for the details and to log it'); rF.querySelector('.rm').textContent=c.minutes+' min'; rF.querySelector('.rm').style.display='';
+        rF.hidden=false; rF.querySelector('b').textContent=(c.benchmark?'Benchmark · ':f.h+' · ')+(c.name||c.title); rF.querySelector('i').textContent=(f.h==='Finisher'?'Optional · ':'')+c.format+(done?' · saved':''); rF.querySelector('.rm').textContent=c.minutes+' min'; rF.querySelector('.rm').style.display='';
         var html='';
         for(var j=0;j<found.length;j++){ var g=found[j], cc=g.c; if(g.ex) cc=Object.assign({},cc,{moves:g.ex.map(function(e){ return {name:e.name,dose:e.dose}; })}); html+=conditioningHtml(await withCondState(cc,todayStr),g.h); }
         cpan.innerHTML=html;
       }catch(e){}
     }
     setInterval(condRow,2500); setTimeout(condRow,900);
-    var rO=document.createElement('button'); rO.type='button'; rO.className='s2-row'; rO.innerHTML='<span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC.sliders+'</svg></span><span class="rt"><b>Change today’s plan</b><i>Move it, skip it, swap it or plan the week</i></span><span class="rc">'+CH+'</span>'; rowsCard.appendChild(rO);
+    var rO=document.createElement('button'); rO.type='button'; rO.className='s2-row'; rO.innerHTML='<span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC.sliders+'</svg></span><span class="rt"><b>Change today’s plan</b></span><span class="rc">'+CH+'</span>'; rowsCard.appendChild(rO);
     var opts=document.createElement('div'); opts.className='s2-opts'; rowsCard.appendChild(opts);
     function buildOpts(){
       var src=[].slice.call(document.querySelectorAll('#planWeekOpenBtn, #todayTopActions button, #todayPlanActions button'));
       opts.innerHTML=''; src.forEach(function(b){ var t=b.textContent.replace(/\s+/g,' ').trim(); if(!t) return; var c=document.createElement('button'); c.type='button'; c.textContent=t; c.addEventListener('click',function(){ b.click(); }); opts.appendChild(c); });
     }
     rO.addEventListener('click',function(){ buildOpts(); opts.classList.toggle('on'); });
-    var wk=document.createElement('button'); wk.type='button'; wk.className='s2-weekbtn';
-    wk.innerHTML='<span class="fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9Z"/></svg></span><span class="wt"><b>Your week</b><i>Tap for the review</i></span><span class="rc">'+CH+'</span>';
-    rowsCard.insertAdjacentElement('afterend',wk);
-    wk.addEventListener('click',function(){ if(window.__s2openReview) window.__s2openReview(); });
-    window.__s2weekbtn=wk;
+    /* The "Your week" row is gone: Week's count line opens the week review. */
     /* DONE TODAY: every session logged today, at the bottom of the page, whether you logged it here or it came from Apple Health. */
     var dn=document.createElement('div'); dn.className='s2-donewrap'; dn.hidden=true;
     dn.innerHTML='<h3 class="s2-donehd">Done today</h3><section class="s2-rows s2-done"></section>';
-    wk.insertAdjacentElement('afterend',dn);
+    rowsCard.insertAdjacentElement('afterend',dn);
     var dnRows=dn.querySelector('.s2-done'), dnSig='';
     var DNIC={strength:IC.dumb,run:'<circle cx="15" cy="5" r="2"/><path d="M9 21l3-6-3-3 2-5 4 2 3 3M7 13l2-3"/>',mobility:IC.mob||IC.layers};
     function dnEsc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -55185,8 +55180,10 @@ loadGoalProfile().then(async ()=>{
       var wuOn=wu.style.display!=='none' && wu.querySelectorAll('.drill-text').length>0, cdOn=cd.style.display!=='none' && cd.querySelectorAll('.drill-text').length>0;
       var emptyDay=!!(window.__s2hero&&window.__s2hero.getAttribute('data-empty')); if(emptyDay){ wuOn=false; cdOn=false; }
       rW.hidden=!wuOn; rC.hidden=!cdOn; rS.hidden=!sec;
-      if(wuOn){ var a=names(drills(document.getElementById('warmupCards')||wu)); fill(rW,'Warm-up',preview(a)||'Get ready to lift',estOf(wu).replace(/\s*\d+\/\d+.*$/,'')); }
-      if(cdOn){ var b=names(drills(document.getElementById('mobilityCards')||cd)); fill(rC,'Cooldown',preview(b)||'Wind down',estOf(cd).replace(/\s*\d+\/\d+.*$/,'')); }
+      /* The sub-line is a count, not a list of drill names (those are one tap in). */
+      function nMoves(n){ return n?n+' move'+(n===1?'':'s'):''; }
+      if(wuOn){ var a=names(drills(document.getElementById('warmupCards')||wu)); fill(rW,'Warm-up',nMoves(a.length)||'Get ready',estOf(wu).replace(/\s*\d+\/\d+.*$/,'')); }
+      if(cdOn){ var b=names(drills(document.getElementById('mobilityCards')||cd)); fill(rC,'Cooldown',nMoves(b.length)||'Wind down',estOf(cd).replace(/\s*\d+\/\d+.*$/,'')); }
       if(sec){
         var items=[].slice.call(sec.querySelectorAll('.plan-list:first-of-type .plan-item')), nm=names(items.map(function(it){ var st=it.querySelector('strong'); return st||it; })), sets=0;
         items.forEach(function(it){ var d=it.querySelector('.plan-dose'), m=d&&/^(\d+)\s*[×x]/.exec(d.textContent.trim()); if(m) sets+=+m[1]; });
@@ -55196,11 +55193,15 @@ loadGoalProfile().then(async ()=>{
         else if(ty2==='run'){ var dose=(sec.querySelector('.plan-item .plan-dose')||{}).textContent||'', line=(sec.querySelector('.plan-line')||{}).textContent||''; lead2=t.trim(); sub2=(dose||line||'').replace(/\s+/g,' ').trim(); }
         else { lead2=(sets&&nm.length)?(nm.length+' lift'+(nm.length>1?'s':'')+' · '+sets+' sets'):''; sub2=preview(nm); }
         var ic=rS.querySelector('.ri svg'); if(ic) ic.innerHTML=({run:'<circle cx="15" cy="5" r="2"/><path d="M9 21l3-6-3-3 2-5 4 2 3 3M7 13l2-3"/>',mobility:'<circle cx="12" cy="5" r="2"/><path d="M5 9h14M12 9v6M9 21l3-6 3 6"/>'}[ty2])||IC.dumb;
-        fill(rS,lead2||t.trim(),sub2||t.trim(),est);
+        /* The card above already says the name and the minutes, and the planned list under it names every lift:
+           the run row keeps only distance and pace, and the lift / stretch row goes while that list shows. */
+        if(ty2==='run'){ fill(rS,sub2||t.trim(),'',''); }
+        else fill(rS,lead2||t.trim(),sub2||t.trim(),est);
+        if(ty2!=='run'&&document.querySelector('.s2-prev.on:not(.s2-hid)')) rS.hidden=true;
+        /* Once today's session of this kind is saved, its rows are done too: Done today lists it. */
+        if(window.__s2doneTy&&window.__s2doneTy[ty2]){ rS.hidden=true; rW.hidden=true; rC.hidden=true; }
       }
     }
-    function weekLine(){ var sp=document.querySelector('.s2-weekcard .top span'), b=window.__s2weekbtn; if(!b||!sp) return; var m=/(\d+) of (\d+)/.exec(sp.textContent); b.querySelector('b').textContent='Your week'+(m?' · '+m[1]+' of '+m[2]:''); }
-    setInterval(weekLine,1500);
     function extra(){
       // the adjustment the app made today, said as a row
       var txt='', sub='';
@@ -55258,7 +55259,11 @@ loadGoalProfile().then(async ()=>{
     }
     md.addEventListener('click',function(e){ var b=e.target.closest('.tl'); if(!b||!md.__lanes) return; var l=md.__lanes[+b.dataset.k]; if(l) l.click(); });
     var stats=document.createElement('div'); stats.className='s2-wkstats'; card.insertAdjacentElement('afterend',stats);
-    var mad=document.createElement('div'); mad.className='s2-mad'; mad.innerHTML='<h3>Move a day</h3><span>Tap a day for options</span>'; board.parentNode.insertBefore(mad,board);
+    /* The week's count opens the week review: Today's "Your week" row did that, with the same count. */
+    stats.setAttribute('role','button'); stats.tabIndex=0; stats.setAttribute('aria-label','Week review');
+    stats.addEventListener('click',function(){ if(window.__s2openReview) window.__s2openReview(); });
+    stats.addEventListener('keydown',function(e){ if((e.key==='Enter'||e.key===' ')&&window.__s2openReview){ e.preventDefault(); window.__s2openReview(); } });
+    var mad=document.createElement('div'); mad.className='s2-mad'; mad.innerHTML='<h3>Tap a day to change it</h3>'; board.parentNode.insertBefore(mad,board);
     var SI={w:'<path d="M6 7v10M3 10v4M18 7v10M21 10v4M6 12h12"/>',t:'<circle cx="12" cy="13" r="7"/><path d="M12 13V9M9.5 3h5"/>',h:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>'};
     var sbusy=false;
     async function paintStats(){
@@ -56858,18 +56863,7 @@ loadGoalProfile().then(async ()=>{
   /* ---------- this block's focus, a few moves for the piñata, and two more streaks ---------- */
   (function(){
     function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-    /* The focus: which sub-group each area is on right now, so the rotation is something you can see. */
-    if(hero){
-      var card=document.createElement('button'); card.type='button'; card.className='s2-focus'; hero.insertAdjacentElement('afterend',card);
-      var paintFocus=async function(){
-        var g=window.__s3guide; if(!g) return; var parts=[];
-        ['chest','thoracic','calves','biceps','hamstrings','hips','forearms','core'].forEach(function(a){ var t=g.turnFor(a); if(t) parts.push(t); });
-        parts=parts.slice(0,6); var bi=await blockInfo(todayStr);
-        card.innerHTML='<b>'+(bi&&bi.name?esc(bi.name)+' block · focus':'This block’s focus')+'</b><span>'+esc(bi&&bi.focus?bi.focus:(parts.join(' · ')||'Every part gets a turn'))+'</span><i>Lifts rotate every '+EXREF_ROTATION_WEEKS+' week'+(EXREF_ROTATION_WEEKS===1?'':'s')+(PINNED_EXERCISES.size?' · '+PINNED_EXERCISES.size+' pinned':'')+' · Body guide</i>';
-      };
-      card.addEventListener('click',function(){ if(window.__s3guide) window.__s3guide.open(); });
-      window.__s3focus=paintFocus; paintFocus(); setTimeout(paintFocus,1500);
-    }
+    /* The block's focus card under Today's session is gone: Week's focus row is the one place for the block, and the Body guide opens from its own links. */
     /* Moves for the piñata on the banner. Only played when something happened worth marking, never on a timer. */
     function bits(host,x,y,n){
       var cols=['#ffffff','#C8F031','#FF3E9E','#FFC24D'];
