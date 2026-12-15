@@ -1279,62 +1279,11 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
   .score-ring-key .cr-total{ border-top:1px dashed rgba(var(--ink-rgb),0.3); padding-top:7px; font-weight:var(--fw-bold); }
   .score-ring-key .cr-foot{ font-size:var(--fs-xs); color:var(--dim); margin-top:2px; }
   .score-ring-key[hidden]{ display:none; }
-  /* TRAINING, under the Charge receipt: the same mono column, one block per reading, each a
-     symbol and a title with its value on the right, a picture of it, and one line on what it
-     means. Ink is the sheet's (--bg on this ground); tones are the week chips' three. */
-  .train-panel{ display:flex; flex-direction:column; gap:4px; width:min(100%, 320px); margin:20px auto 8px;
-    font-family:var(--mono); font-size:var(--fs-sm); color:var(--bg); font-variant-numeric:tabular-nums; }
-  .train-panel:empty{ display:none; }
-  .train-panel .tp-rule{ border-top:1px dashed rgba(var(--ink-rgb),0.3); }
-  .train-panel .tp-rows{ display:flex; flex-direction:column; }
-  .train-panel .tp-line{ display:flex; align-items:center; gap:10px; width:100%; height:auto; min-height:44px; padding:10px 0;
-    background:transparent; border:0; border-bottom:1px solid rgba(var(--ink-rgb),0.1); border-radius:0; color:inherit;
-    font:inherit; text-transform:none; letter-spacing:0; text-align:left; cursor:pointer; }
-  /* Rows sit flush, so the shared button hit-slop (9px above and below) would steal taps from the neighbours. */
-  .train-panel .tp-line::after{ top:0; bottom:0; }
-  .train-panel .tp-line .df-icon{ flex:none; color:rgba(var(--ink-rgb),0.85); }
-  .train-panel .tp-line .tp-k{ flex:1; min-width:0; color:inherit; }
-  .train-panel .tp-line .tp-v{ flex:none; }
-  .train-panel .tp-chev{ flex:none; color:var(--dim); font-size:1.15em; transition:transform .2s ease; }
-  .train-panel .tp-line[aria-expanded="true"] .tp-chev{ transform:rotate(90deg); }
-  .train-panel .tp-line:focus-visible{ outline:2px solid currentColor; outline-offset:2px; }
-  .train-panel .tp-more{ display:flex; flex-direction:column; gap:8px; padding:4px 0 14px 30px; border-bottom:1px solid rgba(var(--ink-rgb),0.1); }
-  .train-panel .tp-more[hidden]{ display:none; }
-  .train-panel .tp-more .tp-te, .train-panel .tp-more .tp-bar, .train-panel .tp-more .tp-cal, .train-panel .tp-more .tp-steps{ padding-left:0; margin-left:0; }
-  /* On Build the panels sit in a band's fields: full width, no rule of their own. */
-  #panel-plan .train-panel{ width:100%; margin:0; }
-  #panel-plan .tp-more .head-action{ align-self:flex-start; position:static; margin:4px 0 0; }
-  #panel-plan .tp-ic{ display:flex; flex:none; color:rgba(var(--ink-rgb),0.85); }
-  #panel-plan .tp-v b{ font-weight:var(--fw-bold); }
-  .plan-cell .plan-score{ margin-bottom:1px; }
-  .train-panel .tp-line[hidden], .plan-group[hidden]{ display:none; }
-  .train-panel .tp-kv{ display:flex; justify-content:space-between; gap:12px; }
-  .train-panel .tp-kv span{ color:var(--dim); }
-  .train-panel .tp-delta{ font-size:var(--fs-xs); margin-left:4px; }
-  .train-panel .tp-delta.up{ color:var(--good, #5c6b0f); }
-  .train-panel .tp-delta.down{ color:var(--bad, #e8391a); }
-  .train-panel .tp-delta.flat{ color:var(--dim); }
-  .train-panel .tp-group{ font-size:var(--fs-xs); font-weight:var(--fw-bold); letter-spacing:.1em; text-transform:uppercase; color:var(--dim); padding:16px 0 4px; }
-  .train-panel .tp-group:first-child{ padding-top:4px; }
-  .train-panel .tp-wins{ display:flex; gap:10px; align-items:flex-start; padding:10px 12px; margin:2px 0 6px; border-left:3px solid var(--block-lime); font-size:var(--fs-tag); line-height:1.45; }
-  .train-panel .tp-wins .df-icon{ flex:none; margin-top:1px; }
-  .train-panel .tp-wins b{ display:block; font-size:var(--fs-xs); letter-spacing:.08em; text-transform:uppercase; }
-  .train-panel .skg-bar{ margin:2px 0; }
-  .train-panel .pg-spark{ display:block; width:100%; height:56px; margin:2px 0 4px; }
-  .pg-spark .pg-line{ fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
-  .pg-spark .pg-area{ fill:rgba(var(--ink-rgb),0.08); stroke:none; }
-  .pg-spark .pg-dot{ fill:currentColor; }
-  .pg-spark .pg-goal{ stroke:var(--block-lime); stroke-width:2; stroke-dasharray:4 4; vector-effect:non-scaling-stroke; }
-  .plan-cell[role="button"]{ cursor:pointer; }
   /* Read by VoiceOver, reached by Tab, seen only when focused. */
   .header-brand > .a11y-charge, .a11y-charge{ position:absolute; width:1px; height:1px; min-height:0; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
   .a11y-charge:focus-visible{ width:auto; height:auto; clip:auto; overflow:visible; margin:0; right:var(--gutter, 22px); top:calc(8px + var(--native-safe-top, 0px)); z-index:20;
     padding:6px 10px; border-radius:6px; background:var(--bg); color:var(--text); font-family:var(--mono); font-size:var(--fs-xs); outline:2px solid var(--bg); outline-offset:2px; }
   .a11y-charge[hidden]{ display:none; }
-  .plan-cell[role="button"]:focus-visible{ outline:2px solid var(--bg); outline-offset:2px; }
-  #panel-plan .tp-add{ align-self:flex-start; height:auto; min-height:0; margin-top:10px; padding:4px 0; background:transparent; border:0;
-    color:var(--dim); font:inherit; font-size:var(--fs-xs); text-transform:none; letter-spacing:0; text-decoration:underline; text-underline-offset:3px; }
-  #planSetupRows{ display:flex; flex-direction:column; }
   #blockWeekBody{ display:flex; flex-direction:column; gap:0; font-family:var(--mono); font-size:var(--fs-sm); font-variant-numeric:tabular-nums; }
   #blockWeekBody .bw-sum{ display:flex; align-items:center; flex-wrap:wrap; gap:8px 10px; padding-bottom:12px; color:var(--dim); font-size:var(--fs-xs); }
   #blockWeekBody .bw-sum .week-cal-score{ font-size:var(--fs-sm); padding:4px 8px; margin:0; }
@@ -1347,47 +1296,6 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
   #blockWeekBody .bw-s .week-cal-score{ margin:0 0 0 auto; }
   #blockWeekBody .bw-s.missed{ color:#f6b3a4; }
   #blockWeekBody .bw-s.ahead, #blockWeekBody .bw-rest{ color:var(--dim); }
-  .train-panel .tp-head{ font-weight:var(--fw-bold); letter-spacing:0.1em; text-transform:uppercase; font-size:var(--fs-xs);
-    border-top:1px dashed rgba(var(--ink-rgb),0.3); padding-top:14px; color:rgba(var(--ink-rgb),0.7); }
-  .train-panel .tp-empty{ margin:0; color:var(--dim); font-size:var(--fs-xs); line-height:1.45; }
-  .train-panel .tp-block{ display:flex; flex-direction:column; gap:7px; }
-  .train-panel .tp-row-head{ display:flex; align-items:center; gap:10px; }
-  .train-panel .tp-row-head .df-icon{ flex:none; color:rgba(var(--ink-rgb),0.85); }
-  .train-panel .tp-title{ flex:1; min-width:0; font-weight:var(--fw-bold); }
-  .train-panel .tp-val{ flex:none; font-weight:var(--fw-bold); }
-  .train-panel small{ font-size:var(--fs-xs); color:var(--dim); line-height:1.4; }
-  .train-panel .tp-note{ padding-left:30px; }
-  .train-panel .tp-status{ display:grid; grid-template-columns:72px auto 1fr; align-items:center; column-gap:8px; row-gap:2px; padding-left:30px; }
-  .train-panel .tp-status small{ grid-column:1 / -1; }
-  .train-panel .tp-k{ color:rgba(var(--ink-rgb),0.75); }
-  .train-panel .tp-chip{ justify-self:start; font-weight:var(--fw-bold); font-size:var(--fs-xs); line-height:1; padding:4px 8px 3px;
-    border-radius:99px; color:#0c0d0b; background:rgba(var(--ink-rgb),0.25); }
-  .train-panel .tp-chip.good{ background:var(--block-lime); }
-  .train-panel .tp-chip.ok{ background:#f4d48a; }
-  .train-panel .tp-chip.low{ background:#f6b3a4; }
-  .train-panel .tp-chip.dim{ background:transparent; color:inherit; box-shadow:inset 0 0 0 1px rgba(var(--ink-rgb),0.45); }
-  .train-panel .tp-bar{ height:6px; margin-left:30px; border-radius:3px; background:rgba(var(--ink-rgb),0.18); overflow:hidden; }
-  .train-panel .tp-bar i{ display:block; height:100%; background:currentColor; border-radius:3px; transition:width .9s cubic-bezier(.22,.9,.24,1); }
-  .train-panel .tp-te{ display:flex; align-items:center; gap:10px; padding-left:30px; }
-  .train-panel .tp-te-ic{ display:flex; flex:none; color:rgba(var(--ink-rgb),0.75); }
-  .train-panel .tp-te-what{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
-  .train-panel .tp-te-seg{ display:flex; gap:2px; flex:none; }
-  .train-panel .tp-te-seg i{ width:7px; height:12px; border-radius:2px; background:rgba(var(--ink-rgb),0.18); }
-  .train-panel .tp-te-seg i.on{ background:currentColor; }
-  .train-panel .tp-te-seg i.half{ background:linear-gradient(to top, currentColor 50%, rgba(var(--ink-rgb),0.18) 50%); }
-  .train-panel .tp-te b{ flex:none; width:2.4em; text-align:right; }
-  .train-panel .tp-cal{ display:grid; grid-template-columns:repeat(7, 1fr); gap:6px 4px; margin-left:30px; justify-items:center; }
-  .train-panel .tp-cal span{ font-size:var(--fs-xs); color:var(--dim); line-height:1; }
-  .train-panel .tp-cal i{ width:12px; height:12px; border-radius:50%; background:rgba(var(--ink-rgb),0.12); }
-  .train-panel .tp-cal i.cc-done{ background:currentColor; }
-  .train-panel .tp-cal i.cc-extra{ background:transparent; box-shadow:inset 0 0 0 3px currentColor; }
-  .train-panel .tp-cal i.cc-miss{ background:#f6b3a4; }
-  .train-panel .tp-cal i.cc-plan{ background:transparent; box-shadow:inset 0 0 0 1.5px rgba(var(--ink-rgb),0.55); }
-  .train-panel .tp-cal i.cc-today{ box-shadow:inset 0 0 0 1.5px currentColor; }
-  .train-panel .tp-cal i.cc-f:not(.cc-plan){ background:transparent; }
-  .train-panel .tp-steps{ display:grid; grid-template-columns:repeat(5, 1fr); gap:4px; margin-left:30px; }
-  .train-panel .tp-steps i{ height:6px; border-radius:3px; background:rgba(var(--ink-rgb),0.18); }
-  .train-panel .tp-steps i.on{ background:currentColor; }
   /* LOOKS LIKE IT WANTS A TAP. The outline pill reads as a label everywhere else it is used
      (today's number, tap for detail) — fine for a readout, wrong for an offer. Filled solid
      in the same orange the reminder has used since the very first version of it, plus a slow
@@ -2810,52 +2718,6 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
   .plan-weeks i{ width:18px; height:9px; border-radius:3px; background:rgba(var(--ink-rgb),0.15); }
   .plan-weeks i.done{ background:var(--bg); opacity:0.75; }
   .plan-weeks i.now{ background:var(--band); opacity:1; }
-  /* THE PLAN'S SECTIONS. Cells for the block's weeks, drawn like the week strip on Today
-     (the same here/today fill and rule), lanes for what is ahead, the goals and the sports, in
-     the mono label voice the week board uses, and the weight in the display face the Rest
-     plate uses, smaller. */
-  .plan-group .fields{ padding-top:10px; }
-  .plan-cells{ display:grid; grid-template-columns:repeat(var(--n, 6), minmax(0, 1fr)); gap:3px; margin:0 0 12px; }
-  .plan-cell{ display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 2px 7px; border-radius:4px;
-    font-family:var(--mono); color:var(--bg); }
-  .plan-cell .k{ font-size:var(--fs-xs); opacity:0.7; text-transform:uppercase; letter-spacing:0.04em; }
-  .plan-cell .n{ font-size:var(--fs-tag); font-weight:var(--fw-bold); }
-  .plan-cell .m{ display:flex; min-height:14px; line-height:0; align-items:center; font-size:var(--fs-xs); font-weight:var(--fw-bold); letter-spacing:0.04em; }
-  .plan-cell.done .n, .plan-cell.done .m{ opacity:0.62; }
-  .plan-cell.now{ background:rgba(var(--ink-rgb),0.12); box-shadow:inset 0 -2px 0 var(--bg); }
-  .plan-cell.dl{ background:repeating-linear-gradient(135deg, rgba(var(--ink-rgb),0.13) 0 2px, transparent 2px 6px); }
-  .plan-cell.dl.now{ box-shadow:inset 0 -2px 0 var(--bg); }
-  .plan-lanes{ display:flex; flex-direction:column; }
-  .plan-lane{ display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 0;
-    border-top:1px solid rgba(var(--ink-rgb),0.12); font-family:var(--mono); color:var(--bg); }
-  .plan-lane:first-child{ border-top:0; }
-  .plan-lane .df-icon{ flex:none; }
-  .plan-lane .nm{ font-size:var(--fs-sm); font-weight:var(--fw-bold); text-transform:uppercase; letter-spacing:0.04em; min-width:0; }
-  .plan-lane .nm small{ display:block; font-family:var(--prose); font-size:var(--fs-md); font-weight:var(--fw-normal); text-transform:none;
-    letter-spacing:0; color:var(--dim); margin-top:2px; }
-  .plan-lane .r{ margin-left:auto; flex:none; font-size:var(--fs-tag); font-weight:var(--fw-bold); letter-spacing:0.06em;
-    text-transform:uppercase; color:rgba(var(--ink-rgb),0.7); text-align:right; }
-  .plan-lane .r.good{ color:var(--good); }
-  .plan-lane .r.warn{ color:var(--bg); }
-  .plan-lane.empty .nm{ font-weight:var(--fw-normal); color:rgba(var(--ink-rgb),0.7); }
-  .plan-sport{ padding:4px 0 10px; border-top:1px solid rgba(var(--ink-rgb),0.12); }
-  .plan-sport:first-child{ border-top:0; }
-  .plan-sport .plan-lane{ border-top:0; }
-  .plan-sport-days{ display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:3px; }
-  .plan-sport-day{ display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 2px; border-radius:4px;
-    font-family:var(--mono); color:var(--bg); }
-  .plan-sport-day .k{ font-size:var(--fs-xs); opacity:0.7; text-transform:uppercase; letter-spacing:0.04em; }
-  .plan-sport-day .m{ display:flex; align-items:center; justify-content:center; min-height:16px; line-height:0; }
-  .plan-sport-day.game{ background:rgba(var(--ink-rgb),0.12); }
-  .plan-sport-day .dot{ width:7px; height:7px; border-radius:50%; border:1.5px solid var(--bg); }
-  .plan-sport-day .none{ font-size:var(--fs-xs); opacity:0.5; line-height:1; }
-  .plan-sport-key{ font-family:var(--mono); font-size:var(--fs-xs); letter-spacing:0.04em; text-transform:uppercase;
-    color:rgba(var(--ink-rgb),0.7); margin-top:6px; }
-  .plan-weight-big{ font-size:var(--fs-display); font-weight:var(--fw-bold); letter-spacing:-0.045em; line-height:0.95;
-    text-transform:uppercase; color:var(--bg); font-variant-numeric:tabular-nums; }
-  .plan-weight-line{ font-family:var(--mono); font-size:var(--fs-tag); font-weight:var(--fw-bold); letter-spacing:0.06em;
-    text-transform:uppercase; color:var(--bg); margin-top:8px; }
-  .plan-weight-note{ font-family:var(--prose); font-size:var(--fs-md); color:var(--dim); margin-top:6px; }
   /* THE SPORT LIST. One line per sport — the box, its icon, its name — and the season and days
      open under the ones that are on. 44px rows and day chips, for a thumb. */
   .sport-list{ display:flex; flex-direction:column; }
@@ -3996,8 +3858,6 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
   .page-snapshot{ margin:0 0 14px; padding:12px; border:1px solid var(--border); }
   .page-snapshot-head{ font-family:var(--mono); font-size:var(--fs-tag); font-weight:var(--fw-bold); text-transform:uppercase; letter-spacing:.06em; }
   .page-snapshot-copy{ margin:7px 0 0; color:var(--dim); font-size:var(--fs-tag); }
-  .settings-shortcuts{ display:grid; grid-template-columns:auto auto auto; gap:8px; margin:0 0 14px; }
-  .settings-shortcuts button{ min-width:0; height:36px; padding:0 12px; font-size:var(--fs-tag); white-space:nowrap; }
   .session-complete{ margin:14px 0; padding:12px; border:2px solid var(--good); }
   .session-complete b{ display:block; font-family:var(--mono); font-size:var(--fs-tag); letter-spacing:.06em; text-transform:uppercase; }
   html[data-high-contrast="true"]{ filter:contrast(1.18); }
@@ -4275,22 +4135,10 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
   /* Ten identical rows read as a list of ten things. Four bands read as four. The band is a
      label on the page's own colour, not another black plate — it separates the sections
      rather than joining the queue of them. */
-  /* --sp-4 above, --sp-2 below. The band was 16/8, which is --sp-3 — the scale's "inside a
-     section" — at the one place on the page that is BETWEEN sections, so four section
-     breaks read as four more rows in a list of sixteen. --sp-4 is what the scale calls
-     between-sections and this is that boundary.
-     Deliberately asymmetric, and by a lot: the band names the section BELOW it, so it holds
-     to that one and lets go of the one above. Equal padding would have made it a divider
-     floating between two sections instead of a heading on one. */
-  .set-band{ font-family:var(--mono); font-size:var(--fs-tag); font-weight:var(--fw-bold);
-    letter-spacing:var(--track-ui); text-transform:uppercase; color:var(--bg); opacity:0.7;
-    padding:var(--sp-4) 0 var(--sp-2); }
   /* Settings is one dark column for the same reason Weekly is: each section carries a 16px
      bottom margin, and where the section's surface is transparent that margin shows the
-     tab's colour — which reads as a band of something rather than as a gap. The bands above
-     are the only place the blue is meant to show through. */
+     tab's colour — which reads as a band of something rather than as a gap. */
   #panel-settings > .group{ margin-bottom:0; }
-  #panel-settings > .set-band + .group{ margin-top:0; }
   /* Version opens the tab, so it runs into the header the way every other tab's first
      section does, and the column runs to the footer rather than stopping a gap short of it. */
   #panel-settings > .group:first-child{ margin-top:calc(-1 * (var(--sp-3) + 4px));
@@ -5878,7 +5726,6 @@ html.s2 body.tab-settings{ --band:#F4C99C; }
 html.s2 .group-title{ border-radius:999px; padding:4px 13px 3px; color:#151515;
   font-family:'Barlow Condensed','Arial Narrow',var(--sans),sans-serif; font-style:italic; font-weight:800; letter-spacing:0; line-height:1.05; }
 
-html.s2 .set-band{ font-family:var(--sans); letter-spacing:.06em; }
 html.s2 button.primary, html.s2 button.outline{ border-radius:999px; font-family:'Barlow Condensed','Arial Narrow',var(--sans),sans-serif;
   font-style:italic; font-weight:800; font-size:15px; letter-spacing:.02em; }
 html.s2 button.primary{ background:#151515; border-color:#151515; color:#fff; }
@@ -5962,7 +5809,7 @@ html.s2 body.tab-data #s2head.on{ display:flex; align-items:center; gap:12px; ma
 html.s2 .panel.s2-m > .s2-menu{ display:block; padding:6px 16px 0; }
 html.s2 .panel.s2-m.s2-open > .s2-menu{ display:none; }
 html.s2 .panel.s2-m:not(.s2-open) > *:not(.s2-menu):not(.lift-sheet){ display:none !important; }
-html.s2 .panel.s2-m.s2-open > .group:not(.s2-show), html.s2 .panel.s2-m.s2-open > .set-band, html.s2 .panel.s2-m.s2-open > #settingsQuickActions{ display:none !important; }
+html.s2 .panel.s2-m.s2-open > .group:not(.s2-show){ display:none !important; }
 .s2-menu button.row{ all:unset; box-sizing:border-box; width:100%; display:flex; align-items:center; gap:16px; padding:16px 4px; cursor:pointer; border-bottom:1px solid rgba(var(--ink-rgb),.14); -webkit-tap-highlight-color:transparent; }
 .s2-menu button.row::after{ display:none; }
 .s2-menu button.row:last-child{ border-bottom:0; }
@@ -6265,7 +6112,6 @@ html.s2 body.tab-data #trendMetricPills .type-btn:not(.active){ border-bottom:1.
 .s2-menu.cards .ri{ width:24px; height:24px; }
 .s2-menu.cards .rt b{ font:700 17px/1.2 'Barlow',sans-serif; text-transform:none; font-style:normal; letter-spacing:0; }
 .s2-menu.cards .rt i{ font:500 13px/1.3 'Barlow',sans-serif; opacity:1; color:#2A2620; }
-.s2-menu .s2-glab{ padding:12px 2px 6px; }
 html.s2 .panel.s2-m > .s2-menu{ padding:6px 16px 0; }
 .s2-menu:not(.cards) .rt b{ font-size:28px; }
 .s2-menu:not(.cards) .rt i{ font-size:14px; }
@@ -6678,6 +6524,8 @@ html.s2 .s2-block .bh h3{ margin:0; font:italic 800 25px/1 'Barlow Condensed','A
 .s2-block .wk.past{ color:#6B6B6B; }
 .s2-block .wk small{ display:block; margin-top:4px; font:600 10px/1 'Inter','Barlow',sans-serif; font-style:normal; text-transform:uppercase; letter-spacing:.04em; }
 .s2-block .wk.tp{ box-shadow:inset 0 -3px 0 #151515; }
+html.studio .s2-block .wk:not(#_){ flex-direction:column !important; gap:2px; }
+html.studio .s2-block .wk small:not(#_){ margin-top:0; font-size:9px; }
 html.s2 #panel-plan.s2-open.s2-blk > :is(#stBuildHero,#stEmpBuild):not(#_):not(#__){ display:none !important; }
 .s2-brev{ margin:6px 0 4px; padding:14px 16px; border:1.5px solid #E4DCCB; border-radius:14px; }
 .s2-brev h4{ margin:0 0 8px; font:600 17px/1.2 'Inter','Barlow',sans-serif; }
@@ -6953,7 +6801,10 @@ html.studio .s3-macro .mk-f{ background:color-mix(in srgb, var(--st-ink) 22%, tr
 #s3guide .g-rotb, #s3guide .g-pin{ all:unset; box-sizing:border-box; cursor:pointer; padding:6px 12px; min-height:34px; display:inline-flex; align-items:center; border:1.5px solid #DED6C6; border-radius:999px; background:#fff; font:700 13px var(--sans); color:#151515; }
 #s3guide .g-rotb.on, #s3guide .g-pin.on{ background:#151515; border-color:#151515; color:#fff; }
 #s3guide .g-pin{ margin-left:auto; min-height:30px; padding:4px 11px; }
-#s3guide .g-rotb::after, #s3guide .g-pin::after{ display:none; }
+#s3guide .g-rotb::after, #s3guide .g-pin::after, #s3guide .g-find::after{ display:none; }
+#s3guide .g-find{ all:unset; box-sizing:border-box; display:flex; align-items:center; gap:10px; width:calc(100% - 32px); margin:14px 16px 0; padding:12px 2px; border-bottom:1px solid var(--st-line, #DED6C6); font:400 16px var(--st-font, var(--sans)); color:var(--st-dim, #7a776f); cursor:pointer; }
+#s3guide .g-find svg{ width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6; }
+#s3guide .g-find:focus-visible{ outline:3px solid #0082FD; outline-offset:2px; }
 #s3guide .g-rotb:focus-visible, #s3guide .g-pin:focus-visible{ outline:3px solid #0082FD; outline-offset:2px; }
 html.s2 body.tab-insights .s2-focus{ display:none; }
 html.s2 body.tab-insights:not(.s2-wk) .s2-focus{ all:unset; box-sizing:border-box; display:block; width:calc(100% - 32px); margin:12px 16px 0; padding:12px 16px; background:#FBF8F2; border:1.5px solid #E4DCCB; border-radius:18px; color:#151515; cursor:pointer; -webkit-tap-highlight-color:transparent; }
@@ -8303,7 +8154,6 @@ html.studio .lf-prev{ all:unset; cursor:pointer; display:block; padding:10px 0; 
 .lf-scrim.on .lf-sheet{ transform:none; }
 /* The app gives every button an invisible, larger tap area (button::after, absolutely placed). These buttons are all:unset, which drops their positioning, so that area was measured from the whole screen instead of the button: the Done button's covered the keypad and swallowed every tap. Positioned again here, and the extra area switched off, since the keys sit edge to edge anyway. */
 .lf-scrim button, .lf-sheet button{ position:relative; }
-.tp-more .head-action{ position:relative; }
 .lf-scrim button::after, .lf-sheet button::after{ display:none; }
 .lf-sh-h{ display:flex; justify-content:space-between; font:500 11px var(--st-font, inherit); letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim, #7a776f); margin-bottom:8px; }
 .lf-x, .lf-sh-h .lf-x{ all:unset; cursor:pointer; }
@@ -9275,13 +9125,17 @@ if(!window.__pnHold)window.__curtain();
                   <div class="prio-pills" id="priorityMusclePills"></div>
                   <div class="score-note note-live" id="priorityMuscleNote"></div>
                 </details>
-                <button id="saveTrainingSetupBtn" class="small" style="margin-top:8px;">Save setup</button>
               </div>
             </div>
             <div class="week-setup">
               <button type="button" class="week-setup-row week-setup-go" id="updateGoalsBtn">
                 <span class="week-setup-label">Goals</span>
                 <span class="week-setup-val" id="weekGoalsSummary"></span>
+                <span class="week-setup-chev" aria-hidden="true">&rsaquo;</span>
+              </button>
+              <button type="button" class="week-setup-row week-setup-go" id="weekSportBtn">
+                <span class="week-setup-label">Sport</span>
+                <span class="week-setup-val" id="weekSportSummary"></span>
                 <span class="week-setup-chev" aria-hidden="true">&rsaquo;</span>
               </button>
               <div class="week-setup-row">
@@ -9293,14 +9147,6 @@ if(!window.__pnHold)window.__curtain();
                   <option value="ppl">Push / Pull / Legs</option>
                 </select>
               </div>
-              <div class="week-setup-row">
-                <span class="week-setup-label">Weeks</span>
-                <select id="programWeeksSelect" aria-label="How many weeks to generate">
-                  <option value="1">1 week</option>
-                  <option value="4">4 weeks</option>
-                  <option value="8">8 weeks</option>
-                </select>
-              </div>
               <!-- Deload sits with the other controls that shape the week rather than below the
                    chart that reports on it: generate it, mark it, clear it, then read what came
                    out. The chart ends the panel because it is the readout, not an input. -->
@@ -9309,8 +9155,6 @@ if(!window.__pnHold)window.__curtain();
                 <span class="week-setup-val">~50% volume<span id="deloadSuggestedBadge">Suggested</span></span>
                 <input type="checkbox" id="deloadWeekCheckbox">
               </label>
-              <div class="week-setup-row"><span class="week-setup-label">Unavailable</span><input type="date" id="unavailableDateInput" aria-label="Date you are unavailable"><button type="button" class="small outline" id="addUnavailableDateBtn">Add</button></div>
-              <div id="unavailableDatesList" class="score-note"></div>
             </div>
             <!-- One action leads. The rest are things you do now and then, so they wait under More. -->
             <div class="week-actions week-go">
@@ -9318,6 +9162,18 @@ if(!window.__pnHold)window.__curtain();
             </div>
             <details class="week-more">
               <summary>More</summary>
+              <div class="week-setup">
+              <div class="week-setup-row">
+                <span class="week-setup-label">Weeks</span>
+                <select id="programWeeksSelect" aria-label="How many weeks to generate">
+                  <option value="1">1 week</option>
+                  <option value="4">4 weeks</option>
+                  <option value="8">8 weeks</option>
+                </select>
+              </div>
+              <div class="week-setup-row"><span class="week-setup-label">Unavailable</span><input type="date" id="unavailableDateInput" aria-label="Date you are unavailable"><button type="button" class="small outline" id="addUnavailableDateBtn">Add</button></div>
+              <div id="unavailableDatesList" class="score-note"></div>
+              </div>
               <div class="week-actions"><button type="button" class="small outline" id="rebalanceWeekBtn">Rebalance week</button><button type="button" class="small outline" id="topUpWeekBtn">Top up arms &amp; shoulders</button><button type="button" class="small outline" id="exportCalendarBtn">Export calendar</button><button type="button" class="small outline" id="planCheckBtn">Plan check</button><button class="small outline" id="clearAllWeekBtn">Clear everything</button></div>
             </details>
             <pre id="planCheckOut" style="display:none; white-space:pre-wrap; word-break:break-word; font:12px/1.45 ui-monospace,Menlo,monospace; margin:8px 0 0; padding:12px; border-radius:12px; background:#fff; color:#151515; border:1.5px solid #DED6C6; user-select:text; -webkit-user-select:text;"></pre>
@@ -9518,55 +9374,6 @@ if(!window.__pnHold)window.__curtain();
   <div class="panel" id="panel-fuel"></div>
   <div class="panel" id="panel-recover"></div>
   <div class="panel" id="panel-plan">
-    <!-- THE PLAN IN THE APP'S OWN SECTIONS. The same numbered bands Today and Body use: the
-         tab's box around the title, where-you-are as the tag on the right, the one button that
-         changes it beside that, and the content under the band as rows and strips rather than
-         a sentence about them. -->
-    <div class="group plan-group">
-      <div class="group-head"><div class="group-title">Block</div><span class="head-est" id="planBlockEst"></span>
-        <button type="button" class="head-action" id="planBlockRow">Blocks</button>
-        <div class="group-sub" id="planBlockSub"></div></div>
-      <div class="fields">
-        <div class="plan-cells" id="planBlockWeeks"></div>
-        <div class="plan-lanes" id="planBlockAhead"></div>
-      </div>
-    </div>
-    <!-- HOW TRAINING IS GOING, one line each (renderTrainingPanel): lifting and running status,
-         recovery time, this week's sessions, how closely you keep to the plan, resilience. Each
-         line opens what is behind it. -->
-    <div class="group plan-group">
-      <div class="group-head"><div class="group-title">Training</div><span class="head-est" id="planTrainEst"></span></div>
-      <div class="fields"><section class="train-panel" id="trainingPanel" aria-label="Training"></section></div>
-    </div>
-    <!-- PROGRESS, one line each (renderProgressPanel): goals, bests, every main lift, strength
-         score, 5k, VO2 max, morning Charge, resting heart rate, sleep, sessions a week,
-         bodyweight and a year ago, each where it is now and how it has moved. -->
-    <div class="group plan-group" hidden>
-      <div class="group-head"><div class="group-title">Progress</div><span class="head-est" id="planFitEst"></span></div>
-      <div class="fields"><section class="train-panel" id="fitnessPanel" aria-label="Progress"></section></div>
-    </div>
-    <!-- WHAT YOU SET, one line each: goals, sport and weight. The line carries the answer the
-         band's tag used to; tapping it opens the lanes, the week or the number, with the button
-         that changes it. Every id is the one renderPlanTab has always written to. -->
-    <div class="group plan-group">
-      <div class="group-head"><div class="group-title">Set-up</div></div>
-      <div class="fields"><div class="train-panel" id="planSetupRows"><div class="tp-rows">
-        <button type="button" class="tp-line" aria-expanded="false" aria-controls="setupGoals"><span class="tp-ic" data-ic="goals"></span><span class="tp-k">Goals</span><span class="tp-v"><b id="planGoalsEst"></b></span><span class="tp-chev" aria-hidden="true">&rsaquo;</span></button>
-        <div class="tp-more" id="setupGoals" hidden><div class="plan-lanes" id="planGoalsList"></div><button type="button" class="head-action" id="planGoalsRow">Change</button></div>
-        <button type="button" class="tp-line" aria-expanded="false" aria-controls="setupSport"><span class="tp-ic" data-ic="sport"></span><span class="tp-k">Sport</span><span class="tp-v"><b id="planSportEst"></b></span><span class="tp-chev" aria-hidden="true">&rsaquo;</span></button>
-        <div class="tp-more" id="setupSport" hidden><div id="planSportList"></div><button type="button" class="head-action" id="planSportRow">Sports</button></div>
-        <button type="button" class="tp-line" aria-expanded="false" aria-controls="setupWeight"><span class="tp-ic" data-ic="weight"></span><span class="tp-k">Weight</span><span class="tp-v"><b id="planWeightEst"></b></span><span class="tp-chev" aria-hidden="true">&rsaquo;</span></button>
-        <div class="tp-more" id="setupWeight" hidden>
-          <div class="plan-weight-big" id="planWeightBig">&mdash;</div>
-          <div class="plan-weight-line" id="planWeightLine"></div>
-          <div class="plan-weight-note" id="planWeightSmall"></div>
-          <button type="button" class="head-action" id="planWeightRow">Log</button>
-        </div>
-      </div>
-      <button type="button" class="tp-add" id="planSportAdd" hidden>Play a sport? Add it</button>
-      </div></div>
-    </div>
-
     <div class="lift-sheet" id="planBlockSheet" style="display:none;">
       <div class="lift-sheet-panel" role="dialog" aria-modal="true" aria-label="Blocks">
         <div class="lift-sheet-head"><span>Blocks</span>
@@ -9883,10 +9690,6 @@ if(!window.__pnHold)window.__curtain();
   </div>
 
   <div class="panel" id="panel-settings">
-    <div id="settingsQuickActions"></div>
-    <!-- Version leads. It was ninth of ten, and checking for an update is the one thing on
-         this page anyone does more than once — four taps deep for a control that mostly
-         answers "yes, you're current". -->
     <div class="group">
       <div class="group-head collapsible" data-collapse="version" style="cursor:pointer;"><div class="group-title">Version</div><span class="head-est" id="versionSummary"></span><span class="collapse-chevron" data-collapse="version">&#9662;</span></div>
       <div class="fields collapsible-body" data-collapse="version" style="display:none;">
@@ -9897,7 +9700,6 @@ if(!window.__pnHold)window.__curtain();
         <button id="checkUpdateBtn" class="outline">Check for update</button>
       </div>
     </div>
-    <div class="set-band">Your setup</div>
     <div class="group form-panel">
       <div class="group-head collapsible" data-collapse="devices" style="cursor:pointer;"><div class="group-title">Connect devices</div><span class="head-est" id="devicesSummary"></span><span class="collapse-chevron" data-collapse="devices">&#9662;</span></div>
       <div class="fields collapsible-body" data-collapse="devices" style="display:none;">
@@ -9921,7 +9723,7 @@ if(!window.__pnHold)window.__curtain();
            readily the app tells you to back off or add, so it is named for that.
            The id, the storage key and the collapse key all stay: they are what a saved setting
            is written under, and renaming a label should not silently reset anyone's choice. -->
-      <div class="group-head collapsible" data-collapse="goalprofile" style="cursor:pointer;"><div class="group-title">How hard to push</div><span class="head-est" id="goalProfileSummary"></span><div class="group-sub">where the line falls between backing off and adding</div><span class="collapse-chevron" data-collapse="goalprofile">&#9662;</span></div>
+      <div class="group-head collapsible" data-collapse="goalprofile" style="cursor:pointer;"><div class="group-title">How hard to push</div><span class="head-est" id="goalProfileSummary"></span><span class="collapse-chevron" data-collapse="goalprofile">&#9662;</span></div>
       <div class="fields collapsible-body" data-collapse="goalprofile" style="display:none;">
         <select id="goalProfile" aria-label="How hard to push">
           <option value="perform">Perform</option>
@@ -9934,7 +9736,6 @@ if(!window.__pnHold)window.__curtain();
       <div class="group-head collapsible" data-collapse="bodymetrics" style="cursor:pointer;"><div class="group-title">Body metrics</div><span class="collapse-chevron" data-collapse="bodymetrics">&#9662;</span></div>
       <div class="fields collapsible-body" data-collapse="bodymetrics" style="display:none;">
         <div class="field-row"><span class="field-label">Height (cm)</span><input type="number" step="0.1" id="bodyHeight"></div>
-        <div class="field-row"><span class="field-label">Weight (kg)</span><input type="number" step="0.1" id="bodyWeight"></div>
         <!-- Not shown anywhere any more, and still needed: the strength bands it selects are
              what benchmarkAndSuggestTarget reads to size a target you did not set. Defaulting
              it silently would calibrate a woman's goals against men's numbers. -->
@@ -9944,75 +9745,55 @@ if(!window.__pnHold)window.__curtain();
             <option value="female">Female</option>
           </select>
         </div>
-        <div class="score-note">Only used to size a goal target when you leave one blank.</div>
+        <div class="score-note">Used to size a goal you leave blank.</div>
         <div class="field-row"><span class="field-label">Body fat %</span><input type="number" step="0.1" id="bodyFat" placeholder="optional"></div>
-        <div class="score-note" id="bodyFatConfidenceNote">Body fat % is a rough guide. Watch the trend, not the exact number.</div>
-        <div class="score-note note-live" id="bodyMetricsLastUpdated">No metrics yet. It only knows what it has been told.</div>
-        <button id="updateBodyMetricsBtn">Update body metrics</button>
+        <div class="score-note note-live" id="bodyMetricsLastUpdated">Weight is logged in Build › Weight.</div>
+        <button id="updateBodyMetricsBtn">Save</button>
       </div>
     </div>
-    <!-- Training setup moved to Build > Program, beside the week it shapes. -->
 
     <div class="group">
-      <div class="group-head collapsible" data-collapse="reportproblem" style="cursor:pointer;"><div class="group-title">Report a problem</div><div class="group-sub">what to send with it</div><span class="collapse-chevron collapsed" data-collapse="reportproblem">&#9662;</span></div>
+      <div class="group-head collapsible" data-collapse="reportproblem" style="cursor:pointer;"><div class="group-title">Report a problem</div><span class="collapse-chevron collapsed" data-collapse="reportproblem">&#9662;</span></div>
       <div class="fields collapsible-body" data-collapse="reportproblem" style="display:none;">
         <!-- A tester who hits something has no way to say so from in here, and "it did a
              weird thing on Tuesday" is not reportable. This copies the few facts that make
              a report actionable — which build, how much data, what the score did today —
              and no personal detail: no entries, no sessions, no addresses, and nothing is
              sent anywhere. It goes on the clipboard and the reporter chooses where. -->
-        <div class="score-note">Copies your version and a summary of what’s stored, so a problem can be traced. Nothing is sent. None of your entries are included. You paste it where you like.</div>
+        <div class="score-note">Copies your version and a summary. Nothing is sent.</div>
         <button id="copyDiagnosticsBtn" class="outline">Copy diagnostics</button>
         <div id="diagnosticsResult" class="score-note note-live"></div>
       </div>
     </div>
 
-    <div class="set-band">Your data</div>
-    <!-- THE MORNING CHECK-IN MOVED HERE ONCE, THEN ONCE MORE. It was the Data tab's opening
-         view, then a collapsible section on this "Your data" band beside the export and the
-         import. It is reached from the header menu now instead (see #morningLogSheet, wired
-         alongside the app's other sheets) — logging this morning's numbers is not a settings
-         screen's business, and the mark that reminds you to do it already sits in the header
-         on every tab. Nothing of the old section is left here; Backup & Restore, right below,
-         is this band's only remaining content. -->
     <div class="group form-panel">
-      <div class="group-head collapsible" data-collapse="backupampr" style="cursor:pointer;"><div class="group-title">Backup &amp; Restore</div><span class="head-est" id="backupSummary"></span><div class="group-sub">export a copy now and then</div><span class="collapse-chevron" data-collapse="backupampr">▾</span></div><div class="fields collapsible-body" data-collapse="backupampr" style="display:none;">
-        <!-- Said once, plainly, where the export lives. Everything is in this browser's own
-             storage and nowhere else — no account, no server, no copy anywhere. Clearing
-             site data, or the browser deciding to reclaim it, takes the lot, and nothing
-             else in the app ever mentions that. -->
-        <div class="note-head">Where your data is</div>
-        <div class="score-note" style="color:var(--bg);">Your data <em>lives on this device</em>. Unless you sign in above, <em>clearing the app’s data deletes it</em>, so export a backup now and then.</div>
+      <div class="group-head collapsible" data-collapse="backupampr" style="cursor:pointer;"><div class="group-title">Backup &amp; Restore</div><span class="head-est" id="backupSummary"></span><span class="collapse-chevron" data-collapse="backupampr">▾</span></div><div class="fields collapsible-body" data-collapse="backupampr" style="display:none;">
         <div class="note-head">Export</div>
-        <div class="score-note"><em>Copies all your data</em>. Paste it into Import on another device to move it.</div>
+        <div class="score-note">Copies all your data, to move or keep.</div>
         <div class="log-toggle-row" style="gap:6px;">
           <button id="exportAllBtn">Export all data</button>
           <button id="copyExportBtn" class="outline">Copy</button>
         </div>
-        <textarea id="exportOutput" readonly aria-label="Exported data" placeholder="Exported data will appear here — tap to select all, then copy" style="min-height:100px; font-family:var(--mono); font-size:var(--fs-tag);"></textarea>
+        <textarea id="exportOutput" readonly aria-label="Exported data" placeholder="Your export appears here." style="min-height:100px; font-family:var(--mono); font-size:var(--fs-tag);"></textarea>
         <div id="exportResult" class="score-note note-live"></div>
 
         <div class="note-head">Import</div>
-        <div class="score-note" style="margin-top:16px;">Puts an exported backup back in. For moving or recovering data, <em>not daily use</em>.</div>
+        <div class="score-note" style="margin-top:16px;">Puts a backup back in.</div>
         <textarea id="bulkImportInput" aria-label="Paste data to import" placeholder='{"entry:2026-08-14": {...}, "training:2026-08-14:1234567890": {...}}' style="min-height:100px; font-family:var(--mono); font-size:var(--fs-tag);"></textarea>
         <button id="bulkImportBtn">Import</button>
         <button id="restoreFileBtn" class="outline" hidden>Choose a backup file</button>
         <div id="bulkImportResult" class="score-note note-live"></div>
       </div>
     </div>
-    <!-- Readouts, so they sit after the forms rather than between them. Version and Legal
-         are not black, and standing mid-run they cut the settings form into stripes of
-         tab colour the way Recent entries did on Data. -->
-    <div class="set-band">The engine</div>
     <div class="group form-panel">
-      <div class="group-head collapsible" data-collapse="scorelog" style="cursor:pointer;"><div class="group-title">Why the score moved</div><span class="head-est" id="scoreSamplesSummary"></span><div class="group-sub">when it changed today, and why</div><span class="collapse-chevron" data-collapse="scorelog">&#9662;</span></div>
+      <div class="group-head collapsible" data-collapse="scorelog" style="cursor:pointer;"><div class="group-title">Why the score moved</div><span class="head-est" id="scoreSamplesSummary"></span><span class="collapse-chevron" data-collapse="scorelog">&#9662;</span></div>
       <div class="fields collapsible-body" data-collapse="scorelog" style="display:none;">
         <div id="scoreSamples"></div>
       </div>
     </div>
 
     <div class="group form-panel">
-      <div class="group-head collapsible" data-collapse="weights" style="cursor:pointer;"><div class="group-title">What the score is made of</div><span class="head-est" id="weightsSummary"></span><div class="group-sub">the weights, and how they have moved for you</div><span class="collapse-chevron" data-collapse="weights">&#9662;</span></div>
+      <div class="group-head collapsible" data-collapse="weights" style="cursor:pointer;"><div class="group-title">What the score is made of</div><span class="head-est" id="weightsSummary"></span><span class="collapse-chevron" data-collapse="weights">&#9662;</span></div>
       <div class="fields collapsible-body" data-collapse="weights" style="display:none;">
         <div id="learnedWeights"></div>
       </div>
@@ -10032,14 +9813,9 @@ if(!window.__pnHold)window.__curtain();
          band, with one summary that reads all three choices at a glance: BONE · DEEP · FULL.
          The controls, their ids and their notes are unchanged; only the walls between them
          are gone. -->
-    <div class="set-band">How it looks</div>
     <div class="group form-panel" id="appearanceGroup">
       <div class="group-head collapsible" data-collapse="appearance" style="cursor:pointer;"><div class="group-title">Appearance</div><span class="head-est" id="appearanceSummary"></span><span class="collapse-chevron collapsed" data-collapse="appearance">&#9662;</span></div>
       <div class="fields collapsible-body" data-collapse="appearance" style="display:none;">
-        <label class="week-deload" for="boneGroundToggle" hidden style="display:none;">
-          <input type="checkbox" id="boneGroundToggle">
-          <span>Paper &mdash; light pages instead of black.</span>
-        </label>
         <div class="field-row"><span class="field-label">Theme</span>
           <select id="studioSelect" aria-label="Theme">
             <option value="white">White</option>
@@ -10063,12 +9839,11 @@ if(!window.__pnHold)window.__curtain();
             <option value="bright">Bright &mdash; dark title</option>
           </select>
         </div>
-        <div class="score-note">Choose how bold the header colour is. The page below doesn’t change.</div>
+        <div class="score-note">How bold the header colour is.</div>
         <label class="week-deload" for="eyeCalmToggle" style="margin-top:8px;">
           <input type="checkbox" id="eyeCalmToggle">
           <span>Calm mode &mdash; fewer animations</span>
         </label>
-        <div class="score-note">Keeps the useful animations and drops the decorative ones.</div>
         <div class="field-row"><span class="field-label">Text size</span><select id="textScaleSelect"><option value="1">Standard</option><option value="1.12">Large</option><option value="1.25">Extra large</option></select></div>
         <label class="week-deload" for="highContrastToggle"><input type="checkbox" id="highContrastToggle"><span>High contrast</span></label>
         <label class="week-deload native-only" for="hapticsToggle"><input type="checkbox" id="hapticsToggle"><span>Haptics &mdash; feel taps, swipes and wheel rows</span></label>
@@ -10085,9 +9860,9 @@ if(!window.__pnHold)window.__curtain();
       <div class="group-head collapsible" data-collapse="notifications" style="cursor:pointer;"><div class="group-title">Notifications</div><span class="collapse-chevron" data-collapse="notifications">&#9662;</span></div>
       <div class="fields collapsible-body" data-collapse="notifications" style="display:none;">
         <label class="week-deload" for="workoutRemindersToggle"><input type="checkbox" id="workoutRemindersToggle"><span>Workout reminders</span></label>
-        <div class="score-note">A nudge on days with a planned session. Your phone asks first.</div>
+        <div class="score-note">A nudge on days with a session.</div>
         <label class="week-deload" for="smartRestToggle"><input type="checkbox" id="smartRestToggle"><span>Smart rest</span></label>
-        <div class="score-note">Rest of 45, 75 or 180 seconds by lift, plus 30 after a hard set.</div>
+        <div class="score-note">Rest time set by the lift.</div>
       </div>
     </div>
     <!-- Units are a display and input layer. Everything is stored in kg and km. -->
@@ -10098,19 +9873,8 @@ if(!window.__pnHold)window.__curtain();
         <div class="field-row"><span class="field-label">Distance</span><select id="unitDistSelect" aria-label="Distance unit"><option value="km">km</option><option value="mi">miles</option></select></div>
       </div>
     </div>
-    <div class="set-band">The small print</div>
     <div class="group">
-    <!-- WHAT ACTUALLY HAPPENS, ABOVE THE DOCUMENT ABOUT IT.
-
-         The terms and privacy policy below are a draft with the company name and
-         jurisdiction still in brackets, and they say so. Handing a tester a document like
-         that is worse than handing them nothing: it reads as unfinished, and it buries the
-         only part they actually want to know under several thousand words they will not
-         read. Everything in this section is a plain statement of fact about this build, is
-         true today, and needed no lawyer to write, because the facts are simple. The draft
-         stays underneath for when this goes further than people you know. -->
-    <div class="group">
-      <div class="group-head collapsible" data-collapse="datagoes" style="cursor:pointer;"><div class="group-title">Where your data goes</div><div class="group-sub">the short, true version</div><span class="collapse-chevron collapsed" data-collapse="datagoes">&#9662;</span></div>
+      <div class="group-head collapsible" data-collapse="datagoes" style="cursor:pointer;"><div class="group-title">Where your data goes</div><span class="collapse-chevron collapsed" data-collapse="datagoes">&#9662;</span></div>
       <div class="fields collapsible-body" data-collapse="datagoes" style="display:none;">
         <div class="score-note" style="color:var(--bg);">Everything you log stays on this device. You don’t need an account, and nothing is copied online unless you turn on personal sync. Nobody else can see it.</div>
         <div class="score-note">Two things do leave the device, and only if you set them up:</div>
@@ -10120,7 +9884,7 @@ if(!window.__pnHold)window.__curtain();
       </div>
     </div>
     <div class="group">
-      <div class="group-head collapsible" data-collapse="legal" style="cursor:pointer;"><div class="group-title">Legal</div><div class="group-sub">terms, privacy policy, not medical advice</div><span class="collapse-chevron" data-collapse="legal">▾</span></div><div class="fields collapsible-body" data-collapse="legal" style="display:none;">
+      <div class="group-head collapsible" data-collapse="legal" style="cursor:pointer;"><div class="group-title">Legal</div><span class="collapse-chevron" data-collapse="legal">▾</span></div><div class="fields collapsible-body" data-collapse="legal" style="display:none;">
         <div class="score-note">Pacemade is not medical advice. Check with a doctor before you train hard.</div>
         <details>
           <summary>Terms</summary>
@@ -11317,7 +11081,7 @@ async function renderScoreSamples(){
     const t = new Date(b.at).toTimeString().slice(0,5);
     const r = v => v == null ? '–' : Math.round(v);
     rows.push(`<div class="score-log-row"><div class="score-log-when">${t} · ${r(a.shown)} → ${r(b.shown)}</div>`
-      + `<div class="score-log-what">${why.length ? why.join(' · ') : 'The way it is worked out changed'}</div></div>`);
+      + `<div class="score-log-what">${why.length ? why[0] + (why.length > 1 ? ` and ${why.length - 1} more` : '') : 'How it is worked out changed'}</div></div>`);
   }
   el.innerHTML = rows.length ? rows.reverse().join('')
     : '<div class="score-note">The score has not changed today.</div>';
@@ -15224,31 +14988,6 @@ async function renderDataSnapshot(){
   const lastText = last ? `Last workout: ${last.type || 'session'} · ${stamp(last.date)}.` : 'Your first logged workout will appear here.';
   host.innerHTML = `<div class="page-snapshot"><div class="page-snapshot-head">Your data</div><div class="page-snapshot-copy">${sessions.length} workout${sessions.length===1?'':'s'} · ${nights} night${nights===1?'':'s'} logged. ${lastText}</div></div>`;
 }
-function renderSettingsQuickActions(){
-  const host = document.getElementById('settingsQuickActions');
-  if(!host) return;
-  const install = deferredInstallPrompt ? `<button type="button" class="outline" id="installAppBtn">Install app</button>` : '';
-  host.innerHTML = `<div class="settings-shortcuts"><button type="button" data-settings-jump="trainingsetup">Training setup</button><button type="button" class="outline" data-settings-jump="backupampr">Back up</button><button type="button" class="outline" data-settings-jump="appearance">Appearance</button>${install}</div>`;
-  host.querySelectorAll('[data-settings-jump]').forEach(btn=>btn.addEventListener('click', ()=>{
-    const key = btn.dataset.settingsJump;
-    setCollapsed(key, false);
-    document.querySelector(`.group-head[data-collapse="${key}"]`)?.scrollIntoView({behavior:'smooth', block:'start'});
-  }));
-  document.getElementById('installAppBtn')?.addEventListener('click', async ()=>{
-    if(!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
-    renderSettingsQuickActions();
-  });
-}
-let deferredInstallPrompt = null;
-window.addEventListener('beforeinstallprompt', e=>{
-  e.preventDefault();
-  deferredInstallPrompt = e;
-  if(currentTabName() === 'settings') renderSettingsQuickActions();
-});
-window.addEventListener('appinstalled', ()=>{ deferredInstallPrompt = null; if(currentTabName() === 'settings') renderSettingsQuickActions(); });
 function activateTab(name, opts){
   if(RETIRED_TABS[name]) name = RETIRED_TABS[name];
   if(!document.getElementById('panel-' + name)) name = 'insights';
@@ -15307,7 +15046,6 @@ function activateTab(name, opts){
   if(name==='data'){ renderDataSnapshot().catch(()=>{}); try{ renderScoreDrivers(); } catch(e){} }
   if(name==='injuries') renderDailyPractice().catch(()=>{});
   if(name==='plan') renderPlanTab().catch(()=>{});
-  if(name==='settings') renderSettingsQuickActions();
   // Both skill ladders and the progression live on Function; the goal list lives on Today now
   // too, since Weekly merged into it. loadCurrentGoals fills every tab's rows — the queries
   // don't care which panel is showing — so it runs for whichever tab is active, and each one
@@ -16498,14 +16236,12 @@ async function loadBodyMetricsDisplay(asOfDate){
   const latest = await getLatestBodyMetrics(asOfDate);
   if(latest){
     document.getElementById('bodyHeight').value = latest.height ?? '';
-    document.getElementById('bodyWeight').value = latest.weight ?? '';
     document.getElementById('bodyFat').value = latest.bodyFat ?? '';
-    note.textContent = `Last updated ${latest.date}. Values carry forward automatically — only edit if something's actually changed.`;
+    note.textContent = `Updated ${localDateFrom(latest.date).toLocaleDateString("en-GB", { day:"numeric", month:"short" })}. Weight is logged in Build › Weight.`;
   } else {
     document.getElementById('bodyHeight').value='';
-    document.getElementById('bodyWeight').value='';
     document.getElementById('bodyFat').value='';
-    note.textContent = "No metrics yet. It only knows what it has been told.";
+    note.textContent = 'Weight is logged in Build › Weight.';
   }
 }
 
@@ -16523,14 +16259,15 @@ async function loadBodyMetricsDisplay(asOfDate){
 // nothing most people noticed, but a height or a weight is exactly one number, never a
 // shorthand list, so the wheel suits it the same as any other single-metric field.
 wireWheelField(document.getElementById('bodyHeight'), { title:'Height', min:100, max:220, step:1, unit:'cm' });
-wireWheelField(document.getElementById('bodyWeight'), { title:'Weight', min:30, max:200, step:0.5, decimals:2, unit:'kg' });
 wireWheelField(document.getElementById('bodyFat'), { title:'Body fat', min:3, max:50, step:0.5, decimals:2, unit:'%' });
 document.getElementById('updateBodyMetricsBtn').addEventListener('click', async ()=>{
   const height = parseFloat(document.getElementById('bodyHeight').value);
-  const weight = parseFloat(document.getElementById('bodyWeight').value);
+  /* Weight is logged on Build › Weight; this keeps the latest one rather than asking twice. */
+  let base = {}; try{ base = (await getLatestBodyMetrics(todayStr)) || {}; } catch(e){}
+  const weight = base.weight != null ? +base.weight : NaN;
   const bodyFat = parseFloat(document.getElementById('bodyFat').value);
   const note = document.getElementById('bodyMetricsLastUpdated');
-  if(isNaN(height) && isNaN(weight)){ showToast('Enter at least height or weight', true); note.textContent = 'Enter at least height or weight.'; return; }
+  if(isNaN(height) && isNaN(bodyFat)){ showToast('Enter your height', true); return; }
   /* Stamped today, not dateInput.value. These live in Settings now, where the Data tab's
      date picker is neither visible nor meant to apply — and reading it there would let a
      day spent looking back at an old entry silently back-date your current weight. Reads
@@ -16541,7 +16278,7 @@ document.getElementById('updateBodyMetricsBtn').addEventListener('click', async 
   try{
     const result = await window.storage.set(`bodymetrics:${date}`, JSON.stringify(record));
     if(!result) throw new Error('save failed');
-    note.textContent = `Updated ${date}. Values carry forward automatically — only edit if something's actually changed.`;
+    note.textContent = `Updated ${localDateFrom(date).toLocaleDateString("en-GB", { day:"numeric", month:"short" })}. Weight is logged in Build › Weight.`;
     showToast('Body metrics updated');
   } catch(e){
     showToast('Save failed — try again', true);
@@ -18331,12 +18068,7 @@ if(!NativeHealth && appleHealthSyncOn()){
    is rebuilt on every render and a listener bound to one would go with it. */
 document.addEventListener('click', e=>{
   if(!e.target.closest('.rec-profile-link')) return;
-  activateTab('settings');
-  setTimeout(()=>{
-    setCollapsed('goalprofile', false);
-    const el = document.getElementById('goalProfile');
-    if(el) el.closest('.group').scrollIntoView({ behavior: eyeMotionOff() ? 'auto' : 'smooth', block:'center' });
-  }, 420);
+  if(window.__s2settings) window.__s2settings('Devices'); else activateTab('settings');
 });
 
 /* ---------- GOAL PROFILE ---------- */
@@ -20984,8 +20716,8 @@ async function renderLearnedWeights(){
   try{ L = await learnWeights(todayStr); } catch(e){}
   if(!L){
     const c = _learnedCache && _learnedCache.date === todayStr ? _learnedCache : null;
-    const have = c && c.n != null ? c.n : 0, skipped = c && c.dropped ? c.dropped : 0;
-    el.innerHTML = `<div class="score-note">Still using the starting weights. After about a dozen sessions with your own reps or a run logged, they adjust to you. ${have} so far${skipped ? `, and ${skipped} session${skipped === 1 ? '' : 's'} with nothing to measure` : ''}.</div>`;
+    const have = c && c.n != null ? c.n : 0;
+    el.innerHTML = `<div class="score-note">Starting weights. They tune to you after about a dozen sessions (${have} so far).</div>`;
     return;
   }
   // Every bar is drawn against the same ceiling, so their lengths are comparable to each
@@ -20993,7 +20725,6 @@ async function renderLearnedWeights(){
   const ceiling = Math.max(...Object.keys(SR_WEIGHTS).filter(k=> HRV_ENABLED || !/^hrv/.test(k)).map(k=>Math.max(L.weights[k], SR_WEIGHTS[k]))) || 1;
   const rows = Object.keys(SR_WEIGHTS).filter(k=> HRV_ENABLED || !/^hrv/.test(k)).map(k=>{
     const now = L.weights[k], prior = SR_WEIGHTS[k];
-    const d = L.detail[k];
     const pct = Math.round(now * 100);
     const delta = now > prior * 1.05 ? 'up' : (now < prior * 0.95 ? 'down' : 'level');
     const arrow = delta === 'up' ? '↑' : delta === 'down' ? '↓' : '–';
@@ -21001,13 +20732,13 @@ async function renderLearnedWeights(){
     const fromPct = Math.max(1, Math.round((prior / ceiling) * 100));
     return `<div class="load-row" style="color:var(--text);">
       <span class="load-name" style="opacity:0.75;">${SR_COMPONENT_LABELS[k] || k}</span>
-      <span class="load-val">${pct}%<i class="unit">of the score</i></span>
-      <span class="load-delta">${arrow}${d ? ` r=${d.r}` : ' no data'}</span></div>
+      <span class="load-val">${pct}%</span>
+      <span class="load-delta" aria-label="${delta === 'up' ? 'up' : delta === 'down' ? 'down' : 'level'} since the start">${arrow}</span></div>
       <div class="weight-bar" role="img" aria-label="${SR_COMPONENT_LABELS[k] || k}: started at ${
         Math.round(prior * 100)}%, now ${pct}%"><i data-from="${fromPct}" data-to="${toPct}"></i>`
       + `<u style="left:${fromPct}%;"></u></div>`;
   }).join('');
-  el.innerHTML = rows + `<div class="score-note" style="margin-top:8px;">From ${L.n} session${L.n === 1 ? '' : 's'} that measured how you performed${L.dropped ? ` (${L.dropped} with nothing measurable)` : ''}. Each morning's readiness is checked against what you then did: your top sets against that lift's recent normal, your runs' speed per heartbeat or pace against your recent runs. Correlations are shrunk by their own error bar and by how much independent information the run of days actually carries, so a weight moves slowly and never inverts — a negative on this little data is noise, and letting it flip would have the app rewarding bad sleep.</div>`;
+  el.innerHTML = rows + `<div class="score-note" style="margin-top:8px;">Tuned to you from ${L.n} session${L.n === 1 ? '' : 's'}. Each part moves slowly.</div>`;
   weightsDrift(el);
 }
 
@@ -24926,8 +24657,7 @@ async function renderBlockPositionNote(){
        line says where you are in it and what the last block changed. */
     const btNow = await getBlockTypeFor(todayStr);
     const chosenLine = btNow.chosen ? ' You chose this block; the next one follows your goal again.' : '';
-    el.textContent = `Week ${pos.weekInBlock} of ${pos.length}.`
-      + (dl ? ' An easy week: less volume, same weights.' : '') + chosenLine + progLine.replace(' — volume stepped up ~4%', ', so volume went up a little').replace(' — volume stepped up ~2%', ', so volume went up a little').replace(' — volume eased ~10%', ', so volume came down a little');
+    el.textContent = ((dl ? 'An easy week: less volume, same weights.' : '') + chosenLine + progLine.replace(' — volume stepped up ~4%', ', so volume went up a little').replace(' — volume stepped up ~2%', ', so volume went up a little').replace(' — volume eased ~10%', ', so volume came down a little')).trim();
   } catch(e){ el.textContent = '—'; }
 }
 
@@ -24964,7 +24694,9 @@ async function saveBlockTypeSelect(){
   await paintBlockTypeSelect();
   return (await getBlockTypeFor(todayStr)).type !== before.type;
 }
-document.getElementById('saveTrainingSetupBtn').addEventListener('click', async ()=>{
+/* No Save button: each change saves at once, so Generate always reads what is on screen. */
+document.getElementById('trainingSetupGroup')?.addEventListener('change', e=>{ if(e.target.closest('#availableDaysCheckboxes, select, input[type="checkbox"]')) saveTrainingSetup(); });
+async function saveTrainingSetup(){
   const availableDays = Array.from(document.querySelectorAll('.avail-day')).filter(cb=>cb.checked).map(cb=>cb.value);
   const setup = {
     availableDays,
@@ -24985,7 +24717,7 @@ document.getElementById('saveTrainingSetupBtn').addEventListener('click', async 
   try{ growthChanged = !!JSON.parse((await window.storage.get('settings:trainingSetup')).value).growth !== setup.growth; } catch(e){ growthChanged = !!setup.growth; }
   try{
     await window.storage.set('settings:trainingSetup', JSON.stringify(setup));
-    showToast('Training setup saved');
+    showToast('Saved');
     // Blocks and sport moved to the Plan tab and save from there; finishers stay here, and a
     // change to them is a different session on every day left, so those days are rebuilt.
     if(finishersChanged || growthChanged){
@@ -25001,7 +24733,7 @@ document.getElementById('saveTrainingSetupBtn').addEventListener('click', async 
        reads settings:trainingSetup fresh on every call, so this only needs the one line. */
     paintSplitRecommendation();
   } catch(e){ showToast('Save failed — try again', true); }
-});
+}
 
 /* ---------- SKILL PICKERS ----------
    One control, two sections: strength skills on Goals, mobility skills on Function. Built
@@ -26356,14 +26088,6 @@ function showUndoToast(msg){
     restoreWeekUndo().catch(()=> showToast('Could not restore that change', true));
   }, { once:true });
 }
-document.getElementById('changeTrainingSetupBtn')?.addEventListener('click', ()=>{
-  const tab = document.querySelector('.tab[data-tab="settings"]');
-  if(tab) tab.click();
-  setTimeout(()=>{
-    setCollapsed('trainingsetup', false);
-    document.querySelector('.group-head[data-collapse="trainingsetup"]')?.scrollIntoView({ behavior:'smooth', block:'start' });
-  }, 180);
-});
 /* RFC 5545 §3.8.7.2 makes DTSTAMP mandatory on every VEVENT — when the file was written,
    not when the event falls — and several calendar clients (Outlook among them) reject an
    .ics that leaves it out rather than assuming one. */
@@ -28532,31 +28256,6 @@ function paintChargePlanNote(block){
   if(pred != null) bits.push(`<span class="cpn-pred">Charge says you will score about <b>${pred}</b>. Beat it.</span>`);
   el.innerHTML = bits.map(b=> `<div>${b}</div>`).join('');
   el.hidden = false;
-}
-/* WHAT CHARGE HAS MEANT FOR YOU, as one comparison: sessions on mornings at 70 or above
-   against mornings under 40, in percent against your own trend. Needs three of each. */
-let _chargeProofCache = null;
-async function chargeProof(){
-  if(_chargeProofCache && _chargeProofCache.day === todayStr) return _chargeProofCache.v;
-  let v = null;
-  try{
-    const sr = lastSrResult;
-    const series = sr && sr.shownSeries;
-    if(series){
-      const sessions = await getAllTrainingSessions();
-      const win = await buildSignalWindow(todayStr, 365);
-      const idxOf = {}; win.dates.forEach((d, i)=>{ idxOf[d] = i; });
-      let bwLine = []; try{ bwLine = await bodyweightTimeline(); } catch(e){}
-      const outs = performanceOutcomes(sessions, win, idxOf, bwLine).filter(o=> series[o.date] != null);
-      const hi = outs.filter(o=> series[o.date] >= 70).map(o=> o.r), lo = outs.filter(o=> series[o.date] < 40).map(o=> o.r);
-      if(hi.length >= 3 && lo.length >= 3){
-        const m = a=> a.reduce((x, y)=> x + y, 0) / a.length;
-        v = { hi: m(hi), lo: m(lo), nHi: hi.length, nLo: lo.length };
-      }
-    }
-  } catch(e){}
-  _chargeProofCache = { day: todayStr, v };
-  return v;
 }
 function plannedFillFor(row){
   const src = row._srcExercise || {};
@@ -32225,15 +31924,6 @@ async function trainingSummary(){
   _trainCache = { day: todayStr, at: Date.now(), v };
   return v;
 }
-function trainClock(t){
-  const d = new Date(t), h = String(d.getHours()).padStart(2, '0'), m = String(d.getMinutes()).padStart(2, '0');
-  const days = Math.round((localDateFrom(localDateStr(d)) - localDateFrom(todayStr)) / 86400000);
-  const day = days === 0 ? 'today' : days === 1 ? 'tomorrow' : d.toLocaleDateString(undefined, { weekday: 'short' });
-  return `${day} ${h}:${m}`;
-}
-/* LAYOUT A: ONE LINE EACH. Six rows under a dashed rule, each a symbol, a name and the answer;
-   tapping a row opens what is behind the answer (the bar, the week, the calendar, the steps
-   and one line on what it means) and tapping again closes it. Only one is open at a time. */
 /* ================= FITNESS, ON BUILD =================
    Four slower readings, each a line that opens to what is behind it.
 
@@ -32455,19 +32145,6 @@ function liftPrEvents(sessions){
 }
 /* "Bench Press 80 × 10" and what kind of best it was, in words. */
 const PR_KIND_WORD = { weight: 'heaviest', reps: 'most reps', e1rm: 'best est. max' };
-function sparkSvg(vals, opts){
-  const o = opts || {}, W = 260, H = 56;
-  if(vals.length < 2) return '';
-  let lo = Math.min(...vals, o.goal != null ? o.goal : Infinity), hi = Math.max(...vals, o.goal != null ? o.goal : -Infinity);
-  if(hi - lo < 1e-9){ hi += 1; lo -= 1; }
-  const pad = (hi - lo) * 0.12; lo -= pad; hi += pad;
-  const x = i=> 3 + i * (W - 10) / (vals.length - 1), y = v=> H - 4 - (v - lo) / (hi - lo) * (H - 8);
-  const d = vals.map((v, i)=> `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
-  return `<svg class="pg-spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">`
-    + (o.goal != null ? `<line x1="0" x2="${W}" y1="${y(o.goal).toFixed(1)}" y2="${y(o.goal).toFixed(1)}" class="pg-goal"/>` : '')
-    + `<path d="${d} L${x(vals.length - 1).toFixed(1)} ${H} L${x(0).toFixed(1)} ${H} Z" class="pg-area"/>`
-    + `<path d="${d}" class="pg-line"/><circle cx="${x(vals.length - 1).toFixed(1)}" cy="${y(vals[vals.length - 1]).toFixed(1)}" r="3.2" class="pg-dot"/></svg>`;
-}
 let _progCache = null;
 async function progressSummary(){
   if(_progCache && _progCache.day === todayStr && Date.now() - _progCache.at < 60000) return _progCache.v;
@@ -32643,271 +32320,6 @@ async function progressSummary(){
   const v = { goals, bests, prs, lifts, fit, run5, charge, rhr, sleep, freq, bw, yearAgo, blockStart, stretch, quality, areas, mobTest, skills, injuries };
   _progCache = { day: todayStr, at: Date.now(), v };
   return v;
-}
-async function renderProgressPanel(){
-  const host = document.getElementById('fitnessPanel');
-  if(!host) return;
-  let p = null;
-  try{ p = await progressSummary(); } catch(e){}
-  if(!p) return;
-  /* GROUPED, WITH THE BIGGEST MOVES ON TOP. Every line belongs to one of the areas below, in
-     this order; the summary names the three changes that moved furthest past their own
-     threshold for "meaningful", so the first thing read is what got better. */
-  const GROUPS = [['goals', 'Goals'], ['strength', 'Strength'], ['running', 'Running'], ['mobility', 'Mobility'], ['skills', 'Skills'], ['body', 'Body and recovery'], ['habits', 'Habits']];
-  const rows = [], wins = [];
-  let up = 0, measured = 0, curGroup = 'goals';
-  const add = (group, icon, label, value, detail)=> rows.push({ group, icon, label, value, detail });
-  /* A change with its direction: good is lime, bad red, under `min` flat. A good one big
-     enough counts towards the summary, scored by how many times its threshold it moved. */
-  const delta = (d, unit, goodIsUp, min, fmt, winLabel)=>{
-    if(d == null || !isFinite(d)) return '';
-    measured++;
-    const f = fmt || (x=> (Math.round(x * 10) / 10).toString());
-    if(Math.abs(d) < (min || 0)) return `<small class="tp-delta flat">→</small>`;
-    const good = goodIsUp == null ? null : (d > 0) === goodIsUp;
-    if(good){ up++; if(winLabel) wins.push({ group: curGroup, text: `${winLabel} ${d > 0 ? '+' : '−'}${f(Math.abs(d))}${unit}`, k: Math.abs(d) / (min || 1) }); }
-    return `<small class="tp-delta ${good == null ? 'flat' : good ? 'up' : 'down'}">${d > 0 ? '↑' : '↓'}${f(Math.abs(d))}${unit}</small>`;
-  };
-  const kg = x=> `${Math.round(x * 2) / 2}`;
-  const day = d=> localDateFrom(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-  const mon = dt=> dt.toLocaleDateString(undefined, { month: 'short', year: dt.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
-  const hm = h=> `${Math.floor(h)}h ${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
-  const f = p.fit || {};
-
-  // Goals.
-  p.goals.forEach(g=>{
-    const val = g.done ? 'reached' : g.time ? `${fmtRaceTime(g.toGo)} to go` : `${kg(g.toGo)} kg to go`;
-    add('goals', 'goals', g.label, `<b>${val}</b>`, (g.spark ? sparkSvg(g.spark, { goal: g.target }) : '')
-      + `<div class="tp-kv"><span>Now</span><b>${g.time ? fmtRaceTime(g.now) : kg(g.now) + ' kg'}</b></div><div class="tp-kv"><span>Goal</span><b>${g.time ? fmtRaceTime(g.target) : g.target + ' kg'}</b></div>`
-      + `<small>${g.done ? 'Reached on your estimated max. Set the next one under Set-up.' : g.eta ? `At the rate of the last eight weeks you get there around ${mon(g.eta)}.` : 'Not moving towards it over the last eight weeks yet, so no date.'}</small>`);
-  });
-  // Strength.
-  curGroup = 'strength';
-  if(p.bests.length || p.lifts.length)
-    add('strength', 'pr', 'Bests this block', `<b>${p.bests.length ? p.bests.length + ' new' : 'none yet'}</b>`,
-      p.bests.length ? p.bests.slice(0, 8).map(b=> `<div class="tp-kv"><span>${escapeHtmlLite(b.name)}</span><b>${b.w} kg × ${b.n} · ${day(b.date)}</b></div>`).join('') + '<small>Heavier, more reps or a higher est. max, since this block began.</small>'
-        : '<small>A top set heavier than any before it shows here.</small>');
-  p.lifts.forEach(l=> add('strength', 'strength', l.name, `<b>${kg(l.now)} kg${delta(l.change, ' kg', true, 1, kg, l.name)}</b>`,
-    sparkSvg(l.spark) + `<div class="tp-kv"><span>Estimated max now</span><b>${kg(l.now)} kg</b></div>`
-    + (l.then != null ? `<div class="tp-kv"><span>${l.since ? `Your start, ${day(l.since)}` : 'Eight weeks ago'}</span><b>${kg(l.then)} kg</b></div>` : '')
-    + (l.best ? `<div class="tp-kv"><span>Best set</span><b>${l.best.w} kg × ${l.best.n}</b></div>` : '')
-    + '<small>Estimated one-rep max from your best set each session, over the last sixteen weeks.</small>'));
-  if(f.strength){
-    const ch = f.strengthThen ? f.strength.score - f.strengthThen.score : null;
-    add('strength', 'muscle', 'Strength score', `<b>${f.strength.score}${delta(ch, '', true, 1, null, 'Strength score')}</b>`,
-      f.strength.parts.map(q=> `<div class="tp-kv"><span>${q.name}</span><b>${Math.round(q.kg)} kg · ${q.ratio.toFixed(2)}×</b></div>`).join('')
-      + `<small>Your main lifts against your ${f.strength.bw.toFixed(1)} kg bodyweight. 100 is a strong lifter's standard on every lift you do.</small>`);
-  }
-  // Running.
-  curGroup = 'running';
-  if(p.run5) add('running', 'run', '5k', `<b>${fmtRaceTime(p.run5.now)}${delta(p.run5.then != null ? p.run5.now - p.run5.then : null, '', false, 0.1, x=> fmtRaceTime(x), '5k')}</b>`,
-    (f.races ? f.races.map(r=> `<div class="tp-kv"><span>${r.k}</span><b>${fmtRaceTime(r.min)}</b></div>`).join('') : '')
-    + `<small>Predicted from your best run of the last sixty days${p.run5.then != null ? ', against the sixty days before' : ''}.</small>`);
-  if(f.vo2) add('running', 'health', 'VO2 max', `<b>${f.vo2.value}${delta(f.vo2.change, '', true, 0.3, null, 'VO2 max')}</b>`,
-    `<small>${f.vo2.measured ? `From ${escapeHtmlLite(f.vo2.source)}, in ml/kg/min, against three months ago.` : 'Estimated from your best run in the last sixty days, in ml/kg/min. A watch that writes VO2 max to Apple Health replaces this.'}</small>`);
-  // Mobility.
-  curGroup = 'mobility';
-  if(p.mobTest){
-    const mt = p.mobTest;
-    add('mobility', 'mobility', 'Mobility test', `<b>${mt.now} of ${mt.max}${delta(mt.then != null ? mt.now - mt.then : null, '', true, 1, x=> Math.round(x), 'Mobility test')}</b>`,
-      mt.domains.map(x=> `<div class="tp-kv"><span>${x.d.charAt(0).toUpperCase() + x.d.slice(1)}</span><b>${x.now} of ${x.of}${x.then != null && x.then !== x.now ? ` <small class="tp-delta ${x.now > x.then ? 'up' : 'down'}">${x.now > x.then ? '↑' : '↓'}${Math.abs(x.now - x.then)}</small>` : ''}</b></div>`).join('')
-      + `<small>Levels passed on the mobility test, area by area${mt.then != null ? `, against your first test on ${day(mt.since)}` : ''}. Last taken ${day(mt.lastUpdated)}${assessmentAgeDays({ lastUpdated: mt.lastUpdated }) >= MOBILITY_REASSESS_DAYS ? '; due a retest under Skills' : ''}.</small>`);
-  }
-  if(p.areas){
-    const a = p.areas;
-    const led = Object.entries(a.led || {}).filter(([, v])=> v > 0).sort((x, y)=> y[1] - x[1]);
-    add('mobility', 'streak', 'Areas on target', `<b>${a.now} of ${Math.max(a.touched, a.now)}${delta(a.then != null ? a.now - a.then : null, '', true, 1, x=> Math.round(x), 'Areas on target')}</b>`,
-      led.map(([ar, v])=> `<div class="tp-kv"><span>${escapeHtmlLite(BODY_AREAS[ar] || ar)}</span><b>${Math.round(v / 60)} of ${Math.round(mobilityTargetSeconds(ar) / 60)} min</b></div>`).join('')
-      + `<small>Areas that reached their weekly stretching target (up to ${Math.round(MOBILITY_WEEKLY_TARGET_SECONDS / 60)} minutes, less for areas you have already opened up) in the last 7 days${a.then != null ? `, against ${a.then} four weeks ago` : ''}. Lifts through a full range count too.</small>`);
-  }
-  if(p.quality){
-    const q = p.quality, tot = Object.values(q.secs).reduce((x, y)=> x + y, 0) || 1;
-    add('mobility', 'mobility', 'What the work trains', `<b>${Math.round(tot / q.weeks / 60)} min a week</b>`,
-      Object.keys(MOBILITY_QUALITY_LABEL).map(k=> `<div class="tp-kv"><span>${MOBILITY_QUALITY_LABEL[k]}</span><b>${Math.round(100 * q.secs[k] / tot)}%</b></div>`).join('')
-      + `<small>Your stretching over the last four weeks by what it builds. Range you can reach, range you can control, strength at the end of it, and how it moves. Each is its own thing, so one can lag the others.</small>`);
-  }
-  if(p.stretch && p.stretch.any) add('mobility', 'timer', 'Stretching a week', `<b>${Math.round(p.stretch.now)} min${delta(p.stretch.then != null ? p.stretch.now - p.stretch.then : null, ' min', true, 3, x=> Math.round(x), 'Stretching')}</b>`,
-    `<small>Minutes of stretching sessions a week over the last four weeks${p.stretch.then != null ? `, against ${Math.round(p.stretch.then)} the four before` : ''}, each stretch counted once.</small>`);
-  // Skills.
-  curGroup = 'skills';
-  p.skills.forEach(k=>{
-    const ch = k.then != null ? k.now - k.then : null;
-    add('skills', k.category === 'exercise' ? 'power' : 'mobility', k.label, `<b>L${k.now}/${k.of}${delta(ch, '', true, 1, x=> Math.round(x), k.label)}</b>`,
-      `<div class="skg-bar"><div class="skg-bar-fill" style="width:${Math.round(100 * k.now / k.of)}%"></div></div>`
-      + `<div class="tp-kv"><span>Now</span><b>${escapeHtmlLite(k.level || '')}</b></div>`
-      + `<small>${k.advancedOn ? `Moved up on ${day(k.advancedOn)}. ` : ''}${ch ? `Up ${ch} level${ch === 1 ? '' : 's'} since ${day(k.since)}.` : k.maint ? 'Kept at this level on purpose.' : 'Each level comes when the one before is done for the full dose; the Skills tab says how close you are.'}</small>`);
-  });
-  // Body and recovery.
-  curGroup = 'body';
-  if(p.charge.now != null) add('body', 'charge', 'Morning Charge', `<b>${Math.round(p.charge.now)}${delta(p.charge.then != null ? p.charge.now - p.charge.then : null, '', true, 1.5, x=> Math.round(x), 'Morning Charge')}</b>`,
-    `<small>What you woke with, on average over four weeks${p.charge.then != null ? `, against ${Math.round(p.charge.then)} the four weeks before` : ''}. It rises as recovery, sleep and fitness do.</small>`);
-  if(p.rhr.now != null) add('body', 'heart', 'Resting heart rate', `<b>${Math.round(p.rhr.now)}${delta(p.rhr.then != null ? p.rhr.now - p.rhr.then : null, '', false, 0.8, x=> Math.round(x), 'Resting heart rate')}</b>`,
-    `<small>Beats a minute, four-week average${p.rhr.then != null ? `, against ${Math.round(p.rhr.then)}` : ''}. Lower usually means fitter and better recovered.</small>`);
-  if(p.sleep.now != null) add('body', 'sleep', 'Sleep', `<b>${hm(p.sleep.now)}${delta(p.sleep.then != null ? (p.sleep.now - p.sleep.then) * 60 : null, 'm', true, 8, x=> Math.round(x), 'Sleep')}</b>`,
-    (f.sleep ? f.sleep.last.parts.map(q=> `<div class="tp-kv"><span>${q.k}</span><b>${q.say}</b></div>`).join('') + `<div class="tp-kv"><span>Last night’s sleep score</span><b>${f.sleep.last.score}</b></div>` : '')
-    + `<small>Time asleep a night, four-week average${p.sleep.then != null ? `, against ${hm(p.sleep.then)}` : ''}.</small>`);
-  if(p.bw) add('body', 'weight', 'Bodyweight', `<b>${p.bw.now.toFixed(1)} kg${p.bw.then != null ? ` <small class="tp-delta flat">${p.bw.now > p.bw.then ? '↑' : '↓'}${Math.abs(p.bw.now - p.bw.then).toFixed(1)}</small>` : ''}</b>`,
-    '<small>Against four weeks ago. Whether that is the right way depends on the block: Set-up says what this one wants.</small>');
-  p.injuries.forEach(j=> add('body', 'injury', j.part, `<b>${Math.round(j.now * 10) / 10}/10${j.rated ? delta(j.now - j.first, '', false, 1, x=> Math.round(x * 10) / 10, j.part) : ' <small class="tp-delta flat">est.</small>'}</b>`,
-    `<div class="tp-kv"><span>When it started, ${day(j.since)}</span><b>${j.first}/10</b></div>`
-    + `<small>${j.rated ? `Your rating from the morning check-in on ${day(j.ratedOn)}, against how it started.` : 'An estimate from how injuries like this settle; rate it in the morning check-in to make it yours.'} Mark it healed on the Skills tab when it is.</small>`));
-  // Habits.
-  curGroup = 'habits';
-  add('habits', 'streak', 'Sessions a week', `<b>${(Math.round(p.freq.now * 10) / 10)}${delta(p.freq.then != null ? p.freq.now - p.freq.then : null, '', true, 0.3, null, 'Sessions a week')}</b>`,
-    `<small>Lifts and runs a week over the last four weeks${p.freq.then != null ? `, against ${Math.round(p.freq.then * 10) / 10} the four before` : ''}.</small>`);
-  if(p.yearAgo.length) add('habits', 'trends', 'A year ago', `<b>${p.yearAgo[0].name.split(' ').slice(-1)[0].toLowerCase()} ${kg(p.yearAgo[0].then)} → ${kg(p.yearAgo[0].now)}</b>`,
-    p.yearAgo.map(y=> `<div class="tp-kv"><span>${escapeHtmlLite(y.name)}</span><b>${kg(y.then)} → ${kg(y.now)} kg</b></div>`).join('') + '<small>Estimated max a year ago against now.</small>');
-
-  const est = document.getElementById('planFitEst');
-  if(est) est.textContent = measured ? `${up} of ${measured} improving` : '';
-  host.closest('.group').hidden = !rows.length;
-  // The best move from each area, then the three areas that moved most: a spread of what got
-  // better rather than three lifts.
-  const bestBy = {};
-  wins.forEach(w=>{ if(!bestBy[w.group] || w.k > bestBy[w.group].k) bestBy[w.group] = w; });
-  const top = Object.values(bestBy).sort((a, b)=> b.k - a.k).slice(0, 3);
-  let i = 0;
-  const html = GROUPS.map(([key, name])=>{
-    const these = rows.filter(r=> r.group === key);
-    if(!these.length) return '';
-    return `<div class="tp-group">${name}</div>` + these.map(r=>{ const n = i++;
-      return `<button type="button" class="tp-line" aria-expanded="false" aria-controls="fitMore${n}">${dfIcon(r.icon, 20)}<span class="tp-k">${escapeHtmlLite(r.label)}</span><span class="tp-v">${r.value}</span><span class="tp-chev" aria-hidden="true">›</span></button>`
-        + `<div class="tp-more" id="fitMore${n}" hidden>${r.detail}</div>`; }).join('');
-  }).join('');
-  host.innerHTML = (top.length ? `<div class="tp-wins">${dfIcon('trends', 18)}<span><b>Biggest moves</b> ${top.map(w=> escapeHtmlLite(w.text)).join(' · ')}</span></div>` : '')
-    + `<div class="tp-rows">${html}</div>`;
-}
-/* One handler for every line list (Training and Set-up on Build): a tap opens that line's
-   detail and closes any other open in the same list; a second tap closes it. */
-document.addEventListener('click', e=>{
-  const btn = e.target && e.target.closest ? e.target.closest('.tp-line') : null;
-  if(!btn) return;
-  const list = btn.closest('.tp-rows');
-  const open = btn.getAttribute('aria-expanded') !== 'true';
-  (list ? list.querySelectorAll('.tp-line') : [btn]).forEach(b=>{
-    b.setAttribute('aria-expanded', 'false');
-    const m = document.getElementById(b.getAttribute('aria-controls')); if(m) m.hidden = true;
-  });
-  if(open){ btn.setAttribute('aria-expanded', 'true'); const m = document.getElementById(btn.getAttribute('aria-controls')); if(m) m.hidden = false; }
-  try{ haptic('light'); } catch(err){}
-});
-async function renderTrainingPanel(){
-  const host = document.getElementById('trainingPanel');
-  if(!host) return;
-  let t = null;
-  try{ t = await trainingSummary(); } catch(e){}
-  if(!t || !t.any){
-    const est = document.getElementById('planTrainEst');
-    if(est) est.textContent = 'no sessions yet';
-    host.innerHTML = `<p class="tp-empty">Log a session or two and your training shows here: where it is heading, when you are recovered, what each session did, how closely you keep to the plan and how well you bounce back.</p>`;
-    return;
-  }
-  const STATUS_TONE = { Productive: 'good', Building: 'good', Maintaining: 'ok', Recovering: 'ok', Learning: 'dim', Stalling: 'low', Detraining: 'low', Overreaching: 'low' };
-  const LOAD_SAY = { climbing: 'load climbing faster than usual', easing: 'load easing off', steady: 'load steady', learning: 'still learning your normal load' };
-  const rows = [];
-  const row = (icon, label, value, detail, learn)=> rows.push({ icon, label, value, detail, learn });
-  const dayWord = d=> d === todayStr ? 'today' : d === shiftDateStr(todayStr, 1) ? 'tomorrow' : localDateFrom(d).toLocaleDateString(undefined, { weekday: 'long' });
-
-  // Status, one row a side. A side still learning says what it is waiting for.
-  t.status.forEach(r=>{
-    const say = [r.traj ? (r.key === 'lift' ? 'Strength ' : 'Pace ') + r.traj : (r.key === 'lift' ? 'Strength trend needs a few more sessions' : 'Pace trend needs a few more runs'), r.load ? LOAD_SAY[r.load] : ''].filter(Boolean).join(' · ');
-    const learn = r.word === 'Learning'
-      ? { text: `${r.label}: ${r.key === 'lift' ? 'four sessions of the same lift for the strength trend' : 'four easy or long runs for the pace trend'}${r.loadDays ? `, and ${r.loadDays} more days for your normal load` : ''}.`, days: r.loadDays || null }
-      : null;
-    row(r.key === 'lift' ? 'strength' : 'run', r.label, `<span class="tp-chip ${STATUS_TONE[r.word] || 'dim'}">${r.word}</span>`, `<small>${say}.</small>`, learn);
-  });
-
-  /* IN FORM: the readiness model's run of days performing above what your Charge predicted.
-     Shown when it is on, with the streak symbol, on the line under the two sides. */
-  try{
-    const sr0 = lastSrResult;
-    if(sr0 && sr0.inForm && sr0.formDays >= 1){
-      const d = sr0.formDaysCapped ? sr0.formDays + '+' : sr0.formDays;
-      row('streak', 'In form', `<span class="tp-chip good">${d} day${sr0.formDays === 1 ? '' : 's'}</span>`, '<small>Your sessions have been coming in above what your Charge said they would. Days in a row.</small>');
-    }
-  } catch(e){}
-
-  /* CHARGE AND YOU: the evidence the score is worth following, from your own sessions. */
-  try{
-    const pf = await chargeProof();
-    if(pf){
-      const pc = x=> `${x >= 0 ? '+' : '\u2212'}${Math.abs(x * 100).toFixed(1)}%`;
-      row('charge', 'Charge and you', `<b>${pc(pf.hi - pf.lo)}</b>`,
-        `<div class="tp-kv"><span>Mornings 70 and up</span><b>${pc(pf.hi)} on your trend</b></div><div class="tp-kv"><span>Mornings under 40</span><b>${pc(pf.lo)}</b></div>`
-        + `<small>How your sessions went against your own normal, by the Charge you woke with (${pf.nHi} and ${pf.nLo} sessions). It is why Charge sets the weights.</small>`);
-    }
-  } catch(e){}
-
-  // Recovery.
-  if(t.recovery){
-    const r = t.recovery, left = Math.ceil(r.left);
-    const fill = r.hours > 0 ? Math.max(0, Math.min(1, 1 - r.left / r.hours)) : 1;
-    const kind = r.from.type === 'run' ? 'run' : 'lift';
-    const fromDay = r.from.date === todayStr ? 'today' : r.from.date === shiftDateStr(todayStr, -1) ? 'yesterday' : localDateFrom(r.from.date).toLocaleDateString(undefined, { weekday: 'long' });
-    row('timer', left > 0 ? 'Recovered in' : 'Recovery', `<b>${left > 0 ? left + ' h' : 'Done'}</b>`,
-      `<div class="tp-bar" role="img" aria-label="${Math.round(fill * 100)}% recovered"><i style="width:${(fill * 100).toFixed(1)}%"></i></div>`
-      + `<small>${left > 0 ? `Ready to go hard ${trainClock(r.ready)}, after ${fromDay}’s ${kind}.` : `Paid off ${fromDay}’s ${kind}; ready to go hard.`}${r.debt ? ' A little longer for the sleep you are owed.' : ''}`
-      + `${r.next ? (r.shortH > 0 ? ` <b>${r.shortH} h short</b> of ${dayWord(r.next.date)}’s ${r.next.type === 'run' ? 'run' : 'lift'}: keep it easy, or take the lighter version Today offers.` : ` Ready in time for ${dayWord(r.next.date)}’s ${r.next.type === 'run' ? 'run' : 'lift'}.`) : ''}</small>`);
-  } else {
-    row('timer', 'Recovery', '<b>Done</b>', '<small>Nothing in the last four days still to pay off.</small>');
-  }
-
-  // This week: how many sessions and their average effect; the list behind it.
-  if(t.effects.length){
-    const avg = t.effects.reduce((a, e)=> a + e.te, 0) / t.effects.length;
-    const dayName = d=> d === todayStr ? 'Today' : localDateFrom(d).toLocaleDateString(undefined, { weekday: 'short' });
-    row('power', 'This week', `<b>${t.effects.length} session${t.effects.length === 1 ? '' : 's'} · ${avg.toFixed(1)}</b>`,
-      t.effects.slice(-6).map(e=> `<div class="tp-te"><span class="tp-te-ic">${dfIcon(e.type === 'run' ? 'run' : 'strength', 16)}</span>`
-        + `<span class="tp-te-what">${dayName(e.date)} · ${e.benefit}<small>${e.word}${e.known ? '' : ' · sized once there are three of the kind'}</small></span>`
-        + `<span class="tp-te-seg" aria-hidden="true">${[1, 2, 3, 4, 5].map(i=> `<i class="${e.te >= i ? 'on' : e.te > i - 1 ? 'half' : ''}"></i>`).join('')}</span><b>${e.te.toFixed(1)}</b></div>`).join('')
-      + `<small>Training effect, 0 to 5 against your usual session of the kind, which is 3.</small>`);
-  } else {
-    row('power', 'This week', '<b>No sessions</b>', '<small>Nothing logged in the last seven days.</small>');
-  }
-
-  // On plan.
-  const c = t.consistency;
-  const cell = x=>{
-    if(x.future) return `<i class="cc-f${x.p ? ' cc-plan' : ''}"></i>`;
-    if(x.p && x.done >= x.p) return `<i class="cc-done"></i>`;
-    if(x.p && x.isToday) return `<i class="cc-plan cc-today"></i>`;
-    if(x.p) return `<i class="cc-miss"></i>`;
-    if(x.done) return `<i class="cc-done cc-extra"></i>`;
-    return `<i></i>`;
-  };
-  row('streak', c.pct != null ? 'On plan' : 'Sessions a week', `<b>${c.pct != null ? c.pct + '%' : c.perWeek}</b>`,
-    `<div class="tp-cal" role="img" aria-label="Last four weeks: ${c.kept} of ${c.planned} planned sessions done">`
-    + ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d=> `<span>${d}</span>`).join('') + c.days.map(cell).join('') + `</div>`
-    + `<small>${c.pct != null ? `${c.word}: ${c.kept} of ${c.planned} planned sessions done in four weeks${c.extra ? `, ${c.extra} extra` : ''}.${c.streak >= 2 ? ` ${c.streak} weeks in a row on plan.` : ''}` : `Over the last three weeks. Plan a week to see how closely you keep to it.`}</small>`);
-
-  // Resilience.
-  const rs = t.resilience;
-  if(rs && !rs.learning){
-    const bounce = rs.bounce === 0 ? 'the same as your usual' : `${Math.abs(rs.bounce)} ${rs.bounce > 0 ? 'above' : 'below'} your usual ${rs.usual}`;
-    row('heart', 'Resilience', `<b>${rs.word}</b>`,
-      `<div class="tp-steps" role="img" aria-label="${rs.word}, ${rs.level + 1} of 5">${RESILIENCE_LEVELS.map((w, i)=> `<i class="${i <= rs.level ? 'on' : ''}"></i>`).join('')}</div>`
-      + `<small>The morning after training you wake ${bounce}, over ${rs.n} training days.${rs.debt != null && rs.debt >= 3 ? ` ${rs.debt.toFixed(1)} h of sleep owed is holding it down.` : ''}</small>`);
-  } else if(rs){
-    rows.push({ icon: 'heart', label: 'Resilience', value: '<b>Learning</b>', learn: { text: rs.haveUsual ? `Resilience: ${rs.need} more training day${rs.need === 1 ? '' : 's'} with a morning check-in after.` : 'Resilience: a couple of weeks of mornings first, to know your usual.', days: rs.haveUsual ? null : 14 }, detail: `<small>${rs.haveUsual ? `${rs.need} more training day${rs.need === 1 ? '' : 's'} with a morning check-in after, and this shows how well you bounce back.` : 'A couple of weeks of mornings first, to know your usual.'}</small>` });
-  }
-
-  // The band's tag: the status words, once if both sides agree.
-  const est = document.getElementById('planTrainEst');
-  if(est) est.textContent = [...new Set(t.status.map(r=> r.word.toLowerCase()))].join(' \u00b7 ');
-  /* ONE LINE FOR EVERYTHING STILL LEARNING. A new start had three or four lines each saying
-     "Learning"; two or more fold into one, which opens to say what each is waiting for. */
-  const learning = rows.filter(r=> r.learn);
-  if(learning.length >= 2){
-    const days = Math.max(0, ...learning.map(r=> r.learn.days || 0));
-    const at = rows.indexOf(learning[0]);
-    const one = { icon: 'trends', label: 'Learning your normal', value: `<b>${days ? `${days} days to go` : 'a few sessions'}</b>`,
-      detail: learning.map(r=> `<small>${r.learn.text}</small>`).join('') };
-    for(let i = rows.length - 1; i >= 0; i--) if(rows[i].learn) rows.splice(i, 1);
-    rows.splice(Math.min(at, rows.length), 0, one);
-  }
-  host.innerHTML = `<div class="tp-rows">` + rows.map((r, i)=>
-    `<button type="button" class="tp-line" aria-expanded="false" aria-controls="tpMore${i}">${dfIcon(r.icon, 20)}<span class="tp-k">${r.label}</span><span class="tp-v">${r.value}</span><span class="tp-chev" aria-hidden="true">›</span></button>`
-    + `<div class="tp-more" id="tpMore${i}" hidden>${r.detail}</div>`).join('') + `</div>`;
 }
 /* The key to the ring's colours, under the big number in the score sheet. */
 /* THE BANDS. The same five words for Charge and for a session's score, so 50 reads as a normal
@@ -37105,7 +36517,14 @@ const planWeekSheet = wireSheet('planWeekSheet');
    goals or Training setup were saved. Anything else that moved them (clearing, a rebuild, days changed from
    another screen) left it showing an old answer, which read as the app recommending Full body. It is repainted
    every time the sheet opens, from whichever place opens it. */
-(function(){ const o = planWeekSheet.open; planWeekSheet.open = function(){ try{ paintSplitRecommendation(); } catch(e){} try{ loadTrainingSetup(); } catch(e){} return o.apply(this, arguments); }; })();
+(function(){ const o = planWeekSheet.open; planWeekSheet.open = function(){ try{ paintSplitRecommendation(); } catch(e){} try{ loadTrainingSetup(); } catch(e){} try{ paintWeekSportSummary(); } catch(e){} return o.apply(this, arguments); }; })();
+/* Sport shapes the week (game days), so it is a row here rather than its own row on Build. */
+async function paintWeekSportSummary(){
+  const el = document.getElementById('weekSportSummary'); if(!el) return;
+  try{ const main = mainSportOf(await activeSports()); el.textContent = main ? `${main.def.label} · ${main.season === 'in' ? 'in-season' : 'off-season'}` : 'None'; } catch(e){ el.textContent = ''; }
+}
+let sportSheetFrom = null;
+document.getElementById('weekSportBtn')?.addEventListener('click', ()=>{ planWeekSheet.close(); sportSheetFrom = 'planWeek'; setTimeout(()=> openPlanSportSheet(), 280); });
 document.getElementById('planWeekOpenBtn')?.addEventListener('click', ()=> planWeekSheet.open());
 
 /* Goals. It does not reload on open: the rows are already in the DOM and loadCurrentGoals
@@ -37173,135 +36592,9 @@ async function planBlockList(){
   }
   return out;
 }
-const GOAL_ICON = { strength:'strength', hypertrophy:'muscle', running:'run', mobility:'mobility', power:'power' };
-const GOAL_STATUS_WORD = { improving_fast:['ahead','good'], improving:['improving','good'], plateauing:['flat',''], declining:['slipping','warn'] };
+/* Build is drawn by the Studio menu and Block page. After a sheet saves, they repaint. */
 async function renderPlanTab(){
-  document.querySelectorAll('#planSetupRows .tp-ic:empty').forEach(el=>{ el.innerHTML = dfIcon(el.dataset.ic, 20); });
-  renderTrainingPanel();
-  renderProgressPanel();
-  // BLOCK: this block's weeks as cells, the next blocks as lanes.
-  try{
-    const pos = await getBlockPosition(todayStr);
-    const bt = (await getBlockTypeFor(todayStr)).type;
-    const est = document.getElementById('planBlockEst'), sub = document.getElementById('planBlockSub');
-    const cells = document.getElementById('planBlockWeeks'), ahead = document.getElementById('planBlockAhead');
-    const label = bt ? blockTypeLabel(bt) : 'Block';
-    est.textContent = pos.started ? `${label} · week ${pos.weekInBlock} of ${pos.length}` : `${label} · not started`;
-    sub.textContent = bt && BLOCK_TYPES[bt] ? BLOCK_TYPES[bt].note.replace(/^[^—]*—\s*/, '') : '';
-    let html = '';
-    for(let w = 1; w <= pos.length; w++){
-      const dl = isDeloadPosition(w, pos.length);
-      const state = !pos.started ? '' : w < pos.weekInBlock ? 'done' : w === pos.weekInBlock ? 'now' : '';
-      const start = shiftDateStr(pos.start || getWeekStartFor(todayStr), (w - 1) * 7);
-      const mark = dl ? 'DL' : (bt && DF_ICONS[bt] ? dfIcon(bt, 14) : '');
-      html += `<div class="plan-cell ${state}${dl ? ' dl' : ''}" role="button" tabindex="0" data-week="${w}" data-start="${start}" data-dl="${dl ? 1 : ''}" aria-label="Week ${w}${dl ? ', deload' : ''}${state === 'now' ? ', this week' : ''}. Open the week">`
-        + `<span class="week-cal-score plan-score" aria-hidden="true">00</span>`
-        + `<span class="k">${localDateFrom(start).getDate()} ${MONTH_SHORT[localDateFrom(start).getMonth()]}</span>`
-        + `<span class="n">W${w}</span><span class="m">${mark}</span></div>`;
-    }
-    cells.style.setProperty('--n', String(pos.length));
-    cells.innerHTML = html;
-    /* EACH WEEK'S SCORE: the average of the workout scores in it (the same Performance numbers
-       the week strip on Today shows above each day), on the same chip, lime from 60, amber from
-       40, red below. Weeks still to come, and weeks with no scored workout, show none. */
-    if(pos.started){
-      try{
-        const first = pos.start || getWeekStartFor(todayStr);
-        const dates = [];
-        for(let i = 0; i < pos.weekInBlock * 7; i++){ const d = shiftDateStr(first, i); if(d <= todayStr) dates.push(d); }
-        const perf = await performanceForDates(dates);
-        // The block so far: every scored workout in it, averaged, on the band's tag.
-        const all = [];
-        Object.values(perf).forEach(list=> (list || []).forEach(x=> all.push(x.score)));
-        // The masthead already says which week it is, so the tag trades that for the average.
-        if(all.length) est.textContent = `${label} \u00b7 avg ${Math.round(all.reduce((a, b)=> a + b, 0) / all.length)}`;
-        cells.querySelectorAll('.plan-cell').forEach((cell, w)=>{
-          const scores = [];
-          for(let i = 0; i < 7; i++){ (perf[shiftDateStr(first, w * 7 + i)] || []).forEach(x=> scores.push(x.score)); }
-          if(!scores.length) return;
-          const avg = Math.round(scores.reduce((a, b)=> a + b, 0) / scores.length);
-          const band = avg >= 60 ? 'good' : avg >= 40 ? 'ok' : 'low';
-          const chip = cell.querySelector('.plan-score');
-          if(!chip) return;
-          chip.textContent = avg;
-          chip.className = `week-cal-score on plan-score ${band}`;
-          chip.removeAttribute('aria-hidden');
-          chip.setAttribute('aria-label', `Average workout score ${avg} from ${scores.length} workout${scores.length === 1 ? '' : 's'}`);
-          cell.setAttribute('aria-label', cell.getAttribute('aria-label').replace('. Open the week', `, average workout score ${avg}. Open the week`));
-        });
-      } catch(e){}
-    }
-    let list = (await planBlockList()).filter(b => b.state === 'next').slice(0, 3);
-    // In-season repeats itself: one lane that says so, not three that look the same.
-    const repeats = list.length && list.every(b => b.type === bt);
-    if(repeats) list = list.slice(0, 1);
-    ahead.innerHTML = repeats
-      ? `<div class="plan-lane">${dfIcon(bt && DF_ICONS[bt] ? bt : 'block', 18)}<span class="nm">${label} · ${list[0].weeks} wk</span><span class="r">again from ${fmtShortDate(list[0].start)}</span></div>`
-      : list.map((b, i)=>
-      `<div class="plan-lane">${dfIcon(b.type && DF_ICONS[b.type] ? b.type : 'block', 18)}`
-      + `<span class="nm">${b.type ? blockTypeLabel(b.type) : 'Block'} · ${b.weeks} wk</span>`
-      + `<span class="r">${i === 0 ? 'next · ' : ''}${fmtShortDate(b.start)}</span></div>`).join('');
-  } catch(e){}
-  // GOALS: one lane each, with how it is going.
-  try{
-    const goals = ((await getCurrentGoals(todayStr)) || {}).list || [];
-    document.getElementById('planGoalsEst').textContent = goals.length ? `${goals.length} set` : 'none set';
-    const rows = [];
-    for(const g of goals){
-      let word = '', cls = '';
-      try{
-        const a = await classifyGoalAdaptation(g);
-        if(GOAL_STATUS_WORD[a.status]) [word, cls] = GOAL_STATUS_WORD[a.status];
-      } catch(e){}
-      if(g.isMaintenance){ word = 'keeping'; cls = ''; }
-      const unit = g.targetWeight ? ' kg' : '';
-      const detail = g.detail && g.detail !== planGoalShort(g) ? `<small>${g.detail}</small>` : '';
-      rows.push(`<div class="plan-lane">${dfIcon(GOAL_ICON[g.type] || 'goals', 18)}<span class="nm">${planGoalShort(g)}${unit}${detail}</span>`
-        + `<span class="r ${cls}">${word}</span></div>`);
-    }
-    document.getElementById('planGoalsList').innerHTML = rows.length ? rows.join('')
-      : `<div class="plan-lane empty">${dfIcon('goals', 18)}<span class="nm">Add a goal and the blocks follow from it.</span></div>`;
-  } catch(e){}
-  // SPORT: each sport you play, with its week as seven cells.
-  try{
-    const sports = await activeSports();
-    const main = mainSportOf(sports);
-    document.getElementById('planSportEst').textContent = main ? `${main.def.label} · ${main.season === 'in' ? 'in-season' : 'off-season'}` : 'none';
-    // No sport, no line: a quiet offer under the list instead.
-    const sportLine = document.querySelector('[aria-controls="setupSport"]');
-    if(sportLine){ sportLine.hidden = !sports.length; if(!sports.length){ sportLine.setAttribute('aria-expanded', 'false'); document.getElementById('setupSport').hidden = true; } }
-    const sportAdd = document.getElementById('planSportAdd');
-    if(sportAdd) sportAdd.hidden = !!sports.length;
-    const box = document.getElementById('planSportList');
-    box.innerHTML = sports.length ? sports.map(sp =>{
-      const days = WEEKDAY_NAMES.map(d =>{
-        const game = sp.gameDays.includes(d), train = sp.days.includes(d);
-        return `<div class="plan-sport-day${game ? ' game' : ''}"><span class="k">${d.slice(0, 2)}</span><span class="m">`
-          + (game ? dfIcon(DF_ICONS[sp.key] ? sp.key : 'sport', 14) : train ? '<span class="dot"></span>' : '<span class="none">\u2013</span>')
-          + '</span></div>';
-      }).join('');
-      const key = sp.def.gameWord ? `${dfIcon(DF_ICONS[sp.key] ? sp.key : 'sport', 10)} ${pluralWord(sp.def.gameWord)} \u00b7 \u25cb training` : '\u25cb sessions';
-      return `<div class="plan-sport"><div class="plan-lane">${dfIcon(DF_ICONS[sp.key] ? sp.key : 'sport', 18)}<span class="nm">${sp.def.label}</span>`
-        + `<span class="r">${sp.season === 'in' ? 'in-season' : 'off-season'}</span></div>`
-        + `<div class="plan-sport-days">${days}</div>`
-        + `<div class="plan-sport-key">${key}</div></div>`;
-    }).join('')
-      : `<div class="plan-lane empty">${dfIcon('sport', 18)}<span class="nm">Play a sport? Add it and the lifting works around it.</span></div>`;
-  } catch(e){}
-  // WEIGHT: the number, the trend against what the block wants, and the one sentence.
-  try{
-    const g = await weightGuidance();
-    const w = g.trend && g.trend.latest ? g.trend.latest.weight : null;
-    document.getElementById('planWeightEst').textContent = w
-      ? `${w.toFixed(1)} kg` + ({ on:' \u00b7 on target', low:' \u00b7 below', high:' \u00b7 above' }[g.status] || '')
-      : 'no weigh-ins';
-    const bigEl = document.getElementById('planWeightBig');
-    bigEl.textContent = w ? `${w.toFixed(1)} kg` : '';
-    bigEl.hidden = !w;
-    const tr = g.trend && g.trend.enough ? `${g.trend.perWeek > 0.05 ? '\u2191' : g.trend.perWeek < -0.05 ? '\u2193' : '\u2192'} ${Math.abs(g.trend.perWeek).toFixed(1)} kg / wk` : '';
-    document.getElementById('planWeightLine').textContent = [tr, g.band ? `block wants ${g.band}` : ''].filter(Boolean).join(' \u00b7 ');
-    document.getElementById('planWeightSmall').textContent = g.small;
-  } catch(e){}
+  try{ if(window.__s2buildRefresh) await window.__s2buildRefresh(); } catch(e){}
 }
 async function paintPlanBlockSheet(){
   try{
@@ -37330,10 +36623,9 @@ async function paintPlanBlockSheet(){
       const e = b.early && earlyLog[b.start];
       const cut = e ? `<span class="plan-tl-note">Deload brought forward from week ${e.was}${e.lifts && e.lifts.length ? `: ${wordsAnd(e.lifts)} stopped improving` : ', when you marked it'}.</span>` : '';
       const name = b.type ? blockTypeLabel(b.type) : 'Block';
-      const note = b.state === 'now' && b.type ? `<span class="plan-tl-note">${blockFocusLine(b.type) || BLOCK_TYPES[b.type].note.replace(/^[^—]*—\s*/, '').replace(/^./, c=> c.toUpperCase())}</span>` : '';
       const when = b.state === 'now' ? 'now' : b.state === 'done' ? 'done' : 'next';
       const plan = b.weightPlan ? `<span class="plan-tl-note">Weight: ${b.weightPlan}</span>` : '';
-      return `<div class="plan-tl-row ${b.state}"><b>${dfIcon(b.type && DF_ICONS[b.type] ? b.type : 'block', 16)}${name} · ${b.weeks} wk</b><span>${fmtShortDate(b.start)} – ${fmtShortDate(end)} · ${when}</span>${note}${cut}${plan}</div>`;
+      return `<div class="plan-tl-row ${b.state}"><b>${dfIcon(b.type && DF_ICONS[b.type] ? b.type : 'block', 16)}${name} · ${b.weeks} wk</b><span>${fmtShortDate(b.start)} – ${fmtShortDate(end)} · ${when}</span>${cut}${plan}</div>`;
     }).join('');
   } catch(e){ box.innerHTML = ''; }
 }
@@ -37348,7 +36640,7 @@ async function saveBlockLengthSelect(){
   return changed;
 }
 const planBlockSheet = wireSheet('planBlockSheet', ()=> renderPlanTab().catch(()=>{}));
-const planSportSheet = wireSheet('planSportSheet', ()=> renderPlanTab().catch(()=>{}));
+const planSportSheet = wireSheet('planSportSheet', ()=>{ if(sportSheetFrom === 'planWeek'){ sportSheetFrom = null; planWeekSheet.open(); } else renderPlanTab().catch(()=>{}); });
 const planWeightSheet = wireSheet('planWeightSheet', ()=> renderPlanTab().catch(()=>{}));
 const blockWeekSheet = wireSheet('blockWeekSheet');
 /* A WEEK OF THE BLOCK, OPENED. Seven days, each with what was done (and its score), what was
@@ -37400,9 +36692,6 @@ async function openBlockWeek(cell){
     + rows.join('');
   blockWeekSheet.open();
 }
-document.getElementById('planBlockWeeks')?.addEventListener('click', e=>{ const c = e.target.closest('.plan-cell'); if(c && c.dataset.start) openBlockWeek(c); });
-document.getElementById('planBlockWeeks')?.addEventListener('keydown', e=>{ if(e.key !== 'Enter' && e.key !== ' ') return; const c = e.target.closest('.plan-cell'); if(c && c.dataset.start){ e.preventDefault(); openBlockWeek(c); } });
-document.getElementById('planSportAdd')?.addEventListener('click', ()=> document.getElementById('planSportRow')?.click());
 wireWheelField(document.getElementById('planWeightInput'), { title:'Weight', min:30, max:200, step:0.1, decimals:2, unit:'kg' });
 async function paintPlanWeightSheet(){
   const g = await weightGuidance();
@@ -37438,7 +36727,8 @@ document.querySelectorAll('#planWeightSheet .weigh-nudge button').forEach(btn=> 
   inp.value = (Math.round((base + parseFloat(btn.dataset.d)) * 10) / 10).toFixed(1);
   syncWeighLabel();
 }));
-document.getElementById('planWeightRow').addEventListener('click', async ()=>{ await paintPlanWeightSheet(); planWeightSheet.open(); });
+/* Build's Weight, Blocks, Sport and Goals open from the Studio menu and Block page. */
+async function openPlanWeightSheet(){ await paintPlanWeightSheet(); planWeightSheet.open(); }
 document.getElementById('savePlanWeightBtn').addEventListener('click', async ()=>{
   const w = parseFloat(document.getElementById('planWeightInput').value);
   if(!(w > 0)){ showToast('Enter a weight', true); return; }
@@ -37453,14 +36743,14 @@ document.getElementById('savePlanWeightBtn').addEventListener('click', async ()=
     planWeightSheet.close();
   } catch(e){ showToast('Save failed — try again', true); }
 });
-document.getElementById('planBlockRow').addEventListener('click', async ()=>{ await paintPlanBlockSheet(); planBlockSheet.open(); });
-document.getElementById('planSportRow').addEventListener('click', async ()=>{ await paintSportFields(); planSportSheet.open(); });
-document.getElementById('planGoalsRow').addEventListener('click', ()=>{
+async function openPlanBlockSheet(){ await paintPlanBlockSheet(); planBlockSheet.open(); }
+async function openPlanSportSheet(){ await paintSportFields(); planSportSheet.open(); }
+function openPlanGoalsSheet(){
   const r = document.getElementById('saveGoalsResult');
   if(r) r.textContent = '';
   goalSheetFrom = 'plan';
   goalSheet.open();
-});
+}
 document.getElementById('savePlanBlockBtn').addEventListener('click', async ()=>{
   const lengthChanged = await saveBlockLengthSelect();
   const typeChanged = await saveBlockTypeSelect();
@@ -53376,17 +52666,7 @@ applyDevMode();
   });
 })();
 
-/* BONE IS THE DEFAULT. The stamp is still what bone MEANS -- the sheet keys everything off
-   html[data-ground="bone"] -- so the default is the boot script stamping it when nothing is
-   stored, not the absence of a stamp. Black is therefore the value that has to be written
-   down: no stored ground means bone, and only an explicit 'dark' turns it off. */
-function setGround(bone){
-  document.documentElement.dataset.ground = bone ? 'bone' : '';
-  if(!bone) delete document.documentElement.dataset.ground;
-  try{ localStorage.setItem('ground', bone ? 'bone' : 'dark'); }catch(e){}
-  renderAppearanceSummary();
-}
-/* Same shape as setGround above: stamp the root, persist, say what it is in the head. The
+/* Stamp the root, persist, say what it is in the head. The
    stamp is on documentElement rather than body because the boot script at the top of the file
    sets it before body exists — which is what keeps a non-default theme from flashing the
    default masthead on every load. */
@@ -53426,15 +52706,6 @@ if(mastheadSelectEl){
   if(mastheadSelectEl.value === 'deep') delete document.documentElement.dataset.masthead;
   else document.documentElement.dataset.masthead = mastheadSelectEl.value;
   mastheadSelectEl.addEventListener('change', ()=> setMasthead(mastheadSelectEl.value));
-}
-const boneGroundToggleEl = document.getElementById('boneGroundToggle');
-if(boneGroundToggleEl){
-  boneGroundToggleEl.checked = document.documentElement.dataset.ground === 'bone';
-  /* Reflected, NOT written back. Calling setGround here persisted a ground the moment the app
-     opened, which made "never chose" and "chose whatever the default was at the time" into the
-     same stored state -- and meant a later change of default could not reach anyone who had
-     merely opened the app. Storage stays empty until the toggle is actually used. */
-  boneGroundToggleEl.addEventListener('change', ()=> setGround(boneGroundToggleEl.checked));
 }
 const eyeCalmToggleEl = document.getElementById('eyeCalmToggle');
 if(eyeCalmToggleEl){
@@ -54558,7 +53829,7 @@ loadGoalProfile().then(async ()=>{
           stPlace('stTrainHero','panel-insights',function(pn){ return anchorEl; },'<div class="lab">Training · this week</div><div class="fig">'+wk+'<small>sets</small></div><p class="cap">'+trainIns+'</p><div class="lab cl">Sets · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(dv,330,100,function(i,x){ return stDayLabel(dv.length-1-i)+' · '+(x?x+' set'+(x===1?'':'s'):'no sets'); })+'</svg>'); }
         } else {
           var wv=[]; for(var w=7;w>=0;w--){ var t=0; for(var x=0;x<7;x++) t+=sess[stDay(w*7+x)]||0; wv.push(t); } var mo=wv.slice(-4).reduce(function(a,b){ return a+b; },0);
-          var pv=wv.slice(0,4).reduce(function(a,b){ return a+b; },0), bw=((document.getElementById('panel-plan')||{textContent:''}).textContent.match(/Week (\d+) of (\d+)/)||[]), bi2=await blockInfo(todayStr), buildIns=(bi2?bi2.title+'. ':(bw[1]?'Block week '+bw[1]+' of '+bw[2]+'. ':''))+(mo===0&&pv===0?'No sessions logged in the last 8 weeks.':mo+(mo===1?' session':' sessions')+' in the last 4 weeks, '+(mo===pv?'the same as the 4 weeks before.':(mo>pv?'up':'down')+' from '+pv+' the 4 weeks before.'));
+          var pv=wv.slice(0,4).reduce(function(a,b){ return a+b; },0), bw=((document.getElementById('panel-plan')||{textContent:''}).textContent.match(/Week (\d+) of (\d+)/)||[]), bi2=await blockInfo(todayStr), buildIns=(mo===pv?'The same as the 4 weeks before.':(mo>pv?'Up':'Down')+' from '+pv+' the 4 weeks before.');
           if(mo===0&&pv===0){ stRm('stBuildHero'); stEmp('stEmpBuild','panel-plan',null,{lab:'Sessions',t:'No sessions yet.',cap:(bi2?bi2.title+'. ':(bw[1]?'Block week '+bw[1]+' of '+bw[2]+'. ':''))+'Do your first workout and the block starts building.',btn:'Go to Train'},function(){ stNav('insights'); }); }
           else { stRm('stEmpBuild');
           stPlace('stBuildHero','panel-plan',null,'<div class="lab">Sessions · last 4 weeks</div><div class="fig">'+mo+'</div><p class="cap">'+buildIns+'</p><div class="lab cl">Sessions · last 8 weeks</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(wv,330,100,function(i,x){ var k=wv.length-1-i; return (k===0?'This week':k+' week'+(k===1?'':'s')+' ago')+' · '+(x?x+' session'+(x===1?'':'s'):'none'); })+'</svg>'); }
@@ -54616,8 +53887,6 @@ loadGoalProfile().then(async ()=>{
       {t:'Program',s:'Days, session length and split',ic:'chart',act:'planweek'},
       {t:'Goals',s:'What you are building towards',ic:'target',act:'goals'},
       {t:'Body',s:'Skills, injuries and tests',ic:'pill',go:'injuries'},
-      {t:'Exercises',s:'Search every lift',ic:'dumb',act:'exsearch'},
-      {t:'Sport',s:'Games and practice days',ic:'star',act:'sport'},
       {t:'Weight',s:'Bodyweight and where it is heading',ic:'heart',act:'weight'}]},
     injuries:{panel:'panel-injuries',rows:[
       {t:'Strength',s:'Set the skills you are working on',ic:'dumb',big:'lime',g:['strength skills'],extra:['saveFunctionBtn','saveFunctionResult']},
@@ -54625,45 +53894,37 @@ loadGoalProfile().then(async ()=>{
       {t:'Daily practice',s:'A few minutes a day',ic:'bolt',g:['daily practice']},
       {t:'Injuries',s:'Nothing logged',ic:'pill',g:['injuries']}]},
     settings:{panel:'panel-settings',cards:1,rows:[
-      {grp:'Your setup',t:'Devices & recovery',s:'Apple Health · how hard to push · body metrics',ic:'heart',g:['connect devices','how hard to push','body metrics']},
-      {t:'The score',s:'Why it moves and what it is made of',ic:'bolt',g:['why the score moved','what the score is made']},
-      {grp:'Look and feel',t:'Appearance',s:'Theme · banner · motion · text size',ic:'star',g:['appearance']},
+      {t:'Devices & recovery',s:'Apple Health · how hard to push · body',ic:'heart',g:['connect devices','how hard to push','body metrics']},
+      {t:'Display',s:'Theme · text size · units',ic:'star',g:['appearance','units']},
       {t:'Notifications',s:'Reminders · smart rest',ic:'bolt',g:['notifications']},
-      {t:'Units',s:'kg or lb · km or miles',ic:'sliders',g:['units']},
-      {grp:'Your data',t:'Backup & data',s:'Back up · restore · report a problem',ic:'cloud',g:['backup & restore','report a problem']},
-      {grp:'About',t:'Version & legal',s:'What changed · where your data goes · terms',ic:'info',g:['version','where your data goes']}]}
+      {t:'Backup & data',s:'Back up · restore · report a problem',ic:'cloud',g:['backup & restore','report a problem','start fresh'],shut:['start fresh']},
+      {t:'About',s:'Version · the score · terms',ic:'info',g:['version','why the score moved','what the score is made','where your data goes','legal'],shut:['why the score moved','what the score is made','where your data goes','legal']}]}
   };
   var CHEV='<svg viewBox="0 0 24 24" aria-hidden="true" data-sg="1">'+((window.__stSG&&window.__stSG.chev)||'<path d="m9 5 7 7-7 7"/>')+'</svg>';
   Object.keys(MENUS).forEach(function(k){
     var m=MENUS[k], pn=document.getElementById(m.panel); if(!pn) return;
     var menu=document.createElement('div'); menu.className='s2-menu';
     if(m.cards) menu.classList.add('cards');
-    menu.innerHTML=m.rows.map(function(r,i){ var ver=(typeof APP_VERSION==='string')?APP_VERSION:''; r.s=r.s.replace('__VER__',ver); if(r.big) return '<button type="button" class="row big '+r.big+'" data-i="'+i+'"><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC[r.ic]+'</svg></span><span class="rt"><b>'+r.t+'</b><span class="lv"><em>'+r.s+'</em><span class="bar" hidden><u></u></span></span></span><span class="rc">'+CHEV+'</span></button>';
-      return (r.grp?'<div class="s2-glab">'+r.grp+'</div>':'')+'<button type="button" class="row" data-i="'+i+'"><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC[r.ic]+'</svg></span><span class="rt"><b>'+r.t+'</b><i>'+r.s+'</i></span><span class="rc">'+CHEV+'</span></button>'; }).join('');
+    menu.innerHTML=m.rows.map(function(r,i){ if(r.big) return '<button type="button" class="row big '+r.big+'" data-i="'+i+'"><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC[r.ic]+'</svg></span><span class="rt"><b>'+r.t+'</b><span class="lv"><em>'+r.s+'</em><span class="bar" hidden><u></u></span></span></span><span class="rc">'+CHEV+'</span></button>';
+      return '<button type="button" class="row" data-i="'+i+'"><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC[r.ic]+'</svg></span><span class="rt"><b>'+r.t+'</b><i>'+r.s+'</i></span><span class="rc">'+CHEV+'</span></button>'; }).join('');
     pn.insertBefore(menu,pn.firstChild); pn.classList.add('s2-m');
     menu.addEventListener('click',function(e){ var b=e.target.closest('button.row'); if(!b) return; var r=m.rows[+b.dataset.i];
       if(r.go){ go(r.go); return; }
       if(r.act==='planweek'){ var b1=document.getElementById('planWeekOpenBtn'); if(b1) b1.click(); return; }
-      if(r.act==='goals'){ var b2=document.getElementById('planGoalsRow'); if(b2) b2.click(); return; }
-      if(r.act==='sport'){ var b3=document.getElementById('planSportRow'); if(b3) b3.click(); return; }
-      if(r.act==='weight'){ var b4=document.getElementById('planWeightRow'); if(b4) b4.click(); return; }
-      if(r.act==='exsearch'){ if(typeof openExerciseLibrary==='function') openExerciseLibrary(); return; }
+      if(r.act==='goals'){ openPlanGoalsSheet(); return; }
+      if(r.act==='weight'){ openPlanWeightSheet(); return; }
       openSub(pn,r); });
   });
-  function buildSubs(){
-    var pn=document.getElementById('panel-plan'); if(!pn) return; var rows=pn.querySelectorAll('.s2-menu .row .rt i'); if(rows.length<3) return;
-    var pos=(document.getElementById('weekBlockPos')||{}).textContent||'';
-    var setup=''; try{ var h=[].find.call(pn.querySelectorAll('.group-head'),function(x){ return /set-?up/i.test(x.textContent); }); var e=h&&h.querySelector('.head-est'); setup=e?e.textContent.trim().toLowerCase():''; }catch(e){}
-    blockInfo(todayStr).then(function(bi){ if(bi) rows[0].textContent=bi.title; else if(pos.trim()) rows[0].textContent='Week '+pos.trim(); });
-    /* (the Program row's line is written by subs() below) */
-  }
+  /* Opens one Settings page by the start of its row title, from links elsewhere in the app. */
+  window.__s2settings=function(title){ try{ activateTabViaUi(document.querySelector('.tab[data-tab="settings"]')); }catch(e){ activateTab('settings'); }
+    setTimeout(function(){ var b=[].find.call(document.querySelectorAll('#panel-settings .s2-menu .row'),function(r){ return ((r.querySelector('b')||{}).textContent||'').indexOf(title)===0; }); if(b) b.click(); },450); };
   function buildBlockPage(pn){
     var host=pn.querySelector('.s2-block'); if(!host){ host=document.createElement('div'); host.className='s2-block'; pn.appendChild(host); host.addEventListener('click',function(e){
       var wk=e.target.closest('.wk[data-start]'); if(wk){ if(typeof openBlockWeek==='function') openBlockWeek(wk); return; }
       var b=e.target.closest('[data-a]'); if(!b) return; var a=b.dataset.a;
       if(a==='race'){ if(window.__s2race) window.__s2race(); return; }
       if(a==='nextblock'){ if(window.__s2nextBlock) window.__s2nextBlock(b); return; }
-      var el=document.getElementById(a==='all'?'planBlockRow':'planWeekOpenBtn'); if(el) el.click(); }); }
+      if(a==='all'){ openPlanBlockSheet(); return; } var el=document.getElementById('planWeekOpenBtn'); if(el) el.click(); }); }
     host.innerHTML='';
     (async function(){
       try{
@@ -54675,14 +53936,13 @@ loadGoalProfile().then(async ()=>{
         var chips=''; for(var w=1;w<=pos.length;w++){ var st=shiftDateStr(first,(w-1)*7), past=w<pos.weekInBlock, dl=isDeloadPosition(w,pos.length);
           var cls=past?'past':(w===pos.weekInBlock?'now':'fut'); if(dl) cls+=' dl';
           var tp=race&&(st===race.week?'Race':(shiftDateStr(st,7)===race.week?'Taper':'')); if(tp) cls+=' tp';
-          chips+='<button type="button" class="wk '+cls+'" data-start="'+st+'" data-week="'+w+'" data-dl="'+(dl?1:'')+'" aria-label="Week '+w+(past?', done':'')+(dl?', easy week':'')+(tp?', '+tp.toLowerCase():'')+'. Open the week">'+(past?'✓ ':'')+'W'+w+(tp?'<small>'+tp+'</small>':'')+'</button>'; }
-        var next=pos.weekInBlock<pos.length?('Week '+(pos.weekInBlock+1)+(pos.weekInBlock+1===pos.length?' is the easy week':' · then an easy week in week '+pos.length)):'Easy week, then the next block';
-        var IC2={t:IC.target,c:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>',p:'<path d="M12 5v14M5 12h14"/>',f:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'};
+          chips+='<button type="button" class="wk '+cls+'" data-start="'+st+'" data-week="'+w+'" data-dl="'+(dl?1:'')+'" aria-label="Week '+w+(past?', done':'')+(dl?', easy week':'')+(tp?', '+tp.toLowerCase():'')+'. Open the week">'+(past?'✓ ':'')+'W'+w+(tp?'<small>'+tp+'</small>':(dl?'<small>Easy</small>':''))+'</button>'; }
+        var IC2={t:IC.target,f:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'};
         function row(ic,t,sub,a){ return '<'+(a?'button type="button" data-a="'+a+'"':'div')+' class="br"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg><span><b>'+t+'</b><i>'+sub+'</i></span></'+(a?'button':'div')+'>'; }
         var raceRow=''; if(race){ var days=Math.round((localDateFrom(race.g.targetDate)-localDateFrom(todayStr))/86400000); raceRow=row(IC2.f,'Race day',fmtShortDate(race.g.targetDate)+' · '+(days===0?'today':days<14?days+' day'+(days===1?'':'s')+' to go':Math.round(days/7)+' weeks to go'),'race'); }
         host.innerHTML='<div class="bh"><h3>'+info.label+' · '+pos.length+' weeks</h3><button type="button" data-a="all">All blocks</button></div><div class="wks">'+chips+'</div>'
           +'<div class="s2-brev" hidden></div>'
-          +row(IC2.t,'Focus',note||'Follows the plan for this block.')+row(IC2.c,'Next',next)+raceRow+row(IC2.p,'Plan the next weeks','Split, weeks to build, days away','plan');
+          +row(IC2.t,'Focus',note||'Follows the plan for this block.')+raceRow;
         /* BLOCK REVIEW, in the easy week at the end: what went up, what stalled, and the next block. */
         if(isDeloadPosition(pos.weekInBlock,pos.length)){
           try{
@@ -54701,6 +53961,8 @@ loadGoalProfile().then(async ()=>{
       }catch(e){ host.innerHTML='<p style="padding:16px">Nothing planned yet.</p>'; }
     })();
   }
+  /* After a Build sheet saves: the open Block page repaints (the menu lines repaint on their own timer). */
+  window.__s2buildRefresh=function(){ var pn=document.getElementById('panel-plan'); if(pn&&pn.classList.contains('s2-blk')&&pn.classList.contains('s2-open')) buildBlockPage(pn); };
   /* The next block starts on its own next Monday: this plans its weeks. */
   window.__s2nextBlock=function(){ var pw=document.getElementById('planWeekOpenBtn'); if(pw) pw.click(); };
   /* RACE DAY: the date, how long is left, the taper weeks and where the time stands. */
@@ -54715,7 +53977,7 @@ loadGoalProfile().then(async ()=>{
         +(pred?'<div class="lf-alt"><div class="lf-alt-t"><b>'+fmtRaceTime(pred)+'</b><i>What your recent runs point to</i></div></div>':'')
         +'<div class="lf-alt"><div class="lf-alt-t"><b>Taper from '+fmtShortDate(shiftDateStr(rw,-7))+'</b><i>Two easier weeks of running before the race</i></div></div>'
         +'<button type="button" class="lf-chartb" data-a="goal">Change the goal</button>';
-      lfSheet('Race day',h,function(sc,close){ sc.addEventListener('click',function(e){ if(e.target.closest('[data-a="goal"]')){ close(); var b=document.getElementById('planGoalsRow'); if(b) setTimeout(function(){ b.click(); },280); } }); });
+      lfSheet('Race day',h,function(sc,close){ sc.addEventListener('click',function(e){ if(e.target.closest('[data-a="goal"]')){ close(); setTimeout(openPlanGoalsSheet,280); } }); });
     }catch(e){}
   };
   function openSub(pn,r){
@@ -54727,6 +53989,7 @@ loadGoalProfile().then(async ()=>{
     pn.classList.add('s2-open'); subOpen=pn; pn.classList.toggle('s2-single',(r.g||[]).length<=1);
     [].forEach.call(pn.querySelectorAll(':scope > .group.s2-show > .group-head.collapsible'),function(h){
       var body=h.parentNode.querySelector(':scope > .collapsible-body'); if(!body) return;
+      var ht=((h.querySelector('.group-title')||{}).textContent||'').trim().toLowerCase(); if((r.shut||[]).some(function(x){ return ht.indexOf(x)===0; })){ if(getComputedStyle(body).display!=='none') h.click(); return; }
       if(getComputedStyle(body).display==='none'){ h.click(); if(getComputedStyle(body).display==='none') setTimeout(function(){ if(getComputedStyle(body).display==='none') h.click(); },60); } });
     banner.classList.add('has-back','is-sub'); backEl.hidden=false; actions.innerHTML=''; pEl.hidden=true; scoreEl.hidden=true; titleEl.textContent=r.t; titleEl.style.fontSize=r.t.length>11?(r.t.length>16?'36px':'42px'):'';
     pn.classList.toggle('s2-blk',r.custom==='block'); if(r.custom==='block') buildBlockPage(pn);
@@ -55615,7 +54878,7 @@ loadGoalProfile().then(async ()=>{
     /* Everything a session feeds is read from the sessions, so after a change the caches go and the views redraw. */
     async function afterEdit(){
       try{ invalidateTrainingSessions(); }catch(e){}
-      try{ _weekPerfCache=null; }catch(e){} try{ _learnedCache=null; }catch(e){} try{ _drainCache=null; }catch(e){} try{ _chargeProofCache=null; }catch(e){}
+      try{ _weekPerfCache=null; }catch(e){} try{ _learnedCache=null; }catch(e){} try{ _drainCache=null; }catch(e){}
       try{ exSearchIndex=null; exSuggestIndex=null; }catch(e){}
       try{ var tr=window.__tabRan||{}; Object.keys(tr).forEach(function(n){ delete tr[n]; }); }catch(e){}
       try{ await loadExerciseHistory(todayStr); }catch(e){}
@@ -56637,7 +55900,8 @@ loadGoalProfile().then(async ()=>{
     function pinBtn(ref){ var id=libIdOf(ref); if(!id) return ''; var on=PINNED_EXERCISES.has(id); return '<button type="button" class="g-pin'+(on?' on':'')+'" data-pin="'+id+'" aria-pressed="'+on+'">'+(on?'Pinned':'Pin')+'</button>'; }
     function head(title,sub){ return '<div class="g-hd"><button type="button" class="g-back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div><h2>'+esc(title)+'</h2>'+(sub?'<p>'+esc(sub)+'</p>':'')+'</div></div>'; }
     function listView(){
-      var h=head('Body guide','Every muscle group and sub-group, and what the research says about training them.');
+      var h=head('Body guide','Every muscle, and how to train it.');
+      h+='<button type="button" class="g-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>Search exercises</button>';
       h+='<div class="g-rot"><span>Rotate sub-groups every</span><div role="group" aria-label="Weeks per rotation">'+[1,2,3,4].map(function(n){ return '<button type="button" class="g-rotb'+(n===EXREF_ROTATION_WEEKS?' on':'')+'" data-w="'+n+'">'+n+(n===1?' wk':' wks')+'</button>'; }).join('')+'</div></div>';
       h+='<div class="g-list">';
       AREAS.forEach(function(a){
@@ -56645,7 +55909,7 @@ loadGoalProfile().then(async ()=>{
         if(!rows.length && !subs.length) return;
         h+='<button type="button" class="g-row" data-a="'+a+'"><span class="rt"><b>'+esc(BODY_AREAS[a])+'</b><i>'+n+' exercise'+(n===1?'':'s')+(subs.length>=2?' · '+subs.length+' sub-groups':'')+(turn?' · now: '+esc(turn):'')+'</i></span><span class="rc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span></button>';
       });
-      h+='</div><p class="g-foot">The plan works through each area’s sub-groups week by week.</p>';
+      h+='</div>';
       return h;
     }
     function areaView(a){
@@ -56701,6 +55965,7 @@ loadGoalProfile().then(async ()=>{
       el.addEventListener('click',function(e){
         if(e.target.closest('.g-back')){ if(stack.length>1){ stack.pop(); render(); } else close(); return; }
         var pb=e.target.closest('.g-pin'); if(pb){ e.preventDefault(); togglePinnedExercise(pb.dataset.pin).then(function(on){ pb.classList.toggle('on',on); pb.textContent=on?'Pinned':'Pin'; pb.setAttribute('aria-pressed',on); if(window.__s3focus) window.__s3focus(); }); return; }
+        if(e.target.closest('.g-find')){ if(typeof openExerciseLibrary==='function') openExerciseLibrary(); return; }
         var rb=e.target.closest('.g-rotb'); if(rb){ setRotationWeeks(+rb.dataset.w).then(function(){ render(); if(window.__s3focus) window.__s3focus(); }); return; }
         var r=e.target.closest('.g-row'); if(r){ stack.push({a:r.dataset.a}); render(); }
       });
@@ -57636,11 +56901,11 @@ loadGoalProfile().then(async ()=>{
   function paint(){
     var g=document.getElementById('cloudGroup'); if(!g) return; var s=sess(), html;
     if(!s){
-      html='<div class="group-head"><div class="group-title">Account &amp; backup</div><div class="group-sub">Optional. Back up your training and open it on a second phone.</div></div>'
+      html='<div class="group-head"><div class="group-title">Account &amp; backup</div><div class="group-sub">Optional. Keeps a copy for a new phone.</div></div>'
         +'<input id="bkEmail" type="email" autocomplete="email" placeholder="Email" style="'+INP+'"><input id="bkPass" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" style="'+INP+'">'
         +(lastMsg?'<div class="sync-line warn"><span>'+esc(lastMsg)+'</span></div>':'')
         +'<div class="sync-btns"><button type="button" data-a="signin">Sign in</button><button type="button" data-a="signup">Create account</button></div>'
-        +'<div class="sx-fine" style="font-size:12px;opacity:.7;margin-top:6px">The app works fully without an account. Your data is never sold or used for ads.</div>';
+        +'<div class="sx-fine" style="font-size:12px;opacity:.7;margin-top:6px">The app works fully without one.</div>';
     } else {
       var when=meta.at?new Date(meta.at).toLocaleString(undefined,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'not yet';
       html='<div class="group-head"><div class="group-title">Account &amp; backup</div></div><div class="sync-line"><span>Signed in</span><b>'+esc(s.email||'')+'</b></div><div class="sync-line"><span>Last backed up</span><b>'+esc(busy?'Syncing…':when)+'</b></div>'
@@ -57690,7 +56955,7 @@ loadGoalProfile().then(async ()=>{
       var o=sheet('<h3>Back up your training</h3><p class="sx-note">Create a free account to keep your training safe if you lose or change your phone. It is optional, and the app works without it.</p><div class="sx-btns"><button type="button" data-a="go" class="go">Create account</button><button type="button" data-a="later">Not now</button></div>');
       try{ oSet.call(LS,'bk:offer',String(Date.now())); }catch(e){}
       o.addEventListener('click',function(ev){ var a=ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-a'); if(!a) return; closeSheet();
-        if(a==='go'){ try{ activateTabViaUi(document.querySelector('.tab[data-tab="settings"]')); setTimeout(function(){ var b=document.querySelector('#panel-settings button[data-i="4"]'); if(b) b.click(); setTimeout(function(){ var g=document.getElementById('cloudGroup'); if(g&&g.scrollIntoView) g.scrollIntoView({block:'center'}); },400); },500); }catch(e){} } });
+        if(a==='go'){ try{ activateTabViaUi(document.querySelector('.tab[data-tab="settings"]')); setTimeout(function(){ if(window.__s2settings) window.__s2settings('Backup'); setTimeout(function(){ var g=document.getElementById('cloudGroup'); if(g&&g.scrollIntoView) g.scrollIntoView({block:'center'}); },400); },500); }catch(e){} } });
     }catch(e){}
   }
   /* The offer only comes at a quiet moment: a few seconds after a session is saved (the app calls __bk.offer then),
