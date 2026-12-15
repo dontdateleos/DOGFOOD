@@ -7786,6 +7786,14 @@ html.studio .st-blk .cap:not(#_){ max-width:310px; }
 @keyframes stbob{ 0%,100%{ translate:0 0; } 50%{ translate:0 -1.4px; } }
 @keyframes stsleep{ 0%,100%{ scale:1 1; translate:0 0; } 45%{ scale:1 .82; translate:0 .8px; } 55%{ scale:1 .82; translate:0 .8px; } 62%{ scale:1 1.04; translate:0 -.4px; } }
 @keyframes stpop{ 0%,86%,100%{ scale:1 1; } 90%{ scale:1.08 1.1; } }
+
+/* THE BAND PILL TAKES THE EYES' PLACE. Where a score is shown, the word beside it sits where the mood eyes used to; everywhere else the eyes are retired. */
+html.studio body :is(.st-blk:not(#stSessHero) .cap,.st-ins:not([data-band])):not(#_)::before{ content:none !important; display:none !important; }
+html.studio body #syncBanner::before, html.studio body .sx-card h3::before, html.studio body #syncGroup .group-title::before, html.studio body #toast::before, html.studio body .session-complete::before{ content:none !important; display:none !important; }
+html.studio .colophon-eyes, .empty-eyes, .toast-eyes{ display:none !important; }
+html.studio body .st-ins[data-band]:not(#_)::before{ content:attr(data-band) !important; display:inline-block !important; float:left; width:auto !important; height:auto !important; padding:4px 12px; margin:0 12px 2px 0; border-radius:999px; background:var(--bc,#8b8b8b) !important; color:#fff; -webkit-text-fill-color:#fff; font:500 11px/1.2 var(--sans); letter-spacing:.02em; -webkit-mask:none !important; mask:none !important; animation:none !important; scale:none; }
+.st-ins[data-bk="strong"]{ --bc:#0f8f68; } .st-ins[data-bk="good"]{ --bc:#5aa97f; } .st-ins[data-bk="normal"]{ --bc:#8b8b8b; } .st-ins[data-bk="below"]{ --bc:#d4851a; } .st-ins[data-bk="low"]{ --bc:#E5322D; }
+html.studio body .st-ins[data-bk="early"]:not(#_)::before{ background:transparent !important; color:var(--st-ink); -webkit-text-fill-color:var(--st-ink); box-shadow:inset 0 0 0 1px var(--st-ink); }
 @media (prefers-reduced-motion:reduce){ html.studio :is(.st-blk .cap,.st-ins)::before, html.studio :is(.st-blk .cap,.st-ins)::after{ animation:none; } }
 html.studio .st-ins:not(#_){ font:400 14px/1.4 var(--sans),sans-serif !important; margin:10px 0 16px !important; max-width:92%; color:var(--st-ink) !important; opacity:.9; }
 html.studio .s3-status:not(#_){ display:none !important; }
@@ -16394,7 +16402,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.322';
+const APP_VERSION = '2026.11.30.323';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16790,6 +16798,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.323': 'The band pill takes the place of the mood eyes beside a score; the eyes are gone everywhere else.',
   '2026.11.30.322': 'Band pill beside the main score on the Recover and Fuel tabs; the faint unlit 8 behind each score digit is gone.',
   '2026.11.30.321': 'Score bands: Strong, Good, Normal, Below normal, Low (and Settling in while it learns you) beside Charge and each session score.',
   '2026.11.30.320': 'Charge adapts to you: 50 stays a normal day, but what counts as normal is learned from how your sessions have gone, and a score that has not predicted your sessions swings less.',
@@ -32322,6 +32331,11 @@ function scoreBand(v, early){
   if(early) return { k: 'early', label: 'Settling in' };
   return v >= 70 ? { k: 'strong', label: 'Strong' } : v >= 56 ? { k: 'good', label: 'Good' }
     : v >= 45 ? { k: 'normal', label: 'Normal' } : v >= 31 ? { k: 'below', label: 'Below normal' } : { k: 'low', label: 'Low' };
+}
+function pmBandApply(el, hero){
+  if(!el || !hero) return;
+  if(hero.dataset.bk){ el.dataset.band = hero.dataset.bl; el.dataset.bk = hero.dataset.bk; }
+  else { delete el.dataset.band; delete el.dataset.bk; }
 }
 function bandChipHtml(v, early){
   const b = scoreBand(v, early);
@@ -53123,6 +53137,7 @@ loadGoalProfile().then(async ()=>{
     var b=st.querySelector('b'), q=st.querySelector('p'); var txt=((b?b.textContent.trim():'')+(q&&q.textContent.trim()?'. '+q.textContent.trim():'')).replace(/\.\.+/g,'.'); if(!txt) return;
     var el=h.querySelector('.st-ins'); if(!el){ el=document.createElement('p'); el.className='st-ins'; var go=h.querySelector('.go'); if(go) h.insertBefore(el,go); else h.appendChild(el); }
     if(el.textContent!==txt) el.textContent=txt;
+    pmBandApply(el,h);
   }
   /* The mascot's mood follows the words it sits beside. */
   /* Each place the eyes sit only has the moods that make sense there: a sleepy line makes sense on Recover, never on Track. */
@@ -54330,8 +54345,8 @@ loadGoalProfile().then(async ()=>{
       p.querySelector('.s3-chips').hidden=w; p.querySelector('.s3-hero').hidden=w; p.querySelector('.s3-today').hidden=w; p.querySelector('.s3-weekc').hidden=!w;
       var h=p.querySelector('.s3-hero'); h.dataset.c=st.c;
       h.querySelector('.ttl').textContent=hero.t; h.querySelector('.mins').textContent=hero.m||'';
-      var _mn=h.querySelector('.mins'), _bp=h.querySelector('.bandpill'); if(_bp) _bp.remove(); h.classList.toggle('has-band',hero.score!=null&&isFinite(hero.score));
-      if(hero.score!=null&&isFinite(hero.score)&&_mn){ h.querySelector('.ttl').insertAdjacentHTML('beforeend','<span class="bandpill">'+bandChipHtml(hero.score,!!hero.early)+'</span>'); }
+      var _bd=(hero.score!=null&&isFinite(hero.score))?scoreBand(hero.score,!!hero.early):null;
+      h.dataset.bk=_bd?_bd.k:''; h.dataset.bl=_bd?_bd.label:''; pmBandApply(h.querySelector('.st-ins'),h);
       h.querySelector('.art').innerHTML=hero.art||''; h.querySelector('.go').innerHTML=goHTML(hero.go); h.__act=hero.act;
       var sc=p.querySelector('.s3-status'); sc.className='s3-status '+(status.k||''); sc.querySelector('.si').innerHTML=svg(status.ic||IC.bolt); sc.querySelector('b').textContent=status.t; sc.querySelector('p').textContent=status.p;
       p.querySelector('.s3-rows').innerHTML=rows;
