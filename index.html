@@ -16402,7 +16402,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.328';
+const APP_VERSION = '2026.11.30.329';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16798,6 +16798,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.329': 'A strength goal now starts with a strength block. Deload weeks cut each session in half. Run paces all come from one anchor (your easy pace, or your race goal), so intervals are faster than tempo.',
   '2026.11.30.328': 'Plan fixes: chest and back kept when a session is trimmed, runners get the days their running supports, run weeks build and taper toward the race, whole-body days at one or two lifts a week, strength rep ranges only on the main lifts, finer steps for small lifts, layoffs scaled by length, isolation work checked against injuries.',
   '2026.11.30.327': 'Plan fixes: lift days spread across the week, loads restated when the rep range changes, top-up exercises respect injuries and bodyweight-only, a very low day now gets the bigger adjustment.',
   '2026.11.30.326': 'Scores re-centred: 50 is now your measured middle day and the number has real range. Sleep, Nutrition and Hydration get their own bands. After a session the pill says Session done.',
@@ -33380,7 +33381,7 @@ const WORKOUT_TIME_ESTIMATE = {
     transitionSeconds: { barbell:45, machine:30, default:18 } // setup/transition midpoints
   },
   running: {
-    defaultPaceMinPerKm: { easy:6.5, tempo:5.2, interval:6.5, long:6.75, sprint:7, race:5, fartlek: 5.4, hills: 6.0}, // this app's own placeholder — individual, not in the source document
+    defaultPaceMinPerKm: { easy:6.5, tempo:5.6, interval:5.25, long:6.75, sprint:7, race:5, fartlek: 5.4, hills: 6.0}, // this app's own placeholder — individual, not in the source document
     warmupCooldownMin: 20, // 10 warm-up + 10 cooldown — consistent across every worked example in the document
     // Recovery-interval time, from the document's own worked totals (recovery portion
     // specifically, not the full session) — added on top of pace-based work time when
@@ -33409,6 +33410,38 @@ const WORKOUT_TIME_ESTIMATE = {
 // an "average" of 1-2 runs isn't meaningfully more reliable than a single logged pace.
 // 90-day window matches computeRunningPaceProfile's own window, for consistency rather
 // than introducing a separate number.
+/* EVERY PACE FROM ONE ANCHOR. Paces were looked up type by type, each falling back to its own
+   placeholder, so intervals defaulted to 6:30/km (the easy pace, slower than tempo), a runner
+   whose easy runs were 5:00 got a 5:12 tempo until three tempo runs were logged, and a target
+   time was never turned into a pace at all. Now one number sets the rest: your own easy pace
+   when there are three easy runs, else the 10 km equivalent of your race goal (Riegel,
+   exponent 1.06), else the placeholder. Offsets from 10 km pace, min/km: easy +1:05, long
+   +1:15, tempo (about half-marathon effort) +0:12, fartlek +0:06, intervals (about 5 km
+   effort) -0:09. A pace you have logged for easy, long or tempo still wins for that type; the
+   hard reps never use a logged pace, because it includes the recoveries. */
+const RUN_PACE_FROM_10K = { easy: 1.08, long: 1.25, tempo: 0.2, fartlek: 0.1, interval: -0.15, hills: 0.6 };
+async function fullRunPaces(own){
+  own = own || {};
+  let p10 = null, anchor = null;
+  if(own.easy){ p10 = own.easy - RUN_PACE_FROM_10K.easy; anchor = 'easy'; }
+  if(p10 == null){
+    try{
+      const g = ((await getCurrentGoals(todayStr)) || {}).list || [];
+      const run = g.find(x=> x && x.type === 'running' && x.targetDistance > 0 && x.targetTime > 0);
+      if(run){
+        const p = run.targetTime * Math.pow(10 / run.targetDistance, 1.06) / 10;
+        if(p >= 2.8 && p <= 9){ p10 = p; anchor = 'goal'; }
+      }
+    } catch(e){}
+  }
+  const D = WORKOUT_TIME_ESTIMATE.running.defaultPaceMinPerKm;
+  if(p10 == null){ p10 = D.easy - RUN_PACE_FROM_10K.easy; anchor = 'default'; }
+  const out = {};
+  Object.keys(RUN_PACE_FROM_10K).forEach(k=>{ out[k] = Math.round((p10 + RUN_PACE_FROM_10K[k]) * 100) / 100; });
+  ['easy', 'long', 'tempo'].forEach(k=>{ if(own[k] != null) out[k] = own[k]; });
+  Object.defineProperty(out, '_anchor', { value: anchor, enumerable: false });
+  return out;
+}
 async function getPersonalPaceByType(){
   const sessions = await getAllTrainingSessions();
   const now = new Date(todayStr);
@@ -43773,7 +43806,10 @@ function blockFocusLine(type){
   return f ? `Builds ${f.develops}; keeps ${f.maintains}.` : '';
 }
 const BLOCK_SEQUENCES = {
-  strength:    ['muscle', 'strength', 'power'],
+  /* A strength goal starts heavy. It opened with a six-week muscle block, so someone who came
+     for a bigger squat did 8-12 for six weeks first; maximal strength is load-specific
+     (Schoenfeld 2021), so the heavy block leads and the muscle block sits between two of them. */
+  strength:    ['strength', 'muscle', 'strength', 'power'],
   // Muscle stays muscle, with a heavier block every third so the heavy end is not left to rust.
   hypertrophy: ['muscle', 'muscle', 'strength'],
   running:     ['base', 'build', 'sharpen'],
@@ -44993,7 +45029,7 @@ async function checkSessionLengthFit(){
   if(!target) return null;
 
   const dates = getWeekDates();
-  const personalPace = await getPersonalPaceByType();
+  const personalPace = await fullRunPaces(await getPersonalPaceByType());
   const personalSets = await getPersonalSetsByCategory();
   const estimatesByType = { strength: [], mobility: [] };
   for(const date of dates){
@@ -46344,10 +46380,21 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
     // Deload is a property of the week, so bake it into the plan rather than re-deriving
     // it at every read site. Floor of 1 set — a deload is reduced work, not no work.
     const _deloadApplied = blockPhase === 'deload';
+    /* Cut across the session, not rounded per exercise: Math.round(3 x 0.5) is 2, so a session
+       of three-set lifts lost a third, not half (an eight-week plan went 70 to 46 sets). Each
+       exercise is floored, never under one set, and sets go back from the top of the session
+       (the main lift first) until the day is at DELOAD_CUT of what it was. */
     if(_deloadApplied){
-      exercises.forEach(e=>{
-        if(e.sets != null) e.sets = Math.max(1, Math.round(e.sets * (1 - DELOAD_CUT)));
-      });
+      const withSets = exercises.filter(e=> e.sets != null);
+      const before = withSets.map(e=> +e.sets || 0);
+      const total = before.reduce((a, b)=> a + b, 0);
+      const want = Math.max(withSets.length ? 1 : 0, Math.round(total * (1 - DELOAD_CUT)));
+      withSets.forEach(e=>{ e.sets = Math.max(1, Math.floor(e.sets * (1 - DELOAD_CUT))); });
+      let now = withSets.reduce((a, e)=> a + e.sets, 0);
+      for(let guard = 0; now < want && guard < 50; guard++){
+        const i = guard % withSets.length;
+        if(withSets[i].sets < before[i]){ withSets[i].sets++; now++; }
+      }
     }
     // In season: fewer sets, same weight. The weight is what keeps the strength.
     const setsKeep = !_deloadApplied && blockType && BLOCK_TYPES[blockType] && BLOCK_TYPES[blockType].setsKeep;
@@ -46517,7 +46564,7 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
           : (blockType && BLOCK_TYPES[blockType] && BLOCK_TYPES[blockType].setsKeep) || 1;
         gapFillers.forEach(g=>{
           assignPrescription(g, block.details.plannedFocus, personalSets);
-          if(g.sets != null && fillKeep < 1) g.sets = Math.max(1, Math.round(g.sets * fillKeep));
+          if(g.sets != null && fillKeep < 1) g.sets = Math.max(1, block.details.deloadApplied ? Math.floor(g.sets * fillKeep) : Math.round(g.sets * fillKeep));
         });
         block.details.exercises.push(...gapFillers);
         // These are appended after the per-day trim loop has already run, so without
@@ -46676,7 +46723,8 @@ async function generateRunPlan(tierKey, maxSessions, forcedDates, runSlotByDate,
     const setup = JSON.parse(r.value);
     sessionLength = parseInt(setup.sessionLength, 10) || 45;
   } catch(e){}
-  const personalPace = await getPersonalPaceByType();
+  const ownPace = await getPersonalPaceByType();
+  const personalPace = await fullRunPaces(ownPace);
 
   // Companion mobility lived entirely inside generateStrengthProgram, so running days
   // got none at all — measured on a hybrid week: four strength days each had a mobility
@@ -46798,7 +46846,7 @@ async function generateRunPlan(tierKey, maxSessions, forcedDates, runSlotByDate,
       }
     } else if(item.runType!=='race'){
       const R = WORKOUT_TIME_ESTIMATE.running;
-      const usingPersonalPace = personalPace[item.runType] != null;
+      const usingPersonalPace = ownPace[item.runType] != null;
       const pace = personalPace[item.runType] || R.defaultPaceMinPerKm[item.runType] || R.defaultPaceMinPerKm.easy;
       // An easy run is its own warm-up (its warm-up text says so), so only quality sessions
       // set time aside for one. Taking 20 minutes off every easy run is what left the long
@@ -47054,6 +47102,7 @@ const STALL_RESET_CUT = 0.05;   // engine brief: after a real plateau take about
 /* Evidence tags for the engine constants (brief ground rule): research | coaching-consensus |
    heuristic | learned-user-pref | estimate. Every new engine number is named here. */
 const ENGINE_CONSTANT_TAGS = {
+  RUN_PACE_FROM_10K: 'coaching-consensus',
   RUN_RAMP_WEEKLY: 'coaching-consensus',
   RUN_CUTBACK_KEEP: 'coaching-consensus',
   RUN_TAPER_WEEK_BEFORE: 'research',
