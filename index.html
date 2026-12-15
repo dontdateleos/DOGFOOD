@@ -1275,9 +1275,6 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
   .score-ring-key .cr-row span{ display:flex; flex-direction:column; gap:1px; flex:1; min-width:0; }
   .score-ring-key .cr-row b{ flex:none; }
   .score-ring-key .cr-ic{ flex:none; display:flex; color:rgba(var(--ink-rgb),0.85); margin-top:-1px; }
-  .score-ring-key .cr-row small{ font-size:var(--fs-xs); color:var(--dim); }
-  .score-ring-key .cr-total{ border-top:1px dashed rgba(var(--ink-rgb),0.3); padding-top:7px; font-weight:var(--fw-bold); }
-  .score-ring-key .cr-foot{ font-size:var(--fs-xs); color:var(--dim); margin-top:2px; }
   .score-ring-key[hidden]{ display:none; }
   /* TRAINING, under the Charge receipt: the same mono column, one block per reading, each a
      symbol and a title with its value on the right, a picture of it, and one line on what it
@@ -6766,7 +6763,6 @@ html.s2 #goalSheet .lift-sheet-panel button:not(.primary):not(.lift-sheet-x){ bo
 .s2-streak{ position:relative; margin:0 0 14px; border-radius:22px; overflow:hidden; background:#F6F1E7; border:1.5px solid #E4DCCB; color:#151515; }
 .s2-streak .sh{ position:relative; height:128px; background:#FF8A00; overflow:hidden; }
 .s2-streak .sh::after{ content:''; position:absolute; left:0; right:0; bottom:-1px; height:34%; background:#F6F1E7; clip-path:polygon(0 60%,16% 25%,36% 25%,58% 62%,80% 72%,100% 30%,100% 100%,0 100%); z-index:3; }
-.s2-streak .kd{ position:absolute; left:14px; top:12px; z-index:4; padding:4px 10px; border-radius:999px; background:rgba(246,241,231,.92); font:700 11px 'Barlow',sans-serif; letter-spacing:.08em; text-transform:uppercase; color:#151515; }
 .s2-streak .tt{ position:absolute; left:14px; top:40px; z-index:4; max-width:58%; font:italic 800 34px/.92 'Barlow Condensed','Arial Narrow',sans-serif; text-transform:uppercase; color:#151515; }
 .s2-streak .fx{ position:absolute; right:4%; bottom:6%; height:92%; z-index:2; transform-origin:50% 0; animation:s2sway 4.2s ease-in-out infinite; }
 .s2-streak .gl{ position:absolute; right:-4%; bottom:-10%; width:60%; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle,rgba(255,255,255,.7),rgba(255,255,255,0) 68%); opacity:var(--gl,0); z-index:1; }
@@ -6780,13 +6776,6 @@ html.s2 #goalSheet .lift-sheet-panel button:not(.primary):not(.lift-sheet-x){ bo
 .s2-streak .fl svg{ flex:none; height:var(--fh,40px); width:auto; fill:var(--fc,#FF8A00); stroke:#151515; stroke-width:1.6; stroke-linejoin:round; transition:height .3s; }
 .s2-streak .fl b{ font:italic 800 52px/.85 'Barlow Condensed','Arial Narrow',sans-serif; font-variant-numeric:tabular-nums; }
 .s2-streak .fl span{ font:700 12px 'Barlow',sans-serif; text-transform:uppercase; letter-spacing:.06em; color:#5E574C; padding-bottom:3px; }
-.s2-streak .dd{ display:flex; justify-content:space-between; gap:4px; background:#fff; border:1.5px solid #E4DCCB; border-radius:14px; padding:8px 10px; }
-.s2-streak .dy{ display:flex; flex-direction:column; align-items:center; gap:4px; font:700 10px 'Barlow',sans-serif; color:#5E574C; text-transform:uppercase; }
-.s2-streak .dt{ width:24px; height:24px; border-radius:50%; border:2px solid #CFC6B5; background:#fff; display:flex; align-items:center; justify-content:center; box-sizing:border-box; }
-.s2-streak .dt svg{ width:13px; height:13px; fill:none; stroke:#151515; stroke-width:3.4; stroke-linecap:round; stroke-linejoin:round; opacity:0; }
-.s2-streak .dt.on{ background:#FF8A00; border-color:#FF8A00; } .s2-streak .dt.on svg{ opacity:1; }
-.s2-streak .dt.td{ border-style:dashed; border-color:#151515; }
-.s2-streak .pl{ align-self:flex-start; padding:7px 13px; border-radius:11px; background:#FF8A00; color:#151515; font:italic 800 17px/1 'Barlow Condensed','Arial Narrow',sans-serif; text-transform:uppercase; transform:rotate(-1.5deg); }
 @keyframes s2sway{ 0%,100%{ transform:rotate(-2.6deg) } 50%{ transform:rotate(2.6deg) } }
 @keyframes s2sfall{ to{ transform:translateY(200px) rotate(var(--r)); } }
 @media (prefers-reduced-motion: reduce){ .s2-streak .fx, .s2-streak .cb i{ animation:none; } }
@@ -7959,20 +7948,12 @@ html.studio:not(.pn):not(#_):not(#__) .s3-weekc .s3-bars .bc:not(:last-child) .b
 html.studio:not(.pn):not(#_):not(#__) .s2-streak{ background:transparent !important; border:0 !important; border-radius:0 !important; margin:0 0 18px; }
 html.studio:not(.pn):not(#_):not(#__) .s2-streak .sh{ height:150px; background:var(--ck,#3EC4FF) !important; border-radius:0; }
 html.studio:not(.pn):not(#_):not(#__) .s2-streak .sh::after, html.studio:not(.pn):not(#_):not(#__) .s2-streak .fx, html.studio:not(.pn):not(#_):not(#__) .s2-streak .gl, html.studio:not(.pn):not(#_):not(#__) .s2-streak .cb{ display:none !important; }
-html.studio:not(.pn):not(#_):not(#__) .s2-streak .kd{ background:transparent !important; padding:0 !important; left:16px; top:16px; font:500 10px/1 var(--st-font) !important; letter-spacing:.09em; color:#111 !important; -webkit-text-fill-color:#111 !important; }
 html.studio:not(.pn):not(#_):not(#__) .s2-streak .tt{ left:16px; top:auto; bottom:16px; max-width:85%; font:300 40px/1 var(--st-font) !important; letter-spacing:-.04em; text-transform:none !important; color:#111 !important; -webkit-text-fill-color:#111 !important; }
 html.studio:not(.pn):not(#_):not(#__) .s2-streak .ms{ background:#111 !important; color:#fff !important; -webkit-text-fill-color:#fff !important; border-radius:0; }
 html.studio:not(.pn):not(#_):not(#__) .s2-streak .sb{ padding:14px 0 0; }
 html.studio:not(.pn):not(#_):not(#__) .s2-streak .fl svg{ fill:var(--st-ink) !important; stroke:none !important; }
 html.studio:not(.pn):not(#_):not(#__) .s2-streak .fl b{ font:300 52px/.9 var(--st-font) !important; font-style:normal !important; letter-spacing:-.04em; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
 html.studio:not(.pn):not(#_):not(#__) .s2-streak .fl span{ font:500 10px/1 var(--st-font) !important; letter-spacing:.09em; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
-html.studio:not(.pn):not(#_):not(#__) .s2-streak .pl:not(#_){ border:0 !important; padding:0 !important; background:transparent !important; border-radius:0 !important; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
-html.studio:not(.pn):not(#_):not(#__) .s2-streak .dd{ background:transparent !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-bottom:1px solid var(--st-line) !important; border-radius:0 !important; padding:12px 0 !important; }
-html.studio:not(.pn):not(#_):not(#__) .s2-streak .dy{ color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; font:500 9.5px/1 var(--st-font) !important; letter-spacing:.09em; }
-html.studio:not(.pn):not(#_):not(#__) .s2-streak .dt{ background:transparent !important; border:1px solid var(--st-line) !important; }
-html.studio:not(.pn):not(#_):not(#__) .s2-streak .dt.on{ background:var(--st-ink) !important; border-color:var(--st-ink) !important; }
-html.studio:not(.pn):not(#_):not(#__) .s2-streak .dt svg{ stroke:var(--st-ink) !important; }
-html.studio:not(.pn):not(#_):not(#__) .s2-streak .dt.on svg{ stroke:var(--st-paper) !important; }
 
 /* The workout log in White and Black: one calm column. Title large and light, the clock a quiet line under it, text tabs, a hairline-ruled lift with plain figures, one ink Save, and everything else as text. Piñata keeps its own. */
 html.studio:not(.pn):not(#_) #logSheet .lift-sheet-panel{ padding-top:calc(env(safe-area-inset-top, 0px) + 14px) !important; padding-left:22px !important; padding-right:22px !important; background:var(--st-paper) !important; color:var(--st-ink) !important; }
@@ -8063,10 +8044,9 @@ html.studio:not(.pn) body .morning-panel .mn-unit, html.studio:not(.pn) body .mo
 html.studio:not(.pn) body .morning-panel button.small:not(.morning-done):not(#_){ border:1px solid var(--st-line) !important; background:transparent !important; color:var(--st-ink) !important; border-radius:999px !important; letter-spacing:.09em; text-transform:uppercase; font-size:12px !important; min-height:44px; }
 html.studio:not(.pn) body .morning-panel button.primary.morning-done:not(#_){ box-shadow:none !important; }
 html.studio:not(.pn) body .morning-sheet .s2-streak .sh:not(#_):not(#__){ background:transparent !important; height:auto !important; padding:22px 0 4px; }
-html.studio:not(.pn) body .morning-sheet .s2-streak .kd:not(#_):not(#__){ position:static !important; display:block; margin:0 0 10px; }
 html.studio:not(.pn) body .morning-sheet .s2-streak .tt:not(#_):not(#__){ position:static !important; max-width:none !important; font-size:46px !important; }
 html.studio:not(.pn) body .morning-sheet .s2-streak .fl svg{ display:none !important; }
-html.studio:not(.pn) body .morning-sheet .s2-streak :is(.kd,.tt):not(#_):not(#__):not(#___){ color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn) body .morning-sheet .s2-streak .tt:not(#_):not(#__):not(#___){ color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
 html.studio:not(.pn) body .morning-panel .subj-dot::before{ margin-right:0 !important; width:1.6em !important; }
 html.studio body .morning-panel button.primary.morning-done:not(#_):not(#__):not(#___){ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border:0 !important; border-radius:999px !important; }
 /* THE CHECK-IN, LAID OUT TO FIT: Done sits after the answers rather than over them, the wake time is not
@@ -8075,13 +8055,15 @@ html.studio:not(.pn) body .morning-panel button.primary.morning-done:not(#_):not
 html.studio:not(.pn) body .morning-panel .mn-field input[type="time"]::-webkit-calendar-picker-indicator{ display:none; }
 html.studio:not(.pn) body .morning-panel .mn-field input:not(#_):not(#__):not(#___){ font-size:26px !important; min-width:0 !important; width:100% !important; }
 html.studio:not(.pn) body .morning-panel .mn-field input[type="time"]:not(#_):not(#__):not(#___){ font-size:20px !important; }
-html.studio:not(.pn) body .morning-sheet .s2-streak .pl:not(#_):not(#__):not(#___){ display:none !important; }
 html.studio:not(.pn) body .morning-sheet .s2-streak .tt:not(#_):not(#__):not(#___){ font-size:34px !important; }
 .morning-panel .subj-tags{ display:flex; flex-wrap:wrap; gap:8px; }
 html.studio body .morning-panel .subj-tag:not(#_):not(#__){ all:unset; position:relative !important; box-sizing:border-box; display:inline-flex; align-items:center; min-height:44px; padding:0 16px !important; border:1px solid var(--st-line) !important; border-radius:999px !important; font:400 15px/1 var(--st-font) !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; background:transparent !important; cursor:pointer; }
 html.studio body .morning-panel .subj-tag.on:not(#_):not(#__){ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border-color:var(--st-ink) !important; }
 /* RECOVER. Week mode hides today's card; every week bar shows its value; rows keep one baseline. */
 html.studio:not(.pn) #panel-recover .s3-hero[hidden]:not(#_):not(#__):not(#___){ display:none !important; }
+/* Nothing logged yet: the empty card stands in for the Charge hero. The other chips and Week keep their own. */
+html.studio:not(.pn) body.st-e-recover #panel-recover:not(.rc-nc) .s3-hero:not(#_):not(#__):not(#___){ display:none !important; }
+html.studio:not(.pn) body #panel-recover.rc-nc #stEmpRec:not(#_):not(#__):not(#___){ display:none !important; }
 html.studio:not(.pn):not(#_):not(#__) #panel-recover .s3-weekc .s3-bars.rb .bc .bv{ visibility:visible; }
 #panel-recover .s3-bars.rb .bc.td .bl{ color:var(--st-ink,#151515); font-weight:700; }
 #panel-recover .s3-row .rt i:empty{ display:none; }
@@ -8089,14 +8071,6 @@ html.studio:not(.pn):not(#_):not(#__) #panel-recover .s3-weekc .s3-bars.rb .bc .
 #panel-recover .rc-recap .rr{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:10px 0; border-top:1px solid var(--st-line,#E4DCCB); font:400 14px/1.3 var(--st-font,inherit); color:var(--st-ink,#151515); }
 #panel-recover .rc-recap .rr span{ color:var(--st-dim,#55554f); } #panel-recover .rc-recap .rr b{ font-weight:500; text-align:right; }
 #panel-recover .rc-recap .s3-p{ margin:10px 0 0; }
-#stRecChart .rc-wrap{ position:relative; }
-#stRecChart .rc-norm{ position:absolute; left:0; right:0; border-top:1px dashed var(--st-dim,#888); pointer-events:none; z-index:2; }
-#stRecChart .rc-norm span{ position:absolute; left:0; bottom:3px; font:500 10px/1 var(--st-font,inherit); letter-spacing:.06em; text-transform:uppercase; color:var(--st-dim,#555); background:var(--st-paper,#fff); padding:0 3px; }
-#stRecChart .rc-days{ display:flex; gap:3.2px; margin-top:6px; font:500 9.5px/1 var(--st-font,inherit); color:var(--st-dim,#555); }
-#stRecChart .rc-days span{ flex:1; text-align:center; } #stRecChart .rc-days span.td{ color:var(--st-ink,#111); font-weight:700; }
-#stRecChart .rc-dots{ display:flex; gap:3.2px; }
-#stRecChart .rc-dots i{ flex:1; aspect-ratio:1; border-radius:50%; border:1px solid var(--st-ink,#111); box-sizing:border-box; max-height:22px; }
-#stRecChart .rc-dots i.on{ background:var(--st-ink,#111); }
 /* SEE WHY: what pushed today's number up and down, in points. */
 .score-why[hidden]{ display:none !important; }
 .score-why{ margin:14px 0 6px; display:grid; grid-template-columns:1fr 1fr; gap:6px 18px; text-align:left; }
@@ -20553,7 +20527,7 @@ async function maybeAskMorning(force, opts){
   sheet.innerHTML = `<div class="morning-panel" role="dialog" aria-modal="true" aria-label="This morning">
       <div class="lift-sheet-head"><span>This morning</span>
         <button type="button" class="lift-sheet-x" aria-label="Not now">\u00d7</button></div>
-      ${(askNight && !editNight && !nativeApp && (usual.hrs != null || usual.wake)) ? '<div class="morning-usual">Filled in with your usual night. Change anything that was different, then Done.</div>' : ''}
+      ${(askNight && !editNight && !nativeApp && (usual.hrs != null || usual.wake)) ? '<div class="morning-usual">Your usual night. Change anything different.</div>' : ''}
       ${nightRow}
       <div class="morning-q">Alcohol last night</div>
       ${dots('morningAlcohol', [[0,'None'],[1,'A drink or two'],[2,'More']])}
@@ -20562,8 +20536,7 @@ async function maybeAskMorning(force, opts){
       <div class="morning-q">Anything else?</div>
       <div class="subj-tags" role="group" aria-label="Anything else">${[['tagStress','Stress'],['tagTravel','Travel'],['tagCaffeine','Late caffeine']].map(([f, t])=>
         `<button type="button" class="subj-tag${entry && +entry[f] > 0 ? ' on' : ''}" data-tag="${f}" aria-pressed="${entry && +entry[f] > 0 ? 'true' : 'false'}">${t}</button>`).join('')}</div>
-      <div class="score-note" style="margin-top:var(--sp-3); color:rgba(var(--ink-rgb),0.6);">Helps us not read a drink or a bug as fatigue.</div>
-      <button type="button" class="primary morning-done">${askNight && !editNight && !nativeApp && (usual.hrs != null || usual.wake) ? 'Done, usual night' : 'Done'}</button>
+      <button type="button" class="primary morning-done">Done</button>
     </div>`;
 
   // Dialed, not typed — see the note on wireWheelField. Only when nightRow actually rendered
@@ -33005,34 +32978,22 @@ function paintScoreRing(value, ch){
   stack.insertAdjacentHTML('afterbegin', chargeRingSvg(ch, value, 4.5, { from: 0, span: 360, plain: true }));
   stack.classList.add('has-ring');
   if(key){
-    /* THE BREAKDOWN, opened by tapping the mascot: what you woke with, each drain with when
-       and why, and what is left. The same numbers the ring draws. */
+    /* THE BREAKDOWN, opened by tapping the mascot: what you woke with and each drain with when.
+       What is left is the number in the ring. The same numbers the ring draws. */
     const sheet = document.getElementById('scoreDetailSheet');
     if(sheet) sheet.classList.toggle('has-breakdown', !!ch);
     if(!ch){ key.hidden = true; return; }
     const clock = t=>{ if(!t) return ''; const d = new Date(t); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
-    const why = p=>{
-      if(p.label === 'day') return 'more steps than you usually have by now';
-      if(p.label === 'long day') return 'awake more than 12 hours';
-      if(p.label === 'low fuel') return 'eaten less than you need by now';
-      if(p.label === 'low water') return 'drunk less than you need by now';
-      if(p.label === 'conditioning') return 'a finisher or metcon, by how hard it is on recovery';
-      if(p.label === 'underfuelled') return 'yesterday you ate well under what your training used';
-      const size = p.size == null ? 'priced as a typical session' : p.size > 1.15 ? 'bigger than your usual' : p.size < 0.85 ? 'lighter than your usual' : 'about your usual';
-      return (p.health ? 'from Apple Health, ' : '') + size;
-    };
     const name = { lift: 'Lift', run: 'Run', day: 'Busy day', 'long day': 'Long day', 'low fuel': 'Low fuel', 'low water': 'Low water', underfuelled: 'Underfuelled', conditioning: 'Conditioning' };
     const sym = { lift: 'strength', run: 'run', day: 'steps', 'long day': 'longday', 'low fuel': 'drain', 'low water': 'drain', underfuelled: 'drain', conditioning: 'drain' };
     const ic = k=> `<i class="cr-ic">${dfIcon(k, 18)}</i>`;
     const rows = [`<div class="cr-row">${ic('sleep')}<span>Woke with</span><b>${ch.start}</b></div>`]
-      .concat(ch.parts.map(p=> `<div class="cr-row">${ic(sym[p.label] || 'drain')}<span>${name[p.label] || p.label}${p.at ? ' \u00b7 ' + clock(p.at) : ''}<small>${why(p)}</small></span><b>\u2212${p.pts}</b></div>`))
-      .concat([`<div class="cr-row cr-total">${ic('charge')}<span>Left now</span><b>${ch.charge}</b></div>`]);
-    key.innerHTML = rows.join('') + (ch.drainFactor && Math.abs(ch.drainFactor - 1) > 0.05
-      ? `<div class="cr-foot">Sessions are scaled \u00d7${ch.drainFactor.toFixed(2)}, learned from your days with two.</div>` : '');
+      .concat(ch.parts.map(p=> `<div class="cr-row">${ic(sym[p.label] || 'drain')}<span>${name[p.label] || p.label}${p.at ? ' \u00b7 ' + clock(p.at) : ''}</span><b>\u2212${p.pts}</b></div>`));   // what is left is the number in the ring
+    key.innerHTML = rows.join('');
     key.hidden = false;
   }
 }
-/* SEE WHY: the three inputs pushing today's number up most and the three pulling it down, in points, so the
+/* SEE WHY: the two inputs pushing today's number up most and the two pulling it down, in points, so the
    number and its reasons sit on one screen. Labels are the score's own. A tagged day says it is not setting
    your normal, the same way a drink does. */
 const SR_DAY_TAGS = { tagStress:'stress', tagTravel:'travel', tagCaffeine:'late caffeine' };
@@ -33041,7 +33002,7 @@ function paintScoreWhy(sr){
   if(!sr || !sr.available){ el.hidden = true; return; }
   let d = [];
   try{ d = srDriversToday(sr).filter(x=> Math.round(x.pts) !== 0); } catch(e){}
-  const down = d.filter(x=> x.pts < 0).slice(0, 3), up = d.filter(x=> x.pts > 0).reverse().slice(0, 3);
+  const down = d.filter(x=> x.pts < 0).slice(0, 2), up = d.filter(x=> x.pts > 0).reverse().slice(0, 2);
   const row = x=> `<div class="sw-r"><span>${escapeHtmlLite(x.label)}</span><b>${fmtPts(x.pts)}</b></div>`;
   const ents = sr.win && sr.win.entries, last = ents && ents[ents.length - 1];
   const tags = last && last.date === todayStr ? Object.keys(SR_DAY_TAGS).filter(k=> +last[k] > 0).map(k=> SR_DAY_TAGS[k]) : [];
@@ -54497,35 +54458,13 @@ loadGoalProfile().then(async ()=>{
         /* THE 14 DAYS FOLLOW THE CHIP: Charge each morning against your normal (50), nights slept, check-ins,
            or meditation minutes. Read from the score already worked out, not a fresh run of it. Week mode has
            its own recap card, so this goes. */
-        var rpn=document.getElementById('panel-recover'), rch=((rpn&&rpn.querySelector('.s3-chips button.on'))||{dataset:{}}).dataset.c||'charge';
-        var rwk=!!document.querySelector('#panel-recover .s3-seg button[data-m="week"].on');
+        /* Recover's day view is the number and its rows; the bars are one tap on, in Week. Only the empty state is placed here. */
         var sr0=(typeof lastSrResult!=='undefined'&&lastSrResult&&lastSrResult.available)?lastSrResult:null, ss0=(sr0&&sr0.shownSeries)||{};
-        var D14=[]; for(var di=13;di>=0;di--) D14.push(stDay(di));
-        var E14=[]; for(var dj=0;dj<14;dj++){ var en=null; try{ en=JSON.parse((await window.storage.get('entry:'+D14[dj])).value); }catch(e){} E14.push(en); }
-        var cv14=D14.map(function(d,i){ if(d===todayStr&&sr0) return (sr0.charge&&sr0.charge.start!=null)?sr0.charge.start:sr0.shown; return ss0[d]!=null?Math.round(ss0[d]):null; });
-        var sv14=E14.map(function(e){ return e&&+e.durationHrs>0?+e.durationHrs:null; });
-        var rNone=!cv14.some(function(x){ return x!=null; })&&!sv14.some(function(x){ return x!=null; }); document.body.classList.toggle('st-e-recover',rNone);
-        if(rNone){ stRm('stRecChart'); stRm('stEmpRecChart'); stEmp('stEmpRec','panel-recover',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Charge',t:'Tank unknown.',cap:'Check in and we’ll tell you how much you’ve got.',btn:'Check in'},function(){ var g=document.querySelector('#panel-recover .s3-hero .go'); if(g) g.click(); }); }
-        else if(rwk){ stRm('stEmpRec'); stRm('stRecChart'); stRm('stEmpRecChart'); }
-        else { stRm('stEmpRec');
-          var lett=D14.map(function(d){ try{ return new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'narrow'}); }catch(e){ return ''; } });
-          var daysRow='<div class="rc-days" aria-hidden="true">'+lett.map(function(l,i){ return '<span'+(i===13?' class="td"':'')+'>'+l+'</span>'; }).join('')+'</div>';
-          function cbars(vals,mx,norm,nl,fmt){ var W=330,H=100,gap=3.2,bw=(W-gap*13)/14,o='';
-            vals.forEach(function(v,i){ var x=(i*(bw+gap)).toFixed(1); if(v!=null&&v>0){ var h=Math.max(3,Math.min(1,v/mx)*(H-2)); o+='<rect class="'+(i===13?'hl':'')+'" x="'+x+'" y="'+(H-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'"/>'; }
-              o+='<rect class="hit" data-l="'+(stDayLabel(13-i)+' · '+(v!=null&&v>0?fmt(v):'nothing logged')).replace(/"/g,'&quot;')+'" x="'+(i*(bw+gap)-gap/2).toFixed(1)+'" y="0" width="'+(bw+gap).toFixed(1)+'" height="'+H+'"/>'; });
-            return '<div class="rc-wrap"><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+o+'</svg>'+(norm!=null?'<div class="rc-norm" style="bottom:'+Math.round(norm/mx*100)+'%"><span>'+nl+'</span></div>':'')+'</div>'+daysRow; }
-          var rh='';
-          if(rch==='sleep'){ var sl=sv14.filter(function(x){ return x!=null; });
-            rh=sl.length<2?'':'<div class="lab cl">Sleep · last 14 nights</div>'+cbars(sv14,Math.max(9,Math.max.apply(null,sl)),7.5,'7 h 30',function(v){ var m=Math.round(v*60); return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'); }); }
-          else if(rch==='streak'){ var dn14=E14.map(function(e){ return !!(e&&((e.alcohol!=null&&e.alcohol!=='')||(e.unwell!=null&&e.unwell!==''))); });
-            rh='<div class="lab cl">Check-ins · last 14 days</div><div class="rc-dots" aria-label="'+dn14.filter(Boolean).length+' of 14 days checked in" role="img">'+dn14.map(function(on){ return '<i'+(on?' class="on"':'')+'></i>'; }).join('')+'</div>'+daysRow; }
-          else if(rch==='mind'){ var mv=[]; for(var mk2=0;mk2<14;mk2++){ var mr=null; try{ mr=JSON.parse((await window.storage.get('mind:'+D14[mk2])).value); }catch(e){} var own=((mr&&mr.sessions)||[]).reduce(function(a,x){ return a+(+x.min||0); },0), hl=(E14[mk2]&&E14[mk2].mindfulMin>0)?+E14[mk2].mindfulMin:0; mv.push(own+hl||null); }
-            rh=mv.some(function(x){ return x; })?'<div class="lab cl">Minutes · last 14 days</div>'+cbars(mv,Math.max(15,Math.max.apply(null,mv.map(function(x){ return x||0; }))),10,'10 min',function(v){ return v+' min'; }):''; }
-          else { var cn=cv14.filter(function(x){ return x!=null; });
-            rh=cn.length<2?'':'<div class="lab cl">Charge · last 14 days</div>'+cbars(cv14,100,50,'Your normal',function(v){ return v+' charge'; }); }
-          if(!rh){ stRm('stRecChart'); if(rch==='charge'||rch==='sleep') stEmp('stEmpRecChart','panel-recover',function(pn){ return pn.querySelector('.s3-hero'); },{lab:(rch==='charge'?'Charge':'Sleep')+' history',t:'Too early to draw.',cap:'A couple of check-ins and it shows up.',mini:1}); else stRm('stEmpRecChart'); }
-          else { stRm('stEmpRecChart'); stPlace('stRecChart','panel-recover',function(pn){ return pn.querySelector('.s3-hero'); },rh); }
-        }
+        var rAny=!!(sr0&&(sr0.shown!=null||(sr0.charge&&sr0.charge.start!=null)));
+        for(var di=0;di<14&&!rAny;di++){ var dd=stDay(di); if(ss0[dd]!=null){ rAny=true; break; } var en=null; try{ en=JSON.parse((await window.storage.get('entry:'+dd)).value); }catch(e){} if(en&&+en.durationHrs>0) rAny=true; }
+        var rNone=!rAny; document.body.classList.toggle('st-e-recover',rNone);
+        if(rNone){ stEmp('stEmpRec','panel-recover',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Charge',t:'Tank unknown.',cap:'Check in and we’ll tell you how much you’ve got.',btn:'Check in'},function(){ var g=document.querySelector('#panel-recover .s3-hero .go'); if(g) g.click(); }); }
+        else stRm('stEmpRec');
       } else if(cur==='insights'||cur==='plan'){
         var res=await window.storage.list('training:'), keys=(res&&res.keys)||[], byDay={}, sess={};
         for(var j=0;j<keys.length;j++){ var m=keys[j].match(/^training:(\d{4}-\d{2}-\d{2})/); if(!m) continue; var d=m[1]; var rec=null; try{ rec=JSON.parse((await window.storage.get(keys[j])).value); }catch(e){} if(!rec) continue;
@@ -55870,7 +55809,6 @@ loadGoalProfile().then(async ()=>{
   /* ---------- the morning streak ---------- */
   (function(){
     var TIERS=[[1,'Starting','Day one',0,0,40],[7,'One week','1 week',.15,10,46],[14,'Two weeks','2 weeks',.3,14,52],[30,'A month','1 month',.5,20,58],[60,'Two months','2 months',.7,26,64],[100,'A hundred','100',.9,34,70]];
-    var WORDS=['Stronger each day.','Habit forming.','Consistency hits different.','Built by routine.','Still showing up.','Unstoppable.'];
     function ix(n){ var k=0; TIERS.forEach(function(t,i){ if(n>=t[0]) k=i; }); return k; }
     async function compute(){
       var res=await window.storage.list('entry:'), have={}; ((res&&res.keys)||[]).forEach(function(k){ have[k.replace('entry:','')]=1; });
@@ -55887,15 +55825,13 @@ loadGoalProfile().then(async ()=>{
       card.style.setProperty('--gl',tr[3]); card.style.setProperty('--fh',tr[5]+'px'); card.style.setProperty('--fc',count>=30?'#FF3E9E':(count>=7?'#FFC24D':'#FF8A00'));
       card.classList.toggle('m',count>=7);
       card.querySelector('.tt').textContent=count>=7?tr[1]:'Keep it going';
-      card.querySelector('.mst').textContent=tr[2]; card.querySelector('.fn').textContent=count; card.querySelector('.pl').textContent=WORDS[Math.min(5,k)];
-      var D=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], ti=st.weekDates.indexOf(todayStr);
-      card.querySelector('.dd').innerHTML=D.map(function(dn,i){ var on=st.week[i]||(i===ti&&todayOn); return '<div class="dy"><div class="dt'+(on?' on':'')+(i===ti&&!on?' td':'')+'"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></div>'+dn+'</div>'; }).join('');
+      card.querySelector('.mst').textContent=tr[2]; card.querySelector('.fn').textContent=count;
       var cb=card.querySelector('.cb'); cb.innerHTML=''; if(!reduced()){ var cols=['#ffffff','#151515','#FFC24D','#FF3E9E','#C8F031']; for(var i=0;i<tr[4];i++){ var e=document.createElement('i'); e.style.cssText='left:'+(Math.random()*100)+'%;background:'+cols[i%5]+';width:'+(5+Math.random()*5)+'px;--t:'+(3+Math.random()*3)+'s;--r:'+(Math.random()*720-360)+'deg;animation-delay:'+(-Math.random()*5)+'s'; cb.appendChild(e); } }
     }
     function mount(sheet){
       var pn=sheet.querySelector('.morning-panel'); if(!pn||pn.querySelector('.s2-streak')) return;
       var card=document.createElement('div'); card.className='s2-streak'; /* White and Black: the colour screen changes with the day, one of the five tab colours in turn. */ (function(){ var C=['#FF5C8A','#FF8A00','#3EC4FF','#8BE04A','#A97BFF'], n=Math.floor(new Date(todayStr+'T12:00:00Z').getTime()/864e5); card.style.setProperty('--ck',C[((n%C.length)+C.length)%C.length]); })();
-      card.innerHTML='<div class="sh"><span class="kd">Morning check-in</span><div class="ms"><i></i><span class="mst"></span></div><div class="tt"></div><div class="cb"></div><div class="gl"></div><img class="fx" alt="" src="shell/animals_fox.webp"></div><div class="sb"><div class="fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 3 3 3 0-4-1-6 0-9Z"/></svg><b class="fn">0</b><span>day streak</span></div><div class="dd"></div><div class="pl"></div></div>';
+      card.innerHTML='<div class="sh"><div class="ms"><i></i><span class="mst"></span></div><div class="tt"></div><div class="cb"></div><div class="gl"></div><img class="fx" alt="" src="shell/animals_fox.webp"></div><div class="sb"><div class="fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 3 3 3 0-4-1-6 0-9Z"/></svg><b class="fn">0</b><span>day streak</span></div></div>';
       var head=pn.querySelector('.lift-sheet-head'); (head||pn).insertAdjacentElement(head?'afterend':'afterbegin',card);
       compute().then(function(st){ card.__st=st; paint(card,st,st.todayDone?st.n:Math.max(st.n,0),st.todayDone); if(!st.n&&!st.todayDone){ card.querySelector('.fn').textContent='0'; card.querySelector('.tt').textContent='Start today'; } }).catch(function(){});
     }
@@ -56325,7 +56261,7 @@ loadGoalProfile().then(async ()=>{
         var days=weekDays(); R.sleep=[]; R.rhr=null; R.rhrDate=null;
         for(var i=0;i<days.length;i++){ var e=await jget('entry:'+days[i],null); R.sleep.push(e&&e.durationHrs!=null?+e.durationHrs:0); if(e&&e.restingHR!=null){ R.rhr=+e.restingHR; R.rhrDate=days[i]; } if(days[i]===todayStr) R.night=e; }
         /* Monday to Sunday, the same weeks the streaks count in. */
-        var wd=getWeekDates(), wk={dates:wd,sleep:[],charge:[],done:[]};
+        var wd=getWeekDates(), wk={dates:wd,sleep:[],charge:[]};
         for(var j=0;j<wd.length;j++){ var we=wd[j]>todayStr?null:await jget('entry:'+wd[j],null); wk.sleep.push(we&&we.durationHrs!=null?+we.durationHrs:0); wk.charge.push(wd[j]>todayStr?null:chargeOn(wd[j])); }
         R.wk=wk;
         try{ R.plan=await nightPlan(); }catch(e){}
@@ -56369,17 +56305,14 @@ loadGoalProfile().then(async ()=>{
       var M=R.mind||{today:{own:0,health:0,total:0,sessions:[]},week:[0,0,0,0,0,0,0],weekTotal:0,streak:0}, t=M.today;
       var hero={t:'Mind',m:t.total+' min',art:svg(MINDP,'big'),go:'Start',act:mindTimerSheet};
       var status;
-      if(t.total>=MIND_DAY) status={t:'Done for today',p:'You have had your '+MIND_DAY+' minutes.',k:'good',ic:IC.moon};
-      else if(t.total>0) status={t:t.total+' of '+MIND_DAY+' minutes',p:'A little more gets you there. Even a few minutes counts.',k:'warn',ic:IC.moon};
-      else status={t:'Nothing yet today',p:'Start a timer, or log minutes from another app. Three minutes counts as a day.',k:'',ic:IC.moon};
-      var n=t.sessions.length, bits=[]; if(t.own) bits.push(t.own+' min here'+(n?' ('+n+' session'+(n===1?'':'s')+')':'')); if(t.health) bits.push(t.health+' min from Apple Health');
-      var rows=rowHTML(MINDP,'Today',bits.length?bits.join(' · '):'Nothing logged yet','<span class="rm">'+t.total+'</span>',' data-r="mindgo"')
-        +rowHTML(IC.scale,'This week','About '+MIND_WEEK+' minutes is 10 a day','<span class="rm">'+M.weekTotal+' / '+MIND_WEEK+'</span>',' data-r="mindweek"')
-        +rowHTML(IC.flame,'Mind streak','Days in a row with at least '+MIND_COUNTS+' minutes','<span class="rm">'+M.streak+' day'+(M.streak===1?'':'s')+'</span>',' data-r="mindweek"')
-        +rowHTML('<path d="M12 5v14M5 12h14"/>','Log minutes','Add a session from another app or one you forgot','<span class="rm"></span>',' data-r="mindlog"');
+      /* One line under the number; today's breakdown, the week and the aim are one tap on, in Week. */
+      if(t.total>=MIND_DAY) status={t:'Done for today',p:'',k:'good',ic:IC.moon};
+      else if(t.total>0) status={t:'',p:'A few more minutes gets you to '+MIND_DAY+'.',k:'warn',ic:IC.moon};
+      else status={t:'',p:'Three minutes counts as a day.',k:'',ic:IC.moon};
+      var rows=rowHTML(IC.flame,'Mind streak',MIND_COUNTS+' min or more a day','<span class="rm">'+M.streak+' day'+(M.streak===1?'':'s')+'</span>',' data-r="mindweek"')
+        +rowHTML('<path d="M12 5v14M5 12h14"/>','Log minutes','From another app','<span class="rm"></span>',' data-r="mindlog"');
       var days=getWeekDates(), labels=days.map(dayLetter);
-      var week='<div class="wk-h"><b>Minutes</b><span>'+(M.weekTotal?M.weekTotal+' this week':'Nothing logged yet')+'</span></div>'+recBars(M.week,labels,{line:MIND_DAY,lineLabel:MIND_DAY+' min',fmt:function(v){ return Math.round(v); },cls:'w',today:days.indexOf(todayStr)})
-        +'<p class="s3-p" style="margin:10px 4px 0">Apple Health minutes come from apps such as Calm, Headspace and the Apple Watch Mindfulness app. This is its own number and does not change your Charge.</p>';
+      var week='<div class="wk-h"><b>Minutes</b><span>'+(M.weekTotal?M.weekTotal+' of '+MIND_WEEK+' this week':'Nothing logged yet')+'</span></div>'+recBars(M.week,labels,{line:MIND_DAY,lineLabel:MIND_DAY+' min',fmt:function(v){ return Math.round(v); },cls:'w',today:days.indexOf(todayStr)});
       paintShared(rp,rp.__st,hero,status,rows,week); rp.querySelector('.s3-chips').hidden=false;
     }
     function mindLogSheet(){
@@ -56398,10 +56331,10 @@ loadGoalProfile().then(async ()=>{
       openSheet('Meditate','<div class="mind-box"></div>',function(sh){
         var box=sh.querySelector('.mind-box');
         function pick(){
-          box.innerHTML='<p class="s3-p">How long? Sit comfortably, and let your attention rest on your breathing.</p><div class="s3-picks" role="group" aria-label="Length">'+[3,5,10,15,20].map(function(v){ return '<button type="button" class="s3-pick'+(v===dur?' sel':'')+'" data-d="'+v+'">'+v+' min</button>'; }).join('')+'</div><button type="button" class="s3-save" data-go="1">Start</button>';
+          box.innerHTML='<p class="s3-p">How long?</p><div class="s3-picks" role="group" aria-label="Length">'+[3,10,20].map(function(v){ return '<button type="button" class="s3-pick'+(v===dur?' sel':'')+'" data-d="'+v+'">'+v+' min</button>'; }).join('')+'</div><button type="button" class="s3-save" data-go="1">Start</button>';
         }
         function run(){
-          box.innerHTML='<div class="mind-clock">'+fmt(endAt-Date.now())+'</div><div class="mind-bar"><i style="width:0"></i></div><p class="s3-p">Breathe. When your mind wanders, come back to the breath.</p><div class="s3-picks"><button type="button" class="s3-pick" data-end="1">End early</button><button type="button" class="s3-pick" data-cancel="1">Cancel</button></div>';
+          box.innerHTML='<div class="mind-clock">'+fmt(endAt-Date.now())+'</div><div class="mind-bar"><i style="width:0"></i></div><p class="s3-p">Follow your breath.</p><div class="s3-picks"><button type="button" class="s3-pick" data-end="1">Stop</button></div>';
           iv=setInterval(tick,500); tick();
         }
         /* The screen stays on while the timer runs, and on the iPhone a notification marks the end even if the app is in the background. */
@@ -56417,7 +56350,7 @@ loadGoalProfile().then(async ()=>{
           stopIv(); try{ localStorage.removeItem('mind:run'); }catch(e){}
           if(!auto) unbell();
           if(min>=1){ logMind(min,'timer'); box.innerHTML='<div class="mind-clock">Done</div><p class="s3-p">Logged '+Math.round(min)+' minute'+(Math.round(min)===1?'':'s')+'.</p><button type="button" class="s3-save" data-close="1">Close</button>'; if(auto){ try{ if(navigator.vibrate) navigator.vibrate([200,100,200]); }catch(e){} try{ if(typeof haptic==='function') haptic('thud'); }catch(e){} } }
-          else { box.innerHTML='<div class="mind-clock">Stopped</div><p class="s3-p">Under a minute, so nothing was logged.</p><button type="button" class="s3-save" data-close="1">Close</button>'; }
+          else { box.innerHTML='<div class="mind-clock">Stopped</div><p class="s3-p">Under a minute, so not logged.</p><button type="button" class="s3-save" data-close="1">Close</button>'; }
         }
         function tick(){
           var left=endAt-Date.now(), pc=Math.min(100,Math.max(0,(1-left/(dur*60000))*100));
@@ -56428,8 +56361,8 @@ loadGoalProfile().then(async ()=>{
         sh.addEventListener('click',function(e){
           var d=e.target.closest('[data-d]'); if(d){ dur=+d.dataset.d; [].forEach.call(box.querySelectorAll('[data-d]'),function(x){ x.classList.toggle('sel',x===d); }); return; }
           if(e.target.closest('[data-go]')){ started=Date.now(); endAt=started+dur*60000; try{ localStorage.setItem('mind:run',JSON.stringify({endAt:endAt,dur:dur})); }catch(x){} wake(); bell(endAt); run(); return; }
+          /* One Stop: a minute or more is logged, less is not. */
           if(e.target.closest('[data-end]')){ finish(Math.floor((Date.now()-started)/60000),false); return; }
-          if(e.target.closest('[data-cancel]')){ stopIv(); unbell(); try{ localStorage.removeItem('mind:run'); }catch(x){} closeSheet(); return; }
           if(e.target.closest('[data-close]')){ closeSheet(); }
         });
         /* Closing the sheet stops the clock here (a run still in progress is logged when it ends), and the watcher goes with it. */
@@ -56463,7 +56396,7 @@ loadGoalProfile().then(async ()=>{
     function rr(k,v){ return '<div class="rr"><span>'+k+'</span><b>'+v+'</b></div>'; }
     function plural(n,w){ return n+' '+w+(n===1?'':'s'); }
     function recPaint(){
-      if(!rp) return; if(rp.__st.c==='mind'){ mindPaint(); return; } var c=rp.__st.c, ch=R.charge, last=R.sleep[R.sleep.length-1], hero, sr=srNow(), N=R.night||{}, est=!!(last&&N.sleepEst), NP=R.plan||{need:7.5};
+      if(!rp) return; rp.classList.toggle('rc-nc',rp.__st.c!=='charge'||rp.__st.m==='week'); if(rp.__st.c==='mind'){ mindPaint(); return; } var c=rp.__st.c, ch=R.charge, last=R.sleep[R.sleep.length-1], hero, sr=srNow(), N=R.night||{}, est=!!(last&&N.sleepEst), NP=R.plan||{need:7.5};
       var done=ch!=null&&sr&&chargeSessionDone(sr), woke=(sr&&sr.charge&&sr.charge.start!=null)?sr.charge.start:null;
       if(c==='sleep') hero={t:'Sleep',m:last?hm(last):'Not logged',scale:'target',score:(R.p&&R.p.sleep!=null)?R.p.sleep:null,art:svg(IC.moon,'big'),go:last?'Edit night':'Check in',act:last?editNight:checkin};
       else if(c==='streak') hero={t:'Check-ins',m:plural(R.streak,'day'),art:'<img alt="" src="shell/animals_fox.webp">',go:R.todayDone?'Done today':'Check in',act:checkin};
@@ -56471,56 +56404,50 @@ loadGoalProfile().then(async ()=>{
       /* The pill beside the number is the band's one word, so the sentence does not say it again. */
       var status;
       if(c==='sleep'){
-        var _ss=bandSay('sleep',(R.p&&R.p.sleep!=null)?R.p.sleep:null,false), lg=R.sleep.filter(function(v){ return v>0; }), av=lg.length>1?lg.reduce(function(a,b){ return a+b; },0)/lg.length:null;
-        if(!last) status={t:'No sleep logged',p:'Check in to add last night.',k:'',ic:IC.moon};
-        else status={t:'',p:(_ss?_ss.p:'')+(av!=null?' Average '+hm(av)+'.':'')+(est?' Estimated.':''),k:_ss?_ss.k:'',ic:IC.moon};
+        var _ss=bandSay('sleep',(R.p&&R.p.sleep!=null)?R.p.sleep:null,false);
+        if(!last) status={t:'',p:'Check in to add last night.',k:'',ic:IC.moon};
+        else status={t:'',p:(_ss?_ss.p:'')+(est?' Estimated.':''),k:_ss?_ss.k:'',ic:IC.moon};
       } else if(c==='streak'){
-        status={t:R.todayDone?'Checked in today':'Not checked in yet',p:(R.ts?'Training '+plural(R.ts.n,'week')+' in a row. ':'')+(R.ss?'Sleep '+plural(R.ss.n,'night')+'.':''),k:R.todayDone?'good':'',ic:IC.flame};
-      } else if(ch==null) status={t:'Check in first',p:'Answer the morning questions and your charge shows up here.',k:'',ic:IC.bolt};
+        status={t:R.todayDone?'Checked in today':'Not checked in yet',p:'',k:R.todayDone?'good':'',ic:IC.flame};
+      } else if(ch==null) status={t:'',p:'Check in and it shows up here.',k:'',ic:IC.bolt};
       else if(done) status={t:'Woke with '+woke,p:(NP.pred!=null?'Back to about '+NP.pred+' by morning if you sleep '+hm(NP.need)+'.':'It refills overnight.'),k:'good',ic:IC.bolt};
-      else { var _cs=bandSay('charge',ch,false); status={t:'',p:_cs.p,k:_cs.k,ic:(_cs.key==='low'?IC.moon:IC.bolt)}; try{ status.p+=bandFactors('charge',{ch:ch,sr:sr,P:R.p}); }catch(e){} }
+      else { var _cs=bandSay('charge',ch,false); status={t:'',p:_cs.p,k:_cs.k,ic:(_cs.key==='low'?IC.moon:IC.bolt)}; }   // the reasons are behind See why
       var B=R.bal, balSub=(B&&B.score!=null)?(B.acwr!=null?'Training '+Math.round(B.acwr*100)+'% of your usual week':'Not enough training logged to compare'):'Needs three nights of sleep logged';
       var P=R.p, slS=(P&&P.sleep!=null)?P.sleep:null, MOON=IC.moon, HEART='<path d="M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.500-7 10-7 10Z"/>';
       var rhrWhen=R.rhrDate===todayStr?'This morning':(R.rhrDate===shiftDateStr(todayStr,-1)?'From yesterday':'From '+(function(){ try{ return new Date(R.rhrDate+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long'}); }catch(e){ return 'earlier'; } })());
       var balRow=rowHTML(IC.scale,'Training and sleep',balSub,'<span class="rm">'+(B&&B.score!=null?B.score:'-')+'</span>',' data-r="balance"');
-      var ssRow=R.ss?rowHTML(MOON,'Sleep streak','Nights of 7 h or more in a row','<span class="rm">'+plural(R.ss.n,'night')+'</span>',' data-r="sleepstreak"'):'';
+      /* Each number in one place: last night and its edit are the Sleep hero, the streaks are on Streak,
+         training against sleep is on Sleep. Charge keeps the two readings that feed it. */
       var rows;
-      if(c==='sleep') rows=rowHTML(MOON,'Last night',last?(est?'Your usual night, estimated. Tap to fix':(N.wakeClock?'Woke '+N.wakeClock+'. Tap to change':'Tap to change')):'Not logged yet','<span class="rm">'+(last?hm(last):'-')+'</span>',' data-r="night"')
-        +(NP.bed?rowHTML(MOON,'Lights out by '+NP.bed,hm(NP.need)+' before your usual '+NP.wake+' wake','<span class="rm"></span>',' data-r="bed"'):'')
-        +balRow+ssRow;
-      else if(c==='streak') rows=rowHTML(IC.flame,'Check-in streak',R.todayDone?'Done today':'Not yet today','<span class="rm">'+plural(R.streak,'day')+'</span>',' data-r="streak"')
-        +(R.ts?rowHTML(IC.flame,'Training streak',R.ts.thisWeek+' of '+R.ts.need+' sessions this week','<span class="rm">'+plural(R.ts.n,'week')+'</span>',' data-r="train"'):'')
-        +ssRow;
+      if(c==='sleep') rows=(NP.bed?rowHTML(MOON,'Lights out by '+NP.bed,'For '+hm(NP.need)+' of sleep','<span class="rm"></span>',' data-r="bed"'):'')
+        +balRow;
+      else if(c==='streak') rows=(R.ts?rowHTML(IC.flame,'Training streak',R.ts.thisWeek+' of '+R.ts.need+' sessions this week','<span class="rm">'+plural(R.ts.n,'week')+'</span>',' data-r="train"'):'')
+        +(R.ss?rowHTML(MOON,'Sleep streak','Nights of 7 h or more','<span class="rm">'+plural(R.ss.n,'night')+'</span>',' data-r="sleepstreak"'):'');
       else rows=rowHTML(MOON,'Sleep',last?hm(last)+' last night'+(est?', estimated':''):'Not logged for today','<span class="rm">'+(slS!=null?slS:'-')+'</span>',' data-r="sleep"')
-        +balRow
-        +(R.rhr!=null?rowHTML(HEART,'Resting heart rate',rhrWhen,'<span class="rm">'+R.rhr+' bpm</span>',' data-r="rhr"'):'')
-        +rowHTML(IC.flame,'Check-in streak',[R.ts?'Training '+plural(R.ts.n,'week'):'',R.ss?'sleep '+plural(R.ss.n,'night'):''].filter(Boolean).join(' · ')||(R.todayDone?'Done today':'Not yet today'),'<span class="rm">'+plural(R.streak,'day')+'</span>',' data-r="streaks"');
+        +(R.rhr!=null?rowHTML(HEART,'Resting heart rate',rhrWhen,'<span class="rm">'+R.rhr+' bpm</span>',' data-r="rhr"'):'');
       /* WEEK: Monday to Sunday, following the chip, every bar with its value. */
       var W=R.wk||{dates:getWeekDates(),sleep:[0,0,0,0,0,0,0],charge:[]}, labels=W.dates.map(dayLetter), ti=W.dates.indexOf(todayStr), week='';
       var lgW=W.sleep.filter(function(v){ return v>0; }), avW=lgW.length?lgW.reduce(function(a,b){ return a+b; },0)/lgW.length:null, under=lgW.filter(function(v){ return v<7; }).length;
       if(c==='sleep'){
         week='<div class="wk-h"><b>Sleep</b><span>'+(avW!=null?'Average '+hm(avW):'Nothing logged this week')+'</span></div>'+recBars(W.sleep,labels,{line:NP.need,lineLabel:hm(NP.need),fmt:hmS,cls:'w',today:ti})
-          +'<div class="rc-recap">'+rr('Nights under 7 h',under+' of '+lgW.length)+(NP.bed?rr('Lights out by',NP.bed):'')+'</div>';
+          +'<div class="rc-recap">'+rr('Nights under 7 h',under+' of '+lgW.length)+'</div>';
       } else if(c==='streak'){
         var dn=W.dates.map(function(d,i){ var on=!!R.week[i], td=d===todayStr; return '<div class="dy"><span class="dt'+(on?' on':'')+(td&&!on?' td':'')+'">'+svg('<path d="M5 12l5 5 9-10"/>')+'</span>'+labels[i]+'</div>'; }).join('');
-        week='<div class="wk-h"><b>Check-ins</b><span>'+R.week.filter(Boolean).length+' of 7 this week</span></div><div class="dots">'+dn+'</div>'
-          +'<div class="rc-recap">'+rr('Check-in streak',plural(R.streak,'day'))+(R.ts?rr('Training this week',R.ts.thisWeek+' of '+R.ts.need):'')+(R.ss?rr('Sleep streak',plural(R.ss.n,'night')):'')+'</div>';
+        week='<div class="wk-h"><b>Check-ins</b><span>'+R.week.filter(Boolean).length+' of 7 this week</span></div><div class="dots">'+dn+'</div>';
       } else {
         /* THE WEEK IN ONE CARD: the average, short nights, what helped and what cost most, and one thing to do. */
         var cv=W.charge.filter(function(v){ return v!=null; }), cav=cv.length?Math.round(cv.reduce(function(a,b){ return a+b; },0)/cv.length):null;
         var dw=[]; try{ dw=sr?srDriversWeek(sr,7):[]; }catch(e){}
         var worst=dw.filter(function(d){ return d.pts<=-0.75; })[0]||null, best=dw.filter(function(d){ return d.pts>=0.75; }).slice(-1)[0]||null;
-        var tip=worst&&SR_DRIVER_FIX[worst.k]?SR_DRIVER_FIX[worst.k]:(under>=2?'More nights of 7 h or more would lift it.':'A steady week. Keep it going.');
-        week='<div class="rc-recap"><div class="wk-h"><b>This week</b><span>Monday to Sunday</span></div>'
-          +rr('Charge average',cav!=null?cav:'-')+rr('Nights under 7 h',under+' of '+lgW.length)
-          +(best?rr('Helped most',esc(best.label)+' '+fmtPts(best.pts)):'')+(worst?rr('Cost most',esc(worst.label)+' '+fmtPts(worst.pts)):'')
-          +'<p class="s3-p">'+esc(tip)+'</p></div>'
-          +'<div class="wk-h"><b>Charge</b><span>Each morning</span></div>'+recBars(W.charge,labels,{max:100,line:50,lineLabel:'Your normal',fmt:function(v){ return Math.round(v); },today:ti});
+        /* One sentence of advice: the last of the fix (the first says again what Cost most says). */
+        var tip=worst&&SR_DRIVER_FIX[worst.k]?String(SR_DRIVER_FIX[worst.k]).replace(/^.*\.\s/,''):(under>=2?'More nights of 7 h or more would lift it.':'A steady week. Keep it going.');
+        week='<div class="wk-h"><b>Charge</b><span>'+(cav!=null?'Average '+cav:'Each morning')+'</span></div>'+recBars(W.charge,labels,{max:100,line:50,lineLabel:'Your normal',fmt:function(v){ return Math.round(v); },today:ti})
+          +'<div class="rc-recap">'+(best?rr('Helped most',esc(best.label)+' '+fmtPts(best.pts)):'')+(worst?rr('Cost most',esc(worst.label)+' '+fmtPts(worst.pts)):'')
+          +'<p class="s3-p">'+esc(tip)+'</p></div>';
       }
       paintShared(rp,rp.__st,hero,status,rows,week); rp.querySelector('.s3-chips').hidden=false;   // the week follows the chip, so the chips stay
       if(ch!=null&&ch<40&&!R.slept&&cur==='recover'){ R.slept=1; setTimeout(function(){ if(window.__s3move) window.__s3move('sleepy'); },900); }
     }
-    function pickChip(k){ var b=rp&&rp.querySelector('.s3-chips button[data-c="'+k+'"]'); if(b) b.click(); if(window.scrollTo) window.scrollTo(0,0); }
     function weekMode(){ var b=rp&&rp.querySelector('.s3-seg button[data-m="week"]'); if(b) b.click(); }
     function infoSheet(kind){
       var NP=R.plan||{need:7.5};
@@ -56530,10 +56457,9 @@ loadGoalProfile().then(async ()=>{
     if(rp){
       rp.__st=wire(rp,function(){ recPaint(); }); clickHero(rp);
       rp.querySelector('.s3-rows').addEventListener('click',function(e){ var b=e.target.closest('.s3-row'); if(!b) return; var r=b.dataset.r;
-        if(r==='mindlog'){ mindLogSheet(); return; } if(r==='mindgo'){ mindTimerSheet(); return; } if(r==='mindweek'){ weekMode(); return; }
-        if(r==='charge'){ var sb=document.getElementById('headerScoreBtn'); if(sb) sb.click(); } else if(r==='sleep') scoreSheet('sleep'); else if(r==='night') (last0()?editNight:checkin)(); else if(r==='balance') scoreSheet('balance'); else if(r==='streak') checkin(); else if(r==='streaks') pickChip('streak'); else if(r==='train') go('insights'); else if(r==='sleepstreak'||r==='bed') infoSheet(r); else if(r==='fuel') go('fuel'); else go('data'); });
+        if(r==='mindlog'){ mindLogSheet(); return; } if(r==='mindweek'){ weekMode(); return; }
+        if(r==='sleep') scoreSheet('sleep'); else if(r==='balance') scoreSheet('balance'); else if(r==='train') go('insights'); else if(r==='sleepstreak'||r==='bed') infoSheet(r); else go('data'); });
     }
-    function last0(){ return R.sleep[R.sleep.length-1]>0; }
     /* SWAP: other exercises for the same area, on the row you tapped it from. Main lifts and jumps
        are swapped for their own kind; accessories for other accessories. Each alternative shows
        both evidence badges and can be pinned so the plan keeps it. */
