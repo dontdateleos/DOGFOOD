@@ -52351,6 +52351,11 @@ document.getElementById('exportAllBtn').addEventListener('click', async ()=>{
         count++;
       } catch(e){ /* the key itself would not read — nothing to write down */ }
     }
+    /* The file carries its own date, so a phone restored from it says when that backup was made
+       instead of "never exported". */
+    const exportedAt = Date.now();
+    if(!('settings:lastExport' in data)) count++;
+    data['settings:lastExport'] = { at: exportedAt };
     const json = JSON.stringify(data, null, 2);
     output.value = json;
     output.select();
@@ -52358,7 +52363,7 @@ document.getElementById('exportAllBtn').addEventListener('click', async ()=>{
     result.style.color = '';
     // Dated so "Backup & Restore" can say when you last did this. It said nothing at all
     // before, which is the one fact that decides whether you need to do it again.
-    try{ await window.storage.set('settings:lastExport', JSON.stringify({ at: Date.now() })); } catch(e){}
+    try{ await window.storage.set('settings:lastExport', JSON.stringify({ at: exportedAt })); } catch(e){}
     renderSettingsSummaries();
 
     /* AS A FILE. In the iPhone app a download link does nothing, so the backup goes to the share
@@ -52472,8 +52477,18 @@ document.getElementById('bulkImportBtn').addEventListener('click', async ()=>{
   refreshRecoveryLog();
   refreshInjuries();
   computeSleepDebt();
-  
+  /* Units, the day's charge and every tab hold what they read at launch, so a restore showed the
+     wiped phone's numbers (kg where the backup said lb) until the app was reopened. A clean import
+     reopens the app, and the result line comes back with it. */
+  if(failedKeys.length === 0){
+    try{ sessionStorage.setItem('import:result', result.textContent); } catch(e){}
+    setTimeout(()=> location.reload(), 1200);
+  }
 });
+try{
+  const msg = sessionStorage.getItem('import:result');
+  if(msg){ sessionStorage.removeItem('import:result'); const el = document.getElementById('bulkImportResult'); if(el) el.textContent = msg; }
+} catch(e){}
 
 function renderAppVersion(){
   const el = document.getElementById('appVersionOut');
@@ -56617,6 +56632,10 @@ loadGoalProfile().then(async ()=>{
   function synced(k){ return typeof k==='string' && k.indexOf(':')>0 && !DEVICE.test(k); }
   var ts=jget(TSK,{}), meta=jget(METAK,{}), applying=false, busy=false, asking=false, lastMsg='', saveT=0, pushT=0;
   function saveTs(){ clearTimeout(saveT); saveT=setTimeout(function(){ jset(TSK,ts); },400); }
+  /* The change list is written 400 ms after the last change. A reload or a closed app inside that gap
+     lost it, so the edit or delete was never backed up. Written at once when the page goes away. */
+  function flushTs(){ if(!saveT) return; clearTimeout(saveT); saveT=0; jset(TSK,ts); }
+  window.addEventListener('pagehide',flushTs); document.addEventListener('visibilitychange',function(){ if(document.hidden) flushTs(); });
   function saveMeta(){ jset(METAK,meta); }
   /* ---- note every change ---- */
   var sp=Storage.prototype, oSet=sp.setItem, oRem=sp.removeItem;
