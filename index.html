@@ -1932,6 +1932,14 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
     pointer-events:none; user-select:none; white-space:nowrap; z-index:0; }
   .score-ghost[hidden]{ display:none; }
   .score-stack > .score-num{ position:relative; z-index:1; }
+  .band-chip{ display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:3px 10px; font:500 11px/1.2 var(--sans); letter-spacing:.02em; color:#fff; background:var(--bc,#8b8b8b); -webkit-text-stroke:0; white-space:nowrap; }
+  .band-chip::before{ content:""; width:6px; height:6px; border-radius:50%; background:#fff; opacity:.85; }
+  .band-chip.band-strong{ --bc:#0f8f68; } .band-chip.band-good{ --bc:#5aa97f; } .band-chip.band-normal{ --bc:#8b8b8b; }
+  .band-chip.band-below{ --bc:#d4851a; } .band-chip.band-low{ --bc:#E5322D; }
+  .band-chip.band-early{ background:transparent; color:var(--dim); box-shadow:inset 0 0 0 1px currentColor; } .band-chip.band-early::before{ background:currentColor; }
+  html.studio body .band-chip:not(.band-early):not(#_):not(#__):not(#___):not(#____){ background:var(--bc) !important; color:#fff !important; border:0 !important; box-shadow:none !important; }
+  .band-row{ display:flex; justify-content:center; margin-top:10px; } .band-chip[hidden]{ display:none; }
+  .perf-line .band-chip{ margin-right:8px; vertical-align:1px; }
   .score-label{ font-family:var(--sans); font-size:var(--fs-tag); color:var(--dim);  letter-spacing:0.05em; margin-top:4px; -webkit-text-stroke:0.15px currentColor; }
   /* What the number has meant for you, in kilos or seconds: one quiet line under the gauge. */
   .session-complete .perf-line, .session-complete .perf-note{ font-size:var(--fs-tag); color:var(--dim); }
@@ -8633,6 +8641,7 @@ if(!window.__pnHold)window.__curtain();
         <div class="score-eyes eyes" id="scoreEyes" aria-hidden="true"><div class="eye-gaze"><div class="eye-motion"><span></span><span></span></div></div></div>
         <div class="score-num" id="overallScoreOut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.5" y1="4.5" x2="19.5" y2="19.5"/><line x1="19.5" y1="4.5" x2="4.5" y2="19.5"/></svg></div>
       </div>
+      <div class="band-row"><span class="band-chip band-normal" id="scoreBand" hidden></span></div>
       <div class="score-label-row" id="scoreToggle" role="button" tabindex="0" aria-expanded="false" aria-controls="baselineStatus">
         <div class="score-label" id="overallScoreLabel">Overall</div>
         <span class="conf-chevron" id="scoreChevron">▾</span>
@@ -16383,7 +16392,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.320';
+const APP_VERSION = '2026.11.30.321';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16779,6 +16788,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.321': 'Score bands: Strong, Good, Normal, Below normal, Low (and Settling in while it learns you) beside Charge and each session score.',
   '2026.11.30.320': 'Charge adapts to you: 50 stays a normal day, but what counts as normal is learned from how your sessions have gone, and a score that has not predicted your sessions swings less.',
   '2026.11.30.319': 'Fix: buttons unresponsive. Figures now animate lighter (3 at a time, paused while you touch or scroll); small figures only in warm-up/cooldown, large one on the exercise page; search is text only.',
   '2026.11.30.318': 'Fix: rows with an animated figure could not be tapped (warm-up and cooldown ticks, exercise search). The figures no longer catch touches.',
@@ -27204,7 +27214,7 @@ async function renderSessionComplete(){
     const pred = going != null && !p.vsPlan ? predictedScore(k === 'run' ? 'run' : 'lift', going) : null;
     const diff = pred != null ? p.score - pred : null;
     const verdict = pred == null ? '' : `<span class="perf-vs ${diff >= 5 ? 'beat' : diff <= -5 ? 'under' : 'even'}">${diff >= 5 ? `Beat your Charge by ${diff}` : diff <= -5 ? `${-diff} under your Charge` : 'Right on your Charge'}<small> \u00b7 it said about ${pred}</small></span><br>`;
-    return verdict + `<span class="perf-line">${dfIcon('score', 14, 'inl')}<b>Performance ${p.score}</b> \u00b7 ${vs}${going != null ? ` \u00b7 Charge going in ${going}` : ''}${p.vsPlan ? ' (against the plan until the lift has a few sessions of history)' : p.early ? ' (early: few sessions to compare)' : ''}</span>`;
+    return verdict + `<span class="perf-line">${dfIcon('score', 14, 'inl')}${bandChipHtml(p.score, !!(p.early || p.vsPlan))}<b>Performance ${p.score}</b> \u00b7 ${vs}${going != null ? ` \u00b7 Charge going in ${going}` : ''}${p.vsPlan ? ' (against the plan until the lift has a few sessions of history)' : p.early ? ' (early: few sessions to compare)' : ''}</span>`;
   };
   const rows = [];
   /* A NEW BEST, SAID ON THE CARD. The mascot hops for it in the header; the card keeps it, with
@@ -32301,6 +32311,25 @@ async function renderTrainingPanel(){
     + `<div class="tp-more" id="tpMore${i}" hidden>${r.detail}</div>`).join('') + `</div>`;
 }
 /* The key to the ring's colours, under the big number in the score sheet. */
+/* THE BANDS. The same five words for Charge and for a session's score, so 50 reads as a normal
+   day and not as a mark. Colour never travels alone: the word is always beside it. While the
+   score is still learning you (maturity), the word is "Settling in" and there is no band. */
+function scoreBand(v, early){
+  if(v == null || isNaN(v)) return null;
+  if(early) return { k: 'early', label: 'Settling in' };
+  return v >= 70 ? { k: 'strong', label: 'Strong' } : v >= 56 ? { k: 'good', label: 'Good' }
+    : v >= 45 ? { k: 'normal', label: 'Normal' } : v >= 31 ? { k: 'below', label: 'Below normal' } : { k: 'low', label: 'Low' };
+}
+function bandChipHtml(v, early){
+  const b = scoreBand(v, early);
+  return b ? `<span class="band-chip band-${b.k}">${b.label}</span>` : '';
+}
+function setScoreBand(v, early){
+  const el = document.getElementById('scoreBand'); if(!el) return;
+  const b = scoreBand(v, early);
+  if(!b){ el.hidden = true; return; }
+  el.className = 'band-chip band-' + b.k; el.textContent = b.label; el.hidden = false;
+}
 function paintScoreRing(value, ch){
   const stack = document.querySelector('#scoreDetailSheet .score-stack') || document.querySelector('.score-stack');
   const key = document.getElementById('scoreRingKey');
@@ -32378,6 +32407,7 @@ function updateOverallScore(targetScore, adaptiveScore, capacityResult, goalT, e
     }
     if(!rollNumber(out, prevNum, shown)) animateNumber(out, isNaN(prevNum) ? 0 : prevNum, shown, 500);
     setEyeScore(shown);
+    setScoreBand(shown, srResult.maturity != null && srResult.maturity < 0.5);
     paintScoreRing(shown, ch);
     const rank = srResult.percentile;
     if(!srResult.gateReason && ch && ch.spent > 0){
@@ -32412,6 +32442,7 @@ function updateOverallScore(targetScore, adaptiveScore, capacityResult, goalT, e
     const prevNum = scoreRollFrom(out);
     const shown = capacityResult.score;
     paintScoreRing(shown, null);
+    setScoreBand(shown, true);
     if(!rollNumber(out, prevNum, shown)){
       animateNumber(out, isNaN(prevNum) ? 0 : prevNum, shown, 500);
     }
@@ -32426,6 +32457,7 @@ function updateOverallScore(targetScore, adaptiveScore, capacityResult, goalT, e
   const parts = [targetScore, adaptiveScore].filter(v=>v!=null);
   if(parts.length === 0){
     paintScoreRing(null, null);
+    setScoreBand(null);
     out.innerHTML=SCORE_PLACEHOLDER_SVG;
     delete out.dataset.value;
     out.removeAttribute('aria-label');
@@ -32444,6 +32476,7 @@ function updateOverallScore(targetScore, adaptiveScore, capacityResult, goalT, e
     return null;
   }
   const overall = provisionalScore(parts.reduce((a,b)=>a+b,0)/parts.length);
+  setScoreBand(overall, true);
   paintScoreRing(overall, null);
   const rollFrom = scoreRollFrom(out);
   if(!rollNumber(out, rollFrom, overall)) animateNumber(out, isNaN(rollFrom) ? 0 : rollFrom, overall, 500);
