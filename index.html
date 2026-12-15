@@ -8218,7 +8218,10 @@ html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-ok[aria-pressed="
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-ok[aria-pressed="true"] svg{ opacity:1; stroke:var(--st-paper); }
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row.s2-next .s2c{ font-size:36px !important; font-weight:200 !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row:has(.st-ok[aria-pressed="true"]) .s2c{ font-size:19px !important; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
-html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row:has(.st-ok[aria-pressed="true"]) .st-last{ opacity:0; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row:has(.st-ok[aria-pressed="true"]) .st-last{ opacity:1; }
+/* The tick is a filled glyph (the shape set swaps it in), so the stroke colour never showed: a done set was a black disc. */
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-ok svg[data-sg] :is(path,g){ fill:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-ok[aria-pressed="true"] svg[data-sg] :is(path,g){ fill:var(--st-paper) !important; }
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-row.warm .st-n{ border:1px solid var(--st-line); border-radius:4px; text-align:center; padding:3px 0; font-size:10px !important; }
 html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-pr{ position:absolute; left:112px; top:6px; font:500 9px/1 var(--st-font); letter-spacing:.1em; border:1px solid var(--st-ink); border-radius:99px; padding:2px 6px; color:var(--st-ink); z-index:2; pointer-events:none; }
 @keyframes lfroll{ from{ transform:translateY(.45em); opacity:0 } to{ transform:none; opacity:1 } }
@@ -8231,6 +8234,65 @@ html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-acts{ flex-wrap:w
 .lf-rir{ display:flex; gap:6px; }
 .lf-rir button, html.studio:not(.pn) #logSheet .set-ticks .lf-rir button:not(#_){ all:unset !important; box-sizing:border-box; cursor:pointer; min-width:40px; text-align:center; padding:7px 12px; border:1px solid var(--st-line, #c9c6bd); border-radius:99px; font:400 13px var(--st-font, inherit); color:var(--st-ink, #141414); }
 .lf-rir button.on{ background:var(--st-ink, #141414); color:var(--st-paper, #f3f1ec); border-color:var(--st-ink, #141414); }
+/* all:unset !important above wins over the plain padding/border in the same rule, so the RIR buttons drew as bare digits 7-10 px wide and the plate button lost its position: the app's enlarged tap area (button::after) was then measured from the whole sheet and swallowed the Swap / tag icons. Restated with !important, positioned, extra area off. */
+.lf-rir button, html.studio:not(.pn) #logSheet .set-ticks .lf-rir button:not(#_){ position:relative !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; min-width:44px !important; min-height:44px !important; padding:0 14px !important; border:1px solid var(--st-line, #c9c6bd) !important; border-radius:99px !important; }
+.lf-rir button.on, html.studio:not(.pn) #logSheet .set-ticks .lf-rir button.on:not(#_){ background:var(--st-ink, #141414) !important; color:var(--st-paper, #f3f1ec) !important; -webkit-text-fill-color:var(--st-paper, #f3f1ec) !important; border-color:var(--st-ink, #141414) !important; }
+.lf-rir{ gap:8px !important; }
+.lf-plate-b, .lf-sug button, html.studio:not(.pn) #logSheet .set-ticks .lf-plate .lf-plate-b:not(#_), html.studio:not(.pn) #logSheet .set-ticks .lf-sug button:not(#_){ position:relative !important; display:inline-block !important; padding:8px 0 !important; }
+.lf-plate-b::after, .lf-rir button::after, .lf-sug button::after{ display:none !important; }
+/* TRAIN live lift: one ⋯ menu per lift; the row's own icon strip is in it. */
+html.studio:not(.pn) #logSheet #weekExerciseRows .edit-row:has(.set-ticks) > .row-acts:not(#_){ display:none !important; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .st-acts .st-more{ font-size:20px !important; letter-spacing:0 !important; min-width:44px; min-height:40px; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .lf-menu{ flex-basis:100%; display:flex; flex-direction:column; border-top:1px solid var(--st-line); }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .lf-menu button{ all:unset; box-sizing:border-box; position:relative; cursor:pointer; display:block; width:100%; min-height:44px; padding:12px 0; border-bottom:1px solid var(--st-line); font:400 15px var(--st-font); color:var(--st-ink); }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .lf-menu button::after{ display:none; }
+html.studio:not(.pn):not(#_):not(#__) #logSheet .set-ticks .lf-menu .lf-ra[data-act="remove"]{ color:#b3261e; }
+/* TRAIN: after today's session is saved. The planned list and the readiness cards are about a session that is done. */
+html.s2 .s2-prev.s2-hid, html.s2 body.s2-trained #todayCardStack{ display:none !important; }
+/* Week view: the week only. Today's card, its lift list and the old Reschedule / Skip pair belong to Today (a day in the strip has those options). */
+html.s2 body.tab-insights.s2-wk :is(#stSessHero,.s2-prev,#todayTopActions):not(#_):not(#__):not(#___){ display:none !important; }
+/* Today shows "Your week · n of m"; the Weekly focus card with the same count is for the Week view. */
+html.s2 body.tab-insights:not(.s2-wk) .s2-focus.s2-wfocus:not(#_){ display:none !important; }
+html.studio body.tab-insights.s2-wk #panel-insights .week-panel > .fields:not(#_):not(#__){ background:transparent !important; }
+html.s2 .s2-prev li[data-howto]{ cursor:pointer; }
+/* RUN LOGGER: type as chips, each number with its unit under it. */
+html.studio:not(.pn) #logSheet select.s2-hidesel:not(#_):not(#__){ display:none !important; }
+html.studio:not(.pn) #logSheet .s2-rtype{ display:flex; flex-wrap:wrap; gap:8px; padding:6px 0 4px; }
+html.studio:not(.pn) #logSheet .s2-rtype button:not(#_):not(#__){ all:unset; box-sizing:border-box; position:relative; cursor:pointer; min-height:40px; padding:0 16px; display:inline-flex; align-items:center; border:1px solid var(--st-line); border-radius:999px; font:400 14px var(--st-font); color:var(--st-ink); -webkit-text-fill-color:var(--st-ink); }
+html.studio:not(.pn) #logSheet .s2-rtype button::after{ display:none !important; }
+html.studio:not(.pn) #logSheet .s2-rtype button.on:not(#_):not(#__){ background:var(--st-ink); border-color:var(--st-ink); color:var(--st-paper); -webkit-text-fill-color:var(--st-paper); }
+html.studio:not(.pn) #logSheet .log-run-row:not(#_):not(#__){ display:grid !important; grid-template-columns:1fr 1fr; column-gap:20px; row-gap:4px; align-items:start; }
+html.studio:not(.pn) #logSheet .log-run-row > #weekRunDistance:not(#_){ grid-column:1; grid-row:1; width:100% !important; max-width:none !important; }
+html.studio:not(.pn) #logSheet .log-run-row > #weekRunActualDuration:not(#_){ grid-column:2; grid-row:1; width:100% !important; max-width:none !important; }
+html.studio:not(.pn) #logSheet .log-run-row > span:nth-child(2):not(#_):not(#__){ grid-column:1; grid-row:2; margin:0 !important; }
+html.studio:not(.pn) #logSheet .log-run-row > span:nth-child(3):not(#_):not(#__){ display:none !important; }
+html.studio:not(.pn) #logSheet .log-run-row > span:nth-child(5):not(#_):not(#__){ grid-column:2; grid-row:2; margin:0 !important; }
+/* "Add a stretch" keeps its arrow inside the 16 px gutter, like Add a lift. */
+html.studio:not(.pn):not(#_) #logSheet #addWeekStretchRow:not(#__){ text-indent:0 !important; margin-left:0 !important; margin-right:0 !important; padding-left:0 !important; }
+/* A planned day in the Week strip shows what is planned, not the same dot as a rest day. */
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-md .dy.plan .tl:not(#_):not(#__){ border:1px solid var(--st-ink) !important; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-md .dy.plan .tl svg:not(#_){ display:block !important; width:14px; height:14px; }
+html.studio:not(.pn):not(#_) body.tab-insights.s2-wk .s2-md .dy.plan .tl::before{ display:none !important; }
+html.s2 #logSheet .lift-sheet-panel[data-live] #logDateRow{ display:none !important; }
+html.s2 #logSheet .lift-sheet-panel[data-phase="cool"] > .s2-logbar.on[data-fin]:not(#_):not(#__){ display:flex !important; }
+html.s2 #logSheet .lift-sheet-panel[data-phase="cool"] > .s2-logbar.on[data-fin] .s2-savepart{ display:none !important; }
+/* One Finish in a live session: the extra Done as planned / Put away / Delete are not offered mid-workout (Change today's plan has Skip). */
+html.s2 #logSheet .lift-sheet-panel[data-live] :is(#logAsPlannedBtn,#closeWeekBlockBtn,#deleteWeekBlockBtn){ display:none !important; }
+html.s2 #logSheet .lift-sheet-panel[data-live]:is([data-kind="run"],[data-kind="mobility"]) #logWeekSessionBtn{ display:none !important; }
+/* Toasts clear the log bar while a session is open, instead of stacking on it. */
+html.s2 body:has(#logSheet.sheet-open) #toast{ bottom:calc(212px + env(safe-area-inset-bottom, 0px)) !important; }
+/* The Workout complete card, in the house style: no blue band, no box, a pill that wraps instead of clipping, neutral chips. */
+html.studio:not(.pn) #panel-insights #sessionCompleteCard .session-complete:not(#_){ margin:6px 0 10px !important; padding:0 !important; border:0 !important; border-radius:0 !important; background:transparent !important; overflow:visible !important; }
+html.studio:not(.pn) #panel-insights #sessionCompleteCard .session-complete > b:not(#_):not(#__){ margin:0 0 8px !important; padding:0 !important; background:transparent !important; font:500 11px/1.2 var(--st-font) !important; letter-spacing:.09em !important; text-transform:uppercase !important; color:var(--st-ink) !important; }
+html.studio:not(.pn) body :is(#sessionCompleteCard,#s2done) .session-complete .perf-vs:not(#_):not(#__):not(#___):not(#____){ display:inline-block !important; max-width:100%; box-sizing:border-box; white-space:normal !important; margin:10px 0 6px !important; padding:10px 16px !important; border-radius:999px !important; background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; font:500 14px/1.3 var(--st-font) !important; text-transform:none !important; }
+html.studio:not(.pn) body :is(#sessionCompleteCard,#s2done) .session-complete .perf-vs *:not(#_):not(#__):not(#___):not(#____){ color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; }
+html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .band-chip:not(#_):not(#__){ background:transparent !important; border:1px solid var(--st-line) !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .band-chip *:not(#_):not(#__){ background:transparent !important; }
+html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .pr-line:not(#_):not(#__){ display:block !important; background:transparent !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; padding:10px 0 !important; font:400 14px/1.35 var(--st-font) !important; }
+html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .pr-line b:not(#_):not(#__){ font:500 14px var(--st-font) !important; text-transform:none !important; }
+html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .ps-d:not(#_):not(#__){ background:transparent !important; border:1px solid var(--st-line) !important; }
+html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .ps-d.up:not(#_):not(#__){ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border-color:var(--st-ink) !important; }
+
 .lf-sug{ margin:12px 0 0; border:1px solid var(--st-ink, #141414); border-radius:12px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px; font:300 13px var(--st-font, inherit); color:var(--st-ink, #141414); }
 .lf-sug button, html.studio:not(.pn) #logSheet .set-ticks .lf-sug button:not(#_){ all:unset !important; cursor:pointer; font:500 11px var(--st-font, inherit); letter-spacing:.09em; text-transform:uppercase; border-bottom:1px solid currentColor; }
 html.studio .lf-prev{ all:unset; cursor:pointer; display:block; padding:10px 0; font:500 11px var(--st-font); letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim); }
@@ -20690,7 +20752,7 @@ const SR_COMPONENT_LABELS = {
   form:'Recent form', hrvTrend:'HRV trend', rhrTrend:'Resting HR level',
   rhrAcute:'Resting HR last night', sleep:'Sleep',
   hrvAcute:'HRV last night', sleepDebt:'Sleep debt', regularity:'Sleep regularity',
-  illnessCh:'Breathing & temp', fitFatigue:'Fitness minus fatigue',
+  illnessCh:'Breathing & temp', fitFatigue:'Training load',
   activity:'Activity outside training', circadian:'Hours since waking',
   localFatigue:'Muscles for today', nadir:'Overnight low, timing', bedtime:'Bedtime',
   jetLag:'Jet lag', hydration:'Morning weight vs trend'
@@ -20771,12 +20833,23 @@ const SR_DRIVER_GOOD = {
   illnessCh:'No sign of illness', activity:'A normal day on your feet', circadian:'Good time of day to train',
   nadir:'Heart rate settled early', jetLag:'No jet lag', hydration:'Well hydrated'
 };
+/* PLAIN WORDS FOR A DRIVER, by which way it is pushing: "Training load balanced (+13)", "Muscles still recovering (−6)",
+   not "fitness minus fatigue". Short, because they sit inside a sentence. */
+const SR_LABEL_UP = { form:'Training going well', hrvTrend:'HRV above normal', rhrTrend:'Resting HR low', rhrAcute:'Low resting HR last night',
+  sleep:'Good sleep', hrvAcute:'Good HRV last night', sleepDebt:'No sleep debt', regularity:'Steady wake time', illnessCh:'No sign of illness',
+  fitFatigue:'Training load balanced', activity:'Normal day on your feet', circadian:'Good time to train', localFatigue:'Muscles fresh',
+  nadir:'Heart rate settled early', bedtime:'Usual bedtime', jetLag:'No jet lag', hydration:'Well hydrated' };
+const SR_LABEL_DOWN = { form:'Sessions below your trend', hrvTrend:'HRV below normal', rhrTrend:'Resting HR up', rhrAcute:'High resting HR last night',
+  sleep:'Short sleep', hrvAcute:'Low HRV last night', sleepDebt:'Sleep debt', regularity:'Wake time all over', illnessCh:'Signs of illness',
+  fitFatigue:'Training load high', activity:'Busy day on your feet', circadian:'Soon after waking', localFatigue:'Muscles still recovering',
+  nadir:'Heart rate settled late', bedtime:'Late bedtime', jetLag:'Jet lag', hydration:'Low morning weight' };
+function srDriverLabel(k, pts){ return (pts < 0 ? SR_LABEL_DOWN[k] : SR_LABEL_UP[k]) || SR_COMPONENT_LABELS[k] || k; }
 /* Today's drivers, sorted, and the last week's average for the same inputs, read off the
    window the score was already built from rather than seven more readiness runs. */
 function srDriversToday(sr){
   const pts = srDriverPoints(sr, sr && sr.parts);
   if(!pts) return [];
-  return Object.keys(pts).map(k=> ({ k, label: SR_COMPONENT_LABELS[k] || k, pts: pts[k] }))
+  return Object.keys(pts).map(k=> ({ k, label: srDriverLabel(k, pts[k]), pts: pts[k] }))
     .sort((a, b)=> a.pts - b.pts);
 }
 function srDriversWeek(sr, days){
@@ -20791,7 +20864,7 @@ function srDriversWeek(sr, days){
     if(!pts) continue;
     Object.keys(pts).forEach(k=>{ sum[k] = (sum[k] || 0) + pts[k]; cnt[k] = (cnt[k] || 0) + 1; });
   }
-  return Object.keys(sum).map(k=> ({ k, label: SR_COMPONENT_LABELS[k] || k, pts: sum[k] / cnt[k], days: cnt[k] }))
+  return Object.keys(sum).map(k=> ({ k, label: srDriverLabel(k, sum[k] / cnt[k]), pts: sum[k] / cnt[k], days: cnt[k] }))
     .sort((a, b)=> a.pts - b.pts);
 }
 function fmtPts(p){ const r = Math.round(p); return r > 0 ? `+${r}` : r < 0 ? `−${-r}` : '0'; }
@@ -20984,8 +21057,7 @@ async function buildPrescription(sr){
   } else if(p != null && p >= goalT.rankHigh){
     kind = 'add';
     title = 'Room to push today';
-    lines.push('Up to one extra hard set per muscle group, if the block calls for it.');
-    lines.push('Reps in reserve as planned — this is the day to spend them.');
+    lines.push('+1 hard set per muscle allowed today.');
   }
 
   // Local readiness does not get a card or a sentence — it acts on the plan, at the lifts it
@@ -22755,7 +22827,7 @@ async function sessionPerformance(date){
     let mean = 0, sd = 0.03, early = true;
     if(others.length >= 8){
       mean = others.reduce((a, b)=> a + b, 0) / others.length;
-      sd = Math.sqrt(others.reduce((a, b)=> a + (b - mean) * (b - mean), 0) / (others.length - 1)) || 0.03;
+      sd = Math.max(0.03, Math.sqrt(others.reduce((a, b)=> a + (b - mean) * (b - mean), 0) / (others.length - 1)) || 0.03); /* never tighter than 3%: a smooth history made a session done as prescribed read 99 */
       early = false;
     }
     const score = Math.max(1, Math.min(99, Math.round(100 * normalCdf((o.r - mean) / sd))));
@@ -26589,7 +26661,7 @@ async function performanceForDates(dates){
         let mean = 0, sd = 0.03;
         if(others.length >= 8){
           mean = others.reduce((a, b)=> a + b, 0) / others.length;
-          sd = Math.sqrt(others.reduce((a, b)=> a + (b - mean) * (b - mean), 0) / (others.length - 1)) || 0.03;
+          sd = Math.max(0.03, Math.sqrt(others.reduce((a, b)=> a + (b - mean) * (b - mean), 0) / (others.length - 1)) || 0.03); /* never tighter than 3%: a smooth history made a session done as prescribed read 99 */
           PERF_SPREAD[o.kind] = { mean, sd };
         }
         return { kind: o.kind, score: Math.max(1, Math.min(99, Math.round(100 * normalCdf((o.r - mean) / sd)))) };
@@ -27538,8 +27610,10 @@ async function renderSessionComplete(){
        line that set today's weights), against what you scored: the verdict is the headline. */
     const pred = going != null && !p.vsPlan ? predictedScore(k === 'run' ? 'run' : 'lift', going) : null;
     const diff = pred != null ? p.score - pred : null;
-    const verdict = pred == null ? '' : `<span class="perf-vs ${diff >= 5 ? 'beat' : diff <= -5 ? 'under' : 'even'}">${diff >= 5 ? `Beat your Charge by ${diff}` : diff <= -5 ? `${-diff} under your Charge` : 'Right on your Charge'}<small> \u00b7 it said about ${pred}</small></span><br>`;
-    return verdict + `<span class="perf-line">${dfIcon('score', 14, 'inl')}<b>Performance ${p.score}</b> ${bandChipHtml(p.score, !!(p.early || p.vsPlan))} \u00b7 ${vs}${going != null ? ` \u00b7 Charge going in ${going}` : ''}${p.vsPlan ? ' (against the plan until the lift has a few sessions of history)' : p.early ? ' (early: few sessions to compare)' : ''}</span>`;
+    /* One scale per number. The score is set against what Charge forecast for it, and the pill says so,
+       instead of "beat your Charge by 41 · it said about 58" beside "Charge going in 69". */
+    const verdict = pred == null ? '' : `<span class="perf-vs ${diff >= 5 ? 'beat' : diff <= -5 ? 'under' : 'even'}">${diff >= 5 ? `${diff} above forecast` : diff <= -5 ? `${-diff} below forecast` : 'On forecast'}<small> \u00b7 forecast ${pred} from Charge ${going}</small></span><br>`;
+    return verdict + `<span class="perf-line">${dfIcon('score', 14, 'inl')}<b>Score ${p.score}</b> \u00b7 ${vs}${pred == null && going != null ? ` \u00b7 Charge ${going}` : ''}${p.vsPlan ? ' (against the plan for now)' : p.early ? ' (early: few sessions to compare)' : ''}</span>`;
   };
   const rows = [];
   /* A NEW BEST, SAID ON THE CARD. The mascot hops for it in the header; the card keeps it, with
@@ -27548,7 +27622,8 @@ async function renderSessionComplete(){
     if(x.type !== 'strength') return '';
     let pr = null;
     try{ pr = await sessionBestLift(x); } catch(e){}
-    return pr ? `<br><span class="pr-line">${dfIcon('pr', 16, 'inl')}<b>New best</b> \u00b7 ${escapeHtmlLite(pr.name)} ${+(+pr.weight).toFixed(2)} kg</span>` : '';
+    /* The best is an estimated max, so the line names the set that made it: 100 kg x 11 is a best even when 100 kg is not new. */
+    return pr ? `<br><span class="pr-line">${dfIcon('pr', 16, 'inl')}<b>New best</b> \u00b7 ${escapeHtmlLite(pr.name)} ${+(+pr.weight).toFixed(2)} kg \u00d7 ${pr.reps}</span>` : '';
   };
   for(const x of today){ rows.push(line(x) + (x.type === 'strength' || x.type === 'run' ? '<br>' + await perfLine(x) : '') + await prLine(x)); }
   const detail = rows.join('<br>');
@@ -28675,7 +28750,9 @@ function restClockText(sec){
   const m = Math.floor(Math.max(0, sec) / 60), r = Math.max(0, sec) % 60;
   return `${m}:${String(r).padStart(2, '0')}`;
 }
-let restTimerId = null, restEndsAt = 0, restChosen = REST_DEFAULT;
+let restTimerId = null, restEndsAt = 0, restChosen = REST_DEFAULT, restPicked = false;
+/* The preset that matches the rest actually running is the one lit, so "2m" is never lit over a 3:00 clock. */
+function markRestPreset(sec){ document.querySelectorAll('.rest-preset').forEach(x=> x.classList.toggle('on', +x.dataset.rest === sec)); }
 /* THE SESSION ON THE LOCK SCREEN (iPhone app, LiveActivityPlugin). Started by the first set
    you tick on today's session, not by opening it to look; updated on every set and every rest;
    ended when the session is saved or thrown away. Putting it away on the bar leaves it up. */
@@ -28748,6 +28825,8 @@ function tickRestTimer(){
   paintRestClocks(restClockText(left), true);
   if(left > 0) return;
   stopRestTimer();
+  markRestPreset(restChosen);
+  liveSessionPush();   // the lock screen drops its countdown too
   showToast('Rest done');
   // Whatever the mark is doing, it looks up when the set is over.
   try{ eyeLidPulse(BLINK_CLOSED, 90, 60); }catch(e){}
@@ -28759,7 +28838,7 @@ function wireRestTimer(panel){
   panel.querySelectorAll('.rest-preset').forEach(b=>{
     b.classList.toggle('on', +b.dataset.rest === restChosen);
     b.addEventListener('click', ()=>{
-      restChosen = +b.dataset.rest;
+      restChosen = +b.dataset.rest; restPicked = true;
       panel.querySelectorAll('.rest-preset').forEach(x=> x.classList.toggle('on', +x.dataset.rest === restChosen));
       if(restTimerId){ restEndsAt = Date.now() + restChosen * 1000; tickRestTimer(); liveSessionPush(); }
       else paintRestClocks(restClockText(restChosen), false);
@@ -29411,10 +29490,11 @@ async function wireRunLogging(date, block){
   } catch(e){ return; }
   const wanted = block.details && block.details.runType;
   const sameType = wanted ? runs.filter(r=> r.runType === wanted) : [];
-  const show = (sameType.length ? sameType : runs).slice(0, 3);
+  /* The last one only: three in a pipe-separated line was hard to read on a phone. */
+  const show = (sameType.length ? sameType : runs).slice(0, 1);
   if(!show.length){ hist.innerHTML = ''; return; }
   hist.innerHTML = `<div class="ex-last-line" style="margin-left:0;">`
-    + (sameType.length && wanted ? `Last ${wanted} runs: ` : 'Last runs: ')
+    + (sameType.length && wanted ? `Last ${wanted} run: ` : 'Last run: ')
     + show.map(r=>{
         const p2 = paceLabel(r.distanceKm, r.durationMin);
         return `${stamp(r.date)} ${r.distanceKm}km${r.durationMin ? ' \u00b7 ' + Math.round(r.durationMin) + 'min' : ''}${p2 ? ' \u00b7 ' + p2 : ''}`;
@@ -29842,7 +29922,21 @@ async function openBlockEditor(date, slot, block){
       rowsContainer.appendChild(header);
       items.forEach(st=>addWeekStretchRow(st));
     });
-    if(stretchList.length===0) addWeekStretchRow();
+    /* NOT A BLANK FORM. Logging stretching today with nothing planned opens on the routine that is due: the next planned
+       stretching session this week, or else today's cooldown, five at most, as tick rows. Remove what you skip. */
+    let pre = [];
+    if(stretchList.length===0 && date===todayStr){
+      try{
+        for(let k=0; k<7 && !pre.length; k++){ const d = shiftDateStr(todayStr, k);
+          for(const sl of ['am','pm']){ const b2 = await blockOn(d, sl); if(b2 && b2.type==='mobility' && b2.details && (b2.details.stretches||[]).length){ pre = b2.details.stretches.filter(st=> !st.isReadinessTest).slice(0, 5); break; } } }
+      }catch(e){}
+      if(!pre.length){
+        pre = [].slice.call(document.querySelectorAll('#mobilityCards .drill-text')).slice(0, 5).map(el=>{ const c = el.cloneNode(true); c.querySelectorAll('.drill-dose,.drill-strike').forEach(x=> x.remove());
+          const nm = c.textContent.replace(/\s+/g,' ').trim(); return nm ? { name: nm.charAt(0).toUpperCase() + nm.slice(1), sets: 1, holdSeconds: 30 } : null; }).filter(Boolean);
+      }
+      pre.forEach(st=> addWeekStretchRow(st));
+    }
+    if(stretchList.length===0 && !pre.length) addWeekStretchRow();
     document.getElementById('addWeekStretchRow').addEventListener('click', ()=>addWeekStretchRow());
   }
 
@@ -30051,6 +30145,12 @@ document.getElementById('logAsPlannedBtn')?.addEventListener('click', ()=>{
   document.getElementById('logWeekSessionBtn')?.click();
 });
 document.getElementById('logWeekSessionBtn').addEventListener('click', async ()=>{
+    /* An empty run (no distance, no time) is not a run: say what is missing and keep the logger open. */
+    if(block.type === 'run' && !(parseFloat(document.getElementById('weekRunDistance').value) > 0) && !(parseFloat(document.getElementById('weekRunActualDuration').value) > 0)){
+      showToast('Add the distance or the time first', true);
+      try{ document.getElementById('weekRunDistance').focus(); }catch(e){}
+      return;
+    }
     // The plan as it stood before this save rewrites it with what you logged — the one copy
     // of "the session you were meant to do" that can still move to a later day if you did a
     // different one (see reconcileLoggedSession).
@@ -31569,7 +31669,9 @@ async function logRecDecision(type, meta, decision, card, title){
       await applyTodayAdjustment(lever, delta);
       renderTodayWorkoutSummary();
     }
-    showToast(decision==='accepted' ? 'Accepted' : 'Dismissed');
+    /* Undo right on the toast: the stack's own Undo is hidden in the Studio layout. */
+    showToast(`<span>${decision==='accepted' ? 'Accepted' : 'Dismissed'}</span> <button type="button" class="toast-undo">Undo</button>`, false, 6000);
+    try{ const ub = document.querySelector('#toast .toast-undo'); if(ub) ub.addEventListener('click', ()=>{ document.getElementById('toast').classList.remove('show'); document.getElementById('undoDecisionBtn').click(); }, { once:true }); }catch(e){}
     lastDecisionKey = key;
     lastDecisionIndex = cardQueueIndex;
     lastDecisionType = type;
@@ -32850,8 +32952,8 @@ function bandFactors(kind, c){
     if(kind === 'charge'){
       const sr = c.sr; if(!sr || !sr.available) return '';
       const d = srDriversToday(sr), low = d[0], high = d[d.length - 1];
-      if(c.ch < 56 && low && low.pts <= -1.5) return ` Drag: ${String(low.label).toLowerCase()} (${fmtPts(low.pts)}).`;
-      if(c.ch >= 56 && high && high.pts >= 1.5) return ` Lift: ${String(high.label).toLowerCase()} (${fmtPts(high.pts)}).`;
+      if(c.ch < 56 && low && low.pts <= -1.5) return ` Holding it back: ${String(low.label).replace(/^[A-Z](?=[a-z])/, c=> c.toLowerCase())} (${fmtPts(low.pts)}).`;
+      if(c.ch >= 56 && high && high.pts >= 1.5) return ` Helping: ${String(high.label).replace(/^[A-Z](?=[a-z])/, c=> c.toLowerCase())} (${fmtPts(high.pts)}).`;
       return '';
     }
     if(kind === 'sleep'){
@@ -36650,17 +36752,21 @@ function lfRestSeconds(name, rir, warm){
 function lfLiftSummary({ name, sets, last, unit, index, total, nextName, onDone }){
   const work = sets.filter(x=> !x.w && x.done);
   if(!work.length){ if(onDone) onDone(); return; }
-  const vol = work.reduce((a, x)=> a + (+x.weight || 0) * (+x.reps || 0), 0);
-  const pv = work.reduce((a, x, i)=> { const l = last && last.reps[i] != null ? last.reps[i] : null, w = last && last.weight && last.weight[i] != null ? last.weight[i] : (last && last.weight ? last.weight[last.weight.length - 1] : null); return a + (l != null && w != null ? l * w : 0); }, 0);
+  /* A lift with no weight (a sit-up, a pull-up) is counted in reps: "0 kg moved" and flat bars said nothing. */
+  const byReps = !work.some(x=> +x.weight > 0);
+  const amt = (w, r)=> byReps ? (+r || 0) : (+w || 0) * (+r || 0);
+  const vol = work.reduce((a, x)=> a + amt(x.weight, x.reps), 0);
+  const lastAt = i=> { const l = last && last.reps && last.reps[i] != null ? last.reps[i] : null, w = last && last.weight && last.weight.length ? last.weight[Math.min(i, last.weight.length - 1)] : null; return l != null && (byReps || w != null) ? amt(w, l) : null; };
+  const pv = work.reduce((a, x, i)=> a + (lastAt(i) || 0), 0);
   const dv = pv ? vol - pv : null;
-  const per = work.map((x, i)=> { const l = last && last.reps[i] != null ? last.reps[i] : null, w = last && last.weight && last.weight.length ? last.weight[Math.min(i, last.weight.length - 1)] : null; return { v: (+x.weight || 0) * (+x.reps || 0), p: l != null && w != null ? l * w : null, label: (x.weight != null ? +(+x.weight).toFixed(2) + '×' : '') + (+x.reps), pr: x.pr }; });
+  const per = work.map((x, i)=> ({ v: amt(x.weight, x.reps), p: lastAt(i), label: (!byReps && x.weight != null ? +(+x.weight).toFixed(2) + '×' : '') + (+x.reps), pr: x.pr }));
   const mx = Math.max.apply(null, per.map(b=> Math.max(b.v, b.p || 0), 1)) * 1.08 || 1;
   const esc = x=> String(x).replace(/[&<>"]/g, c=> ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
   const root = document.createElement('div'); root.className = 'lf-sum';
   root.innerHTML = '<div class="lf-auto"><i></i></div><div class="lf-sk">Lift ' + index + ' of ' + total + ' done</div><h3>' + esc(name) + '</h3>'
-    + '<div class="lf-big3"><div><b>' + work.length + '</b><span>Sets</span></div><div><b>' + Math.round(vol).toLocaleString() + '</b><span>' + (unit === 'kg' ? 'Kg moved' : 'Total') + '</span></div><div><b>' + (dv == null ? '–' : (dv >= 0 ? '+' : '−') + Math.abs(Math.round(dv))) + '</b><span>Vs last</span></div></div>'
+    + '<div class="lf-big3"><div><b>' + work.length + '</b><span>Sets</span></div><div><b>' + Math.round(vol).toLocaleString() + '</b><span>' + (byReps ? 'Reps' : unit === 'kg' ? 'Kg moved' : 'Total') + '</span></div><div><b>' + (dv == null ? '–' : (dv >= 0 ? '+' : '−') + Math.abs(Math.round(dv))) + '</b><span>Vs last</span></div></div>'
     + '<div class="lf-chart">' + per.map((b, i)=> '<div class="lf-col"><div class="lf-wrap"><i style="height:' + Math.max(3, b.v / mx * 100) + '%;animation-delay:' + (i * 90) + 'ms"></i>' + (b.p != null ? '<u style="bottom:' + (b.p / mx * 100) + '%"></u>' : '') + '</div><span>' + esc(b.label) + (b.pr ? ' PR' : '') + '</span></div>').join('') + '</div>'
-    + '<div class="lf-cap">Each bar is one set. The dashed line is the same set last time; above it means more work.</div>'
+    + (per.some(b=> b.p != null) ? '<div class="lf-cap">One bar per set. The dashed line is last time.</div>' : '')
     + '<div class="lf-nx"><button type="button" class="lf-done">' + (nextName ? 'Next · ' + esc(nextName) : 'Done') + '</button><div class="lf-hint">Tap anywhere to skip</div></div>';
   document.body.appendChild(root);
   let finished = false, timer = null;
@@ -36741,11 +36847,11 @@ function initSetTicks(row){
     const go = document.getElementById('restGoBtn');
     if(go && !restTimerId) go.click();
     // Left alone if you picked a rest of your own; otherwise the rest fits the set.
-    const secs = restChosen !== REST_DEFAULT ? restChosen : lfRestSeconds(nameEl ? nameEl.value : '', null, x && x.w);
-    if(restTimerId){ restEndsAt = Date.now() + secs * 1000; tickRestTimer(); }
+    const secs = (restPicked || restChosen !== REST_DEFAULT) ? restChosen : lfRestSeconds(nameEl ? nameEl.value : '', null, x && x.w);
+    if(restTimerId){ restEndsAt = Date.now() + secs * 1000; tickRestTimer(); markRestPreset(secs); liveSessionPush(); }
   };
   const rirBtn = row.querySelector('.week-ex-rir');
-  let openRow = null, typeMenu = null, moreOpen = false, sug = null, rollKey = null, undoSet = null;
+  let openRow = null, typeMenu = null, moreOpen = false, sug = null, rollKey = null, undoSet = null, nextKgSet = null;
   const liftName = ()=> nameEl ? nameEl.value : '';
   const workIdx = ()=> sets.map((x, i)=> x.w ? -1 : i).filter(i=> i >= 0);
   const card = row;
@@ -36784,17 +36890,25 @@ function initSetTicks(row){
     let lastDone = -1; sets.forEach((x, i)=>{ if(x.done && !x.w) lastDone = i; });
     const curRir = rirBtn && rirBtn.dataset.rir !== undefined ? +rirBtn.dataset.rir : null;
     const rir = lastDone >= 0 ? `<div class="lf-rirq">Reps in reserve on set ${workIdx().indexOf(lastDone) + 1}?</div><div class="lf-rir">${[0, 1, 2, 3].map(r=> `<button type="button" data-r="${r}" class="${curRir === r ? 'on' : ''}">${r === 3 ? '3+' : r}</button>`).join('')}</div>` : '';
-    const sugH = sug ? `<div class="lf-sug"><span>${sug.t}</span><button type="button" class="lf-sug-y">Yes</button></div>` : '';
+    /* +2.5 KG NEXT TIME. Every work set done and the last one left 2 or more in reserve: one tap and the next session of
+       this lift opens at the heavier weight (suggestProgression reads it). */
+    const workDone = sets.filter(x=> !x.w), lastW = lastDone >= 0 ? sets[lastDone] : null;
+    const nextUp = !sug && unit === 'kg' && curRir != null && curRir >= 2 && workDone.length && workDone.every(x=> x.done) && lastW && +lastW.weight > 0
+      ? lfRound(+lastW.weight + lfPlateJump()) : null;
+    const sugH = sug ? `<div class="lf-sug"><span>${sug.t}</span><button type="button" class="lf-sug-y">Yes</button></div>`
+      : nextUp != null ? (nextKgSet === nextUp ? `<div class="lf-sug"><span>Next time: ${fmt(nextUp)} kg</span><span aria-hidden="true">\u2713</span></div>`
+        : `<div class="lf-sug"><span>Felt easy. +${fmt(lfPlateJump())} kg next time?</span><button type="button" class="lf-next-y" data-kg="${nextUp}">Yes</button></div>`) : '';
     const first = !!card.previousElementSibling === false;
     const canWarm = first && !sets.some(x=> x.w) && !sets.some(x=> x.done) && unit === 'kg' && sets.some(x=> x.weight != null && x.weight >= 40);
     const pr = pairOf(), canPair = !!nextCard();
     const pmId = window.PM && PM.idFor(liftName()), pmSm = pmId ? PM.html(pmId, { size:'hero', animate:true }) : '';
     if(pmSm) setTimeout(()=> PM.start(), 0);
+    /* ONE MENU PER LIFT. "+ Add set" stays out; everything else (warm-up sets, copy, how-to, superset, and the swap / tag /
+       add / remove icons that sat on the lift's own row) is behind one ⋯. The big figure is not repeated: How-to has it. */
     host.innerHTML = (pmSm ? `<div class="lf-hero">${pmSm}</div>` : '') + aim + rows + plates + rir + sugH + `<div class="st-acts">
         <button type="button" class="st-add">+ Add set</button>
-        ${canWarm ? '<button type="button" class="lf-warm">Warm-up</button>' : ''}
-        <button type="button" class="st-more" aria-expanded="${moreOpen}">More ${moreOpen ? '\u25B4' : '\u25BE'}</button>
-        ${moreOpen ? `${sets.length > 1 ? '<button type="button" class="st-copy">Same as set 1</button>' : ''}<button type="button" class="lf-tip">Tips</button>${pr ? '<button type="button" class="lf-ss">Unpair superset</button>' : (canPair ? '<button type="button" class="lf-ss">Superset with next</button>' : '')}` : ''}
+        <button type="button" class="st-more" aria-expanded="${moreOpen}" aria-label="More for this lift">\u22EF</button>
+        ${moreOpen ? `<div class="lf-menu" role="menu">${canWarm ? '<button type="button" class="lf-warm">Add warm-up sets</button>' : ''}${sets.length > 1 ? '<button type="button" class="st-copy">Same as set 1</button>' : ''}<button type="button" class="lf-tip">How-to</button>${pr ? '<button type="button" class="lf-ss">Unpair superset</button>' : (canPair ? '<button type="button" class="lf-ss">Superset with next</button>' : '')}<button type="button" class="lf-ra" data-act="swap">Swap lift</button><button type="button" class="lf-ra" data-act="tags">Edit tags</button><button type="button" class="lf-ra" data-act="add">Add a lift</button><button type="button" class="lf-ra" data-act="remove">Remove lift</button></div>` : ''}
       </div>`;
   };
   const showUndo = (msg, fn)=>{
@@ -36853,6 +36967,12 @@ function initSetTicks(row){
       return;
     }
     if(e.target.closest('.st-more')){ moreOpen = !moreOpen; paint(); return; }
+    const ra = e.target.closest('.lf-ra');
+    if(ra){ moreOpen = false; paint(); const t = ra.dataset.act === 'remove' ? row.querySelector('.row-acts .remove-row') : row.querySelector('.row-acts .ra[data-act="' + ra.dataset.act + '"]'); if(t) t.click(); return; }
+    const nk = e.target.closest('.lf-next-y');
+    if(nk){ const kg = +nk.dataset.kg; nextKgSet = kg;
+      window.storage.set('nextkg:' + exHistKey(liftName()), JSON.stringify({ kg, date: todayStr })).catch(()=>{});
+      paint(); showToast('Next time: ' + fmt(kg) + ' kg'); return; }
     if(e.target.closest('.st-copy')){
       sets.forEach((x, j)=>{ if(j && !x.done){ x.reps = sets[0].reps; x.weight = sets[0].weight; } }); paint(); return;
     }
@@ -36879,7 +36999,7 @@ function initSetTicks(row){
     const rb = e.target.closest('.lf-rir button');
     if(rb && rirBtn){
       const v = +rb.dataset.r; setRirButton(rirBtn, v); blockEditDirty = true;
-      if(v === 0 && restTimerId){ restEndsAt += 30000; tickRestTimer(); }
+      if(v === 0 && restTimerId){ restEndsAt += 30000; tickRestTimer(); liveSessionPush(); }
       let li = -1; sets.forEach((x, k)=>{ if(x.done && !x.w) li = k; });
       sug = null;
       const more = sets.some((x, k)=> k > li && !x.done && !x.w);
@@ -39380,6 +39500,10 @@ function determineHybridPlan(goalList, totalDaysRaw, sessionLength, experience){
     runningSessions = secondaryLevel==='maintenance'
       ? Math.min(2, Math.round(totalDays/3))
       : Math.min(3, Math.round(totalDays*0.35));
+    /* A running goal being worked on (not held) gets two runs once the week has four days for
+       it: 35% of four rounded to one, so a Tuesday generate with four days left planned a
+       single easy run, squeezed onto a lift day, against a goal that asks for two a week. */
+    if(secondaryLevel !== 'maintenance' && totalDays >= 4) runningSessions = Math.max(runningSessions, 2);
     strengthSessions = totalDays - runningSessions;
     const floorStrength = Math.ceil(totalDays*0.5); // consensus floor, not lab-derived
     if(strengthSessions < floorStrength){
@@ -48001,6 +48125,11 @@ async function suggestProgression(ex, focusInfo){
   }
   if(last && last.weight > 0){
     try{ if(await isDeloadWeek(todayStr)) return { action:'hold', weight: last.weight, noteCaps:true, note:`Deload week — same weight, fewer sets, ${RIR_TARGETS.deload[0]}-${RIR_TARGETS.deload[1]} reps short of failure` }; } catch(e){}
+    /* "+2.5 kg next time", tapped on the lift last session: honoured once, for the session after it. */
+    try{
+      const nk = JSON.parse((await window.storage.get('nextkg:' + exHistKey(ex.name))).value);
+      if(nk && nk.kg > 0 && nk.date === last.date && nk.date < todayStr) return { action:'add_weight', weight: nk.kg, fromWeight: last.weight, note:`You asked for ${nk.kg} kg after last time` };
+    } catch(e){}
   }
   /* BODYWEIGHT WORK PROGRESSES BY REPS. A pull-up logged 3x12 with no weight came back as
      "baseline" forever, so for anyone training without kit the whole progression system
@@ -49215,7 +49344,8 @@ async function renderTodayWorkoutSummary(){
 }
 document.querySelectorAll('#todaySessionTypePills .type-btn').forEach(btn=>{
   btn.addEventListener('click', ()=>{
-    document.querySelectorAll('#todaySessionTypePills .type-btn').forEach(b=>b.classList.toggle('active', b===btn));
+    /* The look sweep tags a dark chip st-dark and never untags it, so every chip tapped stayed black. Clear the tags so it re-reads them. */
+    document.querySelectorAll('#todaySessionTypePills .type-btn').forEach(b=>{ b.classList.toggle('active', b===btn); b.classList.remove('st-dark','st-pill','st-flat'); });
     todaySessionType = btn.dataset.type;
     renderTodayWorkoutSummary();
     generateWarmup().then(()=>generateMobility());
@@ -49838,7 +49968,7 @@ async function generateRecommendations(){
      Markup is safe here and nowhere else in this array — signals are interpolated as HTML by
      buildRecCard, and this string is pushed after the join above has already happened. */
   if((profileFired || (rx && rx.profileDriven)) && cardQueue.length
-     && /^(reduce|add|hold|prescription_)/.test(cardQueue[0].type)){
+     && /^(reduce|add|hold|prescription_)/.test(cardQueue[0].type) && cardQueue[0].type !== 'prescription_add'){
     cardQueue[0].signals.push(`These limits are yours. Your effort setting is `
       + `<b>${goalT.label}</b>. <button type="button" class="rec-profile-link">Change it</button>`);
   }
@@ -52077,7 +52207,20 @@ function drillDoseSplit(html){
   return String(html).replace(DRILL_DOSE_TAIL,
     (m, dose, tail)=> `<span class="drill-dose">${dose}</span>${tail}`);
 }
+/* FIVE AT MOST. A 60-minute session had a 12-drill warm-up and a 10-drill cooldown (about 27 minutes between them).
+   Each list keeps five drills spread across it, so the first and the last (the ramp-up) stay, and the minutes shrink with it. */
+const DRILL_LIST_MAX = 5;
+function capDrillList(items, estHtml){
+  const tick = items.filter(it=> !it.note);
+  if(tick.length <= DRILL_LIST_MAX) return { items, estHtml };
+  const keep = new Set(); for(let k = 0; k < DRILL_LIST_MAX; k++) keep.add(tick[Math.round(k * (tick.length - 1) / (DRILL_LIST_MAX - 1))]);
+  const kept = items.filter(it=> it.note || keep.has(it));
+  let est = estHtml;
+  try{ if(estHtml != null && /^~\d+/.test(estHtml)) est = String(estHtml).replace(/^~\d+/, '~' + drillMinutes(kept.filter(i=> !i.note).map(i=> i.html))); }catch(e){}
+  return { items: kept, estHtml: est };
+}
 function renderDrillList(host, listKey, items, estEl, estHtml, opts){
+  ({ items, estHtml } = capDrillList(items, estHtml));
   const logKey = opts && opts.logKey, countDoses = !!(opts && opts.countDoses);
   const done = drillsDone(listKey);
   // What each drill on screen credits, registered so a tick keeps its meaning after the
@@ -54083,6 +54226,8 @@ loadGoalProfile().then(async ()=>{
       var sl=slCache;
       var dl={strength:sl,run:Math.min(sl,45),mobility:Math.min(sl,20)}[ty]||sl; hero.querySelector('.mins').textContent='~'+dl+' MIN';
       goLabel(({strength:'Log lift',run:'Log run',mobility:'Log it'}[ty]||'Log it'));
+      /* The planned-lift list under the card belongs to the strength session: hide it on a chip with nothing planned. */
+      if(prev) prev.classList.remove('on');
       return;
     }
     hero.removeAttribute('data-empty');
@@ -54097,22 +54242,33 @@ loadGoalProfile().then(async ()=>{
     var wn=(/^(\d+)/.exec(pos.trim())||[])[1];
     hero.querySelector('.eyebrow').textContent='';
     hero.querySelector('.eyebrow').style.display='none';
-    hero.querySelector('.ttl').textContent=((wn&&ty==='strength')?('W'+wn+' · '):'')+t.textContent.trim();
-    var est=area.querySelector('.today-session .head-est'); hero.querySelector('.mins').textContent=est?('~'+est.textContent.replace(/[^0-9]/g,'')+' min'):'';
+    /* The session name only: "W4" was jargon. */
+    hero.querySelector('.ttl').textContent=t.textContent.trim();
+    /* The estimate can be a range ("20–37"): keep it as one, never glue the digits into "2037". */
+    var est=area.querySelector('.today-session .head-est'), em=est&&/(\d+)(?:\s*[\u2013-]\s*(\d+))?/.exec(est.textContent.split('\u00b7')[0]);
+    hero.querySelector('.mins').textContent=em?('~'+em[1]+(em[2]?'\u2013'+em[2]:'')+' min'):'';
     var w=fab?fab.textContent.trim():'Start'; goLabel(w||'Start');
+    /* A workout left half-way: the card says so and offers to pick it up again. */
+    var rg=hero.__rg=(hero.__rg||0)+1;
+    loggingStartedAt(todayStr).then(function(at){
+      if(rg!==hero.__rg) return;
+      var r=(at&&!(window.__s2doneTy&&window.__s2doneTy[ty]))?new Date(at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+      if(r){ hero.dataset.resume=r; goLabel('Resume'); } else if(hero.dataset.resume){ delete hero.dataset.resume; goLabel(w||'Start'); }
+    }).catch(function(){});
     previewWorkout(ty);
   }
   /* The planned lifts under the card, read from the same block Start opens. */
   var prev=null, prevSig='';
   async function previewWorkout(ty){
     try{
-      if(!prev){ prev=document.createElement('section'); prev.className='s2-prev'; prev.setAttribute('aria-label','Today\u2019s workout'); hero.insertAdjacentElement('afterend',prev); }
+      if(!prev){ prev=document.createElement('section'); prev.className='s2-prev'; prev.setAttribute('aria-label','Today\u2019s workout'); hero.insertAdjacentElement('afterend',prev);
+        var howto=function(e){ var li=e.target.closest&&e.target.closest('li[data-howto]'); if(!li) return; if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ') return; e.preventDefault(); try{ lfOpenTips(li.getAttribute('data-howto')); }catch(x){} };
+        prev.addEventListener('click',howto); prev.addEventListener('keydown',howto); }
       var found=await getTodaysBlockAndSlotForType(ty), b=found&&found.block, html='';
       if(b&&b.type==='strength'&&b.details&&(b.details.exercises||[]).length){
         try{ await loadExerciseHistory(todayStr); }catch(x){}
         var fInfo=SESSION_FOCUS_INFO[b.details.plannedFocus], items='';
-        /* Pictures only when every lift in the list has one; a list with some and some looks unfinished. */
-        var pmAll=false;
+        /* No thumbnails here (the How-to sheet has the figure); each row opens How-to for its lift. */
         for(var xi=0;xi<b.details.exercises.length;xi++){
           var e=b.details.exercises[xi];
           var sets=e.sets!=null?e.sets:'', rl=e.repLow, rh=e.repHigh, reps=rl!=null?(rh!=null&&rh!==rl?rl+'\u2013'+rh:rl):'', dose=sets&&reps?(sets+' \u00d7 '+reps):(e.prescription||'');
@@ -54128,8 +54284,7 @@ loadGoalProfile().then(async ()=>{
             } else if(pg&&pg.bodyweight){ wl='Bodyweight'; }
             else if(lastW!=null){ wl='last '+lastW+' kg'; }
           }catch(x){}
-          var pmx=''; try{ var pmi=pmAll&&window.PM&&PM.idFor(e.name); if(pmi) pmx=PM.html(pmi,{size:'sm',animate:true}); }catch(x){}
-          items+='<li'+(pmx?' class="pm-li"':'')+'><span class="pn"><span class="pm-nm">'+esc2(e.name)+(e.supersetGroup?' <small>(superset)</small>':'')+'</span></span><span class="pd">'+esc2(dose)+(wl?'<i>'+esc2(wl)+'</i>':'')+'</span>'+pmx+'</li>';
+          items+='<li role="button" tabindex="0" data-howto="'+esc2(e.name)+'" aria-label="How to do '+esc2(e.name)+'"><span class="pn"><span class="pm-nm">'+esc2(e.name)+(e.supersetGroup?' <small>(superset)</small>':'')+'</span></span><span class="pd">'+esc2(dose)+(wl?'<i>'+esc2(wl)+'</i>':'')+'</span></li>';
         }
         html='<h3>The workout</h3><ol>'+items+'</ol>';
       } else if(b&&b.type==='mobility'&&b.details&&(b.details.stretches||[]).length){
@@ -54144,7 +54299,7 @@ loadGoalProfile().then(async ()=>{
     }catch(e){ if(prev) prev.classList.remove('on'); }
   }
   function esc2(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-  var _pt=0; function schedHero(){ clearTimeout(_pt); _pt=setTimeout(paintHero,60); }
+  var _pt=0; function schedHero(){ clearTimeout(_pt); _pt=setTimeout(function(){ paintHero(); try{ if(STUDIO) setTimeout(stRefresh,40); }catch(e){} },60); }
   var _wa=document.getElementById('todayWorkoutArea'); if(_wa) new MutationObserver(schedHero).observe(_wa,{childList:true,subtree:true,characterData:true});
   var _rc=document.getElementById('todayRichArea'); if(_rc) new MutationObserver(schedHero).observe(_rc,{attributes:true,attributeFilter:['style']});
   var _fb=document.getElementById('logFab'); if(_fb) new MutationObserver(schedHero).observe(_fb,{childList:true,subtree:true,characterData:true});
@@ -54323,7 +54478,7 @@ loadGoalProfile().then(async ()=>{
   async function stRefresh0(){
     if(!STUDIO||document.hidden) return;
     /* Nothing to rebuild if nothing it reads has changed: the same tab, the same saved data, the same day, the same view toggles, and the panel has not been redrawn since. */
-    try{ var ran=(window.__tabRan&&window.__tabRan[cur])||{}, tg=[].map.call(document.querySelectorAll('#panel-'+cur+' .s3-seg button.on,#panel-'+cur+' .s3-chips button.on,#trendMetricPills .on,#trendPeriodPills .on'),function(b){ return b.textContent; }).join(','), rk=[cur,window.__dv,todayStr,ran.t,tg,document.querySelectorAll('#panel-'+cur+' .st-blk').length].join('|'); if(rk===stRk) return; stRk=rk; }catch(e){ stRk=''; }
+    try{ var ran=(window.__tabRan&&window.__tabRan[cur])||{}, tg=[].map.call(document.querySelectorAll('#panel-'+cur+' .s3-seg button.on,#panel-'+cur+' .s3-chips button.on,#trendMetricPills .on,#trendPeriodPills .on'),function(b){ return b.textContent; }).join(','), rk=[cur,window.__dv,todayStr,ran.t,tg,document.querySelectorAll('#panel-'+cur+' .st-blk').length,(cur==='insights'&&window.__s2hero)?[window.__s2hero.className,window.__s2hero.dataset.type,window.__s2hero.dataset.empty,window.__s2hero.textContent,JSON.stringify(window.__s2doneTy||{}),!!document.querySelector('#sessionCompleteCard .session-complete')].join('/'):''].join('|'); if(rk===stRk) return; stRk=rk; }catch(e){ stRk=''; }
     try{
       if(cur==='fuel'||cur==='recover') stIns('panel-'+cur);
       if(cur==='fuel'){
@@ -54375,18 +54530,24 @@ loadGoalProfile().then(async ()=>{
         for(var j=0;j<keys.length;j++){ var m=keys[j].match(/^training:(\d{4}-\d{2}-\d{2})/); if(!m) continue; var d=m[1]; var rec=null; try{ rec=JSON.parse((await window.storage.get(keys[j])).value); }catch(e){} if(!rec) continue;
           var sets=(rec.exercises||[]).reduce(function(a,e){ return a+(+e.sets||0); },0); byDay[d]=(byDay[d]||0)+sets; sess[d]=(sess[d]||0)+1; }
         if(cur==='insights'){
-          var dv=[]; for(var q=13;q>=0;q--) dv.push(byDay[stDay(q)]||0); var wk=dv.slice(-7).reduce(function(a,b){ return a+b; },0), ns=0; for(var z=0;z<7;z++) ns+=sess[stDay(z)]||0;
-          var pw=dv.slice(0,7).reduce(function(a,b){ return a+b; },0), nsTxt=ns+(ns===1?' session':' sessions')+' in the last 7 days.', trainIns=(wk===0&&pw===0)?'No sessions logged yet. Start one when you are ready.':((wk===pw?'Same as last week. ':(wk>pw?'Up ':'Down ')+Math.abs(wk-pw)+' sets on last week. ')+nsTxt);
+          /* "This week" is the calendar week (Monday on), as the Week view counts it, against the same days of last week. It was a rolling 7 days. */
+          var dv=[]; for(var q=13;q>=0;q--) dv.push(byDay[stDay(q)]||0);
+          var wd=getWeekDates().filter(function(d){ return d<=todayStr; }), wk=0, pw=0, ns=0; wd.forEach(function(d){ wk+=byDay[d]||0; ns+=sess[d]||0; pw+=byDay[shiftDateStr(d,-7)]||0; });
+          var nsTxt=ns+(ns===1?' session':' sessions')+' this week.', trainIns=(wk===0&&pw===0)?'No sessions logged yet. Start one when you are ready.':((wk===pw?'Same as last week so far. ':(wk>pw?'Up ':'Down ')+Math.abs(wk-pw)+' sets on last week so far. ')+nsTxt);
           var pnl=document.getElementById('panel-insights'), seg0=pnl&&pnl.querySelector('.s2-seg'), H=window.__s2hero, bd=document.body.classList;
           var sOn=!!H&&H.classList.contains('on')&&!bd.contains('s2-resting')&&!bd.contains('first-run'), sess=document.getElementById('stSessHero'), anchorEl=seg0;
           if(sOn){
             var emp=H.dataset.empty, ty0=H.dataset.type||'strength', TL={strength:'Strength',run:'Run',mobility:'Mobility'}[ty0]||'Workout';
-            var tt=(H.querySelector('.ttl').textContent||'').trim(), mm=(H.querySelector('.mins').textContent||'').match(/(\d+)/), dur=mm?'About '+mm[1]+' min':'';
+            var tt=(H.querySelector('.ttl').textContent||'').trim(), mm=(H.querySelector('.mins').textContent||'').match(/(\d+(?:\u2013\d+)?)/), dur=mm?'About '+mm[1]+' min':'';
             var eb=H.querySelector('.eyebrow'), ebT=(eb&&eb.style.display!=='none')?eb.textContent.trim():'', goT=(H.querySelector('.go').textContent||'').replace(/[\[\]]/g,'').trim()||'Start';
-            var cap0=emp?'Nothing planned for today. Log what you do and it counts.':[dur,ebT].filter(Boolean).join(' · ');
-            stPlace('stSessHero','panel-insights',function(){ return seg0; },'<div class="lab">'+(emp?'Today · nothing planned':'Today\u2019s session')+'</div><div class="fig sess">'+esc2(tt||TL)+'</div><p class="cap">'+esc2(cap0)+'</p><button type="button" class="go st-btn">'+esc2(goT)+'</button>');
+            var dn0=!!(window.__s2doneTy&&window.__s2doneTy[ty0]);
+            var rs0=!dn0&&!emp&&H.dataset.resume;
+            var cap0=dn0?'Saved. Nice work.':(rs0?'Started at '+rs0+'. Pick up where you left off.':(emp?'Nothing planned for today. Log what you do and it counts.':[dur,ebT].filter(Boolean).join(' · ')));
+            stPlace('stSessHero','panel-insights',function(){ return seg0; },'<div class="lab">'+(dn0?'Today · done':(rs0?'Today · in progress':(emp?'Today · nothing planned':'Today\u2019s session')))+'</div><div class="fig sess">'+esc2(tt||TL)+'</div><p class="cap">'+esc2(cap0)+'</p><button type="button" class="go st-btn">'+esc2(goT)+'</button>');
             sess=document.getElementById('stSessHero'); var gb=sess.querySelector('.st-btn'); if(gb) gb.onclick=function(){ var g=H.querySelector('.go'); if(g) g.click(); };
-            anchorEl=sess; var pv=document.querySelector('.s2-prev.on'); if(pv&&pv.parentNode===pnl){ if(sess.nextSibling!==pv) pnl.insertBefore(pv,sess.nextSibling); anchorEl=pv; }
+            anchorEl=sess; var pv=document.querySelector('.s2-prev.on'); if(pv) pv.classList.toggle('s2-hid',dn0); if(pv&&pv.parentNode===pnl&&!dn0){ if(sess.nextSibling!==pv) pnl.insertBefore(pv,sess.nextSibling); anchorEl=pv; }
+            /* Once today's session is saved, its summary sits at the top of Today, under the card, instead of at the foot of the page. */
+            var scc=document.getElementById('sessionCompleteCard'); if(scc&&dn0&&scc.querySelector('.session-complete')){ if(anchorEl.nextSibling!==scc) pnl.insertBefore(scc,anchorEl.nextSibling); anchorEl=scc; }
           } else {
             if(sess&&sess.parentNode) sess.parentNode.removeChild(sess);
             var rp=document.getElementById('restDayPlate'); if(bd.contains('s2-resting')&&rp&&rp.parentNode===pnl&&seg0){ if(seg0.nextSibling!==rp) pnl.insertBefore(rp,seg0.nextSibling); anchorEl=rp; }
@@ -54593,18 +54754,35 @@ loadGoalProfile().then(async ()=>{
       if(!(o&&o.t&&now-(o.seen||o.t)<3*3600*1000&&new Date(o.t).toDateString()===new Date(now).toDateString())) o={t:now};
       o.seen=now; try{ localStorage.setItem('df_sess0',JSON.stringify(o)); }catch(e){} return o.t; }
     function tk(){ if(window.__s2kind) window.__s2kind(); var sec=Math.max(0,Math.floor((Date.now()-t0)/1000)), h=Math.floor(sec/3600), m=Math.floor(sec/60)%60; timer.textContent=(h?h+':'+pad(m):m)+':'+pad(sec%60); var li=lbar.querySelector('i'); if(li&&li.textContent) li.textContent=li.textContent.replace(/^[\d:]+(?= \u00b7)/,timer.textContent); try{ var o=JSON.parse(localStorage.getItem('df_sess0')||'null'); if(o&&o.t===t0){ o.seen=Date.now(); localStorage.setItem('df_sess0',JSON.stringify(o)); } }catch(e){} }
+    /* FINISH. After the last set, and anywhere in the cooldown, the bar is one Finish workout button that saves the session.
+       It used to vanish after the last set and was missing from the cooldown, so a workout finished there was never saved. */
+    function finishBar(all){
+      var done=all.filter(function(b){ return b.getAttribute('aria-pressed')==='true'; }).length;
+      lbar.querySelector('b').textContent=done&&done===all.length?'All sets done':(pnl.getAttribute('data-phase')==='cool'?'Cooldown':'Finish');
+      lbar.querySelector('i').textContent=timer.textContent+' \u00b7 '+done+' of '+all.length+' sets';
+      lbar.querySelector('.s2-logset').textContent='Finish workout'; lbar.dataset.fin='1'; lbar.classList.add('on');
+    }
+    function liveLabels(){
+      if(!pnl.hasAttribute('data-live')) return; var sv=document.getElementById('logWeekSessionBtn');
+      if(sv&&sv.textContent!=='Finish workout') sv.textContent='Finish workout';
+    }
     function refresh(){
       [].forEach.call(ls.querySelectorAll('.st-row.s2-next'),function(r){ r.classList.remove('s2-next'); });
-      var all=[].slice.call(ls.querySelectorAll('.st-ok')); nextBtn=null;
+      var all=[].slice.call(ls.querySelectorAll('.st-ok')); nextBtn=null; liveLabels();
       for(var i=0;i<all.length;i++){ if(all[i].getAttribute('aria-pressed')!=='true'){ nextBtn=all[i]; break; } }
-      if(!nextBtn){ lbar.classList.remove('on'); return; }
+      delete lbar.dataset.fin; lbar.querySelector('.s2-logset').textContent='Log set';
+      if(pnl.getAttribute('data-phase')==='cool'&&all.length){ finishBar(all); return; }
+      if(!nextBtn){ if(all.length&&ls.classList.contains('sheet-open')) finishBar(all); else lbar.classList.remove('on'); return; }
       var row=nextBtn.closest('.st-row'); if(row) row.classList.add('s2-next');
       var card=nextBtn.closest('.edit-row'), nm=card&&card.querySelector('.week-ex-name'), n=row&&row.querySelector('.st-n');
       var done=all.filter(function(b){ return b.getAttribute('aria-pressed')==='true'; }).length;
       lbar.querySelector('b').textContent=((nm&&nm.value)||'Next')+' · set '+(n?n.textContent.trim():'');
       lbar.querySelector('i').textContent=timer.textContent+' · '+done+' of '+all.length+' sets';
       lbar.classList.add('on');
+      /* After a set is logged, the next row is brought up clear of this bar instead of sitting under it. */
+      if(done!==lastDoneN){ var first=lastDoneN<0; lastDoneN=done; if(!first&&row) requestAnimationFrame(function(){ var rr=row.getBoundingClientRect(), br=lbar.getBoundingClientRect(); if(br.height&&rr.bottom>br.top-12) pnl.scrollBy({top:rr.bottom-br.top+28,behavior:'smooth'}); }); }
     }
+    var lastDoneN=-1;
     var steps=document.createElement('div'); steps.className='s2-steps'; var upn=document.createElement('div'); upn.className='s2-upnext';
     hd.insertAdjacentElement('afterend',steps); pnl.insertBefore(upn,lbar);
     function lifts(){ return [].slice.call(ls.querySelectorAll('#weekExerciseRows > .edit-row')); }
@@ -54628,10 +54806,12 @@ loadGoalProfile().then(async ()=>{
     function chip(p,t){ return '<button type="button" data-p="'+p+'" class="'+(phase===p?'cur':'')+'">'+t+'</button>'; }
     function chips(){
       var L=lifts(), at=Math.max(0,L.indexOf(curCard)), w=has(wuEl), c=has(cdEl);
-      var kd2=pnl.getAttribute('data-kind')||'strength', mid=L.length?('Lifts '+Math.min(at+1,L.length)+' of '+L.length):(kd2==='mobility'?'Stretches':(kd2==='run'?'Run':'Session'));
+      if(pnl.getAttribute('data-kind')==='run'){ w=false; c=false; }   /* a run logger is one page: no Warm-up / Cooldown tabs */
+      /* "Lifts 1 of 6" read like a pager over a page that scrolls every lift: the step is just Lifts. */
+      var kd2=pnl.getAttribute('data-kind')||'strength', mid=L.length?'Lifts':(kd2==='mobility'?'Stretches':(kd2==='run'?'Run':'Session'));
       steps.innerHTML=(w?chip('warm','Warm-up'+(doneOf(wuEl)?' ✓':'')):'')+chip('lift',mid)+(c?chip('cool','Cooldown'+(doneOf(cdEl)?' ✓':'')):''); steps.classList.add('on');
     }
-    function setPhase(p){ phase=p; pnl.setAttribute('data-phase',p); chips(); if(window.scrollTo) pnl.scrollTop=0; }
+    function setPhase(p){ phase=p; pnl.setAttribute('data-phase',p); chips(); if(window.scrollTo) pnl.scrollTop=0; try{ refresh(); }catch(e){} }
     steps.addEventListener('click',function(e){ var b=e.target.closest('button'); if(b) setPhase(b.dataset.p); });
     function bring(){
       if(moved) return; moved=true;
@@ -54667,6 +54847,8 @@ loadGoalProfile().then(async ()=>{
     if(cdEl) new MutationObserver(deco).observe(cdEl,{childList:true,subtree:true,characterData:true});
     function startPhase(){
       var kd=(typeof todaySessionType==='string')?todaySessionType:'strength'; try{ var hh=window.__s2hero; if(hh&&hh.dataset.type) kd=hh.dataset.type; }catch(e){} pnl.setAttribute('data-kind',kd);
+      /* A live session today: no date stepper and no slot toggle (CSS keys off data-live). */
+      var live=false; try{ live=(blockEditDate===todayStr); }catch(e){} if(live) pnl.setAttribute('data-live','1'); else pnl.removeAttribute('data-live'); lastDoneN=-1;
       bring(); deco(); var tt=document.querySelector('.s2-hero .ttl'), ht=hd.querySelector('span'), own=((ht&&ht.textContent)||'').trim().toLowerCase(); if(/^(strength|run|mobility)$/.test(own)&&own!==kd) tt=null; /* a session of another kind than Today's headline keeps its own name */ if(tt&&ht&&tt.textContent.trim()) setTimeout(function(){ ht.textContent=tt.textContent.trim(); },80);
       var want=window.__s2phase; window.__s2phase=null;
       if(!want) want=(has(wuEl)&&!doneOf(wuEl)&&!(window.__s2hero&&window.__s2hero.getAttribute('data-empty')))?'warm':'lift';
@@ -54699,7 +54881,10 @@ loadGoalProfile().then(async ()=>{
     }
     function columns(){
       [].forEach.call(ls.querySelectorAll('.set-ticks'),function(tb){
-        if(!tb.querySelector('.s2-th')){ var th=document.createElement('div'); th.className='s2-th'; th.innerHTML='<span>Set</span><span>Last</span><span>Kg</span><span>Reps</span><span></span>'; tb.insertBefore(th,tb.firstChild); }
+        /* The column heads sit right on top of the rows they name, not above the figure and the aim line. */
+        var r0=tb.querySelector('.st-row'), th=tb.querySelector('.s2-th');
+        if(!th){ th=document.createElement('div'); th.className='s2-th'; th.innerHTML='<span>Set</span><span>Last</span><span>Kg</span><span>Reps</span><span></span>'; }
+        if(r0){ var at0=r0; while(at0.parentNode&&at0.parentNode!==tb&&at0.parentNode.querySelectorAll('.st-row').length===1) at0=at0.parentNode; if(at0.previousElementSibling!==th) at0.parentNode.insertBefore(th,at0); } else if(!th.parentNode) tb.insertBefore(th,tb.firstChild);
         [].forEach.call(tb.querySelectorAll('.st-row'),function(r){
           var v=r.querySelector('.st-v'); if(!v) return;
           var m=/(-?[\d.,]+)\s*×\s*(-?[\d.,]+)?/.exec(v.textContent.replace(/\s+/g,' ')); var reps=m?m[1]:'', kg=m&&m[2]?m[2]:'–';
@@ -54737,6 +54922,13 @@ loadGoalProfile().then(async ()=>{
         return true;
       }
       if(kd==='run'){
+        /* The run type as chips, not a "— type —" select. */
+        var sel=document.getElementById('weekRunType');
+        if(sel&&!sel.__chips){ var ch=document.createElement('div'); ch.className='s2-rtype'; ch.setAttribute('role','radiogroup'); ch.setAttribute('aria-label','Kind of run');
+          [].forEach.call(sel.options,function(o){ if(!o.value) return; var bt=document.createElement('button'); bt.type='button'; bt.dataset.v=o.value; bt.textContent=o.textContent.replace(/\s*\/.*$/,''); bt.setAttribute('role','radio'); ch.appendChild(bt); });
+          var syncC=function(){ [].forEach.call(ch.children,function(b){ var on=b.dataset.v===sel.value; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); }); };
+          ch.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; sel.value=(sel.value===b.dataset.v)?'':b.dataset.v; sel.dispatchEvent(new Event('change',{bubbles:true})); syncC(); });
+          sel.addEventListener('change',syncC); sel.insertAdjacentElement('afterend',ch); sel.__chips=ch; sel.classList.add('s2-hidesel'); syncC(); }
         var dist=(document.getElementById('weekRunDistance')||{}).value, mins=(document.getElementById('weekRunActualDuration')||{}).value;
         lbar.querySelector('b').textContent='Run';
         lbar.querySelector('i').textContent=timer.textContent+' · '+(dist?dist+' km':'– km')+' · '+(mins?mins+' min':'– min');
@@ -54839,6 +55031,7 @@ loadGoalProfile().then(async ()=>{
     lbar.querySelector('.s2-savepart').addEventListener('click',function(){ applyTicks(); var sv=document.getElementById('logWeekSessionBtn'); if(sv) sv.click(); });
     lbar.querySelector('.s2-logset').addEventListener('click',function(){
       var kd=pnl.getAttribute('data-kind')||'strength';
+      if(lbar.dataset.fin){ var svf=document.getElementById('logWeekSessionBtn'); if(svf) svf.click(); return; }
       if(kd==='run'){ var sv=document.getElementById('logWeekSessionBtn'); if(sv) sv.click(); return; }
       if(kd==='mobility'){ flowStop(); applyTicks(); var sv2=document.getElementById('logWeekSessionBtn'); if(sv2) sv2.click(); return; }
       if(nextBtn) nextBtn.click(); });
@@ -54880,7 +55073,7 @@ loadGoalProfile().then(async ()=>{
       for(var k=0;k<N;k++) segs[k].style.opacity=(k<on)?1:.16;
     }
     ov.querySelector('.x').addEventListener('click',function(){ closed=true; hide(); });
-    ov.querySelector('.p30').addEventListener('click',function(){ restEndsAt+=30000; total+=30000; try{ tickRestTimer(); }catch(e){} paint(); });
+    ov.querySelector('.p30').addEventListener('click',function(){ restEndsAt+=30000; total+=30000; try{ tickRestTimer(); liveSessionPush(); }catch(e){} paint(); });
     ov.querySelector('.skip').addEventListener('click',function(){ try{ stopRestTimer(); liveSessionPush(); }catch(e){} hide(); });
     setInterval(function(){
       var running=false; try{ running=!!restTimerId && restEndsAt>Date.now(); }catch(e){}
@@ -54889,32 +55082,7 @@ loadGoalProfile().then(async ()=>{
     },250);
   })();
 
-  /* ---------- Start: the horse, once, when a session opens fresh ---------- */
-  (function(){
-    var ls=document.getElementById('logSheet'); if(!ls) return;
-    var st=document.createElement('div'); st.id='s2start'; st.setAttribute('role','dialog'); st.setAttribute('aria-label','Starting the workout');
-    var o='', c=['#ffffff','#C8F031','#FFC24D','#FF3E9E'], j; seed=31;
-    for(j=0;j<16;j++){ var sz=7+rnd()*8, rd=j%3===0; o+='<i class="cf" style="left:'+(rnd()*100).toFixed(1)+'%;width:'+sz.toFixed(1)+'px;height:'+(rd?sz:sz*1.6).toFixed(1)+'px;border-radius:'+(rd?'50%':'2px')+';background:'+c[j%4]+';--d:'+(5+rnd()*5).toFixed(2)+'s;--del:'+(-rnd()*9).toFixed(2)+'s;--dx:'+Math.round((rnd()-.5)*70)+'px;--rot:'+Math.round((rnd()<.5?-1:1)*(240+rnd()*420))+'deg;--y0:'+Math.round(rnd()*300)+'px"></i>'; }
-    st.innerHTML=o+'<div class="pin" aria-hidden="true"><img alt="" src="shell/m_donkey.webp"></div><div class="txt"><div class="sm">Let’s go</div><h2></h2><button type="button" class="go">Start</button></div>';
-    document.body.appendChild(st);
-    var timer=null;
-    function end(){ clearTimeout(timer); if(!st.classList.contains('on')) return; if(!reduced()){ st.animate([{opacity:1},{opacity:0}],{duration:240}); setTimeout(function(){ st.classList.remove('on'); },250); } else st.classList.remove('on'); }
-    st.addEventListener('click',end);
-    var lastAt=0;
-    new MutationObserver(function(){
-      if(!ls.classList.contains('sheet-open')) return;
-      if(Date.now()-lastAt<15000) return;
-      var oks=ls.querySelectorAll('.st-ok'); if(!oks.length) return;
-      if(ls.querySelector('.st-ok[aria-pressed="true"]')) return;
-      var today=false; try{ today=(blockEditDate===todayStr); }catch(e){}
-      if(!today||reduced()) return;
-      lastAt=Date.now();
-      var hero=document.querySelector('.s2-hero .ttl'), tt=(hero&&hero.textContent.trim())||((document.getElementById('logSheetTitle')||{}).textContent||'Workout');
-      st.querySelector('h2').textContent=tt;
-      st.classList.add('on'); st.animate([{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}],{duration:280,easing:'ease-out'});
-      clearTimeout(timer); timer=setTimeout(end,2800);
-    }).observe(ls,{attributes:true,attributeFilter:['class']});
-  })();
+  /* The "Let's go" splash that sat between Start and the warm-up is gone: Start opens the session. */
 
   /* ---------- Training: sections as rows ---------- */
   (function(){
@@ -54994,7 +55162,9 @@ loadGoalProfile().then(async ()=>{
       var list=[]; try{ list=(await getAllTrainingSessions()).filter(function(sn){ return sn&&sn.date===todayStr&&(sn.type==='strength'||sn.type==='run'||sn.type==='mobility'); }); }catch(e){}
       list.sort(function(a,b){ return (a.timestamp||0)-(b.timestamp||0); });
       var sig=list.map(function(sn){ return sn.type+':'+(sn.timestamp||0)+':'+(sn.durationMin||0)+':'+(sn.totalVolume||0); }).join('|');
-      if(sig===dnSig) return; dnSig=sig;
+      /* What is already done today: the hero, the readiness cards and the session list read it. */
+      var dty={}; list.forEach(function(sn){ dty[sn.type]=true; }); window.__s2doneTy=dty; document.body.classList.toggle('s2-trained',list.length>0);
+      if(sig===dnSig) return; dnSig=sig; try{ schedHero(); }catch(e){}
       dn.hidden=!list.length;
       dnRows.innerHTML=list.map(function(sn){ var i=dnInfo(sn);
         return '<div class="s2-row s2-donerow" role="button" tabindex="0" data-d="'+dnEsc(sn.date)+'" data-ts="'+dnEsc(sn.timestamp||'')+'"><span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true">'+(DNIC[sn.type]||DNIC.strength)+'</svg></span><span class="rt"><b>'+dnEsc(i.t)+'</b><i>'+dnEsc(i.sub)+(i.tag?' · '+dnEsc(i.tag):'')+'</i></span><span class="rm">'+dnEsc(dnTime(sn.timestamp))+'</span><span class="rc">'+CH+'</span></div>'; }).join('');
@@ -55068,7 +55238,7 @@ loadGoalProfile().then(async ()=>{
       card.innerHTML='<div class="top"><h3>Training week</h3><span>'+done+' of '+planned+' session'+(planned===1?'':'s')+'</span></div><div class="bars">'+bars+'</div>';
     }
     var md=document.createElement('div'); md.className='s2-md'; board.parentNode.insertBefore(md,board.nextSibling);
-    var focus=document.createElement('button'); focus.type='button'; focus.className='s2-focus'; var crow=document.getElementById('weekControlsRow'); (crow?crow:board).insertAdjacentElement('afterend',focus);
+    var focus=document.createElement('button'); focus.type='button'; focus.className='s2-focus s2-wfocus'; var crow=document.getElementById('weekControlsRow'); (crow?crow:board).insertAdjacentElement('afterend',focus);
     focus.addEventListener('click',function(){ var t=document.querySelector('.tab[data-tab="plan"]'); if(t&&typeof activateTabViaUi==='function') activateTabViaUi(t); });
     var X='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>', K='<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>', D='<svg viewBox="0 0 24 24"><path d="M6 7v10M3 10v4M18 7v10M21 10v4M6 12h12"/></svg>';
     var TI={strength:D,run:'<svg viewBox="0 0 24 24"><circle cx="15" cy="5" r="2"/><path d="M9 21l3-6-3-3 2-5 4 2 3 3M7 13l2-3"/></svg>',mobility:'<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M5 9h14M12 9v6M9 21l3-6 3 6"/></svg>'};
@@ -55097,7 +55267,9 @@ loadGoalProfile().then(async ()=>{
         var hr=document.documentElement; if(hr.classList.contains('studio')&&!hr.classList.contains('pn')){
           /* White and Black say it once: a single line under the days, not three boxed figures. */
           if(stats.previousElementSibling!==md) md.insertAdjacentElement('afterend',stats);
-          stats.innerHTML='<p><b>'+n+'</b> workout'+(n===1?'':'s')+' <i>·</i> <b>'+Math.round(mins)+'</b> min <i>·</i> <b>'+sets+'</b> hard sets</p>'; return; }
+          /* Done out of planned, so the line agrees with the strip above it ("0 workouts" read as nothing planned). */
+          var pl0=(md.__n&&md.__n[1])||0;
+          stats.innerHTML='<p><b>'+n+'</b>'+(pl0>n?' of <b>'+pl0+'</b>':'')+' workout'+((pl0>n?pl0:n)===1?'':'s')+' <i>·</i> <b>'+Math.round(mins)+'</b> min <i>·</i> <b>'+sets+'</b> sets</p>'; return; }
         stats.innerHTML='<div><svg viewBox="0 0 24 24">'+SI.w+'</svg><p style="margin:0"><b>'+n+'</b><span>Workouts</span></p></div><div><svg viewBox="0 0 24 24">'+SI.t+'</svg><p style="margin:0"><b>'+Math.round(mins)+' min</b><span>Total time</span></p></div><div><svg viewBox="0 0 24 24">'+SI.h+'</svg><p style="margin:0"><b>'+sets+'</b><span>Hard sets</span></p></div>';
       }catch(e){} finally{ sbusy=false; }
     }
@@ -55584,7 +55756,9 @@ loadGoalProfile().then(async ()=>{
     var host=document.getElementById('sessionCompleteCard'), ls=document.getElementById('logSheet'); if(!host||!ls) return;
     var ov=document.createElement('div'); ov.id='s2done'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label','Session done'); document.body.appendChild(ov);
     var lastOpen=0, had=false;
-    new MutationObserver(function(){ if(ls.classList.contains('sheet-open')) lastOpen=Date.now(); }).observe(ls,{attributes:true,attributeFilter:['class']});
+    /* When the sheet was last open, counted to the moment it closed: it used to be the moment it opened, so a session that
+       took longer than eight seconds to log never got its Session done page. */
+    var wasOpen=false; new MutationObserver(function(){ var o=ls.classList.contains('sheet-open'); if(o||wasOpen) lastOpen=Date.now(); wasOpen=o; }).observe(ls,{attributes:true,attributeFilter:['class']});
     function show(){
       var card=host.querySelector('.session-complete'); if(!card) return;
       var o='', c=['#ffffff','#151515','#FFC24D','#FF3E9E'], i; seed=41;
@@ -55604,7 +55778,7 @@ loadGoalProfile().then(async ()=>{
         });
       }); }catch(e){} }
       ov.querySelector('.body').appendChild(card.cloneNode(true));
-      ov.querySelector('.dn').addEventListener('click',function(){ ov.classList.remove('on'); });
+      ov.querySelector('.dn').addEventListener('click',function(){ ov.classList.remove('on'); try{ if(window.__bk&&window.__bk.offer) window.__bk.offer(); }catch(e){} });
       ov.querySelector('.sh').addEventListener('click',function(){ if(!window.__stShareCard) return;
         var pr=card.querySelector('.pr-line'), prt=pr?pr.textContent.replace(/^\s*New best\s*[\u00b7·]?\s*/i,'').trim():'';
         var h=ov.querySelector('h2'), head=h?h.innerHTML.replace(/<br\s*\/?>/gi,'\n'):'Session\ndone';
@@ -56690,7 +56864,7 @@ loadGoalProfile().then(async ()=>{
         var g=window.__s3guide; if(!g) return; var parts=[];
         ['chest','thoracic','calves','biceps','hamstrings','hips','forearms','core'].forEach(function(a){ var t=g.turnFor(a); if(t) parts.push(t); });
         parts=parts.slice(0,6); var bi=await blockInfo(todayStr);
-        card.innerHTML='<b>'+(bi&&bi.name?esc(bi.name)+' block · focus':'This block’s focus')+'</b><span>'+esc(bi&&bi.focus?bi.focus:(parts.join(' · ')||'Every part gets a turn'))+'</span><i>Changes every '+EXREF_ROTATION_WEEKS+' week'+(EXREF_ROTATION_WEEKS===1?'':'s')+(PINNED_EXERCISES.size?' · '+PINNED_EXERCISES.size+' pinned':'')+' · Body guide</i>';
+        card.innerHTML='<b>'+(bi&&bi.name?esc(bi.name)+' block · focus':'This block’s focus')+'</b><span>'+esc(bi&&bi.focus?bi.focus:(parts.join(' · ')||'Every part gets a turn'))+'</span><i>Lifts rotate every '+EXREF_ROTATION_WEEKS+' week'+(EXREF_ROTATION_WEEKS===1?'':'s')+(PINNED_EXERCISES.size?' · '+PINNED_EXERCISES.size+' pinned':'')+' · Body guide</i>';
       };
       card.addEventListener('click',function(){ if(window.__s3guide) window.__s3guide.open(); });
       window.__s3focus=paintFocus; paintFocus(); setTimeout(paintFocus,1500);
@@ -57518,9 +57692,12 @@ loadGoalProfile().then(async ()=>{
         if(a==='go'){ try{ activateTabViaUi(document.querySelector('.tab[data-tab="settings"]')); setTimeout(function(){ var b=document.querySelector('#panel-settings button[data-i="4"]'); if(b) b.click(); setTimeout(function(){ var g=document.getElementById('cloudGroup'); if(g&&g.scrollIntoView) g.scrollIntoView({block:'center'}); },400); },500); }catch(e){} } });
     }catch(e){}
   }
-  window.__bk={run:run,ts:function(){ return ts; },meta:function(){ return meta; },synced:synced,paint:paint};
+  /* The offer only comes at a quiet moment: a few seconds after a session is saved (the app calls __bk.offer then),
+     never on launch, on a tab change or in the middle of a workout. */
+  function offerWhenIdle(){ setTimeout(function(){ try{ if(document.hidden||document.querySelector('#logSheet.sheet-open,#s2done.on,.lf-scrim.on')) return; maybeOffer(); }catch(e){} },4000); }
+  window.__bk={run:run,ts:function(){ return ts; },meta:function(){ return meta; },synced:synced,paint:paint,offer:offerWhenIdle};
   var bootAt=Date.now();
-  function boot(){ bootAt=Date.now(); mount(); document.addEventListener('visibilitychange',function(){ if(!sess()) return; if(document.hidden){ clearTimeout(pushT); run(); } else run(); }); if(sess()) run(); setInterval(function(){ if(document.hidden) return; if(!sess()) maybeOffer(); else if(!meta.at||Date.now()-meta.at>120000) run(); },30000); }
+  function boot(){ bootAt=Date.now(); mount(); document.addEventListener('visibilitychange',function(){ if(!sess()) return; if(document.hidden){ clearTimeout(pushT); run(); } else run(); }); if(sess()) run(); setInterval(function(){ if(document.hidden) return; if(sess()&&(!meta.at||Date.now()-meta.at>120000)) run(); },30000); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(boot,1500); }); else setTimeout(boot,1500);
 })();
 /* PACEMADE CLOUD BACKUP END */
