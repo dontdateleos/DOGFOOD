@@ -1938,6 +1938,8 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
   .band-chip.band-below{ --bc:#d4851a; } .band-chip.band-low{ --bc:#E5322D; }
   .band-chip.band-early{ background:transparent; color:var(--dim); box-shadow:inset 0 0 0 1px currentColor; } .band-chip.band-early::before{ background:currentColor; }
   html.studio body .band-chip.band-chip.band-chip:not(.band-early):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){ background:var(--bc) !important; color:#fff !important; border:0 !important; box-shadow:none !important; }
+  .s3-hero .bandpill{ margin-left:10px; vertical-align:middle; text-transform:none; letter-spacing:0; } .s3-hero .bandpill .band-chip{ font-size:11px; vertical-align:middle; }
+  .well-ghost{ display:none !important; }   /* the faint unlit 8 behind each score digit is retired */
   .band-row{ display:flex; justify-content:center; margin-top:6px; } #scoreDetailSheet .score-stack.has-ring > .band-row{ position:absolute; left:0; right:0; top:calc(50% + 36px); margin:0; z-index:2; } .band-chip[hidden]{ display:none; }
   .perf-line .band-chip{ margin-left:2px; vertical-align:1px; }
   .score-label{ font-family:var(--sans); font-size:var(--fs-tag); color:var(--dim);  letter-spacing:0.05em; margin-top:4px; -webkit-text-stroke:0.15px currentColor; }
@@ -16392,7 +16394,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.321';
+const APP_VERSION = '2026.11.30.322';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16788,6 +16790,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.322': 'Band pill beside the main score on the Recover and Fuel tabs; the faint unlit 8 behind each score digit is gone.',
   '2026.11.30.321': 'Score bands: Strong, Good, Normal, Below normal, Low (and Settling in while it learns you) beside Charge and each session score.',
   '2026.11.30.320': 'Charge adapts to you: 50 stays a normal day, but what counts as normal is learned from how your sessions have gone, and a score that has not predicted your sessions swings less.',
   '2026.11.30.319': 'Fix: buttons unresponsive. Figures now animate lighter (3 at a time, paused while you touch or scroll); small figures only in warm-up/cooldown, large one on the exercise page; search is text only.',
@@ -32957,7 +32960,7 @@ function paintScoreGhost(){
   const el = document.getElementById('scoreGhost');
   if(!el) return;
   const hide = ()=>{ el.hidden = true; el.textContent = ''; };
-  if(!uiAnim('ghostDigits')) return hide();
+  return hide();   // the faded previous score behind the number is retired
   const i = (typeof scoreDayIndex === 'number' && scoreDayIndex >= 0) ? scoreDayIndex : -1;
   if(i < 1 || !Array.isArray(scoreDays)) return hide();
   const shown = scoreDays[i], before = scoreDays[i - 1];
@@ -54327,6 +54330,8 @@ loadGoalProfile().then(async ()=>{
       p.querySelector('.s3-chips').hidden=w; p.querySelector('.s3-hero').hidden=w; p.querySelector('.s3-today').hidden=w; p.querySelector('.s3-weekc').hidden=!w;
       var h=p.querySelector('.s3-hero'); h.dataset.c=st.c;
       h.querySelector('.ttl').textContent=hero.t; h.querySelector('.mins').textContent=hero.m||'';
+      var _mn=h.querySelector('.mins'), _bp=h.querySelector('.bandpill'); if(_bp) _bp.remove(); h.classList.toggle('has-band',hero.score!=null&&isFinite(hero.score));
+      if(hero.score!=null&&isFinite(hero.score)&&_mn){ h.querySelector('.ttl').insertAdjacentHTML('beforeend','<span class="bandpill">'+bandChipHtml(hero.score,!!hero.early)+'</span>'); }
       h.querySelector('.art').innerHTML=hero.art||''; h.querySelector('.go').innerHTML=goHTML(hero.go); h.__act=hero.act;
       var sc=p.querySelector('.s3-status'); sc.className='s3-status '+(status.k||''); sc.querySelector('.si').innerHTML=svg(status.ic||IC.bolt); sc.querySelector('b').textContent=status.t; sc.querySelector('p').textContent=status.p;
       p.querySelector('.s3-rows').innerHTML=rows;
@@ -54368,9 +54373,9 @@ loadGoalProfile().then(async ()=>{
     function fuelPaint(){
       if(!fp) return; var d=F.d, fe=fuelEffective(d), cal=fe.cal, meals=fe.mealCount, water=fe.water, fromH=fe.source==='health', c=fp.__st.c;
       var hero, frac=Math.min(1,Math.max(0,(new Date().getHours()-7)/14));
-      if(c==='hydration') hero={t:'Water',m:(F.t.water/1000).toFixed(1)+' L',art:svg(IC.drop,'big'),go:'Add water',act:function(){ waterSheet(); }};
+      if(c==='hydration') hero={t:'Water',m:(F.t.water/1000).toFixed(1)+' L',score:(F.p&&F.p.hydration!=null)?F.p.hydration:null,art:svg(IC.drop,'big'),go:'Add water',act:function(){ waterSheet(); }};
       else if(c==='energy') hero={t:'Energy',m:d.energy?EN[d.energy][0]:'Not logged',art:svg(IC.bolt,'big'),go:'Log it',act:function(){ energySheet(); }};
-      else hero={t:'Fuel target',m:'~'+num(F.t.cal)+' cal',art:'<img alt="" src="shell/card_bowl.webp">',go:'Log meal',act:function(){ mealSheet(); }};
+      else hero={t:'Fuel target',m:'~'+num(F.t.cal)+' cal',score:(F.p&&F.p.fuel!=null)?F.p.fuel:null,art:'<img alt="" src="shell/card_bowl.webp">',go:'Log meal',act:function(){ mealSheet(); }};
       var status;
       if(!cal&&!water&&!d.energy) status={t:'Nothing logged yet',p:'Log a meal or some water and this fills in.',k:'',ic:IC.fork};
       else if(F.p&&F.p.early) status={t:'Good start',p:'Your scores fill in as the day goes on.',k:'good',ic:IC.bolt};
@@ -54630,9 +54635,9 @@ loadGoalProfile().then(async ()=>{
     }
     function recPaint(){
       if(!rp) return; if(rp.__st.c==='mind'){ mindPaint(); return; } var c=rp.__st.c, ch=R.charge, last=R.sleep[R.sleep.length-1], hero;
-      if(c==='sleep') hero={t:'Sleep',m:last?last.toFixed(1)+' h':'Not logged',art:svg(IC.moon,'big'),go:'Check in',act:checkin};
+      if(c==='sleep') hero={t:'Sleep',m:last?last.toFixed(1)+' h':'Not logged',score:(R.p&&R.p.sleep!=null)?R.p.sleep:null,art:svg(IC.moon,'big'),go:'Check in',act:checkin};
       else if(c==='streak') hero={t:'Check-ins',m:R.streak+' day'+(R.streak===1?'':'s'),art:'<img alt="" src="shell/animals_fox.webp">',go:R.todayDone?'Done today':'Check in',act:checkin};
-      else hero={t:'Charge',m:ch!=null?ch+' / 100':'Not set',art:svg(IC.bolt,'big'),go:ch!=null?'See why':'Check in',act:function(){ if(ch!=null){ var b=document.getElementById('headerScoreBtn'); if(b) b.click(); } else checkin(); }};
+      else hero={t:'Charge',m:ch!=null?ch+' / 100':'Not set',score:ch,early:!!(typeof lastSrResult!=='undefined'&&lastSrResult&&lastSrResult.maturity!=null&&lastSrResult.maturity<0.5),art:svg(IC.bolt,'big'),go:ch!=null?'See why':'Check in',act:function(){ if(ch!=null){ var b=document.getElementById('headerScoreBtn'); if(b) b.click(); } else checkin(); }};
       var status;
       if(ch==null) status={t:'Check in first',p:'Answer the morning questions and your charge shows up here.',k:'',ic:IC.bolt};
       else if(ch>=70) status={t:'Ready to push',p:'You are well recovered. A hard session is fine today.',k:'good',ic:IC.bolt};
