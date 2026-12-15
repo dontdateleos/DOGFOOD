@@ -16402,7 +16402,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.323';
+const APP_VERSION = '2026.11.30.324';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry â€” anything older has already been read or missed. */
@@ -16798,6 +16798,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.324': 'The words under every score now follow the same five bands as the pill (Charge, Sleep, Fuel, Hydration, and the advice for the day).',
   '2026.11.30.323': 'The band pill takes the place of the mood eyes beside a score; the eyes are gone everywhere else.',
   '2026.11.30.322': 'Band pill beside the main score on the Recover and Fuel tabs; the faint unlit 8 behind each score digit is gone.',
   '2026.11.30.321': 'Score bands: Strong, Good, Normal, Below normal, Low (and Settling in while it learns you) beside Charge and each session score.',
@@ -20604,8 +20605,9 @@ function fmtPts(p){ const r = Math.round(p); return r > 0 ? `+${r}` : r < 0 ? `â
 /* WHAT TODAY'S NUMBER MEANS FOR TODAY, at the top of Workouts. The ring says how much is left;
    this says what the plan does with it, in words, and names the one thing costing the most. */
 function scoreDayMeaning(C, kind){
-  const band = C >= 70 ? 'high' : C >= 40 ? 'mid' : C >= 20 ? 'low' : 'vlow';
-  const title = { high:'Ready to train', mid:'On track', low:'Ease into it', vlow:'Back off today' }[band];
+  const bk = scoreBand(C, false).k;   // the same five bands as the pill
+  const band = bk === 'strong' ? 'high' : (bk === 'good' || bk === 'normal') ? 'mid' : bk === 'below' ? 'low' : 'vlow';
+  const title = BAND_SAY.charge[bk][0];
   let say;
   if(kind === 'lift'){
     const a = chargeAdjustFor('lift', C), pct = a && !a.cal.flat ? Math.round(Math.abs(a.adj) * 1000) / 10 : 0;
@@ -32332,6 +32334,28 @@ function scoreBand(v, early){
   return v >= 70 ? { k: 'strong', label: 'Strong' } : v >= 56 ? { k: 'good', label: 'Good' }
     : v >= 45 ? { k: 'normal', label: 'Normal' } : v >= 31 ? { k: 'below', label: 'Below normal' } : { k: 'low', label: 'Low' };
 }
+/* WHAT EACH BAND SAYS. One place for the words under a score, so the pill and the sentence beside it
+   can never disagree: every score reads the same five bands (scoreBand). */
+const BAND_SAY = {
+  charge:    { strong:['Ready to push','You are well recovered. A hard session is fine today.','good'], good:['Good to go','A bit above your normal. Train as planned.','good'],
+               normal:['On track','A normal day for you. Train as planned.',''], below:['Ease into it','Down on your usual. Keep the main lifts and keep it controlled.','warn'],
+               low:['Back off today','Go light today. Sleep and food will help most.','low'] },
+  sleep:     { strong:['Well rested','A good night. You are well recovered from it.','good'], good:['Rested','A decent night, a bit above your usual.','good'],
+               normal:['Middling night','About your usual sleep.',''], below:['Short night','Less sleep than you need. Keep today controlled.','warn'],
+               low:['Very short night','Go light today and aim for an early night.','low'] },
+  fuel:      { strong:['Fuelled well','You are ahead of what you need by now.','good'], good:['Fuelled','You are meeting your fuel target for this point of the day.','good'],
+               normal:['On track','About what you need by now.',''], below:['A little behind','Have a meal to catch up.','warn'],
+               low:['Well short','Well under what you need by now. Eat what you can.','low'] },
+  hydration: { strong:['Well hydrated','You are ahead of your water target.','good'], good:['Hydrated','You are meeting your water target for now.','good'],
+               normal:['On track','About what you need by now.',''], below:['A little behind','Have some water to catch up.','warn'],
+               low:['Well short','Well under your water target. Drink some water.','low'] }
+};
+function bandSay(kind, v, early){
+  const b = scoreBand(v, early);
+  if(!b || b.k === 'early') return null;
+  const s = BAND_SAY[kind] && BAND_SAY[kind][b.k];
+  return s ? { t: s[0], p: s[1], k: s[2], key: b.k } : null;
+}
 function pmBandApply(el, hero){
   if(!el || !hero) return;
   if(hero.dataset.bk){ el.dataset.band = hero.dataset.bl; el.dataset.bk = hero.dataset.bk; }
@@ -32446,10 +32470,7 @@ function updateOverallScore(targetScore, adaptiveScore, capacityResult, goalT, e
       : rank === 0   ? 'Lower than any day you have logged'
       : rank === 100 ? 'Better than every day you have logged'
       : rank != null ? (rank >= 50 ? `Better than ${rank}% of your days` : `Below ${100 - rank}% of your days`)
-      : shown >= 70 ? 'Ready to train'
-      : shown >= 40 ? 'On track'
-      : shown >= 20 ? 'Ease into it'
-      : 'Back off today';
+      : BAND_SAY.charge[scoreBand(shown, false).k][0];
     return shown;
   }
   { const m = document.getElementById('scoreMeaning'); if(m) m.hidden = true; }
@@ -54388,9 +54409,9 @@ loadGoalProfile().then(async ()=>{
     function fuelPaint(){
       if(!fp) return; var d=F.d, fe=fuelEffective(d), cal=fe.cal, meals=fe.mealCount, water=fe.water, fromH=fe.source==='health', c=fp.__st.c;
       var hero, frac=Math.min(1,Math.max(0,(new Date().getHours()-7)/14));
-      if(c==='hydration') hero={t:'Water',m:(F.t.water/1000).toFixed(1)+' L',score:(F.p&&F.p.hydration!=null)?F.p.hydration:null,art:svg(IC.drop,'big'),go:'Add water',act:function(){ waterSheet(); }};
+      if(c==='hydration') hero={t:'Water',m:(F.t.water/1000).toFixed(1)+' L',score:(F.p&&F.p.hydration!=null)?F.p.hydration:null,early:!!(F.p&&F.p.early),art:svg(IC.drop,'big'),go:'Add water',act:function(){ waterSheet(); }};
       else if(c==='energy') hero={t:'Energy',m:d.energy?EN[d.energy][0]:'Not logged',art:svg(IC.bolt,'big'),go:'Log it',act:function(){ energySheet(); }};
-      else hero={t:'Fuel target',m:'~'+num(F.t.cal)+' cal',score:(F.p&&F.p.fuel!=null)?F.p.fuel:null,art:'<img alt="" src="shell/card_bowl.webp">',go:'Log meal',act:function(){ mealSheet(); }};
+      else hero={t:'Fuel target',m:'~'+num(F.t.cal)+' cal',score:(F.p&&F.p.fuel!=null&&c!=='energy')?F.p.fuel:null,early:!!(F.p&&F.p.early),art:'<img alt="" src="shell/card_bowl.webp">',go:'Log meal',act:function(){ mealSheet(); }};
       var status;
       if(!cal&&!water&&!d.energy) status={t:'Nothing logged yet',p:'Log a meal or some water and this fills in.',k:'',ic:IC.fork};
       else if(F.p&&F.p.early) status={t:'Good start',p:'Your scores fill in as the day goes on.',k:'good',ic:IC.bolt};
@@ -54398,6 +54419,7 @@ loadGoalProfile().then(async ()=>{
       else if(cal>=F.t.cal*frac*.8&&water>=F.t.water*frac*.6) status={t:'On track',p:'You are meeting your fuel target today.',k:'good',ic:IC.bolt};
       else if(frac>=.85&&cal<F.t.cal*.7) status={t:'Well short today',p:'You are at '+Math.round(cal/F.t.cal*100)+'% of your calories with the day nearly over. Eat what you can and drink some water.',k:'warn',ic:IC.bolt};
       else status={t:'A little behind',p:'Have a meal and some water to catch up.',k:'warn',ic:IC.bolt};
+      if(cal||water){ var _fb=bandSay(c==='hydration'?'hydration':'fuel',c==='hydration'?(F.p&&F.p.hydration):(F.p&&F.p.fuel),!!(F.p&&F.p.early)); if(_fb&&c!=='energy') status={t:_fb.t,p:_fb.p,k:_fb.k,ic:IC.bolt}; }
       /* The calories, protein and water left are shown as figures just below, so the sentence does not repeat them. */
       var e=d.energy?EN[d.energy]:null;
       var bar='<span class="en" aria-hidden="true">'+[1,2,3].map(function(n){ return '<i class="'+(e&&n<=e[1]?'on':'')+'" style="height:'+(8+n*7)+'px"></i>'; }).join('')+'</span>';
@@ -54655,10 +54677,9 @@ loadGoalProfile().then(async ()=>{
       else hero={t:'Charge',m:ch!=null?ch+' / 100':'Not set',score:ch,early:!!(typeof lastSrResult!=='undefined'&&lastSrResult&&lastSrResult.maturity!=null&&lastSrResult.maturity<0.5),art:svg(IC.bolt,'big'),go:ch!=null?'See why':'Check in',act:function(){ if(ch!=null){ var b=document.getElementById('headerScoreBtn'); if(b) b.click(); } else checkin(); }};
       var status;
       if(ch==null) status={t:'Check in first',p:'Answer the morning questions and your charge shows up here.',k:'',ic:IC.bolt};
-      else if(ch>=70) status={t:'Ready to push',p:'You are well recovered. A hard session is fine today.',k:'good',ic:IC.bolt};
-      else if(ch>=40) status={t:'Take it steady',p:'Train as planned, but keep it controlled.',k:'warn',ic:IC.bolt};
-      else status={t:'Rest up',p:'Go light today. Sleep and food will help most.',k:'low',ic:IC.moon};
-      try{ if(ch!=null && ch<70 && typeof lastSrResult!=='undefined' && lastSrResult && lastSrResult.available){ var _w=srDriversToday(lastSrResult).find(function(d){ return d.pts<=-1.5; }); if(_w) status.p+=' Biggest drag: '+String(_w.label).toLowerCase()+' ('+fmtPts(_w.pts)+').'; } }catch(e){}
+      else { var _cs=bandSay('charge',ch,false); status={t:_cs.t,p:_cs.p,k:_cs.k,ic:(_cs.key==='low'?IC.moon:IC.bolt)}; }
+      if(c==='sleep'){ var _ss=bandSay('sleep',(R.p&&R.p.sleep!=null)?R.p.sleep:null,false); if(_ss) status={t:_ss.t,p:_ss.p,k:_ss.k,ic:IC.moon}; }
+      try{ if(ch!=null && ch<56 && c!=='sleep' && typeof lastSrResult!=='undefined' && lastSrResult && lastSrResult.available){ var _w=srDriversToday(lastSrResult).find(function(d){ return d.pts<=-1.5; }); if(_w) status.p+=' Biggest drag: '+String(_w.label).toLowerCase()+' ('+fmtPts(_w.pts)+').'; } }catch(e){}
       var B=R.bal, balSub=(B&&B.score!=null)?(B.acwr!=null?'Training '+Math.round(B.acwr*100)+'% of your usual week':'Not enough training logged to compare'):'Needs three nights of sleep logged';
       var P=R.p, slS=(P&&P.sleep!=null)?P.sleep:null, fuS=(P&&P.fuel!=null)?P.fuel:null, hyS=(P&&P.hydration!=null)?P.hydration:null;
       var rows=rowHTML(IC.bolt,'Charge',ch!=null?'':'Not set yet','<span class="rm">'+(ch!=null?ch:'-')+'</span>',' data-r="charge"')
