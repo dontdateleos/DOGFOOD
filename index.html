@@ -52345,6 +52345,9 @@ document.getElementById('exportAllBtn').addEventListener('click', async ()=>{
     const data = {};
     let count = 0;
     for(const key of keys){
+      /* Not in the file: the account login (a file can sit in iCloud or be shared) and the
+         undo copies taken before imports (each is a whole second copy of the data). */
+      if(key === 'sync:cloud:session' || key.startsWith('snapshot:')) continue;
       try{
         const r = await window.storage.get(key);
         data[key] = backupValueFrom(r.value);
@@ -52440,6 +52443,8 @@ document.getElementById('bulkImportBtn').addEventListener('click', async ()=>{
       if(k.startsWith('snapshot:')) continue;      // never snapshot the snapshots
       try{ before[k] = backupValueFrom((await window.storage.get(k)).value); } catch(e){}
     }
+    // Keep only the newest undo copy: each one is the whole of the data again.
+    for(const k of ((listRes && listRes.keys) || [])){ if(k.startsWith('snapshot:')){ try{ await window.storage.delete(k); }catch(e){} } }
     snapKey = `snapshot:${Date.now()}`;
     await window.storage.set(snapKey, JSON.stringify({ at: Date.now(), reason: 'before import', data: before }));
   } catch(e){ snapKey = null; }
@@ -56628,7 +56633,7 @@ loadGoalProfile().then(async ()=>{
   function jset(k,v){ try{ LS.setItem(k,JSON.stringify(v)); }catch(e){} }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   /* Device-only keys never leave the phone. Everything else with a "family:" prefix is the user's data. */
-  var DEVICE=/^(sync|bk|studio|eyes|testdata|ui|debug|tmp):|^settings:(disclaimer|haptics|nativeHealth|nativeHealthLastSync|nativeHealthAuth|appleHealthSync|healthWeightSeen|workoutReminders|bedtimeReminder|lastExport|hrvSource|textSize)$/;
+  var DEVICE=/^(sync|bk|studio|eyes|testdata|ui|debug|tmp|snapshot):|^settings:(disclaimer|haptics|nativeHealth|nativeHealthLastSync|nativeHealthAuth|appleHealthSync|healthWeightSeen|workoutReminders|bedtimeReminder|lastExport|hrvSource|textSize)$/;
   function synced(k){ return typeof k==='string' && k.indexOf(':')>0 && !DEVICE.test(k); }
   var ts=jget(TSK,{}), meta=jget(METAK,{}), applying=false, busy=false, asking=false, lastMsg='', saveT=0, pushT=0;
   function saveTs(){ clearTimeout(saveT); saveT=setTimeout(function(){ jset(TSK,ts); },400); }
