@@ -16402,7 +16402,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.325';
+const APP_VERSION = '2026.11.30.326';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16798,6 +16798,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.326': 'Scores re-centred: 50 is now your measured middle day and the number has real range. Sleep, Nutrition and Hydration get their own bands. After a session the pill says Session done.',
   '2026.11.30.325': 'The short advice beside each score also reads one number from its tab (sleep hours, calories and protein, water, or the biggest lift or drag on Charge).',
   '2026.11.30.324': 'The words under every score now follow the same five bands as the pill (Charge, Sleep, Fuel, Hydration, and the advice for the day).',
   '2026.11.30.323': 'The band pill takes the place of the mood eyes beside a score; the eyes are gone everywhere else.',
@@ -19769,8 +19770,10 @@ function performanceOutcomes(sessions, win, idxOf, bwLine){
     if(sn.type === 'strength'){
       const names = [];
       (sn.exercises || []).forEach(ex=>{
-        // Sets left at their prescribed reps measure the programme, not you.
-        if(!ex || ex.repsPrefilled) return;
+        // Sets left at their prescribed reps measure the programme, not you, unless you typed the
+        // weight yourself: then the reps are the plan's floor and the load is yours, and leaving
+        // those out threw away the PB you hit at the prescribed reps.
+        if(!ex || (ex.repsPrefilled && !ex.weightTyped)) return;
         const ws = Array.isArray(ex.weightPerSet) && ex.weightPerSet.length ? ex.weightPerSet : [ex.weight];
         const reps = Array.isArray(ex.repsPerSet) && ex.repsPerSet.length ? ex.repsPerSet : [ex.reps];
         let best = null;
@@ -19953,13 +19956,20 @@ async function learnWeights(asOfDate){
     if(these.length < LEARN_MIN_SESSIONS || !budget) return;
     const W = byKind[kind] || kindPriors(kind);
     const xs = these.map(p=> srRawFrom(p.parts, 1, W, budget).raw);
+    const zs = these.map(p=> srRawFrom(p.parts, 1, W, budget).z);
     const ys = these.map(p=> p.r);
     const mx = xs.reduce((a,b)=>a+b,0) / xs.length, my = ys.reduce((a,b)=>a+b,0) / ys.length;
     let sxy = 0, sxx = 0;
     xs.forEach((x, k)=>{ sxy += (x - mx) * (ys[k] - my); sxx += (x - mx) * (x - mx); });
     if(!sxx) return;
     const r = pearson(xs, ys);
-    calib[kind] = { per10: Math.round(sxy / sxx * 10 * 10000) / 10000, r: Math.round(r * 100) / 100, n: these.length, mx: Math.round(mx * 100) / 100 };
+    // The same line in the composite's own units, so the live score can restate it on whatever
+    // scale it is showing (it standardises the composite against your own days).
+    const mz = zs.reduce((a,b)=>a+b,0) / zs.length;
+    let szy = 0, szz = 0;
+    zs.forEach((z, k)=>{ szy += (z - mz) * (ys[k] - my); szz += (z - mz) * (z - mz); });
+    calib[kind] = { per10: Math.round(sxy / sxx * 10 * 10000) / 10000, r: Math.round(r * 100) / 100, n: these.length, mx: Math.round(mx * 100) / 100,
+                    mz, zSlope: szz ? szy / szz : null };
   });
   const learned = all.weights, detail = all.detail;
   const value = { weights: learned, detail, byKind, detailByKind, nByKind, calib, n: paired.length, dropped, loadSlope: Math.round(slope * 100) / 100 };
@@ -20544,9 +20554,24 @@ function srDriverPoints(sr, parts){
     const t = (W[k] != null ? W[k] : SR_WEIGHTS[k]) * v / B * M;
     terms[k] = t; z += t;
   });
+  const out = {};
+  if(sr.std){
+    // On the standardised scale: each input against its own usual, in displayed points.
+    const tm = sr.termMed || {};
+    let zr = 0; const dev = {};
+    Object.keys(terms).forEach(k=>{
+      const w = (W[k] != null ? W[k] : SR_WEIGHTS[k]) / B;
+      zr += w * parts[k];
+      dev[k] = w * (parts[k] - (tm[k] != null ? tm[k] : 0));
+    });
+    const zc = Math.max(-4, Math.min(4, (zr - sr.std.med) / sr.std.sig));
+    const th = Math.tanh(SR_STD_K * zc);
+    const slope = 50 * SR_STD_K * (1 - th * th) / sr.std.sig * (sr.adaptS == null ? 1 : sr.adaptS) * (sr.gate == null ? 1 : sr.gate);
+    Object.keys(dev).forEach(k=>{ out[k] = dev[k] * slope; });
+    return out;
+  }
   const th = Math.tanh(SR_TANH_K * z);
   const slope = 50 * SR_TANH_K * (1 - th * th) * (sr.gate == null ? 1 : sr.gate);
-  const out = {};
   Object.keys(terms).forEach(k=>{ out[k] = terms[k] * slope; });
   return out;
 }
@@ -20616,12 +20641,12 @@ function scoreDayMeaning(C, kind){
     say = band === 'high' ? `The session runs as written and it is a good day to push your top sets.${w}`
         : band === 'mid'  ? `Train as planned.${w}`
         : band === 'low'  ? 'Keep the main lifts and drop the rest, or swap the session for a 15-minute recovery flow.'
-        : 'Skip the lifting. Rest, walk, or do the 15-minute recovery flow; tomorrow reads higher after a good night.';
+        : 'A light day suits: the main lift at an easy effort, or the 15-minute recovery flow. If you feel good, how you feel wins.';
   } else if(kind === 'run'){
     say = band === 'high' ? 'Fresh. Run it as planned and finish with 4 × 20 s strides.'
         : band === 'mid'  ? 'Run it as planned.'
         : band === 'low'  ? 'Keep the run easy and cut it short if it feels heavy.'
-        : 'Swap the run for a walk or the recovery flow.';
+        : 'Keep it short and easy, or swap it for a walk. If you feel good, how you feel wins.';
   } else {
     say = band === 'high' || band === 'mid' ? 'Nothing planned. A good day for a walk, a skill or the mobility work.'
         : 'Nothing planned, and that is the right call. Sleep is what brings this back up.';
@@ -20659,7 +20684,9 @@ async function renderTodayScorePlate(sr){
     return;
   }
   const C = s.charge && s.charge.charge != null ? s.charge.charge : s.shown;
-  const m = scoreDayMeaning(C, s.kind);
+  const m = chargeSessionDone(s)
+    ? { band: 'mid', title: 'Session done', say: 'Today\u2019s session is in. What is left is not a verdict on the day; it refills overnight.' }
+    : scoreDayMeaning(C, s.kind);
   const drivers = srDriversToday(s);
   const worst = drivers.find(d=> d.pts <= -1.5);
   const best = drivers.slice().reverse().find(d=> d.pts >= 1.5);
@@ -21794,6 +21821,32 @@ function srComponentsAt(win, i, debtZ){
    PERCENTILE, and every day in the window carries the same offset, so the rank it reports is
    untouched. What moves is the raw number under it, in the direction of "you sleep on a
    schedule", which is true. */
+/* 50 IS YOUR MIDDLE DAY, MEASURED, NOT ASSUMED.
+   Several inputs can only ever count against you (sleep debt against a fixed eight hours,
+   resting heart rate above normal, late bedtime), so the weighted sum sat below zero on an
+   ordinary day and the score centred in the low 40s. And the sum of a dozen loosely related
+   inputs moves very little, so 70 was out of reach. The composite is now read against its own
+   last sixty days: the median day is 50, one spread above or below is about 62 or 38, two is
+   about 73 or 27. Needs eight days; before that the old fixed scale stands. The spread is
+   blended with a starting value and floored so a quiet fortnight cannot make every wobble
+   read as a swing. */
+const SR_STD_K = 0.25, SR_STD_MIN_DAYS = 8, SR_STD_PRIOR_SIG = 0.2, SR_STD_PRIOR_N = 5, SR_STD_MIN_SIG = 0.08;
+function srStdFrom(zs){
+  const o = zs.filter(v=> v != null && !isNaN(v));
+  if(o.length < SR_STD_MIN_DAYS) return null;
+  const med = medianOf(o);
+  let sig = madSigma(o);
+  if(!sig || sig < 1e-9){
+    const m = o.reduce((a,b)=>a+b,0) / o.length;
+    sig = Math.sqrt(o.reduce((a,b)=>a + (b-m)*(b-m), 0) / Math.max(1, o.length - 1)) || 0;
+  }
+  sig = Math.sqrt((o.length * sig * sig + SR_STD_PRIOR_N * SR_STD_PRIOR_SIG * SR_STD_PRIOR_SIG) / (o.length + SR_STD_PRIOR_N));
+  return { med, sig: Math.max(SR_STD_MIN_SIG, sig), n: o.length };
+}
+function srStdRaw(z, std){
+  const zc = Math.max(-4, Math.min(4, (z - std.med) / std.sig));
+  return 50 + 50 * Math.tanh(SR_STD_K * zc);
+}
 function srRawFrom(parts, maturity, weights, budget){
   const W = weights || SR_WEIGHTS;
   let sum = 0, present = 0;
@@ -21861,9 +21914,37 @@ async function computeSystemicReadiness(asOfDate){
      channel including HRV and resting HR read as 0 for someone without a wearable, so a
      phone-only score was shrunk by a third for good, and logging only sleep sat under the
      0.30 gate and never produced a score. */
-  const chans = [...new Set(measured.map(chanFor).filter(Boolean))];
+  /* Form and fitness-fatigue are computed from the training log, not read off a sensor, and
+     they barely change from one day to the next. Maturity discounts a channel for exactly that
+     (few independent readings), so those two sat near 0.12 for good and held the average under
+     the "Settling in" line however long you had used the app. They are left out of the average
+     whenever anything measured is there to stand for it. */
+  const measuredOnly = measured.filter(k=> k !== 'form' && k !== 'fitFatigue');
+  const chans = [...new Set((measuredOnly.length ? measuredOnly : measured).map(chanFor).filter(Boolean))];
   const maturity = chans.length ? chans.reduce((a,c)=>a + (c.M||0), 0) / chans.length : 0;
-  const today = srRawFrom(partsToday, maturity, W, srBudget);
+  const zOf = p => srRawFrom(p, 1, W, srBudget).z;
+  const std = srStdFrom(partsSeries.map(p=> p && Object.keys(SR_WEIGHTS).some(k=> p[k] != null && !isNaN(p[k])) ? zOf(p) : null));
+  const rawOf = p => std ? srStdRaw(zOf(p), std) : srRawFrom(p, maturity, W, srBudget).raw;
+  const today = srRawFrom(partsToday, std ? 1 : maturity, W, srBudget);
+  today.raw = rawOf(partsToday);
+  // Each input's own middle over the window, so a driver is read as better or worse than your
+  // usual for that input, not against zero (which made sleep debt a permanent drag).
+  const termMed = {};
+  if(std) Object.keys(SR_WEIGHTS).forEach(k=>{
+    const vs = partsSeries.map(p=> p ? p[k] : null).filter(v=> v != null && !isNaN(v));
+    if(vs.length) termMed[k] = medianOf(vs);
+  });
+  // The calibration, restated on the scale being shown.
+  if(std && learned && learned.calib){
+    const conv = {};
+    Object.keys(learned.calib).forEach(kd=>{
+      const c = learned.calib[kd];
+      conv[kd] = c && c.zSlope != null
+        ? Object.assign({}, c, { per10: Math.round(c.zSlope * std.sig / (50 * SR_STD_K) * 10 * 10000) / 10000, mx: srStdRaw(c.mz, std) })
+        : c;
+    });
+    learned = Object.assign({}, learned, { calib: conv });
+  }
   // Walk back while the form level has stayed above the bar. Breaks on the first day it did
   // not, or on the first day there was not enough training history to say.
   const formZs = (win.channels.form && win.channels.form.zSeries) || [];
@@ -21911,19 +21992,19 @@ async function computeSystemicReadiness(asOfDate){
     if(!adaptCal || adaptCal.mx == null || !(adaptCal.n >= 12)) return { c: 50, s: 1 };
     const w = adaptCal.n / (adaptCal.n + 20);
     const c = 50 + Math.max(-10, Math.min(10, w * (adaptCal.mx - 50)));
-    const s0 = 0.5 + 0.5 * Math.max(0, Math.min(1, ((adaptCal.r || 0) - 0.05) / 0.25));
+    const s0 = 0.75 + 0.25 * Math.max(0, Math.min(1, ((adaptCal.r || 0) - 0.05) / 0.25));
     return { c, s: 1 - w * (1 - s0) };
   })();
   const adaptRaw = raw => Math.max(0, Math.min(100, 50 + adapt.s * (raw - adapt.c)));
   const series = partsSeries.map(p=>{
     if(!p) return null;
     const anyPresent = Object.keys(SR_WEIGHTS).some(k=> p[k] != null && !isNaN(p[k]));
-    return anyPresent ? adaptRaw(srRawFrom(p, maturity, W, srBudget).raw) : null;
+    return anyPresent ? adaptRaw(rawOf(p)) : null;
   });
   const observed = series.filter(v=>v != null);
   const pctRank = (raw)=> observed.length ? Math.round(100 * observed.filter(v=> v < raw).length / observed.length) : null;
   let percentile = null;
-  if(observed.length >= 8) percentile = pctRank(today.raw);
+  if(observed.length >= 8) percentile = pctRank(adaptRaw(today.raw));
   // Every day in the window on the displayed scale, so the seven-day trace can be drawn from
   // one window build instead of one per day — six extra days each rebuilding a sixty-day
   // window was four hundred storage reads for a strip of ticks.
@@ -21932,7 +22013,9 @@ async function computeSystemicReadiness(asOfDate){
   const shownSeries = {};
   win.dates.forEach((d, i)=>{
     if(series[i] == null) return;
-    shownSeries[d] = Math.max(0, Math.min(100, Math.round(series[i] * gate)));
+    // Today's gate (illness, a bad injury) belongs to today. Applied to every day it rescaled
+    // the whole week's trace and the history the drain learner reads.
+    shownSeries[d] = Math.max(0, Math.min(100, Math.round(series[i] * (i === win.dates.length - 1 ? gate : 1))));
   });
 
   const sigma = observed.length >= 3
@@ -21950,8 +22033,8 @@ async function computeSystemicReadiness(asOfDate){
     return Math.round(100 * observed.filter(v=> v < raw).length / observed.length);
   };
   // Bracketing the score, so the interval is in the same units as the reading it qualifies.
-  const shownLow  = half == null ? null : Math.max(0, Math.round(adaptRaw(today.raw - half) * gate));
-  const shownHigh = half == null ? null : Math.min(100, Math.round(adaptRaw(today.raw + half) * gate));
+  const shownLow  = half == null ? null : Math.max(0, Math.round((adaptRaw(today.raw) - half) * gate));
+  const shownHigh = half == null ? null : Math.min(100, Math.round((adaptRaw(today.raw) + half) * gate));
   const enough = win.completeness >= SR_MIN_COMPLETENESS && maturity >= SR_MIN_MATURITY;
   /* Every computation, with the inputs that decide it. A score that moves between visits is
      the hardest kind of bug to chase from memory — by the time you notice, the thing that
@@ -22017,7 +22100,7 @@ async function computeSystemicReadiness(asOfDate){
     shown: score,
     shownSeries,
     ciLow: shownLow, ciHigh: shownHigh,
-    parts: partsToday, debt: debtZ, win,
+    parts: partsToday, debt: debtZ, win, std, termMed, adaptS: adapt.s,
     kind, calib: learned && learned.calib && kind ? learned.calib[kind] || null : null
   };
 }
@@ -22071,13 +22154,13 @@ async function learnedDrainFactor(sr){
         const kind = second.type === 'run' ? 'run' : 'lift';
         const c = L.calib[kind];
         const p = perf.filter(x=> x.kind === kind).slice(-1)[0];
-        if(!c || !(c.per10 > 0) || !p) continue;
+        if(!c || !(c.per10 > 0) || !(c.r > 0.15) || !p) continue;
         const before = await computeCharge(sr, { date, before: second.timestamp, raw: true, start: series[date] });
         if(!before || !(before.spent > 0)) continue;
-        const implied = 50 + 10 * p.pct / c.per10;
-        ratios.push((series[date] - implied) / before.spent);
+        const implied = Math.max(0, Math.min(100, 50 + 10 * p.pct / c.per10));
+        ratios.push(Math.max(0, Math.min(3, (series[date] - implied) / before.spent)));
       }
-      if(ratios.length >= 2){
+      if(ratios.length >= 4){
         const mean = ratios.reduce((a, b)=> a + b, 0) / ratios.length;
         k = Math.max(0.4, Math.min(2, (ratios.length * mean + 4 * 1) / (ratios.length + 4)));
       }
@@ -22292,9 +22375,10 @@ async function pillarDrains(day, atMs){
   const p = await pillarScoresFor(day, atMs);
   if(!p.early && p.logged){
     const fs = Math.max(0, 1 - p.calR);
-    if(fs > 0.1) parts.push({ label: 'low fuel', pts: Math.round(Math.min(PILLAR_FUEL_MAX, (fs - 0.1) * 10)) });
+    // Each drain needs its own log: one glass of water and no meals is not a day without food.
+    if(p.cal > 0 && fs > 0.1) parts.push({ label: 'low fuel', pts: Math.round(Math.min(PILLAR_FUEL_MAX, (fs - 0.1) * 10)) });
     const ws = Math.max(0, 1 - p.waterR);
-    if(ws > 0.15) parts.push({ label: 'low water', pts: Math.round(Math.min(PILLAR_WATER_MAX, (ws - 0.15) * 6)) });
+    if(p.water > 0 && ws > 0.15) parts.push({ label: 'low water', pts: Math.round(Math.min(PILLAR_WATER_MAX, (ws - 0.15) * 6)) });
   }
   try{
     const ea = await pillarEnergyAvail(shiftDateStr(day, -1));
@@ -29815,7 +29899,7 @@ document.getElementById('logWeekSessionBtn').addEventListener('click', async ()=
         // from the AMRAP result instead of treating it as a normal set (which would read
         // as a large rep surplus and double-increment the load).
         const toFailure = !!row.querySelector('.week-ex-fail')?.classList.contains('on');
-        exercises.push({ ...(repsPrefilled ? { repsPrefilled: true } : {}), ...(/[df]/.test(row.dataset.setTypes || '') ? { setTypes: row.dataset.setTypes } : {}), name, sets, reps, repsPerSet, effort, weight, weightPerSet, area, secondaryArea, movement, volume, primaryVolume, secondaryVolume, exerciseId, toFailure, wasReintroSet: _isReintroWeekLog, ...(resultUnit ? { result, resultUnit } : {}) });
+        exercises.push({ ...(repsPrefilled ? { repsPrefilled: true } : {}), ...(repsPrefilled && weightRaw && !row.querySelector('.week-ex-weight').dataset.planned ? { weightTyped: true } : {}), ...(/[df]/.test(row.dataset.setTypes || '') ? { setTypes: row.dataset.setTypes } : {}), name, sets, reps, repsPerSet, effort, weight, weightPerSet, area, secondaryArea, movement, volume, primaryVolume, secondaryVolume, exerciseId, toFailure, wasReintroSet: _isReintroWeekLog, ...(resultUnit ? { result, resultUnit } : {}) });
         totalVolume += volume;
       });
       if(!anyPerformanceEntered){
@@ -32329,9 +32413,19 @@ async function renderTrainingPanel(){
 /* THE BANDS. The same five words for Charge and for a session's score, so 50 reads as a normal
    day and not as a mark. Colour never travels alone: the word is always beside it. While the
    score is still learning you (maturity), the word is "Settling in" and there is no band. */
-function scoreBand(v, early){
+/* TWO RULERS. Charge and Performance are read against your own days, so 50 is a normal one.
+   Sleep, Nutrition and Hydration are read against a target, so 100 is the target met: on the
+   Charge thresholds half your water read as "Hydrated" and six and a half hours as "Well
+   rested". They get their own lines (scale 'target'): 95 met, 85 close, 70 a bit short, 50 short. */
+const BAND_DONE = { k: 'early', label: 'Session done' };
+function chargeSessionDone(sr){
+  return !!(sr && sr.charge && Array.isArray(sr.charge.parts) && sr.charge.parts.some(p=> p.label === 'lift' || p.label === 'run'));
+}
+function scoreBand(v, early, scale){
   if(v == null || isNaN(v)) return null;
   if(early) return { k: 'early', label: 'Settling in' };
+  if(scale === 'target') return v >= 95 ? { k: 'strong', label: 'On target' } : v >= 85 ? { k: 'good', label: 'Close' }
+    : v >= 70 ? { k: 'normal', label: 'A bit short' } : v >= 50 ? { k: 'below', label: 'Short' } : { k: 'low', label: 'Well short' };
   return v >= 70 ? { k: 'strong', label: 'Strong' } : v >= 56 ? { k: 'good', label: 'Good' }
     : v >= 45 ? { k: 'normal', label: 'Normal' } : v >= 31 ? { k: 'below', label: 'Below normal' } : { k: 'low', label: 'Low' };
 }
@@ -32341,14 +32435,14 @@ const BAND_SAY = {
   charge:    { strong:['Ready to push','You are well recovered.','good'], good:['Good to go','A bit above your normal.','good'],
                normal:['On track','A normal day for you.',''], below:['Ease into it','Keep it controlled.','warn'],
                low:['Back off today','Go light today.','low'] },
-  sleep:     { strong:['Well rested','A good night.','good'], good:['Rested','A decent night.','good'],
-               normal:['Middling night','A middling night.',''], below:['Short night','Keep today controlled.','warn'],
-               low:['Very short night','Go light today.','low'] },
-  fuel:      { strong:['Fuelled well','Ahead of what you need.','good'], good:['Fuelled','Meeting your target.','good'],
-               normal:['On track','About what you need.',''], below:['A little behind','Have a meal to catch up.','warn'],
+  sleep:     { strong:['Well rested','A full night.','good'], good:['Rested','A decent night.','good'],
+               normal:['A bit short','A little under a full night.',''], below:['Short night','One short night costs little.','warn'],
+               low:['Very short night','Keep today easy if it feels heavy.','low'] },
+  fuel:      { strong:['Fuelled well','On your target.','good'], good:['Fuelled','Close to your target.','good'],
+               normal:['A bit behind','A meal catches you up.',''], below:['Behind','Have a meal to catch up.','warn'],
                low:['Well short','Eat what you can.','low'] },
-  hydration: { strong:['Well hydrated','Ahead of your target.','good'], good:['Hydrated','Meeting your target.','good'],
-               normal:['On track','About what you need.',''], below:['A little behind','Have some water.','warn'],
+  hydration: { strong:['Well hydrated','On your target.','good'], good:['Hydrated','Close to your target.','good'],
+               normal:['A bit behind','A glass or two catches up.',''], below:['Behind','Have some water.','warn'],
                low:['Well short','Drink some water.','low'] }
 };
 /* THE OTHER FACTORS, KEPT SHORT. The band sets the headline; one short fragment from the numbers on the
@@ -32379,7 +32473,7 @@ function bandFactors(kind, c){
   return '';
 }
 function bandSay(kind, v, early){
-  const b = scoreBand(v, early);
+  const b = scoreBand(v, early, kind === 'charge' ? null : 'target');
   if(!b || b.k === 'early') return null;
   const s = BAND_SAY[kind] && BAND_SAY[kind][b.k];
   return s ? { t: s[0], p: s[1], k: s[2], key: b.k } : null;
@@ -32393,9 +32487,9 @@ function bandChipHtml(v, early){
   const b = scoreBand(v, early);
   return b ? `<span class="band-chip band-${b.k}"${b.k === 'early' ? '' : ' style="color:#fff!important"'}>${b.label}</span>` : '';
 }
-function setScoreBand(v, early){
+function setScoreBand(v, early, band){
   const el = document.getElementById('scoreBand'); if(!el) return;
-  const b = scoreBand(v, early);
+  const b = band || scoreBand(v, early);
   if(!b){ el.hidden = true; return; }
   el.className = 'band-chip band-' + b.k; el.textContent = b.label; el.hidden = false;
   if(b.k === 'early') el.style.removeProperty('color'); else el.style.setProperty('color', '#fff', 'important');
@@ -32477,7 +32571,9 @@ function updateOverallScore(targetScore, adaptiveScore, capacityResult, goalT, e
     }
     if(!rollNumber(out, prevNum, shown)) animateNumber(out, isNaN(prevNum) ? 0 : prevNum, shown, 500);
     setEyeScore(shown);
-    setScoreBand(shown, srResult.maturity != null && srResult.maturity < 0.5);
+    // Once today's session is logged the number is what is left, not a verdict on the day: a
+    // normal morning less a normal session read "Below normal · Ease into it" straight after a PB.
+    setScoreBand(shown, srResult.maturity != null && srResult.maturity < 0.5, chargeSessionDone(srResult) ? BAND_DONE : null);
     paintScoreRing(shown, ch);
     const rank = srResult.percentile;
     if(!srResult.gateReason && ch && ch.spent > 0){
@@ -46930,7 +47026,7 @@ const RUN_INTENSITY_WINDOW_DAYS = 14;
 const RUN_INTENSITY_MIN_RUNS = 3;
 const MOBILITY_WEEKLY_CAP_SECONDS = 3600;   // 60 min of dedicated mobility a week unless mobility is primary
 const PERSISTENT_LOW_DAYS = 3;          // mornings in a row under the low-Charge line before it counts as a trend
-const PERSISTENT_LOW_CHARGE = 40;       // the existing 'low' band boundary
+const PERSISTENT_LOW_CHARGE = 38;       // one spread under your normal morning (50 is the median day, 38 is about -1 SD)
 /* REPS IN RESERVE (engine brief, section 3). Logged per exercise with one optional tap and stored on the
    exercise's effort as rir, level and source:'logged'. The level uses the same three names the rep
    drop-off estimate uses, so progression and the plateau check read a logged RIR with no other change.
@@ -54394,7 +54490,7 @@ loadGoalProfile().then(async ()=>{
       p.querySelector('.s3-chips').hidden=w; p.querySelector('.s3-hero').hidden=w; p.querySelector('.s3-today').hidden=w; p.querySelector('.s3-weekc').hidden=!w;
       var h=p.querySelector('.s3-hero'); h.dataset.c=st.c;
       h.querySelector('.ttl').textContent=hero.t; h.querySelector('.mins').textContent=hero.m||'';
-      var _bd=(hero.score!=null&&isFinite(hero.score))?scoreBand(hero.score,!!hero.early):null;
+      var _bd=hero.band||((hero.score!=null&&isFinite(hero.score))?scoreBand(hero.score,!!hero.early,hero.scale):null);
       h.dataset.bk=_bd?_bd.k:''; h.dataset.bl=_bd?_bd.label:''; pmBandApply(h.querySelector('.st-ins'),h);
       h.querySelector('.art').innerHTML=hero.art||''; h.querySelector('.go').innerHTML=goHTML(hero.go); h.__act=hero.act;
       var sc=p.querySelector('.s3-status'); sc.className='s3-status '+(status.k||''); sc.querySelector('.si').innerHTML=svg(status.ic||IC.bolt); sc.querySelector('b').textContent=status.t; sc.querySelector('p').textContent=status.p;
@@ -54437,9 +54533,9 @@ loadGoalProfile().then(async ()=>{
     function fuelPaint(){
       if(!fp) return; var d=F.d, fe=fuelEffective(d), cal=fe.cal, meals=fe.mealCount, water=fe.water, fromH=fe.source==='health', c=fp.__st.c;
       var hero, frac=Math.min(1,Math.max(0,(new Date().getHours()-7)/14));
-      if(c==='hydration') hero={t:'Water',m:(F.t.water/1000).toFixed(1)+' L',score:(F.p&&F.p.hydration!=null)?F.p.hydration:null,early:!!(F.p&&F.p.early),art:svg(IC.drop,'big'),go:'Add water',act:function(){ waterSheet(); }};
+      if(c==='hydration') hero={t:'Water',m:(F.t.water/1000).toFixed(1)+' L',scale:'target',score:(F.p&&F.p.hydration!=null)?F.p.hydration:null,early:!!(F.p&&F.p.early),art:svg(IC.drop,'big'),go:'Add water',act:function(){ waterSheet(); }};
       else if(c==='energy') hero={t:'Energy',m:d.energy?EN[d.energy][0]:'Not logged',art:svg(IC.bolt,'big'),go:'Log it',act:function(){ energySheet(); }};
-      else hero={t:'Fuel target',m:'~'+num(F.t.cal)+' cal',score:(F.p&&F.p.fuel!=null&&c!=='energy')?F.p.fuel:null,early:!!(F.p&&F.p.early),art:'<img alt="" src="shell/card_bowl.webp">',go:'Log meal',act:function(){ mealSheet(); }};
+      else hero={t:'Fuel target',m:'~'+num(F.t.cal)+' cal',scale:'target',score:(F.p&&F.p.fuel!=null&&c!=='energy')?F.p.fuel:null,early:!!(F.p&&F.p.early),art:'<img alt="" src="shell/card_bowl.webp">',go:'Log meal',act:function(){ mealSheet(); }};
       var status;
       if(!cal&&!water&&!d.energy) status={t:'Nothing logged yet',p:'Log a meal or some water and this fills in.',k:'',ic:IC.fork};
       else if(F.p&&F.p.early) status={t:'Good start',p:'Your scores fill in as the day goes on.',k:'good',ic:IC.bolt};
@@ -54700,11 +54796,12 @@ loadGoalProfile().then(async ()=>{
     }
     function recPaint(){
       if(!rp) return; if(rp.__st.c==='mind'){ mindPaint(); return; } var c=rp.__st.c, ch=R.charge, last=R.sleep[R.sleep.length-1], hero;
-      if(c==='sleep') hero={t:'Sleep',m:last?last.toFixed(1)+' h':'Not logged',score:(R.p&&R.p.sleep!=null)?R.p.sleep:null,art:svg(IC.moon,'big'),go:'Check in',act:checkin};
+      if(c==='sleep') hero={t:'Sleep',m:last?last.toFixed(1)+' h':'Not logged',scale:'target',score:(R.p&&R.p.sleep!=null)?R.p.sleep:null,art:svg(IC.moon,'big'),go:'Check in',act:checkin};
       else if(c==='streak') hero={t:'Check-ins',m:R.streak+' day'+(R.streak===1?'':'s'),art:'<img alt="" src="shell/animals_fox.webp">',go:R.todayDone?'Done today':'Check in',act:checkin};
-      else hero={t:'Charge',m:ch!=null?ch+' / 100':'Not set',score:ch,early:!!(typeof lastSrResult!=='undefined'&&lastSrResult&&lastSrResult.maturity!=null&&lastSrResult.maturity<0.5),art:svg(IC.bolt,'big'),go:ch!=null?'See why':'Check in',act:function(){ if(ch!=null){ var b=document.getElementById('headerScoreBtn'); if(b) b.click(); } else checkin(); }};
+      else hero={t:'Charge',m:ch!=null?ch+' / 100':'Not set',band:(ch!=null&&typeof lastSrResult!=='undefined'&&chargeSessionDone(lastSrResult))?BAND_DONE:null,score:ch,early:!!(typeof lastSrResult!=='undefined'&&lastSrResult&&lastSrResult.maturity!=null&&lastSrResult.maturity<0.5),art:svg(IC.bolt,'big'),go:ch!=null?'See why':'Check in',act:function(){ if(ch!=null){ var b=document.getElementById('headerScoreBtn'); if(b) b.click(); } else checkin(); }};
       var status;
       if(ch==null) status={t:'Check in first',p:'Answer the morning questions and your charge shows up here.',k:'',ic:IC.bolt};
+      else if(typeof lastSrResult!=='undefined'&&chargeSessionDone(lastSrResult)) status={t:'Session done',p:'Woke at '+lastSrResult.charge.start+'. It refills overnight.',k:'good',ic:IC.bolt};
       else { var _cs=bandSay('charge',ch,false); status={t:_cs.t,p:_cs.p,k:_cs.k,ic:(_cs.key==='low'?IC.moon:IC.bolt)}; }
       if(c==='sleep'){ var _ss=bandSay('sleep',(R.p&&R.p.sleep!=null)?R.p.sleep:null,false); if(_ss) status={t:_ss.t,p:_ss.p+bandFactors('sleep',{hrs:(R.p&&R.p.sleepHrs!=null)?R.p.sleepHrs:null,B:R.bal}),k:_ss.k,ic:IC.moon}; }
       try{ if(ch!=null && c!=='sleep') status.p+=bandFactors('charge',{ch:ch,sr:(typeof lastSrResult!=='undefined'?lastSrResult:null),P:R.p}); }catch(e){}
