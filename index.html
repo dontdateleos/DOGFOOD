@@ -16383,7 +16383,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.319';
+const APP_VERSION = '2026.11.30.320';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16779,6 +16779,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.320': 'Charge adapts to you: 50 stays a normal day, but what counts as normal is learned from how your sessions have gone, and a score that has not predicted your sessions swings less.',
   '2026.11.30.319': 'Fix: buttons unresponsive. Figures now animate lighter (3 at a time, paused while you touch or scroll); small figures only in warm-up/cooldown, large one on the exercise page; search is text only.',
   '2026.11.30.318': 'Fix: rows with an animated figure could not be tapped (warm-up and cooldown ticks, exercise search). The figures no longer catch touches.',
   '2026.11.30.317': 'Figures for band pull-aparts, cable flyes, side planks, ab wheel rollouts, back extensions and the hack squat.',
@@ -19934,7 +19935,7 @@ async function learnWeights(asOfDate){
     xs.forEach((x, k)=>{ sxy += (x - mx) * (ys[k] - my); sxx += (x - mx) * (x - mx); });
     if(!sxx) return;
     const r = pearson(xs, ys);
-    calib[kind] = { per10: Math.round(sxy / sxx * 10 * 10000) / 10000, r: Math.round(r * 100) / 100, n: these.length };
+    calib[kind] = { per10: Math.round(sxy / sxx * 10 * 10000) / 10000, r: Math.round(r * 100) / 100, n: these.length, mx: Math.round(mx * 100) / 100 };
   });
   const learned = all.weights, detail = all.detail;
   const value = { weights: learned, detail, byKind, detailByKind, nByKind, calib, n: paired.length, dropped, loadSlope: Math.round(slope * 100) / 100 };
@@ -21872,10 +21873,27 @@ async function computeSystemicReadiness(asOfDate){
   // The same score for every day in the window, so today can be ranked against your own
   // recent days rather than against a fixed 0-100 that saturates. 75 + 18z pinned at 100 by
   // about 1.4 SD, which is why a good week read as 99, 100, 100.
+  /* 50 STAYS A NORMAL DAY, AND WHAT NORMAL MEANS ADAPTS TO HOW YOU PERFORM. The raw score centres
+     on 50 against all your days, but you do not train on all your days. Two things are learned from
+     your own sessions of the kind (calib, which needs twelve): where your session mornings have
+     actually sat (mx), so that number is what reads as 50, and how well the score has tracked
+     how the sessions went (r). A score that has not predicted your sessions is shown with a
+     smaller swing, so a low number is not read as a verdict it has not earned. Both are shrunk
+     toward no change by n/(n+20), and capped (the centre moves at most 10 points, the swing
+     never goes under half), so a few sessions cannot rewrite the scale. */
+  const adaptCal = learned && learned.calib && kind ? learned.calib[kind] || null : null;
+  const adapt = (()=>{
+    if(!adaptCal || adaptCal.mx == null || !(adaptCal.n >= 12)) return { c: 50, s: 1 };
+    const w = adaptCal.n / (adaptCal.n + 20);
+    const c = 50 + Math.max(-10, Math.min(10, w * (adaptCal.mx - 50)));
+    const s0 = 0.5 + 0.5 * Math.max(0, Math.min(1, ((adaptCal.r || 0) - 0.05) / 0.25));
+    return { c, s: 1 - w * (1 - s0) };
+  })();
+  const adaptRaw = raw => Math.max(0, Math.min(100, 50 + adapt.s * (raw - adapt.c)));
   const series = partsSeries.map(p=>{
     if(!p) return null;
     const anyPresent = Object.keys(SR_WEIGHTS).some(k=> p[k] != null && !isNaN(p[k]));
-    return anyPresent ? srRawFrom(p, maturity, W, srBudget).raw : null;
+    return anyPresent ? adaptRaw(srRawFrom(p, maturity, W, srBudget).raw) : null;
   });
   const observed = series.filter(v=>v != null);
   const pctRank = (raw)=> observed.length ? Math.round(100 * observed.filter(v=> v < raw).length / observed.length) : null;
@@ -21899,7 +21917,7 @@ async function computeSystemicReadiness(asOfDate){
   const nEff = effectiveN(observed.length, rho);
   const half = (sigma && nEff >= 2) ? 1.96 * sigma / Math.sqrt(nEff) : null;
 
-  const score = Math.max(0, Math.min(100, Math.round(today.raw * gate)));
+  const score = Math.max(0, Math.min(100, Math.round(adaptRaw(today.raw) * gate)));
   // The headline is the percentile, so the interval has to be too — a range in raw units
   // printed under a percentile is two different scales pretending to be one reading.
   const pctOf = (raw)=>{
@@ -21907,8 +21925,8 @@ async function computeSystemicReadiness(asOfDate){
     return Math.round(100 * observed.filter(v=> v < raw).length / observed.length);
   };
   // Bracketing the score, so the interval is in the same units as the reading it qualifies.
-  const shownLow  = half == null ? null : Math.max(0, Math.round((today.raw - half) * gate));
-  const shownHigh = half == null ? null : Math.min(100, Math.round((today.raw + half) * gate));
+  const shownLow  = half == null ? null : Math.max(0, Math.round(adaptRaw(today.raw - half) * gate));
+  const shownHigh = half == null ? null : Math.min(100, Math.round(adaptRaw(today.raw + half) * gate));
   const enough = win.completeness >= SR_MIN_COMPLETENESS && maturity >= SR_MIN_MATURITY;
   /* Every computation, with the inputs that decide it. A score that moves between visits is
      the hardest kind of bug to chase from memory — by the time you notice, the thing that
