@@ -16402,7 +16402,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.326';
+const APP_VERSION = '2026.11.30.327';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -16798,6 +16798,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.327': 'Plan fixes: lift days spread across the week, loads restated when the rep range changes, top-up exercises respect injuries and bodyweight-only, a very low day now gets the bigger adjustment.',
   '2026.11.30.326': 'Scores re-centred: 50 is now your measured middle day and the number has real range. Sleep, Nutrition and Hydration get their own bands. After a session the pill says Session done.',
   '2026.11.30.325': 'The short advice beside each score also reads one number from its tab (sleep hours, calories and protein, water, or the biggest lift or drag on Charge).',
   '2026.11.30.324': 'The words under every score now follow the same five bands as the pill (Charge, Sleep, Fuel, Hydration, and the advice for the day).',
@@ -20835,7 +20836,9 @@ async function buildPrescription(sr){
              && (p < goalT.rankLow || p >= goalT.rankHigh),
            // How many corroborating reasons there were picks the lever: reps first, then
            // sets, and weight only on a strong signal.
-           meta:{ taxonomy: TITLES[kind], signalCount: lines.length } };
+           // Set by how bad the day is, not by how many sentences the card has: the deepest low
+           // had two lines and so got the smallest change (two reps), the milder one three.
+           meta:{ taxonomy: TITLES[kind], signalCount: kind === 'add' ? 2 : (gated || (p != null && p < goalT.rankDeep)) ? 4 : 3 } };
 }
 
 /* ================= SCORE 5 — LOAD, IN TWO CURRENCIES =================
@@ -31235,8 +31238,8 @@ async function logRecDecision(type, meta, decision, card, title){
                     : type === 'add'    || type === 'prescription_add'    ? 'add' : null;
     if(decision==='accepted' && direction){
       // Signals live on the card for the prescription types; meta.signals for the older ones.
-      const signalCount = (meta && meta.signals) ? meta.signals.length
-                        : (meta && meta.signalCount) ? meta.signalCount : 2;
+      const signalCount = (meta && meta.signalCount) ? meta.signalCount
+                        : (meta && meta.signals) ? meta.signals.length : 2;
       const tier = getAdjustmentTier(signalCount);
       const lever = getAdjustmentLever(tier, todaySessionType);
       const delta = getAdjustmentDelta(lever, direction, tier);
@@ -45599,7 +45602,11 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
   const skillPlacementsThisWeek = {};
   const injuryMovementFlags = await getInjuryMovementFlags();
 
-  const placedDates = emptyDates.slice(0, dayTags.length);
+  /* SPREAD ACROSS THE DAYS YOU GAVE, NOT STACKED AT THE FRONT. The first N free days put three
+     full-body lifts on Monday, Tuesday, Wednesday of a seven-day week and then four days off. */
+  const placedDates = emptyDates.length > dayTags.length
+    ? dayTags.map((_, i)=> emptyDates[Math.floor(i * emptyDates.length / dayTags.length)])
+    : emptyDates.slice(0, dayTags.length);
   // Whole weeks since epoch, from the week's first date — a stable integer that advances
   // by exactly 1 per week. Rotation keys off this so successive weeks pick different
   // exercises from the near-top of each area, while regenerating the SAME week is
@@ -46405,6 +46412,18 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
     if(!weekAreaCoverage.has('hamstrings')) gapFillers.push({ name:'Romanian Deadlift', area:'hamstrings', secondaryArea:'lower_back', movement:'hinge', exerciseId:'rdl' });
     if(!weekAreaCoverage.has('calves')) gapFillers.push({ name:'Calf Raise', area:'calves', secondaryArea:'', movement:'isolation', exerciseId:'calf_raise' });
     if(!weekAreaCoverage.has('shoulders')) gapFillers.push({ name:'Overhead Press', area:'shoulders', secondaryArea:'triceps', movement:'push', exerciseId:null });
+    /* The top-ups went in past both filters: a high-irritability shoulder got an Overhead Press
+       appended to its last day, and a bodyweight-only plan got one too. */
+    for(let gi = gapFillers.length - 1; gi >= 0; gi--){
+      let g = gapFillers[gi];
+      if(equipmentPrefs.bodyweightAll){
+        if(g.area === 'shoulders') g = { ...g, name: 'Pike Push-Up' };
+        else if(g.area === 'hamstrings') g = { ...g, name: 'Single-Leg Glute Bridge', secondaryArea: 'glutes', exerciseId: null };
+      }
+      const safe = applyInjurySafety(g, injuryMovementFlags);
+      const areaHit = Object.keys(injuryMovementFlags || {}).some(m=>{ const f = injuryMovementFlags[m]; return f && f.irritability === 'high' && f.part && String(f.part).toLowerCase().indexOf(String(g.area).replace(/s$/, '')) >= 0; });
+      if(!safe || areaHit) gapFillers.splice(gi, 1); else gapFillers[gi] = safe;
+    }
     if(gapFillers.length){
       try{
         const r = await window.storage.get(`weekplan:${lastDate}:am`);
@@ -47282,6 +47301,30 @@ async function suggestProgression(ex, focusInfo){
              note: `+${increment}kg — every rep stayed fast` };
   }
 
+  /* THE LAST SESSION WAS IN A DIFFERENT REP RANGE, OR THE LOAD IS SIMPLY WRONG FOR THIS ONE.
+     Double progression assumes last time's reps were inside today's range. After a block switch
+     they are not: 100 kg for 5 carried into an 8-12 day read "add reps toward 12" at 100 kg, and
+     60 kg for 5, 4, 3 in an 8-12 range read the same. And a 10-rep load carried into a 3-6 day
+     moved up one plate at a time. The load is restated from the estimated max (Epley) for the
+     range being asked for: down when the best set was two or more under the bottom (5 to 20%),
+     up when every set was three or more over the top (at most 10%). */
+  if(last.weight > 0 && !last.repsPrefilled && minReps > 0){
+    const repLowR = repRangeFallback(ex, focusInfo).repLow;
+    const bestReps = perSet ? Math.max(...perSet) : last.reps;
+    if(repLowR != null && bestReps <= repLowR - 2){
+      const want = last.weight * (1 + bestReps / 30) / (1 + (repLowR + 1) / 30);
+      const capped = Math.max(last.weight * 0.8, Math.min(last.weight * 0.95, want));
+      const down = Math.max(increment, Math.floor(capped / increment) * increment);
+      if(down < last.weight) return { action:'reduce', weight: down, fromWeight: last.weight, noteCaps:true,
+        note: `${down}kg \u2014 ${bestReps} reps was under the ${repLowR}-${repHigh} range` };
+    }
+    if(minReps >= repHigh + 3){
+      const want = last.weight * (1 + minReps / 30) / (1 + repHigh / 30);
+      const up = Math.floor(Math.min(last.weight * 1.10, want) / increment) * increment;
+      if(up >= last.weight + 2 * increment) return { action:'add_weight', weight: up, fromWeight: last.weight, noteCaps:true,
+        note: `${up}kg \u2014 ${minReps} reps a set was well over the ${repHigh} this range tops out at` };
+    }
+  }
   if(hitTopOnEverySet && last.weight > 0 && increment > last.weight * INCREMENT_MAX_SHARE_OF_LOAD){
     /* The smallest jump this kit offers is too big a step for this load: keep progressing reps. */
     return { action:'add_reps', weight: last.weight, noteCaps:true,
