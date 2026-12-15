@@ -1937,9 +1937,9 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
   .band-chip.band-strong{ --bc:#0f8f68; } .band-chip.band-good{ --bc:#5aa97f; } .band-chip.band-normal{ --bc:#8b8b8b; }
   .band-chip.band-below{ --bc:#d4851a; } .band-chip.band-low{ --bc:#E5322D; }
   .band-chip.band-early{ background:transparent; color:var(--dim); box-shadow:inset 0 0 0 1px currentColor; } .band-chip.band-early::before{ background:currentColor; }
-  html.studio body .band-chip:not(.band-early):not(#_):not(#__):not(#___):not(#____){ background:var(--bc) !important; color:#fff !important; border:0 !important; box-shadow:none !important; }
-  .band-row{ display:flex; justify-content:center; margin-top:10px; } .band-chip[hidden]{ display:none; }
-  .perf-line .band-chip{ margin-right:8px; vertical-align:1px; }
+  html.studio body .band-chip.band-chip.band-chip:not(.band-early):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){ background:var(--bc) !important; color:#fff !important; border:0 !important; box-shadow:none !important; }
+  .band-row{ display:flex; justify-content:center; margin-top:6px; } #scoreDetailSheet .score-stack.has-ring > .band-row{ position:absolute; left:0; right:0; top:calc(50% + 36px); margin:0; z-index:2; } .band-chip[hidden]{ display:none; }
+  .perf-line .band-chip{ margin-left:2px; vertical-align:1px; }
   .score-label{ font-family:var(--sans); font-size:var(--fs-tag); color:var(--dim);  letter-spacing:0.05em; margin-top:4px; -webkit-text-stroke:0.15px currentColor; }
   /* What the number has meant for you, in kilos or seconds: one quiet line under the gauge. */
   .session-complete .perf-line, .session-complete .perf-note{ font-size:var(--fs-tag); color:var(--dim); }
@@ -8640,8 +8640,8 @@ if(!window.__pnHold)window.__curtain();
         <div class="score-ghost" id="scoreGhost" aria-hidden="true" hidden></div>
         <div class="score-eyes eyes" id="scoreEyes" aria-hidden="true"><div class="eye-gaze"><div class="eye-motion"><span></span><span></span></div></div></div>
         <div class="score-num" id="overallScoreOut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="4.5" y1="4.5" x2="19.5" y2="19.5"/><line x1="19.5" y1="4.5" x2="4.5" y2="19.5"/></svg></div>
+        <div class="band-row"><span class="band-chip band-normal" id="scoreBand" hidden></span></div>
       </div>
-      <div class="band-row"><span class="band-chip band-normal" id="scoreBand" hidden></span></div>
       <div class="score-label-row" id="scoreToggle" role="button" tabindex="0" aria-expanded="false" aria-controls="baselineStatus">
         <div class="score-label" id="overallScoreLabel">Overall</div>
         <span class="conf-chevron" id="scoreChevron">▾</span>
@@ -27214,7 +27214,7 @@ async function renderSessionComplete(){
     const pred = going != null && !p.vsPlan ? predictedScore(k === 'run' ? 'run' : 'lift', going) : null;
     const diff = pred != null ? p.score - pred : null;
     const verdict = pred == null ? '' : `<span class="perf-vs ${diff >= 5 ? 'beat' : diff <= -5 ? 'under' : 'even'}">${diff >= 5 ? `Beat your Charge by ${diff}` : diff <= -5 ? `${-diff} under your Charge` : 'Right on your Charge'}<small> \u00b7 it said about ${pred}</small></span><br>`;
-    return verdict + `<span class="perf-line">${dfIcon('score', 14, 'inl')}${bandChipHtml(p.score, !!(p.early || p.vsPlan))}<b>Performance ${p.score}</b> \u00b7 ${vs}${going != null ? ` \u00b7 Charge going in ${going}` : ''}${p.vsPlan ? ' (against the plan until the lift has a few sessions of history)' : p.early ? ' (early: few sessions to compare)' : ''}</span>`;
+    return verdict + `<span class="perf-line">${dfIcon('score', 14, 'inl')}<b>Performance ${p.score}</b> ${bandChipHtml(p.score, !!(p.early || p.vsPlan))} \u00b7 ${vs}${going != null ? ` \u00b7 Charge going in ${going}` : ''}${p.vsPlan ? ' (against the plan until the lift has a few sessions of history)' : p.early ? ' (early: few sessions to compare)' : ''}</span>`;
   };
   const rows = [];
   /* A NEW BEST, SAID ON THE CARD. The mascot hops for it in the header; the card keeps it, with
@@ -32322,13 +32322,14 @@ function scoreBand(v, early){
 }
 function bandChipHtml(v, early){
   const b = scoreBand(v, early);
-  return b ? `<span class="band-chip band-${b.k}">${b.label}</span>` : '';
+  return b ? `<span class="band-chip band-${b.k}"${b.k === 'early' ? '' : ' style="color:#fff!important"'}>${b.label}</span>` : '';
 }
 function setScoreBand(v, early){
   const el = document.getElementById('scoreBand'); if(!el) return;
   const b = scoreBand(v, early);
   if(!b){ el.hidden = true; return; }
   el.className = 'band-chip band-' + b.k; el.textContent = b.label; el.hidden = false;
+  if(b.k === 'early') el.style.removeProperty('color'); else el.style.setProperty('color', '#fff', 'important');
 }
 function paintScoreRing(value, ch){
   const stack = document.querySelector('#scoreDetailSheet .score-stack') || document.querySelector('.score-stack');
