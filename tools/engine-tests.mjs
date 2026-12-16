@@ -1272,6 +1272,34 @@ const results = await p.evaluate(async () => {
     t('health.write_skips_health_runs', fromHealth === null && !!run && run.kind === 'run' && run.km === 5 && run.kcal === 380, JSON.stringify([fromHealth, run]));
     t('health.write_skips_empty', empty === null, JSON.stringify(empty));
   }
+  /* v340: R3, the figure in space (twists, turns and the far arm and leg), and the moves it drew */
+  if(window.PM && PM.joints){
+    const ids = ['sprint_acceleration','hill_sprint','flying_sprint','resisted_sprint','sled_push','bounding','single_leg_bound','lateral_bound','ref_lateral_hop_and_stick','broad_jump','triple_broad_jump','depth_jump','depth_drop','single_leg_drop_landing','single_leg_box_jump','hurdle_hop','incline_plyo_push_up','power_snatch','hang_power_snatch','dumbbell_snatch','kettlebell_snatch','handstand_pushup','planche','front_lever','back_lever','muscle_up','one_arm_pull_up','l_sit','dragon_flag','hollow_body_rock','bench_dip','bodyweight_skullcrusher','sliding_leg_curl','hangboard_max_hang','concentration_curl','reverse_hyper','weighted_decline_situp','cable_kickback','hip_abduction','hip_adduction_machine','ref_cable_adduction','band_adduction','lateral_step_up','landmine_rotation','cable_lift','hip_airplane','tibialis_raise','tibialis_raise_weighted','donkey_calf_raise','plate_pinch','single_leg_decline_squat','single_leg_balance','ref_single_leg_multidirectional_reach','ref_heel_walk','ref_fast_resisted_march','ref_standing_resisted_hip_flexion','ref_cable_hip_flexion','ref_seated_knee_lift','ref_supine_resisted_march','ref_lateral_band_walk','ref_sorensen_hold','neck_harness_extension','neck_flexion','ref_gentle_neck_flexion_isometric','ref_gentle_neck_isometric','neck_isometric_4way','band_external_rotation','ref_cable_external_rotation','ref_band_internal_rotation','ninety_ninety_external_rotation','ref_side_lying_external_rotation','ref_cable_hip_internal_rotation','ref_seated_band_hip_internal_rotation','ref_cable_hip_external_rotation','ref_seated_resisted_hip_external_rotation','ref_supported_90_90_hip_transitions','ref_clamshell','ref_side_lying_clamshell','ref_band_pushdown','ref_band_curl','ref_self_resisted_curl','eccentric_wrist_extension','forearm_pronation_supination','ref_resisted_pronation','ref_resisted_supination'];
+    const missing = ids.filter(id => !PM.has(id) || !/<svg/.test(PM.svg(id, .5, {})));
+    t('figures.v340_new_figures_draw', !missing.length, missing.join(', '));
+    const r3 = PM.ids().filter(id => { const j = PM.joints(id, 0); return j && j.r3; });
+    const bad = r3.filter(id => [0, .25, .5, .75, 1].some(k => { const s = PM.svg(id, k, {}) + PM.svg(id, k, { sm: true, lite: true }); return /NaN|undefined/.test(s); }));
+    t('figures.r3_renders_without_errors', r3.length >= 25 && !bad.length, r3.length + ' r3; bad: ' + bad.join(', '));
+    const sp = PM.svg('d_sprint', 0, {});
+    t('figures.r3_far_limbs_drawn_behind', /mask="url\(#pm\d+k\)"/.test(sp) && /clip-path="url\(#pm\d+f\)"/.test(sp), 'no far layer');
+    const b0 = PM.joints('d_box_shadow', 0), b1 = PM.joints('d_box_shadow', 1), d2 = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    t('figures.r3_trunk_twists_on_planted_feet', Math.abs((b0.SL[2] - b0.SR[2]) - (b1.SL[2] - b1.SR[2])) > 15 && d2(b0.SL, b1.SL) > 4 && d2(b0.AL, b1.AL) < .5 && d2(b0.AR, b1.AR) < .5, JSON.stringify([b0.SL, b1.SL, b0.AL, b1.AL]));
+    const e0 = PM.joints('band_external_rotation', 0), e1 = PM.joints('band_external_rotation', 1);
+    t('figures.r3_arm_rotates_about_its_length', d2(e0.ER, e1.ER) < 2 && d2(e0.TR, e1.TR) > 20, JSON.stringify([e0.ER, e1.ER, e0.TR, e1.TR]));
+    const long = r3.filter(id => [0, .25, .5, .75, 1].some(k => { const j = PM.joints(id, k);
+      return ['L', 'R'].some(s => d2(j['S' + s], j['E' + s]) > 31.5 || d2(j['E' + s], j['T' + s]) > 29.5 || d2(j['H' + s], j['K' + s]) > 62.5 || d2(j['K' + s], j['A' + s]) > 58.5); }));
+    t('figures.r3_limbs_not_stretched', !long.length, long.join(', '));
+    const under = r3.filter(id => [0, .25, .5, .75, 1].some(k => (PM.joints(id, k).pts || []).some(q => q[1] > 268.5)));
+    t('figures.r3_nothing_below_the_floor', !under.length, under.join(', '));
+    const want = { 'Sled drag':'sled_drag', 'Mountain climber':'mclimb', 'Jump rope':'jrope', 'Battle ropes':'ropes', 'Rower':'rower', 'Ski erg':'skierg', 'Shadow boxing':'box_shadow',
+      'Overhead carries':'walk_oh', 'Sandbag carry':'walk_bag', 'Butterfly stretch':'butterfly', 'Standing hip CARs':'hip_car', 'Band dislocates':'dislocate', 'Thoracic rotations':'tspine_rot',
+      'Sprint Acceleration':'sprint', 'Front Lever':'flever', 'Planche':'planche', 'Landmine Rotation':'landmine', '90/90 External Rotation':'er_9090', 'Cable external rotation':'er_side' };
+    const badn = Object.keys(want).filter(n => PM.arcOf(PM.idFor(n)) !== want[n]).map(n => n + '=' + PM.arcOf(PM.idFor(n)));
+    t('figures.v340_names_map_to_their_pose', !badn.length, badn.join(', '));
+    const none = ['Change-of-Direction Sprint', 'Pro-Agility Shuttle (5-10-5)', 'Chin tuck', 'Gentle neck extension isometric', 'Side-lying adduction', 'Step-Behind Rotational Throw', 'Bike', 'Towel toe curl', 'Band ankle eversion'];
+    const drawn = none.filter(n => PM.idFor(n));
+    t('figures.v340_still_no_figure_rather_than_wrong', !drawn.length, drawn.map(n => n + '=' + PM.idFor(n)).join(', '));
+  } else t('figures.v340_new_figures_draw', false, 'PM figures not loaded');
   return out;
 });
 
