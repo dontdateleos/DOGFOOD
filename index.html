@@ -8428,6 +8428,97 @@ html.studio:not(.pn):not(#_) #logSheet .s2-phase .s2-sh{ margin:0 !important; }
 html.studio:not(.pn):not(#_) #logSheet .set-ticks .st-aim{ font:400 13px/1.4 var(--st-font); color:var(--st-dim); padding:4px 0 2px; }
   html.s2 #logSheet .set-ticks .st-aim{ font:600 12px/1.3 var(--sans); letter-spacing:0.02em; opacity:.6; padding:2px 0 8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 </style>
+<style id="sets337">
+/* v337 · LOG SHEET. Set rows carry their aim and last load; a logged set edits in place; the log bar sits at the foot
+   instead of 130px up the screen; Warm-up, Cooldown, run and stretching read like the lift sheet. */
+/* -- set rows: one grid for the heads and the rows, and nothing wider than the sheet at 375 -- */
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-rw .st-row, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .s2-th{ grid-template-columns:34px 72px minmax(0,1fr) minmax(0,1fr) 40px !important; column-gap:8px !important; row-gap:0 !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-n{ min-width:0 !important; white-space:nowrap; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-last{ display:flex !important; flex-direction:column; justify-content:center; gap:4px; min-width:0; overflow:hidden; white-space:nowrap; font:300 11px/1.1 var(--st-font) !important; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-last b{ font:400 14px/1 var(--st-font); letter-spacing:.01em; font-variant-numeric:tabular-nums; color:var(--st-ink); -webkit-text-fill-color:var(--st-ink); }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-last em{ display:none; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-last i{ font-style:normal; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-row.warm .st-last{ text-transform:lowercase; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-row .s2c.k, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-row .s2c.r{ min-width:0 !important; padding-left:4px !important; padding-right:4px !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-pr{ left:122px !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-ok{ justify-self:end; }
+/* a logged set is tappable: its numbers sit in a soft well, and the one being edited is drawn in ink */
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-rw.editing .st-row .s2c.k, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-rw.editing .st-row .s2c.r{ border-color:var(--st-ink) !important; background:transparent !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-rw.editing .st-n{ color:var(--st-ink) !important; }
+/* -- the edit strip under a logged set -- */
+#logSheet .set-ticks .st-ed, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-ed{ position:relative; z-index:2; display:flex; flex-direction:column; gap:14px; padding:2px 0 16px; background:var(--st-paper,#fff); }
+#logSheet .set-ticks .st-ed-f, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-ed-f{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; }
+#logSheet .set-ticks .st-ed-c, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-ed-c{ display:flex; flex-direction:column; gap:6px; min-width:0; }
+#logSheet .set-ticks .st-ed-l, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-ed-l{ font:500 10px/1 var(--st-font,inherit) !important; letter-spacing:.14em; text-transform:uppercase; color:var(--st-dim,#777) !important; -webkit-text-fill-color:var(--st-dim,#777) !important; }
+#logSheet .set-ticks .st-ed-s, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-ed-s{ display:flex; align-items:center; height:48px; border-top:1px solid var(--st-line,#ddd); border-bottom:1px solid var(--st-line,#ddd); }
+#logSheet .set-ticks .st-ed button, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-ed button{ all:unset; box-sizing:border-box !important; position:relative; cursor:pointer; margin:0 !important; min-height:0 !important; min-width:0 !important; width:auto; border:0 !important; border-radius:0 !important; background:transparent !important; box-shadow:none !important; outline:0; -webkit-tap-highlight-color:transparent; }
+#logSheet .set-ticks .st-ed button::after, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-ed button::after{ display:none !important; }
+#logSheet .set-ticks .st-ed .st-ed-pm, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-ed .st-ed-pm{ flex:none !important; width:44px !important; height:48px !important; padding:0 !important; display:flex !important; align-items:center; justify-content:center; font:200 26px/1 var(--st-font,inherit) !important; color:var(--st-ink,#111) !important; -webkit-text-fill-color:var(--st-ink,#111) !important; }
+#logSheet .set-ticks .st-ed .st-ed-v, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-ed .st-ed-v{ flex:1 1 0 !important; height:48px !important; padding:0 !important; display:flex !important; align-items:center; justify-content:center; font:300 26px/1 var(--st-font,inherit) !important; letter-spacing:-.01em; font-variant-numeric:tabular-nums; color:var(--st-ink,#111) !important; -webkit-text-fill-color:var(--st-ink,#111) !important; }
+#logSheet .set-ticks .st-ed-t, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-ed-t{ display:flex; flex-wrap:wrap; gap:6px; }
+#logSheet .set-ticks .st-ed .st-ed-t button, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-ed .st-ed-t button{ height:32px !important; padding:0 12px !important; display:inline-flex !important; align-items:center; border:1px solid var(--st-line,#ddd) !important; border-radius:999px !important; font:500 10.5px/1 var(--st-font,inherit) !important; letter-spacing:.08em; text-transform:uppercase; color:var(--st-ink,#111) !important; -webkit-text-fill-color:var(--st-ink,#111) !important; }
+#logSheet .set-ticks .st-ed .st-ed-t button.on, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-ed .st-ed-t button.on{ background:var(--st-ink,#111) !important; border-color:var(--st-ink,#111) !important; color:var(--st-paper,#fff) !important; -webkit-text-fill-color:var(--st-paper,#fff) !important; }
+#logSheet .set-ticks .st-ed .st-ed-ok, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-ed .st-ed-ok{ align-self:flex-end; height:36px !important; padding:0 20px !important; display:inline-flex !important; align-items:center; border:1px solid var(--st-ink,#111) !important; border-radius:999px !important; font:500 10.5px/1 var(--st-font,inherit) !important; letter-spacing:.12em; text-transform:uppercase; color:var(--st-ink,#111) !important; -webkit-text-fill-color:var(--st-ink,#111) !important; }
+/* -- the log bar: at the foot of the sheet. The panel's 120px bottom padding also shrank the band the bar sticks
+      in, so it floated 130px up, over the rows. The room to scroll the last row clear is a spacer now. -- */
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .lift-sheet-panel{ padding-bottom:12px !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .lift-sheet-panel::after{ content:''; display:block; height:96px; pointer-events:none; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-logbar.on{ gap:10px !important; padding:10px 10px 10px 20px !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-logbar .t{ flex:1 1 auto; min-width:0; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-logbar .t b{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-logbar .t i{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-logbar .s2-logset{ flex:none !important; white-space:nowrap; }
+/* -- Warm-up and Cooldown: a title like a lift's, ticks like its sets, rows on hairlines, one black pill -- */
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-ph{ display:flex !important; flex-direction:column; align-items:stretch !important; gap:0 !important; margin:14px 0 10px !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-ph .s2-pht{ order:0; display:block; margin:0 0 14px; font:400 30px/1.1 var(--st-font) !important; letter-spacing:-.015em; text-transform:none !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-ph .s2-phk{ order:1; display:flex; align-items:flex-end; gap:2px; height:16px; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-ph .s2-phk:empty{ display:none; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-ph .s2-phk i{ display:block; flex:1 1 0; min-width:3px; max-width:22px; height:6px; background:var(--st-ink); opacity:.22; transition:height .28s cubic-bezier(.2,.7,.2,1), opacity .28s; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-ph .s2-phk i.on{ height:16px; opacity:1; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-ph > span:first-child{ order:2; margin-top:9px; font:500 10.5px/1.2 var(--st-font) !important; letter-spacing:.1em; text-transform:uppercase; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-ph .bar{ display:none !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-phase .drill .drill-text{ line-height:1.25 !important; }
+/* the lift's cooldown already has Finish workout as its black pill: Mark cooldown done steps back to an outline */
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .lift-sheet-panel[data-fin] .s2-phase[data-p="cool"] .s2-phbtn:not(#_____){ background:transparent !important; border:1px solid var(--st-ink) !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; height:48px; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .lift-sheet-panel[data-fin] .s2-phase[data-p="cool"] .s2-phbtn:not(#_____) *{ color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+@media (prefers-reduced-motion: reduce){ html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-ph .s2-phk i{ transition:none; } }
+/* -- run: labels over the numbers like the set heads, the numbers on a hairline -- */
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .lift-sheet-panel[data-kind="run"] .log-run-row{ grid-template-rows:auto auto; row-gap:8px !important; padding:4px 0 0; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .lift-sheet-panel[data-kind="run"] .log-run-row > span:nth-child(2), html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .lift-sheet-panel[data-kind="run"] .log-run-row > span:nth-child(5){ grid-row:1 !important; font:500 10px/1 var(--st-font) !important; letter-spacing:.14em !important; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .lift-sheet-panel[data-kind="run"] .log-run-row > #weekRunDistance, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .lift-sheet-panel[data-kind="run"] .log-run-row > #weekRunActualDuration{ grid-row:2 !important; border:0 !important; border-bottom:1px solid var(--st-line) !important; border-radius:0 !important; padding:0 0 10px !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .lift-sheet-panel[data-kind="run"] .log-notes-row input{ font:300 17px/1.3 var(--st-font) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .lift-sheet-panel[data-kind="run"] #weekRunHistory{ font:300 12px/1.4 var(--st-font) !important; color:var(--st-dim) !important; }
+/* -- stretching: the stretch you are on titled like a lift, left-aligned; one black pill, the rest are words -- */
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow{ margin:8px 0 6px !important; padding:0 0 18px !important; border:0 !important; border-bottom:1px solid var(--st-line) !important; border-radius:0 !important; background:none !important; color:var(--st-ink) !important; text-align:left !important; box-shadow:none !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow .fl-k{ font:500 10.5px/1.2 var(--st-font) !important; letter-spacing:.1em !important; text-transform:uppercase; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow .fl-n{ margin:10px 0 6px !important; font:400 30px/1.1 var(--st-font) !important; letter-spacing:-.015em !important; text-transform:none !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow .fl-d{ font:300 14px/1.3 var(--st-font) !important; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow .fl-c{ margin:14px 0 12px !important; font:200 clamp(64px,22vw,92px)/1 var(--st-font) !important; letter-spacing:-.03em; font-variant-numeric:tabular-nums; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow .fl-c:empty{ display:none; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow .fl-bar{ height:2px !important; margin:0 0 18px !important; border-radius:0 !important; background:var(--st-line) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow .fl-bar i{ background:var(--st-ink) !important; border-radius:0 !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow .fl-a{ display:flex !important; align-items:center; justify-content:flex-start !important; gap:4px 22px !important; flex-wrap:wrap; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow .fl-b{ all:unset; box-sizing:border-box; cursor:pointer; min-height:44px; padding:0 2px !important; display:inline-flex; align-items:center; border:0 !important; background:none !important; font:500 12px/1 var(--st-font) !important; letter-spacing:.12em; text-transform:uppercase; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow .fl-b.main{ order:-1; flex:1 1 100% !important; justify-content:center; height:54px; margin-bottom:6px; border-radius:999px !important; background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; font-size:12px !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow .fl-b::after{ display:none !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow .fl-up{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px !important; font:300 13px/1.3 var(--st-font) !important; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow .fl-up .fl-nx{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow .fl-auto{ flex:none; margin:0 !important; gap:8px !important; font:500 10.5px/1 var(--st-font) !important; letter-spacing:.1em; text-transform:uppercase; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow .fl-auto input{ width:18px; height:18px; margin:0; accent-color:var(--st-ink); }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .mobility-cat-label{ margin:18px 0 0 !important; padding:0 0 10px !important; font:500 10.5px/1.2 var(--st-font) !important; letter-spacing:.1em !important; color:var(--st-ink) !important; border:0 !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .mobility-row{ padding:14px 0 12px !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .mobility-row .edit-row{ display:grid !important; grid-template-columns:auto auto auto auto minmax(0,1fr) 28px; align-items:baseline; column-gap:6px !important; row-gap:6px !important; padding:0 !important; border:0 !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .mobility-row .edit-row > input.week-st-name{ grid-column:1 / 6; grid-row:1; padding:0 !important; border:0 !important; font:400 20px/1.2 var(--st-font) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .mobility-row .edit-row > .remove-row{ grid-column:6; grid-row:1; justify-self:end; align-self:center; height:auto !important; color:var(--st-dim) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .mobility-row .edit-row > input.wheel-field{ grid-row:2; width:3ch !important; height:auto !important; padding:0 !important; border:0 !important; border-bottom:1px solid var(--st-line) !important; border-radius:0 !important; text-align:center !important; font:300 22px/1.2 var(--st-font) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .mobility-row .edit-row > .log-unit{ grid-row:2; margin:0 10px 0 0 !important; height:auto !important; font:500 10px/1 var(--st-font) !important; letter-spacing:.12em !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .mobility-row .edit-row > select.week-st-area{ grid-column:5 / 7; grid-row:2; justify-self:end; width:auto !important; max-width:100%; height:auto !important; padding:0 18px 0 0 !important; border:0 !important; font:500 10px/1.2 var(--st-font) !important; letter-spacing:.12em !important; text-align:right; text-align-last:right; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .mobility-row .s2-mticks{ margin-top:10px !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .mobility-row .edit-row > :is(input.wheel-field,.log-unit,select.week-st-area){ align-self:center !important; min-height:0 !important; height:auto !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .mobility-row .edit-row > .log-unit{ padding:0 !important; line-height:1 !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .mobility-row .edit-row > input.wheel-field{ padding:2px 0 4px !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .s2-flow .fl-a .fl-b:not(.main){ flex:1 1 0; justify-content:center; }
+</style>
 </head>
 <body>
 <script>
@@ -30208,7 +30299,7 @@ async function openBlockEditor(date, slot, block){
            infer — had nowhere to go. session.notes already existed in the record and was
            written as an empty string every time. -->
       <div class="ask-q">Anything worth noting?</div>
-      <div class="edit-row log-notes-row"><input type="text" id="weekSessionNotes" placeholder="how it actually went"></div>`;
+      <div class="edit-row log-notes-row"><input type="text" id="weekSessionNotes" placeholder="Notes"></div>`;
   } else if(block.type === 'run'){
     const planLine = runPlanText(block.details || {});
     fieldsHtml = `${planLine ? `<div class="run-plan-line"><b>Plan</b> ${escapeHtmlLite(planLine)}${runShapeHtml((block.details || {}).reps)}</div>` : ''}
@@ -30232,7 +30323,7 @@ async function openBlockEditor(date, slot, block){
       </div>
       <div class="run-pace" id="weekRunPace"></div>
       <div class="ask-q">Anything worth noting?</div>
-      <div class="edit-row log-notes-row"><input type="text" id="weekRunNotes" placeholder="how it actually went" value="${isGeneratedRunNote(block.details.notes) ? '' : (block.details.notes||'')}"></div>
+      <div class="edit-row log-notes-row"><input type="text" id="weekRunNotes" placeholder="Notes" value="${isGeneratedRunNote(block.details.notes) ? '' : (block.details.notes||'')}"></div>
       <div id="weekRunHistory"></div>`;
   } else if(block.type === 'mobility'){
     fieldsHtml = `<div class="ask-q">What did you stretch?</div>
@@ -37444,7 +37535,7 @@ function initSetTicks(row){
     if(restTimerId){ restEndsAt = Date.now() + secs * 1000; tickRestTimer(); markRestPreset(secs); liveSessionPush(); }
   };
   const rirBtn = row.querySelector('.week-ex-rir');
-  let openRow = null, typeMenu = null, moreOpen = false, sug = null, rollKey = null, undoSet = null, nextKgSet = null;
+  let openRow = null, typeMenu = null, moreOpen = false, sug = null, rollKey = null, undoSet = null, nextKgSet = null, editRow = null;
   const liftName = ()=> nameEl ? nameEl.value : '';
   const workIdx = ()=> sets.map((x, i)=> x.w ? -1 : i).filter(i=> i >= 0);
   const card = row;
@@ -37464,16 +37555,20 @@ function initSetTicks(row){
       ? `Aim ${aLo === aHi ? aLo : aLo + '–' + aHi} reps${wk && wk.weight != null ? ' at ' + fmt(wk.weight) + ' ' + unit + delta : (lastS ? '' : ' · start light')}` : '';
     const aim = (nWork || aimTxt) ? `<div class="st-aim">${[nWork ? nWork + (nWork === 1 ? ' set' : ' sets') : '', aimTxt].filter(Boolean).join(' · ')}</div>` : '';
     let wn = 0;
+    if(editRow != null && !(sets[editRow] && sets[editRow].done)) editRow = null;
     const rows = sets.map((x, i)=>{
       const wi = x.w ? -1 : wn++;
       const lr = wi >= 0 && lastS && lastS.reps[wi] != null ? lastS.reps[wi] : null;
       const lw = wi >= 0 && lastS && lastS.weight.length ? lastS.weight[Math.min(wi, lastS.weight.length - 1)] : null;
-      const lastTxt = x.w ? 'warm-up' : lr != null ? fmt(lr) + (lw != null ? ' × ' + fmt(lw) : '') : '';
+      /* v337: the set's own aim and last time's load, side by side: "8–12 · last 70 kg". */
+      const meta = x.w ? null : lfSetMeta(aLo, aHi, lw, lr, unit);
+      const lastTxt = x.w ? 'warm-up' : (meta.range || meta.last ? `${meta.range ? `<b>${meta.range}</b>` : ''}${meta.range && meta.last ? '<em> · </em>' : ''}${meta.last ? `<i>${meta.last}</i>` : ''}` : '');
       const rk = rollKey && rollKey.i === i ? ' lf-roll-' + rollKey.f : '';
-      return `<div class="st-rw${openRow === i ? ' open' : ''}" data-i="${i}"><div class="st-row${x.done ? ' done' : ''}${x.w ? ' warm' : ''}${rk}" data-i="${i}">
+      const ed = editRow === i ? lfEditHtml(x, i, unit, fmt) : '';
+      return `<div class="st-rw${openRow === i ? ' open' : ''}${ed ? ' editing' : ''}" data-i="${i}"><div class="st-row${x.done ? ' done' : ''}${x.w ? ' warm' : ''}${rk}" data-i="${i}">
         <span class="st-n" role="button" aria-label="Set ${i + 1} type">${x.w ? 'W' : x.t === 'd' ? 'D' : x.t === 'f' ? 'F' : wi + 1}<i class="st-car" aria-hidden="true"></i></span><span class="st-last">${lastTxt}</span>
         <button type="button" class="st-v" aria-label="Set ${i + 1}: ${fmt(x.reps)} reps, ${fmt(x.weight)} ${unit}. Change">${fmt(x.reps)}<i>×</i>${fmt(x.weight)}<small>${x.weight == null ? '' : unit}</small></button>
-        <button type="button" class="st-ok" aria-pressed="${x.done}" aria-label="${x.done ? 'Undo' : 'Log'} set ${i + 1}">${tick}</button>${x.pr ? '<span class="st-pr">PR</span>' : ''}</div><button type="button" class="st-del" aria-label="Delete set ${i + 1}">Delete</button>${typeMenu === i ? `<div class="st-types" role="menu" aria-label="Set type">${[['n', 'Normal'], ['w', 'Warm-up'], ['d', 'Drop set'], ['f', 'Failure']].map(([k, t])=> `<button type="button" role="menuitemradio" data-t="${k}" aria-checked="${(x.w ? 'w' : x.t || 'n') === k}" class="${(x.w ? 'w' : x.t || 'n') === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}</div>`;
+        <button type="button" class="st-ok" aria-pressed="${x.done}" aria-label="${x.done ? 'Undo' : 'Log'} set ${i + 1}">${tick}</button>${x.pr ? '<span class="st-pr">PR</span>' : ''}</div><button type="button" class="st-del" aria-label="Delete set ${i + 1}">Delete</button>${typeMenu === i ? `<div class="st-types" role="menu" aria-label="Set type">${[['n', 'Normal'], ['w', 'Warm-up'], ['d', 'Drop set'], ['f', 'Failure']].map(([k, t])=> `<button type="button" role="menuitemradio" data-t="${k}" aria-checked="${(x.w ? 'w' : x.t || 'n') === k}" class="${(x.w ? 'w' : x.t || 'n') === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}${ed}</div>`;
     }).join('');
     rollKey = null;
     const ref = sets.find(x=> !x.done && !x.w) || sets[sets.length - 1];
@@ -37518,22 +37613,48 @@ function initSetTicks(row){
     const nm = nx && nx.querySelector('.week-ex-name');
     setTimeout(()=> lfLiftSummary({ name: liftName(), sets, last: nameEl ? lastSetsFor(nameEl.value) : null, unit, index: at + 1, total: all.length, nextName: nm ? nm.value : '' }), 350);
   };
+  /* v337 · EDIT A LOGGED SET IN PLACE. A logged set opens a strip under its row: kg and reps with − / +, its type, Done.
+     The change goes through write(), so the boxes Save reads (volume, per-set reps and loads, set types) hold the new
+     numbers; the set stays logged, so nothing is counted twice, and no rest timer starts. The PR mark is worked out
+     again, and the lock screen is told only when this is the latest set. */
+  const bestKg = ()=>{ const h = exerciseHistory[exHistKey(liftName())]; return Math.max(h && h.bestBefore || 0, h && h.weight || 0); };
+  const applyEdit = (i, patch)=>{
+    const x = sets[i]; if(!x) return;
+    const wasDone = x.done;
+    lfEditSet(sets, i, patch, bestKg());
+    sug = null; rollKey = 'weight' in patch ? { i, f: 'k' } : ('reps' in patch ? { i, f: 'r' } : null);
+    paint(); if(wasDone) write();
+    if(x.done && !x.w){ let li = -1; sets.forEach((s, k)=>{ if(s.done && !s.w) li = k; }); if(li === i) liveSessionSet(liftName(), workIdx().indexOf(i), workIdx().map(k=> sets[k]), unit); }
+  };
   host.addEventListener('click', e=>{
     const rw = e.target.closest('.st-rw'); const i = rw ? +rw.dataset.i : -1;
+    if(e.target.closest('.st-ed') && i >= 0){
+      const x = sets[i]; if(!x) return;
+      const pm = e.target.closest('.st-ed-pm'), ev = e.target.closest('.st-ed-v'), tc = e.target.closest('.st-ed-t button');
+      if(pm){ const f = pm.dataset.f, st = f === 'weight' ? (unit === 'kg' ? lfPlateJump() : 1) : 1; applyEdit(i, { [f]: Math.max(0, (+x[f] || 0) + (+pm.dataset.d) * st) }); return; }
+      if(ev){ const f = ev.dataset.f, isKg = f === 'weight' && unit === 'kg';
+        openSetKeypad({ title: `Set ${i + 1} · ${f === 'reps' ? 'Reps' : (unit === 'kg' ? 'Weight' : 'Result')}`, value: x[f], step: f === 'reps' ? 1 : (isKg ? lfPlateJump() : 1),
+          decimals: f === 'weight', unit: f === 'reps' ? 'reps' : unit, name: liftName(), onChange: v=> applyEdit(i, { [f]: v }) });
+        return; }
+      if(tc){ applyEdit(i, { t: tc.dataset.t }); return; }
+      if(e.target.closest('.st-ed-ok')){ editRow = null; paint(); return; }
+      return;
+    }
     if(e.target.closest('.st-del')){
       if(sets.length < 2){ showToast('A lift needs at least one set'); return; }
-      const gone = sets[i]; sets.splice(i, 1); openRow = null; paint(); write();
+      const gone = sets[i]; sets.splice(i, 1); openRow = null; editRow = null; paint(); write();
       showUndo('Set deleted', ()=>{ sets.splice(i, 0, gone); paint(); write(); });
       return;
     }
     const tb = e.target.closest('.st-types button');
     if(tb && i >= 0){
-      const x = sets[i], t = tb.dataset.t; x.w = t === 'w'; x.t = t === 'w' ? 'n' : t; if(x.w) x.pr = false;
-      typeMenu = null; paint(); write(); return;
+      typeMenu = null; const was = sets[i] && sets[i].done; applyEdit(i, { t: tb.dataset.t }); if(!was) write(); return;
     }
-    if(e.target.closest('.st-n') && i >= 0){ typeMenu = typeMenu === i ? null : i; openRow = null; paint(); return; }
+    if(e.target.closest('.st-n') && i >= 0){
+      if(sets[i] && sets[i].done){ editRow = editRow === i ? null : i; typeMenu = null; openRow = null; paint(); return; }
+      typeMenu = typeMenu === i ? null : i; openRow = null; paint(); return; }
     if(e.target.closest('.st-ok')){
-      openRow = null; const x = sets[i];
+      openRow = null; editRow = null; const x = sets[i];
       x.done = !x.done;
       if(x.done && !x.w){
         const h = exerciseHistory[exHistKey(liftName())], best = Math.max(h && h.bestBefore || 0, h && h.weight || 0);
@@ -37551,6 +37672,7 @@ function initSetTicks(row){
       }
       return;
     }
+    if(e.target.closest('.st-v') && sets[i] && sets[i].done){ editRow = editRow === i ? null : i; typeMenu = null; openRow = null; paint(); return; }
     if(e.target.closest('.st-v')){
       const x = sets[i], btn = e.target.closest('.st-v'), rc = btn.getBoundingClientRect();
       const field = x.weight == null ? 'reps' : (e.clientX > rc.left + rc.width / 2 ? 'reps' : 'weight');
@@ -37611,7 +37733,7 @@ function initSetTicks(row){
   });
   /* Swipe a row left to show Delete; keep going (or swipe far) and it deletes with an undo. Swipe right to put it back. It starts from anywhere on the row, and a swipe never also counts as a tap. */
   let sx0p = null, sy0p = null, swRow = null, swiped = false;
-  host.addEventListener('pointerdown', e=>{ const r = e.target.closest('.st-rw'); if(!r || e.target.closest('.st-del,.st-types')){ sx0p = null; return; } sx0p = e.clientX; sy0p = e.clientY; swRow = r; swiped = false; });
+  host.addEventListener('pointerdown', e=>{ const r = e.target.closest('.st-rw'); if(!r || e.target.closest('.st-del,.st-types,.st-ed')){ sx0p = null; return; } sx0p = e.clientX; sy0p = e.clientY; swRow = r; swiped = false; });
   host.addEventListener('click', e=>{ if(swiped){ swiped = false; e.stopPropagation(); e.preventDefault(); } }, true);
   window.addEventListener('pointerup', e=>{
     if(sx0p == null || !swRow) return;
@@ -37632,6 +37754,33 @@ function initSetTicks(row){
     paint();
   }, { signal: lfAc.signal }));
   paint();
+}
+/* v337 · A set row's aim and last time, kept short: { range: '8–12', last: 'last 70 kg' }. A lift with no load
+   says its last reps instead ("last ×12"); no range and no history leaves both empty. */
+function lfSetMeta(lo, hi, lastW, lastR, unit){
+  lo = +lo; hi = +hi; const f = v=> String(+(+v).toFixed(2));
+  const range = isFinite(lo) && lo > 0 ? (isFinite(hi) && hi > lo ? lo + '\u2013' + hi : String(lo)) : (isFinite(hi) && hi > 0 ? String(hi) : '');
+  const last = lastW != null && isFinite(+lastW) && +lastW > 0 ? 'last ' + f(lastW) + ' ' + (unit || 'kg') : (lastR != null && isFinite(+lastR) ? 'last \u00d7' + f(lastR) : '');
+  return { range, last };
+}
+/* v337 · Change a set in place: { weight, reps, t } (t: 'n' | 'w' warm-up | 'd' drop | 'f' failure). Only what the patch
+   names moves; done stays as it was, so a logged set stays logged once and is not counted again. The PR mark is worked
+   out afresh against the best before today. */
+function lfEditSet(sets, i, patch, best){
+  const x = sets && sets[i]; if(!x || !patch) return false;
+  const r2 = v=> Math.round(Math.max(0, +v || 0) * 100) / 100;
+  if('weight' in patch) x.weight = patch.weight == null || patch.weight === '' ? null : r2(patch.weight);
+  if('reps' in patch) x.reps = r2(patch.reps);
+  if('t' in patch){ x.w = patch.t === 'w'; x.t = x.w ? 'n' : (patch.t || 'n'); }
+  x.pr = !!(x.done && !x.w && best > 0 && +x.weight > best);
+  return true;
+}
+function lfEditHtml(x, i, unit, fmt){
+  const cell = (f, label, v)=> `<div class="st-ed-c"><span class="st-ed-l">${label}</span><div class="st-ed-s"><button type="button" class="st-ed-pm" data-f="${f}" data-d="-1" aria-label="Less">\u2212</button><button type="button" class="st-ed-v" data-f="${f}" aria-label="${label}: ${v}. Type">${v}</button><button type="button" class="st-ed-pm" data-f="${f}" data-d="1" aria-label="More">+</button></div></div>`;
+  const ty = x.w ? 'w' : (x.t || 'n');
+  return `<div class="st-ed" role="group" aria-label="Edit set ${i + 1}"><div class="st-ed-f">${cell('weight', unit === 'kg' ? 'Kg' : unit, fmt(x.weight))}${cell('reps', 'Reps', fmt(x.reps))}</div>`
+    + `<div class="st-ed-t" role="radiogroup" aria-label="Set type">${[['n', 'Normal'], ['w', 'Warm-up'], ['d', 'Drop'], ['f', 'Failure']].map(([k, t])=> `<button type="button" role="radio" data-t="${k}" aria-checked="${ty === k}" class="${ty === k ? 'on' : ''}">${t}</button>`).join('')}</div>`
+    + `<button type="button" class="st-ed-ok">Done</button></div>`;
 }
 /* Last session of a lift: { reps:[...], weight:[...] }, or null with no history.
    A session logged as one number for every set (3 x 8 @ 60) is spread across its sets. */
@@ -56306,15 +56455,18 @@ document.addEventListener('click', function(e){
     function decorate(host,el,label){
       if(!host||!el) return;
       var head=host.querySelector('.s2-ph'), btn=host.querySelector('.s2-phbtn');
-      if(!head){ head=document.createElement('div'); head.className='s2-ph'; head.innerHTML='<span></span><span class="bar"><i></i></span>'; host.insertBefore(head,host.firstChild); }
+      if(!head){ head=document.createElement('div'); head.className='s2-ph'; head.innerHTML='<span></span><span class="bar"><i></i></span><b class="s2-pht"></b><span class="s2-phk" aria-hidden="true"></span>'; host.insertBefore(head,host.firstChild); }
+      /* v337: titled like a lift (Warm-up / Cooldown), with one tick per drill like the lift's set ticks. */
+      var pht=head.querySelector('.s2-pht'), ttl=label.charAt(0).toUpperCase()+label.slice(1); if(pht&&pht.textContent!==ttl) pht.textContent=ttl;
       if(!btn){ btn=document.createElement('button'); btn.type='button'; btn.className='s2-phbtn'; btn.textContent='Mark '+label+' done'; host.appendChild(btn);
         btn.addEventListener('click',function(){ var o=el.querySelector('.prep-done-btn'); if(o) o.click(); }); }
       if(host.lastElementChild!==btn) host.appendChild(btn);
       [].forEach.call(el.querySelectorAll('.drill-text'),function(x){ var n=x.firstChild; if(n&&n.nodeType===3&&/^[a-z]/.test(n.nodeValue)) n.nodeValue=n.nodeValue.charAt(0).toUpperCase()+n.nodeValue.slice(1); });
       var est=el.querySelector('.head-est'), t=est?est.textContent.replace(/\s+/g,' ').trim():'', m=/(\d+)\s*min/i.exec(t), d=/(\d+)\s*\/\s*(\d+)/.exec(t);
-      var txt=(m?m[1]+' min · ':'')+(d?d[1]+' of '+d[2]+' done':''); if(head.firstChild.textContent!==txt) head.firstChild.textContent=txt;
+      var txt=(m?m[1]+' min · ':'')+(d?d[1]+' of '+d[2]:''); if(head.firstChild.textContent!==txt) head.firstChild.textContent=txt;
       var isDone=!!el.querySelector('.prep-done-btn.is-done'); var bt=isDone?(label.charAt(0).toUpperCase()+label.slice(1)+' done ✓'):('Mark '+label+' done'); if(btn.textContent!==bt) btn.textContent=bt;
       var w=isDone?100:(d&&+d[2]?Math.round(100*d[1]/d[2]):0); var bi=head.querySelector('.bar i'); if(bi.style.width!==w+'%') bi.style.width=w+'%';
+      var phk=head.querySelector('.s2-phk'); if(phk){ var nT=d?Math.min(40,+d[2]):0, nD=isDone?nT:(d?Math.min(nT,+d[1]):0), sig=nT+'/'+nD; if(phk.__sig!==sig){ phk.__sig=sig; phk.innerHTML=new Array(nT+1).join('<i></i>'); [].forEach.call(phk.children,function(t,k){ if(k<nD) t.className='on'; }); } }
       [].forEach.call(el.querySelectorAll('.drill-list'),function(list){
         /* A figure on every drill or on none: a few rows with one and the rest without read as broken. */
         var dr=list.querySelectorAll(':scope > .drill'), nf=list.querySelectorAll(':scope > .drill .pmfig').length; list.classList.toggle('s2-somefig',nf>0&&nf<dr.length);
@@ -56323,7 +56475,7 @@ document.addEventListener('click', function(e){
           if(st!==last){ var pv=r.previousElementSibling; if(!(pv&&pv.classList.contains('s2-sh')&&pv.textContent===st)){ var h=document.createElement('div'); h.className='s2-sh'; h.textContent=st; list.insertBefore(h,r); } last=st; } });
       });
     }
-    function deco(){ decorate(pWarm,wuEl,'warm-up'); decorate(pCool,cdEl,'cooldown'); }
+    function deco(){ decorate(pWarm,wuEl,'warm-up'); decorate(pCool,cdEl,'cooldown'); if(moved&&steps.classList.contains('on')&&/Cooldown(?! ✓)/.test(steps.textContent)&&doneOf(cdEl)) chips(); }   /* v337: Cooldown ✓ on its step once marked done, as Warm-up already had */
     if(wuEl) new MutationObserver(deco).observe(wuEl,{childList:true,subtree:true,characterData:true});
     if(cdEl) new MutationObserver(deco).observe(cdEl,{childList:true,subtree:true,characterData:true});
     function startPhase(){
@@ -56367,7 +56519,7 @@ document.addEventListener('click', function(e){
         if(!th){ th=document.createElement('div'); th.className='s2-th'; th.innerHTML='<span>Set</span><span>Last</span><span>Kg</span><span>Reps</span><span></span>'; }
         if(r0){ var at0=r0; while(at0.parentNode&&at0.parentNode!==tb&&at0.parentNode.querySelectorAll('.st-row').length===1) at0=at0.parentNode; if(at0.previousElementSibling!==th) at0.parentNode.insertBefore(th,at0); } else if(!th.parentNode) tb.insertBefore(th,tb.firstChild);
         /* No history for this lift: an empty "Last" column reads as missing data, so its head goes blank too. */
-        var lh=th.children[1], hasLast=[].some.call(tb.querySelectorAll('.st-last'),function(e){ return !!e.textContent.trim(); }); if(lh&&lh.textContent!==(hasLast?'Last':'')) lh.textContent=hasLast?'Last':'';
+        var lh=th.children[1], hasLast=[].some.call(tb.querySelectorAll('.st-last'),function(e){ return !!e.textContent.trim(); }); if(lh&&lh.textContent!==(hasLast?'Aim':'')) lh.textContent=hasLast?'Aim':'';   /* v337: the column is the set's aim and last load */
         [].forEach.call(tb.querySelectorAll('.st-row'),function(r){
           var v=r.querySelector('.st-v'); if(!v) return;
           var m=/(-?[\d.,]+)\s*×\s*(-?[\d.,]+)?/.exec(v.textContent.replace(/\s+/g,' ')); var reps=m?m[1]:'', kg=m&&m[2]?m[2]:'–';
@@ -56479,7 +56631,7 @@ document.addEventListener('click', function(e){
         }
         var f=cur.f, setNo=f.done+1, kk='Stretch '+(cur.i+1)+' of '+rows.length+(f.area&&f.area!=='area'?' · '+f.area:'');
         var later=rows.slice(cur.i+1).filter(function(r,ix){ return !S.skip[cur.i+1+ix]; }), nx=later[0]?info(later[0]).name:null;
-        put(up,'up',(f.done+1<f.n?'Then set '+(setNo+1)+' of this':(nx?'Next: '+esc2(nx):'Last one'))+'<label class="fl-auto"><input type="checkbox" id="flAuto"'+(AUTO?' checked':'')+'> Start the next hold by itself</label>',true);
+        put(up,'up','<span class="fl-nx">'+(f.done+1<f.n?'Next: set '+(setNo+1):(nx?'Next: '+esc2(nx):'Last one'))+'</span><label class="fl-auto"><input type="checkbox" id="flAuto"'+(AUTO?' checked':'')+'> Auto-start next</label>',true);
         put(n,'n',f.name); put(d,'d','Set '+setNo+' of '+f.n+(f.hold?' · '+f.hold+(f.secs?' s hold':' reps'):''));
         if(S.mode==='hold'||S.mode==='rest'){
           put(k,'k',(S.mode==='rest'?'Get ready · ':'')+kk); put(c,'c',fmt(S.left)); w(Math.min(100,Math.max(0,(1-S.left/S.total)*100)));

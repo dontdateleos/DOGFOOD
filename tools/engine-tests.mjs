@@ -818,6 +818,73 @@ const results = await p.evaluate(async () => {
     t('celebrate.week_said_when_it_happens', await celebrateWeekIfDone('2000-01-03', new Set(['2000-01-03']), new Set(['2000-01-03'])) === false, 'an old week fired');
     await new Promise(r=> setTimeout(r, 2600));
   }
+
+  /* v337 · Editing a logged set: in place, written to what Save reads, counted once, no new rest, PR worked out again. */
+  {
+    const m1 = lfSetMeta(8, 12, 70, 10, 'kg'), m2 = lfSetMeta(10, 10, null, 12, 'kg'), m3 = lfSetMeta(NaN, NaN, null, null, 'kg');
+    t('setedit.meta_range_and_last', m1.range === '8–12' && m1.last === 'last 70 kg', JSON.stringify(m1));
+    t('setedit.meta_no_load_says_reps', m2.range === '10' && m2.last === 'last ×12', JSON.stringify(m2));
+    t('setedit.meta_nothing_known_is_empty', m3.range === '' && m3.last === '', JSON.stringify(m3));
+    const S = [{ reps: 8, weight: 60, done: true }, { reps: 8, weight: 60, done: true }, { reps: 8, weight: 60, done: false }];
+    lfEditSet(S, 0, { weight: 67.5 }, 65);
+    t('setedit.unit_pr_from_edit', S[0].weight === 67.5 && S[0].pr === true && S[0].done === true && S[0].reps === 8, JSON.stringify(S[0]));
+    lfEditSet(S, 0, { weight: 62.5 }, 65);
+    t('setedit.unit_pr_cleared_when_edited_down', S[0].pr === false, JSON.stringify(S[0]));
+    lfEditSet(S, 1, { t: 'w' }, 65);
+    t('setedit.unit_type_warmup', S[1].w === true && S[1].t === 'n' && S[1].pr === false && S[1].done === true, JSON.stringify(S[1]));
+    lfEditSet(S, 2, { weight: 100 }, 65);
+    t('setedit.unit_unlogged_set_no_pr', S[2].pr === false && S[2].done === false, JSON.stringify(S[2]));
+
+    /* The real rows: a lift with three planned sets, two ticked, then two of them changed. */
+    const key = 'zz edit press', had = exerciseHistory[key];
+    exerciseHistory[key] = { date: shiftDateStr(todayStr, -3), sets: 3, reps: 8, weight: 60, repsPerSet: [8, 8, 8], weightPerSet: [60, 60, 60], bestBefore: 62.5 };
+    const go = document.createElement('button'); go.id = 'restGoBtn'; let rests = 0; go.onclick = () => { rests++; };
+    const hadGo = document.getElementById('restGoBtn'); if (hadGo) hadGo.id = 'restGoBtnHeld';
+    document.body.appendChild(go);
+    const row = document.createElement('div'); row.className = 'edit-row';
+    row.innerHTML = '<input class="week-ex-name" value="Zz Edit Press"><input class="week-ex-sets" value="3" data-planned="1"><input class="week-ex-reps" value="8" data-planned="1"><input class="week-ex-weight" value="60" data-planned="1"><div class="set-ticks"></div>';
+    row._srcExercise = { repLow: 8, repHigh: 12 };
+    document.body.appendChild(row);
+    try {
+      initSetTicks(row);
+      const q = s => row.querySelector(s), qa = s => [...row.querySelectorAll(s)];
+      const f = () => ({ reps: q('.week-ex-reps').value, w: q('.week-ex-weight').value, sets: q('.week-ex-sets').value, types: row.dataset.setTypes || '' });
+      t('setedit.row_shows_aim_and_last', /8–12/.test(qa('.st-last')[0].textContent) && /last 60 kg/.test(qa('.st-last')[0].textContent), qa('.st-last')[0].textContent);
+      qa('.st-ok')[0].click(); qa('.st-ok')[1].click();
+      const logged = f(), restsAfterTicks = rests;
+      t('setedit.two_ticks_logged', logged.sets === '2' && logged.reps === '9,9' && logged.w === '60,60' && restsAfterTicks === 2, JSON.stringify(logged) + ' rests ' + rests);
+      /* set 1: tap its numbers, +load twice, -1 rep */
+      qa('.st-rw')[0].querySelector('.st-v').click();
+      t('setedit.tap_logged_opens_strip', !!q('.st-ed') && qa('.st-ed').length === 1 && q('.st-rw.editing') === qa('.st-rw')[0], row.querySelector('.set-ticks').innerHTML.slice(0, 200));
+      q('.st-ed .st-ed-pm[data-f="weight"][data-d="1"]').click(); q('.st-ed .st-ed-pm[data-f="weight"][data-d="1"]').click();
+      q('.st-ed .st-ed-pm[data-f="reps"][data-d="-1"]').click();
+      const e1 = f(), j = lfPlateJump();
+      t('setedit.edit_written_in_place', e1.sets === '2' && e1.reps === '8,9' && e1.w === String(60 + 2 * j) + ',60', JSON.stringify(e1));
+      t('setedit.edit_counts_once', qa('.st-ok[aria-pressed="true"]').length === 2 && e1.reps.split(',').length === 2, qa('.st-ok[aria-pressed="true"]').length + ' ' + JSON.stringify(e1));
+      t('setedit.edit_starts_no_rest', rests === restsAfterTicks, rests + ' vs ' + restsAfterTicks);
+      t('setedit.edit_marks_pr', !!qa('.st-rw')[0].querySelector('.st-pr'), qa('.st-rw')[0].innerHTML.slice(0, 160));
+      t('setedit.edit_keeps_logged', qa('.st-rw')[0].querySelector('.st-ok').getAttribute('aria-pressed') === 'true', '');
+      q('.st-ed .st-ed-ok').click();
+      t('setedit.done_closes_strip', !q('.st-ed'), '');
+      /* set 2: becomes a drop set, then a warm-up (warm-ups are not work: out of the saved sets and volume) */
+      qa('.st-rw')[1].querySelector('.st-v').click();
+      q('.st-ed .st-ed-t button[data-t="d"]').click();
+      const e2 = f();
+      t('setedit.type_written', e2.types === 'n,d' && e2.sets === '2', JSON.stringify(e2));
+      q('.st-ed .st-ed-t button[data-t="w"]').click();
+      const e3 = f();
+      t('setedit.warmup_leaves_work', e3.sets === '1' && e3.reps === '8' && e3.w === String(60 + 2 * j), JSON.stringify(e3));
+      t('setedit.volume_follows_edit', pairedVolume([8], 8, 1, [60 + 2 * j], 60 + 2 * j) === 8 * (60 + 2 * j), '');
+      t('setedit.still_no_rest', rests === restsAfterTicks, rests);
+      /* untick everything: the boxes go back to the plan, so nothing of the edit lingers */
+      qa('.st-ok').forEach(b => { if (b.getAttribute('aria-pressed') === 'true') b.click(); });
+      const e4 = f();
+      t('setedit.untick_restores_plan', e4.sets === '3' && e4.reps === '8' && e4.w === '60' && q('.week-ex-reps').dataset.planned === '1', JSON.stringify(e4));
+    } catch (e) { t('setedit.threw', false, e.message); }
+    row.remove(); go.remove(); if (hadGo) hadGo.id = 'restGoBtn';
+    document.querySelectorAll('.lf-sum, #lfUndo').forEach(e => e.remove());
+    if (had) exerciseHistory[key] = had; else delete exerciseHistory[key];
+  }
   return out;
 });
 
