@@ -28081,6 +28081,7 @@ async function renderWeekConsistency(){
   }
   const completed = done.size;
   const target = planned.size;
+  try{ if(typeof celebrateWeekIfDone === 'function') celebrateWeekIfDone(dates[0], planned, done); }catch(e){}   /* CELEBRATE */
   const dayHtml = dates.map((date, i)=>{
     const state = done.has(date) ? 'done' : planned.has(date) ? 'planned' : '';
     return `<div class="week-consistency-day ${state}" title="${WEEK_DAY_FULL[i]}"><i class="week-consistency-dot"></i>${WEEK_DAY_LABELS[i]}</div>`;
@@ -33285,6 +33286,7 @@ async function progressSummary(){
       }
     });
   } catch(e){}
+  try{ if(typeof celebrateGoals === 'function') celebrateGoals(goals); }catch(e){}   /* CELEBRATE: a goal reached since it was last seen */
   // Running: the 5k now against the sixty days before.
   let run5 = null;
   const runsIn = (from, to)=> hardEffortRuns(sessions, from).filter(sn=> sn.date > from && sn.date <= to);
@@ -35861,6 +35863,7 @@ async function advanceSkillLevel(skill, category){
     // way to tell a level gained this morning from one gained in March.
     sg.advancedOn = todayStr;
     const result = await window.storage.set(key, JSON.stringify(record));
+    if(result && typeof celebrateOnce === 'function') celebrateOnce(`skill:${category}:${skill}:${sg.levelIndex}`, {});   /* CELEBRATE */
     return !!result;
   } catch(e){ return false; }
 }
@@ -37537,6 +37540,7 @@ function initSetTicks(row){
         x.pr = best > 0 && +x.weight > best;
       } else x.pr = false;
       sug = null; paint(); write();
+      if(x.done && x.pr && typeof celebrateOnce === 'function') celebrateOnce('pr:' + todayStr + ':' + String(liftName()).trim().toLowerCase(), { say:'New best \u00b7 ' + liftName() + ' ' + (+x.weight) + ' ' + unit + ' \u00d7 ' + x.reps });   /* CELEBRATE */
       if(x.done){
         const pr = pairOf();
         const wi = workIdx().indexOf(i);
@@ -55088,6 +55092,139 @@ loadGoalProfile().then(async ()=>{
 })();
 /* SOLUS-GLYPHS:END */
 
+/* CELEBRATE:BEGIN — ONE CONFETTI RAIN FOR EVERY REAL MILESTONE.
+   The Session done screen's confetti, the one that rains down from the top, is the app's way of saying "that
+   was a moment". The same rain now marks each real milestone, over the whole screen, and nothing routine:
+     a new best, the moment the set that beats it is logged (once per lift per day)
+     every session planned this week done (once per week, shown on Train)
+     a morning check-in streak reaching a STREAK_MILESTONES length (once each, the key the Done screen uses)
+     a skill level gained (once per level)
+     a goal reached that Track can see (once per goal, and only one that was seen not yet reached)
+     the day's Fuel target hit (once per day, on the log that crosses it)
+   A set's own tick keeps its small burst; that is feedback, not a celebration.
+   The rain: ~40 strips and dots in the tab's colour, ink and the app's yellow, pink and lime, falling from above the
+   top edge to below the bottom in 1.3 to 2.2 s, then removed. No pointer events. One at a time: a second call while
+   one falls is a no-op. Off with reduced motion or a hidden page (the toast and the haptic still say it).
+   celebrateOnce(key, opts) guards an event: 'celebrated:'+key in storage, so a reload never says it again. A
+   celebration that arrives while Session done is up waits for it to close; one tied to a tab waits for that tab. */
+function confettiRand(sd){ sd = (Math.floor(sd) % 2147483646) + 1; return function(){ sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; }; }
+/* The pieces of the Session done banner (the CSS s2fall loop), seeded so the screen is the same every time. */
+function confettiPiecesHTML(n, cols, seed){
+  var r = confettiRand((seed == null ? 41 : seed) - 1), o = '';
+  for(var i = 0; i < n; i++){ var sz = 7 + r() * 8, rd = i % 3 === 0;
+    o += '<i class="cf" style="left:' + (r() * 100).toFixed(1) + '%;width:' + sz.toFixed(1) + 'px;height:' + (rd ? sz : sz * 1.6).toFixed(1) + 'px;border-radius:' + (rd ? '50%' : '2px') + ';background:' + cols[i % cols.length]
+      + ';--d:' + (5 + r() * 5).toFixed(2) + 's;--del:' + (-r() * 9).toFixed(2) + 's;--dx:' + Math.round((r() - .5) * 70) + 'px;--rot:' + Math.round((r() < .5 ? -1 : 1) * (240 + r() * 420)) + 'deg;--y0:' + Math.round(r() * 200) + 'px"></i>'; }
+  return o;
+}
+const CELEBRATE_PALETTE = ['#FFC24D', '#FF3E9E', '#C8F031'];
+function celebrateMotionOk(){
+  if(!Element.prototype.animate || document.hidden) return false;
+  return !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+function celebrateColours(){
+  var cs = getComputedStyle(document.documentElement), tone = (cs.getPropertyValue('--s2-tone') || '').trim(), ink = (cs.getPropertyValue('--st-ink') || '').trim() || '#151515';
+  return [tone || '#FF5C8A', CELEBRATE_PALETTE[0], ink, CELEBRATE_PALETTE[1], CELEBRATE_PALETTE[2]];
+}
+let _celebrateBox = null;
+function celebrate(opts){
+  opts = opts || {};
+  try{ if(opts.haptic !== false && typeof haptic === 'function') haptic('success'); }catch(e){}
+  if(opts.say){ try{ showToast(opts.say, false, TOAST_LONG_MS); }catch(e){} }
+  if(_celebrateBox || !celebrateMotionOk() || !document.body) return false;
+  var H = window.innerHeight || 844, cols = opts.colours || celebrateColours(), n = Math.max(8, Math.min(60, opts.count || 40));
+  var box = document.createElement('div'); box.className = 'celebrate-rain'; box.setAttribute('aria-hidden', 'true');
+  box.style.cssText = 'position:fixed;inset:0;z-index:100005;pointer-events:none;overflow:hidden';
+  var r = confettiRand(Date.now()), last = 0, i, specs = [];
+  for(i = 0; i < n; i++){
+    var sz = 7 + r() * 8, rd = i % 3 === 0, el = document.createElement('i');
+    el.style.cssText = 'position:absolute;top:-24px;left:' + (r() * 100).toFixed(1) + '%;width:' + sz.toFixed(1) + 'px;height:' + (rd ? sz : sz * 1.6).toFixed(1) + 'px;border-radius:' + (rd ? '50%' : '2px') + ';background:' + cols[i % cols.length] + ';will-change:transform';
+    box.appendChild(el);
+    var dur = 1300 + r() * 900, del = r() * 380, dx = Math.round((r() - .5) * 90), rot = Math.round((r() < .5 ? -1 : 1) * (240 + r() * 420));
+    last = Math.max(last, dur + del); specs.push([el, dur, del, dx, rot]);
+  }
+  document.body.appendChild(box); _celebrateBox = box;
+  specs.forEach(function(s){
+    try{ s[0].animate([{ transform:'translate(0,-30px) rotate(0deg)', opacity:1 },
+      { transform:'translate(' + Math.round(s[3] * .5) + 'px,' + Math.round(H * .5) + 'px) rotate(' + Math.round(s[4] * .5) + 'deg)', opacity:1, offset:.5 },
+      { transform:'translate(' + Math.round(s[3] * .85) + 'px,' + Math.round(H * .85) + 'px) rotate(' + Math.round(s[4] * .85) + 'deg)', opacity:1, offset:.85 },
+      { transform:'translate(' + s[3] + 'px,' + (H + 40) + 'px) rotate(' + s[4] + 'deg)', opacity:0 }],
+      { duration:Math.round(s[1]), delay:Math.round(s[2]), easing:'cubic-bezier(.4,.1,.75,.9)', fill:'both' }); }catch(e){}
+  });
+  setTimeout(function(){ if(box.parentNode) box.remove(); if(_celebrateBox === box) _celebrateBox = null; }, Math.round(last) + 120);
+  return true;
+}
+/* Run when the screen is free: Session done closed, and on the named tab if there is one. */
+function celebrateWhenClear(opts, fn){
+  var dn = document.getElementById('s2done');
+  var clear = function(){ return !(dn && dn.classList.contains('on')) && (!opts.tab || document.body.classList.contains('tab-' + opts.tab)); };
+  if(clear()) return fn();
+  var mo = new MutationObserver(function(){ if(!clear()) return; mo.disconnect(); setTimeout(fn, 350); });
+  mo.observe(document.body, { attributes:true, attributeFilter:['class'] }); if(dn) mo.observe(dn, { attributes:true, attributeFilter:['class'] });
+}
+function celebrationSeen(key){ return window.storage.get('celebrated:' + key).then(function(r){ return !!(r && r.value != null); }, function(){ return false; }); }
+const _celebratePending = {};
+function celebrateOnce(key, opts){
+  opts = opts || {};
+  if(!key || _celebratePending[key]) return Promise.resolve(false);
+  _celebratePending[key] = 1;
+  return celebrationSeen(key).then(function(seen){
+    if(seen) return false;
+    return new Promise(function(res){ celebrateWhenClear(opts, function(){
+      celebrationSeen(key).then(function(again){ if(again) return res(false);
+        window.storage.set('celebrated:' + key, todayStr).catch(function(){}); celebrate(opts); res(true); });
+    }); });
+  });
+}
+/* The event tests, kept apart so they can be checked on their own. */
+/* A goal is celebrated when it goes from seen-not-reached to reached; one already reached the first time it is seen is noted, not celebrated. */
+function goalCelebrationStep(prev, done){
+  if(done) return { next:'done', celebrate: prev === 'open' };
+  return { next: prev === 'done' ? 'done' : 'open', celebrate:false };
+}
+/* The day's Fuel target: within 10% of the calories, and the protein too when protein is being logged. */
+function fuelTargetHit(fe, T){
+  if(!fe || !T || !(T.cal > 0) || !(fe.cal > 0)) return false;
+  if(fe.cal < T.cal * 0.9 || fe.cal > T.cal * 1.1) return false;
+  return !(T.protein > 0 && fe.hasProtein && fe.protein < T.protein);
+}
+/* Every planned day of the week has a session on it. */
+function weekAllPlannedDone(planned, done){
+  var p = [...(planned || [])]; return p.length > 0 && p.every(function(d){ return done && done.has(d); });
+}
+function celebrateWeekIfDone(monday, planned, done){
+  if(!weekAllPlannedDone(planned, done)) return Promise.resolve(false);
+  if(!done.has(todayStr) && !done.has(shiftDateStr(todayStr, -1))) return Promise.resolve(false);   /* said when it happens, not weeks later */
+  return celebrateOnce('week:' + monday, { tab:'insights', say:'Every planned session done this week' });
+}
+async function celebrateGoals(goals){
+  for(const g of (goals || [])){
+    if(!g || g.label == null || g.needsHard || g.target == null) continue;
+    const id = 'goal:' + String(g.label).trim().toLowerCase() + ':' + g.target, sk = 'celebrate-state:' + id;
+    let prev = null; try{ prev = (await window.storage.get(sk)).value; }catch(e){}
+    const st = goalCelebrationStep(prev, !!g.done);
+    if(st.next !== prev){ try{ await window.storage.set(sk, st.next); }catch(e){} }
+    if(st.celebrate) celebrateOnce(id, { say:'Goal reached · ' + g.label });
+  }
+}
+let _fuelHitSeen = { d:null, hit:false, cal:0 };
+function celebrateFuelDay(fe, T){
+  const hit = fuelTargetHit(fe, T), cal = (fe && +fe.cal) || 0;
+  if(_fuelHitSeen.d !== todayStr){ _fuelHitSeen = { d:todayStr, hit, cal }; return false; }   /* the first look at the day only notes it */
+  const was = _fuelHitSeen.hit, before = _fuelHitSeen.cal; _fuelHitSeen.hit = hit; _fuelHitSeen.cal = cal;
+  if(hit && !was && cal > before){   /* something logged crossed it, not a target moved onto it */ celebrateOnce('fuel:' + todayStr, { say:'Fuel target hit for today' }); return true; }
+  return false;
+}
+/* A check-in that takes the streak to a milestone: asked a moment after Done, once the check-in has saved. */
+document.addEventListener('click', function(e){
+  if(!e.target.closest || !e.target.closest('.morning-sheet .morning-done')) return;
+  clearTimeout(window.__celebStreakT);
+  window.__celebStreakT = setTimeout(function(){
+    if(typeof window.__s2streak !== 'function') return;
+    window.__s2streak().then(function(st){ if(st && st.todayDone && STREAK_MILESTONES.includes(st.n)) celebrateOnce('streak:' + st.n, { say:st.n + ' days of check-ins' }); }).catch(function(){});
+  }, 1500);
+}, true);
+/* CELEBRATE:END */
+
 /* SHELL2:BEGIN — see the note on the styles. Builds the banner and the piñata bar, and follows the
    app's own tab changes (the tab-* class activateTab puts on <body>); it calls nothing of the app's
    except activateTabViaUi, to go to a tab, and clicks the hidden score button to open Charge. */
@@ -57195,8 +57332,8 @@ loadGoalProfile().then(async ()=>{
     var wasOpen=false; new MutationObserver(function(){ var o=ls.classList.contains('sheet-open'); if(o||wasOpen) lastOpen=Date.now(); wasOpen=o; }).observe(ls,{attributes:true,attributeFilter:['class']});
     function show(){
       var card=host.querySelector('.session-complete'); if(!card) return;
-      var o='', c=['#ffffff','#151515','#FFC24D','#FF3E9E'], i; seed=41;
-      for(i=0;i<18;i++){ var sz=7+rnd()*8, rd=i%3===0; o+='<i class="cf" style="left:'+(rnd()*100).toFixed(1)+'%;width:'+sz.toFixed(1)+'px;height:'+(rd?sz:sz*1.6).toFixed(1)+'px;border-radius:'+(rd?'50%':'2px')+';background:'+c[i%4]+';--d:'+(5+rnd()*5).toFixed(2)+'s;--del:'+(-rnd()*9).toFixed(2)+'s;--dx:'+Math.round((rnd()-.5)*70)+'px;--rot:'+Math.round((rnd()<.5?-1:1)*(240+rnd()*420))+'deg;--y0:'+Math.round(rnd()*200)+'px"></i>'; }
+      var o=confettiPiecesHTML(18,['#ffffff','#151515','#FFC24D','#FF3E9E'],41);   /* the rain from the top, shared with celebrate() (CELEBRATE) */
+      try{ if(typeof haptic==='function') haptic('success'); }catch(e){}
       /* THE HEADLINE IS THE MOMENT. A new best leads with that; a check-in streak that has just reached a
          milestone (STREAK_MILESTONES, said once each) leads with that; otherwise it is Session done. */
       var head='Session<br>done', sub='', isPr=!!card.querySelector('.pr-line');
@@ -57598,6 +57735,7 @@ loadGoalProfile().then(async ()=>{
     }
     function fuelPaint(){
       if(!fp) return; var d=F.d, fe=fuelEffective(d), cal=fe.cal, meals=fe.mealCount, water=fe.water, fromH=fe.source==='health', c=fp.__st.c;
+      try{ if(typeof celebrateFuelDay==='function') celebrateFuelDay(fe,F.t); }catch(e){}   /* CELEBRATE: the log that crosses the day's target */
       /* The first day anything is logged started mid-day: judging it "Well short" scolds someone for the meals before they installed. */
       var firstDay=true; try{ for(var li=0;li<localStorage.length&&firstDay;li++){ var lk=localStorage.key(li); if(/^fuel:\d{4}-\d\d-\d\d$/.test(lk)&&lk.slice(5)<todayStr) firstDay=false; } }catch(e){ firstDay=false; }
       var P=F.p, T=F.t, early=!!(P&&P.early), hydra=c==='hydration', calm=early||firstDay;

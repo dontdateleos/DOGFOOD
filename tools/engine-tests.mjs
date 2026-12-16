@@ -773,6 +773,40 @@ const results = await p.evaluate(async () => {
     const empty = await paintRestUpNext(null, 0, null);
     t('restday.nothing_planned_shows_nothing', empty === false && box.hidden && box.innerHTML === '', box.innerHTML);
   }
+
+  /* CELEBRATE: one confetti rain, each event said once. */
+  {
+    const key = 'test:' + Date.now();
+    const a = await celebrateOnce(key, { haptic:false }), b2 = await celebrateOnce(key, { haptic:false });
+    t('celebrate.once_fires_then_holds', a === true && b2 === false, a + ' ' + b2);
+    t('celebrate.once_survives_reload', await celebrationSeen(key) === true && (await window.storage.get('celebrated:' + key)).value === todayStr, 'no stored key');
+    try{ await window.storage.delete('celebrated:' + key); }catch(e){}
+    await new Promise(r=> setTimeout(r, 2600));
+    t('celebrate.rain_cleans_up', !document.querySelector('.celebrate-rain'), 'rain still in the page');
+    const r1 = celebrate({ haptic:false }), r2 = celebrate({ haptic:false });
+    t('celebrate.never_stacks', r1 === true && r2 === false && document.querySelectorAll('.celebrate-rain').length === 1, r1 + ' ' + r2);
+    const rain = document.querySelector('.celebrate-rain');
+    t('celebrate.no_pointer_events', rain && getComputedStyle(rain).pointerEvents === 'none', rain && getComputedStyle(rain).pointerEvents);
+    t('celebrate.done_banner_pieces_unchanged', (confettiPiecesHTML(18, ['#ffffff','#151515','#FFC24D','#FF3E9E'], 41).match(/class="cf"/g) || []).length === 18
+      && /^<i class="cf" style="left:\d/.test(confettiPiecesHTML(1, ['#fff'], 41)) && confettiPiecesHTML(3, ['#fff'], 41) === confettiPiecesHTML(3, ['#fff'], 41), 'pieces');
+    const g0 = goalCelebrationStep(null, true), g1 = goalCelebrationStep(null, false), g2 = goalCelebrationStep('open', true), g3 = goalCelebrationStep('done', true), g4 = goalCelebrationStep('done', false);
+    t('celebrate.goal_only_when_newly_reached', !g0.celebrate && g0.next === 'done' && !g1.celebrate && g1.next === 'open' && g2.celebrate && !g3.celebrate && g4.next === 'done', JSON.stringify([g0, g1, g2, g3, g4]));
+    const T = { cal: 2500, protein: 140 };
+    t('celebrate.fuel_target_hit', fuelTargetHit({ cal: 2400, protein: 150, hasProtein: true }, T) && fuelTargetHit({ cal: 2300, protein: 0, hasProtein: false }, T)
+      && !fuelTargetHit({ cal: 2400, protein: 100, hasProtein: true }, T) && !fuelTargetHit({ cal: 1500, protein: 150, hasProtein: true }, T) && !fuelTargetHit({ cal: 3200, protein: 150, hasProtein: true }, T), 'fuel');
+    const was = _fuelHitSeen;
+    _fuelHitSeen = { d: null, hit: false, cal: 0 };
+    const f0 = celebrateFuelDay({ cal: 2450, protein: 150, hasProtein: true }, T);   /* first look: noted, not said */
+    _fuelHitSeen = { d: todayStr, hit: false, cal: 2450 };
+    const f1 = celebrateFuelDay({ cal: 2450, protein: 150, hasProtein: true }, T);   /* the target moved onto it */
+    t('celebrate.fuel_only_on_a_log', f0 === false && f1 === false, f0 + ' ' + f1);
+    _fuelHitSeen = was;
+    const P = new Set(['2026-01-05', '2026-01-07']);
+    t('celebrate.week_all_planned_done', weekAllPlannedDone(P, new Set(['2026-01-05', '2026-01-07', '2026-01-08'])) && !weekAllPlannedDone(P, new Set(['2026-01-05', '2026-01-08']))
+      && !weekAllPlannedDone(new Set(), new Set(['2026-01-05'])), 'week');
+    t('celebrate.week_said_when_it_happens', await celebrateWeekIfDone('2000-01-03', new Set(['2000-01-03']), new Set(['2000-01-03'])) === false, 'an old week fired');
+    await new Promise(r=> setTimeout(r, 2600));
+  }
   return out;
 });
 
