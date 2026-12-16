@@ -1300,6 +1300,28 @@ const results = await p.evaluate(async () => {
     const drawn = none.filter(n => PM.idFor(n));
     t('figures.v340_still_no_figure_rather_than_wrong', !drawn.length, drawn.map(n => n + '=' + PM.idFor(n)).join(', '));
   } else t('figures.v340_new_figures_draw', false, 'PM figures not loaded');
+  /* v341: heart rate as effort, outside workouts, blood oxygen */
+  {
+    const R = { rest: 55, max: 185 };
+    const easy = hrEffort(55 + 0.6 * 130, R), hard = hrEffort(170, R);
+    t('hr.effort_scale', Math.abs(easy - 1) < 1e-9 && hard > 1.8 && hrEffort(50, R) === null && hrEffort(150, null) === null, JSON.stringify([easy, hard]));
+    const keep = _hrRefs; _hrRefs = R;
+    const hrRun = runRawLoad({ runType: 'easy', durationMin: 40, avgHR: 170 }), typeRun = runRawLoad({ runType: 'easy', durationMin: 40 });
+    t('hr.run_load_uses_hr', hrRun > 1.8 * typeRun, JSON.stringify([hrRun, typeRun]));
+    _hrRefs = null;
+    t('ext.load_by_kind', extRawLoad({ kind: 'cycle', durationMin: 60 }) === 72 && extRawLoad({ kind: 'walk', durationMin: 20 }) === 0 && extRawLoad({ kind: 'sport', durationMin: 4 }) === 0);
+    _hrRefs = keep;
+    const day = '2026-12-10', at = h => Date.parse(day + 'T' + String(h).padStart(2, '0') + ':00:00');
+    const entries = [{ date: day, appleWorkouts: [
+      { kind: 'strength', start: new Date(at(7)).toISOString(), end: new Date(at(8)).toISOString(), durationMin: 60 },
+      { kind: 'cycle', start: new Date(at(17)).toISOString(), end: new Date(at(18)).toISOString(), durationMin: 60 } ] }];
+    const ow = outsideWorkouts(entries, [{ date: day, type: 'strength', timestamp: at(8) - 120000, startedAt: at(7) + 300000 }]);
+    t('ext.skips_logged_duplicate', ow.length === 1 && ow[0].kind === 'cycle', JSON.stringify(ow));
+    const dates = [], ents = [], mask = [];
+    for(let i = 0; i < 30; i++){ dates.push('d' + i); mask.push(false); ents.push({ restingHR: 52 + (i % 3) * 0.5 + (i >= 26 ? 8 : 0), spo2: 97 + (i % 2) * 0.4 - (i >= 26 ? 3 : 0) }); }
+    const ir = illnessRadar({ entries: ents, dates, baselineMask: mask, hrvSource: null });
+    t('illness.spo2_channel', ir.available && ir.channels.includes('blood oxygen') && ir.firingChannels.includes('blood oxygen'), JSON.stringify(ir));
+  }
   return out;
 });
 

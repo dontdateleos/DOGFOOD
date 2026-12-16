@@ -42,6 +42,10 @@ import HealthKit
    mindfulMin       minutes of mindful sessions that day (Calm, Headspace, Apple Watch Mindfulness and others), overlapping ones counted once
    runs             [{ start, distanceKm, durationMin, avgHR, source }] running workouts that day, with
                     the same run recorded by two apps kept once
+   workouts         [{ start, end, durationMin, kind, kcal, avgHR, maxHR, source }] every OTHER workout
+                    (rides, classes, strength, sport) a watch or ring recorded; never what Pacemade wrote
+   spo2             percent, overnight blood oxygen average (Whoop, Apple Watch)
+ Also: await HB.readHR({ start, end }) -> { n, avg, max } heart rate during a logged session
 */
 @objc(HealthBridgePlugin)
 public class HealthBridgePlugin: CAPPlugin, CAPBridgedPlugin {
@@ -54,7 +58,8 @@ public class HealthBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "readVO2", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "watchChanges", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveWorkout", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "deleteWorkout", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "deleteWorkout", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "readHR", returnType: CAPPluginReturnPromise)
     ]
 
     private let store = HKHealthStore()
@@ -64,7 +69,7 @@ public class HealthBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         var types = Set<HKObjectType>()
         let ids: [HKQuantityTypeIdentifier] = [
             .heartRate, .restingHeartRate, .respiratoryRate, .stepCount, .activeEnergyBurned,
-            .bodyMass, .bodyFatPercentage, .vo2Max,
+            .bodyMass, .bodyFatPercentage, .vo2Max, .oxygenSaturation,
             .dietaryEnergyConsumed, .dietaryProtein, .dietaryCarbohydrates, .dietaryFatTotal, .dietaryWater
         ]
         for id in ids {
@@ -329,6 +334,21 @@ public class HealthBridgePlugin: CAPPlugin, CAPBridgedPlugin {
                     set(key, "hrNadirFrac", frac)
                 }
             })
+            // Blood oxygen overnight (Whoop writes one each morning; Apple Watch writes several), as a percent.
+            average(.oxygenSaturation, HKUnit.percent(), nightStart, nightEnd, group) { value in
+                if let v = value, v > 0 { set(key, "spo2", (v * 1000).rounded() / 10) }
+            }
+            readOthers(dayStart, dayEnd, group) { list in
+                if !list.isEmpty {
+                    set(key, "workouts", list.map { o -> [String: Any] in
+                        var out: [String: Any] = ["start": iso.string(from: o.start), "end": iso.string(from: o.end), "durationMin": o.durationMin, "kind": o.kind, "source": o.source]
+                        if let k = o.kcal { out["kcal"] = k }
+                        if let h = o.avgHR { out["avgHR"] = h }
+                        if let h = o.maxHR { out["maxHR"] = h }
+                        return out
+                    })
+                }
+            }
             readRuns(dayStart, dayEnd, group) { list in
                 if !list.isEmpty {
                     set(key, "runs", list.map { run -> [String: Any] in
@@ -383,7 +403,9 @@ public class HealthBridgePlugin: CAPPlugin, CAPBridgedPlugin {
                      _ group: DispatchGroup, _ done: @escaping (Double?) -> Void) {
         guard let type = HKQuantityType.quantityType(forIdentifier: id) else { return }
         group.enter()
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+        // What Pacemade wrote itself (a logged workout's calories) is left out: the app counts its own sessions already.
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate), notMine])
         // cumulativeSum merges overlapping sources (iPhone + Watch steps) the way the Health app does.
         let query = HKStatisticsQuery(quantityType: type, quantitySamplePredicate: predicate,
                                       options: .cumulativeSum) { _, stats, _ in
@@ -533,13 +555,92 @@ public class HealthBridgePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private struct Run { let start: Date; let end: Date; let durationMin: Double; let distanceKm: Double?; let source: String; let avgHR: Double? }
+    private struct Other { let start: Date; let end: Date; let durationMin: Double; let kind: String; let kcal: Double?; let avgHR: Double?; let maxHR: Double?; let source: String }
+
+    /* Anything Pacemade saved itself. Every reader skips it, so a session logged here and sent to Health
+       never comes back as if a watch had recorded it. */
+    private var notMine: NSPredicate {
+        NSCompoundPredicate(notPredicateWithSubpredicate: HKQuery.predicateForObjects(from: HKSource.default()))
+    }
+
+    private func kindName(_ t: HKWorkoutActivityType) -> String {
+        switch t {
+        case .traditionalStrengthTraining, .functionalStrengthTraining, .coreTraining: return "strength"
+        case .highIntensityIntervalTraining, .crossTraining, .mixedCardio, .jumpRope, .kickboxing, .boxing: return "conditioning"
+        case .cycling, .handCycling: return "cycle"
+        case .walking, .hiking: return "walk"
+        case .swimming: return "swim"
+        case .rowing, .elliptical, .stairClimbing, .stairs: return "cardio"
+        case .yoga, .flexibility, .pilates, .mindAndBody, .cooldown: return "mobility"
+        case .soccer, .basketball, .tennis, .rugby, .americanFootball, .australianFootball, .hockey, .volleyball, .squash, .badminton, .racquetball, .handball, .lacrosse, .cricket, .baseball, .softball: return "sport"
+        default: return "other"
+        }
+    }
+
+    /* EVERY OTHER WORKOUT: rides, classes, strength sessions and sport a watch or ring recorded, so a hard day
+       outside the app still counts as training. Overlapping copies of one workout are kept once. */
+    private func readOthers(_ start: Date, _ end: Date, _ group: DispatchGroup, _ done: @escaping ([Other]) -> Void) {
+        group.enter()
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate), notMine])
+        let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
+        let query = HKSampleQuery(sampleType: HKObjectType.workoutType(), predicate: predicate,
+                                  limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, _ in
+            var kept: [Other] = []
+            let bpm = HKUnit.count().unitDivided(by: HKUnit.minute())
+            for case let w as HKWorkout in samples ?? [] where w.workoutActivityType != .running && w.duration >= 300 {
+                var kcal: Double? = nil, hr: Double? = nil, mx: Double? = nil
+                if #available(iOS 16.0, *) {
+                    if let t = HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned), let q = w.statistics(for: t)?.sumQuantity() {
+                        kcal = q.doubleValue(for: .kilocalorie()).rounded()
+                    }
+                    if let t = HKQuantityType.quantityType(forIdentifier: .heartRate), let st = w.statistics(for: t) {
+                        if let q = st.averageQuantity() { hr = q.doubleValue(for: bpm).rounded() }
+                        if let q = st.maximumQuantity() { mx = q.doubleValue(for: bpm).rounded() }
+                    }
+                } else {
+                    kcal = w.totalEnergyBurned?.doubleValue(for: .kilocalorie()).rounded()
+                }
+                let o = Other(start: w.startDate, end: w.endDate, durationMin: (w.duration / 60).rounded(), kind: self.kindName(w.workoutActivityType),
+                              kcal: kcal, avgHR: hr, maxHR: mx, source: w.sourceRevision.source.name)
+                if let i = kept.firstIndex(where: { k in
+                    let overlap = min(k.end, o.end).timeIntervalSince(max(k.start, o.start))
+                    let shorter = min(k.end.timeIntervalSince(k.start), o.end.timeIntervalSince(o.start))
+                    return shorter > 0 && overlap > shorter / 2
+                }) {
+                    if (o.avgHR != nil && kept[i].avgHR == nil) || o.durationMin > kept[i].durationMin { kept[i] = o }
+                } else { kept.append(o) }
+            }
+            done(kept)
+            group.leave()
+        }
+        store.execute(query)
+    }
+
+    /* HEART RATE FOR A WINDOW: the minutes of a session logged in Pacemade, read from whatever was on the wrist
+       (Garmin and Oura write heart rate all day). { avg, max, n } or n = 0 when nothing was worn. */
+    @objc func readHR(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable(), let s = call.getDouble("start"), let e = call.getDouble("end"), e > s,
+              let type = HKQuantityType.quantityType(forIdentifier: .heartRate) else { call.resolve(["n": 0]); return }
+        let start = Date(timeIntervalSince1970: s / 1000), end = Date(timeIntervalSince1970: e / 1000)
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: start, end: end, options: []), notMine])
+        let q = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+            let bpm = HKUnit.count().unitDivided(by: HKUnit.minute())
+            let v = (samples ?? []).compactMap { ($0 as? HKQuantitySample)?.quantity.doubleValue(for: bpm) }.filter { $0 > 30 && $0 < 230 }
+            if v.isEmpty { call.resolve(["n": 0]); return }
+            call.resolve(["n": v.count, "avg": (v.reduce(0, +) / Double(v.count)).rounded(), "max": v.max() ?? 0])
+        }
+        store.execute(q)
+    }
 
     /* A run recorded by the watch and noticed by the ring arrives twice. Two runs that share
        more than half of the shorter one are the same run, and the one kept is the one with a
        distance, then the longer one: the watch's, which has the GPS. */
     private func readRuns(_ start: Date, _ end: Date, _ group: DispatchGroup, _ done: @escaping ([Run]) -> Void) {
         group.enter()
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate), notMine])
         let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
         let query = HKSampleQuery(sampleType: HKObjectType.workoutType(), predicate: predicate,
                                   limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, _ in
