@@ -677,6 +677,58 @@ const results = await p.evaluate(async () => {
   t('ground.every_tag_names_a_real_constant', missing.length === 0, missing.join(','));
   const okTags = new Set(['research', 'coaching-consensus', 'heuristic', 'learned-user-pref', 'estimate']);
   t('ground.tags_are_valid', tagged.every(k => okTags.has(ENGINE_CONSTANT_TAGS[k])), '');
+
+  /* Today: "Room to push" is lifting advice, so only on a day with a lift planned */
+  {
+    const goalT = await currentGoalThresholds();
+    const sr = { available: true, percentile: goalT.rankHigh, shown: 80, maturity: 0.8 };
+    const lift = await buildPrescription(sr, { strengthToday: true });
+    const run = await buildPrescription(sr, { strengthToday: false });
+    t('today.room_to_push_on_a_lift_day', lift && lift.type === 'prescription_add' && /lift/.test(lift.signals.join(' ')), JSON.stringify(lift));
+    t('today.no_room_to_push_on_a_run_day', run === null, JSON.stringify(run));
+    const low = await buildPrescription({ available: true, percentile: 0, shown: 10, maturity: 0.8 }, { strengthToday: false });
+    t('today.take_it_down_still_shows_on_a_run_day', low && low.type === 'prescription_reduce', JSON.stringify(low));
+  }
+
+  /* Today: after a Swap the kind of session follows the new plan, unless you picked one today */
+  {
+    const was = todaySessionType, picked = window.__s2picked, s2 = document.documentElement.classList.contains('s2');
+    todaySessionType = 'run'; window.__s2picked = null;
+    adoptPlannedSessionType(['strength', 'mobility']);
+    const followed = todaySessionType === 'strength';
+    todaySessionType = 'run'; document.documentElement.classList.add('s2'); window.__s2picked = todayStr;
+    adoptPlannedSessionType(['strength', 'mobility']);
+    const kept = todaySessionType === 'run';
+    todaySessionType = 'mobility'; window.__s2picked = null;
+    adoptPlannedSessionType(['strength', 'mobility']);
+    const stays = todaySessionType === 'mobility';
+    if(!s2) document.documentElement.classList.remove('s2');
+    todaySessionType = was; window.__s2picked = picked;
+    t('today.kind_follows_a_swapped_plan', followed && kept && stays, [followed, kept, stays].join(','));
+  }
+
+  /* Today: a lift's headline time is the estimate it was built to, warm-up allowance inside */
+  {
+    const keys = ['am', 'pm'].map(sl => `weekplan:${todayStr}:${sl}`);
+    const old = []; for(const k of keys){ try{ old.push((await window.storage.get(k)).value); } catch(e){ old.push(null); } }
+    let oldSetup = null; try{ oldSetup = (await window.storage.get('settings:trainingSetup')).value; } catch(e){}
+    let oldMirror = null; try{ oldMirror = (await window.storage.get(`planned_session:${todayStr}`)).value; } catch(e){}
+    const wasType = todaySessionType;
+    await window.storage.set('settings:trainingSetup', JSON.stringify(Object.assign(oldSetup ? JSON.parse(oldSetup) : {}, { sessionLength: '20' })));
+    const exs = [{ name: 'Back Squat', exerciseId: 'back_squat', area: 'quads_knees', sets: 4, repLow: 8, repHigh: 12 }, { name: 'Barbell Row', exerciseId: 'barbell_row', area: 'thoracic', sets: 3, repLow: 8, repHigh: 12 }];
+    const block = { type: 'strength', details: { workoutTag: 'full_body', plannedFocus: 'hypertrophy', exercises: exs } };
+    await window.storage.set(keys[0], JSON.stringify(block)); try{ await window.storage.delete(keys[1]); } catch(e){}
+    try{ await window.storage.delete(`planned_session:${todayStr}`); } catch(e){}
+    todaySessionType = 'strength';
+    await renderTodayWorkoutSummary();
+    const est = estimateSessionDuration(block, await getPersonalPaceByType(), await getPersonalSetsByCategory(), 20);
+    const shown = +((/~(\d+)/.exec((document.querySelector('#todayWorkoutSummary .head-est') || {}).textContent || '') || [])[1]);
+    t('today.lift_time_is_the_planned_estimate', shown === est && est > 0, `shown ${shown}, estimate ${est}`);
+    for(let i = 0; i < keys.length; i++){ if(old[i] == null){ try{ await window.storage.delete(keys[i]); } catch(e){} } else await window.storage.set(keys[i], old[i]); }
+    if(oldSetup == null){ try{ await window.storage.delete('settings:trainingSetup'); } catch(e){} } else await window.storage.set('settings:trainingSetup', oldSetup);
+    if(oldMirror != null) await window.storage.set(`planned_session:${todayStr}`, oldMirror);
+    todaySessionType = wasType;
+  }
   return out;
 });
 

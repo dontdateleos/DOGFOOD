@@ -7428,6 +7428,17 @@ html.studio:not(.pn) #musclesDataView .mv-row b{ font:400 15px var(--sans) !impo
 html.studio:not(.pn) #musclesDataView .mv-row i{ font:300 12px var(--sans) !important; color:var(--st-dim) !important; }
 html.studio:not(.pn) #musclesDataView .mv-row .rv strong{ font:300 22px/1 var(--sans) !important; font-style:normal !important; letter-spacing:-.02em; color:var(--st-ink); }
 html.studio:not(.pn) #musclesDataView .mv-row.dim b, html.studio:not(.pn) #musclesDataView .mv-row.dim .rv strong{ opacity:.4; }
+/* Range bars (Track > Muscles): a thin rule, the target band shaded on it, a mark for this week's sets. */
+#musclesDataView .mv-row.mv-rb{ flex-wrap:wrap; row-gap:10px; }
+#musclesDataView .mv-row.mv-rb .rv{ flex-direction:row; align-items:baseline; gap:7px; }
+#musclesDataView .mv-row.mv-rb .rv em{ font:500 10px/1 var(--st-font,var(--sans)); letter-spacing:.12em; text-transform:uppercase; font-style:normal; opacity:.62; }
+#musclesDataView .mv-bar{ flex:0 0 100%; position:relative; height:12px; }
+#musclesDataView .mv-bar::before{ content:''; position:absolute; left:0; right:0; top:5.5px; height:1px; background:var(--st-ink,#151515); opacity:.25; }
+#musclesDataView .mv-bar .bd{ position:absolute; top:2px; height:8px; border-radius:4px; background:var(--st-ink,#151515); opacity:.16; }
+#musclesDataView .mv-bar .mk{ position:absolute; top:-1px; width:3px; height:14px; margin-left:-1.5px; border-radius:2px; background:var(--st-ink,#151515); }
+#musclesDataView .mv-bar .mk.z{ margin-left:0; }
+html.studio:not(.pn) #musclesDataView .mv-row.mv-rb .rv strong:not(#_){ font:300 22px/1 var(--sans) !important; }
+html.studio:not(.pn) #musclesDataView .mv-row.mv-rb .rv em{ color:var(--st-ink); }
 html.studio:not(.pn) #musclesDataView .mv-chip:not(#_):not(#__){ background:transparent !important; border:0 !important; padding:0 !important; font:300 11px var(--sans) !important; letter-spacing:.04em; color:var(--st-dim) !important; }
 html.studio:not(.pn) :is(#panel-settings,#panel-build,#panel-train) .group-title:not(#_):not(#__){ border:0 !important; background:none !important; padding:0 !important; border-radius:0 !important; box-shadow:none !important; color:var(--st-ink) !important; }
 html.studio:not(.pn) #musclesDataView .mv-hd{ padding:0 22px; }
@@ -7539,6 +7550,45 @@ html.studio #s2done :is(.session-complete,.body) :is(div,span,p,b,i,small,h3):no
 html.studio body #s2done :is(h2,.session-complete,.session-complete *,.body *):not(.dn):not(#_):not(#__):not(#___){ color:#111 !important; -webkit-text-fill-color:#111 !important; }
 html.studio body #s2done .session-complete svg:not(#_):not(#__){ color:#111 !important; stroke:currentColor; }
 html.studio #s2done .btns .dn:not(#_){ background:#111 !important; color:#fff !important; border-radius:999px !important; }
+/* SESSION DONE, REDRAWN (#s2done.dn2). The screen is the tab colour in White and in Black alike, so its ink is #111 in both. */
+html.studio body #s2done.dn2.on:not(#_):not(#__){ padding-bottom:calc(116px + env(safe-area-inset-bottom, 0px)) !important; }
+html.studio body #s2done.dn2 .bn:not(#_):not(#__){ height:calc(206px + env(safe-area-inset-top, 0px)) !important; }
+html.studio body #s2done.dn2 h2:not(#_):not(#__){ left:22px !important; right:22px !important; text-align:left !important; }
+html.studio body #s2done.dn2 .body:not(#_):not(#__){ margin:0 !important; padding:0 22px !important; }
+html.studio body #s2done.dn2 .dn-fig{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:10px 40px; margin:14px 0 24px; }
+html.studio body #s2done.dn2 .dn-fig.m{ column-gap:28px; } html.studio body #s2done.dn2 .dn-fig.s{ column-gap:22px; }
+html.studio body #s2done.dn2 .dn-fig b:not(#_):not(#__){ display:block; font:300 72px/.9 var(--st-font) !important; letter-spacing:-.045em; font-variant-numeric:tabular-nums; }
+html.studio body #s2done.dn2 .dn-fig.m b:not(#_):not(#__){ font-size:56px !important; } html.studio body #s2done.dn2 .dn-fig.s b:not(#_):not(#__){ font-size:44px !important; }
+html.studio body #s2done.dn2 :is(.dn-fig span,.dn-row small,.dn-wk i):not(#_):not(#__){ display:block; font:500 10px/1 var(--st-font) !important; letter-spacing:.14em !important; text-transform:uppercase !important; font-style:normal; }
+html.studio body #s2done.dn2 .dn-fig span:not(#_):not(#__){ margin-top:9px; }
+html.studio body #s2done.dn2 .dn-line:not(#_){ margin:6px 0 20px; font:300 28px/1.15 var(--st-font) !important; }
+html.studio body #s2done.dn2 :is(.dn-row,.ps-row,.dn-wk):not(#_):not(#__){ border:0 !important; border-top:1px solid rgba(17,17,17,.28) !important; border-radius:0 !important; background:transparent !important; }
+html.studio body #s2done.dn2 .dn-row:not(#_):not(#__){ display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:56px; box-sizing:border-box; padding:13px 0 !important; font:400 15px/1.35 var(--st-font) !important; letter-spacing:-.01em; }
+html.studio body #s2done.dn2 .dn-row small:not(#_):not(#__){ margin-bottom:6px; opacity:.72; }
+html.studio body #s2done.dn2 .dn-row.pr-line:not(#_):not(#__){ transform-origin:left center; }
+html.studio body #s2done.dn2 .body :is(div,span,p,b,small,i,em):not(.dn-tag):not(.ps-d):not(#_):not(#__):not(#___):not(#____):not(#_____){ color:#111 !important; -webkit-text-fill-color:#111 !important; }
+html.studio body #s2done.dn2 .dn-tag:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){ flex:none; padding:6px 11px; border-radius:999px; background:#111 !important; color:#F3F1EC !important; -webkit-text-fill-color:#F3F1EC !important; font:500 10px/1 var(--st-font) !important; letter-spacing:.14em; text-transform:uppercase; }
+html.studio body #s2done.dn2 .dn-band:not(#_):not(#__):not(#___){ flex:none; padding:5px 10px; border-radius:999px; border:1px solid #111; font:500 11px/1.2 var(--st-font) !important; white-space:nowrap; }
+html.studio body #s2done.dn2 .progress-strip:not(#_):not(#__){ display:block; margin:0 !important; padding:0 !important; border:0 !important; font:inherit; }
+html.studio body #s2done.dn2 .ps-row:not(#_):not(#__){ display:flex !important; align-items:center; gap:12px; min-height:56px; box-sizing:border-box; padding:12px 0 !important; }
+html.studio body #s2done.dn2 .ps-row.ps-new:not(#_):not(#__){ display:none !important; }
+html.studio body #s2done.dn2 .ps-k:not(#_):not(#__){ flex:1; min-width:0; font:400 15px/1.3 var(--st-font) !important; text-transform:none !important; }
+html.studio body #s2done.dn2 .ps-k small:not(#_):not(#__){ display:block; margin-top:3px; font:400 12px/1.3 var(--st-font) !important; opacity:.72; }
+html.studio body #s2done.dn2 .ps-bar:not(#_):not(#__){ flex:none; width:64px; height:3px; border-radius:2px; background:rgba(17,17,17,.18) !important; position:relative; }
+html.studio body #s2done.dn2 .ps-bar:empty:not(#_):not(#__){ display:none; }
+html.studio body #s2done.dn2 .ps-bar i:not(#_):not(#__){ background:rgba(17,17,17,.45) !important; border-radius:2px; }
+html.studio body #s2done.dn2 .ps-bar em:not(#_):not(#__){ background:#111 !important; border-radius:2px; }
+html.studio body #s2done.dn2 .ps-d:not(#_):not(#__):not(#___):not(#____):not(#_____){ color:#111 !important; -webkit-text-fill-color:#111 !important; flex:none; min-width:0; padding:5px 10px; border-radius:999px; border:1px solid #111 !important; background:transparent !important; font:500 11px/1.2 var(--st-font) !important; white-space:nowrap; }
+html.studio body #s2done.dn2 .ps-d.up:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){ background:#111 !important; color:#F3F1EC !important; -webkit-text-fill-color:#F3F1EC !important; }
+html.studio body #s2done.dn2 .dn-wk:not(#_):not(#__){ display:grid; grid-template-columns:repeat(7,1fr); padding:16px 0 6px; }
+html.studio body #s2done.dn2 .dn-wk i:not(#_):not(#__){ display:flex; flex-direction:column; align-items:center; gap:9px; letter-spacing:.1em !important; }
+html.studio body #s2done.dn2 .dn-wk i::after{ content:''; width:12px; height:12px; border-radius:50%; border:1px solid #111; box-sizing:border-box; }
+html.studio body #s2done.dn2 .dn-wk i.d::after{ background:#111; }
+html.studio body #s2done.dn2 .dn-wk i.t::after{ background:#111; box-shadow:0 0 0 3px var(--s2-tone,#FF5C8A), 0 0 0 4px #111; }
+html.studio body #s2done.dn2 .btns:not(#_):not(#__):not(#___){ position:fixed !important; z-index:3 !important; left:22px; right:22px; bottom:calc(24px + env(safe-area-inset-bottom, 0px)); margin:0 !important; display:flex; gap:10px; }
+html.studio body #s2done.dn2 .btns button:not(#_):not(#__):not(#___){ flex:1; height:52px !important; min-height:44px; border-radius:999px !important; font:500 12px/1 var(--st-font) !important; letter-spacing:.14em !important; text-transform:uppercase !important; font-style:normal !important; }
+html.studio body #s2done.dn2 .btns .sh:not(#_):not(#__):not(#___):not(#____):not(#_____){ background:transparent !important; border:1px solid #111 !important; color:#111 !important; -webkit-text-fill-color:#111 !important; -webkit-text-stroke:0 !important; }
+html.studio body #s2done.dn2 .btns .dn:not(#_):not(#__):not(#___):not(#____):not(#_____){ background:#111 !important; border:1px solid #111 !important; color:#F3F1EC !important; -webkit-text-fill-color:#F3F1EC !important; }
 /* The start screen and the rest timer in White and Black: paper and ink, a big light number, the mascot instead of the animals. Piñata keeps its own look. */
 html.studio:not(.pn) #s2start{ background:var(--st-paper); color:var(--st-ink); }
 html.studio:not(.pn) #s2start :is(.cf,.pin){ display:none; }
@@ -21177,8 +21227,12 @@ async function renderLearnedWeights(){
    The three Modify rows are the point. "Systemically fine, quads wrecked" and "fresh but
    four hours off your window" are ordinary states that a single number cannot express, and
    they call for a different session rather than a smaller one. */
-async function buildPrescription(sr){
+async function buildPrescription(sr, opts){
   let tr = null, cr = null;
+  /* "Room to push" is lifting advice (+1 hard set per muscle), so it only comes on a day with a strength session
+     planned: it was showing on a long-run day. opts.strengthToday lets a caller (or a test) say so; otherwise the plan is read. */
+  let strengthToday = opts && typeof opts.strengthToday === 'boolean' ? opts.strengthToday : null;
+  if(strengthToday == null){ try{ strengthToday = !!(await getTodaysBlockAndSlotForType('strength')); } catch(e){ strengthToday = false; } }
   try{ tr = await computeTissueReadiness(todayStr); } catch(e){}
   try{ cr = await computeCognitiveReadiness(todayStr, new Date()); } catch(e){}
   const lines = [];
@@ -21213,10 +21267,10 @@ async function buildPrescription(sr){
     lines.push('One fewer hard set per muscle group, and drop the last accessory.');
     lines.push('Lifting: add one rep in reserve to every working set.');
     lines.push('Running: hold threshold work a little easier than planned.');
-  } else if(p != null && p >= goalT.rankHigh){
+  } else if(p != null && p >= goalT.rankHigh && strengthToday){
     kind = 'add';
     title = 'Room to push today';
-    lines.push('+1 hard set per muscle allowed today.');
+    lines.push('+1 hard set per muscle on your lifts.');
   }
 
   // Local readiness does not get a card or a sentence — it acts on the plan, at the lifts it
@@ -26706,6 +26760,7 @@ async function restoreWeekUndo(){
   showToast('Plan restored');
   renderWeekGrid();
   renderTodayWorkoutSummary();
+  if(entries.some(en=> en.date === todayStr)) generateRecommendations().catch(()=>{});
 }
 document.getElementById('undoWeekChangeBtn').addEventListener('click', ()=>{ restoreWeekUndo().catch(()=>showToast('Could not restore that change', true)); });
 /* Muscles to prioritise: presets and single areas, saved on the tap. */
@@ -27566,6 +27621,7 @@ async function openDayActions(date){
     weekDetailLastHtml = '';
     renderWeekGrid();
     renderTodayWorkoutSummary();
+    if(date === todayStr) generateRecommendations().catch(()=>{});
   }));
   dayActionSheet.open();
 }
@@ -27647,6 +27703,7 @@ async function swapDayForBest(date){
     return false;
   }
   await syncPlannedSessionMirror(date);
+  if(date === todayStr){ window.__s2picked = null; generateRecommendations().catch(()=>{}); }
   offerWeekUndo(undo, 'swap');
   showUndoToast(`${before.length ? before.join(' and ') : 'The day'} swapped for ${words}${pick.legsOff && !pick.lowCharge ? ' (no heavy legs before your game)' : ''}${pick.lowCharge ? ' (your Charge is low, so just mobility)' : ''}`);
   weekDetailLastHtml = '';
@@ -28110,6 +28167,10 @@ async function renderSessionComplete(){
   let firstLift = false;
   try{ firstLift = !(await getAllTrainingSessions()).some(sn=> sn && sn.type === 'strength' && sn.date < todayStr); } catch(e){}
   const used = { lift: 0, run: 0 };
+  /* THE SAME FACTS AS DATA, for the Session done screen (#s2done), which lays them out as figures and rows
+     rather than copying this card. One entry per session, in the card's order. */
+  const facts = new Map();
+  const factOf = x=>{ if(!facts.has(x)) facts.set(x, { type: x.type, timestamp: x.timestamp || 0 }); return facts.get(x); };
   const perfLine = async x=>{
     const k = kindOf(x);
     const mine = perf.filter(p=> p.kind === k);
@@ -28117,9 +28178,13 @@ async function renderSessionComplete(){
     let going = null;
     try{ const c = sr && sr.available ? await computeCharge(sr, { before: x.timestamp || Date.now() }) : null; going = c ? c.charge : null; } catch(e){}
     /* A first lift has nothing to be scored against, so it says nothing rather than blame you. */
-    if(!p) return x.type === 'strength'
-      ? (firstLift ? '' : `<span class="perf-note">No score: log reps and weight on a planned lift.</span>`)
-      : (going != null ? `<span class="perf-note">Charge going in ${going}. Runs get a score after a few more.</span>` : '');
+    if(!p){
+      const note = x.type === 'strength'
+        ? (firstLift ? '' : 'No score: log reps and weight on a planned lift.')
+        : (going != null ? `Charge going in ${going}. Runs get a score after a few more.` : '');
+      if(note) factOf(x).note = note;
+      return note ? `<span class="perf-note">${note}</span>` : '';
+    }
     const vs = `${p.pct >= 0 ? '+' : '\u2212'}${Math.abs(p.pct * 100).toFixed(1)}% on ${p.vsPlan ? 'the plan' : 'your trend'}`;
     /* BEAT YOUR CHARGE. What the Charge you went in with predicted (predictedScore, the same
        line that set today's weights), against what you scored: the verdict is the headline. */
@@ -28127,6 +28192,8 @@ async function renderSessionComplete(){
     const diff = pred != null ? p.score - pred : null;
     /* One scale per number. The score is set against what Charge forecast for it, and the pill says so,
        instead of "beat your Charge by 41 · it said about 58" beside "Charge going in 69". */
+    factOf(x).score = { n: p.score, vs, charge: pred == null && going != null ? going : null,
+      tail: p.vsPlan ? 'against the plan for now' : p.early ? 'early: few sessions to compare' : '', band: scoreBand(p.score, !!(p.early || p.vsPlan)) };
     const verdict = pred == null ? '' : `<span class="perf-vs ${diff >= 5 ? 'beat' : diff <= -5 ? 'under' : 'even'}">${diff >= 5 ? `${diff} above forecast` : diff <= -5 ? `${-diff} below forecast` : 'On forecast'}<small> \u00b7 forecast ${pred} from Charge ${going}</small></span><br>`;
     return verdict + `<span class="perf-line">${dfIcon('score', 14, 'inl')}<b>Score ${p.score}</b> \u00b7 ${vs}${pred == null && going != null ? ` \u00b7 Charge ${going}` : ''}${p.vsPlan ? ' (against the plan for now)' : p.early ? ' (early: few sessions to compare)' : ''}</span>`;
   };
@@ -28137,10 +28204,11 @@ async function renderSessionComplete(){
     if(x.type !== 'strength') return '';
     let pr = null;
     try{ pr = await sessionBestLift(x); } catch(e){}
+    if(pr) factOf(x).pr = { name: pr.name, weight: +(+pr.weight).toFixed(2), reps: pr.reps };
     /* The best is an estimated max, so the line names the set that made it: 100 kg x 11 is a best even when 100 kg is not new. */
     return pr ? `<br><span class="pr-line">${dfIcon('pr', 16, 'inl')}<b>New best</b> \u00b7 ${escapeHtmlLite(pr.name)} ${+(+pr.weight).toFixed(2)} kg \u00d7 ${pr.reps}</span>` : '';
   };
-  for(const x of today){ rows.push(line(x) + (x.type === 'strength' || x.type === 'run' ? '<br>' + await perfLine(x) : '') + await prLine(x)); }
+  for(const x of today){ factOf(x).line = line(x); rows.push(line(x) + (x.type === 'strength' || x.type === 'run' ? '<br>' + await perfLine(x) : '') + await prLine(x)); }
   const detail = rows.join('<br>');
   /* WHAT TODAY MOVED. Each lift's estimated max today against its best of the last eight
      weeks (lime where it went past it), a goal's distance left where one names the lift, and
@@ -28201,6 +28269,15 @@ async function renderSessionComplete(){
     const all2 = liftRows.concat(runRows, mobRows);
     if(all2.length) strip = `<div class="progress-strip">${all2.join('')}</div>`;
   } catch(e){}
+  /* This week, Monday to Sunday: which days had a session, for the strip on the done screen. */
+  let week = [];
+  try{ const all = await getAllTrainingSessions(), on = new Set(all.map(sn=> sn && sn.date)); on.add(todayStr);
+       week = getWeekDates().map(d=> ({ d, done: on.has(d), today: d === todayStr, l: localDateFrom(d).toLocaleDateString('en-GB', { weekday: 'narrow' }) })); } catch(e){}
+  host.__done = { sessions: today.map(x=> Object.assign({ km: x.distanceKm, min: x.durationMin,
+      sets: x.type === 'strength' ? (x.exercises || []).reduce((n, e)=> n + (e.sets || 0), 0) : null,
+      kg: x.type === 'strength' ? Math.round(x.totalVolume || 0) : null,
+      moves: x.type === 'mobility' ? (x.stretches || []).length : null, held: x.type === 'mobility' ? Math.round((x.totalHoldSeconds || 0) / 60) : null,
+      latest: x.timestamp === session.timestamp }, factOf(x))), strip, week };
   host.innerHTML = `<div class="session-complete"><b>${today.length > 1 ? 'Workouts complete' : 'Workout complete'}</b>${detail}${strip}</div>`;
 }
 async function renderWeekGrid(){
@@ -42588,12 +42665,26 @@ async function applyTypePillVisibility(){
   // value with no pill to show it and no branch to handle it — the workout summary would
   // report "No <that> today" about a day that has exactly that.
   // In the new look the bubbles are always there and you choose, so a chosen kind is not reset to the planned one.
+  adoptPlannedSessionType(offered);
+}
+/* TODAY'S KIND FOLLOWS THE PLAN. When the plan for today changes under Today (a Swap turns a long run into an
+   upper-body day), todaySessionType still said 'run', so the summary looked for a run, found none and said
+   "Nothing planned" until a reload. Called from applyTypePillVisibility and from renderTodayWorkoutSummary
+   itself, so the summary never draws against a kind today no longer has. A pill you tapped today still wins. */
+function adoptPlannedSessionType(offered){
   const s2Picked = document.documentElement.classList.contains('s2') && window.__s2picked === todayStr;
-  if(offered.length && !offered.includes(todaySessionType) && !s2Picked){
-    todaySessionType = offered[0];
-    pills.querySelectorAll('.type-btn').forEach(b=>
-      b.classList.toggle('active', b.dataset.type === todaySessionType));
+  if(!offered.length || offered.includes(todaySessionType) || s2Picked) return;
+  todaySessionType = offered[0];
+  const pills = document.getElementById('todaySessionTypePills');
+  if(pills) pills.querySelectorAll('.type-btn').forEach(b=> b.classList.toggle('active', b.dataset.type === todaySessionType));
+}
+async function plannedTypesToday(){
+  const out = [];
+  for(const slot of ['am', 'pm']){
+    try{ const bl = JSON.parse((await window.storage.get(`weekplan:${todayStr}:${slot}`)).value);
+         if(bl && bl.type && ['strength', 'run', 'mobility'].includes(bl.type) && !out.includes(bl.type)) out.push(bl.type); } catch(e){}
   }
+  return out;
 }
 
 async function applyRestDayShape(){
@@ -49965,6 +50056,7 @@ async function renderTodayWorkoutSummary(){
   refreshPrepChecks().catch(()=>{});
   renderProgressSnapshot().catch(()=>{});
   renderSessionComplete().catch(()=>{});
+  try{ adoptPlannedSessionType(await plannedTypesToday()); } catch(e){}
 
   const block = await getTodaysBlockForType(todaySessionType);
   if(!block){
@@ -50041,7 +50133,11 @@ async function renderTodayWorkoutSummary(){
       getPersonalPaceByType(), getPersonalSetsByCategory()
     ]);
     let mins = estimateSessionDuration(block, personalPace, personalSets, sessionLength);
-    if(mins != null) mins -= bracketAllowanceMin(block, sessionLength);
+    /* A LIFT SHOWS THE TIME IT WAS BUILT TO. The generator fits a strength day to your session length with its
+       warm-up allowance inside (estimateSessionDuration), so taking that allowance back out here made a 20-minute
+       Full body read "About 14 min", and the bar beside it set lifting-only time against a whole-session setting.
+       A run is not fitted to the session length, so its warm-up buffer still comes off (its rows show it). */
+    if(mins != null && block.type !== 'strength') mins -= bracketAllowanceMin(block, sessionLength);
     if(mins != null && mins > 0){
       // The estimate, and — once there is a history to check it against — what these actually
       // take you. Two numbers side by side, because the interesting one is the difference.
@@ -50941,7 +51037,8 @@ async function generateRecommendations(){
       cardQueue.push({ type:'reduce', title:'Take it easier: do fewer sets', signals:[...reduceSignals, 'Reducing volume (sets) before intensity preserves the strength stimulus while cutting cumulative tissue stress (Bell et al., deload practice review)'],
         confidence: reduceSignals.length>=3?'high':'medium', meta:{ signals: reduceSignals } });
     }
-  } else if(addSignals.length >= 2 && !severeInjury){
+  } else if(addSignals.length >= 2 && !severeInjury && await getTodaysBlockAndSlotForType('strength').catch(()=> null)){
+    // "Do more sets" is lifting advice too: on a run or mobility day it falls through to Stick to the plan.
     cardQueue.push({ type:'add', title:'Good day to push a little harder', signals:addSignals,
       confidence: addSignals.length>=3?'high':'medium', meta:{ signals: addSignals } });
   } else {
@@ -56830,6 +56927,36 @@ loadGoalProfile().then(async ()=>{
     var host=document.getElementById('sessionCompleteCard'), ls=document.getElementById('logSheet'); if(!host||!ls) return;
     var ov=document.createElement('div'); ov.id='s2done'; ov.setAttribute('role','dialog'); ov.setAttribute('aria-label','Session done'); document.body.appendChild(ov);
     var lastOpen=0, had=false;
+    /* SESSION DONE, LAID OUT: the session in big thin figures, then hairline rows (a new best with its PR tag, the score
+       and its band, a note, what today moved), then this week as seven dots. Every fact the card has, nothing new. */
+    function dEsc(t){ return escapeHtmlLite(String(t==null?'':t)); }
+    function dPace(km,min){ var sec=Math.round(min/km*60); return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); }
+    function dFigs(x){
+      var f=[];
+      if(x.type==='strength'){ f.push([x.sets,'Sets']); f.push([(+x.kg||0).toLocaleString('en-GB'),'kg moved']); if(x.min) f.push([x.min,'min']); }
+      else if(x.type==='run'){ if(x.km!=null) f.push([+(+x.km).toFixed(2),'km']); if(x.min) f.push([x.min,'min']); if(x.km>=1&&x.min>0) f.push([dPace(x.km,x.min),'a km',1]); }
+      else { f.push([x.moves||0,'Movements']); f.push([x.held||0,'min held']); }
+      if(!f.length) return '<p class="dn-line">'+dEsc(x.line)+'</p>';
+      var n=f.reduce(function(a,v){ return a+String(v[0]).length; },0);
+      return '<div class="dn-fig'+(n>10?' s':n>7?' m':'')+'">'+f.map(function(v){ return '<div><b'+(v[2]?' data-nc="1"':'')+'>'+dEsc(v[0])+'</b><span>'+dEsc(v[1])+'</span></div>'; }).join('')+'</div>';
+    }
+    function doneBody(D){
+      var ss=D.sessions, main=ss.filter(function(x){ return x.latest; })[0]||ss[ss.length-1], many=ss.length>1;
+      var kind=function(x){ return x.type==='strength'?'Lift':x.type==='run'?'Run':'Mobility'; };
+      var h=dFigs(main);
+      ss.forEach(function(x){
+        if(x!==main) h+='<div class="dn-row"><div><small>Also today · '+kind(x)+'</small>'+dEsc(x.line)+'</div></div>';
+        if(x.pr) h+='<div class="dn-row pr-line"><div><small>New best</small>'+dEsc(x.pr.name)+' · '+dEsc(x.pr.weight)+' kg × '+dEsc(x.pr.reps)+'</div><span class="dn-tag">PR</span></div>';
+        var lab='Score'+(many?' · '+kind(x):'');
+        if(x.score){ var c=x.score;
+          h+='<div class="dn-row dn-score"><div><small>'+lab+'</small>'+c.n+' · '+dEsc(c.vs)+(c.charge!=null?' · Charge '+c.charge:'')+(c.tail?' ('+dEsc(c.tail)+')':'')+'</div>'+(c.band?'<span class="dn-band band-'+c.band.k+'">'+dEsc(c.band.label)+'</span>':'')+'</div>'; }
+        else if(x.note) h+='<div class="dn-row dn-note"><div><small>'+lab+'</small>'+dEsc(x.note)+'</div></div>';
+      });
+      if(D.strip) h+=D.strip;
+      if(D.week&&D.week.length){ var nd=D.week.filter(function(w){ return w.done; }).length;
+        h+='<div class="dn-wk" role="img" aria-label="This week: '+nd+' of 7 days trained">'+D.week.map(function(w){ return '<i class="'+(w.done?'d':'')+(w.today?' t':'')+'" aria-hidden="true">'+dEsc(w.l)+'</i>'; }).join('')+'</div>'; }
+      return h;
+    }
     /* When the sheet was last open, counted to the moment it closed: it used to be the moment it opened, so a session that
        took longer than eight seconds to log never got its Session done page. */
     var wasOpen=false; new MutationObserver(function(){ var o=ls.classList.contains('sheet-open'); if(o||wasOpen) lastOpen=Date.now(); wasOpen=o; }).observe(ls,{attributes:true,attributeFilter:['class']});
@@ -56851,12 +56978,16 @@ loadGoalProfile().then(async ()=>{
           try{ var ce=ov.querySelector('.st-celeb'); if(ce&&window.__stClimb){ ce.__seed=5; setTimeout(function(){ window.__stClimb(4800,ce,5); },700); } }catch(e){}
         });
       }); }catch(e){} }
-      ov.querySelector('.body').appendChild(card.cloneNode(true));
+      /* THE NEW LAYOUT, from the facts renderSessionComplete keeps beside the card (host.__done). Without them (a card
+         drawn before they existed) the card itself is copied in, as it always was. */
+      var D=host.__done; ov.classList.toggle('dn2',!!(D&&D.sessions&&D.sessions.length));
+      if(ov.classList.contains('dn2')) ov.querySelector('.body').innerHTML=doneBody(D);
+      else ov.querySelector('.body').appendChild(card.cloneNode(true));
       ov.querySelector('.dn').addEventListener('click',function(){ ov.classList.remove('on'); try{ if(window.__bk&&window.__bk.offer) window.__bk.offer(); }catch(e){} });
       ov.querySelector('.sh').addEventListener('click',function(){ if(!window.__stShareCard) return;
         var pr=card.querySelector('.pr-line'), prt=pr?pr.textContent.replace(/^\s*New best\s*[\u00b7·]?\s*/i,'').trim():'';
         var h=ov.querySelector('h2'), head=h?h.innerHTML.replace(/<br\s*\/?>/gi,'\n'):'Session\ndone';
-        var lines=[].map.call(ov.querySelectorAll('.session-complete .ps-k'),function(e){ return e.textContent.replace(/\s+/g,' ').trim(); }).filter(Boolean).slice(0,3);
+        var lines=[].map.call(ov.querySelectorAll('.ps-k'),function(e){ return e.textContent.replace(/\s+/g,' ').trim(); }).filter(Boolean).slice(0,3);
         window.__stShareCard(pr?{ seed:1, label:'New best', big:prt, lines:lines, amp:1.4 }:{ seed:1, label:new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'}), big:head, lines:lines }); });
       ov.classList.add('on'); ov.scrollTop=0;
     }
@@ -56900,7 +57031,7 @@ loadGoalProfile().then(async ()=>{
       el.__cu=1; var t0=null; function f(ts){ if(t0===null) t0=ts; var k=Math.min(1,(ts-t0)/(ms||800)), e=1-Math.pow(1-k,3), v=to*e, txt=v.toFixed(dec); if(comma) txt=Number(txt).toLocaleString(undefined,{minimumFractionDigits:dec,maximumFractionDigits:dec}); n.nodeValue=m[1]+txt+m[3]; if(k<1) requestAnimationFrame(f); else { n.nodeValue=m[1]+m[2]+m[3]; setTimeout(function(){ el.__cu=0; },200); } }
       n.nodeValue=m[1]+(0).toFixed(dec)+m[3]; requestAnimationFrame(f);
     }
-    function countAll(root){ [].forEach.call((root||document).querySelectorAll('#s2page .big .n, #s2head .big, #s2review .tile b, #s2done .session-complete .ps-k small'),function(e){ countUp(e,800); }); }
+    function countAll(root){ [].forEach.call((root||document).querySelectorAll('#s2page .big .n, #s2head .big, #s2review .tile b, #s2done .session-complete .ps-k small, #s2done .dn-fig b:not([data-nc]), #s2done .ps-k small'),function(e){ countUp(e,800); }); }
     window.__s2count=countAll;
     /* 5. a chart's line draws in */
     function drawChart(svg){
@@ -57900,6 +58031,15 @@ loadGoalProfile().then(async ()=>{
         any=true;
         var lm=(r==='weekly'&&typeof VOLUME_LANDMARKS!=='undefined')?VOLUME_LANDMARKS[a]:null, s1=Math.round(sets*10)/10;
         var band=lm?(s1<lm.mavLow?'low':(s1>lm.mavHigh?'mid':'good')):'';
+        /* A RANGE BAR where the muscle has a target: the shaded band is its productive range (mavLow to mavHigh), the
+           mark is this week's sets, and the scale runs to its own ceiling (mrv), or further when you went past it. */
+        if(lm&&lm.mavHigh>0){
+          var word=band==='low'?'Low':(band==='mid'?'High':'On target'), mx=Math.max(lm.mrv||lm.mavHigh*1.25,s1)*1.08, pc=function(v){ return Math.max(0,Math.min(100,v/mx*100)).toFixed(1)+'%'; };
+          rows+='<button type="button" class="mv-row mv-rb" data-a="'+a+'"><span class="rt"><b>'+esc(nm(a))+'</b>'+(secs>0?'<i>'+mins(secs)+' stretched</i>':'')+'</span>'
+            +'<span class="rv"><strong>'+s1+'</strong><em>sets'+(band==='good'?'':' \u00b7 '+word.toLowerCase())+'</em></span>'
+            +'<span class="mv-bar" role="img" aria-label="'+s1+' sets this week. Target '+lm.mavLow+' to '+lm.mavHigh+'. '+word+'."><i class="bd" style="left:'+pc(lm.mavLow)+';width:calc('+pc(lm.mavHigh)+' - '+pc(lm.mavLow)+')"></i><i class="mk'+(s1<=0?' z':'')+'" style="left:'+pc(s1)+'"></i></span></button>';
+          return;
+        }
         rows+='<button type="button" class="mv-row" data-a="'+a+'"><span class="rt"><b>'+esc(nm(a))+'</b>'+(secs>0?'<i>'+mins(secs)+' stretched</i>':'')+'</span>'
           +'<span class="rv"><strong>'+s1+(lm?'<small> / '+lm.mavLow+'–'+lm.mavHigh+'</small>':'')+' sets</strong>'+(lm?'<span class="mv-chip '+band+'">'+(band==='low'?'Low':(band==='mid'?'High':'On target'))+'</span>':(secs>0?'<span class="mv-chip'+(rt[1]?' '+rt[1]:'')+'">Stretch: '+rt[0]+'</span>':''))+'</span></button>';
       });
