@@ -1260,6 +1260,18 @@ const results = await p.evaluate(async () => {
     const first = R && R.summarise({ dates, planned: [], prs: [], next: null, sessions: [st(dates[1], 3000)] });
     t('weekly.first_week', !!first && first.first && first.band === 'free' && /first week/.test(R.html(first)) && /sets your marks/.test(R.html(first)), first && R.html(first));
   }
+  {
+    /* Workouts to Apple Health: a logged lift goes, a run that came from Health does not, and calories are active ones. */
+    const P = window.__healthWorkouts && window.__healthWorkouts.plan;
+    const t0 = Date.parse('2026-12-10T18:00:00');
+    const lift = P && P('training:2026-12-10:1', { date:'2026-12-10', type:'strength', timestamp:t0, durationMin:60, exercises:[{ name:'Bench Press', sets:4 }] }, 80);
+    const fromHealth = P && P('training:2026-12-10:2', { date:'2026-12-10', type:'run', timestamp:t0, durationMin:30, distanceKm:5, source:'Apple Health', healthStart:'x' }, 80);
+    const run = P && P('training:2026-12-10:3', { date:'2026-12-10', type:'run', timestamp:t0, durationMin:30, distanceKm:5 }, 80);
+    const empty = P && P('training:2026-12-10:4', { date:'2026-12-10', type:'strength', timestamp:t0, exercises:[] }, 80);
+    t('health.write_logged_lift', !!lift && lift.kind === 'strength' && lift.end - lift.start === 3600000 && lift.kcal === 320, JSON.stringify(lift));
+    t('health.write_skips_health_runs', fromHealth === null && !!run && run.kind === 'run' && run.km === 5 && run.kcal === 380, JSON.stringify([fromHealth, run]));
+    t('health.write_skips_empty', empty === null, JSON.stringify(empty));
+  }
   return out;
 });
 

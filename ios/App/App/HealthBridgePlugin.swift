@@ -11,7 +11,12 @@ import HealthKit
  fetches. It is written for whatever writes to Health: an Oura ring, a Garmin watch, an Apple
  Watch, or several at once. HRV is not read: neither Oura nor Garmin shares it with Health.
 
- Read-only. The app never writes to Health, so it asks for no write permission at all.
+ It reads, and it writes one thing: the workouts you log in Pacemade (lifts, runs, mobility,
+ conditioning), so they count toward Activity rings. Runs that came FROM Health are never
+ written back. Each workout carries the app's own session key as HKMetadataKeyExternalUUID,
+ so saving the same session again replaces it and deleting the session removes it.
+   await HB.saveWorkout({ id, kind, start, end, kcal, km })  -> { saved: Bool, reason? }
+   await HB.deleteWorkout({ id })                            -> { deleted: Int }
 
  Called from JS as:
    const HB = Capacitor.registerPlugin('HealthBridge');
@@ -47,7 +52,9 @@ public class HealthBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "requestAuthorization", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readDays", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "readVO2", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "watchChanges", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "watchChanges", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "saveWorkout", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "deleteWorkout", returnType: CAPPluginReturnPromise)
     ]
 
     private let store = HKHealthStore()
@@ -122,6 +129,96 @@ public class HealthBridgePlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(["watching": true])
     }
 
+    /* WRITING: only workouts, with the calories and distance that belong to them. */
+    private var shareTypes: Set<HKSampleType> {
+        var types: Set<HKSampleType> = [HKObjectType.workoutType()]
+        if let t = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) { types.insert(t) }
+        if let t = HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning) { types.insert(t) }
+        return types
+    }
+
+    private func activityType(_ kind: String) -> HKWorkoutActivityType {
+        switch kind {
+        case "run": return .running
+        case "strength": return .traditionalStrengthTraining
+        case "mobility": return .flexibility
+        case "conditioning": return .highIntensityIntervalTraining
+        case "walk": return .walking
+        case "cycle": return .cycling
+        default: return .mixedCardio
+        }
+    }
+
+    /* Everything this app wrote for one session: the workout and the samples saved with it. */
+    private func removeOwn(_ id: String, _ done: @escaping (Int) -> Void) {
+        let mine = HKQuery.predicateForObjects(from: HKSource.default())
+        let key = HKQuery.predicateForObjects(withMetadataKey: HKMetadataKeyExternalUUID, allowedValues: [id])
+        let pred = NSCompoundPredicate(andPredicateWithSubpredicates: [mine, key])
+        var types: [HKSampleType] = [HKObjectType.workoutType()]
+        if let t = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) { types.append(t) }
+        if let t = HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning) { types.append(t) }
+        let group = DispatchGroup()
+        var count = 0
+        for t in types {
+            if store.authorizationStatus(for: t) != .sharingAuthorized { continue }
+            group.enter()
+            store.deleteObjects(of: t, predicate: pred) { _, n, _ in
+                self.lock.lock(); count += n; self.lock.unlock()
+                group.leave()
+            }
+        }
+        group.notify(queue: .global()) { done(count) }
+    }
+
+    @objc func saveWorkout(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable() else { call.resolve(["saved": false, "reason": "unavailable"]); return }
+        guard let id = call.getString("id"), !id.isEmpty,
+              let startMs = call.getDouble("start"), let endMs = call.getDouble("end"), endMs > startMs else {
+            call.resolve(["saved": false, "reason": "bad input"]); return
+        }
+        if store.authorizationStatus(for: HKObjectType.workoutType()) != .sharingAuthorized {
+            call.resolve(["saved": false, "reason": "not allowed"]); return
+        }
+        let start = Date(timeIntervalSince1970: startMs / 1000), end = Date(timeIntervalSince1970: endMs / 1000)
+        let kind = call.getString("kind") ?? "other"
+        let kcal = call.getDouble("kcal") ?? 0, km = call.getDouble("km") ?? 0
+        let meta: [String: Any] = [HKMetadataKeyExternalUUID: id]
+        removeOwn(id) { _ in
+            let config = HKWorkoutConfiguration()
+            config.activityType = self.activityType(kind)
+            let builder = HKWorkoutBuilder(healthStore: self.store, configuration: config, device: .local())
+            builder.beginCollection(withStart: start) { ok, error in
+                guard ok else { call.resolve(["saved": false, "reason": error?.localizedDescription ?? "begin failed"]); return }
+                var samples: [HKSample] = []
+                if kcal > 0, let t = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned),
+                   self.store.authorizationStatus(for: t) == .sharingAuthorized {
+                    samples.append(HKQuantitySample(type: t, quantity: HKQuantity(unit: .kilocalorie(), doubleValue: kcal), start: start, end: end, metadata: meta))
+                }
+                if km > 0, kind == "run" || kind == "walk", let t = HKObjectType.quantityType(forIdentifier: .distanceWalkingRunning),
+                   self.store.authorizationStatus(for: t) == .sharingAuthorized {
+                    samples.append(HKQuantitySample(type: t, quantity: HKQuantity(unit: .meter(), doubleValue: km * 1000), start: start, end: end, metadata: meta))
+                }
+                let finish = {
+                    builder.addMetadata(meta) { _, _ in
+                        builder.endCollection(withEnd: end) { _, _ in
+                            builder.finishWorkout { workout, error in
+                                if workout != nil { call.resolve(["saved": true]) }
+                                else { call.resolve(["saved": false, "reason": error?.localizedDescription ?? "finish failed"]) }
+                            }
+                        }
+                    }
+                }
+                if samples.isEmpty { finish() }
+                else { builder.add(samples) { _, _ in finish() } }
+            }
+        }
+    }
+
+    @objc func deleteWorkout(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable(), let id = call.getString("id"), !id.isEmpty else { call.resolve(["deleted": 0]); return }
+        removeOwn(id) { n in call.resolve(["deleted": n]) }
+    }
+
     @objc func isAvailable(_ call: CAPPluginCall) {
         call.resolve(["available": HKHealthStore.isHealthDataAvailable()])
     }
@@ -133,7 +230,7 @@ public class HealthBridgePlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("Health data is not available on this device")
             return
         }
-        store.requestAuthorization(toShare: nil, read: readTypes) { success, error in
+        store.requestAuthorization(toShare: shareTypes, read: readTypes) { success, error in
             if let error = error {
                 call.reject(error.localizedDescription)
                 return

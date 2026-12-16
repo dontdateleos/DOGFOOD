@@ -10274,7 +10274,7 @@ if(!window.__pnHold)window.__curtain();
       <div class="fields collapsible-body" data-collapse="datagoes" style="display:none;">
         <div class="score-note" style="color:var(--bg);">Everything you log stays on this device. You don’t need an account, and nothing is copied online unless you turn on personal sync. Nobody else can see it.</div>
         <div class="score-note">Two things do leave the device, and only if you set them up:</div>
-        <div class="score-note"><b>Apple Health.</b> In the iPhone app, Pacemade reads Apple Health on your phone. Nothing is sent anywhere, and it never writes to Health.</div>
+        <div class="score-note"><b>Apple Health.</b> In the iPhone app, Pacemade reads Apple Health on your phone and saves the workouts you log here back to it. Nothing is sent anywhere else.</div>
         <div class="score-note"><b>Health Shortcut and personal sync.</b> Both are off until you turn them on. A Shortcut you set up sends the numbers you choose to your own server. Personal sync stores a copy of your plans and summary in your own cloud account.</div>
         <div class="score-note">No analytics, no ads, nothing sold. Clearing the app’s data deletes everything for good, so export a backup now and then.</div>
       </div>
@@ -10307,7 +10307,7 @@ if(!window.__pnHold)window.__curtain();
 <h4 style="margin:16px 0 6px;">1. Who this is from</h4>
 <p style="margin:6px 0;">Pacemade is made by an independent developer in Australia. In this policy, “we” means that developer. Contact details are at the bottom.</p>
 <h4 style="margin:16px 0 6px;">2. What the app handles</h4>
-<p style="margin:6px 0;"><b>What you type in:</b> morning check-ins, workouts and sets, runs, meals and water, body measurements, goals, injuries and notes.<br><b>What it reads from Apple Health, if you allow it:</b> sleep, heart rate, resting heart rate, respiratory rate, sleeping wrist temperature, body weight, body fat, VO2 max, steps, active energy and workouts. This includes data that devices such as Oura write into Apple Health. Pacemade only reads. It never writes to Health.</p>
+<p style="margin:6px 0;"><b>What you type in:</b> morning check-ins, workouts and sets, runs, meals and water, body measurements, goals, injuries and notes.<br><b>What it reads from Apple Health, if you allow it:</b> sleep, heart rate, resting heart rate, respiratory rate, sleeping wrist temperature, body weight, body fat, VO2 max, steps, active energy and workouts. This includes data that devices such as Oura write into Apple Health.<br><b>What it saves to Apple Health:</b> the workouts you log in Pacemade (type, start and end time, estimated active calories, and distance for runs), so they count toward your Activity rings. You can turn this off in Settings, under Apple Health.</p>
 <h4 style="margin:16px 0 6px;">3. Where it is kept</h4>
 <p style="margin:6px 0;">On your iPhone, in the app’s own storage. A small summary (today’s Charge) is shared with the Pacemade widget on your lock screen and home screen through an app group on the same phone. You do not need an account, and none of this is sent to us.</p>
 <h4 style="margin:16px 0 6px;">4. What it is used for</h4>
@@ -18178,7 +18178,7 @@ function tzLog(){ try{ return JSON.parse(localStorage.getItem(TZ_LOG_KEY) || '{}
 const NATIVE_HEALTH_KEY = 'settings:nativeHealth';
 const NATIVE_HEALTH_LAST_KEY = 'settings:nativeHealthLastSync';
 const NATIVE_HEALTH_AUTH_KEY = 'settings:nativeHealthAuth';
-const NATIVE_HEALTH_AUTH_V = '7';   // bump when HealthBridge reads a new type (3: weight, body fat; 4: VO2 max; 5: food, protein, water; 7: carbs, fat)
+const NATIVE_HEALTH_AUTH_V = '8';   // bump when HealthBridge reads a new type (3: weight, body fat; 4: VO2 max; 5: food, protein, water; 7: carbs, fat; 8: writes workouts)
 function nativeHealthOn(){ try{ return localStorage.getItem(NATIVE_HEALTH_KEY) === 'on'; } catch(e){ return false; } }
 async function connectNativeHealth(){
   if(!NativeHealth) return { error: 'not-native' };
@@ -18415,9 +18415,14 @@ function renderNativeHealthStatus(message){
        ${message ? `<div class="score-note" style="font-family:var(--mono); font-size:var(--fs-tag);">${message}</div>` : ''}
        <div class="score-note" id="nativeHealthSources"></div>
        <div class="score-note" id="nativeHealthScale"></div>
+       <label class="field-row" style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+         <input type="checkbox" id="healthWriteToggle" style="width:auto; flex:none;"${(()=>{ try{ return localStorage.getItem('settings:healthWrite') !== 'off'; } catch(e){ return true; } })() ? ' checked' : ''}>
+         <span style="font-size:var(--fs-sm);">Send my workouts to Apple Health (counts toward Activity rings)</span>
+       </label>
+       ${(()=>{ try{ return localStorage.getItem('settings:healthWriteDenied') === '1'; } catch(e){ return false; } })() ? '<div class="score-note">Health is not letting Pacemade save workouts. Turn on Workouts and Active Energy in the Health app \u2192 your profile \u2192 Apps \u2192 Pacemade.</div>' : ''}
        <button id="nativeHealthSyncBtn" class="small">Read Apple Health now</button>`
     : `<div class="score-note">Apple Health</div>
-       <div class="score-note">Let Pacemade read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your Oura and Garmin apps put there. It only reads, and it fills days you have not logged yourself.</div>
+       <div class="score-note">Let Pacemade read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your Oura and Garmin apps put there. It fills days you have not logged yourself, and saves the workouts you log here to Health so they count toward your rings.</div>
        ${message ? `<div class="score-note" style="font-family:var(--mono); font-size:var(--fs-tag);">${message}</div>` : ''}
        <button id="nativeHealthConnectBtn" class="small">Connect Apple Health</button>`;
   const say = r => r.error ? `Failed: ${r.error}` : r.synced ? `Filled ${r.synced} day${r.synced === 1 ? '' : 's'}` : 'Nothing new to fill';
@@ -18461,6 +18466,11 @@ function renderNativeHealthStatus(message){
   })().catch(()=>{});
   const conn = document.getElementById('nativeHealthConnectBtn');
   if(conn) conn.addEventListener('click', async ()=>{ renderNativeHealthStatus('Asking Apple Health...'); renderNativeHealthStatus(say(await connectNativeHealth())); });
+  const hw = document.getElementById('healthWriteToggle');
+  if(hw) hw.addEventListener('change', ()=>{
+    try{ localStorage.setItem('settings:healthWrite', hw.checked ? 'on' : 'off'); } catch(e){}
+    showToast(hw.checked ? 'Workouts will go to Apple Health' : 'Workouts stay in Pacemade');
+  });
   const sync = document.getElementById('nativeHealthSyncBtn');
   if(sync) sync.addEventListener('click', async ()=>{ renderNativeHealthStatus('Reading...'); renderNativeHealthStatus(say(await syncNativeHealth(14))); });
   try{ renderDeviceConnectRow(); } catch(e){}
@@ -58738,6 +58748,64 @@ document.addEventListener('click', function(e){
     new MutationObserver(function(ms){ ms.forEach(function(m){ [].forEach.call(m.addedNodes,look); }); }).observe(document.body,{childList:true});
     [].forEach.call(document.querySelectorAll('.morning-sheet'),look);
   })();
+  /* ---------- APPLE HEALTH: SEND WORKOUTS ----------
+     Every lift, run, mobility session or conditioning piece you log here is saved to Apple Health as a workout,
+     with an estimate of the active calories, so it counts toward Activity rings. Runs that came FROM Health
+     (Garmin, Whoop, Apple Watch) are never written back. Edits replace the workout (same session key, kept as the
+     workout's external ID) and deleting the session removes it. A wipe of many sessions at once (erase, a test
+     scenario) leaves Health alone. Settings > Apple Health has the switch ('settings:healthWrite' = 'off'). */
+  (function(){
+    var KEY='settings:healthWrite', mute=false, timers={}, dels=[];
+    function on(){ try{ return localStorage.getItem(KEY)!=='off'; }catch(e){ return true; } }
+    function kindOf(s){ var t=String(s&&s.type||'').toLowerCase();
+      if(t==='strength') return 'strength'; if(t==='run') return 'run'; if(t==='mobility') return 'mobility';
+      if(/metcon|finisher|condition|hiit/.test(t)) return 'conditioning'; if(t==='walk') return 'walk'; if(t==='cycle'||t==='bike') return 'cycle';
+      return 'other'; }
+    var MET={ strength:5, run:9.8, mobility:2.5, conditioning:8, walk:3.5, cycle:7, other:5 };
+    function setsOf(s){ return (s.exercises||[]).reduce(function(n,e){ return n+(+e.sets||((e.repsPerSet||[]).length)||0); },0); }
+    /* The workout for one saved session, or null when it should not go to Health. Pure: tested. */
+    function plan(key, s, kg){
+      if(!s||typeof s!=='object') return null;
+      if(s.source==='Apple Health'||s.healthStart||s.health||s.fromHealth) return null;
+      var kind=kindOf(s), end=+s.timestamp; if(!(end>0)) return null;
+      var km=+s.distanceKm||0, dur=+s.durationMin||0;
+      if(!dur){
+        if(kind==='strength'){ var n=setsOf(s); if(!n) return null; dur=Math.min(90,Math.max(15,Math.round(n*2.5))); }
+        else if(kind==='run'){ if(!km) return null; dur=Math.round(km*6); }
+        else if(kind==='mobility'){ var h=+s.totalHoldSeconds||0; if(!h&&!(s.stretches||[]).length) return null; dur=Math.min(45,Math.max(5,Math.round(h/60*1.5)||10)); }
+        else dur=20;
+      }
+      if(dur<3||dur>300) return null;
+      var start=(+s.startedAt>0&&+s.startedAt<end&&end-+s.startedAt<=dur*60000*1.5+600000)?+s.startedAt:end-dur*60000;
+      var w=kg>30&&kg<250?kg:75, hrs=(end-start)/3600000;
+      var kcal=kind==='run'&&km?km*w*0.95:(MET[kind]-1)*w*hrs;   /* active (above resting) calories only: that is what the Move ring counts */
+      return { id:key, kind:kind, start:start, end:end, kcal:Math.round(kcal), km:km?Math.round(km*100)/100:0 };
+    }
+    async function weight(){
+      for(var i=0;i<30;i++){ try{ var b=JSON.parse((await window.storage.get('bodymetrics:'+shiftDateStr(todayStr,-i))).value); if(b&&b.weight>0) return +b.weight; }catch(e){} }
+      return 75; }
+    function native(){ return (typeof NativeHealth!=='undefined'&&NativeHealth&&typeof nativeHealthOn==='function'&&nativeHealthOn())?NativeHealth:null; }
+    async function send(key){
+      var H=native(); if(!H||!on()||mute) return;
+      var s=null; try{ s=JSON.parse((await window.storage.get(key)).value); }catch(e){ return; }
+      if(!s||!s.date||s.date<shiftDateStr(todayStr,-14)) return;   /* old history is not back-filled */
+      var w=plan(key,s,await weight()); if(!w) return;
+      try{ var r=await H.saveWorkout(w); if(r&&!r.saved&&r.reason==='not allowed'){ try{ localStorage.setItem('settings:healthWriteDenied','1'); }catch(e){} } else { try{ localStorage.removeItem('settings:healthWriteDenied'); }catch(e){} } }catch(e){}
+    }
+    function flushDeletes(){ var list=dels; dels=[]; if(list.length>3) return;   /* many at once is a wipe: Health keeps its history */
+      var H=native(); if(!H||!on()) return; list.forEach(function(k){ try{ H.deleteWorkout({ id:k }); }catch(e){} }); }
+    var st=window.storage; if(!st) return;
+    var set0=st.set, del0=st.delete;
+    st.set=function(k){ var r=set0.apply(this,arguments);
+      try{ if(typeof k==='string'&&k.indexOf('training:')===0&&!mute){ clearTimeout(timers[k]); timers[k]=setTimeout(function(){ delete timers[k]; send(k); },1500); } }catch(e){}
+      return r; };
+    st.delete=function(k){ var r=del0.apply(this,arguments);
+      try{ if(typeof k==='string'&&k.indexOf('training:')===0&&!mute){ clearTimeout(timers[k]); dels.push(k); clearTimeout(timers.__del); timers.__del=setTimeout(flushDeletes,2000); } }catch(e){}
+      return r; };
+    if(typeof seedTestScenario==='function'){ var seed0=seedTestScenario; window.seedTestScenario=seedTestScenario=async function(){ mute=true; try{ return await seed0.apply(this,arguments); } finally{ setTimeout(function(){ mute=false; },3000); } }; }
+    window.__healthWorkouts={ plan:plan, on:on, KEY:KEY };
+  })();
+
   /* ---------- Fuel and Recover: two more tabs on the same bar ---------- */
   (function(){
     function $(s,r){ return (r||document).querySelector(s); }
