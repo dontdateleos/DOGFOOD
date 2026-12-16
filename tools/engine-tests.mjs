@@ -896,8 +896,8 @@ const results = await p.evaluate(async () => {
       'Back Squat':'sq_back', 'Glute bridge':'bridge', 'Cat-cow':'cat_cow', 'Bench Press':'bench_bar', 'Lateral Lunge':'lat_lunge' };
     const bad = Object.keys(want).filter(n => arc(n) !== want[n]).map(n => n + '=' + arc(n));
     t('figures.mapping_tricky_names', !bad.length, bad.join(', '));
-    const none = ['Bodyweight Jefferson curl', 'McGill curl-up, 8 each side', 'Seated Box Jump', 'Short-lever side plank', "World's greatest stretch (lunge, elbow to instep, rotate)",
-      'Crab walk to bridge', 'Bridge', 'Foam roll glutes/hip flexors, 60-90s each side', 'Reverse pec deck', 'lateral leg swings, 10 each side', 'Wall push-up plus'];
+    const none = ['Crab bridge reach', 'Upper-trap side-bend stretch', 'Copenhagen plank, short lever 15s each side', 'Step-Behind Rotational Throw', 'Foam roll adductors, 60-90s each side',
+      'Supported bridge', 'Bridge preparation', 'Wall push-up', 'Bicycle crunch', 'Towel toe curl'];
     const drawn = none.filter(n => PM.idFor(n));
     t('figures.no_figure_rather_than_wrong', !drawn.length, drawn.map(n => n + '=' + PM.idFor(n)).join(', '));
     const at = (id, k) => PM.joints(id, k), same = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.5;
@@ -906,6 +906,31 @@ const results = await p.evaluate(async () => {
     t('figures.lateral_lunge_moves_feet_planted', Math.abs(l0.Hc[0] - l1.Hc[0]) > 20 && same(l0.AL, l1.AL) && same(l0.AR, l1.AR), JSON.stringify([l0.Hc, l1.Hc]));
     const reach = ['hip_thrust', 'hanging_leg_raise', 'd_nordic', 'cable_pullover', 'dip', 'd_child'].filter(id => [0, .5, 1].some(k => { const j = at(id, k); return !j || Math.hypot(j.E[0] - j.T[0], j.E[1] - j.T[1]) > 32; }));
     t('figures.arms_not_stretched', !reach.length, reach.join(', '));
+    /* v337 part 4: moves that had no figure now have a true one */
+    const want4 = { 'Step-down, slow lower':'stepdown', 'Weighted step-down':'stepdown_w', 'Bodyweight Jefferson curl':'jcurl', 'Jefferson curl progression':'jcurl_w', 'McGill curl-up, 8 each side':'mcgill',
+      'Wrist curl':'wrist_curl', 'Reverse Wrist Curl':'rev_wrist', 'Full-ROM assisted curl':'nordic', 'Bridge':'backbend', 'Floor bridge, full extension':'backbend', 'Crab walk to bridge':'crab',
+      "World's greatest stretch (lunge, elbow to instep, rotate)":'wgs', 'Spiderman lunge with reach':'wgs', 'cable woodchop':'chop', 'low to high woodchop':'chop_up',
+      'Foam roll glutes/hip flexors, 60-90s each side':'roll_glute', 'Foam roll hip flexors':'roll_hip', 'Foam roll quads, 60-90s each leg':'roll_quad', 'lateral leg swings, 10 each side':'lat_swing',
+      'Standing side-bend stretch with overhead reach':'side_str', 'Wall push-up plus':'wall_plus', 'incline push-up plus':'incl_plus', 'Short-lever side plank':'short_plank', 'bent-knee side plank':'short_plank',
+      'side plank with the top leg on a bench':'copen', 'Copenhagen plank':'copen', 'Seated Box Jump':'seat_bjump', 'Reverse pec deck':'pec_rev', 'Rotational medicine-ball throw':'rot_throw',
+      'muscle snatch':'msnatch', 'dumbbell push press':'pp_db', 'Couch stretch':'couch', 'Crunch':'crunch', 'Weighted crunch':'crunch_w', 'Reverse crunch':'rcrunch', 'Cable crunch':'ccrunch' };
+    const bad4 = Object.keys(want4).filter(n => arc(n) !== want4[n]).map(n => n + '=' + arc(n));
+    t('figures.part4_names_map_to_their_pose', !bad4.length, bad4.join(', '));
+    t('figures.library_restored', ['ref_short_lever_side_plank', 'seated_box_jump', 'wrist_curl', 'cable_woodchop', 'med_ball_rotational_throw', 'ref_copenhagen_adduction'].every(id => PM.has(id)), 'missing');
+    const ks = [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1];
+    const sd = ks.map(k => at('d_stepdown', k));
+    t('figures.stepdown_stands_on_the_box', sd.every(j => same(j.A, sd[0].A) && j.A[1] < 242 && j.A[0] < 112) && sd[10].A2[1] >= 255 && sd[10].A2[0] > 112, JSON.stringify([sd[0].A, sd[10].A2]));
+    const planted = { d_stepdown:['A'], d_stepdown_w:['A'], d_jcurl:['A'], d_mcgill:['A', 'A2', 'T'], wrist_curl:['A'], d_backbend:['A', 'T'], d_crab:['A', 'T'], d_wgs:['A', 'A2'], d_lat_swing:['AL'],
+      d_side_str:['AL', 'AR'], d_wall_plus:['A', 'T'], d_incl_plus:['A', 'T'], d_roll_glute:['A', 'T'], d_couch:['A', 'K', 'A2'], cable_woodchop:['AL', 'AR'], med_ball_rotational_throw:['AL', 'AR'],
+      ref_short_lever_side_plank:['KR'], ref_copenhagen_adduction:['AL'], d_crunch:['A'], cable_crunch:['A', 'K'], d_pec_rev:['AL', 'AR'] };
+    const slid = Object.keys(planted).filter(id => planted[id].some(n => ks.some(k => !same(at(id, k)[n], at(id, 0)[n])))).map(id => id + ':' + planted[id].filter(n => ks.some(k => !same(at(id, k)[n], at(id, 0)[n]))));
+    t('figures.part4_planted_feet_and_hands_stay', !slid.length, slid.join(', '));
+    const dd = (p, q) => p && q ? Math.hypot(p[0] - q[0], p[1] - q[1]) : 0;
+    const long = Object.keys(planted).concat(['wrist_curl', 'reverse_wrist_curl', 'd_jcurl_w', 'd_roll_hip', 'd_roll_quad', 'seated_box_jump', 'd_msnatch', 'd_pp_db', 'ref_weighted_crunch', 'ref_reverse_crunch', 'd_chop_up', 'side_plank'])
+      .filter(id => ks.some(k => { const j = at(id, k); return j.fr
+        ? dd(j.SL, j.EL) > 31.5 || dd(j.EL, j.TL) > 29.5 || dd(j.SR, j.ER) > 31.5 || dd(j.ER, j.TR) > 29.5 || dd(j.HL, j.KL) > 62.5 || dd(j.KL, j.AL) > 58.5 || dd(j.HR, j.KR) > 62.5 || dd(j.KR, j.AR) > 58.5
+        : dd(j.S, j.E) > 31.5 || dd(j.E, j.T) > 29.5 || dd(j.H, j.K) > 62.5 || dd(j.K, j.A) > 58.5 || dd(j.H, j.K2) > 62.5 || dd(j.K2, j.A2) > 58.5; }));
+    t('figures.part4_limbs_not_stretched', !long.length, long.join(', '));
     const empty = PM.ids().filter(id => !/<svg/.test(PM.svg(id, .5, {})));
     t('figures.every_figure_draws', !empty.length, empty.join(', '));
   } else t('figures.mapping_tricky_names', false, 'PM figures not loaded');
