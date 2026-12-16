@@ -15895,7 +15895,7 @@ window.tabFx=(function(){
   }
   function blend(a,b){
     if(calm() || !COL[a] || !COL[b] || a===b || !lit()) return;
-    if(document.documentElement.matches('.studio:not(.pn)')){ fadeOver(a); return; }
+    if(document.documentElement.matches('.studio:not(.pn)')){ if(window.__moSweep && window.__moSweep(a,b,COL[a],COL[b])) return; fadeOver(a); return; }   /* MOTION 7: the new colour sweeps in from the side its tab sits on */
     settle(a,b,0,1,240);
   }
   const dmemo=new WeakMap();
@@ -57057,10 +57057,11 @@ loadGoalProfile().then(async ()=>{
     var EASE='cubic-bezier(.2,.8,.2,1)', COL=['#C8F031','#FF3E9E','#151515','#ffffff','#FFC24D'];
     function ok(){ return !reduced() && performance.now() >= (window.__noIntroUntil || 0); }   /* not for the moment after a swipe has landed: that page was already on screen */
     /* 1. the page body rises, row by row */
-    function rise(root,delay){
+    function rise(root,delay,quick){
       if(!ok()||!root) return;
       var kids=[].slice.call(root.children).filter(function(e){ var cs=getComputedStyle(e); return cs.display!=='none' && cs.position!=='fixed' && e.offsetHeight>0 && !e.classList.contains('lift-sheet') && !e.classList.contains('s2-hero'); }).slice(0,9);
-      kids.forEach(function(e,i){ e.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:480,delay:(delay||0)+i*40,easing:EASE,fill:'backwards'}); });
+      /* quick: a tab change. Rows rise one after another and are all in by ~450 ms (300 ms each, 30 ms apart, the stagger stops at the sixth). */
+      kids.forEach(function(e,i){ e.animate([{opacity:0,transform:'translateY('+(quick?10:14)+'px)'},{opacity:1,transform:'none'}],quick?{duration:300,delay:Math.min(i,5)*30,easing:EASE,fill:'backwards'}:{duration:480,delay:(delay||0)+i*40,easing:EASE,fill:'backwards'}); });
     }
     window.__s2rise=rise;
     /* 4. numbers count up (the number at the start of the element's text) */
@@ -57100,7 +57101,10 @@ loadGoalProfile().then(async ()=>{
       new MutationObserver(function(){ var on=pn.classList.contains('s2-open'); if(on!==was&&ok()){ pn.animate([{opacity:0,transform:'translateX('+(on?'44':'-44')+'px)'},{opacity:1,transform:'none'}],{duration:340,easing:EASE}); } was=on; }).observe(pn,{attributes:true,attributeFilter:['class']}); });
     /* page rise + counts when a tab is shown */
     var lastTab=null;
-    new MutationObserver(function(){ var m=document.body.className.match(/\btab-(\w+)/), t=m?m[1]:''; if(t&&t!==lastTab){ lastTab=t; var pn=document.getElementById('panel-'+t); setTimeout(function(){ rise(pn,0); },430); } }   /* Track's rows no longer count up on the way in (it ran ~2 s); its hero figure still does, in 0.6 s */).observe(document.body,{attributes:true,attributeFilter:['class']});
+    new MutationObserver(function(){ var m=document.body.className.match(/\btab-(\w+)/), t=m?m[1]:''; if(t&&t!==lastTab){ var first=lastTab===null; lastTab=t; var pn=document.getElementById('panel-'+t);
+      /* MOTION 7: the rows rise at once, in step with the colour sweep, instead of 430 ms later; the CSS fade-up (.panel-enter) is held off so they do not rise twice. */
+      if(!first&&pn&&ok()&&document.documentElement.matches('.studio:not(.pn)')){ pn.classList.add('mo-in'); rise(pn,0,true); clearTimeout(pn.__moIn); pn.__moIn=setTimeout(function(){ pn.classList.remove('mo-in'); },500); }
+      else setTimeout(function(){ rise(pn,0); },430); } }   /* Track's rows no longer count up on the way in (it ran ~2 s); its hero figure still does, in 0.6 s */).observe(document.body,{attributes:true,attributeFilter:['class']});
     /* 6 + 10. Session done: the numbers tick up, the best card shakes, confetti throws from the top */
     var dn=document.getElementById('s2done');
     if(dn){ var wasD=false; new MutationObserver(function(){ var on=dn.classList.contains('on'); if(on&&!wasD&&ok()){
@@ -57109,6 +57113,96 @@ loadGoalProfile().then(async ()=>{
           [].forEach.call(dn.querySelectorAll('.session-complete'),function(c){ var txt=c.firstChild; }); },380);
         var st=dn.querySelector('.session-complete'); if(st){ var tn=st.firstChild; while(tn&&tn.nodeType!==3) tn=tn.nextSibling; if(tn){ var mm=/^([\d,]+) sets · ([\d,]+) kg moved(?: · ([\d,]+) min)?/.exec(tn.nodeValue); if(mm){ var s0=+mm[1].replace(/,/g,''), k0=+mm[2].replace(/,/g,''), m0=mm[3]?+mm[3]:null, t0=null; (function f(ts){ if(t0===null) t0=ts; var k=Math.min(1,(ts-t0)/1100), e=1-Math.pow(1-k,3); tn.nodeValue=Math.round(s0*e)+' sets · '+Math.round(k0*e).toLocaleString()+' kg moved'+(m0!=null?' · '+Math.round(m0*e)+' min':'')+(tn.nodeValue.replace(/^[^]*?(\s*$)/,'$1')); if(k<1) requestAnimationFrame(f); }(0)); requestAnimationFrame(function(ts){}); } } }
       } wasD=on; }).observe(dn,{attributes:true,attributeFilter:['class']}); }
+    /* ---------- MOTION 7 · 8 · 13 (v336): the tab colour sweeps, sheets spring up, a logged set ticks ----------
+       All three are Studio-only and off under reduced motion (the CSS sits in a no-preference media query; the script asks ok()). */
+    var studio=function(){ return document.documentElement.matches('.studio:not(.pn)'); };
+    (function(){
+      /* A spring for the sheets: damped, about 2% past the line at ~55% of the way, settled by the end. linear() where it is supported. */
+      var z=.78, w=7/z, wd=w*Math.sqrt(1-z*z), pts=[], i;
+      for(i=0;i<=32;i++){ var t=i/32; pts.push(i===32?1:+(1-Math.exp(-z*w*t)*(Math.cos(wd*t)+(z*w/wd)*Math.sin(wd*t))).toFixed(4)); }
+      var SPR=(window.CSS&&CSS.supports&&CSS.supports('transition-timing-function','linear(0, 1)'))?'linear('+pts.join(',')+')':'cubic-bezier(.3,1.25,.45,1)';
+      var P='html.studio:not(.pn) body', OUT='.2s cubic-bezier(.4,0,1,1)', IN='.44s '+SPR;
+      var css='html.studio:not(.pn) .panel.active.panel-enter.mo-in > *{ animation:none; }'   /* 7: the script raises the rows itself */
+        +'@media (prefers-reduced-motion:no-preference){'
+        /* 8. the backdrop dims lightly with a short blur; the full-screen log sheet keeps no blur (nothing shows behind it) */
+        /* (the dim is a layer of its own, so the panel itself is never see-through on the way up) */
+        +P+' :is(.lift-sheet,.morning-sheet):not(#_){ background:transparent; opacity:1; transition:none; }'
+        +P+' :is(.lift-sheet,.morning-sheet):not(#_)::before{ content:""; position:absolute; inset:0; z-index:-1; background:rgba(12,13,11,.35); opacity:0; transition:opacity .18s ease-in; }'
+        +P+' :is(.lift-sheet,.morning-sheet).sheet-open:not(#_)::before{ opacity:1; transition:opacity .24s ease-out; }'
+        +P+' :is(.lift-sheet:not(#logSheet),.morning-sheet):not(#_)::before{ -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); }'
+        +P+' .s3-scrim:not(#_){ background:rgba(12,13,11,.35); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); transition:opacity .18s ease-in; }'
+        +P+' .s3-sheet.in .s3-scrim:not(#_){ transition:opacity .24s ease-out; }'
+        /* the panel comes up on the spring and goes back down quickly */
+        +P+' :is(.lift-sheet-panel,.morning-panel,.s3-pn,.lf-sheet):not(#_){ transition:transform '+OUT+'; }'
+        +P+' :is(.sheet-open > .lift-sheet-panel,.sheet-open > .morning-panel,.s3-sheet.in .s3-pn,.lf-scrim.on .lf-sheet):not(#_){ transition:transform '+IN+'; }'
+        /* paper under the panel, so the overshoot never lifts it clear of the bottom edge */
+        +P+' :is(.lift-sheet-panel,.morning-panel,.s3-pn,.lf-sheet):not(#_):not(#__):not(#___):not(#____){ box-shadow:0 64px 0 0 var(--st-paper) !important; }'
+        /* the title settles in just after */
+        +P+' :is(.sheet-open > .lift-sheet-panel > .lift-sheet-head > span:first-child,.sheet-open > .morning-panel > .lift-sheet-head > span:first-child,.s3-sheet.in .s3-hd h3,.lf-scrim.on .lf-sh-h){ animation:moTi .3s .14s cubic-bezier(.2,.8,.2,1) backwards; }'
+        +'@keyframes moTi{ from{ opacity:0; transform:translateY(8px); } }'
+        /* 13. the Log set pill's tick */
+        +P+' #logSheet .s2-logbar .mo-tk{ position:absolute; z-index:2; display:block; pointer-events:none; background:var(--st-paper); border-radius:999px; }'
+        +P+' #logSheet .s2-logbar .mo-tk svg{ position:absolute; top:0; right:0; height:100%; box-sizing:border-box; padding:10px; fill:none; stroke:var(--st-ink); stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round; }'
+        +P+' #logSheet .s2-logbar .mo-tk path{ stroke-dasharray:24; }'
+        +'}';
+      var st=document.createElement('style'); st.id='moV336'; st.textContent=css; document.head.appendChild(st);
+    })();
+    /* 7. Tab change: the new colour sweeps over the band from the side its tab sits on (from the right when moving right). Two layers over
+       the band (body::after, z 0) and under the page (main, z 1), moved with transform only, gone after 340 ms; underneath, the band is already
+       the new colour, so nothing changes when they go. */
+    var ORDER=['insights','fuel','recover','plan','injuries','data','settings'];
+    window.__moSweep=function(a,b,ca,cb){
+      if(!ok()||!studio()||!ca||!cb) return false;
+      var ia=ORDER.indexOf(a), ib=ORDER.indexOf(b), dir=(ia<0||ib<0||ib>ia)?1:-1;
+      var was=document.getElementById('moSweep'); if(was) was.remove();
+      var W=document.documentElement.clientWidth||innerWidth, F=Math.round(W*.35);
+      var g=function(c){ return 'linear-gradient(180deg,'+c+' 0,'+c+' 50%,transparent 100%)'; };
+      var box=document.createElement('div'); box.id='moSweep'; box.setAttribute('aria-hidden','true');
+      box.style.cssText='position:absolute;top:0;left:0;right:0;height:calc(375px + env(safe-area-inset-top, 0px));z-index:1;pointer-events:none;overflow:hidden;background:'+g(ca);
+      var m=document.createElement('i'), edge=dir>0?'transparent 0,#000 '+F+'px':'#000 '+W+'px,transparent 100%';
+      m.style.cssText='position:absolute;top:0;bottom:0;left:'+(dir>0?-F:0)+'px;width:'+(W+F)+'px;background:'+g(cb)+';-webkit-mask-image:linear-gradient(90deg,'+edge+');mask-image:linear-gradient(90deg,'+edge+');will-change:transform';
+      box.appendChild(m); document.body.insertBefore(box,document.body.firstChild);
+      var done=function(){ if(box.parentNode) box.remove(); };
+      var an=m.animate([{transform:'translate3d('+(dir*(W+F))+'px,0,0)'},{transform:'translate3d(0,0,0)'}],{duration:340,easing:'cubic-bezier(.3,.7,.2,1)'});
+      an.onfinish=done; an.oncancel=done; setTimeout(done,700);
+      try{ document.body.animate([{opacity:0},{opacity:1}],{duration:240,easing:'ease-out',pseudoElement:'::before'}); }catch(e){}
+      return true;
+    };
+    /* 13. Logging a set: the Log set pill closes up into a tick at its right end, the set's mark in the ticks row fills left to right, and a
+       light tap is felt as the tick lands. The rest screen waits for the tick (its clock starts at the tap, as before). */
+    var logAt=-1e9;
+    function morph(b,bar){
+      var br=b.getBoundingClientRect(), pr=bar.getBoundingClientRect(); if(!br.width||!br.height) return;
+      var was=bar.querySelector('.mo-tk'); if(was) was.remove();
+      var h=br.height, d=Math.max(0,br.width-h), r=h/2+'px', k=document.createElement('span'); k.className='mo-tk'; k.setAttribute('aria-hidden','true');
+      k.innerHTML='<svg viewBox="0 0 24 24" style="width:'+h+'px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+      k.style.left=(br.left-pr.left-bar.clientLeft)+'px'; k.style.top=(br.top-pr.top-bar.clientTop)+'px'; k.style.width=br.width+'px'; k.style.height=h+'px';
+      bar.appendChild(k);
+      var full='inset(0 0 0 0 round '+r+')', dot='inset(0 0 0 '+d+'px round '+r+')', o={duration:480,easing:'cubic-bezier(.3,.7,.2,1)'};
+      var an=k.animate([{clipPath:full,opacity:0},{clipPath:full,opacity:1,offset:.08},{clipPath:dot,opacity:1,offset:.3},{clipPath:dot,opacity:1,offset:.88},{clipPath:full,opacity:0}],o);
+      b.animate([{opacity:1},{opacity:0,offset:.08},{opacity:0,offset:.9},{opacity:1}],o);
+      k.querySelector('path').animate([{strokeDashoffset:24},{strokeDashoffset:0}],{duration:120,delay:90,easing:'ease-out',fill:'backwards'});
+      an.onfinish=an.oncancel=function(){ k.remove(); };
+    }
+    document.addEventListener('click',function(e){
+      var t=e.target.closest&&e.target.closest('#logSheet .s2-logset, #logSheet .set-ticks .st-ok'); if(!t) return;
+      var pn=t.closest('.lift-sheet-panel'); if(pn&&(pn.getAttribute('data-kind')||'strength')!=='strength') return;
+      if(t.classList.contains('st-ok')){ if(t.getAttribute('aria-pressed')!=='true') logAt=performance.now(); return; }   /* the row's own tick: it fills itself; only the ticks row sweeps */
+      var bar=t.closest('.s2-logbar'); if(!bar||bar.dataset.fin) return;
+      logAt=performance.now();
+      setTimeout(function(){ try{ if(typeof haptic==='function') haptic('tap'); }catch(x){} },170);
+      if(ok()&&studio()) morph(t,bar);
+    },true);
+    (function(){
+      var sk=document.querySelector('#logSheet .s2-sticks');
+      if(sk) new MutationObserver(function(ms){ if(performance.now()-logAt>800||!ok()||!studio()) return;
+        ms.forEach(function(m){ var t=m.target; if(t.tagName==='I'&&t.classList.contains('on')&&!/\bon\b/.test(m.oldValue||'')) t.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0 0 0)'}],{duration:280,easing:'cubic-bezier(.3,.7,.2,1)'}); });
+      }).observe(sk,{subtree:true,attributes:true,attributeFilter:['class'],attributeOldValue:true});
+      var rs=document.getElementById('s2rest');
+      if(rs) new MutationObserver(function(){ var since=performance.now()-logAt; if(!rs.classList.contains('on')||since>320||!ok()||!studio()) return;
+        rs.getAnimations().forEach(function(a){ try{ a.effect.updateTiming({delay:Math.round(320-since),fill:'backwards'}); }catch(x){} });
+      }).observe(rs,{attributes:true,attributeFilter:['class']});
+    })();
   })();
 
   /* ---------- the morning streak ---------- */
