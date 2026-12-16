@@ -2956,6 +2956,10 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
      for a light ground. Every ground is dark now, so they are the base. */
   .injury-card{ border:2px solid var(--border-bold); border-radius:0; padding:var(--sp-3); margin-bottom:var(--sp-2); background:transparent; }
   .injury-head{ display:flex; align-items:center; gap:12px; margin-bottom:6px; }
+  /* The status lines had a third of the card beside the name and the gauge and wrapped to eight lines.
+     They take their own full-width line under them now. */
+  .injury-head{ flex-wrap:wrap; }
+  .injury-head > div:last-child{ flex:1 1 100% !important; }
   .injury-part{ font-weight:var(--fw-bold); font-size:var(--fs-md); letter-spacing:-0.02em; -webkit-text-stroke:0.3px currentColor; }
   .injury-meta{ font-family:var(--sans); font-size:var(--fs-tag); color:var(--dim); letter-spacing:-0.005em; -webkit-text-stroke:0.15px currentColor; }
   .injury-meta.injury-see{ color:var(--ink); font-weight:var(--fw-bold, 600); }
@@ -3919,7 +3923,9 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
   .ask-field.tiny input{ width:112px; flex:none; }
   /* Body-part quick picks under the free-text box: small outline pills, same ink as the sheet. */
   .inj-areas:not(#_){ display:flex; flex-wrap:wrap; gap:6px; padding-left:1.35em; margin-top:10px; }
-  .inj-areas:not(#_) button{ all:unset; box-sizing:border-box; min-height:32px; padding:6px 12px !important; border-radius:999px;
+  /* position:relative after all:unset: the global button::after tap pad is absolute, and on a static chip it
+     spread over the whole sheet, so a tap anywhere on Log an injury picked Neck. */
+  .inj-areas:not(#_) button{ all:unset; position:relative; box-sizing:border-box; min-height:32px; padding:6px 12px !important; border-radius:999px;
     border:1px solid currentColor; opacity:.55; font:500 13px var(--sans); cursor:pointer; color:inherit; }
   .inj-areas:not(#_) button.on{ opacity:1; font-weight:700; }
   /* TYPED AND PICKED ARE THE SAME ANSWER, SO THEY ARE SET THE SAME.
@@ -5962,6 +5968,8 @@ html.s2 .session-complete > b{ display:block; margin:0 -18px 14px; padding:22px 
 html.s2 .session-complete .perf-vs{ display:block; margin:10px 0 6px; padding:12px 14px; border-radius:16px; background:#151515; color:#C8F031; font:italic 800 24px/1.05 'Barlow Condensed','Arial Narrow',var(--sans),sans-serif; text-transform:uppercase; }
 html.s2 .session-complete .perf-vs.under{ color:#fff; }
 html.s2 .session-complete .perf-line{ display:block; margin:6px 0; font:500 15px/1.35 var(--sans); }
+/* The br before it is hidden under s2, so the run's note ran on from "7.8 km · 44 min" with no space. */
+html.s2 .session-complete .perf-note{ display:block; margin:6px 0; }
 html.s2 .session-complete .perf-line b{ font-weight:800; }
 html.s2 .session-complete .pr-line{ display:block; margin:8px 0; padding:12px 14px; border-radius:16px; background:#C8F031; color:#151515; font:700 15px/1.3 var(--sans); }
 html.s2 .session-complete .pr-line b{ font:italic 800 20px/1 'Barlow Condensed','Arial Narrow',var(--sans),sans-serif; text-transform:uppercase; margin-right:4px; }
@@ -6408,7 +6416,7 @@ html.s2 #s2done.on{ display:block; position:fixed; inset:0; z-index:95; overflow
 #s2done .bn .cf{ position:absolute; top:-24px; animation:s2fall var(--d) linear var(--del) infinite; }
 #s2done h2{ position:absolute; left:0; right:0; top:calc(56px + env(safe-area-inset-top, 0px)); margin:0; text-align:center; font:italic 800 56px/.92 'Barlow Condensed','Arial Narrow',sans-serif; text-transform:uppercase; }
 #s2done .body{ margin:14px 0 0; }
-#s2done .session-complete{ margin:0 16px !important; padding:0 !important; border:0 !important; background:transparent !important; }
+#s2done .session-complete{ margin:0 16px !important; padding:0 !important; border:0 !important; background:transparent !important; overflow:visible !important; }
 #s2done .session-complete > b{ display:none !important; }
 #s2done .btns{ display:flex; gap:10px; margin:16px 16px 0; }
 #s2done .btns button{ all:unset; box-sizing:border-box; flex:1; text-align:center; height:54px; display:flex; align-items:center; justify-content:center; border-radius:16px; cursor:pointer; font:italic 800 22px/1 'Barlow Condensed','Arial Narrow',sans-serif; text-transform:uppercase; border:2px solid #151515; }
@@ -6546,6 +6554,8 @@ html.s2 .panel.s2-open .group.s2-show button:not(.collapse-chevron):not(.s2-mt){
    arrow that marked an answer in the old look is gone, since it sat over the first letters. */
 html.studio :is(#goalSheet,#injurySheet,#panel-injuries,#panel-plan) .ask-list .ask-a:not(#_):not(#__){ text-indent:0 !important; padding-left:18px !important; padding-right:18px !important; text-align:center; }
 html.studio :is(#goalSheet,#injurySheet,#panel-injuries,#panel-plan) .ask-list .ask-a::before{ display:none !important; content:none !important; }
+/* The pain bands under "How easily does it flare up?" (6–10, 3–5, 0–2) kept the old ink plate, and the Studio ink rule made the numbers ink too: three black boxes. Paper on ink, like the other Studio pills. */
+html.studio body #injurySheet .plan-key:not(#_):not(#__){ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border-radius:999px; padding:2px 8px; font:500 11px var(--st-font) !important; letter-spacing:.04em; }
 html.studio :is(#goalSheet,#injurySheet,#panel-injuries,#panel-plan) .ask-list .ask-a[aria-checked="true"]:not(#_):not(#__){ background:var(--st-ink, #141414) !important; color:var(--st-paper, #f3f1ec) !important; border-color:var(--st-ink, #141414) !important; opacity:1 !important; }
 /* PAGE SHEETS (Program, Goals, Block, Weight, Sport): full pages with the same banner as every other page */
 html.s2 :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet) .lift-sheet-panel{ height:100vh; height:100dvh; max-height:none; border-radius:0; padding-top:0; background:#F6F1E7; }
@@ -6696,6 +6706,8 @@ html.studio .s3-macro .mk-f{ background:color-mix(in srgb, var(--st-ink) 22%, tr
 .s3-macro .mc-leg em{ font-style:normal; opacity:.65; font-variant-numeric:tabular-nums; }
 .s3-weekc .wk-h{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin:0 0 8px; }
 .s3-weekc .wk-h + .s3-bars, .s3-weekc .wk-h + .dots{ margin-bottom:16px; }
+/* With calories logged the week opens on bare bars (no header), so Protein sat right on the day letters. */
+.s3-weekc .s3-bars + .wk-h{ margin-top:16px; }
 .s3-weekc .wk-h b{ font:italic 800 22px/1 'Barlow Condensed','Arial Narrow',sans-serif; text-transform:uppercase; } .s3-weekc .wk-h span{ font:500 13px var(--sans); color:#55554f; text-align:right; }
 .s3-bars{ position:relative; display:flex; gap:8px; height:150px; align-items:stretch; }
 .s3-bars .bc{ flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:3px; }
@@ -7328,6 +7340,9 @@ html.studio body :is(.rec-title,.s2-focus h3,.s2-focus .ttl,.rest-word,.s2-doneh
 html.studio body :is(.review-done-btn,.rest-build){ background:var(--st-ink) !important; color:var(--st-paper) !important; border:0 !important; border-radius:999px !important; font-size:12px !important; letter-spacing:.09em !important; text-transform:uppercase !important; font-weight:500 !important; }
 html.studio body .s2-sumcard, html.studio body .s2-sumcard.on{ background:transparent !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; box-shadow:none !important; color:var(--st-ink) !important; }
 html.studio body .s2-sumcard.on{ box-shadow:inset 4px 0 0 var(--st-ink) !important; }
+/* A long status ("Log a hard effort to see a time") wrapped under the goal and was pushed to the right edge, floating mid-row. Goal on top, status under it, both from the left, like every other row. */
+html.studio body .s2-sumcard .ln{ flex-direction:column; align-items:flex-start; gap:2px; }
+html.studio body .s2-sumcard .ln span{ margin-left:0; text-align:left; white-space:normal; }
 html.studio body :is(.s2-sumcard,.s2-pill,.s2-tag,.chip)[class*="on"], html.studio body .s2-sumcard .tag{ color:var(--st-ink) !important; }
 html.studio .s3-bars .bt i.ok, html.studio .s3-bars .bt i.w{ background:var(--s2-tone) !important; }
 html.studio[data-studio="colour"] .s3-bars .bt i.ok, html.studio[data-studio="colour"] .s3-bars .bt i.w{ background:var(--st-ink) !important; }
@@ -7347,6 +7362,9 @@ html.studio #trendMetricPills .type-btn.active{ background:transparent !importan
 html.studio #trendMetricPills .type-btn .ml{ font-size:11px !important; letter-spacing:.09em; text-transform:uppercase; }
 html.studio #trendMetricPills .type-btn .mv2{ font-size:22px !important; font-weight:300 !important; letter-spacing:-.03em; }
 html.studio #trendMetricPills .type-btn svg{ opacity:.7; max-width:70px; }
+/* Performance rows sat 4px in and 6px narrower than the Recovery and Body rows above them, with a lighter rule. Same grid now. */
+html.studio body.tab-data .s2-perf.on{ padding:0 !important; }
+html.studio .s2-prow:not(#_){ padding:12px 22px !important; min-height:54px; border-bottom:0 !important; border-top:1px solid var(--st-line) !important; }
 /* TRACK sub-views (History, Muscles, metric detail) — same hairline language as Trends */
 html.studio:not(.pn) #panel-data .group-head:not(#_):not(#__){ counter-increment:stsec; display:flex; align-items:baseline; gap:12px; }
 html.studio:not(.pn) #panel-data .group-head:not(#_):not(#__)::before{ content:counter(stsec,decimal-leading-zero) !important; display:inline !important; color:var(--st-dim); font:300 11px var(--sans); font-variant-numeric:tabular-nums; letter-spacing:.06em; }
@@ -8097,9 +8115,9 @@ html.studio:not(.pn) body :is(#sessionCompleteCard,#s2done) .session-complete .p
 html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .band-chip:not(#_):not(#__){ background:transparent !important; border:1px solid var(--st-line) !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
 html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .band-chip *:not(#_):not(#__){ background:transparent !important; }
 html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .pr-line:not(#_):not(#__){ display:block !important; background:transparent !important; border:0 !important; border-top:1px solid var(--st-line) !important; border-radius:0 !important; padding:10px 0 !important; font:400 14px/1.35 var(--st-font) !important; }
-html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .pr-line b:not(#_):not(#__){ font:500 14px var(--st-font) !important; text-transform:none !important; }
+html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .pr-line b:not(#_):not(#__){ display:inline !important; font:500 14px var(--st-font) !important; text-transform:none !important; }
 html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .ps-d:not(#_):not(#__){ background:transparent !important; border:1px solid var(--st-line) !important; }
-html.studio:not(.pn) :is(#sessionCompleteCard,#s2done) .session-complete .ps-d.up:not(#_):not(#__){ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border-color:var(--st-ink) !important; }
+html.studio:not(.pn) body :is(#sessionCompleteCard,#s2done) .session-complete .ps-d.up:not(#_):not(#__):not(#___):not(#____){ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border-color:var(--st-ink) !important; }
 /* TRAIN, lighter: one question per screen. */
 /* Today: the suggestion's kind chip ("ADD") and its confidence bar said nothing the title does not. */
 html.s2 body.tab-insights #todayCardStack .rec-head:not(#_):not(#__){ display:none !important; }
@@ -50373,9 +50391,10 @@ async function openInjuryCheckSheet(){
   const close = ()=>{ sheet.classList.remove('sheet-open'); setTimeout(()=> sheet.remove(), SHEET_MS); };
   sheet.addEventListener('click', async e=>{
     const dot = e.target.closest('.ic-dot');
-    if(dot){ dot.closest('.ic-scale').querySelectorAll('.ic-dot').forEach(b=> b.classList.toggle('on', b === dot)); label(); return; }
+    /* Clear the look sweep's tags too (as on the session chips): left on, the last rating stayed solid black after picking another, though the sheet says it is the outlined one. */
+    if(dot){ dot.closest('.ic-scale').querySelectorAll('.ic-dot').forEach(b=>{ b.classList.toggle('on', b === dot); b.classList.remove('st-dark','st-pill','st-flat'); }); label(); return; }
     const chip = e.target.closest('.ic-flag');
-    if(chip){ const on = !chip.classList.contains('on'); chip.classList.toggle('on', on); chip.setAttribute('aria-pressed', String(on)); return; }
+    if(chip){ const on = !chip.classList.contains('on'); chip.classList.toggle('on', on); chip.classList.remove('st-dark','st-pill','st-flat'); chip.setAttribute('aria-pressed', String(on)); return; }
     if(e.target.closest('.ic-save')){
       let flagged = false, healed = 0;
       for(const sc of sheet.querySelectorAll('.ic-scale')){
