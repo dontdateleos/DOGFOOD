@@ -773,6 +773,83 @@ const results = await p.evaluate(async () => {
     const empty = await paintRestUpNext(null, 0, null);
     t('restday.nothing_planned_shows_nothing', empty === false && box.hidden && box.innerHTML === '', box.innerHTML);
   }
+
+  /* Conditioning: the library under the recovery cost, the effort and the benchmark clock. */
+  {
+    let ok = true, why = '';
+    for(let i = 0; i < 30; i++){ for(const tag of ['upper', 'lower', 'full_body']){ const f = pickFinisher(tag, i, false, {}, 10, { maxCost: 'l' }); if(f && f.recovery !== 'l'){ ok = false; why = f.key; } } }
+    t('cond.finisher_respects_cost_cap', ok, why);
+    let noSkill = true;
+    for(let i = 0; i < 30; i++){ const f = pickFinisher('full_body', i, false, {}, 10, {}); if(f && COND_BY_KEY[f.key].sk) noSkill = false; }
+    t('cond.no_swing_finisher_without_swings', noSkill, '');
+    let mOk = true;
+    for(let i = 0; i < 20; i++){ const m = buildMetconBlock(i, false, null, {}, null, { maxCost: 'm' }); if(m.details.metcon.recovery === 'h') mOk = false; }
+    t('cond.metcon_respects_cost_cap', mOk, '');
+    const med = CONDITIONING.items.find(o => o.c === 'm');
+    const hi = condChargeCost({ key: med.k, rpe: 10 }), lo = condChargeCost({ key: med.k, rpe: 5 }), plain = condChargeCost({ key: med.k });
+    t('cond.charge_cost_scales_with_effort', hi > plain && plain > lo && plain === COND_CHARGE_COST.m, [lo, plain, hi].join(','));
+    const line = condResultLine({ key: 'metcon_023', score: '7 rounds', rpe: 8 }, { score: '6 rounds' });
+    t('cond.result_line_is_short', line === 'Round Standard · 7 rounds · RPE 8 · last 6 rounds', line);
+
+    /* A finisher the day before a tempo run is a light one, or none. */
+    const D = shiftDateStr(todayStr, 2), N = shiftDateStr(D, 1);
+    const keys = [`weekplan:${D}:am`, `weekplan:${D}:pm`, `weekplan:${N}:am`, `weekplan:${N}:pm`];
+    const old = []; for(const k of keys){ try{ old.push((await window.storage.get(k)).value); } catch(e){ old.push(null); } }
+    for(const k of keys){ try{ await window.storage.delete(k); } catch(e){} }
+    const fin = condDetail(COND_BY_KEY['finisher_005'], []);
+    await window.storage.set(keys[0], JSON.stringify({ type: 'strength', details: { workoutTag: 'upper', plannedFocus: 'hypertrophy', exercises: [], finisher: fin } }));
+    await window.storage.set(keys[2], JSON.stringify({ type: 'run', details: { runType: 'tempo', distanceKm: 5 } }));
+    await tuneConditioningForRecovery([D]);
+    const after = JSON.parse((await window.storage.get(keys[0])).value).details.finisher;
+    t('cond.finisher_light_before_a_hard_day', !after || after.recovery === 'l', JSON.stringify(after && after.key));
+    await window.storage.set(keys[2], JSON.stringify({ type: 'run', details: { runType: 'easy', distanceKm: 5 } }));
+    await window.storage.set(keys[0], JSON.stringify({ type: 'strength', details: { workoutTag: 'upper', plannedFocus: 'hypertrophy', exercises: [], finisher: fin } }));
+    await tuneConditioningForRecovery([D]);
+    t('cond.finisher_kept_before_an_easy_day', JSON.parse((await window.storage.get(keys[0])).value).details.finisher.key === 'finisher_005', '');
+    for(let i = 0; i < keys.length; i++){ if(old[i] == null){ try{ await window.storage.delete(keys[i]); } catch(e){} } else await window.storage.set(keys[i], old[i]); }
+
+    /* A benchmark that was planned and missed does not hold the next one off. */
+    let oldBp = null; try{ oldBp = (await window.storage.get('settings:benchmarkPlanned')).value; } catch(e){}
+    await window.storage.set('settings:benchmarkPlanned', JSON.stringify({ date: shiftDateStr(todayStr, -10), key: 'metcon_023' }));
+    const st = await benchmarkState();
+    const hadResult = st.results.some(x => x.date >= shiftDateStr(todayStr, -10));
+    t('cond.missed_benchmark_does_not_block', hadResult || (st.planned === null && (st.lastDate == null || st.lastDate < shiftDateStr(todayStr, -10))), JSON.stringify(st.lastDate));
+    if(oldBp == null){ try{ await window.storage.delete('settings:benchmarkPlanned'); } catch(e){} } else await window.storage.set('settings:benchmarkPlanned', oldBp);
+  }
+
+  /* Runs and mobility: the estimate is what the plan was sized to, and Today shows that number. */
+  {
+    const R = WORKOUT_TIME_ESTIMATE.running, len = 45;
+    const sized = rt => Math.round(((len - runPrepMin(rt) - (R.intervalRecoveryBufferMin[rt] || 0)) / R.defaultPaceMinPerKm[rt]) * 10) / 10;
+    const off = ['easy', 'tempo', 'interval'].map(rt => [rt, estimateSessionDuration({ type: 'run', details: { runType: rt, distanceKm: sized(rt) } }, null, null, len)]);
+    t('estimate.run_is_what_it_was_sized_to', off.every(([, m]) => Math.abs(m - len) <= 1), JSON.stringify(off));
+
+    const keys = ['am', 'pm'].map(sl => `weekplan:${todayStr}:${sl}`);
+    const old = []; for(const k of keys){ try{ old.push((await window.storage.get(k)).value); } catch(e){ old.push(null); } }
+    let oldMirror = null; try{ oldMirror = (await window.storage.get(`planned_session:${todayStr}`)).value; } catch(e){}
+    const wasType = todaySessionType;
+    try{ await window.storage.delete(keys[1]); } catch(e){}
+    try{ await window.storage.delete(`planned_session:${todayStr}`); } catch(e){}
+    const head = () => +((/~(\d+)/.exec((document.querySelector('#todayWorkoutSummary .head-est') || {}).textContent || '') || [])[1]);
+    const run = { type: 'run', details: { runType: 'tempo', distanceKm: 4 } };
+    await window.storage.set(keys[0], JSON.stringify(run));
+    todaySessionType = 'run';
+    await renderTodayWorkoutSummary(); await generateWarmup();
+    const est = estimateSessionDuration(run, await getPersonalPaceByType(), await getPersonalSetsByCategory(), null);
+    const warm = +((/~(\d+)/.exec(document.getElementById('warmupEstimate').textContent || '') || [])[1] || 0);
+    t('today.run_time_is_the_planned_estimate', head() === est && est > 0, `shown ${head()}, estimate ${est}`);
+    t('today.run_warmup_does_not_count_the_jog_again', warm > 0 && warm < 10, `warm-up ${warm}`);
+    const mob = { type: 'mobility', details: { stretches: [{ name: 'Couch stretch', area: 'hips', sets: 2, holdSeconds: 45 }, { name: 'Pigeon', area: 'glutes', sets: 2, holdSeconds: 45 }, { name: 'Cat-cow', area: 'lower_back', sets: 2, reps: 8 }] } };
+    await window.storage.set(keys[0], JSON.stringify(mob));
+    todaySessionType = 'mobility';
+    await renderTodayWorkoutSummary(); await generateWarmup(); await generateMobility();
+    const mEst = estimateSessionDuration(mob, null, null, null);
+    t('today.mobility_time_is_the_planned_estimate', head() === mEst && mEst > 0
+      && document.getElementById('warmupSection').style.display === 'none' && document.getElementById('mobilitySection').style.display === 'none', `shown ${head()}, estimate ${mEst}`);
+    for(let i = 0; i < keys.length; i++){ if(old[i] == null){ try{ await window.storage.delete(keys[i]); } catch(e){} } else await window.storage.set(keys[i], old[i]); }
+    if(oldMirror != null) await window.storage.set(`planned_session:${todayStr}`, oldMirror);
+    todaySessionType = wasType;
+  }
   return out;
 });
 
