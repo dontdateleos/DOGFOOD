@@ -6475,6 +6475,15 @@ html.s2 #logSheet .lift-sheet-panel:is([data-kind="run"],[data-kind="mobility"])
 /* A run with reps shows its plan above the boxes: what to do, then what you did. */
 .run-plan-line{ margin:4px 0 14px; font-size:14px; line-height:1.45; }
 .run-plan-line b{ display:block; font-weight:500; font-size:11px; letter-spacing:.1em; text-transform:uppercase; opacity:.6; margin-bottom:2px; }
+/* The shape of a hard run: easy parts low, reps tall, in the ink of the text around it. */
+.run-shape{ display:grid; column-gap:2px; row-gap:6px; align-items:end; margin:14px 0 18px; max-width:340px; color:inherit; }
+.run-shape > i, .run-shape .rs-m > i{ display:block; height:5px; min-width:2px; background:currentColor; opacity:.3; }
+.run-shape .rs-m{ display:flex; gap:2px; align-items:flex-end; min-width:0; }
+.run-shape .rs-m > i{ flex-basis:0; }
+.run-shape .rs-m > i.on{ height:20px; opacity:1; }
+.run-shape .rs-l{ grid-row:2; font:500 9.5px/1.2 var(--st-font,Inter,system-ui,sans-serif); letter-spacing:.09em; text-transform:uppercase; white-space:nowrap; opacity:.72; }
+.run-shape .rs-a{ grid-column:1; } .run-shape .rs-c{ grid-column:2; justify-self:center; } .run-shape .rs-r{ grid-column:3; justify-self:end; }
+.run-plan-line .run-shape{ margin:12px 0 4px; }
 html.s2 #logSheet .lift-sheet-panel:is([data-kind="run"],[data-kind="mobility"]) .log-acts #logWeekSessionBtn{ display:none; }
 html.s2 #logSheet .lift-sheet-panel[data-kind="run"] #blockEditPanel > .edit-row, html.s2 #logSheet .lift-sheet-panel[data-kind="run"] #blockEditPanel > .run-pace{ margin:0 0 10px; padding:14px 16px; border:1.5px solid #E4DCCB; border-radius:18px; background:#FBF8F2; }
 html.s2 #logSheet #weekRunType{ font:700 18px 'Barlow',sans-serif; border-radius:999px !important; padding:10px 16px; width:100%; }
@@ -7535,6 +7544,20 @@ html.studio:not(.pn) #s2rest .next b{ font:300 28px/1.05 var(--st-font); font-st
 html.studio:not(.pn) #s2rest .next span{ color:var(--st-dim); }
 html.studio body.st-e-fuel #panel-fuel .s3-hero, html.studio body.st-e-recover #panel-recover .s3-hero, html.studio body.st-e-data #trendPeriodPills{ display:none !important; }
 html.studio .st-emp .art{ height:92px; }
+/* CHARGE GAUGE under the Recover number: ink up to today's score, every fifth tick taller. */
+.st-gauge{ display:none; }
+html.studio .s3-hero .st-gauge{ display:block; margin:12px 0 14px; max-width:340px; }
+html.studio .s3-hero[hidden] .st-gauge{ display:none; }
+.st-gauge .gt{ display:flex; align-items:flex-end; gap:2px; height:22px; }
+.st-gauge .gt i{ display:block; flex:1 1 0; height:13px; background:var(--st-ink,#111); opacity:.22; }
+.st-gauge .gt i.tt{ height:22px; }
+.st-gauge .gt i.on{ opacity:1; }
+.st-gauge .gs{ position:relative; display:flex; justify-content:space-between; margin-top:6px; font:500 9.5px/1.2 var(--st-font,Inter,system-ui,sans-serif); letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim,rgba(17,17,17,.62)); }
+.st-gauge .gn{ position:absolute; top:0; transform:translateX(-50%); white-space:nowrap; }
+html.studio .st-emp .st-ghost{ margin:18px 0 18px; }
+html.studio .st-emp .st-ghost .gb{ display:flex; align-items:flex-end; gap:3px; height:76px; -webkit-mask:linear-gradient(90deg,#000 55%,transparent); mask:linear-gradient(90deg,#000 55%,transparent); }
+html.studio .st-emp .st-ghost .gb i{ display:block; flex:1 1 0; background:var(--st-ink); opacity:.14; }
+html.studio .st-emp .st-ghost .gl:not(#_):not(#__){ margin-top:10px; font:500 10.5px/1.2 var(--st-font) !important; letter-spacing:.1em; text-transform:uppercase; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
 html.studio .st-blk.st-emp .fig.sess:not(#_){ font-size:44px; }
 html.studio .st-blk.st-emp.mini .fig.sess:not(#_){ font-size:30px; }
 html.studio .st-emp.mini{ padding-top:2px; padding-bottom:10px; } html.studio .st-emp.mini .cap{ margin-top:8px; }
@@ -7801,6 +7824,15 @@ html.studio:not(.pn):not(#_):not(#__) .s3-bars .tl{ border-top:1px dashed var(--
 html.studio:not(.pn):not(#_):not(#__) .s3-bars .tl.hi span{ display:none !important; }
 html.studio:not(.pn):not(#_):not(#__) .s3-bars .tl span{ left:auto !important; right:0 !important; top:-15px !important; background:transparent !important; border:0 !important; border-radius:0 !important; padding:0 !important; font:500 9.5px/1 var(--st-font) !important; letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
 
+/* FUEL WEEK: the target line carries its label, today's bar is the tab colour (tap a bar for its number). */
+html.studio:not(.pn):not(#_):not(#__) .s3-bars.fw .tl span{ color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; top:-14px !important; }
+html.studio:not(.pn):not(#_):not(#__) .s3-bars.fw .tl.tl-l span{ left:0 !important; right:auto !important; }
+.s3-bars .tlk{ display:none; }
+html.studio:not(.pn):not(#_):not(#__) .s3-bars.fw .tlk{ display:flex; align-items:center; gap:6px; position:absolute; right:0; top:-2px; z-index:3; pointer-events:none; font:500 9.5px/1 var(--st-font); letter-spacing:.09em; text-transform:uppercase; color:var(--st-ink); -webkit-text-fill-color:var(--st-ink); }
+html.studio:not(.pn):not(#_):not(#__) .s3-bars.fw .tlk::before{ content:''; width:14px; border-top:1px dashed var(--st-ink); opacity:.6; }
+html.studio:not(.pn):not(#_):not(#__):not(#___) .s3-weekc .s3-bars.fw .bc:not(.sel) .bv{ visibility:hidden; }
+html.studio:not(.pn):not(#_):not(#__):not(#___) .s3-bars.fw .bc.td .bt i{ background:var(--s2-tone,var(--st-ink)) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___) .s3-bars.fw .bc.td .bl{ color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; font-weight:700; }
 /* Week charts say it once: a number on today's bar only, not on all seven. */
 html.studio:not(.pn):not(#_):not(#__) .s3-weekc .s3-bars .bc:not(:last-child) .bv{ visibility:hidden; }
 /* The morning check-in in White and Black: a flat colour screen (a different tab colour each day) instead of the Piñata card. Piñata keeps its fox. */
@@ -7827,6 +7859,16 @@ html.studio:not(.pn):not(#_) #logSheet .s2-steps > button{ all:unset; box-sizing
 html.studio:not(.pn):not(#_) #logSheet .s2-steps > button.cur{ color:var(--st-ink); -webkit-text-fill-color:var(--st-ink); }
 html.studio:not(.pn):not(#_) #logSheet .s2-steps > button.cur::before{ content:''; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--st-ink); }
 html.studio:not(.pn):not(#_) #logSheet .s2-steps > button::after{ display:none !important; }
+/* SET TICKS under the sub-tabs: a tick per set, grouped by lift, filled as each is logged. Lifts page only. */
+.s2-sticks{ display:none; }
+html.s2 #logSheet .lift-sheet-panel:not([data-phase="warm"]):not([data-phase="cool"]) .s2-sticks:not([hidden]){ display:block; margin:16px 0 14px; }
+.s2-sticks .tk{ display:flex; align-items:flex-end; gap:8px; height:16px; }
+.s2-sticks .g{ display:flex; align-items:flex-end; gap:2px; flex:1 1 0; min-width:0; }
+.s2-sticks i{ display:block; flex:1 1 0; min-width:3px; max-width:22px; height:6px; background:var(--st-ink,#111); opacity:.22; }
+.s2-sticks i.on{ height:16px; opacity:1; }
+.s2-sticks.anim i{ transition:height .28s cubic-bezier(.2,.7,.2,1), opacity .28s; }
+.s2-sticks .stl{ margin-top:9px; font:500 10.5px/1.2 var(--st-font,Inter,system-ui,sans-serif); letter-spacing:.1em; text-transform:uppercase; color:var(--st-ink,#111); }
+@media (prefers-reduced-motion: reduce){ .s2-sticks i{ transition:none !important; } }
 html.studio:not(.pn):not(#_) #logSheet .log-date-row{ display:flex !important; flex-wrap:nowrap !important; align-items:center; gap:4px; margin:18px 0 6px !important; padding:0 !important; border:0 !important; background:none !important; }
 html.studio:not(.pn):not(#_) #logSheet .log-date-row > button:not(.log-slot-btn){ all:unset; box-sizing:border-box; position:relative; cursor:pointer; min-width:32px; height:32px; display:flex; align-items:center; justify-content:center; font:400 20px/1 var(--st-font); color:var(--st-dim); }
 html.studio:not(.pn):not(#_) #logSheet .log-date-row > button::after{ display:none !important; }
@@ -29992,7 +30034,7 @@ async function openBlockEditor(date, slot, block){
       <div class="edit-row log-notes-row"><input type="text" id="weekSessionNotes" placeholder="how it actually went"></div>`;
   } else if(block.type === 'run'){
     const planLine = runPlanText(block.details || {});
-    fieldsHtml = `${planLine ? `<div class="run-plan-line"><b>Plan</b> ${escapeHtmlLite(planLine)}</div>` : ''}
+    fieldsHtml = `${planLine ? `<div class="run-plan-line"><b>Plan</b> ${escapeHtmlLite(planLine)}${runShapeHtml((block.details || {}).reps)}</div>` : ''}
       <div class="ask-q">What kind of run?</div>
       <div class="edit-row log-one"><select id="weekRunType">
         <option value="">— type —</option>
@@ -30765,6 +30807,8 @@ document.getElementById('logWeekSessionBtn').addEventListener('click', async ()=
         ...(block && block.details && block.details.walkRun ? { walkRun: true } : {}),
         // What was planned, so the run's page can show it beside what you did.
         ...(block && block.details && runPlanText(block.details) ? { plan: runPlanText(block.details) } : {}),
+        // Its shape too, so the run's page can draw the same bar (runShapeHtml). Display only.
+        ...(block && block.details && block.details.reps && block.details.reps.n ? { planReps: block.details.reps } : {}),
         /* THE NOTE GOES INTO THE RECORD. It was written to the plan and never to the
            session, so "legs heavy, humid" lived on a weekplan entry that regenerating the
            week deletes, and nothing reading training history could ever see it. */
@@ -48015,6 +48059,28 @@ function runPlanSteps(d, opt){
   if(!d || !d.reps || !d.reps.n) return null;
   return [['Warm up', `${d.reps.warmKm} km easy`], ['Then', runRepsMain(d.reps, opt)], ['Cool down', `${d.reps.coolKm} km easy`]];
 }
+/* Still motion: the system's reduced motion, or calm mode in Settings. */
+function pmStill(){
+  try{ if(localStorage.getItem('eyes:calm') === '1') return true; }catch(e){}
+  try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; }
+}
+/* THE SHAPE OF A HARD RUN, DRAWN. One bar for the whole session, each part as wide as the
+   minutes it takes: the easy warm-up and cool-down low, each rep tall, the jogs between low.
+   Drawn only from details.reps, so a plain run (or an old one) draws nothing. Visual only. */
+function runShapeHtml(r){
+  if(!r || !(r.n > 0) || !(r.onSec > 0)) return '';
+  const easy = r.easyPace > 0 ? r.easyPace : 6;
+  const wMin = (+r.warmKm || 0) * easy, cMin = (+r.coolKm || 0) * easy, on = r.onSec / 60, off = (+r.offSec || 0) / 60;
+  const mid = r.n * (on + off);
+  let segs = '';
+  for(let i = 0; i < r.n; i++) segs += `<i class="on" style="flex-grow:${on}"></i>` + (off ? `<i style="flex-grow:${off}"></i>` : '');
+  const p = r.onPace ? (formatPace(r.onPace) || '').replace('/km', '') : '';
+  const midTxt = r.kind === 'hills' ? `${r.n} × ${runSecText(r.onSec)} uphill` : `${r.n} × ${runSecText(r.onSec)}${p ? ' @ ' + p : ''}`;
+  const lab = `${r.warmKm} km easy, then ${midTxt}, then ${r.coolKm} km easy`;
+  return `<div class="run-shape" role="img" aria-label="${lab}" style="grid-template-columns:${wMin.toFixed(2)}fr ${mid.toFixed(2)}fr ${cMin.toFixed(2)}fr">`
+    + `<i class="rs-e"></i><span class="rs-m">${segs}</span><i class="rs-e"></i>`
+    + `<span class="rs-l rs-a">${r.warmKm} km easy</span><span class="rs-l rs-c">${midTxt}</span><span class="rs-l rs-r">${r.coolKm} km</span></div>`;
+}
 
 /* ---------- TAPER, RACE AND RECOVERY ----------
    Every race got the same two weeks at 75% then 55%. A marathon needs longer to shed its
@@ -55203,6 +55269,8 @@ loadGoalProfile().then(async ()=>{
         var howto=function(e){ var li=e.target.closest&&e.target.closest('li[data-howto]'); if(!li) return; if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ') return; e.preventDefault(); try{ lfOpenTips(li.getAttribute('data-howto')); }catch(x){} };
         prev.addEventListener('click',howto); prev.addEventListener('keydown',howto); }
       var found=await getTodaysBlockAndSlotForType(ty), b=found&&found.block, html='';
+      /* The run's shape bar on the Today card follows the same block. */
+      var rsh=(ty==='run'&&b&&b.type==='run'&&b.details)?runShapeHtml(b.details.reps):''; if(hero.__shape!==rsh){ hero.__shape=rsh; stRunShape(); }
       if(b&&b.type==='strength'&&b.details&&(b.details.exercises||[]).length){
         try{ await loadExerciseHistory(todayStr); }catch(x){}
         var fInfo=SESSION_FOCUS_INFO[b.details.plannedFocus], items='';
@@ -55239,6 +55307,13 @@ loadGoalProfile().then(async ()=>{
       if(html!==prevSig){ prevSig=html; prev.innerHTML=html; }
       prev.classList.toggle('on',!!html&&hero.classList.contains('on'));
     }catch(e){ if(prev) prev.classList.remove('on'); }
+  }
+  /* The shape bar sits on the Studio Today card, under the time and above Start; only for a planned run with reps, not once it is done. */
+  function stRunShape(){
+    var sess=document.getElementById('stSessHero'), H=window.__s2hero; if(!sess) return;
+    var old=sess.querySelector('.run-shape'), want=(H&&H.dataset.type==='run'&&!H.dataset.empty&&!(window.__s2doneTy&&window.__s2doneTy.run))?(H.__shape||''):'';
+    if(old&&old.__src===want) return; if(old) old.remove(); if(!want) return;
+    var t=document.createElement('div'); t.innerHTML=want; var el=t.firstChild; el.__src=want; var go=sess.querySelector('.st-btn'); if(go) sess.insertBefore(el,go); else sess.appendChild(el);
   }
   function esc2(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   var _pt=0; function schedHero(){ clearTimeout(_pt); _pt=setTimeout(function(){ paintHero(); try{ if(STUDIO) setTimeout(stRefresh,40); }catch(e){} },60); }
@@ -55313,7 +55388,7 @@ loadGoalProfile().then(async ()=>{
     var anyData=['charge','restingHR','sleepHrs','sleepDebt','weight','bodyFat'].some(function(x){ return ser[x]&&ser[x].length; });
     document.body.classList.toggle('st-e-data',!anyData);
     if(!anyData){ if(stHeroEl&&stHeroEl.parentNode){ stHeroEl.parentNode.removeChild(stHeroEl); stHeroEl=null; }
-      stEmp('stEmpData','trendsDataView',null,{lab:'Trends',t:'Nothing to see. Yet.',cap:'Check in each morning and the lines start drawing themselves.',btn:'Check in'},function(){ stNav('recover'); }); return; }
+      stEmp('stEmpData','trendsDataView',null,{lab:'Trends',t:'Nothing to see. Yet.',cap:'Check in each morning and the lines start drawing themselves.',btn:'Check in',ghost:'Your charge, once you check in'},function(){ stNav('recover'); }); return; }
     stRm('stEmpData');
     var raw=(ser[k]||[]).slice(), vals=raw, unitWord='days', n=30;
     function chunk(a,sz,cnt){ var out=[]; for(var i=a.length;i>0&&out.length<cnt;i-=sz){ var sl=a.slice(Math.max(0,i-sz),i); out.unshift(sl.reduce(function(x,y){ return x+y; },0)/sl.length); } return out; }
@@ -55363,6 +55438,7 @@ loadGoalProfile().then(async ()=>{
     if(!window.__stFresh||reduced()||window.__stPlayed[key]) return; window.__stPlayed[key]=1;
     [].forEach.call(el.querySelectorAll('.lab,.fig,.cap,.ttl,.mins,.go,#trendPeriodPills'),function(n,i){ n.animate([{opacity:.4,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:260,delay:i*20,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'}); });
     [].forEach.call(el.querySelectorAll('.fig,.mins'),function(n){ stCount(n,key==='stHero'?600:0); });
+    [].forEach.call(el.querySelectorAll('.st-gauge'),function(g){ if(g.__play) g.__play(); });
     var rs=el.querySelectorAll('svg rect'), st=Math.min(18,400/Math.max(1,rs.length));
     [].forEach.call(rs,function(r,i){ r.style.transformBox='fill-box'; r.style.transformOrigin='50% 100%'; r.animate([{transform:'scaleY(0)'},{transform:'scaleY(1)'}],{duration:560,delay:200+i*st,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'}); });
   }
@@ -55388,7 +55464,9 @@ loadGoalProfile().then(async ()=>{
   }
   /* Empty states: a short line and one clear action instead of a hero number over a flat chart. The .art slot is left empty for an illustration later. */
   function stRm(id){ var e=document.getElementById(id); if(e&&e.parentNode) e.parentNode.removeChild(e); }
-  function stEmpHtml(o){ return '<div class="lab">'+o.lab+'</div><div class="fig sess">'+o.t+'</div><p class="cap">'+o.cap+'</p>'+(o.mini?'':'<div class="art" data-slot="illustration" aria-hidden="true"></div>')+(o.btn?'<button type="button" class="go st-btn">'+o.btn+'</button>':''); }
+  /* GHOST: a faint chart of what will be here, with one quiet line saying what fills it. Static, so nothing to calm. */
+  function stGhost(cap){ var h=''; for(var i=0;i<28;i++){ var v=26+46*(i/27)+11*Math.sin(i*1.7)+6*Math.sin(i*0.6); h+='<i style="height:'+Math.max(14,Math.min(96,v)).toFixed(0)+'%"></i>'; } return '<div class="st-ghost" aria-hidden="true"><div class="gb">'+h+'</div><div class="gl">'+cap+'</div></div>'; }
+  function stEmpHtml(o){ return '<div class="lab">'+o.lab+'</div><div class="fig sess">'+o.t+'</div><p class="cap">'+o.cap+'</p>'+(o.mini?'':(o.ghost?stGhost(o.ghost):'<div class="art" data-slot="illustration" aria-hidden="true"></div>'))+(o.btn?'<button type="button" class="go st-btn">'+o.btn+'</button>':''); }
   function stEmp(id,panelId,where,o,act){ stPlace(id,panelId,where,stEmpHtml(o)); var el=document.getElementById(id); if(!el) return; el.classList.add('st-emp'); el.classList.toggle('mini',!!o.mini); var b=el.querySelector('.st-btn'); if(b) b.onclick=act||null; }
   function stNav(t){ var b=document.querySelector('#s2nav button[data-t="'+t+'"]'); if(b) b.click(); }
   async function stDaily(prefix,days){ var out={}; try{ var res=await window.storage.list(prefix); (res&&res.keys||[]).forEach(function(k){ out[k]=1; }); }catch(e){} return out; }
@@ -55434,7 +55512,7 @@ loadGoalProfile().then(async ()=>{
         var fwk=!!document.querySelector('#panel-fuel .s3-seg button[data-m="week"].on'), w7=vals.slice(-7).filter(function(x){ return x>0; }), favg=w7.length?Math.round(w7.reduce(function(a,b){ return a+b; },0)/w7.length):0;
         var fEmpty=!fAny; document.body.classList.toggle('st-e-fuel',fEmpty);
         if(fEmpty){ stRm('stFuelChart');
-          stEmp('stEmpFuel','panel-fuel',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Fuel today',t:'Plate\u2019s empty.',cap:'Log a meal or some water.',btn:'Log a meal'},function(){ var g=document.querySelector('#panel-fuel .s3-hero .go'); if(g) g.click(); }); }
+          stEmp('stEmpFuel','panel-fuel',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Fuel today',t:'Plate\u2019s empty.',cap:'Log a meal or some water.',btn:'Log a meal',ghost:'Your week, once you log'},function(){ var g=document.querySelector('#panel-fuel .s3-hero .go'); if(g) g.click(); }); }
         else { stRm('stEmpFuel');
           if(!fwk) stRm('stFuelChart');
           else stPlace('stFuelChart','panel-fuel',function(pn){ return pn.querySelector('#fuelRings')||pn.querySelector('.s3-hero'); },'<div class="lab">Calories · this week</div><div class="fig lg">'+(favg?favg.toLocaleString():'–')+'<small>avg</small></div>'); }
@@ -55447,7 +55525,7 @@ loadGoalProfile().then(async ()=>{
         var rAny=!!(sr0&&(sr0.shown!=null||(sr0.charge&&sr0.charge.start!=null)));
         for(var di=0;di<14&&!rAny;di++){ var dd=stDay(di); if(ss0[dd]!=null){ rAny=true; break; } var en=null; try{ en=JSON.parse((await window.storage.get('entry:'+dd)).value); }catch(e){} if(en&&+en.durationHrs>0) rAny=true; }
         var rNone=!rAny; document.body.classList.toggle('st-e-recover',rNone);
-        if(rNone){ stEmp('stEmpRec','panel-recover',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Charge',t:'Tank unknown.',cap:'Check in and we’ll tell you how much you’ve got.',btn:'Check in'},function(){ var g=document.querySelector('#panel-recover .s3-hero .go'); if(g) g.click(); }); }
+        if(rNone){ stEmp('stEmpRec','panel-recover',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Charge',t:'Tank unknown.',cap:'Check in and we’ll tell you how much you’ve got.',btn:'Check in',ghost:'Your charge, once you check in'},function(){ var g=document.querySelector('#panel-recover .s3-hero .go'); if(g) g.click(); }); }
         else stRm('stEmpRec');
       } else if(cur==='insights'||cur==='plan'){
         /* Through the shared training read, not a fresh read of every key on each refresh. */
@@ -55469,7 +55547,7 @@ loadGoalProfile().then(async ()=>{
             var rs0=!dn0&&!emp&&H.dataset.resume;
             var cap0=dn0?'Saved. Nice work.':(rs0?'Started at '+rs0+'. Pick up where you left off.':(emp?'Nothing planned for today. Log what you do and it counts.':[dur,ebT].filter(Boolean).join(' · ')));
             stPlace('stSessHero','panel-insights',function(){ return seg0; },'<div class="lab">'+(dn0?'Today · done':(rs0?'Today · in progress':(emp?'Today · nothing planned':'Today\u2019s session')))+'</div><div class="fig sess">'+esc2(tt||TL)+'</div><p class="cap">'+esc2(cap0)+'</p><button type="button" class="go st-btn">'+esc2(goT)+'</button>');
-            sess=document.getElementById('stSessHero'); var gb=sess.querySelector('.st-btn'); if(gb) gb.onclick=function(){ var g=H.querySelector('.go'); if(g) g.click(); };
+            sess=document.getElementById('stSessHero'); stRunShape(); var gb=sess.querySelector('.st-btn'); if(gb) gb.onclick=function(){ var g=H.querySelector('.go'); if(g) g.click(); };
             anchorEl=sess; var pv=document.querySelector('.s2-prev.on'); if(pv) pv.classList.toggle('s2-hid',dn0); if(pv&&pv.parentNode===pnl&&!dn0){ if(sess.nextSibling!==pv) pnl.insertBefore(pv,sess.nextSibling); anchorEl=pv; }
             /* Once today's session is saved, its summary sits at the top of Today, under the card, instead of at the foot of the page. */
             var scc=document.getElementById('sessionCompleteCard'); if(scc&&dn0&&scc.querySelector('.session-complete')){ if(anchorEl.nextSibling!==scc) pnl.insertBefore(scc,anchorEl.nextSibling); anchorEl=scc; }
@@ -55483,7 +55561,7 @@ loadGoalProfile().then(async ()=>{
         } else {
           var wv=[]; for(var w=7;w>=0;w--){ var t=0; for(var x=0;x<7;x++) t+=sess[stDay(w*7+x)]||0; wv.push(t); } var mo=wv.slice(-4).reduce(function(a,b){ return a+b; },0);
           var pv=wv.slice(0,4).reduce(function(a,b){ return a+b; },0), bw=((document.getElementById('panel-plan')||{textContent:''}).textContent.match(/Week (\d+) of (\d+)/)||[]), bi2=await blockInfo(todayStr), buildIns=(!pv&&mo?'A good start.':mo===pv?'The same as the 4 weeks before.':(mo>pv?'Up':'Down')+' from '+pv+' the 4 weeks before.');
-          if(mo===0&&pv===0){ stRm('stBuildHero'); stEmp('stEmpBuild','panel-plan',null,{lab:'Sessions',t:'No sessions yet.',cap:(bi2?bi2.title+'. ':(bw[1]?'Block week '+bw[1]+' of '+bw[2]+'. ':''))+'Do your first workout and the block starts building.',btn:'Go to Train'},function(){ stNav('insights'); }); }
+          if(mo===0&&pv===0){ stRm('stBuildHero'); stEmp('stEmpBuild','panel-plan',null,{lab:'Sessions',t:'No sessions yet.',cap:(bi2?bi2.title+'. ':(bw[1]?'Block week '+bw[1]+' of '+bw[2]+'. ':''))+'Do your first workout and the block starts building.',btn:'Go to Train',ghost:'Your sessions, once you train'},function(){ stNav('insights'); }); }
           else { stRm('stEmpBuild');
           stPlace('stBuildHero','panel-plan',null,'<div class="lab">Sessions · last 4 weeks</div><div class="fig">'+mo+'</div><p class="cap">'+buildIns+'</p><div class="lab cl">Sessions · last 8 weeks</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(wv,330,100,function(i,x){ var k=wv.length-1-i; return (k===0?'This week':k+' week'+(k===1?'':'s')+' ago')+' · '+(x?x+' session'+(x===1?'':'s'):'none'); })+'</svg>'); }
         }
@@ -55689,6 +55767,7 @@ loadGoalProfile().then(async ()=>{
       var all=[].slice.call(ls.querySelectorAll('.st-ok')); nextBtn=null; liveLabels();
       for(var i=0;i<all.length;i++){ if(all[i].getAttribute('aria-pressed')!=='true'){ nextBtn=all[i]; break; } }
       delete lbar.dataset.fin; pnl.removeAttribute('data-fin'); lbar.querySelector('.s2-logset').textContent='Log set';
+      try{ var _dn=all.filter(function(b){ return b.getAttribute('aria-pressed')==='true'; }).length, _nc=nextBtn&&nextBtn.closest('.edit-row'), _nn=_nc&&_nc.querySelector('.week-ex-name'); setTicks(all,_dn,_nn?_nn.value:''); }catch(e){}
       if(pnl.getAttribute('data-phase')==='cool'&&all.length){ finishBar(all); return; }
       if(!nextBtn){ if(all.length&&ls.classList.contains('sheet-open')) finishBar(all); else lbar.classList.remove('on'); return; }
       var row=nextBtn.closest('.st-row'); if(row) row.classList.add('s2-next');
@@ -55703,6 +55782,18 @@ loadGoalProfile().then(async ()=>{
     var lastDoneN=-1;
     var steps=document.createElement('div'); steps.className='s2-steps';
     hd.insertAdjacentElement('afterend',steps);
+    /* SET TICKS: one tick per set across the whole workout, grouped by lift, filled as each set is logged. */
+    var sticks=document.createElement('div'); sticks.className='s2-sticks'; sticks.setAttribute('role','img');
+    steps.insertAdjacentElement('afterend',sticks);
+    function setTicks(all,done,nm){
+      var on=all.length>0&&(pnl.getAttribute('data-kind')||'strength')==='strength'; sticks.hidden=!on; if(!on) return;
+      var sizes=[], prevCard=null; all.forEach(function(b){ var c=b.closest('.edit-row'); if(c!==prevCard||!sizes.length) sizes.push(0); prevCard=c; sizes[sizes.length-1]++; });
+      var shape=sizes.join(',');
+      if(sticks.__shape!==shape){ sticks.__shape=shape; sticks.innerHTML='<div class="tk" aria-hidden="true">'+sizes.map(function(n){ return '<span class="g" style="flex-grow:'+n+'">'+new Array(n+1).join('<i></i>')+'</span>'; }).join('')+'</div><div class="stl"></div>'; }
+      sticks.classList.toggle('anim',!pmStill());
+      var ts=sticks.querySelectorAll('.tk i'); all.forEach(function(b,k){ var t=ts[k]; if(t) t.classList.toggle('on',b.getAttribute('aria-pressed')==='true'); });
+      var lab=done+' of '+all.length+' sets'+(nm?' \u00b7 '+nm:''), tl=sticks.querySelector('.stl'); if(tl.textContent!==lab){ tl.textContent=lab; sticks.setAttribute('aria-label',lab); }
+    }
     function lifts(){ return [].slice.call(ls.querySelectorAll('#weekExerciseRows > .edit-row')); }
     /* "Up next" (the next three lifts as buttons) is gone: every lift is listed in the sheet itself. */
     function more(){ chips(); }
@@ -56544,7 +56635,7 @@ loadGoalProfile().then(async ()=>{
       var rows=(sn.exercises||[]).map(function(e){ var rp=Array.isArray(e.repsPerSet)&&e.repsPerSet.length?(e.repsPerSet.every(function(r){ return r===e.repsPerSet[0]; })?e.repsPerSet[0]:e.repsPerSet.join(', ')):e.reps; return [esc(e.name),(e.sets||0)+' × '+rp+(e.weight!=null&&e.weight!==''?' · '+e.weight+' kg':'')+'<br><small class="vs">'+vsLast(e,self,all)+'</small>']; });
       if(ty==='mobility') rows=(sn.stretches||[]).map(function(x){ return [esc(x.name||'Stretch'),(x.sets?x.sets+' × ':'')+(x.holdSeconds?x.holdSeconds+'s':(x.reps?'×'+x.reps:''))]; });
       var acts='<div class="pg-acts"><button type="button" class="st-btn pg-edit">Edit</button><button type="button" class="pg-del">Delete</button></div>';
-      show({title:titleOf(sn),sub:dstr(date),stats:stats(st),sections:[{h:ty==='strength'?'Lifts · vs last time':(ty==='run'?'Run':'Stretches'),rows:ty==='run'?(sn.plan?[['Planned',esc(sn.plan)]]:[]):rows},{h:'Notes',rows:sn.notes?[[esc(sn.notes),'']]:[]}],acts:acts},function(){ window.__s2workout(date,sn.timestamp); });
+      show({title:titleOf(sn),sub:dstr(date),stats:stats(st),sections:[{h:ty==='strength'?'Lifts · vs last time':(ty==='run'?'Run':'Stretches'),rows:ty==='run'?(sn.plan?[['Planned',esc(sn.plan)]]:[]):rows,html:ty==='run'&&sn.plan&&sn.planReps?runShapeHtml(sn.planReps):''},{h:'Notes',rows:sn.notes?[[esc(sn.notes),'']]:[]}],acts:acts},function(){ window.__s2workout(date,sn.timestamp); });
       body.querySelector('.pg-edit').addEventListener('click',function(){ editWorkout(found); });
       var del=body.querySelector('.pg-del');
       del.addEventListener('click',async function(){
@@ -56919,10 +57010,14 @@ loadGoalProfile().then(async ()=>{
       return p;
     }
     function bars(vals,labels,target,fmt,cls){
-      var mx=Math.max(target||0,Math.max.apply(null,vals.concat([1]))), h='';
-      vals.forEach(function(v,i){ var pc=Math.round(v/mx*100); h+='<div class="bc"><span class="bv">'+(v?fmt(v):'')+'</span><div class="bt"><i class="'+(cls||'')+(v&&target&&v>=target*.9?' ok':'')+'" style="height:'+Math.max(v?6:0,pc)+'%"></i></div><span class="bl">'+labels[i]+'</span></div>'; });
-      var ln=target?'<div class="tl'+(Math.max.apply(null,vals.concat([0]))>=target*.8?' hi':'')+'" style="bottom:calc('+Math.round(target/mx*100)+'% * .74 + 22px)"><span>Target '+fmt(target)+'</span></div>':'';
-      return '<div class="s3-bars">'+ln+h+'</div>';
+      /* Studio: a little room over the target so its label fits above the line, and today's bar in the tab colour. */
+      var st=document.documentElement.classList.contains('studio'), top=Math.max.apply(null,vals.concat([1]));
+      var mx=Math.max(target?(st?target*1.12:target):0,top), h='', ti=vals.length-1;
+      vals.forEach(function(v,i){ var pc=Math.round(v/mx*100); h+='<div class="bc'+(st&&i===ti?' td':'')+'"><span class="bv">'+(v?fmt(v):'')+'</span><div class="bt"><i class="'+(cls||'')+(v&&target&&v>=target*.9?' ok':'')+'" style="height:'+Math.max(v?6:0,pc)+'%"></i></div><span class="bl">'+labels[i]+'</span></div>'; });
+      /* The label sits on the line at the right, over the last two days; if one of them stands above the line it moves to the left; if both ends do, only the line shows. */
+      var over=function(i){ return vals[i]!=null&&vals[i]>target*.97; }, side=st?((!over(ti)&&!over(ti-1))?'':((!over(0)&&!over(1))?' tl-l':' hi')):(top>=target*.8?' hi':'');
+      var ln=target?'<div class="tl'+side+'" style="bottom:calc('+Math.round(target/mx*100)+'% * .74 + 22px)"><span>Target '+fmt(target)+'</span></div>'+(st&&side===' hi'?'<div class="tlk">Target '+fmt(target)+'</div>':''):'';
+      return '<div class="s3-bars'+(st?' fw':'')+'">'+ln+h+'</div>';
     }
     function rowHTML(ic,t,sub,pill,extra){
       return '<button type="button" class="s3-row"'+(extra||'')+'><span class="ri">'+svg(ic)+'</span><span class="rt"><b>'+t+'</b><i>'+sub+'</i></span>'+(pill||'')+'<span class="rc">'+svg(IC.chev)+'</span></button>';
@@ -57421,6 +57516,30 @@ loadGoalProfile().then(async ()=>{
     }
     function rr(k,v){ return '<div class="rr"><span>'+k+'</span><b>'+v+'</b></div>'; }
     function plural(n,w){ return n+' '+w+(n===1?'':'s'); }
+    /* CHARGE GAUGE: fifty thin ticks under the number, ink up to today's score, every fifth taller.
+       "Your normal" is the median of your own recent mornings, and is left off while the score is
+       still settling in. The ticks fill with the count-up, or sit still with reduced motion or calm. */
+    function chargeNormal(sr){
+      var ss=(sr&&sr.shownSeries)||{}, from=shiftDateStr(todayStr,-28), v=[];
+      Object.keys(ss).forEach(function(d){ if(d>=from&&d<todayStr&&ss[d]!=null&&isFinite(ss[d])) v.push(+ss[d]); });
+      if(v.length<7) return null; v.sort(function(a,b){ return a-b; }); var m=v.length>>1;
+      return Math.round(v.length%2?v[m]:(v[m-1]+v[m])/2);
+    }
+    function chargeGauge(h,ch,sr,early){
+      if(!h) return; var g=h.querySelector('.st-gauge');
+      if(ch==null||!isFinite(ch)){ if(g) g.remove(); return; }
+      var v=Math.max(0,Math.min(100,Math.round(ch))), nm=early?null:chargeNormal(sr), sig=v+'|'+nm;
+      if(!g){ g=document.createElement('div'); g.className='st-gauge'; g.setAttribute('role','img'); var t=''; for(var i=0;i<50;i++) t+='<i'+((i+1)%5===0?' class="tt"':'')+'></i>';
+        g.innerHTML='<div class="gt" aria-hidden="true">'+t+'</div><div class="gs" aria-hidden="true"><span>0</span><span class="gn"></span><span>100</span></div>';
+        g.__play=function(){ if(pmStill()) return; var n=g.__n||0, ts=g.querySelectorAll('.gt i'), t0=performance.now(), D=800;
+          (function f(now){ var k=Math.min(1,(now-t0)/D), e=1-Math.pow(1-k,3), c=Math.floor(n*e); for(var j=0;j<ts.length;j++) ts[j].classList.toggle('on',j<c); if(k<1) requestAnimationFrame(f); })(t0); }; }
+      var ms=h.querySelector('.mins'); if(ms&&ms.nextSibling!==g) h.insertBefore(g,ms.nextSibling);
+      if(g.__sig===sig) return; g.__sig=sig; g.__n=Math.floor(v/2);
+      var ts=g.querySelectorAll('.gt i'); for(var j=0;j<ts.length;j++) ts[j].classList.toggle('on',j<g.__n);
+      var gn=g.querySelector('.gn'); gn.textContent=nm!=null?'Your normal ~'+nm:''; gn.hidden=nm==null; if(nm!=null) gn.style.left=Math.min(74,Math.max(26,nm))+'%';
+      g.setAttribute('aria-label','Charge '+v+' of 100'+(nm!=null?', your normal about '+nm:''));
+      if(window.__stFresh) g.__play();
+    }
     function recPaint(){
       if(!rp) return; rp.classList.toggle('rc-nc',rp.__st.c!=='charge'||rp.__st.m==='week'); if(rp.__st.c==='mind'){ mindPaint(); return; } var c=rp.__st.c, ch=R.charge, last=R.sleep[R.sleep.length-1], hero, sr=srNow(), N=R.night||{}, est=!!(last&&N.sleepEst), NP=R.plan||{need:7.5};
       var done=ch!=null&&sr&&chargeSessionDone(sr), woke=(sr&&sr.charge&&sr.charge.start!=null)?sr.charge.start:null;
@@ -57475,6 +57594,7 @@ loadGoalProfile().then(async ()=>{
           +'<p class="s3-p">'+esc(tip)+'</p></div>';
       }
       paintShared(rp,rp.__st,hero,status,rows,week); rp.querySelector('.s3-chips').hidden=false;   // the week follows the chip, so the chips stay
+      try{ chargeGauge(rp.querySelector('.s3-hero'),(c==='charge'&&rp.__st.m!=='week')?ch:null,sr,chEarly); }catch(e){}
       if(ch!=null&&ch<40&&!R.slept&&cur==='recover'){ R.slept=1; setTimeout(function(){ if(window.__s3move) window.__s3move('sleepy'); },900); }
     }
     function weekMode(){ var b=rp&&rp.querySelector('.s3-seg button[data-m="week"]'); if(b) b.click(); }
