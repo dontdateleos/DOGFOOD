@@ -51377,21 +51377,8 @@ async function generateRecommendations(){
       confidence:null, meta:{} });
   }
 
-  // Stretch suggestions — reuses the same injury/load/running signal as the warm-up
-  // engine, but only fires for areas that haven't had logged mobility work in the
-  // trailing week, so it doesn't nag about areas already being addressed.
-  const stretchAreas = await computeWarmupAreas();
-  const flaggedForStretch = stretchAreas.ordered.filter(a=>
-    (stretchAreas.injuryByArea[a] || stretchAreas.loadFlagged[a] || stretchAreas.runFlagged[a]) &&
-    !stretchAreas.doneTrailing7.has(a)
-  );
-  flaggedForStretch.forEach(area=>{
-    const r = areaReason(area, stretchAreas.injuryByArea, stretchAreas.loadFlagged, stretchAreas.runFlagged, stretchAreas.squatAnkleFlag, stretchAreas.pinnedAreas);
-    cardQueue.push({ type:'modify', title:`Mobility work suggested: ${BODY_AREAS[area]}`,
-      signals:[r.text, 'No logged stretching for this area in the past week',
-        `Accept and ${BODY_AREAS[area].toLowerCase()} goes into today's warm-up and post-session stretching, ahead of the time budget`],
-      confidence:null, meta:{ mobilityArea: area } });
-  });
+  /* Stretch suggestions used to be cards here, one per flagged area, asking you to accept.
+     computeWarmupAreas now places those areas itself (autoAreas), so there is nothing to ask. */
 
   // Deload check — flags if no deload-sized volume drop has occurred in ~6 weeks
   // while current volume is at/above the trailing average. 4-8 week proactive
@@ -52265,6 +52252,13 @@ async function computeWarmupAreas(){
   // raised on its own.
   const pinnedAreas = await getMobilityPins();
   pinnedAreas.forEach(a=>allAreas.add(a));
+  /* THE APP TAKES ITS OWN ADVICE. An area flagged by an injury, a load jump or a run spike
+     that has had no stretching in the last seven days used to become a card asking you to
+     accept it, and only an accepted card moved it to the front. Nobody should have to say yes
+     to the app's own priority: those areas are now placed as if accepted — kept through the
+     time budget, ahead of everything but a pick of yours and an injury. */
+  const autoAreas = new Set(Array.from(allAreas).filter(a=>
+    !pinnedAreas.has(a) && !doneTrailing7.has(a) && (injuryByArea[a] || loadFlagged[a] || runFlagged[a])));
 
   /* The tier is kept, not consumed. It used to exist only as the order of this array, and
      generateWarmup re-sorts the array outright by the weekly stretch ledger — so the tier
@@ -52274,6 +52268,7 @@ async function computeWarmupAreas(){
      right one in the cool-down. */
   const areaPriority = a2=> pinnedAreas.has(a2) ? 5
     : (injuryByArea[a2] ? 4
+    : autoAreas.has(a2) ? 3.5
     : ((openerAreas.has(a2) || openerGroundAreas.has(a2)) ? 3
     : (loadFlagged[a2] ? 2 : (runFlagged[a2] ? 1 : 0))));
   const priority = {};
@@ -52285,9 +52280,10 @@ async function computeWarmupAreas(){
   // to have room for it.
   const mustKeep = Object.assign({}, injuryByArea);
   pinnedAreas.forEach(a=>{ if(!mustKeep[a]) mustKeep[a] = { pinned:true }; });
+  autoAreas.forEach(a=>{ if(!mustKeep[a]) mustKeep[a] = { auto:true }; });
   openerAreas.forEach(a=>{ if(!mustKeep[a]) mustKeep[a] = { opener: opener.name, power: openerIsPower }; });
 
-  return { ordered, priority, areaFirstAt, injuryByArea, loadFlagged, runFlagged, exercisesByArea, doneToday, doneTrailing7, squatAnkleFlag, pinnedAreas, mustKeep, opener, openerIsPower, openerAreas, openerGroundAreas };
+  return { ordered, priority, areaFirstAt, injuryByArea, loadFlagged, runFlagged, exercisesByArea, doneToday, doneTrailing7, squatAnkleFlag, pinnedAreas, autoAreas, mustKeep, opener, openerIsPower, openerAreas, openerGroundAreas };
 }
 
 function areaReason(area, injuryByArea, loadFlagged, runFlagged, squatAnkleFlag, pinnedAreas){
@@ -52368,7 +52364,7 @@ async function computePostExerciseAreas(){
   });
 
   const ordered = Array.from(workedAreas).sort((a,b)=>{
-    const score = x=> base.pinnedAreas.has(x) ? 3 : (base.injuryByArea[x] ? 2 : (base.loadFlagged[x] ? 1 : 0));
+    const score = x=> base.pinnedAreas.has(x) ? 3 : (base.injuryByArea[x] ? 2 : ((base.autoAreas && base.autoAreas.has(x)) ? 1.5 : (base.loadFlagged[x] ? 1 : 0)));
     return score(b) - score(a);
   });
 
@@ -53635,7 +53631,7 @@ async function generateMobility(){
   // content is the news that it has none.
   const mobilityContainer = document.getElementById('mobilityCards');
   mobilityContainer.innerHTML = '<div class="skeleton tall"></div><div class="skeleton"></div>';
-  const { ordered, injuryByArea, loadFlagged, runFlagged, ranToday, alreadyStretched, pinnedAreas, mustKeep } = await computePostExerciseAreas();
+  const { ordered, injuryByArea, loadFlagged, runFlagged, ranToday, alreadyStretched, pinnedAreas, autoAreas, mustKeep } = await computePostExerciseAreas();
   let remaining = ordered.filter(a=> !alreadyStretched[a]);   // skip areas already addressed today — don't spend budget on them
   /* The structured mobility the planner wrote onto today's lift. When two sessions a day
      are off there is no pm mobility block to put it in, so it rides here — level-dosed,
@@ -53663,7 +53659,7 @@ async function generateMobility(){
       let weekLedger = {};
       try{ weekLedger = await loadWeekStretchLedger(); } catch(e){}
       remaining = remaining.filter(a =>
-        (pinnedAreas && pinnedAreas.has(a)) || injuryByArea[a] ||
+        (pinnedAreas && pinnedAreas.has(a)) || (autoAreas && autoAreas.has(a)) || injuryByArea[a] ||
         (weekLedger[a] || 0) < mobilityTargetSeconds(a));
     }
   }

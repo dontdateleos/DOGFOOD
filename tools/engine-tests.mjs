@@ -773,6 +773,17 @@ const results = await p.evaluate(async () => {
     const empty = await paintRestUpNext(null, 0, null);
     t('restday.nothing_planned_shows_nothing', empty === false && box.hidden && box.innerHTML === '', box.innerHTML);
   }
+
+  /* a flagged area with no stretching this week is placed without asking */
+  {
+    const orig = matchInjuryToArea;
+    try{
+      matchInjuryToArea = () => ({ hips: { severity: 3, name: 'test hip' } });
+      const r = await computeWarmupAreas();
+      t('mobility.flagged_area_takes_priority', r.autoAreas && r.autoAreas.has('hips') && !!r.mustKeep.hips && r.ordered[0] === 'hips', JSON.stringify({ auto: r.autoAreas && [...r.autoAreas], first: r.ordered.slice(0, 3) }));
+    } catch(e){ t('mobility.flagged_area_takes_priority', false, String(e)); }
+    matchInjuryToArea = orig;
+  }
   return out;
 });
 
