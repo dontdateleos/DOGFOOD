@@ -1179,6 +1179,16 @@ const results = await p.evaluate(async () => {
     if(oldMirror != null) await window.storage.set(`planned_session:${todayStr}`, oldMirror);
     todaySessionType = wasType;
   }
+  /* The morning summary: synced scores lead, a green band rains once a day. */
+  {
+    const M = window.__morningSummary;
+    const h = M && M.html({ charge: 72, early: false, sleep: 7.5, sleepScore: 90, hrv: null, rhr: 50 });
+    t('morning.summary_shows_scores', !!h && /b-strong/.test(h) && /7h 30/.test(h) && /Sleep · 90/.test(h) && /Resting HR/.test(h) && !/HRV/.test(h), h);
+    const e = M && M.html({ charge: 40, early: true, sleep: 6, sleepScore: null, hrv: 61, rhr: null });
+    t('morning.summary_settling_in_has_no_green', !!e && !/b-strong|b-good/.test(e) && /61<i>ms/.test(e), e);
+    const n = M && M.html({ charge: null, early: true, sleep: 8, sleepScore: null, hrv: null, rhr: null });
+    t('morning.summary_without_charge', !!n && /Last night/.test(n) && /8h/.test(n), n);
+  }
   return out;
 });
 

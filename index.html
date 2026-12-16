@@ -8042,6 +8042,36 @@ html.studio:not(.pn) body .morning-sheet .s2-streak .tt:not(#_):not(#__):not(#__
 .morning-panel .subj-tags{ display:flex; flex-wrap:wrap; gap:8px; }
 html.studio body .morning-panel .subj-tag:not(#_):not(#__){ all:unset; position:relative !important; box-sizing:border-box; display:inline-flex; align-items:center; min-height:44px; padding:0 16px !important; border:1px solid var(--st-line) !important; border-radius:999px !important; font:400 15px/1 var(--st-font) !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; background:transparent !important; cursor:pointer; }
 html.studio body .morning-panel .subj-tag.on:not(#_):not(#__){ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border-color:var(--st-ink) !important; }
+/* THE MORNING SUMMARY: the synced scores lead, the two questions follow small. */
+.morning-sheet .mo-sum{ padding:22px 0 18px; border-bottom:1px solid var(--st-line,rgba(0,0,0,.2)); }
+.morning-sheet .mo-sum .ms-k{ font:500 11px/1 var(--st-font,sans-serif); letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim,inherit); }
+.morning-sheet .mo-sum .ms-big{ display:flex; align-items:baseline; gap:12px; margin:8px 0 4px; }
+.morning-sheet .mo-sum .ms-big b{ font:200 76px/1 var(--st-font,sans-serif); letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+.morning-sheet .mo-sum .ms-band{ font:500 12px/1 var(--st-font,sans-serif); letter-spacing:.09em; text-transform:uppercase; padding:6px 10px; border-radius:999px; border:1px solid currentColor; }
+.morning-sheet .mo-sum .ms-band.b-strong{ color:#0f8f68; } .morning-sheet .mo-sum .ms-band.b-good{ color:#3f9a6a; }
+.morning-sheet .mo-sum .ms-band.b-below{ color:#c2780e; } .morning-sheet .mo-sum .ms-band.b-low{ color:#c43d3d; }
+html[data-studio="black"] .morning-sheet .mo-sum .ms-band.b-strong{ color:#5ad1a5; } html[data-studio="black"] .morning-sheet .mo-sum .ms-band.b-good{ color:#8fd6ad; }
+.morning-sheet .mo-sum .ms-say{ font:300 15px/1.4 var(--st-font,sans-serif); color:var(--st-dim,inherit); }
+.morning-sheet .mo-sum .ms-row{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:20px; }
+.morning-sheet .mo-sum .ms-row b{ display:block; font:300 24px/1.1 var(--st-font,sans-serif); letter-spacing:-.02em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.morning-sheet .mo-sum .ms-row b i{ font:400 12px var(--st-font,sans-serif); font-style:normal; color:var(--st-dim,inherit); margin-left:4px; letter-spacing:0; }
+.morning-sheet .mo-sum .ms-row span{ display:block; margin-top:6px; font:500 10px/1 var(--st-font,sans-serif); letter-spacing:.09em; text-transform:uppercase; color:var(--st-dim,inherit); }
+html body .morning-sheet.has-sum .s2-streak .sh:not(#_):not(#__):not(#___){ display:none !important; }
+html body .morning-sheet.has-sum .morning-panel .morning-q:not(#_):not(#__):not(#___){ margin:18px 0 4px !important; font-size:10px !important; }
+html body .morning-sheet.has-sum .morning-panel .subj-scale:not(#_):not(#__):not(#___){ display:flex !important; flex-direction:row !important; flex-wrap:wrap !important; gap:8px !important; }
+html body .morning-sheet.has-sum .morning-panel .subj-dot:not(#_):not(#__):not(#___){ flex:none !important; width:auto !important; height:36px !important; min-height:36px !important; padding:0 14px !important; display:inline-flex !important; align-items:center !important; border:1px solid var(--st-line) !important; border-radius:999px !important; font-size:14px !important; font-weight:400 !important; letter-spacing:0 !important; }
+html body .morning-sheet.has-sum .morning-panel .subj-dot::before{ display:none !important; }
+html body .morning-sheet.has-sum .morning-panel .subj-dot.on:not(#_):not(#__):not(#___):not(#____){ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border-color:var(--st-ink) !important; }
+html body .morning-sheet.has-sum .s2-streak .fn:not(#_):not(#__){ font-size:28px !important; }
+html body .morning-sheet .mo-sum .ms-band:not(#_):not(#__):not(#___){ border-color:currentColor !important; }
+html body .morning-sheet .mo-sum .ms-band.b-strong:not(#_):not(#__){ color:#0f8f68 !important; -webkit-text-fill-color:#0f8f68 !important; }
+html body .morning-sheet .mo-sum .ms-band.b-good:not(#_):not(#__){ color:#2f9a62 !important; -webkit-text-fill-color:#2f9a62 !important; }
+html body .morning-sheet .mo-sum .ms-band.b-below:not(#_):not(#__){ color:#c2780e !important; -webkit-text-fill-color:#c2780e !important; }
+html body .morning-sheet .mo-sum .ms-band.b-low:not(#_):not(#__){ color:#c43d3d !important; -webkit-text-fill-color:#c43d3d !important; }
+html[data-studio="black"] body .morning-sheet .mo-sum .ms-band.b-strong:not(#_):not(#__){ color:#5ad1a5 !important; -webkit-text-fill-color:#5ad1a5 !important; }
+html[data-studio="black"] body .morning-sheet .mo-sum .ms-band.b-good:not(#_):not(#__){ color:#7fd6a2 !important; -webkit-text-fill-color:#7fd6a2 !important; }
+html body .morning-sheet.has-sum .morning-panel .subj-tag:not(#_):not(#__):not(#___){ min-height:34px !important; padding:0 12px !important; font-size:13px !important; }
+html body .morning-sheet.has-sum .morning-panel button.primary.morning-done:not(#_):not(#__):not(#___){ margin-top:22px !important; }
 /* RECOVER. Week mode hides today's card; every week bar shows its value; rows keep one baseline. */
 html.studio:not(.pn) #panel-recover .s3-hero[hidden]:not(#_):not(#__):not(#___){ display:none !important; }
 /* Nothing logged yet: the empty card stands in for the Charge hero. The other chips and Week keep their own. */
@@ -58458,6 +58488,50 @@ document.addEventListener('click', function(e){
       try{ card.animate([{transform:'scale(1)'},{transform:'scale(1.03)',offset:.4},{transform:'scale(1)'}],{duration:520}); fn.animate([{transform:'scale(.7)'},{transform:'scale(1.25)',offset:.55},{transform:'scale(1)'}],{duration:520,delay:200,easing:'cubic-bezier(.3,1.5,.5,1)'}); }catch(x){}
       setTimeout(function(){ busy=false; pass=true; try{ btn.click(); }finally{ pass=false; } },950);
     },true);
+  })();
+  /* ---------- THE MORNING SUMMARY. When last night came in from Apple Health, the check-in opens on what it says:
+     Charge and its band, then sleep, HRV and resting heart rate. The two questions sit small under it.
+     A green band (Good or Strong) rains confetti, once a day. A night typed in, or the sheet opened to edit
+     the night, keeps the plain check-in. ---------- */
+  (function(){
+    function hmS(h){ var m=Math.round(+h*60); return Math.floor(m/60)+'h'+(m%60?' '+String(m%60).padStart(2,'0'):''); }
+    async function read(){
+      var e=null; try{ e=JSON.parse((await window.storage.get(keyFor(todayStr))).value); }catch(x){}
+      if(!e||e.durationHrs==null||e.durationHrs===''||+e.sleepEst) return null;
+      var o={ sleep:+e.durationHrs, rhr:(e.restingHR!=null&&e.restingHR!=='')?Math.round(+e.restingHR):null, hrv:null, charge:null, early:true, sleepScore:null };
+      try{ var hv=hrvOf(e); if(hv!=null&&isFinite(hv)) o.hrv=Math.round(+hv); }catch(x){}
+      try{
+        var sr=await computeSystemicReadiness(todayStr);
+        if(sr&&sr.available){ var c=null; try{ c=await computeCharge(sr); }catch(x){}
+          var v=(c&&c.start!=null)?c.start:sr.shown; if(v!=null&&isFinite(v)) o.charge=Math.round(v);
+          o.early=sr.maturity!=null&&sr.maturity<0.5; }
+      }catch(x){}
+      try{ var p=await pillarScoresFor(todayStr); if(p&&p.sleep!=null&&isFinite(p.sleep)) o.sleepScore=Math.round(p.sleep); }catch(x){}
+      return o;
+    }
+    function html(o){
+      var b=o.charge!=null?scoreBand(o.charge,o.early):null, say=(b&&BAND_SAY.charge[b.k])||null;
+      var top=o.charge!=null
+        ? '<div class="ms-k">Charge</div><div class="ms-big"><b>'+o.charge+'</b><span class="ms-band'+(b?' b-'+b.k:'')+'">'+(b?b.label:'')+'</span></div>'+(say?'<div class="ms-say">'+say[0]+'. '+say[1]+'</div>':'')
+        : '<div class="ms-k">Last night</div>';
+      var cells=[['Sleep'+(o.sleepScore!=null?' \u00b7 '+o.sleepScore:''),hmS(o.sleep)]];
+      if(o.hrv!=null) cells.push(['HRV',o.hrv+'<i>ms</i>']);
+      if(o.rhr!=null) cells.push(['Resting HR',o.rhr+'<i>bpm</i>']);
+      return top+'<div class="ms-row">'+cells.map(function(c){ return '<div><b>'+c[1]+'</b><span>'+c[0]+'</span></div>'; }).join('')+'</div>';
+    }
+    window.__morningSummary={ read:read, html:html };
+    async function mount(sheet){
+      var pn=sheet.querySelector('.morning-panel'); if(!pn||pn.querySelector('.mo-sum')||sheet.querySelector('#morningSleepHrs')) return;
+      var o=await read(); if(!o||!sheet.isConnected||pn.querySelector('.mo-sum')) return;
+      var box=document.createElement('div'); box.className='mo-sum'; box.innerHTML=html(o);
+      var head=pn.querySelector('.lift-sheet-head'); (head||pn).insertAdjacentElement(head?'afterend':'afterbegin',box);
+      sheet.classList.add('has-sum');
+      var b=o.charge!=null?scoreBand(o.charge,o.early):null;
+      if(b&&(b.k==='strong'||b.k==='good')){ try{ celebrateOnce('morning-green:'+todayStr,{}); }catch(x){} }
+    }
+    function look(n){ if(n.nodeType===1&&n.classList&&n.classList.contains('morning-sheet')&&n.querySelector('[aria-label="This morning"]')) mount(n).catch(function(){}); }
+    new MutationObserver(function(ms){ ms.forEach(function(m){ [].forEach.call(m.addedNodes,look); }); }).observe(document.body,{childList:true});
+    [].forEach.call(document.querySelectorAll('.morning-sheet'),look);
   })();
   /* ---------- Fuel and Recover: two more tabs on the same bar ---------- */
   (function(){
