@@ -188,13 +188,21 @@ const results = await p.evaluate(async () => {
   /* §3 RIR */
   t('3.rir_maps_to_effort_levels', effortLevelFromRir(0) === 'near_failure' && effortLevelFromRir(2) === 'moderate' && effortLevelFromRir(3) === 'submaximal');
   t('3.rir_tap_cycles_and_clears', nextRir(null) === 0 && nextRir(3) === 4 && nextRir(RIR_CAP) === null);
-  t('3.rir_targets_follow_the_brief', JSON.stringify(rirTargetFor({ exerciseId: 'back_squat' }, 'strength', 'beginner', false)) === '[3,4]'
+  // Beginners' compounds sit 2-4 short of failure on every focus (strength audit 9; was 3-4 on strength only).
+  t('3.rir_targets_follow_the_brief', JSON.stringify(rirTargetFor({ exerciseId: 'back_squat' }, 'strength', 'beginner', false)) === '[2,4]'
+    && JSON.stringify(rirTargetFor({ exerciseId: 'back_squat' }, 'hypertrophy', 'beginner', false)) === '[2,4]'
     && JSON.stringify(rirTargetFor({ exerciseId: 'back_squat' }, 'strength', 'advanced', true)) === '[4,5]');
   {
     const mkE = (reps, level, rir) => ({ ...mk(reps), effort: { level, rir, source: 'logged' } });
     window.getLoggedHistoryForExercise = async () => [mkE(9, 'submaximal', 4)];
-    const q = await suggestProgression(ex, SESSION_FOCUS_INFO.hypertrophy);
+    // An accessory well short of failure still pushes reps; a main lift takes the RIR fast lane.
+    const q = await suggestProgression({ ...ex, name: 'Cable Fly', area: 'chest' }, SESSION_FOCUS_INFO.hypertrophy);
     t('3.logged_rir_with_reps_in_reserve_pushes_reps', q.action === 'push_reps', JSON.stringify(q));
+    const qm = await suggestProgression(ex, SESSION_FOCUS_INFO.hypertrophy);
+    t('3.main_lift_rir_fast_lane_adds_load', qm.action === 'add_weight' && qm.weight > 60 && qm.fastLane, JSON.stringify(qm));
+    window.getLoggedHistoryForExercise = async () => [mkE(9, 'moderate', 2)];
+    const qn = await suggestProgression(ex, SESSION_FOCUS_INFO.hypertrophy);
+    t('3.on_target_rir_no_fast_lane', !qn.fastLane, JSON.stringify(qn));
     window.getLoggedHistoryForExercise = orig;
   }
 
@@ -564,6 +572,62 @@ const results = await p.evaluate(async () => {
     t('charge.feel_low_reads_negative', srU.parts.feel != null && srU.parts.feel < 0, String(srU.parts.feel));
     if (had) await S.set(ek, had); else await S.delete(ek);
     invalidateSignalWindows(); try { _learnedCache = null; } catch (e) {}
+  }
+
+  /* Strength audit (big-muscle floors, full body, upper days, scoring, rest, e1RM, calves) */
+  {
+    // 1: the day's planned press outlasts the arm floor in the trim; the big-muscle floor outranks arms.
+    const day = [
+      { name: 'Deadlift', area: 'hamstrings', movement: 'hinge', sets: 4, isMainLift: true },
+      { name: 'Dumbbell Bench Press', area: 'chest', movement: 'push', sets: 3, plannedPattern: true },
+      { name: 'Barbell Row', area: 'thoracic', movement: 'pull', sets: 3, plannedPattern: true },
+      { name: 'Preacher Curl', exerciseId: 'preacher_curl', area: 'biceps', movement: 'isolation', sets: 3, armFloor: true },
+      { name: 'Leg Press', exerciseId: 'leg_press', area: 'quads_knees', movement: 'squat', sets: 3 }];
+    const ctx = { floor: { quads_knees: 7 }, weekSets: a => a === 'quads_knees' ? 7 : 0 };
+    const c1 = day[trimCandidateIndex(day, 'hypertrophy', false, ctx)];
+    const day0 = day.filter(e => e.name !== 'Preacher Curl');
+    const c0 = day0[trimCandidateIndex(day0, 'hypertrophy', false, ctx)];
+    t('strength.1_arm_floor_goes_before_floor_and_planned_lifts', c1 && c1.name === 'Preacher Curl', c1 && c1.name);
+    t('strength.1_floor_work_goes_before_planned_press', c0 && c0.name === 'Leg Press', c0 && c0.name);
+    const f = smallMuscleFloor('hypertrophy', false, 240, []);
+    t('strength.1_arm_floor_is_three_no_adductors', f.biceps === 3 && f.triceps === 3 && !f.adductors, JSON.stringify(f));
+    const expKeep = CURRENT_ATHLETE_EXPERIENCE; CURRENT_ATHLETE_EXPERIENCE = 'intermediate';
+    const mf = majorWeeklyFloor('hypertrophy', false, 240), ms = majorWeeklyFloor('strength', false, 240);
+    CURRENT_ATHLETE_EXPERIENCE = expKeep;
+    t('strength.1_major_floor_mavlow_or_mev', mf.chest === VOLUME_LANDMARKS.chest.mavLow && ms.thoracic === VOLUME_LANDMARKS.thoracic.mev, JSON.stringify([mf, ms]));
+    t('strength.1_optional_areas_listed', OPTIONAL_VOLUME_AREAS.has('neck') && OPTIONAL_VOLUME_AREAS.has('forearms') && OPTIONAL_VOLUME_AREAS.has('ankles'));
+    // 2: three full-body days each press and row; strength keeps a bench day; upper/lower habit needs 4 days.
+    const fb = [0, 1, 2].map(i => fullBodyDayPlan(3, i, 'hypertrophy'));
+    t('strength.2_three_day_full_body_presses_and_rows_daily', fb.every(d => ['squat', 'hinge'].includes(d.primary) && d.secondaries.includes('push') && d.secondaries.includes('pull')), JSON.stringify(fb));
+    t('strength.2_strength_keeps_a_bench_day', fullBodyDayPlan(3, 2, 'strength').primary === 'push');
+    t('strength.2_upper_lower_habit_needs_four_days', recommendedSplit(3, 'hypertrophy', 'upper_lower').split === 'full_body'
+      && recommendedSplit(4, 'hypertrophy', 'upper_lower').split === 'upper_lower');
+    // 4: a deload session is not scored; RIR counts as reps in hand.
+    const d1 = shiftDateStr(todayStr, -1);
+    const sess = [{ date: d1, type: 'strength', deload: true, exercises: [{ name: 'Bench Press', weight: 80, reps: 5, repsPerSet: [5], weightPerSet: [80] }] }];
+    const win = { dates: [d1], entries: [{}] };
+    t('strength.4_deload_session_not_scored', performanceOutcomes(sess, win, { [d1]: 0 }, []).length === 0);
+    t('strength.4_skipped_week_not_scored', performanceSkipped({ date: d1 }, null, { weeks: new Set([getWeekStartFor(d1)]) }));
+    // 5: rest by focus.
+    t('strength.5_rest_by_focus', lfRestSeconds('Bench Press', null, false, { focus: 'strength', main: true }) === 240
+      && lfRestSeconds('Barbell Row', null, false, { focus: 'strength' }) === 180
+      && lfRestSeconds('Back Squat', null, false, { focus: 'hypertrophy' }) === 150
+      && lfRestSeconds('Bench Press', null, false, { focus: 'hypertrophy' }) === 120
+      && lfRestSeconds('Lateral Raise', 0, false, { focus: 'hypertrophy' }) === 105,
+      [lfRestSeconds('Bench Press', null, false, { focus: 'strength', main: true }), lfRestSeconds('Back Squat', null, false, { focus: 'hypertrophy' })].join(','));
+    // 6: a single is the max; logged RIR counts, capped at 10 total.
+    t('strength.6_single_is_the_max', e1RM(100, 1) === 100 && calculateE1RM(100, 1).value === 100);
+    t('strength.6_rir_counts_as_reps', Math.abs(e1RM(80, 8, 2) - e1RM(80, 10)) < 1e-9 && Math.abs(e1RM(80, 8, 4) - e1RM(80, 10)) < 1e-9
+      && Math.abs(e1RM(80, 5, 9) - e1RM(80, 9)) < 1e-9);
+    t('strength.6_rir_ignored_unless_logged', loggedRirOf({ effort: { rir: 3, source: 'estimate' } }) === null && loggedRirOf({ effort: { rir: 3, source: 'logged' } }) === 3);
+    // 7: calf landmarks.
+    t('strength.7_calf_landmarks', VOLUME_LANDMARKS.calves.mev === 4 && VOLUME_LANDMARKS.calves.mavLow === 6 && ISOLATION_MERGE_MAX_SETS === 4);
+    // 9: the week note matches the plan; a main lift gets main-lift sets; holds are timed.
+    t('strength.9_week_note_matches_set_bump', /one more set/.test(getVolumeWaveNote(2, false, 6)) && MAIN_LIFT_MAX_SETS === 5);
+    const lp = assignPrescription({ name: 'Leg Press', exerciseId: 'leg_press', isMainLift: true }, 'hypertrophy', {});
+    t('strength.9_main_lift_variant_gets_main_sets', lp.sets === WORKOUT_TIME_ESTIMATE.strength.defaultSetsByCategory.main_strength, lp.sets);
+    const pl = assignPrescription({ name: 'Plate Pinch Hold', exerciseId: 'plate_pinch' }, 'hypertrophy', {});
+    t('strength.9_holds_are_timed', pl.timedHold && pl.repLow === 20 && pl.repHigh === 40, JSON.stringify([pl.repLow, pl.repHigh]));
   }
 
   /* §6 constants carry evidence tags */
