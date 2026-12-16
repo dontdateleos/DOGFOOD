@@ -34446,7 +34446,7 @@ async function getPersonalSetsByCategory(){
 // the main lift alone consumed ~17. Short sessions get a proportionally shorter prep:
 // the general warm-up compresses first because ramp-up sets on the main lift (counted
 // separately, per compound) already provide movement-specific preparation.
-const WARMUP_SHARE_45 = 0.7, WARMUP_SHARE_30 = 0.45, WARMUP_SHARE_20 = 0.3;   // share of the full warm-up and cooldown allowance
+const WARMUP_SHARE_45 = 0.7, WARMUP_SHARE_30 = 0.45, WARMUP_SHARE_20 = 0.3;   // share of the full allowance. Today's warm-up list is trimmed to fit it; the cool-down comes after the session length
 function warmupAllowanceMin(sessionLength){
   const R = WORKOUT_TIME_ESTIMATE;
   const full = R.strength.generalWarmupMin + R.strength.cooldownMin;
@@ -34473,6 +34473,18 @@ const SHORT_SESSION_MAX_MIN = 30;          // sessions this short or shorter sho
 const SHORT_SESSION_HEAVY_REST_SEC = 150;
 const SHORT_SESSION_COMPOUND_REST_SEC = 90;   // hypertrophy compounds and the like
 const SHORT_SESSION_ISOLATION_REST_SEC = 60;
+/* TWO LIFTS AT THREE SETS BEAT ONE AT FIVE. Once the estimate priced the plan's own set counts,
+   a 20-minute day could no longer fit two movements at their full sets and the trim cut down to
+   one. With two left, the trim takes a set off the biggest one (never below three, the main or
+   named lift last) before it removes a whole movement. */
+const TRIM_SET_FLOOR = 3;
+function shaveOneSet(exercises){
+  const can = exercises.filter(e=> !e.skippedForInjury && (+e.sets || 0) > TRIM_SET_FLOOR);
+  if(!can.length) return false;
+  can.sort((x, y)=> ((x.isMainLift || x.goalNamed) ? 1 : 0) - ((y.isMainLift || y.goalNamed) ? 1 : 0) || (+y.sets) - (+x.sets));
+  can[0].sets = (+can[0].sets) - 1;
+  return true;
+}
 function estimateSessionDuration(block, personalPace, personalSets, sessionLength){
   if(!block || !block.details) return null;
   const R = WORKOUT_TIME_ESTIMATE;
@@ -34489,7 +34501,10 @@ function estimateSessionDuration(block, personalPace, personalSets, sessionLengt
       const libEntry = ex.exerciseId ? EXERCISE_LIBRARY[ex.exerciseId] : null;
       const category = libEntry ? libEntry.category : 'default';
       const isCompound = category==='main_strength' || category==='secondary_strength';
-      const sets = (personalSets && personalSets[category]) || R.strength.defaultSetsByCategory[category] || R.strength.defaultSetsByCategory.default;
+      /* THE PLAN'S OWN SET COUNT FIRST. A week-2 squat at five sets was priced like four, because
+         the estimate only knew per-category defaults; the plan already says how many it wants. */
+      const plannedSets = Number(ex.sets);
+      const sets = (plannedSets > 0 ? plannedSets : 0) || (personalSets && personalSets[category]) || R.strength.defaultSetsByCategory[category] || R.strength.defaultSetsByCategory.default;
 
       let restSec;
       // Heavy rests apply to the movements that actually need them — the main compound.
@@ -47782,6 +47797,7 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
     const trimmedNames = [];
     let sessionEstimate = estimateSessionDuration({ type:'strength', details:{ exercises, plannedFocus } }, null, personalSets, sessionLength);
     while(sessionEstimate != null && sessionEstimate > liftBudget && exercises.length > 1){
+      if(exercises.length <= 2 && shaveOneSet(exercises)){ sessionEstimate = estimateSessionDuration({ type:'strength', details:{ exercises, plannedFocus } }, null, personalSets, sessionLength); continue; }
       const cut = trimCandidateIndex(exercises, topGoalType, powerLeadIsPrimary, trimFloorCtx);
       if(cut < 0) break;
       const removed = exercises.splice(cut, 1)[0];
@@ -47824,6 +47840,7 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
     // 60min budget. Re-fit once the pairing is final.
     let refit = estimateSessionDuration({ type:'strength', details:{ exercises, plannedFocus } }, null, personalSets, sessionLength);
     while(refit != null && refit > liftBudget && exercises.length > 1){
+      if(exercises.length <= 2 && shaveOneSet(exercises)){ refit = estimateSessionDuration({ type:'strength', details:{ exercises, plannedFocus } }, null, personalSets, sessionLength); continue; }
       const cut = trimCandidateIndex(exercises, topGoalType, powerLeadIsPrimary, trimFloorCtx);
       if(cut < 0) break;
       const removed = exercises.splice(cut, 1)[0];
@@ -48952,6 +48969,7 @@ const ENGINE_CONSTANT_TAGS = {
   WARMUP_SHARE_45: 'heuristic',
   WARMUP_SHARE_30: 'heuristic',
   WARMUP_SHARE_20: 'heuristic',
+  TRIM_SET_FLOOR: 'heuristic',
   SHORT_SESSION_HEAVY_REST_SEC: 'coaching-consensus',
   SHORT_SESSION_COMPOUND_REST_SEC: 'coaching-consensus',
   SHORT_SESSION_ISOLATION_REST_SEC: 'coaching-consensus',
@@ -52635,9 +52653,11 @@ async function generateWarmup(){
   // the stretching are the first things that should give when time is tight, since the
   // main lift's own ramp-up sets provide movement-specific preparation regardless.
   let warmupCap = WARMUP_TIME_CAP;
+  let warmLen = null;
   try{
     const setup = JSON.parse((await window.storage.get('settings:trainingSetup')).value);
     const len = parseInt(setup.sessionLength, 10);
+    warmLen = len || null;
     if(len && len <= 30) warmupCap = Math.round(WARMUP_TIME_CAP * 0.45);
     else if(len && len <= 45) warmupCap = Math.round(WARMUP_TIME_CAP * 0.7);
   } catch(e){}
@@ -52995,8 +53015,27 @@ async function generateWarmup(){
   if(prime) warmItems.push({ group:'PRIME', html: prime, prose:true });
   const warmDeferred = deferredAreasNote(deferred, 'warm-up');
   if(warmDeferred) warmItems.push(warmDeferred);
+  /* THE WARM-UP FITS THE TIME THE PLAN GAVE IT. The session estimate sets aside
+     warmupAllowanceMin for the general warm-up and prices each compound's ramp-up sets on
+     its own. The list was sized by a separate area budget, so a 20-minute day printed a
+     7-minute warm-up against 3 minutes set aside, and the day added up to half an hour.
+     The ramp row is already inside the session's number, so it is not counted here; MOVE
+     drills drop from the end until the rest fits. Drills for a flagged or ground area
+     (PRIME rows) stay: that is rehab, not padding. Runs keep their own budgets. */
+  if(!runKey && warmLen){
+    const allow = warmupAllowanceMin(warmLen);
+    const counted = ()=> warmItems.filter(i=> !i.note && !i.prose);
+    const mins = ()=> { const c = counted(); return c.length ? drillMinutes(c.map(i=>i.html)) : 0; };
+    while(mins() > allow){
+      let k = -1;
+      for(let j = warmItems.length - 1; j >= 0; j--){ if(warmItems[j].group === 'MOVE' && !warmItems[j].note){ k = j; break; } }
+      if(k < 0 || warmItems.filter(i=> i.group === 'MOVE').length <= 1) break;
+      warmItems.splice(k, 1);
+    }
+  }
   // Counted from the printed doses, like the cool-down, instead of a hand-added constant.
-  const warmMins = drillMinutes(warmItems.filter(i=>!i.note).map(i=>i.html));
+  // On a lift day the ramp row's minutes sit in the session's own number, so they are not added twice.
+  const warmMins = drillMinutes(warmItems.filter(i=>!i.note && (runKey || !i.prose)).map(i=>i.html));
   renderDrillList(flow, 'warmup', warmItems,
     document.getElementById('warmupEstimate'), `~${warmMins}<i class="unit">min</i>`,
     { logKey:'warmupLog' });

@@ -729,6 +729,16 @@ const results = await p.evaluate(async () => {
     if(oldMirror != null) await window.storage.set(`planned_session:${todayStr}`, oldMirror);
     todaySessionType = wasType;
   }
+
+  /* the estimate prices the plan's own set count */
+  {
+    const mk = n => ({ type: 'strength', details: { plannedFocus: 'hypertrophy', exercises: [{ name: 'Back Squat', exerciseId: 'back_squat', sets: n }] } });
+    const four = estimateSessionDuration(mk(4), null, null, 60), five = estimateSessionDuration(mk(5), null, null, 60);
+    t('estimate.counts_planned_sets', five > four, `4 sets ${four}, 5 sets ${five}`);
+    const two = [{ name: 'A', sets: 5 }, { name: 'B', sets: 4, isMainLift: true }];
+    shaveOneSet(two);
+    t('trim.shaves_accessory_first', two[0].sets === 4 && two[1].sets === 4, JSON.stringify(two));
+  }
   return out;
 });
 
