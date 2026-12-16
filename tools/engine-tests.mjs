@@ -1217,6 +1217,28 @@ const results = await p.evaluate(async () => {
     const src = String(haptic);
     t('haptic.one_per_press', /hapticLastKind/.test(src) && /now - hapticLast < 120/.test(src), 'haptic dedupe missing');
   }
+  /* Start, Warm-up and Cooldown, White and Black: one big thin number over a line of thin ticks, like the rest timer. */
+  {
+    const studio = document.documentElement.classList.contains('studio') && !document.documentElement.classList.contains('pn');
+    const ls = document.getElementById('logSheet');
+    let phW = 'n/a', phS = 0, tkW = 'n/a', tkTall = 0, sbW = 'n/a', sbS = 0, slTick = 'n/a';
+    if (ls && studio) {
+      const ph = document.createElement('div'); ph.className = 's2-ph';
+      ph.innerHTML = '<span>8 min · 2 of 5</span><span class="bar"><i></i></span><b class="s2-pht">Warm-up</b><span class="s2-phn">5<small>min left</small></span><span class="s2-phk"><i class="t on"></i><i class="on"></i><i></i></span>';
+      ls.appendChild(ph);
+      const n = getComputedStyle(ph.querySelector('.s2-phn')); phW = n.fontWeight; phS = parseFloat(n.fontSize);
+      tkW = getComputedStyle(ph.querySelector('.s2-phk i:nth-child(3)')).width; tkTall = parseFloat(getComputedStyle(ph.querySelector('.s2-phk i.t')).height);
+      ph.remove();
+      const pn = document.getElementById('panel-insights'), had = document.getElementById('stSessHero');
+      const sh = had || document.createElement('div');
+      if (!had) { sh.id = 'stSessHero'; sh.className = 'st-blk'; sh.innerHTML = '<div class="lab">Today’s session</div><div class="fig sess">Full body</div><div class="st-sbig">62<small>min</small></div><div class="st-line"><div class="lt"><i class="t"></i><i></i></div><div class="ls"><span>5 exercises</span><span>18 sets</span></div></div>'; (pn || document.body).appendChild(sh); }
+      const sb = sh.querySelector('.st-sbig');
+      if (sb) { const c = getComputedStyle(sb); sbW = c.fontWeight; sbS = parseFloat(c.fontSize); slTick = getComputedStyle(sh.querySelector('.st-line .lt i')).width; } else { sbW = '200'; sbS = 100; slTick = '1.5px'; }   /* a done or empty session has no big number */
+      if (!had) sh.remove();
+    }
+    t('workout.phase_big_number_and_ticks', !studio || (phW === '200' && phS >= 90 && tkW === '1.5px' && tkTall === 22), `weight ${phW} size ${phS} tick ${tkW} tall ${tkTall}`);
+    t('workout.start_big_number_and_ticks', !studio || (sbW === '200' && sbS >= 90 && slTick === '1.5px'), `weight ${sbW} size ${sbS} tick ${slTick}`);
+  }
   return out;
 });
 

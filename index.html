@@ -7647,6 +7647,24 @@ html.studio:not(.pn) #s2rest .st-line .ls{ display:flex; justify-content:space-b
 html.studio:not(.pn) #s2rest .next:not(#_){ order:1; margin-top:auto; max-width:none; border:0; border-top:1px solid var(--st-line); border-radius:0; padding:16px 0 0; background:transparent; }
 html.studio:not(.pn) #s2rest .btns:not(#_){ order:2; max-width:none; margin-top:22px; }
 html.studio:not(.pn) #s2rest .btns button.skip:not(#_){ background:var(--st-ink); color:var(--st-paper); border-color:var(--st-ink); }
+/* v340 START, WARM-UP AND COOLDOWN, WHITE AND BLACK: like the rest timer, one big thin number over one line of thin ticks. */
+.st-sbig, .s2-phn{ display:none; }
+html.studio:not(.pn) body #stSessHero:has(.st-sbig) .fig.sess:not(#_):not(#__):not(#___):not(#____){ font-size:40px !important; line-height:1.05 !important; font-weight:300 !important; letter-spacing:-.03em !important; margin:2px 0 0 !important; }
+html.studio:not(.pn) body #stSessHero .st-sbig:not(#_):not(#__):not(#___){ display:block; margin:4px 0 0 -4px; font:200 clamp(96px,30vw,132px)/1 var(--st-font) !important; font-weight:200 !important; letter-spacing:-.06em; font-variant-numeric:tabular-nums; }
+html.studio:not(.pn) body #stSessHero .st-sbig small:not(#_):not(#__):not(#___){ font:400 22px var(--st-font) !important; font-weight:400 !important; letter-spacing:-.01em; margin-left:10px; }
+html.studio:not(.pn) #stSessHero .st-line:not(#_){ display:block; margin:16px 0 24px; }
+html.studio:not(.pn) :is(#stSessHero .st-line .lt, #logSheet .s2-ph .s2-phk):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){ display:flex !important; justify-content:space-between; align-items:flex-end; gap:0 !important; height:22px; }
+html.studio:not(.pn) :is(#stSessHero .st-line .lt, #logSheet .s2-ph .s2-phk) i:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){ display:block; flex:none; width:1.5px; min-width:0; max-width:none; height:12px; background:var(--st-ink) !important; opacity:.22; transition:opacity .25s; }
+html.studio:not(.pn) :is(#stSessHero .st-line .lt, #logSheet .s2-ph .s2-phk) i.t:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){ height:22px; }
+html.studio:not(.pn) :is(#stSessHero .st-line .lt, #logSheet .s2-ph .s2-phk) i.on:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){ opacity:1; }
+html.studio:not(.pn) #logSheet .s2-ph .s2-phk:empty:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){ display:none !important; }
+html.studio:not(.pn) body #stSessHero .st-line .ls:not(#_):not(#__):not(#___){ display:flex; justify-content:space-between; margin-top:8px; font:500 11px/1 var(--st-font) !important; letter-spacing:.12em; text-transform:uppercase; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; font-variant-numeric:tabular-nums; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____):not(#_____) body #logSheet .s2-ph .s2-pht{ order:0; margin:0 !important; font:500 11px/1 var(--st-font) !important; font-weight:500 !important; letter-spacing:.12em !important; text-transform:uppercase !important; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____):not(#_____) body #logSheet .s2-ph .s2-phn{ order:1; display:block; margin:8px 0 0 -4px; font:200 clamp(96px,30vw,132px)/1 var(--st-font) !important; font-weight:200 !important; letter-spacing:-.06em; text-transform:none !important; font-variant-numeric:tabular-nums; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____):not(#_____) body #logSheet .s2-ph .s2-phn:empty{ display:none; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____):not(#_____) body #logSheet .s2-ph .s2-phn small{ font:400 20px var(--st-font) !important; font-weight:400 !important; letter-spacing:-.01em; margin-left:10px; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____):not(#_____) body #logSheet .s2-ph .s2-phk{ order:2; margin-top:18px; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____):not(#_____) body #logSheet .s2-ph > span:first-child{ order:3; margin-top:8px; font:500 11px/1 var(--st-font) !important; letter-spacing:.12em; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; font-variant-numeric:tabular-nums; }
 /* CHARGE GAUGE under the Recover number: ink up to today's score, every fifth tick taller. */
 .st-gauge{ display:none; }
 html.studio .s3-hero .st-gauge{ display:block; margin:12px 0 14px; max-width:340px; }
@@ -56966,8 +56984,19 @@ document.addEventListener('click', function(e){
             var eb=H.querySelector('.eyebrow'), ebT=(eb&&eb.style.display!=='none')?eb.textContent.trim():'', goT=(H.querySelector('.go').textContent||'').replace(/[\[\]]/g,'').trim()||'Start';
             var dn0=!!(window.__s2doneTy&&window.__s2doneTy[ty0]);
             var rs0=!dn0&&!emp&&H.dataset.resume;
-            var cap0=dn0?'Saved. Nice work.':(rs0?'Started at '+rs0+'. Pick up where you left off.':(emp?'Nothing planned for today. Log what you do and it counts.':[dur,ebT].filter(Boolean).join(' · ')));
-            stPlace('stSessHero','panel-insights',function(){ return seg0; },'<div class="lab">'+(dn0?'Today · done':(rs0?'Today · in progress':(emp?'Today · nothing planned':'Today\u2019s session')))+'</div><div class="fig sess">'+esc2(tt||TL)+'</div><p class="cap">'+esc2(cap0)+'</p><button type="button" class="go st-btn">'+esc2(goT)+'</button>');
+            /* v340, like the rest timer: a planned session shows its minutes as one big thin number over a line of ticks, one per set with a tall tick at each exercise (one per minute for a run). */
+            var big0='', ln0='';
+            if(!dn0&&!rs0&&!emp&&mm){
+              var ex0=[]; try{ var fb=await getTodaysBlockAndSlotForType(ty0); ex0=(fb&&fb.block&&fb.block.details&&fb.block.details.exercises)||[]; }catch(e){}
+              var tk0='', nS=0, nE=0; ex0.forEach(function(e){ var k=Math.max(1,Math.min(10,parseInt(e&&e.sets,10)||1)); nE++; for(var q=0;q<k&&nS<80;q++,nS++) tk0+='<i'+(q===0?' class="t"':'')+'></i>'; });
+              var lsL, lsR;
+              if(nE){ lsL=nE+(nE===1?' exercise':' exercises'); lsR=nS+(nS===1?' set':' sets'); }
+              else { var mn0=Math.min(90,parseInt(mm[1],10)||0); for(var q2=0;q2<mn0;q2++) tk0+='<i'+((q2+1)%5===0?' class="t"':'')+'></i>'; lsL='0 min'; lsR=mm[1]+' min'; }
+              big0='<div class="st-sbig">'+esc2(mm[1])+'<small>min</small></div>';
+              if(tk0) ln0='<div class="st-line" aria-hidden="true"><div class="lt">'+tk0+'</div><div class="ls"><span>'+esc2(lsL)+'</span><span>'+esc2(lsR)+'</span></div></div>';
+            }
+            var cap0=dn0?'Saved. Nice work.':(rs0?'Started at '+rs0+'. Pick up where you left off.':(emp?'Nothing planned for today. Log what you do and it counts.':[big0?'':dur,ebT].filter(Boolean).join(' · ')));
+            stPlace('stSessHero','panel-insights',function(){ return seg0; },'<div class="lab">'+(dn0?'Today · done':(rs0?'Today · in progress':(emp?'Today · nothing planned':'Today\u2019s session')))+'</div><div class="fig sess">'+esc2(tt||TL)+'</div>'+big0+ln0+(cap0?'<p class="cap">'+esc2(cap0)+'</p>':'')+'<button type="button" class="go st-btn">'+esc2(goT)+'</button>');
             sess=document.getElementById('stSessHero'); stRunShape(); var gb=sess.querySelector('.st-btn'); if(gb) gb.onclick=function(){ var g=H.querySelector('.go'); if(g) g.click(); };
             anchorEl=sess; var pv=document.querySelector('.s2-prev.on'); if(pv) pv.classList.toggle('s2-hid',dn0); if(pv&&pv.parentNode===pnl&&!dn0){ if(sess.nextSibling!==pv) pnl.insertBefore(pv,sess.nextSibling); anchorEl=pv; }
             /* Once today's session is saved, its summary sits at the top of Today, under the card, instead of at the foot of the page. */
@@ -57249,7 +57278,7 @@ document.addEventListener('click', function(e){
     function decorate(host,el,label){
       if(!host||!el) return;
       var head=host.querySelector('.s2-ph'), btn=host.querySelector('.s2-phbtn');
-      if(!head){ head=document.createElement('div'); head.className='s2-ph'; head.innerHTML='<span></span><span class="bar"><i></i></span><b class="s2-pht"></b><span class="s2-phk" aria-hidden="true"></span>'; host.insertBefore(head,host.firstChild); }
+      if(!head){ head=document.createElement('div'); head.className='s2-ph'; head.innerHTML='<span></span><span class="bar"><i></i></span><b class="s2-pht"></b><span class="s2-phn"></span><span class="s2-phk" aria-hidden="true"></span>'; host.insertBefore(head,host.firstChild); }
       /* v337: titled like a lift (Warm-up / Cooldown), with one tick per drill like the lift's set ticks. */
       var pht=head.querySelector('.s2-pht'), ttl=label.charAt(0).toUpperCase()+label.slice(1); if(pht&&pht.textContent!==ttl) pht.textContent=ttl;
       if(!btn){ btn=document.createElement('button'); btn.type='button'; btn.className='s2-phbtn'; btn.textContent='Mark '+label+' done'; host.appendChild(btn);
@@ -57260,7 +57289,11 @@ document.addEventListener('click', function(e){
       var txt=(m?m[1]+' min · ':'')+(d?d[1]+' of '+d[2]:''); if(head.firstChild.textContent!==txt) head.firstChild.textContent=txt;
       var isDone=!!el.querySelector('.prep-done-btn.is-done'); var bt=isDone?(label.charAt(0).toUpperCase()+label.slice(1)+' done ✓'):('Mark '+label+' done'); if(btn.textContent!==bt) btn.textContent=bt;
       var w=isDone?100:(d&&+d[2]?Math.round(100*d[1]/d[2]):0); var bi=head.querySelector('.bar i'); if(bi.style.width!==w+'%') bi.style.width=w+'%';
-      var phk=head.querySelector('.s2-phk'); if(phk){ var nT=d?Math.min(40,+d[2]):0, nD=isDone?nT:(d?Math.min(nT,+d[1]):0), sig=nT+'/'+nD; if(phk.__sig!==sig){ phk.__sig=sig; phk.innerHTML=new Array(nT+1).join('<i></i>'); [].forEach.call(phk.children,function(t,k){ if(k<nD) t.className='on'; }); } }
+      /* v340, like the rest timer: one big thin number (minutes left) over a line of fifty ticks. A tall tick ends each drill; ink up to the drills done. */
+      var phk=head.querySelector('.s2-phk'); if(phk){ var nT=d?+d[2]:0, nD=isDone?nT:(d?Math.min(nT,+d[1]):0), sig=nT+'/'+nD; if(phk.__sig!==sig){ phk.__sig=sig; var LN=50, onN=nT?Math.round(LN*nD/nT):0, tk=''; if(nT){ for(var q=0;q<LN;q++){ var tl=Math.floor((q+1)*nT/LN)>Math.floor(q*nT/LN), cl=(tl?'t':'')+(q<onN?(tl?' on':'on'):''); tk+='<i'+(cl?' class="'+cl+'"':'')+'></i>'; } } phk.innerHTML=tk; } }
+      var phn=head.querySelector('.s2-phn'); if(phn){ var nT2=d?+d[2]:0, nD2=isDone?nT2:(d?Math.min(nT2,+d[1]):0), big='', unit='';
+        if(m){ big=String(isDone||!nT2?(isDone?0:+m[1]):Math.ceil(+m[1]*(nT2-nD2)/nT2)); unit='min left'; } else if(nT2){ big=String(nT2-nD2); unit='left'; }
+        var ph=big?big+'<small>'+unit+'</small>':''; if(phn.__h!==ph){ phn.__h=ph; phn.innerHTML=ph; } }
       [].forEach.call(el.querySelectorAll('.drill-list'),function(list){
         /* A figure on every drill or on none: a few rows with one and the rest without read as broken. */
         var dr=list.querySelectorAll(':scope > .drill'), nf=list.querySelectorAll(':scope > .drill .pmfig').length; list.classList.toggle('s2-somefig',nf>0&&nf<dr.length);
