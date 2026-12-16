@@ -7895,6 +7895,8 @@ html.studio:not(.pn) #panel-recover .s3-hero[hidden]:not(#_):not(#__):not(#___){
 /* Nothing logged yet: the empty card stands in for the Charge hero. The other chips and Week keep their own. */
 html.studio:not(.pn) body.st-e-recover #panel-recover:not(.rc-nc) .s3-hero:not(#_):not(#__):not(#___){ display:none !important; }
 html.studio:not(.pn) body #panel-recover.rc-nc #stEmpRec:not(#_):not(#__):not(#___){ display:none !important; }
+/* Same for Fuel: one empty card and one button, not the card and the hero saying it twice. The rings below keep the target. */
+html.studio:not(.pn) body.st-e-fuel #panel-fuel .s3-hero:not(#_):not(#__):not(#___){ display:none !important; }
 html.studio:not(.pn):not(#_):not(#__) #panel-recover .s3-weekc .s3-bars.rb .bc .bv{ visibility:visible; }
 #panel-recover .s3-bars.rb .bc.td .bl{ color:var(--st-ink,#151515); font-weight:700; }
 #panel-recover .s3-row .rt i:empty{ display:none; }
@@ -8458,6 +8460,20 @@ if(!window.__pnHold)window.__curtain();
           </div>
         </li>
 
+        <!-- Runners only, in place of the muscle question: without it every runner started on
+             walk-run level 1, whatever they could already do. Same storage as Goals' own
+             "Running starting point". -->
+        <li class="fr-step" data-step="runfar" hidden>
+          <p class="fr-q">How far could you run today?</p>
+          <div class="fr-answers" id="firstRunFar" role="radiogroup" aria-label="How far could you run today?">
+            <button type="button" class="fr-a" role="radio" aria-checked="false" data-km="0">Not yet</button>
+            <button type="button" class="fr-a" role="radio" aria-checked="false" data-km="1">A few minutes</button>
+            <button type="button" class="fr-a" role="radio" aria-checked="false" data-km="3">About 3 km</button>
+            <button type="button" class="fr-a" role="radio" aria-checked="false" data-km="5">About 5 km</button>
+            <button type="button" class="fr-a" role="radio" aria-checked="false" data-km="10">10 km or more</button>
+          </div>
+        </li>
+
         <li class="fr-step" data-step="muscles" hidden>
           <p class="fr-q">Any muscles you want to bring up?</p>
           <div class="fr-answers" id="firstRunMuscles" role="radiogroup" aria-label="Any muscles you want to bring up?">
@@ -8491,7 +8507,7 @@ if(!window.__pnHold)window.__curtain();
                  without one by the time anyone found that checkbox. -->
             <div class="field-row fr-twosession">
               <input type="checkbox" id="firstRunTwoSessionOk" style="width:auto; flex:none;">
-              <label for="firstRunTwoSessionOk">I'm okay with two sessions on the same day sometimes</label>
+              <label for="firstRunTwoSessionOk">Two sessions in one day is fine</label>
             </div>
             <button type="button" class="primary" id="firstRunOftenContinue">Continue</button>
           </div>
@@ -9222,8 +9238,7 @@ if(!window.__pnHold)window.__curtain();
                first: that is a layer to escape rather than a saving, which is the same call
                the mobility test made when its rungs stayed inline. -->
           <div class="goal-pane" id="goalListPane">
-            <div class="score-note">Up to 3. One of them leads &mdash; the week is built around that one.</div>
-            <div class="score-note">A strength goal's target is set from what you've actually been lifting.</div>
+            <div class="score-note">Up to 3. The main one shapes your week.</div>
             <div id="goalListRows"></div>
             <div class="add-row" id="addGoalRow">+ add goal</div>
           </div>
@@ -14578,17 +14593,17 @@ async function refreshHeaderLogBtn(){
   let logged = false, started = false;
   try{ logged = !!(await findLoggedSession(todayStr, null, todaySessionType)); } catch(e){}
   try{ started = !!(await loggingStartedAt(todayStr)); } catch(e){}
+  let found = null;
+  try{ found = !logged && !started ? await todaysBlockAnySlot() : null; }catch(e){}
+  // Nothing planned today (a rest day): it logs something extra, so it says Log, not Start.
+  const free = !logged && !started && !(found && found.block);
   btn.setAttribute('aria-label', logged ? 'Edit today' + '\u2019' + 's session'
-                                : started ? 'Resume workout' : 'Start workout');
+                                : started ? 'Resume workout' : free ? 'Log a session' : 'Start workout');
   // The word says it too: a logged day kept reading "Start", which only the screen reader
   // knew was wrong.
   const word = btn.querySelector('.fab-word');
-  if(word) word.textContent = logged ? 'Edit' : started ? 'Resume' : 'Start';
-  let armed = false;
-  try{
-    const found = !logged && !started ? await todaysBlockAnySlot() : null;
-    armed = !!(found && found.block && found.block.type === 'strength');
-  }catch(e){}
+  if(word) word.textContent = logged ? 'Edit' : started ? 'Resume' : free ? 'Log' : 'Start';
+  const armed = !!(found && found.block && found.block.type === 'strength');
   btn.classList.toggle('hold-armed', armed);
   if(armed) btn.setAttribute('aria-label', 'Start workout. Hold to log it as planned');
 }
@@ -15582,6 +15597,8 @@ tabs.forEach(t=>{
   const done=()=>{ try{ return localStorage.getItem(KEY)==='1'; }catch(e){ return true; } };
   function show(){
     if(done() || document.getElementById('discOverlay')) return;
+    // Not over the launch curtain: wait until the logo has left.
+    if(document.getElementById('curtain')){ setTimeout(show, 200); return; }
     const o=document.createElement('div'); o.id='discOverlay'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-label','Before you start');
     o.innerHTML='<div class="disc-card"><div class="disc-k">Before you start</div><h2>Pacemade is not medical advice.</h2>'
       +'<p>It gives general training guidance and can’t replace a doctor. Check with one before you train hard, especially with an injury or health condition. Stop and get advice if you feel chest pain, dizziness or unusual pain.</p>'
@@ -20447,8 +20464,7 @@ async function maybeAskMorning(force, opts){
            decide whether it has enough to report at all. Skipping it holds that average down
            for as long as you skip it, and nothing on screen ever said so. A ring fills it
            from bedtime_end, so this is aimed at the people who type. -->
-      <div class="morning-why"${usual.wake || editNight ? ' hidden' : ''}>The time you woke is what regularity is measured from — the one
-        of these three the score cannot get any other way.</div>
+      <div class="morning-why"${usual.wake || editNight ? ' hidden' : ''}>Your wake time sets your sleep rhythm.</div>
       </div>` : '';
 
   const sheet = document.createElement('div');
@@ -20487,8 +20503,8 @@ async function maybeAskMorning(force, opts){
   // Nothing is picked for you here: skipping it is an answer too.
   { const fb = sheet.querySelector('#morningFeel'); if(fb && entry && +entry.feel >= 1) fb.classList.add('answered'); }
   if(askNight){
-    wireWheelField(sheet.querySelector('#morningSleepHrs'), { title:'Hours slept', min:0, max:12, step:0.25, decimals:2, unit:'', fmt: hmTxt });
-    wireWheelField(sheet.querySelector('#morningRestingHR'), { title:'Resting heart rate', min:30, max:120, step:1, unit:'bpm' });
+    wireWheelField(sheet.querySelector('#morningSleepHrs'), { title:'Hours slept', min:0, max:12, step:0.25, decimals:2, unit:'', fmt: hmTxt, start:7.5 });
+    wireWheelField(sheet.querySelector('#morningRestingHR'), { title:'Resting heart rate', min:30, max:120, step:1, unit:'bpm', start:52 });
   }
 
   /* Down the way it came up, and taken out of the DOM when it has gone rather than on the
@@ -27777,6 +27793,8 @@ async function renderSessionComplete(){
   try{ perf = await sessionPerformance(todayStr); } catch(e){}
   try{ sr = await computeSystemicReadiness(todayStr); } catch(e){}
   const kindOf = x => x.type === 'run' ? 'run' : 'lift';
+  let firstLift = false;
+  try{ firstLift = !(await getAllTrainingSessions()).some(sn=> sn && sn.type === 'strength' && sn.date < todayStr); } catch(e){}
   const used = { lift: 0, run: 0 };
   const perfLine = async x=>{
     const k = kindOf(x);
@@ -27784,9 +27802,10 @@ async function renderSessionComplete(){
     const p = mine[used[k]++];
     let going = null;
     try{ const c = sr && sr.available ? await computeCharge(sr, { before: x.timestamp || Date.now() }) : null; going = c ? c.charge : null; } catch(e){}
+    /* A first lift has nothing to be scored against, so it says nothing rather than blame you. */
     if(!p) return x.type === 'strength'
-      ? `<span class="perf-note">No score: tick or enter the reps and weight on at least one set of a lift that was in today\u2019s plan.</span>`
-      : (going != null ? `<span class="perf-note">Charge going in ${going}. Runs are scored once there are a few of the same kind to compare.</span>` : '');
+      ? (firstLift ? '' : `<span class="perf-note">No score: log reps and weight on a planned lift.</span>`)
+      : (going != null ? `<span class="perf-note">Charge going in ${going}. Runs get a score after a few more.</span>` : '');
     const vs = `${p.pct >= 0 ? '+' : '\u2212'}${Math.abs(p.pct * 100).toFixed(1)}% on ${p.vsPlan ? 'the plan' : 'your trend'}`;
     /* BEAT YOUR CHARGE. What the Charge you went in with predicted (predictedScore, the same
        line that set today's weights), against what you scored: the verdict is the headline. */
@@ -32554,6 +32573,8 @@ async function fitnessSummary(){
   const runs = hardEffortRuns(sessions, shiftDateStr(todayStr, -60));
   let bestRun = null;
   runs.forEach(r=>{ const v = vdotOf(r.distanceKm, r.durationMin); if(isFinite(v) && (!bestRun || v > bestRun.vdot)) bestRun = { vdot: v, km: r.distanceKm, min: r.durationMin, date: r.date }; });
+  /* One easy run is not a fitness test: a first walk-run read as VO2 max 19, with race times to match. Three runs first. */
+  if(runs.length < 3) bestRun = null;
   if(!vo2 && bestRun){
     // Against the best run of the sixty days before, and one point a week for a chart.
     let then = null; const wk = {};
@@ -35796,7 +35817,7 @@ function wireWheelField(input, opts){
   input.addEventListener('click', ()=>{
     // With opts.fmt the field shows words ("7 h 15") and keeps the number on data-v.
     const raw = parseFloat(opts.fmt && input.dataset.v != null ? input.dataset.v : input.value);
-    const value = isFinite(raw) ? raw : null;
+    const value = isFinite(raw) ? raw : (opts.start != null ? opts.start : null);   // empty: open where the placeholder says
     openWheelPicker({
       title: opts.title, min: opts.min, max: opts.max, step: opts.step || 1,
       decimals: opts.decimals || 0, unit: opts.unit || '', value, label: opts.fmt,
@@ -36909,7 +36930,7 @@ function initSetTicks(row){
     }
     const nWork = sets.filter(x=> !x.w).length;
     const aimTxt = (isFinite(aLo) && aLo > 0 && isFinite(aHi) && aHi > 0)
-      ? `Aim ${aLo === aHi ? aLo : aLo + '–' + aHi} reps${wk && wk.weight != null ? ' at ' + fmt(wk.weight) + ' ' + unit + delta : ''}` : '';
+      ? `Aim ${aLo === aHi ? aLo : aLo + '–' + aHi} reps${wk && wk.weight != null ? ' at ' + fmt(wk.weight) + ' ' + unit + delta : (lastS ? '' : ' · start light')}` : '';
     const aim = (nWork || aimTxt) ? `<div class="st-aim">${[nWork ? nWork + (nWork === 1 ? ' set' : ' sets') : '', aimTxt].filter(Boolean).join(' · ')}</div>` : '';
     let wn = 0;
     const rows = sets.map((x, i)=>{
@@ -42472,24 +42493,32 @@ async function applyTodayStage(){
   if(todayScoreShown !== seen){ todayScoreShown = seen; settleEyes(); }
 }
 
-/* Which named days a count of sessions turns into. Evenly spaced from Monday rather than
-   packed against it: floor(i * 7 / n) puts three across Mon/Wed/Fri and four across
-   Mon/Tue/Thu/Sat, so the rest days fall between the work rather than all at the end of the
-   week. It is a starting position, not a decision — the chips it fills in are editable in
-   place, and Weekly can move any of it afterwards. */
+/* Which named days a count of sessions turns into. Evenly spaced from TODAY rather than
+   packed together: floor(i * 7 / n) puts three a day apart and four across a day-on day-off
+   pattern, so the rest days fall between the work. Starting from today, not Monday: set up on
+   a Tuesday and the Mon/Wed/Fri spread made your first screen "Rest". It is a starting
+   position, not a decision — the chips it fills in are editable in place. */
 function firstRunSpread(n){
+  let at = 0;
+  try{ at = (localDateFrom(todayStr).getDay() + 6) % 7; }catch(e){}
   const out = [];
-  for(let i = 0; i < n; i++) out.push(WEEKDAY_NAMES[Math.floor(i * 7 / n)]);
-  return out;
+  for(let i = 0; i < n; i++) out.push(WEEKDAY_NAMES[(at + Math.floor(i * 7 / n)) % 7]);
+  return WEEKDAY_NAMES.filter(d=> out.includes(d));
 }
 
 (function wireFirstRun(){
   const root = document.getElementById('firstRun');
   if(!root) return;
   const progress = document.getElementById('firstRunProgress');
-  const ORDER = ['goal','muscles','often','time','done'];
-  const progressCopy = { goal:'Step 1 of 4 · your goal', muscles:'Step 2 of 4 · muscle focus', often:'Step 3 of 4 · training days', time:'Step 4 of 4 · session length', done:'Last step · build your week' };
-  const updateProgress = name => { if(progress) progress.textContent = progressCopy[name] || progressCopy.goal; };
+  // A runner is not asked which muscles to bring up: it is one question fewer, not a skip.
+  const isRun = ()=> !!root.querySelector('#firstRunGoal .fr-a[data-goal="running"][aria-checked="true"]');
+  const order = ()=> isRun() ? ['goal','runfar','often','time','done'] : ['goal','muscles','often','time','done'];
+  const label = { goal:'your goal', runfar:'your running', muscles:'muscle focus', often:'training days', time:'session length' };
+  const updateProgress = name => {
+    if(!progress) return;
+    const o = order(), i = o.indexOf(name), n = o.length - 1;
+    progress.textContent = name === 'done' ? 'Last step · build your week' : `Step ${Math.max(1, i + 1)} of ${n} · ${label[name] || label.goal}`;
+  };
   const step = name => root.querySelector(`.fr-step[data-step="${name}"]`);
   wireWheelField(root.querySelector('#firstRunWeight'), { title:'Weight', min:30, max:200, step:0.5, decimals:2, unit:'kg' });
 
@@ -42510,8 +42539,8 @@ function firstRunSpread(n){
     try{ window.scrollTo({ top:0 }); }catch(e){}
   }
   document.getElementById('firstRunBack')?.addEventListener('click', e=>{
-    const at = ORDER.indexOf(e.currentTarget.dataset.at || 'goal');
-    if(at > 0) reveal(ORDER[at-1]);
+    const o = order(), at = o.indexOf(e.currentTarget.dataset.at || 'goal');
+    if(at > 0) reveal(o[at-1]);
   });
 
   // One answer per question: picking replaces rather than adds, and the group carries
@@ -42550,7 +42579,7 @@ function firstRunSpread(n){
   });
 
   updateProgress('goal');
-  askOne('firstRunGoal', ()=> reveal('muscles'));
+  askOne('firstRunGoal', ()=> reveal(order()[1]));
   askOne('firstRunMuscles', b=>{
     try{ savePriorityMuscles(PRIORITY_PRESETS[b.dataset.preset] || []); }catch(e){}
     reveal('often');
@@ -42565,6 +42594,7 @@ function firstRunSpread(n){
     sayDays();
     if(aside) aside.hidden = false;
   });
+  askOne('firstRunFar', ()=> reveal('often'));
   document.getElementById('firstRunOftenContinue')?.addEventListener('click', ()=> reveal('time'));
   askOne('firstRunLength', ()=> reveal('done'));
 
@@ -42591,6 +42621,15 @@ function firstRunSpread(n){
       if(bw > 0){
         try{ await window.storage.set(`bodymetrics:${todayStr}`, JSON.stringify({ date: todayStr, weight: bw })); } catch(e){}
       }
+      // A runner's answer is the same record Goals' "Running starting point" saves.
+      const far = goal.dataset.goal === 'running' && document.querySelector('#firstRunFar .fr-a[aria-checked="true"]');
+      if(far){
+        const longestKm = +far.dataset.km, perWeek = longestKm >= 5 ? 3 : longestKm > 0 ? 1 : 0;
+        try{
+          await window.storage.set('settings:runStartingPoint', JSON.stringify({ longestKm, perWeek, date: todayStr }));
+          await window.storage.set('settings:runProgressionStart', JSON.stringify({ date: todayStr, startLevel: runStartLevelFromSelfReport(longestKm) }));
+        }catch(e){}
+      }
       const twoSessionOk = !!document.getElementById('firstRunTwoSessionOk')?.checked;
       await window.storage.set('settings:trainingSetup', JSON.stringify({
         availableDays: chosen,
@@ -42614,6 +42653,8 @@ function firstRunSpread(n){
       const res = await generateMultiWeekProgram(2, 'auto',
         { includeStrength:true, includeMobility:true, includeRunning:true });
       const err = res && res[0] && res[0].result && res[0].result.error;
+      // Set up today: there was no morning to ask about, so the check-in waits for tomorrow.
+      await markMorningAsked();
       await loadTrainingSetup();
       await loadCurrentGoals();
       await renderWeekGrid();
@@ -54981,7 +55022,8 @@ loadGoalProfile().then(async ()=>{
     var last=raw.length?raw[raw.length-1]:null;
     var NOUN={sleepHrs:'nights',sleepDebt:'nights',charge:'days',restingHR:'days',weight:'weigh-ins',bodyFat:'readings'};
     var kick=m[0]+' · '+(k==='sleepHrs'?'last night':'latest');
-    var label=m[0]+' · '+(per==='daily'?'last '+vals.length+' '+(NOUN[k]||'days'):'last '+vals.length+' '+unitWord);
+    var one=function(w){ return vals.length===1?w.replace(/s$/,''):w; };   // "last 1 nights" on day two
+    var label=m[0]+' · '+(per==='daily'?'last '+vals.length+' '+one(NOUN[k]||'days'):'last '+vals.length+' '+one(unitWord));
     var parts=[]; [].forEach(function(p){ if(p[0]!==k&&ser[p[0]]&&ser[p[0]].length){ var v=ser[p[0]][ser[p[0]].length-1]; parts.push(p[1]+' '+(Math.round(v*10)/10)+p[2]); } });
     var lead='', dl=wkDelta(raw); if(dl!=null){ var ad=Math.round(Math.abs(dl)*10)/10; lead=(ad<0.1)?m[0]+' is steady on last week.':m[0]+(dl>0?' is up ':' is down ')+ad+(k==='charge'?'':(m[1]||''))+' on last week.'; }
     if(k==='sleepDebt') lead='Hours of sleep owed against 8 h a night over the last 14 days. A long night pays back half.';
@@ -55092,8 +55134,8 @@ loadGoalProfile().then(async ()=>{
         var vals=[], fAny=false; for(var i=13;i>=0;i--){ var c=0; try{ var fe0=fuelEffective(JSON.parse((await window.storage.get('fuel:'+stDay(i))).value)); if(fe0.logged) fAny=true; c=fe0.cal; }catch(e){} vals.push(c); }
         var fwk=!!document.querySelector('#panel-fuel .s3-seg button[data-m="week"].on'), w7=vals.slice(-7).filter(function(x){ return x>0; }), favg=w7.length?Math.round(w7.reduce(function(a,b){ return a+b; },0)/w7.length):0;
         var fEmpty=!fAny; document.body.classList.toggle('st-e-fuel',fEmpty);
-        if(fEmpty){ stRm('stFuelChart'); var tg=((document.querySelector('#panel-fuel .s3-hero .mins')||{}).textContent||'').match(/[\d,]{3,}/);
-          stEmp('stEmpFuel','panel-fuel',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Fuel today',t:'Plate\u2019s empty.',cap:'Log a meal or some water'+(tg?'. Target: '+tg[0]+' cal':'')+'.',btn:'Log a meal'},function(){ var g=document.querySelector('#panel-fuel .s3-hero .go'); if(g) g.click(); }); }
+        if(fEmpty){ stRm('stFuelChart');
+          stEmp('stEmpFuel','panel-fuel',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Fuel today',t:'Plate\u2019s empty.',cap:'Log a meal or some water.',btn:'Log a meal'},function(){ var g=document.querySelector('#panel-fuel .s3-hero .go'); if(g) g.click(); }); }
         else { stRm('stEmpFuel');
           if(!fwk) stRm('stFuelChart');
           else stPlace('stFuelChart','panel-fuel',function(pn){ return pn.querySelector('#fuelRings')||pn.querySelector('.s3-hero'); },'<div class="lab">Calories · this week</div><div class="fig lg">'+(favg?favg.toLocaleString():'–')+'<small>avg</small></div>'); }
@@ -55140,7 +55182,7 @@ loadGoalProfile().then(async ()=>{
           stPlace('stTrainHero','panel-insights',function(pn){ return anchorEl; },'<div class="lab">Training · this week</div><div class="fig">'+wk+'<small>sets</small></div><p class="cap">'+trainIns+'</p><div class="lab cl">Sets · last 14 days</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(dv,330,100,function(i,x){ return stDayLabel(dv.length-1-i)+' · '+(x?x+' set'+(x===1?'':'s'):'no sets'); })+'</svg>'); }
         } else {
           var wv=[]; for(var w=7;w>=0;w--){ var t=0; for(var x=0;x<7;x++) t+=sess[stDay(w*7+x)]||0; wv.push(t); } var mo=wv.slice(-4).reduce(function(a,b){ return a+b; },0);
-          var pv=wv.slice(0,4).reduce(function(a,b){ return a+b; },0), bw=((document.getElementById('panel-plan')||{textContent:''}).textContent.match(/Week (\d+) of (\d+)/)||[]), bi2=await blockInfo(todayStr), buildIns=(mo===pv?'The same as the 4 weeks before.':(mo>pv?'Up':'Down')+' from '+pv+' the 4 weeks before.');
+          var pv=wv.slice(0,4).reduce(function(a,b){ return a+b; },0), bw=((document.getElementById('panel-plan')||{textContent:''}).textContent.match(/Week (\d+) of (\d+)/)||[]), bi2=await blockInfo(todayStr), buildIns=(!pv&&mo?'A good start.':mo===pv?'The same as the 4 weeks before.':(mo>pv?'Up':'Down')+' from '+pv+' the 4 weeks before.');
           if(mo===0&&pv===0){ stRm('stBuildHero'); stEmp('stEmpBuild','panel-plan',null,{lab:'Sessions',t:'No sessions yet.',cap:(bi2?bi2.title+'. ':(bw[1]?'Block week '+bw[1]+' of '+bw[2]+'. ':''))+'Do your first workout and the block starts building.',btn:'Go to Train'},function(){ stNav('insights'); }); }
           else { stRm('stEmpBuild');
           stPlace('stBuildHero','panel-plan',null,'<div class="lab">Sessions · last 4 weeks</div><div class="fig">'+mo+'</div><p class="cap">'+buildIns+'</p><div class="lab cl">Sessions · last 8 weeks</div><svg viewBox="0 0 330 100" preserveAspectRatio="none" aria-hidden="true">'+stBars(wv,330,100,function(i,x){ var k=wv.length-1-i; return (k===0?'This week':k+' week'+(k===1?'':'s')+' ago')+' · '+(x?x+' session'+(x===1?'':'s'):'none'); })+'</svg>'); }
@@ -55454,6 +55496,8 @@ loadGoalProfile().then(async ()=>{
         var r0=tb.querySelector('.st-row'), th=tb.querySelector('.s2-th');
         if(!th){ th=document.createElement('div'); th.className='s2-th'; th.innerHTML='<span>Set</span><span>Last</span><span>Kg</span><span>Reps</span><span></span>'; }
         if(r0){ var at0=r0; while(at0.parentNode&&at0.parentNode!==tb&&at0.parentNode.querySelectorAll('.st-row').length===1) at0=at0.parentNode; if(at0.previousElementSibling!==th) at0.parentNode.insertBefore(th,at0); } else if(!th.parentNode) tb.insertBefore(th,tb.firstChild);
+        /* No history for this lift: an empty "Last" column reads as missing data, so its head goes blank too. */
+        var lh=th.children[1], hasLast=[].some.call(tb.querySelectorAll('.st-last'),function(e){ return !!e.textContent.trim(); }); if(lh&&lh.textContent!==(hasLast?'Last':'')) lh.textContent=hasLast?'Last':'';
         [].forEach.call(tb.querySelectorAll('.st-row'),function(r){
           var v=r.querySelector('.st-v'); if(!v) return;
           var m=/(-?[\d.,]+)\s*×\s*(-?[\d.,]+)?/.exec(v.textContent.replace(/\s+/g,' ')); var reps=m?m[1]:'', kg=m&&m[2]?m[2]:'–';
@@ -56668,15 +56712,17 @@ loadGoalProfile().then(async ()=>{
     }
     function fuelPaint(){
       if(!fp) return; var d=F.d, fe=fuelEffective(d), cal=fe.cal, meals=fe.mealCount, water=fe.water, fromH=fe.source==='health', c=fp.__st.c;
-      var P=F.p, T=F.t, early=!!(P&&P.early), hydra=c==='hydration';
+      /* The first day anything is logged started mid-day: judging it "Well short" scolds someone for the meals before they installed. */
+      var firstDay=true; try{ for(var li=0;li<localStorage.length&&firstDay;li++){ var lk=localStorage.key(li); if(/^fuel:\d{4}-\d\d-\d\d$/.test(lk)&&lk.slice(5)<todayStr) firstDay=false; } }catch(e){ firstDay=false; }
+      var P=F.p, T=F.t, early=!!(P&&P.early), hydra=c==='hydration', calm=early||firstDay;
       var hero;
       /* Water: the big number is what you have drunk; the target sits in the label. */
-      if(hydra) hero={t:'Water · target '+(T.water/1000).toFixed(1)+' L',m:(water/1000).toFixed(1)+' L',scale:'target',score:(P&&P.hydration!=null)?P.hydration:null,early:early,art:svg(IC.drop,'big'),go:'Add water',act:function(){ waterSheet(); }};
-      else{ hero={t:'Fuel target',m:'~'+num(T.cal)+' cal',scale:'target',score:(P&&P.fuel!=null)?P.fuel:null,early:early,art:'<img alt="" src="shell/card_bowl.webp">',go:'Log meal',act:function(){ mealSheet(); }};
+      if(hydra) hero={t:'Water · target '+(T.water/1000).toFixed(1)+' L',m:(water/1000).toFixed(1)+' L',scale:'target',score:(P&&P.hydration!=null)?P.hydration:null,early:calm,art:svg(IC.drop,'big'),go:'Add water',act:function(){ waterSheet(); }};
+      else{ hero={t:'Fuel target',m:'~'+num(T.cal)+' cal',scale:'target',score:(P&&P.fuel!=null)?P.fuel:null,early:calm,art:'<img alt="" src="shell/card_bowl.webp">',go:'Log meal',act:function(){ mealSheet(); }};
         if(P&&P.over&&P.fuel!=null) hero.band={k:'normal',label:'Over'}; }
       var status;
-      if(!cal&&!water) status={t:'Nothing logged yet',p:'Log a meal or some water and this fills in.',k:'',ic:IC.fork};
-      else if(early) status={t:'Good start',p:'Your scores fill in as the day goes on.',k:'good',ic:IC.bolt};
+      if(!cal&&!water) status={t:'Nothing logged yet',p:'Log a meal or some water.',k:'',ic:IC.fork};
+      else if(early||(firstDay&&(hydra?water:cal))) status={t:'Good start',p:'Your scores fill in as the day goes on.',k:'good',ic:IC.bolt};
       else if(hydra){
         var _hb=water?bandSay('hydration',P&&P.hydration,false):null;
         status=_hb?{t:_hb.t,p:_hb.p,k:_hb.k,ic:IC.drop}:{t:'No water logged yet',p:'Add a glass and this fills in.',k:'',ic:IC.drop};
@@ -57067,9 +57113,11 @@ loadGoalProfile().then(async ()=>{
     function recPaint(){
       if(!rp) return; rp.classList.toggle('rc-nc',rp.__st.c!=='charge'||rp.__st.m==='week'); if(rp.__st.c==='mind'){ mindPaint(); return; } var c=rp.__st.c, ch=R.charge, last=R.sleep[R.sleep.length-1], hero, sr=srNow(), N=R.night||{}, est=!!(last&&N.sleepEst), NP=R.plan||{need:7.5};
       var done=ch!=null&&sr&&chargeSessionDone(sr), woke=(sr&&sr.charge&&sr.charge.start!=null)?sr.charge.start:null;
+      /* No score yet (the first nights) or one still learning you: no "Below normal" against a normal it does not know. */
+      var chEarly=!sr||(sr.maturity!=null&&sr.maturity<0.5);
       if(c==='sleep') hero={t:'Sleep',m:last?hm(last):'Not logged',scale:'target',score:(R.p&&R.p.sleep!=null)?R.p.sleep:null,art:svg(IC.moon,'big'),go:last?'Edit night':'Check in',act:last?editNight:checkin};
       else if(c==='streak') hero={t:'Check-ins',m:plural(R.streak,'day'),art:'<img alt="" src="shell/animals_fox.webp">',go:R.todayDone?'Done today':'Check in',act:checkin};
-      else hero={t:'Charge',m:ch!=null?ch+' / 100':'Not set',band:done?BAND_DONE:null,score:ch,early:!!(sr&&sr.maturity!=null&&sr.maturity<0.5),art:svg(IC.bolt,'big'),go:ch!=null?'See why':'Check in',act:function(){ if(ch!=null){ var b=document.getElementById('headerScoreBtn'); if(b) b.click(); } else checkin(); }};
+      else hero={t:'Charge',m:ch!=null?ch+' / 100':'Not set',band:done?BAND_DONE:null,score:ch,early:chEarly,art:svg(IC.bolt,'big'),go:ch!=null?'See why':'Check in',act:function(){ if(ch!=null){ var b=document.getElementById('headerScoreBtn'); if(b) b.click(); } else checkin(); }};
       /* The pill beside the number is the band's one word, so the sentence does not say it again. */
       var status;
       if(c==='sleep'){
@@ -57080,6 +57128,7 @@ loadGoalProfile().then(async ()=>{
         status={t:R.todayDone?'Checked in today':'Not checked in yet',p:'',k:R.todayDone?'good':'',ic:IC.flame};
       } else if(ch==null) status={t:'',p:'Check in and it shows up here.',k:'',ic:IC.bolt};
       else if(done) status={t:'Woke with '+woke,p:(NP.pred!=null?'Back to about '+NP.pred+' by morning if you sleep '+hm(NP.need)+'.':'It refills overnight.'),k:'good',ic:IC.bolt};
+      else if(chEarly) status={t:'',p:'Still learning your normal.',k:'',ic:IC.bolt};
       else { var _cs=bandSay('charge',ch,false); status={t:'',p:_cs.p,k:_cs.k,ic:(_cs.key==='low'?IC.moon:IC.bolt)}; }   // the reasons are behind See why
       var B=R.bal, balSub=(B&&B.score!=null)?(B.acwr!=null?'Training '+Math.round(B.acwr*100)+'% of your usual week':'Not enough training logged to compare'):'Needs three nights of sleep logged';
       var P=R.p, slS=(P&&P.sleep!=null)?P.sleep:null, MOON=IC.moon, HEART='<path d="M12 20s-7-4.500-7-10a4 4 0 0 1 7-2.500A4 4 0 0 1 19 10c0 5.500-7 10-7 10Z"/>';
