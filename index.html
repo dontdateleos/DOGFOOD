@@ -9672,6 +9672,8 @@ if(!window.__pnHold)window.__curtain();
       <div class="group-head collapsible" data-collapse="bodymetrics" style="cursor:pointer;"><div class="group-title">Body metrics</div><span class="collapse-chevron" data-collapse="bodymetrics">&#9662;</span></div>
       <div class="fields collapsible-body" data-collapse="bodymetrics" style="display:none;">
         <div class="field-row"><span class="field-label">Height (cm)</span><input type="number" step="0.1" id="bodyHeight"></div>
+        <!-- With height, weight and sex it sets the resting burn the Fuel target starts from. -->
+        <div class="field-row"><span class="field-label">Year born</span><input type="number" id="bodyBirthYear" placeholder="optional"></div>
         <!-- Not shown anywhere any more, and still needed: the strength bands it selects are
              what benchmarkAndSuggestTarget reads to size a target you did not set. Defaulting
              it silently would calibrate a woman's goals against men's numbers. -->
@@ -16193,6 +16195,14 @@ async function loadBodyMetricsDisplay(asOfDate){
 // shorthand list, so the wheel suits it the same as any other single-metric field.
 wireWheelField(document.getElementById('bodyHeight'), { title:'Height', min:100, max:220, step:1, unit:'cm' });
 wireWheelField(document.getElementById('bodyFat'), { title:'Body fat', min:3, max:50, step:0.5, decimals:2, unit:'%' });
+/* Year born: a setting, not a dated record, so it saves the moment it is picked. */
+(async function wireBirthYear(){
+  const el = document.getElementById('bodyBirthYear'); if(!el) return;
+  const yr = new Date().getFullYear();
+  try{ const r = await window.storage.get('settings:birthYear'); if(r && r.value) el.value = r.value; } catch(e){}
+  wireWheelField(el, { title:'Year born', min: yr - 90, max: yr - 14, step:1 });
+  el.addEventListener('change', ()=>{ const y = parseInt(el.value, 10); if(y > 1900) window.storage.set('settings:birthYear', String(y)).catch(()=>{}); });
+})();
 document.getElementById('updateBodyMetricsBtn').addEventListener('click', async ()=>{
   const height = parseFloat(document.getElementById('bodyHeight').value);
   /* Weight is logged on Build › Weight; this keeps the latest one rather than asking twice. */
@@ -22176,18 +22186,19 @@ async function computeCharge(sr, opts){
    Fuel and Recover tabs, and Charge).
 
      sleep      hours slept last night: 4 h or less is 0, 7.5 h or more is 100.
-     energy     calories logged against what you need BY NOW (your weight times 31, spread over
-                7:00 to 21:00). 90 to 115% of that is 100. Under it falls away quickly, over
-                it slowly.
-     protein    grams logged against 1.6 g a kg, by now. 95% of that is 100. Only counted when
-                you enter grams.
-     fuel       65% energy and 35% protein, or energy alone when there are no grams.
-     hydration  litres against 37 ml a kg, by now. 90% of that is 100.
+     energy     calories logged against what you need BY NOW (resting burn plus training,
+                spread over the day in meal-shaped steps, FUEL_MEAL_CURVE). 90 to 115% of that
+                is 100 (the band moves with the goal). Under it falls away quickly, over slowly.
+     protein    grams logged against 1.6 g a kg (2.0 losing), by now. 95% of that is 100. Only
+                counted when you enter grams.
+     fuel       half energy and half protein, or energy alone when there are no grams.
+     hydration  litres against 30 ml a kg plus training, by now. 90% of that is 100.
 
    HOW THEY FEED CHARGE. Charge only ever goes down through the day, so these are drains and
    never a boost: running well under on fuel takes up to 5 points, and well under on water up
    to 3. Nothing is taken for a day you did not log at all (not logging is not the same as not
-   eating), nor before about 10:00, when "by now" is still a sliver of the day. The two caps
+   eating), nor before about 10:30, when "by now" is still a sliver of the day, and low fuel not
+   before 14:00. The two caps
    are starting figures, in the same spirit as the other drains: small until the app has days
    to learn from. */
 const PILLAR_FUEL_MAX = 5, PILLAR_WATER_MAX = 3, PILLAR_EA_MAX = 4, PILLAR_WATER_CLOSE = 85;
@@ -22209,16 +22220,48 @@ function fuelEffective(rec){
   const fromHealth = hCal > mCal;
   return { mealCount: meals.length, cal, protein, hasProtein, carbs, fat, hasCarbs, hasFat, water, source: fromHealth ? 'health' : 'manual', healthCal: hCal, mealCal: mCal, logged: cal > 0 || water > 0 };
 }
-/* FUEL FOLLOWS THE DAY'S TRAINING. Energy and water targets move with what the day asks, the way a
-   coach would set them: more on a long-run, quality or heavy-lift day, a little less on a rest day, and
-   more water on run days. Protein stays at 1.6 g/kg every day (inside the 1.6-2.2 range). Only the
-   figures the app works out are moved; a target you set yourself is never changed. Charge's formula is
-   untouched: it reads these targets as it always did. All figures are estimates. */
-const FUEL_DAY_CAL = { long: 1.12, quality: 1.06, heavy: 1.08, moderate: 1.0, rest: 0.95 };
-const FUEL_DAY_WATER_ML = { long: 750, quality: 500, heavy: 250, moderate: 250, rest: 0 };
+/* FUEL FOLLOWS THE DAY'S TRAINING. The day's energy is resting burn plus what today's training costs:
+   Mifflin-St Jeor resting rate (weight, height, age, sex) times 1.4 for a day with no training, then
+   each session's own cost on top (pillarSessionKcal, the same figure energy availability uses), up
+   to 1,200 extra. With no height or birth year it falls back to 31 kcal a kg. Water is 30 ml a kg
+   (1.8 to 3 L), plus 0.6 L an hour of running and 0.35 L an hour of lifting. Protein is 1.6 g/kg,
+   2.0 while losing, to keep muscle. Only the figures the app works out move; a target you set
+   yourself is never changed. All figures are estimates. */
+const FUEL_PAL = 1.4;
+const FUEL_KCAL_PER_KG = 31;
+const FUEL_SESSION_CAP = 1200;
+const FUEL_DEFAULT_KG = 75;   // only to cost a session before any weigh-in
+const FUEL_PROTEIN_G_KG = { lose: 2.0, maintain: 1.6, gain: 1.6 };
+const FUEL_WATER_ML_KG = 30, FUEL_WATER_MIN_ML = 1800, FUEL_WATER_MAX_ML = 3000, FUEL_WATER_RUN_ML_H = 600, FUEL_WATER_LIFT_ML_H = 350;
 const FUEL_DAY_LABEL = { long: 'long run day', quality: 'hard run day', heavy: 'heavy lift day', moderate: 'training day', rest: 'rest day' };
 const FUEL_QUALITY_RUNS = ['tempo', 'interval', 'sprint', 'race', 'hills', 'fartlek'];
-const FUEL_GOAL_CAL = { lose: -400, maintain: 0, gain: 250 };
+/* THE BODY GOAL, SCALED TO YOU. A share of the day's energy, not a fixed figure: 20% under to lose
+   (300 to 750), 10% over to gain (150 to 400). With the weekly change it never goes past 25% under,
+   and never below a floor: 1,200 (women) or 1,500 (men), or 30 kcal a kg of lean mass (24 a kg of
+   bodyweight with no body fat reading), whichever is higher. */
+const FUEL_GOAL_PCT = { lose: { pct: -0.20, min: 300, max: 750 }, gain: { pct: 0.10, min: 150, max: 400 } };
+const FUEL_DEFICIT_MAX = 0.25;
+const FUEL_FLOOR = { female: 1200, male: 1500 }, FUEL_FLOOR_FFM_KCAL = 30, FUEL_FLOOR_KG_KCAL = 24;
+/* WHEN THE DAY'S FOOD COMES. People eat in meals, not in a straight line, so "by now" follows a
+   meal-shaped curve: a share of the day by breakfast, lunch and dinner. Water stays a straight line
+   from 7:00 to 21:00. Low fuel only drains Charge from 14:00, once lunch is past. */
+const FUEL_MEAL_CURVE = [[7, 0], [9, 0.15], [12, 0.25], [14, 0.50], [18, 0.60], [21, 1.0]];
+const FUEL_DRAIN_FROM_HOUR = 14;
+/* SCORING AGAINST THE GOAL. Energy and protein count the same. Going over starts to cost from 105%
+   while losing, 115% keeping, 125% gaining; while gaining, being under costs from 95%. */
+const FUEL_SCORE_PROTEIN_SHARE = 0.5;
+const FUEL_OVER_FROM = { lose: 1.05, maintain: 1.15, gain: 1.25 };
+const FUEL_UNDER_FROM = { lose: 0.9, maintain: 0.9, gain: 0.95 };
+/* ENERGY AVAILABILITY, OVER A WEEK. One hungry day is not under-fuelling. The mean of the last
+   seven days, with four or more logged, against 30 (women) or 25 (men). The male line is lower
+   and less certain; the IOC consensus says the threshold in men looks lower than in women. */
+const EA_LOW = { female: 30, male: 25 }, EA_WINDOW_DAYS = 7, EA_MIN_DAYS = 4;
+/* THE WEEKLY CHECK. Only on a real trend: 8 or more weigh-ins over 21 days or more since the last
+   change, and the slope more than its own error outside the band. Then once a fortnight, by the gap
+   in kg a week times 1,100 (7,700 kcal a kg over 7 days), 100 to 300 at a time. */
+const FUEL_CHECK = { minWeighIns: 8, minDays: 21, maxDays: 42, cooldownDays: 14, kcalPerKgWeek: 1100, round: 50, min: 100, max: 300 };
+/* One set of bands for the Fuel body goal, % of bodyweight a week. */
+const FUEL_GOAL_BANDS = { lose: [-1.0, -0.4], maintain: [-0.25, 0.25], gain: [0.1, 0.5] };
 async function fuelDayType(day){
   const d = day || todayStr;
   const tiers = { long: 4, quality: 3, heavy: 2, moderate: 1 };
@@ -22245,26 +22288,86 @@ async function fuelDayType(day){
     return near ? 'rest' : null;
   }catch(e){ return null; }
 }
-/* MACRO SPLIT. Protein stays at 1.6 g/kg; fat takes a quarter of the day's energy (the usual 20-35%
+/* MACRO SPLIT. Protein from the goal (above); fat takes a quarter of the day's energy (the usual 20-35%
    range); carbohydrate is what is left, which is why it rises with the day's energy on hard days. */
 const MACRO_FAT_SHARE = 0.25;
 const KCAL_PER_G = { p: 4, c: 4, f: 9 };
-async function pillarFuelTargets(day){
-  const t = { cal: 2450, water: 3000, protein: 130, meals: 3, weight: null };
+/* What you have told the app about yourself: sex (the strength standard), height (Body metrics) and
+   the year you were born. Any of them may be missing. */
+async function fuelBodyFacts(day){
+  const o = { sex: 'male', heightCm: null, age: null };
+  try{ const r = await window.storage.get('settings:strengthStandardSex'); if(r && r.value === 'female') o.sex = 'female'; } catch(e){}
+  try{ const y = parseInt((await window.storage.get('settings:birthYear')).value, 10); const age = (+String(day || todayStr).slice(0, 4)) - y; if(y > 1900 && age >= 14 && age <= 100) o.age = age; } catch(e){}
   try{
-    const bw = await bodyweightTimeline(); const w = bodyweightOn(bw, day || todayStr);
-    if(w > 0){ t.weight = w; t.cal = Math.round(w * 31 / 50) * 50; t.water = Math.round(Math.max(2, w * 0.037) * 2) / 2 * 1000; t.protein = Math.round(w * 1.6); }
+    const r = await window.storage.list('bodymetrics:');
+    const ds = ((r && r.keys) || []).map(k=> String(k).replace('bodymetrics:', '')).sort().reverse();   // height does not change: the latest set
+    for(const d of ds){ try{ const b = JSON.parse((await window.storage.get('bodymetrics:' + d)).value); const h = b && parseFloat(b.height); if(h >= 100 && h <= 230){ o.heightCm = h; break; } } catch(e){} }
   } catch(e){}
-  try{
-    const dt = await fuelDayType(day || todayStr);
-    if(dt){ t.dayType = dt; t.dayLabel = FUEL_DAY_LABEL[dt]; t.cal = Math.round(t.cal * FUEL_DAY_CAL[dt] / 50) * 50; t.water += FUEL_DAY_WATER_ML[dt]; }
-  }catch(e){}
-  /* THE BODY GOAL MOVES THE CALORIES: about 400 under to lose, 250 over to gain. `adj` is the extra
-     the weekly check adds or takes away (150 at a time). Only the worked-out figure moves. */
+  return o;
+}
+function mifflinRmr(kg, cm, age, sex){ return 10 * kg + 6.25 * cm - 5 * age + (sex === 'female' ? -161 : 5); }
+/* Today's sessions: what is logged, or else what is planned. */
+async function fuelDaySessions(day){
+  const d = day || todayStr;
+  let ss = [];
+  try{ ss = (await getAllTrainingSessions()).filter(x=> x && x.date === d); } catch(e){}
+  if(ss.length) return ss;
+  let len = 50; try{ const s = JSON.parse((await window.storage.get('settings:trainingSetup')).value); if(+s.sessionLength > 0) len = +s.sessionLength; } catch(e){}
+  for(const sl of ['am', 'pm']){
+    try{ const b = JSON.parse((await window.storage.get(`weekplan:${d}:${sl}`)).value); if(!b || !b.type || b.type === 'rest') continue;
+      const dt = b.details || {};
+      ss.push({ type: b.type, distanceKm: +dt.distanceKm || null, durationMin: +dt.durationMin || (b.type === 'strength' ? len : null), runType: dt.runType, planned: true }); } catch(e){}
+  }
+  return ss;
+}
+function fuelSessionHours(sn){
+  if(!sn) return 0;
+  if(sn.type === 'run') return (+sn.durationMin || (sn.distanceKm > 0 ? sn.distanceKm * 6 : 40)) / 60;
+  if(sn.type === 'strength') return (+sn.durationMin || 50) / 60;
+  return (+sn.durationMin || 20) / 60;
+}
+async function pillarFuelTargets(day){
+  const d = day || todayStr;
+  const t = { cal: 2450, water: 2500, protein: 130, meals: 3, weight: null, basis: 'default', sessionKcal: 0 };
   t.goal = 'maintain'; t.goalAdj = 0; t.adj = 0;
-  try{ const g = JSON.parse((await window.storage.get('settings:bodyGoal')).value); if(g && FUEL_GOAL_CAL[g.dir] != null){ t.goal = g.dir; t.goalAdj = FUEL_GOAL_CAL[g.dir]; } } catch(e){}
+  try{ const g = JSON.parse((await window.storage.get('settings:bodyGoal')).value); if(g && ['lose', 'maintain', 'gain'].includes(g.dir)) t.goal = g.dir; } catch(e){}
+  let sessions = []; try{ sessions = await fuelDaySessions(d); } catch(e){}
+  const runH = sessions.filter(s=> s.type === 'run').reduce((a, s)=> a + fuelSessionHours(s), 0);
+  const liftH = sessions.filter(s=> s.type === 'strength').reduce((a, s)=> a + fuelSessionHours(s), 0);
+  const facts = await fuelBodyFacts(d);
+  t.sex = facts.sex;
+  let floor = FUEL_FLOOR[facts.sex];
+  t.sessionKcal = Math.round(Math.min(FUEL_SESSION_CAP, sessions.reduce((a, s)=> a + pillarSessionKcal(s, FUEL_DEFAULT_KG), 0)));
+  try{
+    const bw = await bodyweightTimeline(); const w = bodyweightOn(bw, d);
+    if(w > 0){
+      t.weight = w;
+      if(facts.heightCm && facts.age){ t.rmr = Math.round(mifflinRmr(w, facts.heightCm, facts.age, facts.sex)); t.cal = t.rmr * FUEL_PAL; t.basis = 'rmr'; }
+      else { t.cal = w * FUEL_KCAL_PER_KG; t.basis = 'kg'; }
+      t.sessionKcal = Math.round(Math.min(FUEL_SESSION_CAP, sessions.reduce((a, s)=> a + pillarSessionKcal(s, w), 0)));
+      t.water = pillarClamp(w * FUEL_WATER_ML_KG, FUEL_WATER_MIN_ML, FUEL_WATER_MAX_ML);
+      t.protein = Math.round(w * FUEL_PROTEIN_G_KG[t.goal]);
+      let bf = null; try{ bf = await bodyFatNow(d); } catch(e){}
+      floor = Math.max(floor, bf > 0 ? w * (1 - bf / 100) * FUEL_FLOOR_FFM_KCAL : w * FUEL_FLOOR_KG_KCAL);
+    }
+  } catch(e){}
+  t.cal += t.sessionKcal;
+  t.water = Math.round((t.water + runH * FUEL_WATER_RUN_ML_H + liftH * FUEL_WATER_LIFT_ML_H) / 100) * 100;
+  try{
+    const dt = await fuelDayType(d);
+    if(dt){ t.dayType = dt; t.dayLabel = FUEL_DAY_LABEL[dt]; }
+  }catch(e){}
+  /* THE BODY GOAL MOVES THE CALORIES (FUEL_GOAL_PCT). `adj` is what the weekly check added or took
+     away. Only the worked-out figure moves. */
+  t.maint = Math.round(t.cal / 50) * 50;
+  const gp = FUEL_GOAL_PCT[t.goal];
+  if(gp) t.goalAdj = Math.round(Math.sign(gp.pct) * pillarClamp(Math.abs(t.maint * gp.pct), gp.min, gp.max) / 50) * 50;
   try{ const s = JSON.parse((await window.storage.get('settings:fuelTarget')).value); if(s && isFinite(+s.adj)) t.adj = Math.max(-600, Math.min(600, +s.adj || 0)); } catch(e){}
-  t.cal = Math.max(1200, t.cal + t.goalAdj + t.adj);
+  const move = Math.max(-t.maint * FUEL_DEFICIT_MAX, t.goalAdj + t.adj);
+  t.floor = Math.round(floor / 50) * 50;
+  t.cal = Math.max(t.floor, Math.round((t.maint + move) / 50) * 50);
+  /* At the floor or the 25% cap: the weekly check never offers to take more off. */
+  t.atFloor = t.cal <= t.floor || (t.goalAdj + t.adj) <= -t.maint * FUEL_DEFICIT_MAX;
   t.calOwn = false;
   try{ const s = JSON.parse((await window.storage.get('settings:fuelTarget')).value); if(s){ if(s.cal > 0){ t.cal = +s.cal; t.calOwn = true; } if(s.protein > 0) t.protein = +s.protein; if(s.waterL > 0) t.water = Math.round(+s.waterL * 1000); if(s.cal > 0 && s.waterL > 0) t.dayLabel = ''; } } catch(e){}
   /* Your own carb or fat target wins. With only one of them set, the other fills what is left of the calories. */
@@ -22274,9 +22377,16 @@ async function pillarFuelTargets(day){
   t.carbs = uCarb || Math.max(0, Math.round((t.cal - t.protein * KCAL_PER_G.p - t.fat * KCAL_PER_G.f) / KCAL_PER_G.c));
   return t;
 }
+/* Share of the day's food expected by this hour (FUEL_MEAL_CURVE), straight between the points. */
+function fuelMealFrac(h){
+  const c = FUEL_MEAL_CURVE;
+  if(h <= c[0][0]) return 0;
+  for(let i = 1; i < c.length; i++){ if(h <= c[i][0]){ const [h0, f0] = c[i - 1], [h1, f1] = c[i]; return f0 + (f1 - f0) * (h - h0) / (h1 - h0); } }
+  return 1;
+}
 async function pillarScoresFor(day, atMs){
   const d = day || todayStr, t = await pillarFuelTargets(d);
-  const out = { day: d, t, frac: 1, early: false, cal: 0, protein: 0, meals: 0, water: 0, hasProtein: false, logged: false,
+  const out = { day: d, t, frac: 1, waterFrac: 1, hour: 24, early: false, cal: 0, protein: 0, meals: 0, water: 0, hasProtein: false, logged: false,
                 calR: null, proteinR: null, waterR: null, energy: null, protScore: null, fuel: null, hydration: null, sleep: null, sleepHrs: null };
   let rec = null; try{ rec = JSON.parse((await window.storage.get('fuel:' + d)).value); } catch(e){}
   rec = rec || { meals: [], water: 0 };
@@ -22284,22 +22394,23 @@ async function pillarScoresFor(day, atMs){
   out.meals = fe.mealCount; out.cal = fe.cal; out.hasProtein = fe.hasProtein; out.protein = fe.protein; out.water = fe.water; out.logged = fe.logged; out.source = fe.source;
   if(d === todayStr){
     const now = new Date(atMs || Date.now()); const h = now.getHours() + now.getMinutes() / 60;
-    out.frac = pillarClamp((h - 7) / 14, 0, 1); out.early = out.frac < 0.25;
+    out.hour = h; out.waterFrac = pillarClamp((h - 7) / 14, 0, 1); out.frac = fuelMealFrac(h); out.early = out.waterFrac < 0.25;
   }
-  const f = Math.max(out.frac, 0.05);
-  out.calR = out.cal / (t.cal * f); out.proteinR = out.protein / (t.protein * f); out.waterR = out.water / (t.water * f);
+  const f = Math.max(out.frac, 0.05), fw = Math.max(out.waterFrac, 0.05);
+  const overAt = FUEL_OVER_FROM[t.goal] || 1.15, underAt = FUEL_UNDER_FROM[t.goal] || 0.9;
+  out.calR = out.cal / (t.cal * f); out.proteinR = out.protein / (t.protein * f); out.waterR = out.water / (t.water * fw);
   /* Against the whole day, for anything shown as a percent, and for going over: eating early is
      never "over" until the day's target is passed. */
   out.calDay = out.cal / t.cal; out.proteinDay = out.protein / t.protein; out.waterDay = out.water / t.water;
-  out.ahead = out.cal > 0 && out.frac < 0.95 && out.calR > 1.15 && out.calDay <= 1.15;
-  out.over = out.calDay > 1.15;
+  out.ahead = out.cal > 0 && out.frac < 0.95 && out.calR > overAt && out.calDay <= overAt;
+  out.over = out.calDay > overAt;
   /* Nothing logged is not a low score: food is only scored once a meal is in, water once some is. */
   if(!out.early){
     if(out.cal > 0){
       const e = out.calR;
-      out.energy = Math.round(pillarClamp(e < 0.9 ? 100 - (0.9 - e) * 200 : (out.calDay > 1.15 ? 100 - (out.calDay - 1.15) * 100 : 100), 0, 100));
+      out.energy = Math.round(pillarClamp(e < underAt ? 100 - (underAt - e) * 200 : (out.calDay > overAt ? 100 - (out.calDay - overAt) * 100 : 100), 0, 100));
       if(out.hasProtein) out.protScore = Math.round(pillarClamp(100 * out.proteinR / 0.95, 0, 100));
-      out.fuel = out.hasProtein ? Math.round(out.energy * 0.65 + out.protScore * 0.35) : out.energy;
+      out.fuel = out.hasProtein ? Math.round(out.energy * (1 - FUEL_SCORE_PROTEIN_SHARE) + out.protScore * FUEL_SCORE_PROTEIN_SHARE) : out.energy;
     }
     if(out.water > 0) out.hydration = Math.round(pillarClamp(100 * out.waterR / 0.9, 0, 100));
   }
@@ -22318,15 +22429,15 @@ async function pillarDrains(day, atMs){
   if(!p.early && p.logged){
     const fs = Math.max(0, 1 - p.calR);
     // Each drain needs its own log: one glass of water and no meals is not a day without food.
-    if(p.cal > 0 && fs > 0.1) parts.push({ label: 'low fuel', pts: Math.round(Math.min(PILLAR_FUEL_MAX, (fs - 0.1) * 10)) });
+    if(p.cal > 0 && fs > 0.1 && p.hour >= FUEL_DRAIN_FROM_HOUR) parts.push({ label: 'low fuel', pts: Math.round(Math.min(PILLAR_FUEL_MAX, (fs - 0.1) * 10)) });
     /* One line for both: water only drains Charge once the Hydration score is below "Close" (85), so
        the row and the drain never disagree. */
     const okR = PILLAR_WATER_CLOSE / 100 * 0.9, ws = Math.max(0, okR - p.waterR);
     if(p.water > 0 && p.hydration != null && p.hydration < PILLAR_WATER_CLOSE) parts.push({ label: 'low water', pts: Math.round(Math.min(PILLAR_WATER_MAX, ws * 6)) });
   }
   try{
-    const ea = await pillarEnergyAvail(shiftDateStr(day, -1));
-    if(ea.ea != null && ea.ea < 30) parts.push({ label: 'underfuelled', pts: Math.round(Math.min(PILLAR_EA_MAX, (30 - ea.ea) / 6)) });
+    const ea = await pillarEnergyAvail7(day);
+    if(ea.ea != null && ea.ea < ea.low) parts.push({ label: 'underfuelled', pts: Math.round(Math.min(PILLAR_EA_MAX, (ea.low - ea.ea) / 6)) });
   } catch(e){}
   return parts.filter(x=> x.pts > 0);
 }
@@ -22364,20 +22475,67 @@ async function pillarBodyRows(){
   } catch(e){}
   return rows;
 }
+/* ONE WEIGHT TREND. The least-squares slope of weigh-ins, with its standard error, used by the
+   Fuel body trend, the weekly check and the block's weight guidance (weightTrend), so the app
+   never says two different things about the same scale. `pts` are {date, weight}, oldest first. */
+function fitWeightTrend(pts){
+  const out = { n: pts.length, span: 0, perWeek: null, se: null, pct: null, sePct: null, mean: null };
+  if(pts.length < 2) return out;
+  const day = d=> localDateFrom(d).getTime() / 86400000;
+  const x0 = day(pts[0].date), xs = pts.map(p=> day(p.date) - x0), ys = pts.map(p=> p.weight), n = xs.length;
+  out.span = Math.round(xs[n - 1]);
+  const mx = xs.reduce((a, b)=> a + b, 0) / n, my = ys.reduce((a, b)=> a + b, 0) / n;
+  const sxx = xs.reduce((a, x)=> a + (x - mx) * (x - mx), 0);
+  if(!(sxx > 0)) return out;
+  const b = xs.reduce((a, x, i)=> a + (x - mx) * (ys[i] - my), 0) / sxx;
+  const ssr = xs.reduce((a, x, i)=> { const r = ys[i] - (my + b * (x - mx)); return a + r * r; }, 0);
+  out.mean = my; out.perWeek = b * 7; out.pct = out.perWeek / my * 100;
+  if(n > 2){ out.se = Math.sqrt(ssr / (n - 2) / sxx) * 7; out.sePct = out.se / my * 100; }
+  return out;
+}
+const WEIGHT_FIT_DAYS = 28, WEIGHT_FIT_MIN_POINTS = 4, WEIGHT_FIT_MIN_SPAN = 10;
 async function pillarBodyTrend(){
   const goal = (await pillarSettings()).goal;
-  const rows = (await pillarBodyRows()).filter(r=> r.w != null && r.d >= shiftDateStr(todayStr, -28));
-  const out = { goal, pct: null, kg: null, score: null, n: rows.length };
-  if(rows.length < 4) return out;
-  const t0 = localDateFrom(rows[0].d).getTime(), xs = rows.map(r=> (localDateFrom(r.d).getTime() - t0) / 86400000), ys = rows.map(r=> r.w);
-  if(xs[xs.length - 1] < 10) return out;
-  const n = xs.length, mx = xs.reduce((a, b)=> a + b, 0) / n, my = ys.reduce((a, b)=> a + b, 0) / n;
-  const num = xs.reduce((a, x, i)=> a + (x - mx) * (ys[i] - my), 0), den = xs.reduce((a, x)=> a + (x - mx) * (x - mx), 0) || 1;
-  const perDay = num / den; out.kg = perDay * 7; out.pct = out.kg / my * 100; out.days = xs[xs.length - 1];
-  const band = { lose: [-1.0, -0.4], maintain: [-0.25, 0.25], gain: [0.1, 0.5] }[goal];
+  let all = []; try{ all = await bodyweightTimeline(); } catch(e){}
+  const pts = all.filter(r=> r.date >= shiftDateStr(todayStr, -WEIGHT_FIT_DAYS) && r.date <= todayStr);
+  const out = { goal, pct: null, kg: null, score: null, n: pts.length };
+  if(pts.length < WEIGHT_FIT_MIN_POINTS) return out;
+  const f = fitWeightTrend(pts);
+  if(f.span < WEIGHT_FIT_MIN_SPAN || f.pct == null) return out;
+  out.kg = f.perWeek; out.pct = f.pct; out.days = f.span; out.se = f.sePct;
+  const band = FUEL_GOAL_BANDS[goal] || FUEL_GOAL_BANDS.maintain;
   const dist = out.pct < band[0] ? band[0] - out.pct : (out.pct > band[1] ? out.pct - band[1] : 0);
   out.score = Math.round(pillarClamp(100 - 100 * dist / 0.75, 0, 100));
   return out;
+}
+/* THE WEEKLY CHECK (FUEL_CHECK). Fitted only on weigh-ins since the last change to the goal or the
+   target, so an old trend never asks twice. Never offers to take more off at the floor, at the 25%
+   cap, or when the week's energy availability is already under 30. */
+async function fuelWeeklyCheck(){
+  const goal = (await pillarSettings()).goal, band = FUEL_GOAL_BANDS[goal];
+  if(!band) return null;
+  let last = null, g = null;
+  try{ last = JSON.parse((await window.storage.get('settings:bodyGoalCheck')).value); } catch(e){}
+  try{ g = JSON.parse((await window.storage.get('settings:bodyGoal')).value); } catch(e){}
+  if(last && last.d && last.d > shiftDateStr(todayStr, -FUEL_CHECK.cooldownDays)) return null;
+  let from = shiftDateStr(todayStr, -FUEL_CHECK.maxDays);
+  if(last && last.d > from) from = last.d;
+  if(g && g.d > from) from = g.d;
+  let all = []; try{ all = await bodyweightTimeline(); } catch(e){}
+  const pts = all.filter(r=> r.date >= from && r.date <= todayStr);
+  if(pts.length < FUEL_CHECK.minWeighIns) return null;
+  const f = fitWeightTrend(pts);
+  if(f.span < FUEL_CHECK.minDays || f.pct == null || f.sePct == null) return null;
+  const dir = f.pct + f.sePct < band[0] ? 1 : (f.pct - f.sePct > band[1] ? -1 : 0);
+  if(!dir) return null;
+  const gapPct = dir > 0 ? band[0] - f.pct : f.pct - band[1];
+  const step = pillarClamp(Math.round(gapPct / 100 * f.mean * FUEL_CHECK.kcalPerKgWeek / FUEL_CHECK.round) * FUEL_CHECK.round, FUEL_CHECK.min, FUEL_CHECK.max);
+  if(dir < 0){
+    try{ const t = await pillarFuelTargets(todayStr); if(t.atFloor) return null; } catch(e){}
+    try{ const ea = await pillarEnergyAvail7(todayStr); if(ea.ea != null && ea.ea < EA_LOW.female) return null; } catch(e){}
+  }
+  const t = { lose: dir > 0 ? 'Losing too fast' : 'Losing too slowly', maintain: dir > 0 ? 'Weight drifting down' : 'Weight drifting up', gain: dir > 0 ? 'Gaining too slowly' : 'Gaining too fast' }[goal];
+  return { dir, step, t, p: 'Tap to ' + (dir > 0 ? 'add' : 'take off') + ' ' + step + ' cal a day', pct: f.pct, se: f.sePct, n: f.n, days: f.span };
 }
 function pillarSessionKcal(sn, kg){
   if(!sn || !(kg > 0)) return 0;
@@ -22385,20 +22543,47 @@ function pillarSessionKcal(sn, kg){
   if(sn.type === 'strength') return ((+sn.durationMin || 50) / 60) * 4 * kg;
   return ((+sn.durationMin || 20) / 60) * 1.5 * kg;
 }
-async function pillarEnergyAvail(day){
+/* One day's energy availability. Weight is the trend weight and body fat the steadied reading
+   (bodyFatNow), so one odd weigh-in does not swing it. `ctx` lets a week reuse them. */
+async function pillarEnergyAvail(day, ctx){
   const out = { day, ea: null, ffm: null, eee: null, cal: 0, reason: null };
-  const rows = (await pillarBodyRows()).filter(r=> r.d <= day);
-  const w = [...rows].reverse().find(r=> r.w != null), bf = [...rows].reverse().find(r=> r.bf != null);
-  if(!w){ out.reason = 'weight'; return out; }
-  if(!bf){ out.reason = 'bodyfat'; return out; }
+  const c = ctx || {};
+  let w = c.w, bf = c.bf;
+  if(w === undefined){ w = null; try{ w = bodyweightOn((await bodyweightTimeline()).filter(r=> r.date <= day), day); } catch(e){} }
+  if(bf === undefined){ bf = null; try{ bf = await bodyFatNow(day); } catch(e){} }
+  if(!(w > 0)){ out.reason = 'weight'; return out; }
+  if(!(bf > 0)){ out.reason = 'bodyfat'; return out; }
   let rec = null; try{ rec = JSON.parse((await window.storage.get('fuel:' + day)).value); } catch(e){}
   const fe = fuelEffective(rec);
   out.cal = fe.cal;
   if((fe.source === 'manual' && fe.mealCount < 2) || out.cal < 800){ out.reason = 'meals'; return out; }
-  let sessions = []; try{ sessions = (await getAllTrainingSessions()).filter(sn=> sn && sn.date === day); } catch(e){}
-  out.eee = Math.round(sessions.reduce((s, sn)=> s + pillarSessionKcal(sn, w.w), 0));
-  out.ffm = w.w * (1 - bf.bf / 100);
+  let sessions = c.sessions; if(!sessions){ sessions = []; try{ sessions = await getAllTrainingSessions(); } catch(e){} }
+  out.eee = Math.round(sessions.filter(sn=> sn && sn.date === day).reduce((s, sn)=> s + pillarSessionKcal(sn, w), 0));
+  out.ffm = w * (1 - bf / 100);
   out.ea = Math.round((out.cal - out.eee) / out.ffm);
+  return out;
+}
+/* The week before `day` (not counting it): the mean of the days that could be worked out, once
+   there are EA_MIN_DAYS of them, against the line for your sex (EA_LOW). */
+async function pillarEnergyAvail7(day){
+  const d = day || todayStr;
+  const out = { day: d, ea: null, days: 0, low: EA_LOW.male, reason: null, ffm: null };
+  try{ const r = await window.storage.get('settings:strengthStandardSex'); if(r && r.value === 'female') out.low = EA_LOW.female; } catch(e){}
+  const y = shiftDateStr(d, -1);
+  let w = null, bf = null, sessions = [];
+  try{ w = bodyweightOn((await bodyweightTimeline()).filter(r=> r.date <= y), y); } catch(e){}
+  try{ bf = await bodyFatNow(y); } catch(e){}
+  try{ sessions = await getAllTrainingSessions(); } catch(e){}
+  if(!(w > 0)){ out.reason = 'weight'; return out; }
+  if(!(bf > 0)){ out.reason = 'bodyfat'; return out; }
+  const eas = [];
+  for(let i = 1; i <= EA_WINDOW_DAYS; i++){
+    const r = await pillarEnergyAvail(shiftDateStr(d, -i), { w, bf, sessions });
+    if(r.ea != null){ eas.push(r.ea); out.ffm = r.ffm; }
+  }
+  out.days = eas.length;
+  if(eas.length >= EA_MIN_DAYS) out.ea = Math.round(eas.reduce((a, b)=> a + b, 0) / eas.length);
+  else out.reason = 'days';
   return out;
 }
 async function pillarBalance(){
@@ -32270,7 +32455,7 @@ const BAND_SAY = {
                low:['Very short night','Keep today easy if it feels heavy.','low'] },
   fuel:      { strong:['Fuelled well','On your target.','good'], good:['Fuelled','Close to your target.','good'],
                normal:['A bit behind','A meal catches you up.',''], below:['Behind','Have a meal to catch up.','warn'],
-               low:['Well short','Eat what you can.','low'] },
+               low:['Well under today','A proper meal will help.','low'] },
   hydration: { strong:['Well hydrated','On your target.','good'], good:['Hydrated','Close to your target.','good'],
                normal:['A bit behind','A glass or two catches up.',''], below:['Behind','Have some water.','warn'],
                low:['Well short','Drink some water.','low'] }
@@ -44563,15 +44748,16 @@ async function blockSequenceFor(list){
                                   because easy volume recovers easily. Only when a body-fat
                                   reading says there is fat to lose; never fast.
 
-   Judged on a trend, not a weigh-in: the slope of the last 21 days, needing at least three
-   weigh-ins across ten. Day-to-day weight swings by more than a week's target. */
+   Judged on a trend, not a weigh-in: the same fit as the Fuel tab (fitWeightTrend), over the
+   last 28 days, needing at least four weigh-ins across ten. Day-to-day weight swings by more
+   than a week's target. */
 const WEIGHT_HOLD = { lo:-0.25, hi:0.25 };
 const WEIGHT_TARGETS = {
   muscle:   { lo:0.25, hi:0.5 },
   strength: { lo:0, hi:0.25 },
   power: WEIGHT_HOLD, sharpen: WEIGHT_HOLD, build: WEIGHT_HOLD, engine: WEIGHT_HOLD, inseason: WEIGHT_HOLD
 };
-const WEIGHT_TREND_DAYS = 21, WEIGHT_TREND_MIN_POINTS = 3, WEIGHT_TREND_MIN_SPAN = 10;
+const WEIGHT_TREND_DAYS = WEIGHT_FIT_DAYS, WEIGHT_TREND_MIN_POINTS = WEIGHT_FIT_MIN_POINTS, WEIGHT_TREND_MIN_SPAN = WEIGHT_FIT_MIN_SPAN;
 
 /* ---------- WHEN A CUT FITS ----------
    Gaining every Muscle and Strength block, year after year, adds fat as well as muscle — at
@@ -44659,13 +44845,9 @@ async function weightTrend(){
   const pts = all.filter(p => p.date >= from && p.date <= todayStr);
   const latest = all.length ? all[all.length - 1] : null;
   if(pts.length < WEIGHT_TREND_MIN_POINTS) return { latest, enough:false, count: pts.length };
-  const day = d => Math.round(localDateFrom(d).getTime() / 86400000);
-  const xs = pts.map(p => day(p.date)), ys = pts.map(p => p.weight);
-  if(xs[xs.length - 1] - xs[0] < WEIGHT_TREND_MIN_SPAN) return { latest, enough:false, count: pts.length };
-  const mx = xs.reduce((a,b)=>a+b,0) / xs.length, my = ys.reduce((a,b)=>a+b,0) / ys.length;
-  let num = 0, den = 0;
-  xs.forEach((x, i)=>{ num += (x - mx) * (ys[i] - my); den += (x - mx) * (x - mx); });
-  const perWeek = den ? (num / den) * 7 : 0;
+  const fit = fitWeightTrend(pts);
+  if(fit.span < WEIGHT_TREND_MIN_SPAN) return { latest, enough:false, count: pts.length };
+  const perWeek = fit.perWeek || 0;
   return { latest, enough:true, count: pts.length, perWeek, pctPerWeek: latest ? perWeek / latest.weight * 100 : 0 };
 }
 const kgWeek = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}`;
@@ -47043,10 +47225,32 @@ const ENGINE_CONSTANT_TAGS = {
   REINTRO_LOAD_CUT: 'coaching-consensus',
   SMALL_MUSCLE_REP_RANGE: 'coaching-consensus',
   VOLUME_SPLIT: 'estimate',
-  FUEL_DAY_CAL: 'estimate',
+  FUEL_PAL: 'research',
+  FUEL_KCAL_PER_KG: 'estimate',
+  FUEL_SESSION_CAP: 'heuristic',
+  FUEL_DEFAULT_KG: 'estimate',
+  FUEL_PROTEIN_G_KG: 'research',
+  FUEL_GOAL_PCT: 'coaching-consensus',
+  FUEL_DEFICIT_MAX: 'coaching-consensus',
+  FUEL_FLOOR: 'coaching-consensus',
+  FUEL_FLOOR_FFM_KCAL: 'research',
+  FUEL_FLOOR_KG_KCAL: 'estimate',
+  FUEL_MEAL_CURVE: 'heuristic',
+  FUEL_DRAIN_FROM_HOUR: 'heuristic',
+  FUEL_SCORE_PROTEIN_SHARE: 'heuristic',
+  FUEL_OVER_FROM: 'heuristic',
+  FUEL_UNDER_FROM: 'heuristic',
+  EA_LOW: 'research',
+  EA_WINDOW_DAYS: 'heuristic',
+  EA_MIN_DAYS: 'heuristic',
+  FUEL_CHECK: 'estimate',
+  FUEL_GOAL_BANDS: 'coaching-consensus',
+  WEIGHT_FIT_DAYS: 'heuristic',
   MACRO_FAT_SHARE: 'coaching-consensus',
   KCAL_PER_G: 'research',
-  FUEL_DAY_WATER_ML: 'estimate',
+  FUEL_WATER_ML_KG: 'estimate',
+  FUEL_WATER_RUN_ML_H: 'estimate',
+  FUEL_WATER_LIFT_ML_H: 'estimate',
   SHORT_SESSION_MAX_MIN: 'heuristic',
   WARMUP_SHARE_45: 'heuristic',
   WARMUP_SHARE_30: 'heuristic',
@@ -55139,34 +55343,32 @@ loadGoalProfile().then(async ()=>{
     /* Any day's record: today's is F.d; another day is read and written as it is, keeping what Health put there. */
     function dayRec(d){ return d===todayStr?Promise.resolve(F.d):jget(fkey(d),{meals:[],water:0}).then(function(r){ r=r||{meals:[],water:0}; if(!Array.isArray(r.meals)) r.meals=[]; return r; }); }
     function daySave(d,rec){ if(d===todayStr){ F.d=rec; return fsave(); } return (async function(){ var cur=await jget(fkey(d),null); if(cur&&cur.health) rec.health=cur.health; return window.storage.set(fkey(d),JSON.stringify(rec)); })().catch(function(){}); }
-    async function fuelTargets(){ try{ var t=await pillarFuelTargets(todayStr); ['cal','water','protein','carbs','fat','goal','goalAdj','adj','calOwn'].forEach(function(k){ F.t[k]=t[k]; }); F.t.dayLabel=t.dayLabel||''; }catch(e){} }
+    async function fuelTargets(){ try{ var t=await pillarFuelTargets(todayStr); ['cal','water','protein','carbs','fat','goal','goalAdj','adj','calOwn','weight'].forEach(function(k){ F.t[k]=t[k]; }); F.t.dayLabel=t.dayLabel||''; }catch(e){} }
     /* BEFORE AND AFTER A BIG SESSION: one line, from what today holds. */
     async function fuelNudge(){
       var dt=null; try{ dt=await fuelDayType(todayStr); }catch(e){}
       var ss=[]; try{ ss=(await getAllTrainingSessions()).filter(function(x){ return x&&x.date===todayStr&&x.type!=='mobility'; }); }catch(e){}
       var last=ss.reduce(function(a,x){ return Math.max(a,+x.timestamp||0); },0);
-      if(ss.length) return (last&&Date.now()-last<3*3600000)?{t:'Session done',p:'25 g protein and some carbs in the next 2 h.'}:null;
+      /* About 0.4 g a kg after a session, to the nearest 5 g; 25 g with no weight. */
+      var pg=F.t.weight>0?Math.max(20,Math.round(0.4*F.t.weight/5)*5):25;
+      if(ss.length) return (last&&Date.now()-last<3*3600000)?{t:'Session done',p:pg+' g protein and some carbs in the next 2 h.'}:null;
+      /* A run of 75 min or more: carbs on the run too. */
+      var runMin=0; try{ (await fuelDaySessions(todayStr)).forEach(function(x){ if(x.type==='run') runMin=Math.max(runMin,fuelSessionHours(x)*60); }); }catch(e){}
+      if(runMin>=75) return {t:'Long run today',p:'Take 30 to 60 g carbs an hour, and drink to thirst.'};
       if(dt==='long') return {t:'Long run today',p:'Carbs 2 to 3 h before, protein after.'};
       if(dt==='quality') return {t:'Hard run today',p:'Carbs 2 to 3 h before, protein after.'};
-      if(dt==='heavy') return {t:'Heavy lift today',p:'A carb meal 2 to 3 h before, 25 g protein after.'};
+      if(dt==='heavy') return {t:'Heavy lift today',p:'A carb meal 2 to 3 h before, '+pg+' g protein after.'};
       return null;
     }
-    /* THE WEEKLY BODY-GOAL CHECK. Two weeks or more of weigh-ins off pace for the goal: offer 150 cal a day, once a week. */
-    async function fuelCheck(){
-      var BT=F.bt; if(!BT||BT.pct==null||!(BT.days>=14)) return null;
-      var last=await jget('settings:bodyGoalCheck',null); if(last&&last.d&&last.d>shiftDateStr(todayStr,-7)) return null;
-      var band={lose:[-1.0,-0.4],maintain:[-0.25,0.25],gain:[0.1,0.5]}[BT.goal]; if(!band) return null;
-      var dir=BT.pct<band[0]?1:(BT.pct>band[1]?-1:0); if(!dir) return null;
-      var t={lose:dir>0?'Losing too fast':'Losing too slowly',maintain:dir>0?'Weight drifting down':'Weight drifting up',gain:dir>0?'Gaining too slowly':'Gaining too fast'}[BT.goal];
-      return {dir:dir,t:t,p:'Tap to '+(dir>0?'add':'take off')+' 150 cal a day'};
-    }
+    /* THE BODY-GOAL CHECK: a real trend off pace for the goal (fuelWeeklyCheck), at most once a fortnight. */
+    function fuelCheck(){ return fuelWeeklyCheck(); }
     async function fuelLoad(){
       if(F.busy){ F.again=true; return; } F.busy=true;
       try{
         await fuelTargets();
         F.d=await jget(fkey(todayStr),{meals:[],water:0}); if(!F.d) F.d={meals:[],water:0}; if(!F.d.meals) F.d.meals=[];
         var days=weekDays(); F.wk=[]; for(var i=0;i<days.length;i++){ F.wk.push(days[i]===todayStr?F.d:await jget(fkey(days[i]),{meals:[],water:0})); }
-        try{ F.p=await pillarScoresFor(todayStr); F.ea=await pillarEnergyAvail(shiftDateStr(todayStr,-1)); F.bt=await pillarBodyTrend(); F.set=await pillarSettings(); }catch(e){}
+        try{ F.p=await pillarScoresFor(todayStr); F.ea=await pillarEnergyAvail7(todayStr); F.bt=await pillarBodyTrend(); F.set=await pillarSettings(); }catch(e){}
         F.favs=await jget('settings:fuelFavs',[]); if(!Array.isArray(F.favs)) F.favs=[];
         try{ F.nudge=await fuelNudge(); }catch(e){ F.nudge=null; }
         try{ F.chk=await fuelCheck(); }catch(e){ F.chk=null; }
@@ -55221,7 +55423,7 @@ loadGoalProfile().then(async ()=>{
       else{ var _fb=bandSay('fuel',P&&P.fuel,false); status=_fb?{t:_fb.t,p:_fb.p,k:_fb.k,ic:IC.bolt}:{t:'Logged',p:'Your score fills in as the day goes on.',k:'',ic:IC.bolt}; }
       /* What is left is against the whole day's target. Scores (Fuel, Hydration) are against your pace so far. */
       var sc=(P&&P.fuel!=null)?P.fuel:null, hy=(P&&P.hydration!=null)?P.hydration:null, EA=F.ea, BT=F.bt;
-      var eaSub=(EA&&EA.ea!=null)?'Yesterday. 45 or more is ideal':(EA&&EA.reason==='bodyfat'?'Add your body fat':(EA&&EA.reason==='weight'?'Add your weight':'Needs two meals yesterday'));
+      var eaSub=(EA&&EA.ea!=null)?'Last 7 days. 45 or more is ideal':(EA&&EA.reason==='bodyfat'?'Add your body fat':(EA&&EA.reason==='weight'?'Add your weight':'Needs 4 days of meals this week'));
       var btSub=(BT&&BT.pct!=null)?((BT.pct>0?'+':'')+BT.pct.toFixed(2)+'% a week · '+goalWordOf(BT.goal)):'Needs 4 weigh-ins in 10 days';
       var scSub=sc!=null?'Against your pace so far':(early?'Fills in as the day goes on':'Log a meal to see it');
       var hySub=hy!=null?'Against your pace so far':(early?'Fills in as the day goes on':'Add water to see it');
@@ -55235,7 +55437,7 @@ loadGoalProfile().then(async ()=>{
         /* What is left is the big numbers above. Below: today's nudge, then the rest behind More details. */
         rows='';
         if(F.nudge) rows+=rowHTML(IC.bolt,F.nudge.t,F.nudge.p,'',' data-r="meal"');
-        if(F.chk) rows+=rowHTML(IC.scale,F.chk.t,F.chk.p,'<span class="rm">'+(F.chk.dir>0?'+150':'−150')+'</span>',' data-r="check"');
+        if(F.chk) rows+=rowHTML(IC.scale,F.chk.t,F.chk.p,'<span class="rm">'+(F.chk.dir>0?'+':'−')+F.chk.step+'</span>',' data-r="check"');
         rows+=rowHTML(IC.target,F.more?'Fewer details':'More details',(meals?meals+' meal'+(meals>1?'s':'')+', '+num(cal)+' cal'+(fromH?' with Health':''):'Score, targets, macros'),'',' data-r="more"');
         if(F.more){
           rows+=rowHTML(IC.bolt,'Fuel score',scSub,'<span class="rm">'+(sc==null?'-':sc)+'</span>',' data-r="score"')
@@ -55262,9 +55464,9 @@ loadGoalProfile().then(async ()=>{
     }
     function scoreSheet(kind){
       var T={
-        fuel:['Fuel score','<p class="s3-p">Calories and protein against what you need by this time of day. Your target is about 31 calories per kg of bodyweight, and 1.6 g of protein per kg.</p><p class="s3-p">Right on track for the day so far is 100. Falling well behind drops it quickly. Going over the whole day’s target drops it slowly. Eating early never does.</p><p class="s3-p"><b>In Charge:</b> if you are well behind on food, Charge loses up to 5 points. Days you have not logged are never counted against you.</p>'],
-        water:['Hydration score','<p class="s3-p">Water logged against about 37 ml per kg of bodyweight, by this time of day.</p><p class="s3-p"><b>In Charge:</b> being well behind on water takes up to 3 points off. Days you have not logged are never counted against you.</p>'],
-        ea:['Energy availability','<p class="s3-p">What is left for your body to run on after training: calories eaten, minus what the day’s exercise burned, per kg of lean mass. It needs your weight, your body fat and at least two meals logged.</p><p class="s3-p">Below 30 is the line sports medicine uses for being under-fuelled. Around 45 is where things work best. The research behind it is mostly in women and is debated, so treat it as a flag and not a verdict.</p><p class="s3-p"><b>In Charge:</b> if yesterday was under 30, Charge loses up to 4 points today.</p>'],
+        fuel:['Fuel score','<p class="s3-p">Calories and protein against what you need by this time of day. Your target is your resting burn plus today’s training. Protein is 1.6 g per kg, 2.0 when losing.</p><p class="s3-p">Right on track for the day so far is 100. Falling well behind drops it quickly. Going over the whole day’s target drops it slowly. Eating early never does.</p><p class="s3-p"><b>In Charge:</b> if you are well behind on food after 2 pm, Charge loses up to 5 points. Days you have not logged are never counted against you.</p>'],
+        water:['Hydration score','<p class="s3-p">Water logged against about 30 ml per kg, plus more on training days, by this time of day.</p><p class="s3-p"><b>In Charge:</b> being well behind on water takes up to 3 points off. Days you have not logged are never counted against you.</p>'],
+        ea:['Energy availability','<p class="s3-p">What is left for your body to run on after training: calories eaten, minus what the day’s exercise burned, per kg of lean mass. A 7-day average. Needs your weight, body fat and 4 days of meals.</p><p class="s3-p">Below 30 (25 for men) is the line sports medicine uses for being under-fuelled. Around 45 is where things work best. The research behind it is mostly in women and is debated, so treat it as a flag and not a verdict.</p><p class="s3-p"><b>In Charge:</b> if the week is under that line, Charge loses up to 4 points.</p>'],
         balance:['Training and sleep','<p class="s3-p">Two numbers. How big this week of training is against your usual week, and how long you have been sleeping on average over the last seven nights.</p><p class="s3-p">A full night’s sleep scores 100 however hard the week. Short sleep costs more when the week is also heavier than usual. 7.5 hours is full sleep, 5.5 hours is none.</p><p class="s3-p">It is a guide, not a rule. Research on training load ratios is divided, so there is no hard line. It does not change Charge.</p>'],
         sleep:['Sleep score','<p class="s3-p">Hours slept last night. 4 hours or less scores 0 and 7.5 hours or more scores 100.</p><p class="s3-p"><b>In Charge:</b> sleep already sets where Charge starts each morning, along with sleep debt and how regular your sleep is, so it is not counted twice.</p>']
       }[kind];
@@ -55285,17 +55487,17 @@ loadGoalProfile().then(async ()=>{
       try{ showToast('<span>'+esc(msg)+'</span> <button type="button" class="toast-undo">Undo</button>',false,6000); var b=document.querySelector('#toast .toast-undo'); if(b) b.addEventListener('click',function(){ undo(); try{ document.getElementById('toast').classList.remove('show'); }catch(x){} },{once:true}); }catch(x){}
     }
     function applyCheck(){
-      var k=F.chk; if(!k) return; var delta=150*k.dir;
+      var k=F.chk; if(!k) return; var delta=(k.step||150)*k.dir;
       (async function(){ var s=(await jget('settings:fuelTarget',{}))||{}, prev=JSON.stringify(s);
         if(s.cal>0) s.cal=+s.cal+delta; else s.adj=(+s.adj||0)+delta;
         await window.storage.set('settings:fuelTarget',JSON.stringify(s)); await window.storage.set('settings:bodyGoalCheck',JSON.stringify({d:todayStr,delta:delta}));
         fuelLoad();
-        undoToast((delta>0?'Added':'Took off')+' 150 cal a day.',function(){ Promise.all([window.storage.set('settings:fuelTarget',prev),window.storage.delete('settings:bodyGoalCheck')]).catch(function(){}).then(fuelLoad); });
+        undoToast((delta>0?'Added':'Took off')+' '+Math.abs(delta)+' cal a day.',function(){ Promise.all([window.storage.set('settings:fuelTarget',prev),window.storage.delete('settings:bodyGoalCheck')]).catch(function(){}).then(fuelLoad); });
       })().catch(function(){});
     }
     function bodySheet(){
       var cur=F.bt?F.bt.goal:'maintain', tr=(F.bt&&F.bt.pct!=null)?('Moving '+(F.bt.kg>0?'+':'')+F.bt.kg.toFixed(2)+' kg a week.'):'Weigh in 4 times in 10 days to see a trend.';
-      openSheet('Body goal','<p class="s3-p">'+tr+' Lose takes off 400 cal, gain adds 250.</p><div class="s3-picks" role="group" aria-label="Body goal">'
+      openSheet('Body goal','<p class="s3-p">'+tr+' Lose eats 20% less, gain 10% more.</p><div class="s3-picks" role="group" aria-label="Body goal">'
         +['lose','maintain','gain'].map(function(g){ return '<button type="button" class="s3-pick'+(g===cur?' sel':'')+'" data-g="'+g+'" aria-pressed="'+(g===cur?'true':'false')+'">'+({lose:'Lose',maintain:'Stay',gain:'Gain'}[g])+'</button>'; }).join('')+'</div>'
         +'<label class="s3-f"><span>Weigh in today, in kg</span><input id="s3wKg" type="number" inputmode="decimal" step="0.1" min="30" max="300" data-focus="1"></label>'
         +'<label class="s3-f"><span>Body fat in % (optional)</span><input id="s3wBf" type="number" inputmode="decimal" step="0.1" min="3" max="60"></label>'
@@ -55318,14 +55520,15 @@ loadGoalProfile().then(async ()=>{
           /* Picking a goal saves it and leaves the sheet open, so you can weigh in too. */
           var b=e.target.closest('[data-g]'); if(!b) return;
           [].forEach.call(s.querySelectorAll('[data-g]'),function(x){ var on=x===b; x.classList.toggle('sel',on); x.setAttribute('aria-pressed',on?'true':'false'); });
-          window.storage.set('settings:bodyGoal',JSON.stringify({dir:b.dataset.g})).catch(function(){}).then(function(){ fuelLoad(); }); });
+          /* `d` marks when the goal changed, so the weekly check only reads weigh-ins since. */
+          jget('settings:bodyGoal',null).then(function(o){ if(o&&o.dir===b.dataset.g) return; return window.storage.set('settings:bodyGoal',JSON.stringify({dir:b.dataset.g,d:todayStr})); }).catch(function(){}).then(function(){ fuelLoad(); }); });
       });
     }
     function targetsSheet(){
       var T=F.t;
       function fld(id,label,v,extra){ return '<label class="s3-f"><span>'+label+'</span><input id="'+id+'" '+extra+' value="'+v+'" data-auto="'+v+'"></label>'; }
       var why=targetsWhy();
-      openSheet('Your targets','<p class="s3-p">Set from your weight'+(why?'. Today: '+esc(why):'')+'.</p>'
+      openSheet('Your targets','<p class="s3-p">Set from your body and training'+(why?'. Today: '+esc(why):'')+'.</p>'
         +fld('s3tCal','Calories a day',Math.round(T.cal),'type="number" inputmode="numeric" min="800" max="8000"')
         +fld('s3tPro','Protein, g',Math.round(T.protein),'type="number" inputmode="numeric" min="20" max="400"')
         +fld('s3tWat','Water, L',(T.water/1000).toFixed(1),'type="number" inputmode="decimal" step="0.1" min="1" max="8"')

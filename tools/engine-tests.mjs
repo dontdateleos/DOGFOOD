@@ -128,7 +128,9 @@ const results = await p.evaluate(async () => {
     await window.storage.set('settings:bodyGoal', JSON.stringify({ dir: 'gain' })); const tgn = await pillarFuelTargets(d);
     await window.storage.set('settings:bodyGoal', JSON.stringify({ dir: 'lose' })); const tls = await pillarFuelTargets(d);
     if (g0) await window.storage.set('settings:bodyGoal', g0); else await window.storage.delete('settings:bodyGoal');
-    t('fuel.body_goal_moves_calories', tgn.cal - tmn.cal === 250 && tmn.cal - tls.cal === 400, JSON.stringify([tls.cal, tmn.cal, tgn.cal]));
+    /* Scaled to the day (FUEL_GOAL_PCT): about 10% over to gain, 20% under to lose, to the nearest 50. */
+    const r50 = v => Math.round(v / 50) * 50;
+    t('fuel.body_goal_moves_calories', tgn.cal - tmn.cal === r50(Math.min(400, Math.max(150, tmn.maint * 0.10))) && tmn.cal - tls.cal === r50(Math.min(750, Math.max(300, tmn.maint * 0.20))), JSON.stringify([tls.cal, tmn.cal, tgn.cal]));
     const tt = await pillarFuelTargets(todayStr);
     let keep = null; try { keep = (await window.storage.get('fuel:' + todayStr)).value; } catch (e) {}
     await window.storage.set('fuel:' + todayStr, JSON.stringify({ meals: [{ cal: Math.round(tt.cal * 0.8) }], water: 0 }));
@@ -377,6 +379,79 @@ const results = await p.evaluate(async () => {
     wearOk = wearOk && (dl === null || typeof dl === 'object');
   } catch (e) { wearOk = false; wearNote = String(e); }
   t('edge.no_wearable_data_does_not_break_readiness_or_recs', wearOk, wearNote);
+
+  /* FUEL audit: resting burn plus session cost, scaled goal, floor, meal-shaped pacing, a week of
+     energy availability, one weight trend and a weekly check that needs a real trend. Every key
+     this block writes is removed again at the end. */
+  {
+    const S = window.storage, touched = new Set();
+    const set = async (k, v) => { touched.add(k); await S.set(k, typeof v === 'string' ? v : JSON.stringify(v)); };
+    const keep = {};
+    for (const k of ['settings:strengthStandardSex', 'settings:birthYear', 'settings:bodyGoal', 'settings:bodyGoalCheck', 'settings:fuelTarget']) { try { keep[k] = (await S.get(k)).value; } catch (e) { keep[k] = null; } }
+    const oldBm = ((await S.list('bodymetrics:')).keys || []), bmKeep = {};
+    for (const k of oldBm) { bmKeep[k] = (await S.get(k)).value; await S.delete(k); }
+    const reset = () => { try { invalidateBodyweightTimeline(); } catch (e) {} try { _trainingRaw = null; } catch (e) {} };
+    const day = n => shiftDateStr(todayStr, -n);
+    const weighIns = async (kg, perWeek, noise, days = 40, every = 2) => { for (let i = days; i >= 0; i -= every) await set('bodymetrics:' + day(i), { date: day(i), weight: +(kg + perWeek * (days - i) / 7 + (i % 4 ? noise : -noise)).toFixed(2), height: 178, bodyFat: null }); reset(); };
+    const clearBm = async () => { for (const k of ((await S.list('bodymetrics:')).keys || [])) await S.delete(k); reset(); };
+    await set('settings:strengthStandardSex', 'male'); await set('settings:birthYear', String(+todayStr.slice(0, 4) - 30));
+    await set('settings:bodyGoal', { dir: 'maintain' }); await S.delete('settings:fuelTarget'); await S.delete('settings:bodyGoalCheck');
+    await weighIns(75, 0, 0.2);
+    const far = day(500); // a day with no sessions anywhere near it
+    const rest = await pillarFuelTargets(far);
+    const exp = Math.round((10 * 75 + 6.25 * 178 - 5 * 30 + 5) * FUEL_PAL / 50) * 50;
+    t('fuelaudit.rmr_from_height_age_sex', rest.basis === 'rmr' && Math.abs(rest.cal - exp) <= 50, JSON.stringify({ cal: rest.cal, exp, basis: rest.basis }));
+    const lk = 'weekplan:' + far + ':am'; await set(lk, { type: 'run', details: { runType: 'long', distanceKm: 20, durationMin: 110 } });
+    const long = await pillarFuelTargets(far);
+    t('fuelaudit.session_cost_added_and_capped', long.cal - rest.cal >= FUEL_SESSION_CAP - 50 && long.cal - rest.cal <= FUEL_SESSION_CAP + 50 && long.water > rest.water, JSON.stringify([rest.cal, long.cal, rest.water, long.water]));
+    await S.delete(lk);
+    await set('settings:bodyGoal', { dir: 'lose' });
+    const lose = await pillarFuelTargets(far);
+    t('fuelaudit.lose_protein_2g', lose.protein === Math.round(75 * 2.0), JSON.stringify(lose.protein));
+    await set('settings:fuelTarget', { adj: -600 });
+    const deep = await pillarFuelTargets(far);
+    t('fuelaudit.deficit_capped_and_floored', deep.cal >= Math.round(deep.maint * (1 - FUEL_DEFICIT_MAX) / 50) * 50 - 50 && deep.cal >= deep.floor && deep.atFloor, JSON.stringify({ cal: deep.cal, maint: deep.maint, floor: deep.floor, atFloor: deep.atFloor }));
+    await S.delete('settings:fuelTarget'); await set('settings:bodyGoal', { dir: 'maintain' });
+    /* meal-shaped pacing: 400 cal at 13:00 does not drain Charge; well under at 19:00 does */
+    let fk = null; try { fk = (await S.get('fuel:' + todayStr)).value; } catch (e) {}
+    await S.set('fuel:' + todayStr, JSON.stringify({ meals: [{ cal: 400 }, { cal: 0 }], water: 0 }));
+    const at = h => { const x = new Date(); x.setHours(h, 0, 0, 0); return x.getTime(); };
+    const d13 = await pillarDrains(todayStr, at(13)), d19 = await pillarDrains(todayStr, at(19));
+    if (fk) await S.set('fuel:' + todayStr, fk); else await S.delete('fuel:' + todayStr);
+    t('fuelaudit.no_fuel_drain_before_2pm', !d13.some(x => x.label === 'low fuel') && d19.some(x => x.label === 'low fuel'), JSON.stringify([d13, d19]));
+    t('fuelaudit.meal_curve', Math.abs(fuelMealFrac(12) - 0.25) < 1e-9 && Math.abs(fuelMealFrac(13) - 0.375) < 1e-9 && fuelMealFrac(22) === 1, '');
+    /* energy availability over a week: one hungry day is not a drain */
+    await weighIns(75, 0, 0.2); for (const k of ((await S.list('bodymetrics:')).keys || [])) { const v = JSON.parse((await S.get(k)).value); v.bodyFat = 15; await S.set(k, JSON.stringify(v)); } reset();
+    const fuelKeep = {};
+    for (let i = 1; i <= 7; i++) { const k = 'fuel:' + day(i); try { fuelKeep[k] = (await S.get(k)).value; } catch (e) { fuelKeep[k] = null; } await S.set(k, JSON.stringify({ meals: [{ cal: i === 1 ? 600 : 1500 }, { cal: i === 1 ? 600 : 1500 }], water: 0 })); }
+    const ea7 = await pillarEnergyAvail7(todayStr), ea1 = await pillarEnergyAvail(day(1));
+    t('fuelaudit.ea_is_a_week_not_a_day', ea1.ea < 30 && ea7.ea >= 30 && ea7.days === 7, JSON.stringify({ day: ea1.ea, week: ea7.ea, n: ea7.days }));
+    for (let i = 1; i <= 7; i++) await S.set('fuel:' + day(i), JSON.stringify({ meals: [{ cal: 500 }, { cal: 500 }], water: 0 }));
+    const lowWk = await pillarEnergyAvail7(todayStr), dl = await pillarDrains(todayStr, at(20));
+    t('fuelaudit.low_week_drains', lowWk.ea < EA_LOW.male && dl.some(x => x.label === 'underfuelled'), JSON.stringify({ ea: lowWk.ea, dl }));
+    for (const k in fuelKeep) { if (fuelKeep[k]) await S.set(k, fuelKeep[k]); else await S.delete(k); }
+    /* one trend: the block guidance and the Fuel body trend read the same slope */
+    await clearBm(); await weighIns(80, -0.3, 0.3);
+    const bt = await pillarBodyTrend(), wt = await weightTrend();
+    t('fuelaudit.one_weight_trend', bt.kg != null && wt.enough && Math.abs(bt.kg - wt.perWeek) < 1e-9, JSON.stringify([bt.kg, wt.perWeek]));
+    /* weekly check: a clear trend off pace gets a sized step; noise does not */
+    await set('settings:bodyGoal', { dir: 'maintain' });
+    const ck = await fuelWeeklyCheck();
+    t('fuelaudit.check_on_real_trend', ck && ck.dir === 1 && ck.step >= FUEL_CHECK.min && ck.step <= FUEL_CHECK.max && ck.step % 50 === 0, JSON.stringify(ck));
+    await clearBm(); await weighIns(80, -0.15, 1.2);
+    const noisy = await fuelWeeklyCheck();
+    t('fuelaudit.no_check_on_noise', noisy === null, JSON.stringify(noisy));
+    await clearBm(); await weighIns(80, -0.3, 0.3, 14, 1);
+    t('fuelaudit.no_check_under_21_days', (await fuelWeeklyCheck()) === null, '');
+    await clearBm(); await weighIns(80, -0.3, 0.3); await set('settings:bodyGoalCheck', { d: day(5), delta: 150 });
+    t('fuelaudit.check_cooldown', (await fuelWeeklyCheck()) === null, '');
+    /* restore */
+    await clearBm();
+    for (const k in bmKeep) await S.set(k, bmKeep[k]);
+    for (const k in keep) { if (keep[k] != null) await S.set(k, keep[k]); else await S.delete(k); }
+    for (const k of touched) if (!(k in keep) && !k.startsWith('bodymetrics:')) await S.delete(k);
+    reset();
+  }
 
   /* §6 constants carry evidence tags */
   const tagged = Object.keys(ENGINE_CONSTANT_TAGS);
