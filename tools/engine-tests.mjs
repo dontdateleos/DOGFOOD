@@ -353,6 +353,48 @@ const results = await p.evaluate(async () => {
     && localDeloadCandidates(mkRep([['Back Squat', 'backwards'], ['Bench Press', 'moving']]), { 'Back Squat': { start: shiftDateStr(todayStr, -40) } }, todayStr).length === 1);
   t('8.every_block_names_develops_and_maintains', Object.keys(BLOCK_TYPES).every(k => BLOCK_FOCUS[k] && /Builds .*; keeps /.test(blockFocusLine(k))), Object.keys(BLOCK_TYPES).filter(k => !BLOCK_FOCUS[k]).join(','));
 
+  /* BODY audit: injuries, mobility dose, streaks, ramp-up, skills */
+  {
+    const fl = (sev, irr, part = 'Knee') => ({ squat: { irritability: irr, part, currentSeverity: sev, score: injuryBandScore(sev, irr) } });
+    const sq = { name: 'Back Squat', movement: 'squat' };
+    t('body.pain_2_runs_as_planned', applyInjurySafety(sq, fl(2, 'moderate')) === sq);
+    const l = applyInjurySafety(sq, fl(4, 'moderate'));
+    t('body.pain_4_keeps_lift_lighter', !!l && l.name === 'Back Squat' && !!l.injuryLighter, JSON.stringify(l));
+    t('body.pain_6_swaps', applyInjurySafety(sq, fl(6, 'moderate')) === null);
+    t('body.irritability_shifts_band', applyInjurySafety(sq, fl(5, 'high')) === null && !!applyInjurySafety(sq, fl(6, 'low')), '');
+    const pg = applyInjuryLighter({ action: 'add_weight', weight: 102.5, fromWeight: 100 }, { part: 'Knee' });
+    t('body.lighter_is_80pct_of_last_no_progression', pg.weight === 80 && pg.action === 'injury_lighter', JSON.stringify(pg));
+    t('body.part_infers_movement', injuryMovementOf({ part: 'Left knee', movement: '' }) === 'squat' && injuryMovementOf({ part: 'Shoulder' }) === 'push');
+    const areas = matchInjuryToArea(['Achilles', 'plantar fascia', 'IT band', 'groin'].map(p => ({ part: p, currentSeverity: 5 })));
+    t('body.injury_words_map_to_areas', !!(areas.calves && areas.ankles && areas.quads_knees && areas.hips), JSON.stringify(Object.keys(areas)));
+    const wu = warmupDrillsForInjury(['pogo hops, 15', 'ankle mobility circles', 'eccentric heel drop, 10', 'calf raises, bodyweight x15', 'foam roll calves, 30-45s'], { currentSeverity: 6 });
+    t('body.injured_warmup_no_jumps', !wu.some(d => /pogo|eccentric/.test(d)) && wu.includes('ankle mobility circles'), JSON.stringify(wu));
+    const inj = { initialSeverity: 8, date: shiftDateStr(todayStr, -60), halfLife: 14 };
+    t('body.decay_cannot_cross_5_without_checkin', injSeverityNow(inj) === 5, String(injSeverityNow(inj)));
+    const healed = applyInjuryCheckin({ initialSeverity: 4, date: todayStr, halfLife: 14 }, 0);
+    t('body.zero_means_gone', healed.resolved === true);
+    const worse = { initialSeverity: 6, date: shiftDateStr(todayStr, -5), confirmedOn: todayStr, checkins: [3, 4, 5, 6].map((v, i) => ({ d: shiftDateStr(todayStr, i - 3), v })) };
+    t('body.red_flag_worse_three_running', /Worse/.test(injuryRedFlag(worse) || ''), String(injuryRedFlag(worse)));
+    t('body.no_red_flag_without_answers', injuryRedFlag({ initialSeverity: 4, date: todayStr, confirmedOn: todayStr, checkins: [{ d: todayStr, v: 4 }] }) === null);
+    t('body.red_flag_from_chip', !!injuryRedFlag({ initialSeverity: 3, date: todayStr, redFlags: ['numb'] }));
+    const ms = buildMobilitySession({ neededDomains: [{ domain: 'hips', level: 1, category: 'access', reason: 'x' }], mobilityGoals: [], loadedROMCoverage: {}, sessionType: 'normal', dayIdx: 1, coveredSoFar: {}, weekSecondsByArea: {}, blocksThisWeek: 3, qualityLag: null });
+    const acc = ms.stretches.find(st => st.category === 'access');
+    t('body.tight_area_gets_held_access', !!acc && acc.holdSeconds === 60 && romSecondsFor(acc) >= 120, JSON.stringify(acc));
+    const wk = {};
+    for (let i = 0; i < 8; i++) buildMobilitySession({ priorityAreas: ['hips'], neededDomains: [{ domain: 'hips', level: 3, category: 'load', reason: 'x' }], mobilityGoals: [], loadedROMCoverage: {}, sessionType: 'normal', dayIdx: i, coveredSoFar: {}, weekSecondsByArea: wk, blocksThisWeek: 8, qualityLag: null });
+    t('body.priority_area_capped_600', (wk.hips || 0) <= 600, String(wk.hips));
+    t('body.cooldown_stays_on_started_area', cooldownAreaOrder(['hips', 'calves', 'chest'], { hips: 105, calves: 0, chest: 0 })[0] === 'hips'
+      && cooldownAreaOrder(['hips', 'calves'], { hips: 320, calves: 0 })[0] === 'calves');
+    t('body.ramp_up_by_reps', JSON.stringify(rampUpSets(100, 10).map(x => x.reps)) === '[8,4]' && rampUpSets(100, 3).length === 4 && rampUpSets(100, 3)[3].kg === 90);
+    const pt = PROGRESSION_TREES.exercise.pullup;
+    t('body.skill_session_must_hit_target', !skillSessionHitsTarget(pt, 3, { reps: 2, repsPerSet: [2, 2] }) && skillSessionHitsTarget(pt, 3, { reps: 5 }));
+    t('body.deep_squat_goblet_before_unassisted', PROGRESSION_TREES.mobility.deepsquat.levels.indexOf('Goblet deep squat hold') < PROGRESSION_TREES.mobility.deepsquat.levels.indexOf('Unassisted deep squat'));
+    // Sleep streak: alternating 7.4 / 6.7 h nights average over 7 h, so the run holds.
+    for (let i = 0; i < 20; i++) await window.storage.set('entry:' + shiftDateStr(todayStr, -i), JSON.stringify({ date: shiftDateStr(todayStr, -i), durationHrs: i % 2 ? 6.7 : 7.4 }));
+    const ss = await window.__s3streaks.sleep();
+    t('body.sleep_streak_uses_week_average', ss.n >= 10, JSON.stringify(ss));
+  }
+
   /* own carb/fat targets */
   await window.storage.set('settings:fuelTarget', JSON.stringify({ carbs: 300 }));
   const ft = await pillarFuelTargets(todayStr);

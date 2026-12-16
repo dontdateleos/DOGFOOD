@@ -2950,6 +2950,7 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
   .injury-head{ display:flex; align-items:center; gap:12px; margin-bottom:6px; }
   .injury-part{ font-weight:var(--fw-bold); font-size:var(--fs-md); letter-spacing:-0.02em; -webkit-text-stroke:0.3px currentColor; }
   .injury-meta{ font-family:var(--sans); font-size:var(--fs-tag); color:var(--dim); letter-spacing:-0.005em; -webkit-text-stroke:0.15px currentColor; }
+  .injury-meta.injury-see{ color:var(--ink); font-weight:var(--fw-bold, 600); }
   .injury-note{ font-size:var(--fs-sm); margin-top:6px; color:var(--dim); }
   /* Wraps. Six controls in one unbreakable row came to about 596px inside a 310px card, which
      widened the whole page to 636px: every bottom sheet on the tab then opened below the
@@ -3908,6 +3909,11 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
   .ask-field input{ width:100%; }
   .ask-field.narrow input{ width:auto; min-width:210px; }
   .ask-field.tiny input{ width:112px; flex:none; }
+  /* Body-part quick picks under the free-text box: small outline pills, same ink as the sheet. */
+  .inj-areas:not(#_){ display:flex; flex-wrap:wrap; gap:6px; padding-left:1.35em; margin-top:10px; }
+  .inj-areas:not(#_) button{ all:unset; box-sizing:border-box; min-height:32px; padding:6px 12px !important; border-radius:999px;
+    border:1px solid currentColor; opacity:.55; font:500 13px var(--sans); cursor:pointer; color:inherit; }
+  .inj-areas:not(#_) button.on{ opacity:1; font-weight:700; }
   /* TYPED AND PICKED ARE THE SAME ANSWER, SO THEY ARE SET THE SAME.
 
      A question in this app is followed either by rows you tap or by a box you type in, and
@@ -4317,12 +4323,18 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
      date/time input's intrinsic width is wider than a third of 358 and without it the row
      runs off the edge — the same trap the tag selects fell into. */
   .morning-panel .morning-night{ display:flex; gap:8px; margin:0 0 var(--sp-3); }
-  .ic-scale{ display:grid; grid-template-columns:repeat(10, minmax(0,1fr)); gap:4px; margin:0 0 6px; }
+  .ic-scale{ display:grid; grid-template-columns:repeat(11, minmax(0,1fr)); gap:3px; margin:0 0 6px; }
   .ic-scale .ic-dot{ height:44px; padding:0; min-width:0; background:transparent; color:var(--bg);
     border:1px solid rgba(var(--ink-rgb),0.25); border-radius:6px; font-family:var(--mono); letter-spacing:0; }
   .ic-scale .ic-dot.was{ border-color:var(--bg); border-width:2px; }
   .ic-scale .ic-dot.on{ background:var(--bg); color:var(--reverse-bg); }
   .ic-hint{ font-family:var(--mono); font-size:var(--fs-xs); color:rgba(var(--ink-rgb),0.6); margin:0 0 var(--sp-3); }
+  /* Optional ticks under each injury. Off unless you tap one; only these, a high rating or no
+     progress ever show the "see a physio" line. */
+  .ic-flags{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 var(--sp-3); }
+  .ic-flags .ic-flag{ min-height:34px; padding:0 12px; border-radius:999px; background:transparent; color:var(--bg);
+    border:1px solid rgba(var(--ink-rgb),0.25); font-size:var(--fs-xs); letter-spacing:0; text-transform:none; }
+  .ic-flags .ic-flag.on{ background:var(--bg); color:var(--reverse-bg); border-color:var(--bg); }
   .weigh-big{ display:flex; align-items:baseline; justify-content:center; gap:6px; margin:var(--sp-3) 0 var(--sp-2); }
   .weigh-big input{ flex:0 0 auto; width:4.4ch !important; max-width:none; font-family:var(--mono); font-size:46px; font-weight:var(--fw-bold); text-align:center;
     background:transparent; border:0; color:inherit; font-variant-numeric:tabular-nums; padding:0; height:auto; }
@@ -9985,6 +9997,10 @@ if(!window.__pnHold)window.__curtain();
          introduced the way the app introduces everything else it wants from you. -->
     <p class="ask-q">Where does it hurt?</p>
     <div class="ask-field"><input type="text" id="injuryPart" placeholder="e.g. left calf"></div>
+    <!-- Tap to fill. Free text still works; these are the words the app knows. -->
+    <div class="inj-areas" id="injuryAreaPick" role="group" aria-label="Pick an area">
+      <button type="button" data-p="Knee">Knee</button><button type="button" data-p="Shoulder">Shoulder</button><button type="button" data-p="Lower back">Lower back</button><button type="button" data-p="Hip">Hip</button><button type="button" data-p="Hamstring">Hamstring</button><button type="button" data-p="Calf / Achilles">Calf / Achilles</button><button type="button" data-p="Ankle / foot">Ankle / foot</button><button type="button" data-p="Elbow / wrist">Elbow / wrist</button><button type="button" data-p="Neck">Neck</button>
+    </div>
 
     <p class="ask-q">When did it start?</p>
     <div class="ask-field narrow"><input type="date" id="injuryDate"></div>
@@ -10025,10 +10041,12 @@ if(!window.__pnHold)window.__curtain();
          irritability, and a 9 you called low-irritability produced a week identical to no
          injury at all. Severity's real job is duration — measured on the model itself, a
          general 7 stays active 17 days, a 4 six, a tendinopathy 7 thirty-one. -->
-    <div class="plan-item"><span class="plan-key">High</span><strong>swaps the movement out</strong></div>
-    <div class="plan-item"><span class="plan-key">Moderate</span><strong>drops a set</strong></div>
-    <div class="plan-item"><span class="plan-key">Low</span><strong>leaves the plan alone</strong></div>
-    <div class="score-note">The warm-up works on this area either way. How bad it is decides how long it lasts. How easily it flares decides what changes today.</div>
+    <!-- Severity is in charge now (pain-monitoring model): your daily rating picks the band,
+         and how easily it flares moves the lines by one point. -->
+    <div class="plan-item"><span class="plan-key">6&ndash;10</span><strong>swaps the lift out</strong></div>
+    <div class="plan-item"><span class="plan-key">3&ndash;5</span><strong>20% lighter, easy reps</strong></div>
+    <div class="plan-item"><span class="plan-key">0&ndash;2</span><strong>as planned</strong></div>
+    <div class="score-note">Flares easily? Each line moves down one.</div>
 
     <button class="primary" id="addInjuryBtn">Add injury</button>
     </div>
@@ -26179,6 +26197,8 @@ async function extractBlockLines(block){
   if(block.type==='strength'){
     const focusInfo = block.details.plannedFocus && SESSION_FOCUS_INFO[block.details.plannedFocus];
     const out = [];
+    let injFlags = {};
+    try{ injFlags = await getInjuryMovementFlags(); } catch(e){}
     if(block.details.metcon){
       const m = block.details.metcon;
       out.push({ name: `${m.format} ${m.minutes} min` });
@@ -26195,7 +26215,7 @@ async function extractBlockLines(block){
       const repsLabel = repHigh !== repLow ? `${repLow}-${repHigh}` : `${repLow}`;
       let weightLabel = '?kg';
       try{
-        const progression = await suggestProgression(ex, focusInfo);
+        const progression = applyInjuryLighter(await suggestProgression(ex, focusInfo), injuryLighterFor(ex, injFlags));
         if(progression.weight != null) weightLabel = `${progression.weight}kg`;
         else if(progression.bodyweight) weightLabel = 'BW';
       } catch(e){}
@@ -28215,6 +28235,11 @@ function plannedFillFor(row){
         if(w > Math.max(h.weight, h.bestBefore || 0)) row.dataset.bestInReach = '1';
       }
     }
+  }
+  /* A lift in an injury's lighter band opens 20% under its last weight (see INJURY_PAIN_BANDS). */
+  if(typeof blockEditDate !== 'undefined' && blockEditDate === todayStr && h && h.weight > 0 && f.weight != null){
+    const lighter = injuryLighterFor({ ...src, name }, INJURY_FLAGS_CACHE);
+    if(lighter){ f.weight = injuryLighterKg(h.weight); f.weightWhy = 'injury: 20% lighter'; delete row.dataset.bestInReach; delete row.dataset.chargeFrom; }
   }
   return f;
 }
@@ -30446,6 +30471,70 @@ function severityAtDaysAgo(initial, onsetDate, halfLife, daysAgo){
   if(days < 0) return null; // injury didn't exist yet at that point
   return Math.max(0, initial * Math.pow(0.5, days/halfLife));
 }
+/* THE CURVE CANNOT HEAL YOU ON ITS OWN. The decay used to carry an 8 under 5 (training
+   unblocked) and under 3 (injury cleared) on the calendar alone, with nobody asked. Now the
+   model may ease between those lines but not cross one: a knee last rated 8 sits at 5 until
+   a check-in says lower. Rating it 0 is what clears it. */
+const INJURY_CHECKIN_GATES = [5, 3];
+function injuryGateFloor(lastRated){
+  for(const g of INJURY_CHECKIN_GATES) if(lastRated >= g) return g;
+  return 0;
+}
+function injSeverityNow(inj){
+  if(!inj || inj.resolved) return 0;
+  return Math.max(severityNow(inj.initialSeverity, injDecayDate(inj), inj.halfLife), injuryGateFloor(inj.initialSeverity));
+}
+function injSeverityAtDaysAgo(inj, daysAgo){
+  const v = severityAtDaysAgo(inj.initialSeverity, injDecayDate(inj), inj.halfLife, daysAgo);
+  return v == null ? null : Math.max(v, injuryGateFloor(inj.initialSeverity));
+}
+/* WHEN TO SEE SOMEONE. Only from your own answers: a rating of 8 or more, worse three
+   check-ins running, no better after two weeks (six for a tendon), or a box ticked in the
+   check-in. One short line, never a diagnosis. */
+const INJURY_RED_FLAG_RATING = 8;
+const INJURY_WORSE_RUN = 3;
+const INJURY_NO_GAIN_DAYS = { general: 14, sprain_strain: 14, tendinopathy: 42 };
+const INJURY_CHECKIN_HISTORY_MAX = 60;
+const INJURY_RED_FLAG_CHIPS = [
+  { k:'pop',    label:'Popped, then swelled',   say:'A pop with swelling', re:null },
+  { k:'weight', label:'Can’t put weight on it', say:'Can’t bear weight', re:/knee|ankle|foot|heel|leg|hip|calf|shin|achilles|toe/i },
+  { k:'numb',   label:'Numb or weak',            say:'Numbness or weakness', re:null },
+  { k:'night',  label:'Hurts at night or rest',  say:'Pain at night or rest', re:null },
+  { k:'saddle', label:'Bladder or groin numb',   say:'Bladder or groin changes', re:/back|spine|lumbar|sacro|hip|glute/i },
+  { k:'calf',   label:'Calf hot and swollen',    say:'A hot, swollen calf', re:/calf|leg|shin|achilles|knee|ankle/i }
+];
+function injuryRedFlag(inj){
+  if(!inj || inj.resolved) return null;
+  const ticked = INJURY_RED_FLAG_CHIPS.find(c=> (inj.redFlags || []).includes(c.k));
+  if(ticked) return ticked.say;
+  if(+inj.initialSeverity >= INJURY_RED_FLAG_RATING && inj.confirmedOn) return `Rated ${Math.round(inj.initialSeverity)} of 10`;
+  const ck = (inj.checkins || []).map(c=> +c.v);
+  if(ck.length > INJURY_WORSE_RUN){
+    const tail = ck.slice(-(INJURY_WORSE_RUN + 1));
+    if(tail.every((v, i)=> i === 0 || v > tail[i - 1])) return 'Worse three check-ins running';
+  }
+  const win = INJURY_NO_GAIN_DAYS[inj.type] || INJURY_NO_GAIN_DAYS.general;
+  const ageDays = inj.date ? Math.floor((localDateFrom(todayStr) - localDateFrom(inj.date)) / 86400000) : 0;
+  if(ageDays >= win && inj.confirmedOn){
+    const cutoff = shiftDateStr(todayStr, -win);
+    const then = (inj.checkins || []).filter(c=> c.d <= cutoff).pop();
+    const before = then ? +then.v : +(inj.onsetSeverity != null ? inj.onsetSeverity : inj.initialSeverity);
+    if(+inj.initialSeverity >= INJURY_GATE_MIN_FLAG && +inj.initialSeverity >= before) return `No better in ${win >= 42 ? '6 weeks' : '2 weeks'}`;
+  }
+  return null;
+}
+const INJURY_GATE_MIN_FLAG = 3;   // "no better" only counts while it is still flagged at all
+/* One check-in, written the same way from every place that takes one. 0 means gone. */
+function applyInjuryCheckin(inj, v, flags){
+  if(inj.onsetSeverity == null) inj.onsetSeverity = inj.initialSeverity;
+  inj.prevSeverity = injSeverityNow(inj);
+  inj.checkins = (inj.checkins || []).filter(c=> c.d !== todayStr).concat([{ d: todayStr, v }]).slice(-INJURY_CHECKIN_HISTORY_MAX);
+  if(Array.isArray(flags)) inj.redFlags = flags;
+  inj.confirmedOn = todayStr;
+  if(v <= 0){ inj.resolved = true; inj.resolvedOn = todayStr; return inj; }
+  inj.initialSeverity = v; inj.decayFrom = todayStr;
+  return inj;
+}
 
 async function addInjury(){
   const part = document.getElementById('injuryPart').value.trim();
@@ -30471,6 +30560,7 @@ async function addInjury(){
     const result = await window.storage.set(`injury:${id}`, JSON.stringify(injury));
     if(!result) throw new Error('save failed');
     document.getElementById('injuryPart').value=''; document.getElementById('injurySeverity').value='';
+    document.querySelectorAll('#injuryAreaPick button.on').forEach(b=> b.classList.remove('on'));
     // The three lists reset to the answer they open on, which is the same one the <option>
     // order used to default to — general, nothing in particular, rarely.
     askReset('injuryType', 'general');
@@ -30494,6 +30584,16 @@ async function addInjury(){
 document.getElementById('addInjuryBtn').addEventListener('click', async ()=>{
   if(await addInjury()) injurySheet.close();
 });
+(function wireInjuryAreaPick(){
+  const box = document.getElementById('injuryAreaPick'), input = document.getElementById('injuryPart');
+  if(!box || !input) return;
+  const sync = ()=> box.querySelectorAll('button').forEach(b=> b.classList.toggle('on', b.dataset.p === input.value.trim()));
+  box.addEventListener('click', e=>{
+    const b = e.target.closest('button[data-p]'); if(!b) return;
+    input.value = b.dataset.p; sync();
+  });
+  input.addEventListener('input', sync);
+})();
 
 /* ---------- WHAT AN INJURY CHANGES IN THE PLAN ----------
    Every planned lift from today on goes through applyInjurySafety, the same filter the
@@ -30510,7 +30610,8 @@ function injurySafeStandIn(ex, flags, taken){
     if(/bodyweight/.test((e.equipment || [])[0] || '') && cat !== 'bodyweight') return false;
     const sameArea = e.area === area, sameSide = lower ? LOWER.includes(e.area) : !LOWER.includes(e.area);
     if(!(sameArea || (sameSide && e.category === cat))) return false;
-    return !!applyInjurySafety({ name:e.name, area:e.area, movement:e.movement, exerciseId:id }, flags) && !/flagged/.test(applyInjurySafety({ name:e.name, area:e.area, movement:e.movement, exerciseId:id }, flags).name);
+    const safe = applyInjurySafety({ name:e.name, area:e.area, movement:e.movement, exerciseId:id }, flags);
+    return !!safe && !safe.injuryFlagged;
   });
   ids.sort((a, b)=> ((lib[b].area === area) - (lib[a].area === area)) || ((lib[b].category === cat) - (lib[a].category === cat)) || ((HYPERTROPHY_TIER_RANK[lib[b].hypertrophyTier] || 0) - (HYPERTROPHY_TIER_RANK[lib[a].hypertrophyTier] || 0)));
   const id = ids[0]; if(!id) return null;
@@ -30531,8 +30632,9 @@ async function injuryPlanChanges(){
     const taken = new Set(blk.details.exercises.map(e=> exHistKey(e.name)));
     const swaps = [], next = [];
     blk.details.exercises.forEach(ex=>{
+      if(ex.isSkillWork){ next.push(ex); return; }
       const safe = applyInjurySafety({ ...ex, movement: ex.movement || movementOfName(ex.name) }, flags);
-      if(safe){ next.push(ex); return; }
+      if(safe){ next.push(ex); if(safe.injuryLighter) swaps.push({ from:ex.name, lighter:true }); return; }
       const alt = injurySafeStandIn(ex, flags, taken);
       if(alt){ taken.add(exHistKey(alt.name)); next.push(alt); swaps.push({ from:ex.name, to:alt.name }); }
       else swaps.push({ from:ex.name, to:null });
@@ -30551,21 +30653,26 @@ async function applyInjuryPlanChanges(changes){
 }
 async function offerInjuryPlanUpdate(part){
   const changes = await injuryPlanChanges();
-  const n = changes.reduce((a, c)=> a + c.swaps.length, 0);
-  if(!n){ showToast('Injury logged · nothing in your plan needs to change'); markAct('worry', { say:'noted' }); return; }
+  const all = changes.reduce((a, c)=> a + c.swaps.length, 0);
+  const n = changes.reduce((a, c)=> a + c.swaps.filter(s=> !s.lighter).length, 0);
+  if(!all){ showToast('Injury logged · nothing in your plan needs to change'); markAct('worry', { say:'noted' }); return; }
   const esc = x=> String(x).replace(/[&<>"]/g, c=> ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
   const day = d=>{ const x = localDateFrom(d); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][x.getDay()] + ' ' + x.getDate(); };
-  let h = '<p class="s3-p">' + n + ' planned lift' + (n === 1 ? '' : 's') + ' load your ' + esc(part || 'injury') + '. Swap ' + (n === 1 ? 'it' : 'them') + ' for safer ones?</p>';
+  /* Two kinds of change now. A swap needs your yes; a lighter lift is already in the plan
+     (20% off while the rating sits at 3 to 5) and is listed so it is not a surprise. */
+  let h = '<p class="s3-p">' + all + ' planned lift' + (all === 1 ? '' : 's') + ' load your ' + esc(part || 'injury') + '.' + (n ? ' Swap ' + (n === 1 ? 'one' : n) + ' for safer ' + (n === 1 ? 'one' : 'ones') + '?' : '') + '</p>';
   changes.slice(0, 8).forEach(c=>{
-    c.swaps.forEach(s=>{ h += '<div class="lf-alt"><div class="lf-alt-t"><b>' + esc(s.from) + ' → ' + esc(s.to || 'left out') + '</b><i>' + esc(day(c.date)) + '</i></div></div>'; });
+    c.swaps.forEach(s=>{ h += '<div class="lf-alt"><div class="lf-alt-t"><b>' + esc(s.from) + (s.lighter ? ': lighter (−20%)' : ' → ' + esc(s.to || 'left out')) + '</b><i>' + esc(day(c.date)) + '</i></div></div>'; });
   });
   if(changes.length > 8) h += '<p class="s3-p">And ' + (changes.length - 8) + ' more days.</p>';
-  h += '<button type="button" class="lf-done" data-a="apply">Update ' + n + ' lift' + (n === 1 ? '' : 's') + '</button><button type="button" class="lf-chartb" data-a="no">Not now</button>';
+  h += n ? '<button type="button" class="lf-done" data-a="apply">Update ' + n + ' lift' + (n === 1 ? '' : 's') + '</button><button type="button" class="lf-chartb" data-a="no">Not now</button>'
+    : '<button type="button" class="lf-done" data-a="ok">Got it</button>';
   lfSheet('Update your plan?', h, (sc, close)=>{
     sc.addEventListener('click', async e=>{
       const b = e.target.closest('[data-a]'); if(!b) return;
       close();
       if(b.dataset.a === 'apply'){ await applyInjuryPlanChanges(changes); showToast(n + ' lift' + (n === 1 ? '' : 's') + ' swapped'); markAct('worry', { say:'noted · plan adjusted' }); }
+      else if(b.dataset.a === 'ok'){ showToast('Injury logged · lifts go lighter'); markAct('worry', { say:'noted · lighter' }); }
       else { showToast('Injury logged · plan unchanged'); markAct('worry', { say:'noted' }); }
     });
   });
@@ -30574,7 +30681,7 @@ async function offerInjuryPlanUpdate(part){
 // resolve than a general strain/sprain in real coaching/rehab consensus; not precise
 // clinical fact, just a more reasonable starting point than one flat number for
 // everything. Stays fully editable — this only sets it, never locks it.
-const INJURY_TYPE_HALFLIFE_DEFAULT = { general: 14, tendinopathy: 25, sprain_strain: 10 };
+const INJURY_TYPE_HALFLIFE_DEFAULT = { general: 14, tendinopathy: 45, sprain_strain: 10 };   // tendons: 45, they heal slower
 
 async function refreshInjuries(){
   const list = document.getElementById('injuryList');
@@ -30615,7 +30722,7 @@ async function refreshInjuries(){
       ? live.map(x=>(x.part || 'unnamed').toLowerCase()).join(', ') + tail
       : (tail.replace(/^ \u00b7 /, '') || 'nothing logged \u2014 the plan runs as written'));
     for(const inj of injuries){
-      const sev = inj.resolved ? 0 : severityNow(inj.initialSeverity, injDecayDate(inj), inj.halfLife);
+      const sev = inj.resolved ? 0 : injSeverityNow(inj);
       const sevClass = sev < 3 ? 'low' : sev < 6 ? 'mid' : 'high';
       const sevColor = sevClass==='low' ? 'var(--good)' : sevClass==='mid' ? 'var(--warn)' : 'var(--bad)';
       const CIRC = 100.5; // 2*pi*16
@@ -30626,7 +30733,7 @@ async function refreshInjuries(){
         // the decay alone cannot know (it starts today), so the direction comes from that.
         const sevYesterday = (inj.decayFrom === todayStr && inj.prevSeverity != null)
           ? inj.prevSeverity
-          : severityAtDaysAgo(inj.initialSeverity, injDecayDate(inj), inj.halfLife, 1);
+          : injSeverityAtDaysAgo(inj, 1);
         if(sevYesterday != null && Math.abs(sevYesterday - sev) > 0.05){
           trendArrow = sev < sevYesterday
             ? '<span class="trend-arrow down">▼ improving</span>'
@@ -30639,7 +30746,7 @@ async function refreshInjuries(){
       let decay = '';
       if(!inj.resolved){
         const week = [];
-        for(let d = 6; d >= 0; d--) week.push(severityAtDaysAgo(inj.initialSeverity, injDecayDate(inj), inj.halfLife, d));
+        for(let d = 6; d >= 0; d--) week.push(injSeverityAtDaysAgo(inj, d));
         if(week.filter(v=>v != null).length >= 3){
           const peak = Math.max(...week.filter(v=>v != null), 0.1);
           decay = `<div class="sev-trace" role="img" aria-label="Severity over the last 7 days: ${
@@ -30672,6 +30779,7 @@ async function refreshInjuries(){
           </div>
           <div style="flex:1;">
             <div class="injury-meta">${plain}</div>
+            ${injuryRedFlag(inj) ? `<div class="injury-meta injury-see">${injuryRedFlag(inj)}. See a physio or doctor.</div>` : ''}
             <div class="injury-meta" style="opacity:.7;">Since ${stamp(inj.date)} · started at ${inj.onsetSeverity ?? inj.initialSeverity} of 10</div>
             ${inj.notes ? `<div class="injury-note">${inj.notes}</div>` : ''}
             ${decay}
@@ -30718,11 +30826,7 @@ async function refreshInjuries(){
           const inj = JSON.parse((await window.storage.get(`injury:${id}`)).value);
           // The onset rating is kept for the card's "initial", and where the model stood a moment
           // ago for its improving/worsening arrow; the new rating restarts the decay.
-          if(inj.onsetSeverity == null) inj.onsetSeverity = inj.initialSeverity;
-          inj.prevSeverity = severityNow(inj.initialSeverity, injDecayDate(inj), inj.halfLife);
-          inj.initialSeverity = n;
-          inj.decayFrom = todayStr;
-          inj.confirmedOn = todayStr;
+          applyInjuryCheckin(inj, n);
           await window.storage.set(`injury:${id}`, JSON.stringify(inj));
           showToast(n <= 2 ? 'Noted — nearly gone' : 'Updated from today');
           refreshInjuries();
@@ -30825,7 +30929,7 @@ async function getActiveInjuries(){
     try{ inj = JSON.parse((await window.storage.get(k)).value); } catch(e){ continue; }
     if(!inj) continue;
     if(!inj.resolved){
-      const sev = severityNow(inj.initialSeverity, injDecayDate(inj), inj.halfLife);
+      const sev = injSeverityNow(inj);
       if(sev >= REC_THRESH.injurySeverityFlag) list.push({...inj, currentSeverity: sev});
     }
   }
@@ -32229,7 +32333,7 @@ async function progressSummary(){
         if(!inj || inj.resolved) continue;
         // Your own rating from the morning check-in when there is one this week; otherwise the
         // model's estimate from it, decayed to today.
-        const now = severityNow(inj.initialSeverity, injDecayDate(inj), inj.halfLife);
+        const now = injSeverityNow(inj);
         const rated = inj.confirmedOn && inj.confirmedOn >= shiftDateStr(todayStr, -7);
         injuries.push({ part: inj.part || 'Injury', first: inj.onsetSeverity != null ? inj.onsetSeverity : inj.initialSeverity, now, rated, ratedOn: inj.confirmedOn || null, since: inj.date });
       } catch(e){}
@@ -33788,12 +33892,16 @@ const PROGRESSION_TREES = {
         {holdOrRepTarget:"2x20-30s active hold", advancementCriteria:"Chest-to-floor pancake — the source document's own terminal example. Own extension for placement at level 5 specifically.", evidence:"coaching_consensus"}
       ] },
     deepsquat: { label:'Deep Squat', tier:1, researched:false,
-      levels:['Ankle mobility + assisted hold','Unassisted deep squat','Goblet deep squat hold','Deep squat, heels down','Active deep squat, loaded'],
+      /* Reordered: a goblet held in front counterbalances the squat, so it is easier than going
+         unassisted and sits before it. Users keep their level NUMBER (rank), not the drill: someone
+         on old level 2 (unassisted) moves to goblet, which they have not yet shown; someone on old
+         level 3 (goblet) had already passed unassisted and lands on it. Nobody is dropped or lifted. */
+      levels:['Ankle mobility + assisted hold','Goblet deep squat hold','Unassisted deep squat','Deep squat, heels down','Active deep squat, loaded'],
       levelDetails:[
         {holdOrRepTarget:"2-3 min ankle mobility work + 2x20-30s assisted hold", advancementCriteria:"Own extension — the source document lists deep squat as a goal (sections 14/25) without a full 5-level breakdown; this follows its general access→control→strength→load→integration philosophy. Ankle dorsiflexion is usually the limiting factor, so it's the explicit starting focus.", evidence:"coaching_consensus"},
-        {holdOrRepTarget:"2x20-30s", advancementCriteria:"Own extension. Unassisted bodyweight hold, heels down, without support.", evidence:"coaching_consensus"},
-        {holdOrRepTarget:"2-3x30-45s goblet hold", advancementCriteria:"Own extension. Adding external load (goblet-held) — per Alizadeh et al. 2023, loaded work through range is a genuine mechanism for ROM improvement, not just deeper bodyweight holds.", evidence:"rct"},
-        {holdOrRepTarget:"2x30-45s", advancementCriteria:"Own extension. Full depth, heels down, no hands/counterbalance needed to hold the position.", evidence:"coaching_consensus"},
+        {holdOrRepTarget:"2-3x30-45s goblet hold", advancementCriteria:"Own extension. Goblet-held: the weight in front is a counterbalance, so this is easier than unassisted, not harder — per Alizadeh et al. 2023, loaded work through range is a genuine mechanism for ROM improvement, not just deeper bodyweight holds.", evidence:"rct"},
+        {holdOrRepTarget:"2x30-45s", advancementCriteria:"Own extension. Unassisted bodyweight hold, heels down, without support.", evidence:"coaching_consensus"},
+        {holdOrRepTarget:"2x60s", advancementCriteria:"Own extension. Full depth, heels down, no hands/counterbalance needed to hold the position.", evidence:"coaching_consensus"},
         {holdOrRepTarget:"2-3x20-30s", advancementCriteria:"Own extension — terminal integration stage: active deep squat with overhead reach or added load, using the ROM in a more complex position rather than just holding it.", evidence:"coaching_consensus"}
       ] },
     overheadsquat: { label:'Overhead Squat', tier:2, researched:false,
@@ -35380,6 +35488,19 @@ const LF_PLATES = { gym:{ label:'Gym plates', min:1.25 }, home:{ label:'Home pla
 function lfPlateMode(){ try{ return localStorage.getItem('df_plates') === 'home' ? 'home' : 'gym'; }catch(e){ return 'gym'; } }
 function lfPlateJump(){ return LF_PLATES[lfPlateMode()].min * 2; }
 function lfRound(kg){ const j = lfPlateJump(); return Math.max(20, Math.round(kg / j) * j); }
+/* RAMP-UP SETS BY THE WORK THEY LEAD INTO (coaching practice; opinion-level evidence). Sets of
+   8 or more need little ramp: two sets, the last at three-quarters. Heavy sets of 5 or fewer
+   climb in smaller jumps to a single at 90%. Between, the old 40/60/80. Lightest first. */
+const RAMP_UP_SETS = {
+  light:  [[0.5, 8], [0.75, 4]],
+  middle: [[0.4, 8], [0.6, 5], [0.8, 3]],
+  heavy:  [[0.4, 5], [0.6, 3], [0.8, 2], [0.9, 1]]
+};
+function rampUpSets(workKg, workReps){
+  const r = +workReps || 8;
+  const plan = r >= 8 ? RAMP_UP_SETS.light : r <= 5 ? RAMP_UP_SETS.heavy : RAMP_UP_SETS.middle;
+  return plan.map(([f, reps])=> ({ kg: lfRound(workKg * f), reps }));
+}
 function lfPlateList(kg){
   let side = (kg - 20) / 2; const out = [];
   if(!(side > 0)) return out;
@@ -36299,8 +36420,8 @@ function initSetTicks(row){
       const last = sets[sets.length - 1]; sets.push({ reps: last.reps, weight: last.weight, done: false }); paint(); return;
     }
     if(e.target.closest('.lf-warm')){
-      const w = sets.find(x=> !x.w).weight;
-      [[0.8, 3], [0.6, 5], [0.4, 8]].forEach(([f, r])=> sets.unshift({ reps: r, weight: lfRound(w * f), done: false, w: true }));
+      const first = sets.find(x=> !x.w), w = first.weight;
+      rampUpSets(w, first.reps).reverse().forEach(x=> sets.unshift({ reps: x.reps, weight: x.kg, done: false, w: true }));
       paint(); return;
     }
     if(e.target.closest('.lf-tip')){ lfOpenTips(liftName()); return; }
@@ -39663,8 +39784,8 @@ const MOBILITY_DOMAIN_TESTS = {
 // load=resisted), not directly sourced.
 const MOBILITY_PROGRESSION_LIBRARY = {
   access: {
-    ankles: ['Ankle circles', 'Knee-to-wall', 'Heel-elevated squat rock', 'Banded ankle distraction'],
-    calves: ['Straight-leg heel walk', 'Wall calf stretch, knee locked', 'Downward dog heel walk', 'Foam roll calves'],
+    ankles: ['Knee-to-wall hold', 'Ankle circles', 'Knee-to-wall', 'Heel-elevated squat rock', 'Banded ankle distraction'],
+    calves: ['Bent-knee wall calf stretch', 'Straight-leg heel walk', 'Wall calf stretch, knee locked', 'Downward dog heel walk', 'Foam roll calves'],
     knees: ['Terminal knee extension hold', 'Supported knee flexion rock', 'Seated knee extension hold'],
     hips: ['Supported deep squat', '90/90 switches', 'Half-kneeling hip-flexor stretch', 'Frog rock', 'Figure-4 stretch'],
     hamstrings: ['Supine hamstring stretch', 'Seated forward fold', 'Standing hamstring sweep', 'Supine band hamstring hold'],
@@ -39756,6 +39877,8 @@ const MOBILITY_CUES = {
   "Hollow-body leg lower": "on your back, lower straight legs slowly",
   "Jefferson curl progression": "roll down slowly through the spine, light weight",
   "Knee-to-wall": "toes near a wall, drive the knee to touch it",
+  "Knee-to-wall hold": "knee pressed to the wall, heel down, hold",
+  "Bent-knee wall calf stretch": "hands on a wall, back knee bent, heel down",
   "Kneeling wrist rock": "hands on the floor, rock forward and back",
   "Knuckle push-up hold": "hold a push-up position on your knuckles",
   "Loaded 90/90 lift-off": "90/90 lift-off holding a light weight",
@@ -40161,6 +40284,16 @@ const MOBILITY_LEVEL_DOSE = {
   3: { sets:3, holdSeconds:20 }   // loaded — closer to strength dosing than stretching
 };
 const MOBILITY_MAINTENANCE_DOSE = { sets:2, holdSeconds:20 };
+const MOBILITY_PRIORITY_TARGET_MULT = 1.5;
+const MOBILITY_PRIORITY_TARGET_CAP_SECONDS = 600;
+/* A TIGHT AREA GETS HELD WORK. At levels 0-2 the access rung was often a rep drill (90/90
+   switches, ankle circles) that counts 0 s toward the weekly stretch time, so hips rated 1
+   got 40 s a week against 600. Held options go first there, at 2 x 60 s. */
+const MOBILITY_RESTRICTED_LEVEL = 2;
+const MOBILITY_RESTRICTED_ACCESS_DOSE = { sets:2, holdSeconds:60 };
+function mobilityIsHeldStretch(name){
+  return mobilityPrescriptionType(name) === 'hold' && !/foam roll|roller|lacrosse|smash/i.test(name || '');
+}
 /* ECCENTRICS ARE TRAINING SETS, NOT STRETCHES. Slow lowering work improved ankle
    dorsiflexion more than stretching does (Kay 2023, g 1.12) in programmes of about 3 x
    10-15, each side, 2-3 times a week. The stopwatch-matched dose a rep rung got (2 x 5 at
@@ -40284,11 +40417,14 @@ function buildMobilitySession({ priorityAreas, focus, neededDomains, mobilityGoa
   // Areas already at the weekly ceiling from goal-skill work don't need more access work
   // stacked on top. Charged before the access pass so the goal skill always wins the
   // budget — it's the thing being progressed.
-  /* THIS BLOCK'S PRIORITY AREAS get half as much again (15 minutes a week against 10); everything else
+  /* THIS BLOCK'S PRIORITY AREAS get half as much again, up to 10 minutes a week; everything else
      keeps the 10. The next block picks different areas. The research on whether more than about 10
      minutes helps is split, so this is a modest step up, not a big one. */
   const prio = new Set(priorityAreas || []);
-  const weekTarget = a => sessionType === 'maintenance' ? MOBILITY_TARGET_BY_LEVEL.maintenance : prio.has(a) ? Math.round(mobilityTargetSeconds(a) * 1.5) : mobilityTargetSeconds(a);
+  /* Capped at the 10 minutes the dose-response flattens at (Ingram 2024): above that a
+     priority area was taking 15 minutes that bought nothing. */
+  const weekTarget = a => sessionType === 'maintenance' ? MOBILITY_TARGET_BY_LEVEL.maintenance
+    : prio.has(a) ? Math.min(MOBILITY_PRIORITY_TARGET_CAP_SECONDS, Math.round(mobilityTargetSeconds(a) * MOBILITY_PRIORITY_TARGET_MULT)) : mobilityTargetSeconds(a);
   /* TOTAL WEEKLY CAP (engine brief, section 9): dedicated mobility stops at MOBILITY_WEEKLY_CAP_SECONDS
      for the whole week unless mobility is a goal in its own right (a mobility goal is present). */
   const weekTotal = () => Object.keys(weekSecondsByArea).reduce((t, k) => t + (weekSecondsByArea[k] || 0), 0);
@@ -40415,8 +40551,15 @@ function buildMobilitySession({ priorityAreas, focus, neededDomains, mobilityGoa
   const ladderTop = Math.max(...Object.keys(MOBILITY_LEVEL_TO_CATEGORY).map(Number));
   const buildingGoal = n => servesGoal(n.domain) && (n.level == null || n.level <= ladderTop);
   const focusSet = focus && MOBILITY_FOCUS_DOMAINS[focus] ? MOBILITY_FOCUS_DOMAINS[focus] : null;
+  /* Tight areas (level 2 or under) before freer ones, and among those the one furthest short
+     of its weekly target first: a level-3 area used to take the session's time while a hip
+     rated 1 sat near zero. */
+  const tight = n => (n.level == null ? 1 : Number(n.level)) <= MOBILITY_RESTRICTED_LEVEL ? 0 : 1;
+  const shortfall = n => { const a = MOBILITY_DOMAIN_TO_AREA[n.domain] || n.domain; return weekTarget(a) - (weekSecondsByArea[a] || 0); };
   const orderedNeeds = withinBudget.slice().sort((a,b)=>{
     if(focusSet){ const af = focusSet.includes(a.domain) ? 0 : 1, bf = focusSet.includes(b.domain) ? 0 : 1; if(af !== bf) return af - bf; }
+    if(tight(a) !== tight(b)) return tight(a) - tight(b);
+    if(tight(a) === 0 && shortfall(a) !== shortfall(b)) return shortfall(b) - shortfall(a);
     const ac = covered[a.domain] ? 1 : 0, bc = covered[b.domain] ? 1 : 0;
     if(ac !== bc) return ac - bc;
     const ag = buildingGoal(a) ? 0 : 1, bg = buildingGoal(b) ? 0 : 1;
@@ -40431,7 +40574,10 @@ function buildMobilitySession({ priorityAreas, focus, neededDomains, mobilityGoa
     // and hips), so a single-shot lookup silently dropped a domain's whole rung whenever
     // another domain had already claimed that name this session.
     let name = null;
-    for(const i of levelPickOrder(options, level, dayIdx)){
+    const restricted = cat === 'access' && sessionType !== 'maintenance' && (Number(level) || 0) <= MOBILITY_RESTRICTED_LEVEL;
+    let order = levelPickOrder(options, level, dayIdx);
+    if(restricted) order = order.filter(i=> mobilityIsHeldStretch(options[i])).concat(order.filter(i=> !mobilityIsHeldStretch(options[i])));
+    for(const i of order){
       const candidate = options[i];
       if(usedNames.has(candidate)) continue;
       if(bodyweightOnly && !isBodyweightMobility(candidate)) continue;
@@ -40448,7 +40594,7 @@ function buildMobilitySession({ priorityAreas, focus, neededDomains, mobilityGoa
       ? MOBILITY_MAINTENANCE_DOSE
       : (cat === 'load'
           ? doseForLevel(MOBILITY_LOAD_DOSE, level)
-          : doseForLevel(MOBILITY_LEVEL_DOSE, level));
+          : (restricted && mobilityIsHeldStretch(name) ? MOBILITY_RESTRICTED_ACCESS_DOSE : doseForLevel(MOBILITY_LEVEL_DOSE, level)));
     const dosed = mobilityDose(name, spec);
     if(MOBILITY_ECCENTRIC_RE.test(name) && dosed.prescriptionType === 'reps'){
       const ecc = sessionType === 'maintenance' ? { sets:2, reps:8 } : doseForLevel(MOBILITY_ECCENTRIC_DOSE, level);
@@ -42263,7 +42409,7 @@ function mobilityQualitySeconds(sessions, dates){
   return out;
 }
 /* THE TARGET SCALES WITH HOW RESTRICTED THE AREA IS (engine brief, section 9). Level 1, the most
-   restricted, gets the full 10 minutes (15 for a priority area, which the generator adds); better
+   restricted, gets the full 10 minutes (a priority area gets more only below level 1's 10, never past it); better
    ranges need less, and an area past the top of the ladder is upkeep. Read by the generator AND by every
    screen that shows a per-area target, so what is prescribed and what is shown cannot disagree. An area
    with no assessment keeps the full target. */
@@ -42586,6 +42732,25 @@ async function renderMobilityProgression(){
 // logging keeps the name but not isSkillWork, so the name is the only thing that survives
 // into history — and it carries the level, which is exactly what has to be counted.
 const EXERCISE_SKILL_SESSIONS_TO_ADVANCE = 6;
+/* ONLY SESSIONS THAT HIT THE LEVEL'S TARGET COUNT. Six logged days moved you up whatever was
+   in them, so six sets of 2 negatives "earned" a level whose target is 3 x 5. A day counts
+   when one set reached the per-set target of the level ("3x5 reps" -> 5, "20-30s hold" -> 20).
+   A target the app cannot read as a number ("work toward 25") still counts any logged day. */
+function skillLevelTarget(tree, levelIndex){
+  const det = tree && tree.levelDetails && tree.levelDetails[levelIndex];
+  const t = det && det.holdOrRepTarget;
+  if(!t || /work toward|terminal|n\/a|sessions\/week|bodyweight|build/i.test(t)) return null;
+  const m = String(t).match(/(?:(\d+)(?:-\d+)?\s*x\s*)?(\d+)(?:\s*-\s*\d+)?\s*(s\b|sec|reps?|\/side)?/i);
+  if(!m) return null;
+  return { per: +m[2], unit: /^s/i.test(m[3] || '') ? 's' : 'reps' };
+}
+function skillSessionHitsTarget(tree, levelIndex, ex){
+  const tg = skillLevelTarget(tree, levelIndex);
+  if(!tg) return true;
+  const vals = [].concat(Array.isArray(ex.repsPerSet) ? ex.repsPerSet : [], ex.reps, ex.holdSeconds, ex.seconds)
+    .map(Number).filter(v => isFinite(v) && v > 0);
+  return vals.some(v => v >= tg.per);
+}
 const SKILL_WORK_PRESCRIPTION = '1-2 easy sets, short of failure';
 // What a prerequisite drops to once you are past the gate and working the rung above it.
 // Enough to hold the ability, not enough to compete with the thing you are training for.
@@ -42637,15 +42802,19 @@ async function getExerciseSkillProgress(skill, levelIndex){
   // string. A session logged when the level was worded differently, or when the dose was
   // still appended to the name, is the same practice — matching the string exactly meant
   // those days counted for nothing and the skill could never advance past them.
+  const loggedDays = new Set();
   sessions.forEach(s => {
-    const matches = (s.exercises || []).map(e => skillWorkFromName(e.name || ''));
+    const exs = s.exercises || [];
+    const matches = exs.map(e => skillWorkFromName(e.name || ''));
     if(matches.some(m => m && m.skill === skill)) anyDays.add(s.date);
-    if(matches.some(m => m && m.skill === skill && m.levelIndex === levelIndex)){
+    const here = exs.filter((e, i) => matches[i] && matches[i].skill === skill && matches[i].levelIndex === levelIndex);
+    if(here.length) loggedDays.add(s.date);
+    if(here.some(e => skillSessionHitsTarget(tree, levelIndex, e))){
       levelDays.add(s.date);
       if(!lastDate || s.date > lastDate) lastDate = s.date;
     }
   });
-  return { days: anyDays.size, atLevel: levelDays.size, lastDate };
+  return { days: anyDays.size, atLevel: levelDays.size, logged: loggedDays.size, lastDate };
 }
 
 async function suggestExerciseAdvance(sg){
@@ -42675,16 +42844,17 @@ async function suggestExerciseAdvance(sg){
     return { skill: sg.skill, label, action:'hold', progress: p,
       note: `On maintenance — held at level ${lvl} while you focus elsewhere.` };
   }
+  const tgt = tree.levelDetails && tree.levelDetails[sg.levelIndex] ? tree.levelDetails[sg.levelIndex].holdOrRepTarget : '';
   if(p.atLevel === 0){
     return { skill: sg.skill, label, action:'hold', progress: p,
-      note: 'Not logged yet — placed up to 3\u00d7 a week' };
+      note: p.logged ? `Not on target yet${tgt ? ` — aim for ${tgt}` : ''}` : 'Not logged yet — placed up to 3\u00d7 a week' };
   }
   if(p.atLevel < EXERCISE_SKILL_SESSIONS_TO_ADVANCE){
     return { skill: sg.skill, label, action:'hold', progress: p,
-      note: `${p.atLevel} of ${EXERCISE_SKILL_SESSIONS_TO_ADVANCE} sessions at level ${lvl} — frequency moves it, not effort` };
+      note: `${p.atLevel} of ${EXERCISE_SKILL_SESSIONS_TO_ADVANCE} sessions on target at level ${lvl}` };
   }
   return { skill: sg.skill, label, action:'advance', progress: p, nextLevel: tree.levels[sg.levelIndex+1],
-    note: `${p.atLevel} sessions logged at level ${lvl}. Ready for ${tree.levels[sg.levelIndex+1]}.` };
+    note: `${p.atLevel} sessions on target at level ${lvl}. Ready for ${tree.levels[sg.levelIndex+1]}.` };
 }
 
 // The advance signal for whichever skill the picker is showing: how many days at this
@@ -45250,17 +45420,54 @@ async function availableDaysRemaining(weekDatesOverride){
 // only influenced warm-up/mobility prioritization, never exercise SELECTION itself. A
 // flagged shoulder injury with high irritability on pressing would still get Bench Press
 // prescribed as the push-day main lift with zero awareness. This closes that gap.
+/* PAIN DECIDES WHAT HAPPENS TO THE LIFT (pain-monitoring model, Thomee; Silbernagel 2007).
+   The rating you give at the check-in picks the band: 2 or less runs as planned, 3 to 5 keeps
+   the lift 20% lighter with 3 reps spare and no progression, 6 or more swaps it. How easily it
+   flares moves each line by one point: "easily" swaps from 5, "rarely" from 7. Before this,
+   only flare-ups decided, and a knee rated 7 changed nothing. */
+const INJURY_PAIN_BANDS = { lighterFrom: 3, swapFrom: 6 };
+const INJURY_IRRITABILITY_SHIFT = { low: -1, moderate: 0, high: 1 };
+const INJURY_LIGHTER_LOAD = 0.8;     // 20% off the working weight
+const INJURY_LIGHTER_RIR = 3;        // reps left in the tank
+/* No movement picked ("nothing in particular") used to mean no lift was ever touched. The
+   body part says enough to guess the pattern that loads it. */
+const INJURY_PART_MOVEMENT = [
+  [/knee|patell|quad/i, 'squat'],
+  [/shoulder|rotator|delt|pec/i, 'push'],
+  [/back|spine|lumbar|sacro|hamstring/i, 'hinge'],
+  [/hip|groin|adductor|glute/i, 'squat'],
+  [/elbow|bicep/i, 'pull']
+];
+function injuryMovementOf(inj){
+  if(inj && inj.movement) return inj.movement;
+  const hit = INJURY_PART_MOVEMENT.find(([re])=> re.test(String((inj && inj.part) || '')));
+  return hit ? hit[1] : '';
+}
+function injuryBandScore(sev, irritability){
+  return (+sev || 0) + (INJURY_IRRITABILITY_SHIFT[irritability] || 0);
+}
+/* 'planned' | 'lighter' | 'swap'. A flag without a rating (older callers, tests) falls back
+   to what irritability alone used to mean. */
+function injuryBandOf(flag){
+  if(!flag) return 'planned';
+  if(flag.score == null) return flag.irritability === 'high' ? 'swap' : flag.irritability === 'moderate' ? 'lighter' : 'planned';
+  return flag.score >= INJURY_PAIN_BANDS.swapFrom ? 'swap' : flag.score >= INJURY_PAIN_BANDS.lighterFrom ? 'lighter' : 'planned';
+}
+let INJURY_FLAGS_CACHE = {};
 async function getInjuryMovementFlags(){
   const injuries = await getActiveInjuries();
   const flags = {};
-  const irritRank = { low:1, moderate:2, high:3 };
   injuries.forEach(inj=>{
-    if(!inj.movement) return;
-    const existing = flags[inj.movement];
-    if(!existing || (irritRank[inj.irritability]||1) > (irritRank[existing.irritability]||1)){
-      flags[inj.movement] = { irritability: inj.irritability||'low', part: inj.part, currentSeverity: inj.currentSeverity };
+    const movement = injuryMovementOf(inj);
+    if(!movement) return;
+    const score = injuryBandScore(Math.round(inj.currentSeverity), inj.irritability || 'low');
+    const existing = flags[movement];
+    if(!existing || score > existing.score){
+      flags[movement] = { irritability: inj.irritability||'low', part: inj.part, currentSeverity: inj.currentSeverity, score };
     }
   });
+  Object.values(flags).forEach(f=>{ f.band = injuryBandOf(f); });
+  INJURY_FLAGS_CACHE = flags;
   return flags;
 }
 // High irritability: skip the candidate (return null) rather than guess at a "safer"
@@ -45282,12 +45489,15 @@ function isSpinePart(part){ return /back|spine|lumbar|thoracic|sacro|si joint/i.
    upper days. Squat and lunge are both knee-dominant loaded flexion, so a flag on either
    covers both, and the stricter of the two flags decides. */
 const INJURY_MOVEMENT_FAMILY = { squat:['squat','lunge'], lunge:['lunge','squat'] };
+function injuryFlagStrength(f){
+  const rank = { planned:0, lighter:1, swap:2 };
+  return rank[injuryBandOf(f)] * 100 + (f.score != null ? f.score : ({ low:1, moderate:2, high:3 })[f.irritability] || 1);
+}
 function injuryFlagFor(movement, movementFlags){
   if(!movement || !movementFlags) return null;
-  const rank = { low:1, moderate:2, high:3 };
   return (INJURY_MOVEMENT_FAMILY[movement] || [movement])
     .map(m => movementFlags[m]).filter(Boolean)
-    .sort((a, b) => (rank[b.irritability]||1) - (rank[a.irritability]||1))[0] || null;
+    .sort((a, b) => injuryFlagStrength(b) - injuryFlagStrength(a))[0] || null;
 }
 /* A movement for a row that only has a name, as finishers, metcons and the bulletproofing
    table do. The library first, then the name itself for the common unlisted ones. */
@@ -45328,24 +45538,51 @@ const INJURY_PART_ISO_AREAS = [
 ];
 function isolationInjuryFlag(exercise, movementFlags){
   if(!exercise || exercise.movement !== 'isolation' || !movementFlags) return null;
-  const rank = { low:1, moderate:2, high:3 };
   return Object.values(movementFlags).filter(f=> f && f.part && INJURY_PART_ISO_AREAS.some(([re, areas])=> re.test(String(f.part).toLowerCase()) && areas.includes(exercise.area)))
-    .sort((a, b)=> (rank[b.irritability]||1) - (rank[a.irritability]||1))[0] || null;
+    .sort((a, b)=> injuryFlagStrength(b) - injuryFlagStrength(a))[0] || null;
 }
+/* Swap band: the lift goes (null), except a spine-neutral lift against a back flag. Lighter
+   band: the lift stays under its own name, marked injuryLighter, and every screen that prints
+   its weight takes 20% off (applyInjuryLighter). The name is no longer rewritten: a renamed
+   lift lost its history, so its weight showed as "?kg". */
 function applyInjurySafety(exercise, movementFlags){
   if(!exercise || !exercise.movement || !movementFlags) return exercise;
   const flag = injuryFlagFor(exercise.movement, movementFlags) || isolationInjuryFlag(exercise, movementFlags);
   if(!flag) return exercise;
-  if(flag.irritability === 'high'){
+  const band = injuryBandOf(flag);
+  if(band === 'swap'){
     if(exercise.spineLoad === 'low' && isSpinePart(flag.part)){
       return { ...exercise, name: `${exercise.name} (spine-neutral — ${flag.part} flagged high)`, injuryFlagged: true };
     }
     return null;
   }
-  if(flag.irritability === 'moderate'){
-    return { ...exercise, name: `${exercise.name} (flagged — ${flag.part} irritability, watch load)`, injuryFlagged: true };
+  if(band === 'lighter'){
+    return { ...exercise, injuryFlagged: true, injuryLighter: { part: flag.part } };
   }
   return exercise;
+}
+/* The lighter band for one planned row, from the live flags: the rating changes daily, so it
+   is read at display time rather than written into the plan. */
+function injuryLighterFor(ex, movementFlags){
+  if(!ex || ex.isSkillWork || !movementFlags || !Object.keys(movementFlags).length) return null;
+  const lib = ex.exerciseId ? EXERCISE_LIBRARY[ex.exerciseId] : null;
+  const movement = ex.movement || (lib && lib.movement) || movementOfName(ex.name);
+  const area = ex.area || (lib && lib.area);
+  if(!movement) return null;
+  const flag = injuryFlagFor(movement, movementFlags) || isolationInjuryFlag({ movement, area }, movementFlags);
+  return flag && injuryBandOf(flag) === 'lighter' ? { part: flag.part } : null;
+}
+function injuryLighterKg(kg){
+  const w = kg * INJURY_LIGHTER_LOAD;
+  return w >= 20 ? Math.round(w / 2.5) * 2.5 : Math.round(w * 2) / 2;
+}
+function applyInjuryLighter(progression, lighter){
+  if(!lighter || !progression) return progression;
+  const part = String(lighter.part || 'injury').toLowerCase();
+  const note = `${part}: 20% lighter, ${INJURY_LIGHTER_RIR} reps spare, pain-free range`;
+  const base = progression.fromWeight != null ? progression.fromWeight : progression.weight;
+  if(base == null) return { ...progression, action:'hold', note, noteCaps:false, injuryLighter:true };
+  return { ...progression, action:'injury_lighter', weight: injuryLighterKg(base), fromWeight: base, note, noteCaps:false, injuryLighter:true };
 }
 
 // Base sets/reps written onto each generated exercise, so a prescription is an actual
@@ -47025,6 +47262,19 @@ const STALL_RESET_CUT = 0.05;   // engine brief: after a real plateau take about
 /* Evidence tags for the engine constants (brief ground rule): research | coaching-consensus |
    heuristic | learned-user-pref | estimate. Every new engine number is named here. */
 const ENGINE_CONSTANT_TAGS = {
+  INJURY_PAIN_BANDS: 'research',
+  INJURY_IRRITABILITY_SHIFT: 'heuristic',
+  INJURY_LIGHTER_LOAD: 'coaching-consensus',
+  INJURY_LIGHTER_RIR: 'coaching-consensus',
+  INJURY_CHECKIN_GATES: 'heuristic',
+  INJURY_RED_FLAG_RATING: 'coaching-consensus',
+  INJURY_WORSE_RUN: 'heuristic',
+  INJURY_NO_GAIN_DAYS: 'coaching-consensus',
+  WARMUP_INJURY_GENTLE_FROM: 'heuristic',
+  MOBILITY_PRIORITY_TARGET_CAP_SECONDS: 'research',
+  MOBILITY_RESTRICTED_ACCESS_DOSE: 'research',
+  COOLDOWN_FOCUS_AREAS: 'heuristic',
+  RAMP_UP_SETS: 'coaching-consensus',
   RUN_PACE_FROM_10K: 'coaching-consensus',
   RUN_RAMP_WEEKLY: 'coaching-consensus',
   RUN_CUTBACK_KEEP: 'coaching-consensus',
@@ -47619,12 +47869,11 @@ function injuryFlagForExercise(ex, movementFlags){
   const movement = ex.movement || (lib && lib.movement);
   const area = ex.area || (lib && lib.area);
   if(!movement) return null;
-  const flag = movementFlags[movement] || isolationInjuryFlag({ movement, area }, movementFlags);
+  const flag = injuryFlagFor(movement, movementFlags) || isolationInjuryFlag({ movement, area }, movementFlags);
   if(!flag) return null;
-  // Severity drives the colour: red where the injury is irritable enough that the plan
-  // shouldn't stand, yellow where it's a nudge. Text is kept to the part and the answer —
-  // this sits inside a plan row, so a sentence would out-weigh the exercise above it.
-  if(flag.irritability === 'high'){
+  // Only the swap band asks. The lighter band is applied to the row itself (applyInjuryLighter):
+  // a 20% cut you have to approve every morning is a cut that does not happen.
+  if(injuryBandOf(flag) === 'swap'){
     // Already the spine-neutral variant against a spinal flag — this IS the substitution,
     // so there is nothing left to offer. Without this the swapped-in exercise inherits the
     // movement pattern and gets flagged to swap for itself.
@@ -47633,9 +47882,6 @@ function injuryFlagForExercise(ex, movementFlags){
     return alt
       ? { kind:'substitute', severity:'high', label:'Swap', text:`${flag.part} → ${alt.name}`, alt }
       : { kind:'remove', severity:'high', label:'Skip', text: flag.part };
-  }
-  if(flag.irritability === 'moderate'){
-    return { kind:'reduce', severity:'moderate', label:'−1 set', text: flag.part };
   }
   return null;
 }
@@ -47766,6 +48012,7 @@ async function blockSummaryHtml(block){
       // session — the single worst instruction in the app, and worse than any set it might
       // have dropped. The weight holds instead, and says why.
       progression = holdLoadIfFatigued(ex, progression, tissue);
+      progression = applyInjuryLighter(progression, injuryLighterFor(ex, movementFlags));
       // "add weight" was twelve characters carrying three characters of meaning, on every
       // lift with no recorded load, in a column that is otherwise pure notation. The question
       // mark IS the question the row is asking, and it reads in the same breath as the kg
@@ -48631,10 +48878,13 @@ async function openInjuryCheckSheet(){
       <div class="lift-sheet-head"><span>Injury check</span>
         <button type="button" class="lift-sheet-x" aria-label="Not now">\u00d7</button></div>
       ${live.map(inj => `<div class="morning-q">How is the ${String(inj.part || 'injury').toLowerCase()} today?</div>
-        <div class="ic-scale" data-id="${inj.id}" data-last="${last(inj)}" role="group" aria-label="${inj.part}, 1 to 10">
-          ${Array.from({ length:10 }, (_, i)=> `<button type="button" class="ic-dot${i + 1 === last(inj) ? ' was on' : ''}" data-v="${i + 1}">${i + 1}</button>`).join('')}
+        <div class="ic-scale" data-id="${inj.id}" data-last="${last(inj)}" role="group" aria-label="${inj.part}, 0 to 10">
+          ${Array.from({ length:11 }, (_, i)=> `<button type="button" class="ic-dot${i === last(inj) ? ' was on' : ''}" data-v="${i}">${i}</button>`).join('')}
         </div>
-        <div class="ic-hint">Outlined is your last rating, ${last(inj)} out of 10. Lower is better.</div>`).join('')}
+        <div class="ic-hint">Outlined is your last rating, ${last(inj)}. 0 means gone.</div>
+        <div class="ic-flags" data-id="${inj.id}" role="group" aria-label="Any of these? Optional">
+          ${INJURY_RED_FLAG_CHIPS.filter(c=> !c.re || c.re.test(inj.part || '')).map(c=> `<button type="button" class="ic-flag${(inj.redFlags || []).includes(c.k) ? ' on' : ''}" data-k="${c.k}" aria-pressed="${(inj.redFlags || []).includes(c.k)}">${c.label}</button>`).join('')}
+        </div>`).join('')}
       <button type="button" class="primary morning-done ic-save">Same as last time</button>
     </div>`;
   const label = ()=>{
@@ -48642,26 +48892,30 @@ async function openInjuryCheckSheet(){
     const now = sc => +sc.querySelector('.ic-dot.on').dataset.v;
     const moved = scales.map(sc => now(sc) - +sc.dataset.last);
     const btn = sheet.querySelector('.ic-save');
-    if(scales.length === 1) btn.textContent = moved[0] === 0 ? 'Same as last time' : `${moved[0] < 0 ? 'Better' : 'Worse'} \u00b7 save ${now(scales[0])}/10`;
+    if(scales.length === 1) btn.textContent = now(scales[0]) === 0 ? 'Gone \u00b7 mark it healed' : moved[0] === 0 ? 'Same as last time' : `${moved[0] < 0 ? 'Better' : 'Worse'} \u00b7 save ${now(scales[0])}/10`;
     else btn.textContent = moved.every(m => m === 0) ? 'Same as last time' : 'Save';
   };
   const close = ()=>{ sheet.classList.remove('sheet-open'); setTimeout(()=> sheet.remove(), SHEET_MS); };
   sheet.addEventListener('click', async e=>{
     const dot = e.target.closest('.ic-dot');
     if(dot){ dot.closest('.ic-scale').querySelectorAll('.ic-dot').forEach(b=> b.classList.toggle('on', b === dot)); label(); return; }
+    const chip = e.target.closest('.ic-flag');
+    if(chip){ const on = !chip.classList.contains('on'); chip.classList.toggle('on', on); chip.setAttribute('aria-pressed', String(on)); return; }
     if(e.target.closest('.ic-save')){
+      let flagged = false, healed = 0;
       for(const sc of sheet.querySelectorAll('.ic-scale')){
         const v = +sc.querySelector('.ic-dot.on').dataset.v;
+        const box = sheet.querySelector(`.ic-flags[data-id="${sc.dataset.id}"]`);
+        const ticks = box ? [...box.querySelectorAll('.ic-flag.on')].map(b=> b.dataset.k) : undefined;
         try{
-          const inj = JSON.parse((await window.storage.get(`injury:${sc.dataset.id}`)).value);
-          if(inj.onsetSeverity == null) inj.onsetSeverity = inj.initialSeverity;
-          inj.prevSeverity = severityNow(inj.initialSeverity, injDecayDate(inj), inj.halfLife);
-          inj.initialSeverity = v; inj.decayFrom = todayStr; inj.confirmedOn = todayStr;
+          const inj = applyInjuryCheckin(JSON.parse((await window.storage.get(`injury:${sc.dataset.id}`)).value), v, ticks);
+          if(inj.resolved) healed++;
+          else if(injuryRedFlag(inj)) flagged = true;
           await window.storage.set(`injury:${sc.dataset.id}`, JSON.stringify(inj));
         }catch(err){ console.error(err); }
       }
       close();
-      showToast('Injury check saved');
+      showToast(flagged ? 'Saved \u00b7 see a physio or doctor' : healed ? 'Saved \u00b7 marked healed' : 'Injury check saved');
       try{ refreshInjuries(); generateWarmup(); generateRecommendations(); }catch(err){}
       return;
     }
@@ -48680,7 +48934,7 @@ async function buildInjuryCheckCard(){
       const since = inj.confirmedOn || inj.date;
       const days = Math.floor((localDateFrom(todayStr) - localDateFrom(since)) / 86400000);
       if(days < INJURY_CHECK_MIN_DAYS) continue;
-      const modelled = severityNow(inj.initialSeverity, injDecayDate(inj), inj.halfLife);
+      const modelled = injSeverityNow(inj);
       const drift = inj.initialSeverity - modelled;
       if(drift < INJURY_CHECK_MIN_DRIFT) continue;
       stale.push({ id: inj.id, part: inj.part, days, said: inj.initialSeverity, now: Math.round(modelled * 10) / 10 });
@@ -48731,8 +48985,8 @@ async function buildMobilityRetestCard(){
     for(const k of (res && res.keys) || []){
       let inj; try{ inj = JSON.parse((await window.storage.get(k)).value); } catch(e){ continue; }
       if(!inj || inj.resolved || !inj.date) continue;
-      const now = severityNow(inj.initialSeverity, injDecayDate(inj), inj.halfLife);
-      const yday = severityAtDaysAgo(inj.initialSeverity, injDecayDate(inj), inj.halfLife, 1);
+      const now = injSeverityNow(inj);
+      const yday = injSeverityAtDaysAgo(inj, 1);
       // Crossed the line since yesterday, rather than merely being below it — otherwise
       // every long-healed injury in storage would re-trigger this on any qualifying day.
       if(yday != null && yday >= REC_THRESH.injurySeverityFlag && now < REC_THRESH.injurySeverityFlag){
@@ -49902,21 +50156,55 @@ let selectedPlanTypes = new Set();
 
 function initWarmupTab(){
 }
+/* THE COOL-DOWN STAYS ON AN AREA UNTIL IT WORKS. Sorting by least-stretched moved it to a new
+   area every session, about 105 s each, so no area reached the 5 minutes a week where
+   stretching starts to work (MOBILITY_WEEKLY_FLOOR_SECONDS). Areas already started and still
+   under that line go first, closest first, at most COOLDOWN_FOCUS_AREAS of them; the rest
+   follow by least stretched. */
+const COOLDOWN_FOCUS_AREAS = 2;
+function cooldownAreaOrder(areas, ledger){
+  const l = a => (ledger && ledger[a]) || 0;
+  const floor = typeof MOBILITY_WEEKLY_FLOOR_SECONDS !== 'undefined' ? MOBILITY_WEEKLY_FLOOR_SECONDS : 300;
+  const started = areas.filter(a => l(a) > 0 && l(a) < floor).sort((a, b)=> l(b) - l(a)).slice(0, COOLDOWN_FOCUS_AREAS);
+  const rest = areas.filter(a => !started.includes(a)).sort((a, b)=> l(a) - l(b));
+  return started.concat(rest);
+}
+/* AN INJURED AREA IS NOT WARMED UP WITH JUMPS. Pogo hops, bounds, eccentric heel drops and
+   Nordics were drawn for a sore calf like any other. Those go for an injured area, and from
+   a rating of WARMUP_INJURY_GENTLE_FROM only range and still holds are left. */
+const WARMUP_INJURY_EXCLUDE_RE = /pogo|hop|jump|bound|plyo|skip|eccentric|heel drop|single-leg calf|nordic|sprint/i;
+const WARMUP_INJURY_GENTLE_RE = /circle|cars\b|rock|hold|wall-sit|isometric|cat-cow|dorsiflexion|plantarflexion|alphabet|slide|swing|bridge|bird dog|dead bug|pull-apart|external rotation|terminal knee|raise, bodyweight|distraction|balance/i;
+const WARMUP_INJURY_GENTLE_FROM = 5;
+function warmupDrillsForInjury(pool, inj){
+  if(!inj) return pool;
+  const safe = pool.filter(d=> !WARMUP_INJURY_EXCLUDE_RE.test(d));
+  if((inj.currentSeverity || 0) < WARMUP_INJURY_GENTLE_FROM) return safe;
+  const gentle = safe.filter(d=> WARMUP_INJURY_GENTLE_RE.test(d));
+  return gentle.length ? gentle : safe;
+}
 
 
+/* The words a body part goes by. First match wins, so the more specific come first: "calf /
+   achilles" is calves, "ankle / foot" ankles, "hip flexor" hips. Achilles, shin and soleus all
+   load through the calf; plantar fascia and heel through the ankle; patella and IT band
+   through the knee; groin, adductor and glute through the hip. */
+const INJURY_PART_AREA = [
+  [/calf|calves|achilles|soleus|gastroc|shin/, 'calves'],
+  [/ankle|foot|feet|plantar|heel|arch|toe/, 'ankles'],
+  [/hamstring/, 'hamstrings'],
+  [/knee|patell|quad|it band|itb|iliotibial|menisc|acl|mcl/, 'quads_knees'],
+  [/hip|groin|adductor|glute|piriformis/, 'hips'],
+  [/shoulder|rotator|delt/, 'shoulders'],
+  [/neck|thoracic|upper back/, 'thoracic'],
+  [/lower back|back|lumbar|spine|sacro|\bsi\b/, 'lower_back'],
+  [/elbow|wrist|forearm/, 'forearms']
+];
 function matchInjuryToArea(injuries){
   const areaHit = {};
   injuries.forEach(inj=>{
-    const p = inj.part.toLowerCase();
-    let area = null;
-    if(p.includes('calf')) area='calves';
-    else if(p.includes('ankle')) area='ankles';
-    else if(p.includes('knee')) area='quads_knees';
-    else if(p.includes('hip')) area='hips';
-    else if(p.includes('hamstring')) area='hamstrings';
-    else if(p.includes('shoulder')) area='shoulders';
-    else if(p.includes('back')) area='lower_back';
-    else if(p.includes('neck')||p.includes('thoracic')) area='thoracic';
+    const p = String(inj.part || '').toLowerCase();
+    const hit = INJURY_PART_AREA.find(([re])=> re.test(p));
+    const area = hit ? hit[1] : null;
     if(area && (!areaHit[area] || inj.currentSeverity > areaHit[area].currentSeverity)){
       areaHit[area] = inj;
     }
@@ -50842,7 +51130,7 @@ async function generateWarmup(){
     const libraryDrills = Object.values(EXERCISE_LIBRARY)
       .filter(ex => ex.warmupSuitable && (ex.area===area || ex.secondaryArea===area))
       .map(ex => withDefaultDose(ex.name));
-    const pool = [...staticDrills, ...libraryDrills];
+    const pool = warmupDrillsForInjury([...staticDrills, ...libraryDrills], injuryByArea && injuryByArea[area]);
     if(pool.length <= 2) return pool;
     const start = dayIndex % pool.length;
     return [pool[start], pool[(start+1) % pool.length]];
@@ -50996,7 +51284,14 @@ async function generateWarmup(){
   if(runKey && QUALITY_RUNS.includes(runKey)){
     prime = 'Strides — 4-6 × 80-100m at roughly 5K to mile pace, walking back between. Start the session within 2 minutes of the last one — 4-5 min';
   } else if(!runType){
-    prime = primeForOpener(opener, openerIsPower);
+    let ramp = null;
+    try{
+      if(opener && !openerIsPower && !opener.isSkillWork){
+        const pg = applyInjuryLighter(await suggestProgression(opener, null), injuryLighterFor(opener, INJURY_FLAGS_CACHE));
+        if(pg && pg.weight > 20) ramp = rampUpSets(pg.weight, opener.repLow).filter(x=> x.kg < pg.weight).map(x=> `${x.kg}kg\u00d7${x.reps}`).join(', ');
+      }
+    } catch(e){}
+    prime = primeForOpener(opener, openerIsPower, ramp);
   }
   const raise = runKey ? (RUN_RAISE_BY_TYPE[runKey] || RUN_RAISE_BY_TYPE.easy) : null;
 
@@ -51050,11 +51345,11 @@ const DRILL_TRANSITION_S = 18;
    the barbell from the jump.
 
    Falls back to the old sentence when today's plan has no exercises to name. */
-function primeForOpener(opener, isPower){
+function primeForOpener(opener, isPower, ramp){
   const DEFAULT = 'Ramp up on the first lift, to your working weight — 3 min';
   if(!opener || !opener.name) return DEFAULT;
   const name = opener.name;
-  if(!isPower) return `Ramp up on ${name}, to your working weight — 3 min`;
+  if(!isPower) return ramp ? `Ramp up on ${name}: ${ramp} — 3 min` : `Ramp up on ${name}, to your working weight — 3 min`;
   let lib = null;
   try{
     // Typed-in sessions carry a name and no id, which is the same fallback isPowerExercise
@@ -51491,8 +51786,7 @@ async function generateMobility(){
     });
   } catch(e){}
   const _needM = remainingBase.filter(a => mustKeep[a] || _goalAreasM.has(a) || (_ledgerM[a] || 0) < mobilityTargetSeconds(a));
-  const remainingRot = (_needM.length ? _needM : remainingBase)
-    .slice().sort((a, b) => (_ledgerM[a] || 0) - (_ledgerM[b] || 0));
+  const remainingRot = cooldownAreaOrder(_needM.length ? _needM : remainingBase, _ledgerM);
   /* What the planned work already spends comes off the budget the area drills get, so the
      two halves of one cool-down add up to a cool-down rather than to two of them. */
   const plannedMin = plannedCool.length
@@ -51934,7 +52228,8 @@ const ENGINE_SCENARIOS = [
   { id:'mild_pain_flags_not_skips', backlogRef:'§31', description:'Mild pain — should flag the exercise, not remove it',
     setup: async ()=>{},
     run: async ()=> applyInjurySafety({ name:'Bench Press', movement:'push' }, { push:{irritability:'moderate', part:'shoulder'} }),
-    expect: (r)=> (r && r.injuryFlagged===true && r.name.includes('flagged')) ? {pass:true} : {pass:false, note:`expected a flagged, non-null exercise — got ${JSON.stringify(r)}`} },
+    // Mild pain keeps the lift, lighter, under its own name (a renamed lift lost its history).
+    expect: (r)=> (r && r.injuryFlagged===true && r.injuryLighter && r.name === 'Bench Press') ? {pass:true} : {pass:false, note:`expected a kept, lighter exercise — got ${JSON.stringify(r)}`} },
 
   { id:'significant_pain_skips_movement', backlogRef:'§32', description:'Significant pain — should skip the movement entirely',
     setup: async ()=>{},
@@ -53413,11 +53708,11 @@ loadGoalProfile().then(async ()=>{
              progression the plan card uses, so this never disagrees with what Start opens. */
           var wl='';
           try{
-            var pg=await suggestProgression(e,fInfo), h=exerciseHistory[exHistKey(e.name)], lastW=h&&h.weight>0?h.weight:null, tw=pg&&pg.weight!=null?pg.weight:(e.coachKg!=null?e.coachKg:null);
+            var pg=applyInjuryLighter(await suggestProgression(e,fInfo), injuryLighterFor(e, INJURY_FLAGS_CACHE)), h=exerciseHistory[exHistKey(e.name)], lastW=h&&h.weight>0?h.weight:null, tw=pg&&pg.weight!=null?pg.weight:(e.coachKg!=null?e.coachKg:null);
             if(tw!=null){
               var arr=pg&&pg.action==='add_weight'?' \u2191':(pg&&pg.action==='reset'?' \u2193':'');
               var dl=lastW!=null?Math.round((tw-lastW)*100)/100:null;
-              wl=tw+' kg'+arr+(dl==null?'':(dl===0?' \u00b7 same as last':' \u00b7 '+(dl>0?'+':'\u2212')+Math.abs(dl)+' vs last'));
+              wl=tw+' kg'+arr+(pg&&pg.injuryLighter?' \u00b7 lighter for injury':(dl==null?'':(dl===0?' \u00b7 same as last':' \u00b7 '+(dl>0?'+':'\u2212')+Math.abs(dl)+' vs last')));
             } else if(pg&&pg.bodyweight){ wl='Bodyweight'; }
             else if(lastW!=null){ wl='last '+lastW+' kg'; }
           }catch(x){}
@@ -55624,8 +55919,8 @@ loadGoalProfile().then(async ()=>{
       var rows;
       if(c==='sleep') rows=(NP.bed?rowHTML(MOON,'Lights out by '+NP.bed,'For '+hm(NP.need)+' of sleep','<span class="rm"></span>',' data-r="bed"'):'')
         +balRow;
-      else if(c==='streak') rows=(R.ts?rowHTML(IC.flame,'Training streak',R.ts.thisWeek+' of '+R.ts.need+' sessions this week','<span class="rm">'+plural(R.ts.n,'week')+'</span>',' data-r="train"'):'')
-        +(R.ss?rowHTML(MOON,'Sleep streak','Nights of 7 h or more','<span class="rm">'+plural(R.ss.n,'night')+'</span>',' data-r="sleepstreak"'):'');
+      else if(c==='streak') rows=(R.ts?rowHTML(IC.flame,'Training streak',R.ts.thisWeek+' of '+R.ts.need+' sessions this week'+(R.ts.frozen?' \u00b7 '+plural(R.ts.frozen,'week')+' paused':''),'<span class="rm">'+plural(R.ts.n,'week')+'</span>',' data-r="train"'):'')
+        +(R.ss?rowHTML(MOON,'Sleep streak','Week averaging 7 h or more','<span class="rm">'+plural(R.ss.n,'night')+'</span>',' data-r="sleepstreak"'):'');
       else rows=rowHTML(MOON,'Sleep',last?hm(last)+' last night'+(est?', estimated':''):'Not logged for today','<span class="rm">'+(slS!=null?slS:'-')+'</span>',' data-r="sleep"')
         +(R.rhr!=null?rowHTML(HEART,'Resting heart rate',rhrWhen,'<span class="rm">'+R.rhr+' bpm</span>',' data-r="rhr"'):'');
       /* WEEK: Monday to Sunday, following the chip, every bar with its value. */
@@ -55654,7 +55949,7 @@ loadGoalProfile().then(async ()=>{
     function weekMode(){ var b=rp&&rp.querySelector('.s3-seg button[data-m="week"]'); if(b) b.click(); }
     function infoSheet(kind){
       var NP=R.plan||{need:7.5};
-      if(kind==='sleepstreak') openSheet('Sleep streak','<p class="s3-p">Nights of 7 hours or more in a row. Tonight does not count against it until it is logged.</p><p class="s3-p">'+(R.ss?'You are on '+plural(R.ss.n,'night')+'.':'')+'</p>');
+      if(kind==='sleepstreak') openSheet('Sleep streak','<p class="s3-p">Nights in a row where your week averages 7 hours. One short night is fine; under 6 hours breaks it.</p><p class="s3-p">'+(R.ss?'You are on '+plural(R.ss.n,'night')+'.':'')+'</p>');
       else if(kind==='bed') openSheet('Bedtime','<p class="s3-p">Your best mornings came after about '+hm(NP.need)+' of sleep. With your usual '+(NP.wake||'')+' wake and 15 minutes to fall asleep, that is lights out by '+(NP.bed||'')+'.</p>');
     }
     if(rp){
@@ -56036,22 +56331,46 @@ loadGoalProfile().then(async ()=>{
       f.unshift({transform:'translateY(0) scale(1)',offset:0}); f.push({transform:'translateY(0) scale(1)',offset:1});
       setTimeout(function(){ try{ h2.animate(f,{duration:1700,easing:'ease-out'}); bits(bn,bn.clientWidth/2,bn.clientHeight*0.42,18); }catch(e){} },350);
     }).observe(dn,{attributes:true,attributeFilter:['class']});
-    /* Two more streaks. Training: consecutive weeks (Monday to Sunday) with at least two sessions, the week in progress counted once it has them and never allowed to break the run. Sleep: consecutive nights of seven hours or more, tonight's still-empty entry not counted against it. */
+    /* Two more streaks. Training: consecutive weeks (Monday to Sunday) with at least two sessions, the week in progress counted once it has them and never allowed to break the run.
+       A week you were ill (STREAK_UNWELL_DAYS check-ins said unwell) or hurt (an injury at STREAK_INJURY_SEVERITY or more) is frozen: it neither counts nor breaks the run.
+       Sleep: a night counts when it was at least SLEEP_STREAK_FLOOR_H and the seven nights up to it average SLEEP_STREAK_AVG_H or more. One short night no longer wipes out a good month; tonight's still-empty entry is not counted against it. */
+    var STREAK_UNWELL_DAYS=3, STREAK_INJURY_SEVERITY=5, SLEEP_STREAK_AVG_H=7, SLEEP_STREAK_FLOOR_H=6, SLEEP_STREAK_WINDOW=7;
     function mondayOf(d){ var x=localDateFrom(d), k=(x.getDay()+6)%7; return shiftDateStr(d,-k); }
+    async function injuriesAll(){ var out=[]; try{ var r=await window.storage.list('injury:'); for(var i=0;i<((r&&r.keys)||[]).length;i++){ try{ var v=JSON.parse((await window.storage.get(r.keys[i])).value); if(v) out.push(v); }catch(x){} } }catch(x){} return out; }
+    /* Worst injury rating on a day: the check-ins you gave, else the onset rating decayed. */
+    function injuryOn(inj,d){
+      if(!inj.date||d<inj.date) return 0; if(inj.resolved&&inj.resolvedOn&&d>=inj.resolvedOn) return 0;
+      var ck=(inj.checkins||[]).filter(function(c){ return c.d<=d; }).pop();
+      var from=ck?ck.d:inj.date, v=ck?+ck.v:+(inj.onsetSeverity!=null?inj.onsetSeverity:inj.initialSeverity);
+      var days=(localDateFrom(d)-localDateFrom(from))/864e5;
+      return Math.max(v*Math.pow(0.5,days/(inj.halfLife||14)), typeof injuryGateFloor==='function'?injuryGateFloor(v):0);
+    }
+    async function frozenWeek(monday,injs){
+      var unwell=0;
+      for(var j=0;j<7;j++){
+        var d=shiftDateStr(monday,j); if(d>todayStr) break;
+        try{ var e=JSON.parse((await window.storage.get('entry:'+d)).value); if(e&&+e.unwell>0) unwell++; }catch(x){}
+        if(injs.some(function(inj){ return injuryOn(inj,d)>=STREAK_INJURY_SEVERITY; })) return true;
+      }
+      return unwell>=STREAK_UNWELL_DAYS;
+    }
     window.__s3streaks={
       train:async function(){
         var NEED=2, sess=[]; try{ sess=await getAllTrainingSessions(); }catch(e){}
         var cnt={}; sess.forEach(function(sn){ if(sn&&(sn.type==='strength'||sn.type==='run')&&sn.date){ var k=mondayOf(sn.date); cnt[k]=(cnt[k]||0)+1; } });
+        var injs=await injuriesAll(), frozen=0;
         var w=mondayOf(todayStr), thisWeek=cnt[w]||0, n=thisWeek>=NEED?1:0;
-        for(var i=1;i<=104;i++){ var k=shiftDateStr(w,-7*i); if((cnt[k]||0)>=NEED) n++; else break; }
-        return {n:n,thisWeek:thisWeek,need:NEED};
+        for(var i=1;i<=104;i++){ var k=shiftDateStr(w,-7*i); if((cnt[k]||0)>=NEED) n++; else if(await frozenWeek(k,injs)) frozen++; else break; }
+        return {n:n,thisWeek:thisWeek,need:NEED,frozen:frozen};
       },
       sleep:async function(){
-        var n=0;
+        var hrs={}, n=0;
+        async function h(i){ if(!(i in hrs)){ var e=null; try{ e=JSON.parse((await window.storage.get('entry:'+shiftDateStr(todayStr,-i))).value); }catch(x){} var v=e?parseFloat(e.durationHrs):NaN; hrs[i]=isFinite(v)&&v>0?v:null; } return hrs[i]; }
         for(var i=0;i<400;i++){
-          var d=shiftDateStr(todayStr,-i), e=null; try{ e=JSON.parse((await window.storage.get('entry:'+d)).value); }catch(x){}
-          var h=e?parseFloat(e.durationHrs):NaN;
-          if(isFinite(h)&&h>=7) n++; else if(i===0&&!(isFinite(h)&&h>0)) continue; else break;
+          var t=await h(i);
+          if(t==null){ if(i===0) continue; break; }
+          var sum=0, cnt=0; for(var j=i;j<i+SLEEP_STREAK_WINDOW;j++){ var x=await h(j); if(x!=null){ sum+=x; cnt++; } }
+          if(t>=SLEEP_STREAK_FLOOR_H&&cnt&&sum/cnt>=SLEEP_STREAK_AVG_H) n++; else break;
         }
         return {n:n};
       }
