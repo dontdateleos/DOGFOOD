@@ -378,6 +378,82 @@ const results = await p.evaluate(async () => {
   } catch (e) { wearOk = false; wearNote = String(e); }
   t('edge.no_wearable_data_does_not_break_readiness_or_recs', wearOk, wearNote);
 
+  /* CHARGE audit: readiness inputs (form, runs, sleep, unwell, feel, resting HR, fitness-fatigue,
+     failure half-life, in-day drain). Runs on its own training history, then puts the old one back. */
+  {
+    const S = window.storage;
+    const saved = {};
+    for (const k of (await S.list('training:')).keys || []) saved[k] = (await S.get(k)).value;
+    const clearT = async () => { for (const k of (await S.list('training:')).keys || []) await S.delete(k); };
+    const ago = n => shiftDateStr(todayStr, -n);
+    const lift = (date, w, sets, i) => { const ts = localDateFrom(date).getTime() + 17 * 3600000;
+      const e = (name, area, movement, wt) => ({ name, area, movement, sets, reps: 8, repsPerSet: Array(sets).fill(8), weight: wt, weightPerSet: Array(sets).fill(wt), volume: sets * 8 * wt, primaryVolume: sets * 8 * wt, secondaryVolume: 0 });
+      return S.set(`training:${date}:${ts}c${i}`, JSON.stringify({ date, timestamp: ts, type: 'strength', exercises: [e('Back Squat', 'quads_knees', 'squat', w), e('Bench Press', 'chest', 'push', w * 0.7)] })); };
+    // 16 weeks, lifting Mon/Thu-ish every 3-4 days at a flat weight; `last2` changes the last two weeks.
+    const history = async (last2) => { await clearT(); let i = 0;
+      for (let d = 112; d >= 1; d -= (d % 7 < 4 ? 3 : 4)) { const late = d <= 14; await lift(ago(d), Math.round((late && last2.w ? 100 * last2.w : 100) * (1 + 0.02 * ((i % 3) - 1)) * 2) / 2, late && last2.sets ? last2.sets : 4, i++); }
+      try { _trainingRaw = null; } catch (e) {} invalidateSignalWindows(); _formLevelCache.clear();
+      return buildSignalWindowUncached(todayStr, 60); };
+    const lastOf = a => [...a].reverse().find(v => v != null);
+    const wSame = await history({}), wDeload = await history({ sets: 2 }), wWeak = await history({ w: 0.92 });
+    const fSame = lastOf(wSame.formLevels), fDeload = lastOf(wDeload.formLevels), fWeak = lastOf(wWeak.formLevels);
+    t('charge.form_ignores_a_deload', fSame != null && Math.abs(fDeload - fSame) < 0.25, JSON.stringify({ fSame, fDeload }));
+    t('charge.form_drops_when_lifts_drop', fWeak != null && fWeak < fSame - 0.5, JSON.stringify({ fSame, fWeak }));
+    const ffSame = lastOf(wSame.ffLevels), ffDeload = lastOf(wDeload.ffLevels);
+    t('charge.fitness_fatigue_steady_near_zero', ffSame != null && Math.abs(ffSame) < 0.25, String(ffSame));
+    t('charge.fitness_fatigue_deload_reads_fresher', ffDeload > ffSame, JSON.stringify({ ffSame, ffDeload }));
+    // Fewer than 42 days of history: no fitness-fatigue reading at all.
+    await clearT(); for (let d = 20, i = 0; d >= 1; d -= 3) await lift(ago(d), 100, 4, i++);
+    try { _trainingRaw = null; } catch (e) {} invalidateSignalWindows();
+    const wNew = await buildSignalWindowUncached(todayStr, 60);
+    t('charge.fitness_fatigue_waits_42_days', wNew.ffLevels.every(v => v == null), JSON.stringify(wNew.ffLevels.filter(v => v != null).slice(0, 3)));
+    // Runs: intensity counts, and a usual run costs the legs about half a usual leg session.
+    t('charge.intervals_cost_more_than_easy', runRawLoad({ runType: 'interval', durationMin: 40 }) > 1.5 * runRawLoad({ runType: 'easy', durationMin: 40 }));
+    const legS = [0, 4, 7, 11].map(n => ({ date: ago(30 + n), type: 'strength', exercises: [{ name: 'Back Squat', area: 'quads_knees', movement: 'squat', reps: 8, primaryVolume: 3000 }] }));
+    const runS = [2, 9, 13].map(n => ({ date: ago(30 + n), type: 'run', runType: 'easy', durationMin: 40 }));
+    const at = new Date(localDateFrom(ago(1)).getTime()).toISOString();
+    const oneRun = { date: ago(1), type: 'run', runType: 'easy', durationMin: 40 }, oneLeg = { ...legS[0], date: ago(1) };
+    const base = tissueDamage([...legS, ...runS], at).damage.quads_knees || 0;
+    const dRun = (tissueDamage([...legS, ...runS, oneRun], at).damage.quads_knees || 0) - base;
+    const dLeg = (tissueDamage([...legS, ...runS, oneLeg], at).damage.quads_knees || 0) - base;
+    t('charge.run_costs_half_a_leg_session', dRun > 0 && dRun / dLeg > 0.3 && dRun / dLeg < 0.7, JSON.stringify({ dRun, dLeg }));
+    // Failure lengthens the tail on an eccentric lift too.
+    const sq = f => ({ date: ago(2), type: 'strength', exercises: [{ name: 'Back Squat', area: 'quads_knees', movement: 'squat', reps: 8, primaryVolume: 3000, toFailure: f }] });
+    const dmAt = (sn, h) => tissueDamage([sn], new Date(localDateFrom(ago(2)).getTime() + h * 3600000).toISOString()).damage.quads_knees;
+    t('charge.failure_slows_eccentric_recovery', dmAt(sq(true), 72) / dmAt(sq(true), 0) > dmAt(sq(false), 72) / dmAt(sq(false), 0));
+    // In-day drain: a session's cost eases to about 60% eight hours on; what you woke with stays.
+    await clearT(); for (let d = 30, i = 0; d >= 2; d -= 3) await lift(ago(d), 100, 4, i++);
+    const ts9 = localDateFrom(todayStr).getTime() + 9 * 3600000;
+    await S.set(`training:${todayStr}:${ts9}cT`, JSON.stringify({ date: todayStr, timestamp: ts9, type: 'strength', exercises: [{ name: 'Back Squat', area: 'quads_knees', sets: 4, reps: 8, weight: 100, volume: 3200, primaryVolume: 3200 }] }));
+    try { _trainingRaw = null; } catch (e) {} try { _drainCache = null; } catch (e) {}
+    const fakeSr = { available: true, shown: 60 };
+    const c1 = await computeCharge(fakeSr, { start: 60, at: ts9 + 0.5 * 3600000 }), c2 = await computeCharge(fakeSr, { start: 60, at: ts9 + 9 * 3600000 });
+    const p1 = c1.parts.find(x => x.label === 'lift'), p2 = c2.parts.find(x => x.label === 'lift');
+    t('charge.session_drain_eases_through_day', p1 && p2 && p2.pts < p1.pts && Math.abs(p2.pts - p1.full * 0.6) <= 1 && c2.start === 60, JSON.stringify({ p1, p2 }));
+    await clearT(); for (const k in saved) await S.set(k, saved[k]);
+    try { _trainingRaw = null; } catch (e) {} invalidateSignalWindows();
+    // Sleep: one need, an absolute last night, recency-weighted debt.
+    t('charge.sleep_need_defaults_to_8', (await loadSleepNeed()) >= 7 && sleepNeed() <= 9);
+    t('charge.last_night_absolute', Math.abs(lastNightZ(6.5, 8) + 1.2) < 1e-9 && lastNightZ(11, 8) === 1 && lastNightZ(2, 8) === -3);
+    const steady = sleepDebtOf(Array(14).fill(7), 8), recent = sleepDebtOf([5, 5, 5, ...Array(11).fill(8)], 8), early = sleepDebtOf([...Array(11).fill(8), 5, 5, 5], 8);
+    t('charge.debt_steady_hour_short_is_14h', Math.abs(steady.debt - 14) < 1e-6, String(steady.debt));
+    t('charge.debt_recent_nights_count_more', recent.debt > early.debt, JSON.stringify([recent.debt, early.debt]));
+    t('charge.debt_surplus_capped', sleepDebtOf(Array(14).fill(10), 8).z === 0.5);
+    // Resting HR without HRV: a low one is not a cost.
+    const rhrLow = normaliseChannel([...Array(30).fill(0).map((_, i) => 55 + (i % 3) - 1), 47], { upperOnly: true });
+    const rhrHigh = normaliseChannel([...Array(30).fill(0).map((_, i) => 55 + (i % 3) - 1), 63], { upperOnly: true });
+    t('charge.low_resting_hr_not_penalised', rhrLow.zAcute === 0 && rhrHigh.zAcute < -1, JSON.stringify([rhrLow.zAcute, rhrHigh.zAcute]));
+    // Unwell holds the score down; a low feel rating reads as a cost.
+    const ek = 'entry:' + todayStr; let had = null; try { had = (await S.get(ek)).value; } catch (e) {}
+    const ent = had ? JSON.parse(had) : { date: todayStr };
+    await S.set(ek, JSON.stringify({ ...ent, unwell: 1, feel: 1 })); invalidateSignalWindows(); try { _learnedCache = null; } catch (e) {}
+    const srU = await computeSystemicReadiness(todayStr);
+    t('charge.unwell_gates_score', srU.gate <= UNWELL_GATE, String(srU.gate));
+    t('charge.feel_low_reads_negative', srU.parts.feel != null && srU.parts.feel < 0, String(srU.parts.feel));
+    if (had) await S.set(ek, had); else await S.delete(ek);
+    invalidateSignalWindows(); try { _learnedCache = null; } catch (e) {}
+  }
+
   /* §6 constants carry evidence tags */
   const tagged = Object.keys(ENGINE_CONSTANT_TAGS);
   const missing = tagged.filter(k => { try { return typeof eval(k) === 'undefined'; } catch (e) { return true; } });

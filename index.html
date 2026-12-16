@@ -7859,6 +7859,11 @@ html.studio:not(.pn) body .morning-sheet .s2-streak .tt:not(#_):not(#__){ positi
 html.studio:not(.pn) body .morning-sheet .s2-streak .fl svg{ display:none !important; }
 html.studio:not(.pn) body .morning-sheet .s2-streak .tt:not(#_):not(#__):not(#___){ color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
 html.studio:not(.pn) body .morning-panel .subj-dot::before{ margin-right:0 !important; width:1.6em !important; }
+/* HOW DO YOU FEEL: one row of five dots, none picked until you tap one. */
+.morning-panel #morningFeel{ display:flex !important; flex-direction:row !important; justify-content:space-between; gap:8px !important; }
+.morning-panel #morningFeel .subj-dot{ flex:0 0 44px !important; width:44px !important; height:44px !important; min-height:44px !important; padding:0 !important; justify-content:center !important; border-radius:999px !important; border:1px solid var(--st-line, rgba(128,128,128,.4)) !important; font-size:17px !important; line-height:1 !important; }
+.morning-panel #morningFeel .subj-dot::before{ content:none !important; display:none !important; }
+html.studio .morning-panel #morningFeel .subj-dot.on{ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border-color:var(--st-ink) !important; }
 html.studio body .morning-panel button.primary.morning-done:not(#_):not(#__):not(#___){ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border:0 !important; border-radius:999px !important; }
 /* THE CHECK-IN, LAID OUT TO FIT: Done sits after the answers rather than over them, the wake time is not
    clipped by the picker icon, and the streak card is shorter. */
@@ -18851,6 +18856,17 @@ const SIG_ALPHA      = 1 - Math.exp(-1 / SIG_TAU); // 0.1331
 const SIG_BASE_DAYS  = 60;                         // trailing window for mu and sigma
 const SIG_MATURITY_N = 40;                         // effective observations for a mature baseline
 const SIG_CLAMP      = 3;                          // z is winsorised here, both directions
+// Form: the mean of the last five session outcomes, and at least three to call it a level.
+const FORM_N = 5, FORM_MIN = 3;
+// Sessions further back than this are not needed to judge the recent ones (trends look 60 days).
+const FORM_HISTORY_DAYS = 90;
+// How many days of a window get a form reading. The learning window is a year long, and judging
+// every day afresh on what was known then is slow, so it learns form from its last 60 days.
+const FORM_CAUSAL_DAYS = 60;
+const _formLevelCache = new Map();
+function formHash(str){ let h = 5381; for(let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; return h; }
+// The optional 1-5 rating: its middle, and how many ratings before your own middle is used.
+const FEEL_MID = 3, FEEL_MIN_FOR_CENTRE = 5, FEEL_MAX_Z = 2;
 // Bumped whenever the maths below changes meaning. Stored on every entry, because a silent
 // algorithm change corrupts every long-range comparison and none of the vendors record it.
 const SCORE_ALGO_VERSION = 2;
@@ -18952,6 +18968,10 @@ function normaliseChannel(values, opts){
       const dead = o.deadband == null ? 0.5 : o.deadband;
       out = -Math.max(0, Math.abs(out) - dead);
     }
+    if(o.upperOnly){
+      const dead = o.deadband == null ? 0.5 : o.deadband;
+      out = -Math.max(0, out - dead);
+    }
     if(o.negativeOnly) out = Math.min(0, out);
     if(o.invert) out = -out;
     return out;
@@ -18960,6 +18980,14 @@ function normaliseChannel(values, opts){
     const dead = o.deadband == null ? 0.5 : o.deadband;
     z      = -Math.max(0, Math.abs(z) - dead);
     zAcute = -Math.max(0, Math.abs(zAcute) - dead);
+  }
+  /* Above your normal costs, below it reads zero (resting HR without HRV beside it). The low-HR
+     overreaching signature needs high HRV to tell it from plain fitness, so with no HRV a low
+     resting HR is read as what it usually is: nothing wrong. */
+  if(o.upperOnly){
+    const dead = o.deadband == null ? 0.5 : o.deadband;
+    z      = -Math.max(0, z - dead);
+    zAcute = -Math.max(0, zAcute - dead);
   }
   // Illness channels can lower a score and never raise it. Oura does this for temperature and
   // it is the one one-sided term they document.
@@ -19099,8 +19127,91 @@ async function buildSignalWindow(asOfDate, days){
   _sigWindowCache.set(cacheKey, { at: Date.now(), win: built });
   return built;
 }
+/* A RUN'S LOAD: minutes times how hard that kind of run is (RUN_INTENSITY; easy is 1). Without a
+   time, distance at about six minutes a km. A run with no type (one Health saw) counts as easy. */
+const RUN_PACE_FALLBACK_MIN_PER_KM = 6;
+function runRawLoad(r){
+  if(!r) return 0;
+  const min = +r.durationMin > 0 ? +r.durationMin : (+r.distanceKm || 0) * RUN_PACE_FALLBACK_MIN_PER_KM;
+  return min * (RUN_INTENSITY[r.runType] || 1);
+}
+/* Each item ({date, type, raw}) in units of your typical session of that type: raw over the
+   median of the same type in the LOAD_TYPICAL_DAYS before it. With fewer than three before it,
+   the median of the first five of that type stands in. Sets `units` on each item. */
+const LOAD_TYPICAL_DAYS = 60, LOAD_TYPICAL_MIN = 3, LOAD_TYPICAL_SEED = 5;
+function loadUnits(items){
+  const byType = {};
+  items.forEach(it=> (byType[it.type] = byType[it.type] || []).push(it));
+  Object.values(byType).forEach(list=>{
+    list.sort((a, b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    const seedMed = medianOf(list.slice(0, LOAD_TYPICAL_SEED).map(x=> x.raw));
+    list.forEach(it=>{
+      const from = shiftDateStr(it.date, -LOAD_TYPICAL_DAYS);
+      const prior = list.filter(x=> x.date < it.date && x.date >= from).map(x=> x.raw);
+      const med = prior.length >= LOAD_TYPICAL_MIN ? medianOf(prior) : seedMed;
+      it.units = med > 0 ? it.raw / med : 1;
+    });
+  });
+  return items;
+}
+/* ONE SLEEP NEED, READ BY EVERYTHING. Debt, the sleep score, the balance row and last night's
+   reading all measure against this. 8 h until your own mornings say otherwise; then the hours
+   before your best quarter of mornings, held between 7 and 9 h (the range sleep consensus
+   statements give adults), to the quarter hour. Saved, so every reader agrees on one number. */
+const SLEEP_NEED_DEFAULT = 8, SLEEP_NEED_MIN = 7, SLEEP_NEED_MAX = 9, SLEEP_NEED_MIN_NIGHTS = 7;
+const SLEEP_NEED_KEY = 'settings:sleepNeed';
+let _sleepNeedLearned = null;
+function sleepNeed(){
+  const v = +_sleepNeedLearned;
+  return v > 0 ? Math.max(SLEEP_NEED_MIN, Math.min(SLEEP_NEED_MAX, v)) : SLEEP_NEED_DEFAULT;
+}
+async function loadSleepNeed(){
+  try{ const o = JSON.parse((await window.storage.get(SLEEP_NEED_KEY)).value); _sleepNeedLearned = o && +o.h > 0 ? +o.h : null; }
+  catch(e){ _sleepNeedLearned = null; }
+  return sleepNeed();
+}
+// `pairs` are nights as {h: hours, s: that morning's score}.
+async function learnSleepNeed(pairs){
+  const ok = (pairs || []).filter(p=> p && p.h > 0 && p.s != null);
+  if(ok.length < SLEEP_NEED_MIN_NIGHTS) return loadSleepNeed();
+  const sc = ok.map(p=> p.s).sort((a, b)=> a - b), q = sc[Math.floor(sc.length * 0.75)];
+  const best = medianOf(ok.filter(p=> p.s >= q).map(p=> p.h));
+  const need = Math.max(SLEEP_NEED_MIN, Math.min(SLEEP_NEED_MAX, Math.round(best * 4) / 4));
+  if(need !== _sleepNeedLearned){
+    _sleepNeedLearned = need;
+    try{ await window.storage.set(SLEEP_NEED_KEY, JSON.stringify({ h: need, at: todayStr })); } catch(e){}
+  }
+  return need;
+}
+/* LAST NIGHT ON AN ABSOLUTE SCALE. Hours against your need, 1.25 h to a unit: 6.5 h against 8 is
+   -1.2, a full night 0, and at most +1 for a long one. It was against your own spread, so a very
+   steady sleeper read one ordinary short night as a disaster (-3). */
+const SLEEP_LAST_NIGHT_SCALE_H = 1.25, SLEEP_LAST_NIGHT_MIN_Z = -3, SLEEP_LAST_NIGHT_MAX_Z = 1;
+function lastNightZ(hrs, need){
+  if(hrs == null || hrs === '' || !isFinite(+hrs)) return null;
+  return Math.max(SLEEP_LAST_NIGHT_MIN_Z, Math.min(SLEEP_LAST_NIGHT_MAX_Z, (+hrs - need) / SLEEP_LAST_NIGHT_SCALE_H));
+}
+/* SLEEP DEBT over the last 14 nights, recent nights counting more (0.9 a day back), rescaled so a
+   steady hour short every night still reads 14 h. A long night pays back at half rate. Six hours
+   is one unit down; a run of long nights can lift it to +0.5 at most. `hrs` is newest first. */
+const SLEEP_DEBT_DAYS = 14, SLEEP_DEBT_DECAY = 0.9, SLEEP_DEBT_REPAY = 0.5, SLEEP_DEBT_H_PER_Z = 6, SLEEP_DEBT_MAX_Z = 0.5;
+function sleepDebtOf(hrs, need){
+  let wSum = 0;
+  for(let i = 0; i < SLEEP_DEBT_DAYS; i++) wSum += Math.pow(SLEEP_DEBT_DECAY, i);
+  const scale = SLEEP_DEBT_DAYS / wSum;
+  let debt = 0, n = 0;
+  hrs.slice(0, SLEEP_DEBT_DAYS).forEach((h, i)=>{
+    if(h == null || h === '' || !isFinite(+h)) return;
+    n++;
+    const d = need - +h;
+    debt += Math.pow(SLEEP_DEBT_DECAY, i) * scale * (d > 0 ? d : d * SLEEP_DEBT_REPAY);
+  });
+  if(!n) return null;
+  return { debt, n, z: Math.max(-3, Math.min(SLEEP_DEBT_MAX_Z, -debt / SLEEP_DEBT_H_PER_Z)) };
+}
 async function buildSignalWindowUncached(asOfDate, days){
   const span = days || SIG_BASE_DAYS;
+  const need = await loadSleepNeed();
   const dates = [];
   // localDateFrom, not new Date(): that reads the key as UTC midnight, which west of UTC is
   // the evening before, so every window ended yesterday and this morning's check-in, HRV and
@@ -19137,25 +19248,36 @@ async function buildSignalWindowUncached(asOfDate, days){
      cost of a hard session does not land entirely the next morning: 60% of yesterday, 30% of
      the day before, 10% of the one before that.
 
-     Strength is tonnage; a run is its distance at roughly 90kg-equivalent per kilometre, so
-     the two land on one scale rather than the runs reading as rest. */
+     EACH SESSION IN UNITS OF YOUR OWN TYPICAL ONE OF ITS KIND. A lift is tonnage and a run is
+     minutes times how hard that kind of run is (RUN_INTENSITY), and each is divided by the
+     median of the same kind over the 60 days before it, the way Charge sizes a session. Tonnage
+     against kilometres at 90 kg each put a 6 km run at a tenth of a leg day, so runs read as
+     rest; and distance alone made intervals cost the same as an easy jog. */
   const loadByDate = {};
   let _sessions = [];
   try{ _sessions = await getAllTrainingSessions(); } catch(err){}
   let _bwLine = [];
   try{ _bwLine = await bodyweightTimeline(); } catch(err){}
+  // Runs Apple Health recorded that were not logged in the app (a Garmin run is still a run).
+  const healthRuns = [];
+  entries.forEach(e=>{
+    if(!e || !Array.isArray(e.appleRuns) || !e.appleRuns.length) return;
+    if(_sessions.some(sn=> sn && sn.type === 'run' && sn.date === e.date)) return;
+    e.appleRuns.forEach(r=>{ if(r && (r.durationMin > 0 || r.distanceKm > 0)) healthRuns.push({ date: e.date, type: 'run', durationMin: +r.durationMin || 0, distanceKm: +r.distanceKm || 0, health: true }); });
+  });
+  const loadItems = [];
   try{
     for(const sn of _sessions){
-      if(!sn || !sn.date) continue;
-      // Same sessionLoadOf the reporting series uses — bodyweight work is real load, and the
-      // two must not be able to disagree about what a day cost. See the note above it.
-      const vol = sn.type === 'run'
-        ? (sn.distanceKm || 0) * 90
-        : sessionLoadOf(sn, bodyweightOn(_bwLine, sn.date));
-      if(vol > 0) loadByDate[sn.date] = (loadByDate[sn.date] || 0) + vol;
+      if(!sn || !sn.date || (sn.type !== 'run' && sn.type !== 'strength')) continue;
+      // Same sessionLoadOf the reporting series uses — bodyweight work is real load.
+      const raw = sn.type === 'run' ? runRawLoad(sn) : sessionLoadOf(sn, bodyweightOn(_bwLine, sn.date));
+      if(raw > 0) loadItems.push({ date: sn.date, type: sn.type, raw });
     }
+    healthRuns.forEach(r=>{ const raw = runRawLoad(r); if(raw > 0) loadItems.push({ date: r.date, type: 'run', raw }); });
+    loadUnits(loadItems).forEach(it=>{ loadByDate[it.date] = (loadByDate[it.date] || 0) + it.units; });
   } catch(err){}
   const SR_LOAD_DECAY = [0.6, 0.3, 0.1];
+  const BAN_FIT_TAU = 42, BAN_FAT_TAU = 7, BAN_MIN_DAYS = 42;
   const loadSeries = dates.map((_, i)=>{
     // A day with no history behind it in this window has no acute load to report, rather
     // than a zero — zero is "you did nothing", which is a real and different reading.
@@ -19167,48 +19289,43 @@ async function buildSignalWindowUncached(asOfDate, days){
   /* FITNESS MINUS FATIGUE — Banister's impulse-response model, the standard account of what a
      body can produce on a given day from what it has been given.
 
+     NOW AS MEANS, NOT SUMS (TSB = CTL - ATL). The raw sums with fatigue counted twice left a
+     42-day sum six times a 7-day one, so fitness swamped fatigue and a building block read as
+     fresh. As exponentially weighted means of daily load (42 and 7 days) a steady load reads
+     zero, a hard block below it and a taper above it. Null until 42 days of history, because
+     before that the long mean is still filling and every day reads as fatigued.
+
      Every session adds to two things at once: fitness, which builds slowly and fades over
      weeks (time constant 42 days), and fatigue, which lands hard and clears in about a week
-     (7 days). What you can do this morning is fitness minus twice the fatigue: so a big week
-     reads as a dip for a few days and then as a gain, which is exactly the taper and
-     supercompensation the 3-day load channel above could never see. It replaces that channel
-     in the score; 42/7/2 are Banister's own textbook constants, not fitted ones, and the
-     learning engine decides how much this term is worth for you.
+     (7 days). What you can do this morning is fitness minus fatigue: so a big week reads as a
+     dip for a few days and then as a gain, which is exactly the taper and supercompensation the
+     3-day load channel above could never see. It replaces that channel in the score; 42/7 are
+     the textbook constants, not fitted ones, and the learning engine decides how much this term
+     is worth for you.
 
      Over the whole training history, not the window, because a 42-day constant needs months
      behind it. Runs Apple Health saw that you did not log in the app count too (a Garmin run is
-     still a run), at the same 90 per km, or 15 a minute when there is no distance. */
-  const BAN_FIT_TAU = 42, BAN_FAT_TAU = 7, BAN_K = 2;
-  const banLoad = { ...loadByDate };
+     still a run), on the same scale as a logged one. */
+  const banLoad = loadByDate;
   const runMinByDate = {};
   _sessions.forEach(sn=>{ if(sn && sn.type === 'run' && sn.date && sn.durationMin) runMinByDate[sn.date] = (runMinByDate[sn.date] || 0) + (+sn.durationMin || 0); });
-  entries.forEach(e=>{
-    if(!e || !Array.isArray(e.appleRuns) || !e.appleRuns.length) return;
-    const loggedRun = _sessions.some(sn=> sn && sn.type === 'run' && sn.date === e.date);
-    if(loggedRun) return;
-    e.appleRuns.forEach(r=>{
-      const v = r && r.distanceKm ? r.distanceKm * 90 : (r && r.durationMin ? r.durationMin * 15 : 0);
-      if(v > 0) banLoad[e.date] = (banLoad[e.date] || 0) + v;
-      if(r && r.durationMin) runMinByDate[e.date] = (runMinByDate[e.date] || 0) + (+r.durationMin || 0);
-    });
-  });
+  healthRuns.forEach(r=>{ if(r.durationMin) runMinByDate[r.date] = (runMinByDate[r.date] || 0) + r.durationMin; });
   const banDates = Object.keys(banLoad).filter(d=> banLoad[d] > 0).sort();
   const ffSeries = dates.map(()=> null);
   if(banDates.length){
-    const dFit = Math.exp(-1 / BAN_FIT_TAU), dFat = Math.exp(-1 / BAN_FAT_TAU);
+    const aFit = 1 - Math.exp(-1 / BAN_FIT_TAU), aFat = 1 - Math.exp(-1 / BAN_FAT_TAU);
     const wanted = {};
     dates.forEach((d, i)=>{ wanted[d] = i; });
-    let fit = 0, fat = 0, d = banDates[0];
+    let ctl = 0, atl = 0, d = banDates[0];
     const end = dates[dates.length - 1];
-    // Morning of d: everything up to the day before, decayed by a day.
+    const ready = shiftDateStr(banDates[0], BAN_MIN_DAYS);
+    // Morning of d: everything up to the day before.
     for(let guard = 0; d <= end && guard < 4000; guard++){
-      if(wanted[d] != null) ffSeries[wanted[d]] = fit - BAN_K * fat;
+      if(wanted[d] != null && d >= ready) ffSeries[wanted[d]] = ctl - atl;
       const L = banLoad[d] || 0;
-      fit = (fit + L) * dFit; fat = (fat + L) * dFat;
+      ctl += aFit * (L - ctl); atl += aFat * (L - atl);
       d = shiftDateStr(d, 1);
     }
-    // Before the first session there is nothing to model, which is not the same as zero.
-    dates.forEach((dd, i)=>{ if(dd <= banDates[0]) ffSeries[i] = null; });
   }
   /* ACTIVITY OUTSIDE TRAINING. A 25,000-step day of walking a city is fatigue the training log
      never hears about. Yesterday's steps from Apple Health (the ring's and the watch's, which
@@ -19304,7 +19421,8 @@ async function buildSignalWindowUncached(asOfDate, days){
       planRunType = (b.details && (b.details.runType || b.details.type)) || null;
     }
   }
-  const strengthSessions = _sessions.filter(sn=> sn && sn.type === 'strength' && sn.date);
+  // Lifts and runs, Health-only runs included: a run costs the legs as well (tissueDamage).
+  const tissueSessions = _sessions.filter(sn=> sn && (sn.type === 'strength' || sn.type === 'run') && sn.date).concat(healthRuns);
   const areasByDate = {};
   _sessions.forEach(sn=>{
     if(!sn || !sn.date) return;
@@ -19315,11 +19433,11 @@ async function buildSignalWindowUncached(asOfDate, days){
   if(planAreas.length && !areasByDate[asOf]) areasByDate[asOf] = planAreas;
   // Capacity per group: the 90th percentile of its own morning damage over the last 90 days.
   const capOf = {};
-  if(strengthSessions.length){
+  if(tissueSessions.length){
     const hist = {};
     for(let k = Math.min(90, dates.length) - 1; k >= 0; k -= 3){
       const d = dates[dates.length - 1 - k];
-      const dm = tissueDamage(strengthSessions.filter(sn=> sn.date < d), d).damage;
+      const dm = tissueDamage(tissueSessions.filter(sn=> sn.date < d), d).damage;
       Object.keys(dm).forEach(a=>{ (hist[a] = hist[a] || []).push(dm[a]); });
     }
     Object.keys(hist).forEach(a=>{
@@ -19330,7 +19448,7 @@ async function buildSignalWindowUncached(asOfDate, days){
   const localSeries = dates.map(d=>{
     const want = (areasByDate[d] || []).filter(a=> capOf[a] > 0);
     if(!want.length) return null;
-    const dm = tissueDamage(strengthSessions.filter(sn=> sn.date < d), d).damage;
+    const dm = tissueDamage(tissueSessions.filter(sn=> sn.date < d), d).damage;
     // Share of capacity still spent in the groups the day uses, 0 fresh to about 1 at your
     // own heavy end; read as up to -2.5 so a wrecked pair of legs counts like two bad nights.
     const spent = want.reduce((acc, a)=> acc + (1 - Math.exp(-(dm[a] || 0) / capOf[a])), 0) / want.length;
@@ -19353,35 +19471,73 @@ async function buildSignalWindowUncached(asOfDate, days){
     const left = Math.max(0, change.h - days);
     return left > 0 ? -Math.min(1.5, left / 3) : null;
   });
-  /* FORM — WHERE YOUR LIFTS HAVE ACTUALLY BEEN LATELY.
+  /* FORM — HOW WELL YOUR LAST FEW SESSIONS WENT, NOT HOW BIG THEY WERE.
 
-     Every other channel in this window is a measurement of your body at rest. None of them is
-     a measurement of your training, and training is the thing the score is trying to predict.
-     computeCapacityIndices already builds exactly the number needed — each session's volume
-     against the mean of your own prior five, and each run's pace against your own prior five —
-     and until now it was only read by the capacity model, which the cascade uses as a fallback
-     when Systemic Readiness cannot run. The app measured your form and then scored you without
-     it.
+     Every other channel here measures your body at rest; this one measures your training,
+     which is the thing the score predicts. It used to be each session's volume against your
+     prior five, which read a deload week as losing form and an extra set as gaining it. Now it
+     is the same measure the learning engine scores sessions with (performanceOutcomes): each
+     lift's best set against that lift's own trend, a run's speed per heartbeat (or pace)
+     against your recent runs. Each is put on its kind's own spread, and the level for a day is
+     the mean of the last FORM_N sessions dated EARLIER than it.
 
-     STRICTLY BEFORE, WHICH IS WHAT KEEPS IT HONEST. The index for day i is the mean of the
-     last FORM_N session indices dated EARLIER than i. Today's session has not happened when
-     the morning score is computed, and a channel that could see it would be a mirror rather
-     than a prediction. Ordinary autocorrelation — what you lifted last week predicts what you
-     lift this week — is not circularity; reading today's outcome would be.
-
-     ONE CONFOUND, STATED. The index is volume against your own recent sessions, so a heavy
-     squat day and an accessory day differ on it for reasons that are the programme's rather
-     than yours. Averaging several sessions damps that without removing it, which is why this
-     is a candidate offered to learnWeights rather than a fact asserted — if it turns out to be
-     schedule noise for a given user, its weight shrinks toward nothing on their own data. */
-  const FORM_N = 5;
-  const capByDate = computeCapacityIndices(_sessions);
-  const capDates = Object.keys(capByDate).sort();
-  const formSeries = dates.map(d=>{
-    const prior = capDates.filter(cd=> cd < d).slice(-FORM_N).map(cd=> capByDate[cd]);
-    if(prior.length < 3) return null;   // fewer than three sessions is not a trend
-    return prior.reduce((a,b)=>a+b,0) / prior.length;
-  });
+     STRICTLY BEFORE, AND JUDGED ONLY ON WHAT WAS KNOWN THEN. performanceOutcomes may look
+     forward when it is labelling for learning, so for each day it is handed only the sessions
+     before that day. Today's session has not happened when the morning score is read. */
+  const formSeries = dates.map(()=> null);
+  try{
+    const perfSessions = _sessions.filter(sn=> sn && sn.date && (sn.type === 'strength' || sn.type === 'run'));
+    const sDates = [...new Set(perfSessions.map(sn=> sn.date).concat(healthRuns.map(r=> r.date)))].sort();
+    if(sDates.length >= FORM_MIN){
+      // A calendar with every day present, so a session with no morning logged still counts.
+      // Health runs are only known inside this window.
+      const firstDay = dates[Math.max(0, dates.length - FORM_CAUSAL_DAYS)];
+      const pDates = [];
+      for(let d = shiftDateStr(firstDay, -FORM_HISTORY_DAYS), g = 0; d <= dates[dates.length - 1] && g < 4000; d = shiftDateStr(d, 1), g++) pDates.push(d);
+      const inWin = {};
+      dates.forEach((d, i)=>{ inWin[d] = entries[i]; });
+      const pIdx = {};
+      pDates.forEach((d, i)=>{ pIdx[d] = i; });
+      const sig = new Map();
+      perfSessions.forEach(sn=>{ sig.set(sn, formHash(JSON.stringify(sn))); });
+      const levelBefore = day=>{
+        const from = shiftDateStr(day, -FORM_HISTORY_DAYS);
+        const these = perfSessions.filter(sn=> sn.date < day && sn.date >= from);
+        const hr = healthRuns.filter(r=> r.date < day && r.date >= from).map(r=> r.date + r.durationMin).join();
+        const key = day + '|' + these.length + '|' + these.reduce((a, sn)=> (a + sig.get(sn)) >>> 0, 0) + '|' + hr;
+        if(_formLevelCache.has(key)) return _formLevelCache.get(key);
+        const outs = performanceOutcomes(these,
+          { dates: pDates, entries: pDates.map(d=> d < day ? (inWin[d] || {}) : null) }, pIdx, _bwLine)
+          .sort((a, b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+        let level = null;
+        if(outs.length >= FORM_MIN){
+          const spread = {};
+          ['lift', 'run'].forEach(k=>{
+            const v = outs.filter(o=> o.kind === k).map(o=> o.r);
+            if(v.length < 4) return;
+            const m = v.reduce((a, b)=> a + b, 0) / v.length;
+            const sd = Math.sqrt(v.reduce((a, b)=> a + (b - m) * (b - m), 0) / (v.length - 1));
+            spread[k] = sd > 1e-6 ? sd : null;
+          });
+          const ys = outs.filter(o=> spread[o.kind]).slice(-FORM_N).map(o=> o.r / spread[o.kind]);
+          level = ys.length >= FORM_MIN ? ys.reduce((a, b)=> a + b, 0) / ys.length : null;
+        }
+        if(_formLevelCache.size > 2000) _formLevelCache.clear();
+        _formLevelCache.set(key, level);
+        return level;
+      };
+      // Only changes the day after a session, so worked out once per session day, and only
+      // for the last FORM_CAUSAL_DAYS of a long window (each day is judged afresh, which is slow).
+      let last = null, lastKey = null;
+      dates.forEach((d, i)=>{
+        if(d < firstDay) return;
+        const key = sDates.filter(sd=> sd < d).pop();
+        if(!key) return;
+        if(key !== lastKey){ last = levelBefore(shiftDateStr(key, 1)); lastKey = key; }
+        formSeries[i] = last;
+      });
+    }
+  } catch(err){}
   // Wake time as minutes past midnight, unwrapped around the median so a 00:30 riser and a
   // 23:30 riser are not read as twenty-three hours apart.
   const wakeMin = pick(e=>{
@@ -19429,9 +19585,19 @@ async function buildSignalWindowUncached(asOfDate, days){
   // Days you tagged (stress, travel, late caffeine) are read the same way: real, and not your normal.
   const tagMask = entries.map(e=> !!(e && (+e.tagStress > 0 || +e.tagTravel > 0 || +e.tagCaffeine > 0)));
   const baselineMask = entries.map((_, i)=> drinkMask[i] || unwellMask[i] || tagMask[i]);
+  const hrvChannel = normaliseChannel(hrvSeries, { log:true, baselineMask });
+  /* HOW YOU FEEL, if you rate it (1 to 5, skippable). Read against your own usual rating, a
+     point a unit, at most two either way, so someone who always taps 4 is not read as glowing.
+     A starting weight like the rest; learnWeights shrinks it if it predicts nothing for you. */
+  const feelRaw = pick(e=> +e.feel >= 1 && +e.feel <= 5 ? +e.feel : null);
+  const feelObs = feelRaw.filter((v, i)=> v != null && !baselineMask[i]);
+  const feelCentre = feelObs.length >= FEEL_MIN_FOR_CENTRE ? medianOf(feelObs) : FEEL_MID;
+  const feelSeries = feelRaw.map(v=> v == null ? null : Math.max(-FEEL_MAX_Z, Math.min(FEEL_MAX_Z, v - feelCentre)));
   const channels = {
-    hrv:      normaliseChannel(hrvSeries, { log:true, baselineMask }),
-    rhr:      normaliseChannel(rhrSeries, { twoSided:true, baselineMask }),
+    hrv:      hrvChannel,
+    // Two-sided only with HRV beside it (see upperOnly); otherwise only a raised one counts.
+    rhr:      normaliseChannel(rhrSeries, hrvChannel.available ? { twoSided:true, baselineMask } : { upperOnly:true, baselineMask }),
+    feel:     absoluteChannel(feelSeries),
     // Inverted: carrying more than your usual load into a morning is a reason to be less
     // ready, and carrying less is a reason to be more.
     load:     normaliseChannel(loadSeries, { invert:true, baselineMask }),
@@ -19448,7 +19614,7 @@ async function buildSignalWindowUncached(asOfDate, days){
     // Not inverted: more form is more readiness, which is the one channel here where the
     // obvious direction is the right one.
     form:     normaliseChannel(formSeries, { baselineMask }),
-    sleep:    normaliseChannel(pick(e=>e.durationHrs), { baselineMask }),
+    sleep:    absoluteChannel(pick(e=> lastNightZ(e.durationHrs, need))),
     // Minutes awake in the night: more is worse, so the sign flips.
     wake:     normaliseChannel(pick(e=>awakeOf(e)), { invert:true }),
     /* Respiratory rate and skin temperature. Both have been synced from Oura since before
@@ -19496,7 +19662,7 @@ async function buildSignalWindowUncached(asOfDate, days){
   const possible = firstIdx < 0 ? span
     : Math.min(span, Math.max(1, dates.length - firstIdx));
   return {
-    dates, entries, channels,
+    dates, entries, channels, sleepNeed: need, formLevels: formSeries, ffLevels: ffSeries,
     hrvSource: hrvRec.source, hrvSourceSince: hrvRec.since,
     hrvBaseline: hrvBaselineFrom(hrvSeries.filter((v, i)=> !baselineMask[i])),
     wakeMedianMin: wakeMedian, wakeMinutes: wakeMin, trainHour, drinkMask, unwellMask, baselineMask,
@@ -20226,6 +20392,9 @@ async function maybeAskMorning(force, opts){
       ${dots('morningAlcohol', [[0,'None'],[1,'A drink or two'],[2,'More']])}
       <div class="morning-q">Illness</div>
       ${dots('morningUnwell', [[0,'Fine'],[1,'Unwell']])}
+      <div class="morning-q">How do you feel? Optional</div>
+      <div class="subj-scale morning-feel" id="morningFeel" role="group" aria-label="How do you feel, 1 low to 5 great">${[1,2,3,4,5].map(v=>
+        `<button type="button" class="subj-dot${entry && +entry.feel === v ? ' on' : ''}" data-v="${v}" aria-label="${v} of 5">${v}</button>`).join('')}</div>
       <div class="morning-q">Anything else?</div>
       <div class="subj-tags" role="group" aria-label="Anything else">${[['tagStress','Stress'],['tagTravel','Travel'],['tagCaffeine','Late caffeine']].map(([f, t])=>
         `<button type="button" class="subj-tag${entry && +entry[f] > 0 ? ' on' : ''}" data-tag="${f}" aria-pressed="${entry && +entry[f] > 0 ? 'true' : 'false'}">${t}</button>`).join('')}</div>
@@ -20245,6 +20414,8 @@ async function maybeAskMorning(force, opts){
     box.classList.add('answered');
     if(have == null) box.dataset.planned = '1';
   });
+  // Nothing is picked for you here: skipping it is an answer too.
+  { const fb = sheet.querySelector('#morningFeel'); if(fb && entry && +entry.feel >= 1) fb.classList.add('answered'); }
   if(askNight){
     wireWheelField(sheet.querySelector('#morningSleepHrs'), { title:'Hours slept', min:0, max:12, step:0.25, decimals:2, unit:'', fmt: hmTxt });
     wireWheelField(sheet.querySelector('#morningRestingHR'), { title:'Resting heart rate', min:30, max:120, step:1, unit:'bpm' });
@@ -20331,6 +20502,16 @@ async function maybeAskMorning(force, opts){
       return;
     }
     const dot = e.target.closest('.subj-dot');
+    if(dot && dot.closest('#morningFeel')){
+      // Optional, so a second tap on the picked one clears it.
+      const box = dot.closest('.subj-scale');
+      const off = dot.classList.contains('on');
+      box.querySelectorAll('.subj-dot').forEach(b=> b.classList.toggle('on', !off && b === dot));
+      box.classList.toggle('answered', !off);
+      await setMorningContext('feel', off ? null : dot.dataset.v);
+      nightChanged = true;
+      return;
+    }
     if(dot){
       // Tapping the answer that is already picked keeps it: an answer is never cleared by a tap.
       const box = dot.closest('.subj-scale');
@@ -20338,6 +20519,8 @@ async function maybeAskMorning(force, opts){
       box.classList.add('answered');
       delete box.dataset.planned;
       await setMorningContext(box.id === 'morningAlcohol' ? 'alcohol' : 'unwell', dot.dataset.v);
+      // Unwell now holds the score down, so the day is read again.
+      if(box.id === 'morningUnwell') nightChanged = true;
     }
   });
   /* On change rather than on Done, for the same reason the dots write on the tap: the × is a
@@ -20418,7 +20601,7 @@ function stopChipIdle(){ clearTimeout(chipTimer); chipTimer = null; chipSeq++; }
 const SR_COMPONENT_LABELS = {
   form:'Recent form', hrvTrend:'HRV trend', rhrTrend:'Resting HR level',
   rhrAcute:'Resting HR last night', sleep:'Sleep',
-  hrvAcute:'HRV last night', sleepDebt:'Sleep debt', regularity:'Sleep regularity',
+  hrvAcute:'HRV last night', sleepDebt:'Sleep debt', regularity:'Sleep regularity', feel:'How you feel',
   illnessCh:'Breathing & temp', fitFatigue:'Training load',
   activity:'Activity outside training', circadian:'Hours since waking',
   localFatigue:'Muscles for today', nadir:'Overnight low, timing', bedtime:'Bedtime',
@@ -20491,23 +20674,24 @@ const SR_DRIVER_FIX = {
   circadian:    'You are training soon after waking. A few hours later in the day reads higher.',
   nadir:        'Your heart rate bottomed out late in the night. Late meals, alcohol and late hard sessions do this.',
   jetLag:       'Your body clock is still catching up with the time zone. Morning light and a normal bedtime speed it up.',
-  hydration:    'This morning’s weight is under your trend. Drink before you train.'
+  hydration:    'This morning’s weight is under your trend. Drink before you train.',
+  feel:         'You rated today low. Go by feel and keep it easy.'
 };
 const SR_DRIVER_GOOD = {
   sleep:'Good sleep last night', sleepDebt:'No sleep debt', regularity:'Steady wake time', bedtime:'Usual bedtime',
   fitFatigue:'Fitness ahead of fatigue', localFatigue:'Today’s muscles are fresh', form:'Training is going well',
   rhrTrend:'Resting HR below normal', rhrAcute:'Low resting HR last night', hrvTrend:'HRV above normal', hrvAcute:'Good HRV last night',
   illnessCh:'No sign of illness', activity:'A normal day on your feet', circadian:'Good time of day to train',
-  nadir:'Heart rate settled early', jetLag:'No jet lag', hydration:'Well hydrated'
+  nadir:'Heart rate settled early', jetLag:'No jet lag', hydration:'Well hydrated', feel:'You feel good'
 };
 /* PLAIN WORDS FOR A DRIVER, by which way it is pushing: "Training load balanced (+13)", "Muscles still recovering (−6)",
    not "fitness minus fatigue". Short, because they sit inside a sentence. */
 const SR_LABEL_UP = { form:'Training going well', hrvTrend:'HRV above normal', rhrTrend:'Resting HR low', rhrAcute:'Low resting HR last night',
   sleep:'Good sleep', hrvAcute:'Good HRV last night', sleepDebt:'No sleep debt', regularity:'Steady wake time', illnessCh:'No sign of illness',
   fitFatigue:'Training load balanced', activity:'Normal day on your feet', circadian:'Good time to train', localFatigue:'Muscles fresh',
-  nadir:'Heart rate settled early', bedtime:'Usual bedtime', jetLag:'No jet lag', hydration:'Well hydrated' };
+  nadir:'Heart rate settled early', bedtime:'Usual bedtime', jetLag:'No jet lag', hydration:'Well hydrated', feel:'You feel good' };
 const SR_LABEL_DOWN = { form:'Sessions below your trend', hrvTrend:'HRV below normal', rhrTrend:'Resting HR up', rhrAcute:'High resting HR last night',
-  sleep:'Short sleep', hrvAcute:'Low HRV last night', sleepDebt:'Sleep debt', regularity:'Wake time all over', illnessCh:'Signs of illness',
+  sleep:'Short sleep', hrvAcute:'Low HRV last night', sleepDebt:'Sleep debt', regularity:'Wake time all over', illnessCh:'Signs of illness', feel:'Feeling low',
   fitFatigue:'Training load high', activity:'Busy day on your feet', circadian:'Soon after waking', localFatigue:'Muscles still recovering',
   nadir:'Heart rate settled late', bedtime:'Late bedtime', jetLag:'Jet lag', hydration:'Low morning weight' };
 function srDriverLabel(k, pts){ return (pts < 0 ? SR_LABEL_DOWN[k] : SR_LABEL_UP[k]) || SR_COMPONENT_LABELS[k] || k; }
@@ -21115,6 +21299,7 @@ async function computeAdaptation(asOfDate){
    rest, and during heat acclimatisation that is exactly backwards. */
 const CUSUM_K = 0.5, CUSUM_H = 4, ILLNESS_MIN_CHANNELS = 2, ILLNESS_PERSIST_DAYS = 2;
 const ILLNESS_GATE = 0.4;
+const UNWELL_GATE = 0.6;   // you said unwell and the sensors do not (yet) agree
 
 /* AGAINST A MOVING NORMAL, AND ABLE TO STAND DOWN. Two faults, both found by simulating a
    season of data with a known illness in it:
@@ -21292,7 +21477,20 @@ async function computeCognitiveReadiness(asOfDate, now){
 
    "Fresh systemically, wrecked quads" is an utterly ordinary state that a scalar cannot
    express. This is the state, and it is what lets the app say train upper, skip legs. */
-const TR_HALFLIFE_H   = { general: 36, eccentric: 60, connective: 120 };
+const TR_HALFLIFE_H   = { general: 36, eccentric: 60 };
+/* A SET TO FAILURE carries a longer tail than the same work stopped short, on top of whatever
+   the movement already costs: an eccentric lift to failure is 60 x 1.4 = 84 h, a press 50 h.
+   It used to be a flat 120 h, and only for lifts that were not eccentric, so a squat to failure
+   cleared as fast as one stopped short and a curl to failure took five days. */
+const TR_FAILURE_MULT = 1.4;
+/* RUNS COST THE LEGS TOO. Damage to the quads, calves, hamstrings and glutes, sized so a run of
+   your usual load costs each about half what your usual leg session does. Half-life 36 h, 48 h
+   for a long or hilly run (soreness and lost force after hard or downhill running last two to
+   four days). */
+const TR_RUN_AREAS = ['quads_knees', 'calves', 'hamstrings', 'glutes'];
+const TR_RUN_SHARE = 0.5;
+const TR_RUN_HALFLIFE_H = { general: 36, long: 48 };
+const TR_RUN_LONG_TYPES = ['long', 'hills'];
 // Movements whose ordinary execution carries a large eccentric component. Lunges and hinges
 // load lengthening muscle under tension far more than a press or a carry does.
 const TR_ECCENTRIC_MOVEMENTS = ['hinge', 'lunge', 'squat'];
@@ -21331,7 +21529,7 @@ function tissueDamage(sessions, asOfDate){
     (s.exercises || []).forEach(ex=>{
       const ecc = TR_ECCENTRIC_MOVEMENTS.includes(ex.movement);
       // A set taken to failure carries a longer tail than the same tonnage stopped short.
-      const half = ecc ? TR_HALFLIFE_H.eccentric : (ex.toFailure ? TR_HALFLIFE_H.connective : TR_HALFLIFE_H.general);
+      const half = (ecc ? TR_HALFLIFE_H.eccentric : TR_HALFLIFE_H.general) * (ex.toFailure ? TR_FAILURE_MULT : 1);
       const decay = Math.pow(0.5, dtH / half);
       const E = ecc ? TR_ECCENTRIC_MULT : 1;
       const k = (ex.name || '').trim().toLowerCase();
@@ -21348,6 +21546,40 @@ function tissueDamage(sessions, asOfDate){
       add(ex.secondaryArea, ex.secondaryVolume);
     });
   });
+  const runs = sessions.filter(s=> s && s.type === 'run' && s.date);
+  if(runs.length){
+    // Your usual leg session, per group: the median of what one session put on it, undecayed.
+    const per = {};
+    sessions.forEach(s=>{
+      if(s.type !== 'strength') return;
+      const one = {};
+      (s.exercises || []).forEach(ex=>{
+        const E = TR_ECCENTRIC_MOVEMENTS.includes(ex.movement) ? TR_ECCENTRIC_MULT : 1;
+        const intensity = 0.5 + pct1RMFromReps(ex.reps);
+        [[ex.area, ex.primaryVolume != null ? ex.primaryVolume : ex.volume], [ex.secondaryArea, ex.secondaryVolume]].forEach(([a, v])=>{
+          if(a && v && TR_RUN_AREAS.includes(a)) one[a] = (one[a] || 0) + v * E * intensity;
+        });
+      });
+      Object.keys(one).forEach(a=> (per[a] = per[a] || []).push(one[a]));
+    });
+    const ref = {};
+    Object.keys(per).forEach(a=>{ ref[a] = medianOf(per[a]); });
+    const anyRef = medianOf(Object.values(ref).filter(v=> v > 0));
+    const runMed = medianOf(runs.map(runRawLoad).filter(v=> v > 0));
+    runs.forEach(s=>{
+      const dtH = (now - new Date(s.date).getTime()) / 3600000;
+      if(dtH < 0 || dtH > TR_WINDOW_DAYS * 24) return;
+      const raw = runRawLoad(s);
+      if(!(raw > 0) || !(runMed > 0)) return;
+      const half = TR_RUN_LONG_TYPES.includes(s.runType) ? TR_RUN_HALFLIFE_H.long : TR_RUN_HALFLIFE_H.general;
+      const decay = Math.pow(0.5, dtH / half);
+      TR_RUN_AREAS.forEach(a=>{
+        const base = ref[a] || anyRef || 1;
+        damage[a] = (damage[a] || 0) + TR_RUN_SHARE * base * (raw / runMed) * decay;
+        if(!lastHit[a] || s.date > lastHit[a]) lastHit[a] = s.date;
+      });
+    });
+  }
   return { damage, lastHit };
 }
 
@@ -21496,9 +21728,9 @@ const SR_WEIGHTS = {
      than the body at rest, and on the general ground that the recent level of any series is
      usually the strongest single predictor of its next value. Given the same weight as load
      rather than more, because that ground is a statistical regularity rather than a finding
-     about athletes, and because the index carries a schedule confound the comment in
-     buildSignalWindow sets out. The other eight were scaled by 0.800 to make room, so their
-     order and their ratios to each other are exactly what .520 set. */
+     about athletes. It is now how well sessions went against your own trend (not their size),
+     so a deload no longer reads as lost form. The other eight were scaled by 0.800 to make
+     room, so their order and their ratios to each other are exactly what .520 set. */
   form:        0.200,
   /* What you are carrying into this morning, decayed over the three days behind it, inverted
      so more load reads as less readiness. First now rather than fourth: residual fatigue from
@@ -21533,7 +21765,11 @@ const SR_WEIGHTS = {
   nadir:       0.030,  // heart rate bottoming out late in the night
   bedtime:     0.030,  // to bed later than your habit
   jetLag:      0.040,  // time-zone hours not yet caught up
-  hydration:   0.030   // morning weigh-in more than 1% under your trend
+  hydration:   0.030,  // morning weigh-in more than 1% under your trend
+  /* How you say you feel (1 to 5, optional). Self-report tracks training load at least as well
+     as the sensors do (Saw 2016 review), so it starts as a real term; only counted for someone
+     who rates, and learnWeights shrinks it if it does not predict their sessions. */
+  feel:        0.120
 };
 /* LIFTING AND RUNNING ARE NOT READ THE SAME WAY. Sleep loss costs endurance and afternoon
    work more than it costs a heavy single (Craven 2022: acute sleep loss is about -7.6% on
@@ -21579,18 +21815,11 @@ const SR_MIN_MATURITY     = 0.30;
 // `i` reads the debt as it stood on that day of the window (the last day when omitted), so
 // the learning engine pairs each past session with its own night's debt, not today's.
 function sleepDebtZ(win, i){
-  const TARGET = 8, REPAY = 0.5;
-  let debt = 0, n = 0;
   const end = i == null ? win.entries.length : i + 1;
-  win.entries.slice(Math.max(0, end - 14), end).forEach(e=>{
-    if(!e || e.durationHrs == null) return;
-    n++;
-    const d = TARGET - e.durationHrs;
-    debt += d > 0 ? d : d * REPAY;
-  });
-  if(!n) return { z:0, available:false, hours:0 };
-  // Six hours of accumulated debt is roughly one full night lost; call that one SD down.
-  return { z: Math.max(-3, Math.min(0, -debt / 6)), available:true, hours: Math.round(debt*10)/10, n };
+  const hrs = win.entries.slice(Math.max(0, end - SLEEP_DEBT_DAYS), end).reverse().map(e=> e ? e.durationHrs : null);
+  const r = sleepDebtOf(hrs, win.sleepNeed || sleepNeed());
+  if(!r) return { z:0, available:false, hours:0 };
+  return { z: r.z, available:true, hours: Math.round(r.debt*10)/10, n: r.n };
 }
 
 /* One day's composite from the channel set. `i` indexes the window; the last day is today. */
@@ -21642,6 +21871,7 @@ function srComponentsAt(win, i, debtZ){
     localFatigue: at(win.channels.localFatigue, 'zAcuteSeries'),
     jetLag:   at(win.channels.jetLag, 'zAcuteSeries'),
     hydration: at(win.channels.hydration, 'zAcuteSeries'),
+    feel:     at(win.channels.feel, 'zAcuteSeries'),
     /* The SMOOTHED series here, unlike load. Form is a level rather than an event — the
        question is where your training has been sitting, not what happened in one session, and
        the underlying index is already a mean of five. */
@@ -21873,6 +22103,15 @@ async function computeSystemicReadiness(asOfDate){
     gate = ILLNESS_GATE;
     gateReason = 'Something is disturbing your physiology. If you have been drinking or travelling that is probably it; otherwise consider that you may be getting ill. Either way this is not a training-load reading.';
   }
+  /* YOU SAID YOU ARE UNWELL. That used to only keep the day out of your baselines, so the score
+     could read a sick morning as a good one. Now it holds the score down: x0.6, or x0.4 if the
+     sensors agree (the radar is firing) or you marked it as worse than mild. */
+  const todayEntry = win.entries[win.entries.length - 1];
+  const unwell = todayEntry ? +todayEntry.unwell || 0 : 0;
+  if(unwell > 0){
+    gate = Math.min(gate, illness.firing || unwell >= 2 ? ILLNESS_GATE : UNWELL_GATE);
+    gateReason = gateReason || 'You said you feel unwell. Keep today easy.';
+  }
   try{
     const injuries = await getActiveInjuries();
     if(injuries.some(i=>i.currentSeverity >= REC_THRESH.injurySevereBlock)){
@@ -22021,8 +22260,9 @@ async function computeSystemicReadiness(asOfDate){
    you sleep again:
 
      a workout         ~13 points for a session the size you usually do, scaled by how big it
-                       was against your own typical one of its kind (tonnage for a lift, 90 a
-                       km or 15 a minute for a run), never under 4 or over 30
+                       was against your own typical one of its kind (tonnage for a lift, minutes
+                       times run intensity for a run), never under 4 or over 30, easing to 60%
+                       of that over the 8 hours after it
      activity          a point per 2,000 steps beyond what you have usually done by this time
                        of day (runs taken out), at most 8
      a long day        a point an hour past twelve hours awake, at most 6
@@ -22037,6 +22277,7 @@ async function computeSystemicReadiness(asOfDate){
 const CHARGE_SESSION_TYPICAL = 13, CHARGE_SESSION_MIN = 4, CHARGE_SESSION_MAX = 30;
 const CHARGE_STEPS_PER_POINT = 2000, CHARGE_ACTIVITY_MAX = 8;
 const CHARGE_LONG_DAY_H = 12, CHARGE_LONG_DAY_MAX = 6;
+const CHARGE_SESSION_KEEP = 0.6, CHARGE_SESSION_EASE_H = 8;   // a session's drain eases to 60% over 8 h
 /* HOW MUCH A SESSION REALLY TAKES OUT OF YOU, LEARNED FROM DAYS WITH TWO. The second session
    of a day is the only measurement of the first one's cost: the morning said X, the first
    session drained D, and the second came out at r against your trend. With the score's own
@@ -22101,8 +22342,9 @@ async function computeCharge(sr, opts){
   }
   let bwLine = [];
   try{ bwLine = await bodyweightTimeline(); } catch(e){}
+  // A run is minutes times how hard that kind is (runRawLoad), so intervals cost more than a jog.
   const loadOf = sn => sn.type === 'strength' ? sessionLoadOf(sn, bodyweightOn(bwLine, sn.date))
-    : sn.type === 'run' ? (sn.distanceKm ? sn.distanceKm * 90 : (sn.durationMin || 0) * 15) : 0;
+    : sn.type === 'run' ? runRawLoad(sn) : 0;
   const typical = {};
   ['strength', 'run'].forEach(t=>{
     const past = sessions.filter(sn=> sn && sn.type === t && sn.date < day && sn.date >= shiftDateStr(day, -60)).map(loadOf).filter(v=> v > 0);
@@ -22126,7 +22368,7 @@ async function computeCharge(sr, opts){
   // Runs Health saw that were not logged in the app (a Garmin run you never opened Dogfood for).
   if(o.before == null && entry && Array.isArray(entry.appleRuns) && !today.some(sn=> sn.type === 'run')){
     entry.appleRuns.forEach(r=>{
-      const load = r.distanceKm ? r.distanceKm * 90 : (r.durationMin || 0) * 15;
+      const load = runRawLoad(r);
       if(load > 0) parts.push({ label: 'run', pts: drainFor('run', load), at: r.start ? new Date(r.start).getTime() : null, health: true,
                                 size: typical.run ? load / typical.run : null });
     });
@@ -22167,6 +22409,17 @@ async function computeCharge(sr, opts){
       });
     } catch(e){}
   }
+  /* A SESSION'S COST EASES THROUGH THE DAY. Straight after it you have the whole cost; eight
+     hours on, CHARGE_SESSION_KEEP of it (60%). The rest is tomorrow morning's to settle. Only
+     sessions ease, and what you woke with does not move. */
+  const refMs = o.before != null ? o.before : (o.at || (day === todayStr ? Date.now() : localDateFrom(day).getTime() + 22.5 * 3600000));
+  parts.forEach(p=>{
+    if(!p.at || !(p.label === 'lift' || p.label === 'run' || p.label === 'conditioning')) return;
+    const h = Math.max(0, (refMs - p.at) / 3600000);
+    const keep = 1 - (1 - CHARGE_SESSION_KEEP) * Math.min(1, h / CHARGE_SESSION_EASE_H);
+    p.full = p.pts;
+    p.pts = Math.round(p.pts * keep);
+  });
   const spent = parts.reduce((a, p)=> a + p.pts, 0);
   return { charge: Math.max(0, Math.min(100, start - spent)), start, spent, parts, drainFactor: k };
 }
@@ -22175,7 +22428,7 @@ async function computeCharge(sr, opts){
    Sleep, fuel and water as scores of their own, 0 to 100, read the same way everywhere (the
    Fuel and Recover tabs, and Charge).
 
-     sleep      hours slept last night: 4 h or less is 0, 7.5 h or more is 100.
+     sleep      hours slept last night: 4 h or less is 0, your sleep need or more is 100.
      energy     calories logged against what you need BY NOW (your weight times 31, spread over
                 7:00 to 21:00). 90 to 115% of that is 100. Under it falls away quickly, over
                 it slowly.
@@ -22305,7 +22558,8 @@ async function pillarScoresFor(day, atMs){
   }
   let en = null; try{ en = JSON.parse((await window.storage.get(keyFor(d))).value); } catch(e){}
   const hrs = en ? parseFloat(en.durationHrs) : NaN;
-  if(isFinite(hrs) && hrs > 0){ out.sleepHrs = hrs; out.sleep = Math.round(pillarClamp(100 * (hrs - 4) / 3.5, 0, 100)); }
+  // 4 h or less is 0, your sleep need (sleepNeed, 8 h until learned) is 100.
+  if(isFinite(hrs) && hrs > 0){ const need = await loadSleepNeed(); out.sleepHrs = hrs; out.sleep = Math.round(pillarClamp(100 * (hrs - 4) / (need - 4), 0, 100)); }
   return out;
 }
 async function pillarDrains(day, atMs){
@@ -22348,7 +22602,7 @@ async function pillarDrains(day, atMs){
    TRAINING AGAINST SLEEP. Two numbers and one score. Load this week against your usual week
    (the last seven days over a quarter of the last 28), and average sleep over seven nights.
    The score is 100 on a full night's sleep however hard the week; short sleep costs more when
-   the week is also heavier than usual. 7.5 h average is full sleep, 5.5 h is none. The ratio
+   the week is also heavier than usual. Your sleep need is full sleep, 2 h under it none. The ratio
    is a guide, not a rule: research on load ratios is divided, so there is no hard line. */
 async function pillarSettings(){
   const o = { cal: null, protein: null, waterL: null, goal: 'maintain' };
@@ -22415,7 +22669,9 @@ async function pillarBalance(){
   out.nights = hrs.length;
   if(hrs.length >= 3){
     out.sleepAvg = hrs.reduce((x, y)=> x + y, 0) / hrs.length;
-    const sf = pillarClamp((out.sleepAvg - 5.5) / 2, 0, 1), lf = out.acwr == null ? 1 : pillarClamp(1 - (out.acwr - 1) / 0.5, 0, 1);
+    // Full marks at your sleep need, none two hours under it.
+    const need = await loadSleepNeed();
+    const sf = pillarClamp((out.sleepAvg - (need - 2)) / 2, 0, 1), lf = out.acwr == null ? 1 : pillarClamp(1 - (out.acwr - 1) / 0.5, 0, 1);
     out.score = Math.round(100 * (1 - (1 - sf) * (0.4 + 0.6 * (1 - lf))));
   }
   return out;
@@ -22727,9 +22983,7 @@ async function bedtimeAdvice(){
   if(pairs.length < 14) return null;
   const wake = med(wakesSame.length >= 3 ? wakesSame : wakes);
   if(wake == null) return null;
-  const scores = pairs.map(p=> p.s).sort((a, b)=> a - b);
-  const q75 = scores[Math.floor(scores.length * 0.75)];
-  const need = Math.max(6.5, Math.min(9.5, med(pairs.filter(p=> p.s >= q75).map(p=> p.h))));
+  const need = await learnSleepNeed(pairs);
   const overhead = Math.max(0, Math.min(90, over.length >= 5 ? med(over) : 20));
   const bed = Math.round(((wake - need * 60 - overhead) % 1440 + 1440) % 1440 / 5) * 5 % 1440;
   const mh = pairs.reduce((a, p)=> a + p.h, 0) / pairs.length, ms = pairs.reduce((a, p)=> a + p.s, 0) / pairs.length;
@@ -23303,7 +23557,7 @@ function computeCapacityFromValues(pairs, todayVals){
   return { available:true, score, z:predictedZ, label, n: pairs.length, topLabel };
 }
 
-/* Hours owed against an 8h target across the last fourteen logged nights. Split out of
+/* Hours owed against your sleep need (sleepNeed) across the last fourteen nights. Split out of
    computeSleepDebt because the mark now reads it too, and two copies of a number this
    visible would eventually disagree — the readout saying one thing and the eyes another. */
 /* THE SAME DEBT THE SCORE USES. This read the last fourteen LOGGED nights with no credit for
@@ -23312,25 +23566,22 @@ function computeCapacityFromValues(pairs, todayVals){
    disagree by hours. Now it is the score's own figure, never shown below zero. */
 async function sleepDebtHours(asOf){
   try{
-    const TARGET = 8, REPAY = 0.5;
-    let debt = 0, n = 0;
-    for(let i = 13; i >= 0; i--){
-      const d = shiftDateStr(asOf, -i);
+    const need = await loadSleepNeed();
+    const hrs = [];
+    for(let i = 0; i < SLEEP_DEBT_DAYS; i++){
       let e = null;
-      try{ e = JSON.parse((await window.storage.get(keyFor(d))).value); } catch(err){}
-      if(!e || e.durationHrs == null) continue;
-      n++;
-      const short = TARGET - e.durationHrs;
-      debt += short > 0 ? short : short * REPAY;
+      try{ e = JSON.parse((await window.storage.get(keyFor(shiftDateStr(asOf, -i)))).value); } catch(err){}
+      hrs.push(e ? e.durationHrs : null);
     }
-    return n ? { debt: Math.max(0, debt), nights:n } : null;
+    const r = sleepDebtOf(hrs, need);
+    return r ? { debt: Math.max(0, r.debt), nights: r.n, need } : null;
   } catch(e){ return null; }
 }
 async function computeSleepDebt(){
   const out = document.getElementById('sleepDebtOut');
   const r = await sleepDebtHours(dateInput.value);
   out.innerHTML = r
-    ? `Sleep debt: <b>${r.debt.toFixed(1)}h</b> over the last 14 days, ${r.nights} night${r.nights===1?'':'s'} logged (vs 8hr/night target)`
+    ? `Sleep debt: <b>${r.debt.toFixed(1)}h</b> over the last 14 days, ${r.nights} night${r.nights===1?'':'s'} logged (vs ${hmOf(r.need)} a night)`
     : 'Sleep debt: —';
 }
 
@@ -31945,8 +32196,7 @@ async function fitnessSummary(){
   const races = bestRun ? RACES.map(R=> ({ k: R.k, min: bestRun.min * Math.pow(R.km / bestRun.km, 1.06) })) : null;
 
   // ---- Sleep score, last night and the week.
-  let need = 8;
-  try{ const a = await bedtimeAdvice(); if(a && a.need) need = a.need; } catch(e){}
+  const need = await loadSleepNeed();
   const nights = [];
   for(let i = 0; i < 14; i++){
     const d = shiftDateStr(todayStr, -i);
@@ -33091,8 +33341,8 @@ async function getRestingHRBaseline(beforeDate){
 }
 
 // Readiness gate for a scheduled hard (tempo/interval) run.
-// Fires only if 2+ of the 3 objective signals are present (no RPE/soreness input, since
-// this app deliberately excludes subjective tracking).
+// Fires only if 2+ of the 3 objective signals are present. The optional 1-5 morning rating
+// feeds the readiness score (the feel channel), not this gate.
 async function checkHRVDecline3Day(){
   // A single low HRV reading isn't a fatigue signal (Buchheit 2014 — HRV can follow a
   // bell-shaped trajectory across a training block, so a lone dip can reflect normal
@@ -53495,7 +53745,7 @@ loadGoalProfile().then(async ()=>{
     var last=v[v.length-1], dd=wkDelta(v), cls='md', dt='';
     if(dd!=null && Math.abs(dd)>=0.05){ dt=(dd>0?'↑ ':'↓ ')+(Math.abs(dd)>=10?Math.round(Math.abs(dd)):(Math.round(Math.abs(dd)*10)/10)); if(m[2]!==0 && ((dd>0)===(m[2]>0))) cls+=' good'; }
     var per=(typeof selectedTrendPeriod==='string')?selectedTrendPeriod:'daily';
-    headEl.innerHTML='<span class="big">'+(Math.round(last*10)/10)+(m[1]?(k==='charge'?' '+m[1]:'<small>'+m[1].trim()+'</small>'):'')+'</span>'+(dt?'<span class="'+cls+'">'+dt+'</span>':'')+'<span class="cap">'+(k==='sleepDebt'?'Sleep debt over the last 14 days':m[0]+(v.length>1?' · vs last week':''))+'</span>'+(k==='sleepDebt'?'<span class="cap">Hours of sleep owed against 8 h a night. A long night pays back half.</span>':'');
+    headEl.innerHTML='<span class="big">'+(Math.round(last*10)/10)+(m[1]?(k==='charge'?' '+m[1]:'<small>'+m[1].trim()+'</small>'):'')+'</span>'+(dt?'<span class="'+cls+'">'+dt+'</span>':'')+'<span class="cap">'+(k==='sleepDebt'?'Sleep debt over the last 14 days':m[0]+(v.length>1?' · vs last week':''))+'</span>'+(k==='sleepDebt'?'<span class="cap">Hours of sleep owed against '+(Math.round(sleepNeed()*4)/4)+' h a night. A long night pays back half.</span>':'');
     headEl.classList.add('on');
   }
   /* Studio look: Track opens on one big figure and one chart, then the rows. Tapping a row picks what the figure and chart show. */
@@ -55265,8 +55515,8 @@ loadGoalProfile().then(async ()=>{
         fuel:['Fuel score','<p class="s3-p">Calories and protein against what you need by this time of day. Your target is about 31 calories per kg of bodyweight, and 1.6 g of protein per kg.</p><p class="s3-p">Right on track for the day so far is 100. Falling well behind drops it quickly. Going over the whole day’s target drops it slowly. Eating early never does.</p><p class="s3-p"><b>In Charge:</b> if you are well behind on food, Charge loses up to 5 points. Days you have not logged are never counted against you.</p>'],
         water:['Hydration score','<p class="s3-p">Water logged against about 37 ml per kg of bodyweight, by this time of day.</p><p class="s3-p"><b>In Charge:</b> being well behind on water takes up to 3 points off. Days you have not logged are never counted against you.</p>'],
         ea:['Energy availability','<p class="s3-p">What is left for your body to run on after training: calories eaten, minus what the day’s exercise burned, per kg of lean mass. It needs your weight, your body fat and at least two meals logged.</p><p class="s3-p">Below 30 is the line sports medicine uses for being under-fuelled. Around 45 is where things work best. The research behind it is mostly in women and is debated, so treat it as a flag and not a verdict.</p><p class="s3-p"><b>In Charge:</b> if yesterday was under 30, Charge loses up to 4 points today.</p>'],
-        balance:['Training and sleep','<p class="s3-p">Two numbers. How big this week of training is against your usual week, and how long you have been sleeping on average over the last seven nights.</p><p class="s3-p">A full night’s sleep scores 100 however hard the week. Short sleep costs more when the week is also heavier than usual. 7.5 hours is full sleep, 5.5 hours is none.</p><p class="s3-p">It is a guide, not a rule. Research on training load ratios is divided, so there is no hard line. It does not change Charge.</p>'],
-        sleep:['Sleep score','<p class="s3-p">Hours slept last night. 4 hours or less scores 0 and 7.5 hours or more scores 100.</p><p class="s3-p"><b>In Charge:</b> sleep already sets where Charge starts each morning, along with sleep debt and how regular your sleep is, so it is not counted twice.</p>']
+        balance:['Training and sleep','<p class="s3-p">Two numbers. How big this week of training is against your usual week, and how long you have been sleeping on average over the last seven nights.</p><p class="s3-p">A full night’s sleep scores 100 however hard the week. Short sleep costs more when the week is also heavier than usual. Your sleep need is full sleep, two hours under it is none.</p><p class="s3-p">It is a guide, not a rule. Research on training load ratios is divided, so there is no hard line. It does not change Charge.</p>'],
+        sleep:['Sleep score','<p class="s3-p">Hours slept last night. 4 hours or less scores 0. Your sleep need scores 100.</p><p class="s3-p"><b>In Charge:</b> sleep already sets where Charge starts each morning, along with sleep debt and how regular your sleep is, so it is not counted twice.</p>']
       }[kind];
       openSheet(T[0],T[1]);
     }
@@ -55580,9 +55830,8 @@ loadGoalProfile().then(async ()=>{
       function med(a){ var b=a.slice().sort(function(x,y){ return x-y; }), n=b.length; return n?(n%2?b[(n-1)/2]:(b[n/2-1]+b[n/2])/2):null; }
       for(var i=1;i<=60;i++){ var d=shiftDateStr(todayStr,-i), e=await jget('entry:'+d,null); if(!e) continue; var h=+e.durationHrs;
         if(i<=28&&h>0&&ser[d]!=null&&!e.sleepEst) pairs.push({h:h,s:ser[d]}); var w=toMin(e.wakeClock); if(i<=28&&w!=null) wakes.push(w); }
-      var wake=med(wakes), need=7.5, pred=null;
-      if(pairs.length>=7){ var sc=pairs.map(function(p){ return p.s; }).sort(function(a,b){ return a-b; }), q=sc[Math.floor(sc.length*.75)];
-        need=Math.max(6.5,Math.min(9.5,Math.round(med(pairs.filter(function(p){ return p.s>=q; }).map(function(p){ return p.h; }))*4)/4));
+      var wake=med(wakes), need=await learnSleepNeed(pairs), pred=null;
+      if(pairs.length>=7){
         var mh=0, ms=0; pairs.forEach(function(p){ mh+=p.h; ms+=p.s; }); mh/=pairs.length; ms/=pairs.length;
         var sxy=0, sxx=0; pairs.forEach(function(p){ sxy+=(p.h-mh)*(p.s-ms); sxx+=(p.h-mh)*(p.h-mh); });
         pred=Math.max(0,Math.min(100,Math.round(ms+(sxx>0?sxy/sxx:0)*(need-mh)))); }
@@ -55653,7 +55902,7 @@ loadGoalProfile().then(async ()=>{
     }
     function weekMode(){ var b=rp&&rp.querySelector('.s3-seg button[data-m="week"]'); if(b) b.click(); }
     function infoSheet(kind){
-      var NP=R.plan||{need:7.5};
+      var NP=R.plan||{need:sleepNeed()};
       if(kind==='sleepstreak') openSheet('Sleep streak','<p class="s3-p">Nights of 7 hours or more in a row. Tonight does not count against it until it is logged.</p><p class="s3-p">'+(R.ss?'You are on '+plural(R.ss.n,'night')+'.':'')+'</p>');
       else if(kind==='bed') openSheet('Bedtime','<p class="s3-p">Your best mornings came after about '+hm(NP.need)+' of sleep. With your usual '+(NP.wake||'')+' wake and 15 minutes to fall asleep, that is lights out by '+(NP.bed||'')+'.</p>');
     }
