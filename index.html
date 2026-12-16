@@ -18016,7 +18016,7 @@ function haptic(kind){
         : kind === 'success' || kind === 'error' || kind === 'warning' ? hapticsPlugin.notification({ type: kind })
         : hapticsPlugin.impact({ style: kind === 'thud' ? 'medium' : 'light' });
       if(p && p.catch) p.catch(()=>{});
-    } else if(navigator.vibrate){
+    } else if(navigator.vibrate && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)){
       navigator.vibrate(kind === 'tick' ? 4 : kind === 'thud' ? 16 : kind === 'error' ? [12, 60, 12] : kind === 'success' ? 10 : 6);
     }
   } catch(e){}
