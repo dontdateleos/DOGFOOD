@@ -21,11 +21,19 @@
 </script>
 <script>try{ document.documentElement.setAttribute("data-contours",localStorage.getItem("studio:contours")||"on"); }catch(e){}</script>
 <script>/* DATA VERSION: a counter that moves whenever anything stored actually changes (writing the value it already holds does not count). A tab uses it to know whether what it last drew is still true, so changing tab does not redraw a page nothing has touched. */
-try{ window.__dv=0; var __sp=Storage.prototype, __si=__sp.setItem, __sr=__sp.removeItem, __sc=__sp.clear;
-__sp.setItem=function(k,v){ try{ if(this===window.localStorage && !/^(eyes|bk|sync):/.test(k) && this.getItem(k)!==String(v)) window.__dv++; }catch(e){} return __si.call(this,k,v); };
-__sp.removeItem=function(k){ try{ if(this===window.localStorage && !/^(eyes|bk|sync):/.test(k) && this.getItem(k)!==null) window.__dv++; }catch(e){} return __sr.call(this,k); };
-__sp.clear=function(){ window.__dv++; return __sc.call(this); };
-addEventListener('pointerdown',function(){ window.__touchAt=Date.now(); },true); }catch(e){}</script>
+/* Two more counters ride on the same hook, for the read caches: __kv moves whenever a key is added or removed (the key list behind storage.list), and __pv[prefix] whenever a value under that prefix ("training", "entry", ...) changes. The session clock (df_sess0) rewrites itself every second and changes nothing any page draws, so it does not move __dv. */
+try{ window.__dv=0; window.__kv=0; window.__pv={}; var __sp=Storage.prototype, __si=__sp.setItem, __sr=__sp.removeItem, __sc=__sp.clear, __dvSkip=/^(?:(?:eyes|bk|sync):|df_sess0$)/;
+var __pvb=function(k){ var pf=String(k).split(':')[0]; window.__pv[pf]=(window.__pv[pf]||0)+1; };
+__sp.setItem=function(k,v){ try{ if(this===window.localStorage){ var o=this.getItem(k); if(o===null) window.__kv++; if(o!==String(v)){ __pvb(k); if(!__dvSkip.test(k)) window.__dv++; } } }catch(e){} return __si.call(this,k,v); };
+__sp.removeItem=function(k){ try{ if(this===window.localStorage && this.getItem(k)!==null){ window.__kv++; __pvb(k); if(!__dvSkip.test(k)) window.__dv++; } }catch(e){} return __sr.call(this,k); };
+__sp.clear=function(){ window.__dv++; window.__kv++; window.__pv['*']=(window.__pv['*']||0)+1; return __sc.call(this); };
+addEventListener('storage',function(ev){ try{ window.__kv++; window.__dv++; if(ev.key==null) window.__pv['*']=(window.__pv['*']||0)+1; else __pvb(ev.key); }catch(e){} });
+addEventListener('pointerdown',function(){ window.__touchAt=Date.now(); },true); }catch(e){}
+/* AN EXERCISE FIGURE'S FRAMES ARE NOT NEWS. The animated figures redraw their own drawing fifteen times a second, and every observer watching the page for changes woke for each frame: the log sheet re-read its rows, the unit and wording passes queued, the restyle sweep walked the whole page. A change wholly inside a figure (.pmfig) concerns nothing but the figure, so those records are left out, and an observer with nothing left is not called. Putting a figure on the page, or taking one off, still reaches everyone as before. */
+try{ (function(){ var MO=window.MutationObserver; if(!MO) return;
+  var inFig=function(n){ var e=n&&(n.nodeType===1?n:n.parentElement); return !!(e&&e.closest&&e.closest('.pmfig')); };
+  var W=function(cb){ return new MO(function(recs,ob){ var keep=null; for(var i=0;i<recs.length;i++){ if(inFig(recs[i].target)){ if(!keep) keep=recs.slice(0,i); } else if(keep) keep.push(recs[i]); } if(keep&&!keep.length) return; return cb.call(this,keep||recs,ob); }); };
+  W.prototype=MO.prototype; window.MutationObserver=W; })(); }catch(e){}</script>
 <script>try{ var __sm=localStorage.getItem("studio:mode"); if(__sm!=="black"){ __sm="white"; if(localStorage.getItem("studio:mode")!=="white") localStorage.setItem("studio:mode","white"); } document.documentElement.classList.add("studio"); document.documentElement.setAttribute("data-studio",__sm); }catch(e){ document.documentElement.classList.add("studio"); document.documentElement.setAttribute("data-studio","white"); }</script>
 <!-- Home screen / "Add to Home Screen" support — makes the app launch fullscreen
      (no Safari address bar) with a proper icon and name, rather than opening as a
@@ -10195,8 +10203,36 @@ async function requestPersistentStorage(){
     return (storagePersisted = await navigator.storage.persist());
   } catch(e){ return (storagePersisted = null); }
 }
+let _lsKeys = null, _lsKv = -1;
+const _lsByPrefix = new Map();
+function lsKeysFor(prefix){
+  const kv = window.__kv;
+  // Without the hook there is nothing to say when the list changed, so it is walked every time.
+  const cacheable = typeof kv === 'number';
+  if(!cacheable || !_lsKeys || _lsKv !== kv){
+    const all = [];
+    for(let i=0; i<localStorage.length; i++){ const k = localStorage.key(i); if(k) all.push(k); }
+    _lsByPrefix.clear();
+    if(!cacheable) return all.filter(k=> k.startsWith(prefix));
+    _lsKeys = all; _lsKv = kv;
+  }
+  let hit = _lsByPrefix.get(prefix);
+  if(!hit){ hit = prefix ? _lsKeys.filter(k=> k.startsWith(prefix)) : _lsKeys; _lsByPrefix.set(prefix, hit); }
+  return hit;
+}
+/* A stamp of everything stored under the given prefixes ("training", "entry", ...) and the day.
+   A read cache keeps its result while the stamp is the same, so it lives until a write it reads
+   actually lands, rather than for a guessed number of seconds. */
+function dataVer(...prefixes){
+  const P = window.__pv || {};
+  let day = ''; try{ day = todayStr; } catch(e){}
+  let s = day + '|' + (P['*'] || 0);
+  for(const p of prefixes) s += '|' + (P[p] || 0);
+  return s;
+}
 if(!window.storage){
   window.storage = {
+    __ls: true,
     async set(key, value){
       try{
         localStorage.setItem(key, value);
@@ -10211,14 +10247,14 @@ if(!window.storage){
       if(value === null) throw new Error('Key not found: ' + key);
       return { key, value, shared: false };
     },
+    /* THE KEY LIST IS READ ONCE, NOT ON EVERY LIST. Walking localStorage.key(i) over every key
+       was the single largest cost at launch: a year and a half of history is a few thousand keys,
+       and a cold start listed them hundreds of times. The list only changes when a key is added or
+       removed, which the Storage hook in the head counts (__kv), so it is kept until then, in the
+       same order the walk gives. Each prefix's slice is kept too. Callers get their own copy. */
     async list(prefix){
       prefix = prefix || '';
-      const keys = [];
-      for(let i=0; i<localStorage.length; i++){
-        const k = localStorage.key(i);
-        if(k && k.startsWith(prefix)) keys.push(k);
-      }
-      return { keys, prefix, shared: false };
+      return { keys: lsKeysFor(prefix).slice(), prefix, shared: false };
     },
     async delete(key){
       const existed = localStorage.getItem(key) !== null;
@@ -10251,6 +10287,9 @@ if(!window.storage){
   const set = s.set.bind(s), del = s.delete.bind(s);
   const drop = key => {
     const k = String(key);
+    // A host storage that is not localStorage never passes the hook in the head, so its writes
+    // move the read-cache stamps here instead.
+    if(!s.__ls){ try{ const P = window.__pv = window.__pv || {}, pf = k.split(':')[0]; P[pf] = (P[pf] || 0) + 1; window.__kv = (window.__kv || 0) + 1; } catch(e){} }
     try{
       if(k.startsWith('training:')) invalidateTrainingSessions();
       else if(k.startsWith('entry:')) invalidateSignalWindows();
@@ -11174,23 +11213,39 @@ function restingPulseTiming(base){
    as two small numbers in a bracket. Rendered as steadiness it is the one cue in here that
    makes the app more honest rather than more charming: you see it is unsure before you read
    what it claims. Settles to nothing as the baseline matures. */
-let uncertainTimer = null, uncertainAmp = 0;
+let uncertainTimer = null, uncertainAmp = 0, uncertainAnim = null;
+/* THE DRIFT RUNS AS ONE ANIMATION, NOT A TIMER. It was a custom property rewritten every 90 ms,
+   and each rewrite restyled the page: on a phone that was a fifth of the main thread, all the
+   time, for anyone whose score is still unsure. The same path (sin t/430 across, cos t/670
+   down, sampled every 90 ms) is now handed to the browser once, as keyframes on `translate`,
+   which adds to the gaze's own transform and runs off the main thread. One loop is 37.85 s,
+   fourteen periods across and nine down, so it joins up to within a hair. A slow check moves it
+   along if the mark moves to another spot (the docked chip). */
+const UNCERTAIN_LOOP_MS = 37850, UNCERTAIN_STEP_MS = 90;
 function setUncertainGaze(ciLow, ciHigh){
   clearInterval(uncertainTimer); uncertainTimer = null;
+  if(uncertainAnim){ try{ uncertainAnim.cancel(); } catch(e){} uncertainAnim = null; }
   const span = (ciLow != null && ciHigh != null) ? Math.abs(ciHigh - ciLow) : 0;
   // Under six points of interval is a settled reading and gets no drift at all.
   uncertainAmp = (!anim('uncertainGaze') || span < 6) ? 0 : Math.min(2.6, (span - 6) / 7);
   if(!uncertainAmp || eyeMotionOff()) return;
-  const t0 = performance.now();
-  uncertainTimer = setInterval(()=>{
-    if(document.hidden) return;
-    // performance.now, not Date.now: monotonic, and a wall clock that does not move (a
-    // device asleep, a test with a fixed time) would otherwise freeze the drift at zero.
-    const t = performance.now() - t0;
-    const el = eyeGazeEl(); if(!el) return;
-    el.style.setProperty('--eye-drift-x', (Math.sin(t/430) * uncertainAmp).toFixed(2) + 'px');
-    el.style.setProperty('--eye-drift-y', (Math.cos(t/670) * uncertainAmp * 0.55).toFixed(2) + 'px');
-  }, 90);
+  const amp = uncertainAmp, kf = [];
+  for(let t = 0; t < UNCERTAIN_LOOP_MS; t += UNCERTAIN_STEP_MS){
+    kf.push({ offset: t / UNCERTAIN_LOOP_MS, translate: (Math.sin(t/430) * amp).toFixed(2) + 'px ' + (Math.cos(t/670) * amp * 0.55).toFixed(2) + 'px' });
+  }
+  kf.push({ offset: 1, translate: kf[0].translate });
+  let on = null;
+  const place = ()=>{
+    const el = eyeGazeEl();
+    if(el === on) return;
+    const at = uncertainAnim ? uncertainAnim.currentTime : 0;
+    if(uncertainAnim){ try{ uncertainAnim.cancel(); } catch(e){} uncertainAnim = null; }
+    on = el;
+    if(!el || typeof el.animate !== 'function') return;
+    try{ uncertainAnim = el.animate(kf, { duration: UNCERTAIN_LOOP_MS, iterations: Infinity }); uncertainAnim.currentTime = at || 0; } catch(e){ uncertainAnim = null; }
+  };
+  place();
+  uncertainTimer = setInterval(()=>{ if(!document.hidden) place(); }, 1000);
 }
 
 /* glanceAtNumber has the mark look down at the number once it lands. There used to be a
@@ -18834,26 +18889,52 @@ function kishN(ws){
    Invalidated by hand wherever training: is written or deleted — the same discipline
    _sigWindowCache already runs on. A cache is only as correct as its invalidation, so if a
    new writer appears it must call invalidateTrainingSessions() or this goes stale. */
-let _trainingRaw = null;
+let _trainingRaw = null, _trainingVer = null, _trainingLoad = null, _trainingSorted = null, _trainingShared = null;
 function invalidateTrainingSessions(){
-  _trainingRaw = null;
+  _trainingRaw = null; _trainingLoad = null; _trainingSorted = null; _trainingShared = null;
   // The Training lines on Build read through their own cache; a saved session clears it so
   // they show the session the moment you are back, not a minute later.
   try{ _trainCache = null; _fitCache = null; _progCache = null; } catch(e){}
 }
-async function getAllTrainingSessions(){
-  if(!_trainingRaw){
+/* ONE READ, HOWEVER MANY ASK AT ONCE. At launch a dozen callers asked for the sessions in the
+   same moment, and each found the cache empty and read every training: key itself. The read in
+   flight is shared, and the cache is also checked against the training stamp (dataVer), so a
+   write that somehow skipped the hook still cannot leave it stale. */
+async function loadTrainingRaw(){
+  const ver = dataVer('training');
+  if(_trainingRaw && _trainingVer === ver) return _trainingRaw;
+  if(_trainingLoad && _trainingLoad.ver === ver) return _trainingLoad.p;
+  const p = (async ()=>{
     const res = await window.storage.list('training:');
-    if(!res || !res.keys) return [];
-    const raw = [];
+    if(!res || !res.keys) return null;
+    const raw = [], keys = [];
     for(const k of res.keys){
-      try{ raw.push((await window.storage.get(k)).value); } catch(e){}
+      try{ raw.push((await window.storage.get(k)).value); keys.push(k); } catch(e){}
     }
-    _trainingRaw = raw;
+    raw.keys = keys;
+    return raw;
+  })();
+  const job = _trainingLoad = { ver, p };
+  const raw = await p;
+  if(_trainingLoad === job){
+    _trainingLoad = null;
+    if(raw){ _trainingRaw = raw; _trainingVer = ver; _trainingSorted = null; _trainingShared = null; }
   }
-  const sessions = [];
-  for(const v of _trainingRaw){
-    try{ sessions.push(JSON.parse(v)); } catch(e){}
+  return raw;
+}
+/* Every training: record as [key, raw JSON], in storage order, for readers that go by the key. */
+async function trainingKeyedRaw(){
+  const raw = await loadTrainingRaw();
+  if(!raw) return [];
+  const keys = raw.keys || [];
+  return raw.map((v, i)=> [keys[i], v]);
+}
+/* The records in session order, as their raw JSON: sorted once per read rather than per call. */
+function trainingSortedRaw(raw){
+  if(_trainingSorted && _trainingSorted.raw === raw) return _trainingSorted.list;
+  const rows = [];
+  for(const v of raw){
+    try{ rows.push({ v, s: JSON.parse(v) }); } catch(e){}
   }
   /* Chronological, always. This came back in whatever order storage.list happened to yield,
      which is not a defined order and not necessarily the same one twice. Two things read
@@ -18870,11 +18951,37 @@ async function getAllTrainingSessions(){
 
      Ascending by date, then by slot, so am reads before pm on the same day. Callers that
      already sort are unaffected — sorting a sorted list is the same list. */
-  sessions.sort((a, b)=>
+  rows.sort((x, y)=>{ const a = x.s, b = y.s; return (
     String(a.date || '').localeCompare(String(b.date || '')) ||
     String(a.slot || '').localeCompare(String(b.slot || '')) ||
-    ((a.timestamp || 0) - (b.timestamp || 0)));
+    ((a.timestamp || 0) - (b.timestamp || 0))); });
+  const list = rows.map(r=> r.v);
+  _trainingSorted = { raw, list };
+  return list;
+}
+/* Every call gets its own freshly parsed objects, so a caller that edits one (several do, on the
+   way to saving it) can never change what the next caller sees. */
+async function getAllTrainingSessions(){
+  const raw = await loadTrainingRaw();
+  if(!raw) return [];
+  const sessions = [];
+  for(const v of trainingSortedRaw(raw)) sessions.push(JSON.parse(v));
   return sessions;
+}
+/* The same list, shared and frozen, for readers that only look: the readiness window, Charge and
+   the trend lines ask for it dozens of times a render. Never hand this to code that edits a
+   session; that is what getAllTrainingSessions is for. */
+async function getAllTrainingSessionsShared(){
+  const raw = await loadTrainingRaw();
+  if(!raw) return Object.freeze([]);
+  if(_trainingShared && _trainingShared.raw === raw) return _trainingShared.list;
+  const list = Object.freeze(trainingSortedRaw(raw).map(v=> deepFreeze(JSON.parse(v))));
+  _trainingShared = { raw, list };
+  return list;
+}
+function deepFreeze(o){
+  if(o && typeof o === 'object' && !Object.isFrozen(o)){ Object.freeze(o); for(const k in o) deepFreeze(o[k]); }
+  return o;
 }
 
 // capacityIndex: today's output vs trailing baseline of same session type, computed from
@@ -19140,11 +19247,15 @@ function hrvBaselineFrom(values){
    Memoised: the score, the seven-day trace and the swipe all want a window for a date, and
    each build is sixty storage reads. Cleared whenever an entry is written. */
 const _sigWindowCache = new Map();
-// Short-lived on purpose. Entries are written from several places — the save button, the
-// Oura sync, the Apple Health import — and an invalidation hook on each of them is a hook
-// somebody will forget. A two-second life collapses a render's worth of calls into one read
-// and cannot outlive the render that made it.
+/* Kept for two seconds as before, and past that for as long as nothing it reads has changed.
+   Two seconds alone was because entries are written from several places and a hook on each is a
+   hook somebody forgets; but a launch on a phone runs well past two seconds, so the same windows
+   were rebuilt again and again (a second of work each time on a long history). The stamp
+   (dataVer) moves on any write under the prefixes a window reads, from any writer, so nothing
+   has to remember to clear it. */
 const SIG_CACHE_MS = 2000;
+const SIG_CACHE_PREFIXES = ['entry', 'training', 'bodymetrics', 'weekplan', 'settings', 'goals'];
+function sigCacheVer(){ return dataVer(...SIG_CACHE_PREFIXES); }
 /* The windows are cached by date, but each of the seven days the trace draws builds its own
    sixty-day window, and consecutive windows overlap almost entirely — so the same entry:
    records were read 546 times against a handful of distinct days. Caching the raw record per
@@ -19161,14 +19272,15 @@ async function readEntryRaw(date){
   return raw;
 }
 // The learned weights read the same entries, so their minute-long cache goes with them.
-function invalidateSignalWindows(){ _sigWindowCache.clear(); _entryRaw.clear(); try{ _learnedCache = null; }catch(e){} }
+function invalidateSignalWindows(){ _sigWindowCache.clear(); _entryRaw.clear(); try{ _learnedCache = null; _learnedByDate.clear(); }catch(e){} }
 async function buildSignalWindow(asOfDate, days){
   const span = days || SIG_BASE_DAYS;
   const cacheKey = `${asOfDate}|${span}`;
+  const ver = sigCacheVer();
   const hit = _sigWindowCache.get(cacheKey);
-  if(hit && (Date.now() - hit.at) < SIG_CACHE_MS) return hit.win;
+  if(hit && (hit.ver === ver || (Date.now() - hit.at) < SIG_CACHE_MS)) return hit.win;
   const built = await buildSignalWindowUncached(asOfDate, span);
-  _sigWindowCache.set(cacheKey, { at: Date.now(), win: built });
+  _sigWindowCache.set(cacheKey, { ver, at: Date.now(), win: built });
   return built;
 }
 /* A RUN'S LOAD: minutes times how hard that kind of run is (RUN_INTENSITY; easy is 1). Without a
@@ -19253,6 +19365,31 @@ function sleepDebtOf(hrs, need){
   if(!n) return null;
   return { debt, n, z: Math.max(-3, Math.min(SLEEP_DEBT_MAX_Z, -debt / SLEEP_DEBT_H_PER_Z)) };
 }
+/* Morning damage by the sessions before it (see tissueDamageBefore in the window build). The
+   sessions are in date order, so "before this morning" is always a run from the start of the
+   list, and that run is named by a running hash of the records in it: a session logged today
+   leaves every earlier morning's name, and so its answer, as it was. */
+const _tissueMemo = new Map(), _sessPrefix = new WeakMap();
+function sessionPrefixKeys(list){
+  let m = _sessPrefix.get(list);
+  if(m) return m;
+  const keys = ['0'], dates = [];
+  let h1 = 0x811c9dc5, h2 = 5381, sorted = true, prev = '';
+  for(let i = 0; i < list.length; i++){
+    const sn = list[i], raw = sn && sn.date;
+    if(raw && typeof raw !== 'string') sorted = false;
+    const ds = String(raw || '');
+    if(ds < prev) sorted = false;
+    prev = ds; dates.push(ds);
+    const j = JSON.stringify(sn) || '';
+    for(let c = 0; c < j.length; c++){ const x = j.charCodeAt(c); h1 = Math.imul(h1 ^ x, 16777619); h2 = (Math.imul(h2, 33) + x) | 0; }
+    h1 = Math.imul(h1 ^ 0x1f, 16777619);
+    keys.push((i + 1) + ':' + (h1 >>> 0).toString(36) + ':' + (h2 >>> 0).toString(36));
+  }
+  m = { keys, dates, sorted };
+  _sessPrefix.set(list, m);
+  return m;
+}
 async function buildSignalWindowUncached(asOfDate, days){
   const span = days || SIG_BASE_DAYS;
   const need = await loadSleepNeed();
@@ -19299,7 +19436,8 @@ async function buildSignalWindowUncached(asOfDate, days){
      rest; and distance alone made intervals cost the same as an easy jog. */
   const loadByDate = {};
   let _sessions = [];
-  try{ _sessions = await getAllTrainingSessions(); } catch(err){}
+  // Read-only from here on, so the shared list (see getAllTrainingSessionsShared).
+  try{ _sessions = await getAllTrainingSessionsShared(); } catch(err){}
   let _bwLine = [];
   try{ _bwLine = await bodyweightTimeline(); } catch(err){}
   // Runs Apple Health recorded that were not logged in the app (a Garmin run is still a run).
@@ -19477,11 +19615,25 @@ async function buildSignalWindowUncached(asOfDate, days){
   if(planAreas.length && !areasByDate[asOf]) areasByDate[asOf] = planAreas;
   // Capacity per group: the 90th percentile of its own morning damage over the last 90 days.
   const capOf = {};
+  /* The damage on a morning depends only on the sessions before it, so it is worked out once per
+     morning for a given set of sessions and shared between the windows that ask (the score's,
+     the learning's year, each day of the trace), which ask for the same mornings over and over.
+     Keyed by the shared session list itself and the Health-only runs before that morning. */
+  const pre = sessionPrefixKeys(_sessions);
+  const tissueDamageBefore = d=>{
+    if(!pre.sorted) return tissueDamage(tissueSessions.filter(sn=> sn.date < d), d).damage;
+    let lo = 0, hi = pre.dates.length;
+    while(lo < hi){ const mid = (lo + hi) >> 1; if(pre.dates[mid] < d) lo = mid + 1; else hi = mid; }
+    const hk = d + '|' + pre.keys[lo] + '|' + healthRuns.filter(r=> r.date < d).map(r=> r.date + ':' + r.durationMin + ':' + r.distanceKm).join(',');
+    let dm = _tissueMemo.get(hk);
+    if(!dm){ dm = tissueDamage(tissueSessions.filter(sn=> sn.date < d), d).damage; if(_tissueMemo.size > 5000) _tissueMemo.clear(); _tissueMemo.set(hk, dm); }
+    return dm;
+  };
   if(tissueSessions.length){
     const hist = {};
     for(let k = Math.min(90, dates.length) - 1; k >= 0; k -= 3){
       const d = dates[dates.length - 1 - k];
-      const dm = tissueDamage(tissueSessions.filter(sn=> sn.date < d), d).damage;
+      const dm = tissueDamageBefore(d);
       Object.keys(dm).forEach(a=>{ (hist[a] = hist[a] || []).push(dm[a]); });
     }
     Object.keys(hist).forEach(a=>{
@@ -19492,7 +19644,7 @@ async function buildSignalWindowUncached(asOfDate, days){
   const localSeries = dates.map(d=>{
     const want = (areasByDate[d] || []).filter(a=> capOf[a] > 0);
     if(!want.length) return null;
-    const dm = tissueDamage(tissueSessions.filter(sn=> sn.date < d), d).damage;
+    const dm = tissueDamageBefore(d);
     // Share of capacity still spent in the groups the day uses, 0 fresh to about 1 at your
     // own heavy end; read as up to -2.5 so a wrecked pair of legs counts like two bad nights.
     const spent = want.reduce((acc, a)=> acc + (1 - Math.exp(-(dm[a] || 0) / capOf[a])), 0) / want.length;
@@ -19954,11 +20106,21 @@ function performanceOutcomes(sessions, win, idxOf, bwLine, skip){
    moves each weight a little way toward what the pairing shows. Returns null — meaning "use
    the priors" — whenever there is not enough to say anything. */
 let _learnedCache = null;
+/* Every date's answer, not only the last one: the seven-day trace asks for each of its days in
+   turn, and with one slot each date pushed the last one out. A kept answer is only used while
+   nothing it reads has changed. */
+const _learnedByDate = new Map();
 async function learnWeights(asOfDate){
   const date = asOfDate || todayStr;
-  if(_learnedCache && _learnedCache.date === date && (Date.now() - _learnedCache.at) < 60000){
+  // Kept for a minute as before, and past that for as long as nothing it reads has changed (the
+  // same stamp as the windows, plus the deload weeks it skips): cold, this is a few hundred
+  // milliseconds on a long history.
+  const lwVer = dataVer(...SIG_CACHE_PREFIXES, 'weekmeta');
+  if(_learnedCache && _learnedCache.date === date && (_learnedCache.ver === lwVer || (Date.now() - _learnedCache.at) < 60000)){
     return _learnedCache.value;
   }
+  const keptLw = _learnedByDate.get(date);
+  if(keptLw && keptLw.ver === lwVer){ _learnedCache = { ...keptLw, at: Date.now() }; return keptLw.value; }
   let sessions = [];
   try{ sessions = await getAllTrainingSessions(); } catch(e){ return null; }
 
@@ -19976,7 +20138,7 @@ async function learnWeights(asOfDate){
   const raw = performanceOutcomes(sessions, win, idxOf, bwLine, await performanceSkipContext(sessions));
   const dropped = sessions.filter(sn=> sn && sn.date && idxOf[sn.date] != null).length - raw.length;
   if(raw.length < LEARN_MIN_SESSIONS){
-    _learnedCache = { date, at:Date.now(), value:null, dropped: Math.max(0, dropped), n:raw.length };
+    _learnedCache = { date, ver: lwVer, at:Date.now(), value:null, dropped: Math.max(0, dropped), n:raw.length }; _learnedByDate.set(date, _learnedCache);
     return null;
   }
   const zs = (vals)=>{
@@ -19996,7 +20158,7 @@ async function learnWeights(asOfDate){
   });
   const slope = 0;
   if(outcomes.length < LEARN_MIN_SESSIONS){
-    _learnedCache = { date, at:Date.now(), value:null, dropped: Math.max(0, dropped), n:outcomes.length };
+    _learnedCache = { date, ver: lwVer, at:Date.now(), value:null, dropped: Math.max(0, dropped), n:outcomes.length }; _learnedByDate.set(date, _learnedCache);
     return null;
   }
 
@@ -20006,7 +20168,7 @@ async function learnWeights(asOfDate){
   // the input constant, its correlation zero, and the weight shrink however good the evidence.
   const paired = outcomes.map(o=>({ y:o.y, r:o.r, kind:o.kind, parts: srComponentsAt(win, o.i, sleepDebtZ(win, o.i)) }));
   if(paired.length < LEARN_MIN_SESSIONS){
-    _learnedCache = { date, at:Date.now(), value:null };
+    _learnedCache = { date, ver: lwVer, at:Date.now(), value:null }; _learnedByDate.set(date, _learnedCache);
     return null;
   }
 
@@ -20084,7 +20246,7 @@ async function learnWeights(asOfDate){
   });
   const learned = all.weights, detail = all.detail;
   const value = { weights: learned, detail, byKind, detailByKind, nByKind, calib, n: paired.length, dropped, loadSlope: Math.round(slope * 100) / 100 };
-  _learnedCache = { date, at:Date.now(), value };
+  _learnedCache = { date, ver: lwVer, at:Date.now(), value }; _learnedByDate.set(date, _learnedCache);
   return value;
 }
 
@@ -21058,10 +21220,12 @@ const RUN_INTENSITY = { easy:1.0, long:1.1, recovery:0.8, tempo:1.6, threshold:1
    climb against a chronic still full of zeroes and the app would have reported a load spike
    that never happened. Computed from stored sessions on every read, the whole history moves
    together. */
-let _bwTimeline = null;
+let _bwTimeline = null, _bwTimelineVer = null;
 function invalidateBodyweightTimeline(){ _bwTimeline = null; }
 async function bodyweightTimeline(){
-  if(_bwTimeline) return _bwTimeline;
+  const ver = dataVer('bodymetrics');
+  if(_bwTimeline && _bwTimelineVer === ver) return _bwTimeline;
+  _bwTimelineVer = ver;
   const out = [];
   try{
     const res = await window.storage.list('bodymetrics:');
@@ -21090,8 +21254,41 @@ async function bodyweightTimeline(){
    then the old trend is old news. Carried forward from the last weigh-in, and backward from
    the first, as before. */
 const BW_TREND_TAU_DAYS = 7;
+/* The trend after each weigh-in is worked out once per timeline and kept beside it, so a date is
+   a binary search rather than a walk of every weigh-in with two date parses each (it is asked
+   for every session, on every read of the load). Same arithmetic in the same order, so the same
+   numbers. A list that is not in date order, or has changed length, is walked as before. */
+const _bwTrendMemo = new WeakMap();
+function bodyweightTrendOf(timeline){
+  let m = _bwTrendMemo.get(timeline);
+  if(m && m.n === timeline.length) return m;
+  const dates = [], trend = [];
+  let t = null, last = null, sorted = true;
+  for(let i = 0; i < timeline.length; i++){
+    const r = timeline[i];
+    if(i && !(r.date >= timeline[i - 1].date)) { sorted = false; break; }
+    if(t == null){ t = r.weight; last = r.date; }
+    else {
+      const gap = Math.max(1, Math.round((localDateFrom(r.date) - localDateFrom(last)) / 86400000));
+      const a = 1 - Math.exp(-gap / BW_TREND_TAU_DAYS);
+      t = t + a * (r.weight - t); last = r.date;
+    }
+    dates.push(r.date); trend.push(t);
+  }
+  m = { n: timeline.length, sorted, dates, trend };
+  _bwTrendMemo.set(timeline, m);
+  return m;
+}
 function bodyweightOn(timeline, date){
   if(!timeline || !timeline.length) return null;
+  const m = bodyweightTrendOf(timeline);
+  if(m.sorted){
+    // How many weigh-ins are on or before the date: the walk below stops at the first after it.
+    let lo = 0, hi = m.dates.length;
+    while(lo < hi){ const mid = (lo + hi) >> 1; if(m.dates[mid] > date) hi = mid; else lo = mid + 1; }
+    const t = lo ? m.trend[lo - 1] : null;
+    return t != null ? Math.round(t * 10) / 10 : timeline[0].weight;
+  }
   let t = null, last = null;
   for(const r of timeline){
     if(r.date > date) break;
@@ -21106,7 +21303,18 @@ function bodyweightOn(timeline, date){
    hydration, and a single high morning was enough to declare a cut and lock it in for the
    block (cutDueFor records the decision). The median of the last fourteen days' readings
    when there are three or more; otherwise the latest record, typed or synced. */
+/* Both of these walk every weigh-in, and Charge and the fuel targets ask for them for each day they
+   work out. The answer only changes when a weigh-in (or, for the facts, a setting) is written. */
+const _bfNow = new Map();
 async function bodyFatNow(asOfDate){
+  const date = asOfDate || todayStr, ver = dataVer('bodymetrics'), kept = _bfNow.get(date);
+  if(kept && kept.ver === ver) return kept.v;
+  const v = await bodyFatNowUncached(date);
+  if(_bfNow.size > 800) _bfNow.clear();
+  _bfNow.set(date, { ver, v });
+  return v;
+}
+async function bodyFatNowUncached(asOfDate){
   const date = asOfDate || todayStr;
   const vals = [];
   try{
@@ -22387,7 +22595,28 @@ async function learnedDrainFactor(sr){
   _drainCache = { date: todayStr, k };
   return k;
 }
+/* A PAST DAY'S CHARGE IS WORKED OUT ONCE. The daily trend line asks for every day it draws (sixty
+   on a long history), and each one re-read the sessions, the weigh-ins, the food log and the
+   conditioning results. A day that is over only changes when something stored about it does, so
+   its answer is kept against the stamp of everything it reads (and the drain factor and starting
+   figure it was asked with). Today is never kept: it moves with the clock. */
+const _chargePast = new Map();
+const CHARGE_PAST_PREFIXES = ['training', 'entry', 'fuel', 'bodymetrics', 'settings', 'weekplan', 'condresult'];
 async function computeCharge(sr, opts){
+  const o = opts || {};
+  if(!sr || !sr.available || sr.shown == null) return null;
+  const day = o.date || todayStr;
+  if(!(day < todayStr)) return computeChargeUncached(sr, opts);
+  const k = o.raw ? 1 : await learnedDrainFactor(sr);
+  const key = [day, o.start != null ? o.start : sr.shown, o.raw ? 1 : 0, o.before, o.at, k, dataVer(...CHARGE_PAST_PREFIXES)].join('|');
+  const copy = c=> c && { ...c, parts: c.parts.map(p=> ({ ...p })) };
+  if(_chargePast.has(key)) return copy(_chargePast.get(key));
+  const c = await computeChargeUncached(sr, opts);
+  if(_chargePast.size > 800) _chargePast.clear();
+  _chargePast.set(key, copy(c));
+  return c;
+}
+async function computeChargeUncached(sr, opts){
   const o = opts || {};
   if(!sr || !sr.available || sr.shown == null) return null;
   const day = o.date || todayStr;
@@ -22395,7 +22624,8 @@ async function computeCharge(sr, opts){
   const k = o.raw ? 1 : await learnedDrainFactor(sr);
   const parts = [];
   let sessions = [];
-  try{ sessions = await getAllTrainingSessions(); } catch(e){}
+  // Only read here: the shared list (see getAllTrainingSessionsShared).
+  try{ sessions = await getAllTrainingSessionsShared(); } catch(e){}
   /* WHAT YOU WOKE WITH STAYS WHAT YOU WOKE WITH. Logging a session moves the morning reading itself
      (today's muscles are no longer fresh), so the start is kept as it stood before the day's first
      session: updated while nothing is logged, read back once something is. */
@@ -22584,7 +22814,7 @@ async function fuelDayType(day){
     if(!best || tiers[k] > tiers[best]) best = k;
   };
   try{
-    (await getAllTrainingSessions()).filter(x => x.date === d).forEach(x => consider(x.type, x.runType, x.focus));
+    (await getAllTrainingSessionsShared()).filter(x => x.date === d).forEach(x => consider(x.type, x.runType, x.focus));
   }catch(e){}
   if(!best){
     for(const sl of ['am', 'pm']){
@@ -22594,7 +22824,7 @@ async function fuelDayType(day){
   if(best) return best;
   // Nothing planned or logged: a rest day only for someone who is training around it.
   try{
-    const near = (await getAllTrainingSessions()).some(x => Math.abs((new Date(x.date) - new Date(d)) / 864e5) <= 7);
+    const near = (await getAllTrainingSessionsShared()).some(x => Math.abs((new Date(x.date) - new Date(d)) / 864e5) <= 7);
     return near ? 'rest' : null;
   }catch(e){ return null; }
 }
@@ -22604,7 +22834,15 @@ const MACRO_FAT_SHARE = 0.25;
 const KCAL_PER_G = { p: 4, c: 4, f: 9 };
 /* What you have told the app about yourself: sex (the strength standard), height (Body metrics) and
    the year you were born. Any of them may be missing. */
+const _bodyFacts = new Map();
 async function fuelBodyFacts(day){
+  const yr = String(day || todayStr).slice(0, 4), ver = dataVer('settings', 'bodymetrics'), kept = _bodyFacts.get(yr);
+  if(kept && kept.ver === ver) return { ...kept.o };
+  const o = await fuelBodyFactsUncached(day);
+  _bodyFacts.set(yr, { ver, o: { ...o } });
+  return o;
+}
+async function fuelBodyFactsUncached(day){
   const o = { sex: 'male', heightCm: null, age: null };
   try{ const r = await window.storage.get('settings:strengthStandardSex'); if(r && r.value === 'female') o.sex = 'female'; } catch(e){}
   try{ const y = parseInt((await window.storage.get('settings:birthYear')).value, 10); const age = (+String(day || todayStr).slice(0, 4)) - y; if(y > 1900 && age >= 14 && age <= 100) o.age = age; } catch(e){}
@@ -22620,7 +22858,7 @@ function mifflinRmr(kg, cm, age, sex){ return 10 * kg + 6.25 * cm - 5 * age + (s
 async function fuelDaySessions(day){
   const d = day || todayStr;
   let ss = [];
-  try{ ss = (await getAllTrainingSessions()).filter(x=> x && x.date === d); } catch(e){}
+  try{ ss = (await getAllTrainingSessionsShared()).filter(x=> x && x.date === d); } catch(e){}
   if(ss.length) return ss;
   let len = 50; try{ const s = JSON.parse((await window.storage.get('settings:trainingSetup')).value); if(+s.sessionLength > 0) len = +s.sessionLength; } catch(e){}
   for(const sl of ['am', 'pm']){
@@ -22868,7 +23106,7 @@ async function pillarEnergyAvail(day, ctx){
   const fe = fuelEffective(rec);
   out.cal = fe.cal;
   if((fe.source === 'manual' && fe.mealCount < 2) || out.cal < 800){ out.reason = 'meals'; return out; }
-  let sessions = c.sessions; if(!sessions){ sessions = []; try{ sessions = await getAllTrainingSessions(); } catch(e){} }
+  let sessions = c.sessions; if(!sessions){ sessions = []; try{ sessions = await getAllTrainingSessionsShared(); } catch(e){} }
   out.eee = Math.round(sessions.filter(sn=> sn && sn.date === day).reduce((s, sn)=> s + pillarSessionKcal(sn, w), 0));
   out.ffm = w * (1 - bf / 100);
   out.ea = Math.round((out.cal - out.eee) / out.ffm);
@@ -22884,7 +23122,7 @@ async function pillarEnergyAvail7(day){
   let w = null, bf = null, sessions = [];
   try{ w = bodyweightOn((await bodyweightTimeline()).filter(r=> r.date <= y), y); } catch(e){}
   try{ bf = await bodyFatNow(y); } catch(e){}
-  try{ sessions = await getAllTrainingSessions(); } catch(e){}
+  try{ sessions = await getAllTrainingSessionsShared(); } catch(e){}
   if(!(w > 0)){ out.reason = 'weight'; return out; }
   if(!(bf > 0)){ out.reason = 'bodyfat'; return out; }
   const eas = [];
@@ -23829,7 +24067,19 @@ async function computeSleepDebt(){
     : 'Sleep debt: —';
 }
 
+/* Asked once per session by the tolerance check (seventy times on a long history), and it only
+   changes when a morning entry does: kept per date until an entry: write. Each caller gets its
+   own copy of the (flat) answer. */
+const _trailAvg = new Map();
 async function getTrailingAverages(beforeDate){
+  const ver = dataVer('entry'), kept = _trailAvg.get(beforeDate);
+  if(kept && kept.ver === ver) return kept.v && { ...kept.v };
+  const v = await getTrailingAveragesUncached(beforeDate);
+  if(_trailAvg.size > 400) _trailAvg.clear();
+  _trailAvg.set(beforeDate, { ver, v });
+  return v && { ...v };
+}
+async function getTrailingAveragesUncached(beforeDate){
   try{
     const res = await window.storage.list('entry:');
     if(!res || !res.keys) return null;
@@ -24491,6 +24741,7 @@ const EXREF_BY_LIB = {};
     lib.refGrades = lib.refGrades || {};
     ref.t.forEach(t=>{ const g = t[3]; if(!lib.refGrades[g] || REF_GRADE_RANK[t[4]] > REF_GRADE_RANK[lib.refGrades[g]]) lib.refGrades[g] = t[4]; });
   });
+  try{ _glRaw.clear(); _glNorm = null; } catch(e){}
 })();
 /* The grade for an exercise: for the goal asked about when it has one, otherwise the best it has. */
 function refGradeFor(exId, goal){
@@ -24577,8 +24828,13 @@ function subGroupsOfArea(area, exIds){
    Whitespace is collapsed for the same reason: a double space between words is not a
    different exercise. */
 /* Every alias of every exercise is normalised once, not on every call: this runs for each logged exercise each time Charge or the load factors are worked out, which is every tab switch, and the old form re-normalised the whole library each time. Answers are remembered per name; both are rebuilt if the library's size ever changes. */
-let _glNorm = null, _glCount = -1, _glCache = new Map();
+let _glNorm = null, _glCount = -1, _glCache = new Map(), _glRaw = new Map();
 function guessTagsFromLibrary(name){
+  /* The same few dozen names are asked for thousands of times a launch, so the answer is kept
+     by the name exactly as given too, ahead of the normalising and the library count. The one
+     place that adds to the library at load clears this. */
+  const rawKey = typeof name === 'string' ? name : null;
+  if(rawKey !== null && _glRaw.has(rawKey)){ const hit = _glRaw.get(rawKey); return hit && Object.assign({}, hit); }
   const norm = t => String(t == null ? '' : t).toLowerCase().trim()
     .replace(/[\u2010-\u2015\-]/g, ' ')
     .replace(/[\u2018\u2019'()\[\],.]/g, '')
@@ -24592,7 +24848,7 @@ function guessTagsFromLibrary(name){
     }
   }
   const n = norm(name);
-  if(_glCache.has(n)){ const hit = _glCache.get(n); return hit && Object.assign({}, hit); }
+  if(_glCache.has(n)){ const hit = _glCache.get(n); if(rawKey !== null && _glRaw.size < 2000) _glRaw.set(rawKey, hit); return hit && Object.assign({}, hit); }
   let best = null, bestAliasLen = 0;
   for(let i = 0; i < _glNorm.length; i++){
     const e = _glNorm[i];
@@ -24603,6 +24859,7 @@ function guessTagsFromLibrary(name){
   }
   if(_glCache.size > 800) _glCache.clear();
   _glCache.set(n, best);
+  if(rawKey !== null && _glRaw.size < 2000) _glRaw.set(rawKey, best);
   return best && Object.assign({}, best);
 }
 
@@ -30447,6 +30704,8 @@ document.getElementById('logWeekSessionBtn').addEventListener('click', async ()=
         if(swapped) showSwapToast(swapped);
         else showToast(wasEdit ? 'Session updated' : 'Saved & logged');
         await showSessionComplete(session);
+        // The record is saved and the done screen is up: let it paint before the editor closes and the week and Today redraw behind it.
+        await new Promise(r=> setTimeout(r, 0));
         clearLoggingStarted(date);
         clearLogDraft(date, slot);
         eyeNotePRFrom(session);
@@ -30504,6 +30763,8 @@ document.getElementById('logWeekSessionBtn').addEventListener('click', async ()=
         blockEditLoggedTs = session.timestamp;
         showToast(wasEdit ? 'Run updated' : 'Saved & logged');
         await showSessionComplete(session);
+        // The record is saved and the done screen is up: let it paint before the editor closes and the week and Today redraw behind it.
+        await new Promise(r=> setTimeout(r, 0));
         clearLoggingStarted(date);
         clearLogDraft(date, slot);
         closeBlockEditor();
@@ -35295,12 +35556,26 @@ async function benchmarkAndSuggestTarget(goalType){
   return null;
 }
 
+/* Asked for a couple of hundred times a launch, and the answer only changes when a goals: record
+   is written. The stored text is kept per date until then; each caller still gets its own parsed
+   copy, since several edit it on the way to saving. */
+const _goalsRaw = new Map();
 async function getCurrentGoals(asOfDate){
+  const on = asOfDate || todayStr, ver = dataVer('goals');
+  const kept = _goalsRaw.get(on);
+  if(kept && kept.ver === ver){
+    if(kept.raw == null) return null;
+    try{ return JSON.parse(kept.raw); } catch(e){ return null; }
+  }
+  const remember = raw=>{ if(_goalsRaw.size > 60) _goalsRaw.clear(); _goalsRaw.set(on, { ver, raw }); };
   const res = await window.storage.list('goals:');
-  if(!res||!res.keys||res.keys.length===0) return null;
-  const dates = res.keys.map(k=>k.replace('goals:','')).filter(d=>d<=(asOfDate||todayStr)).sort().reverse();
-  if(dates.length===0) return null;
-  try{ const r = await window.storage.get(`goals:${dates[0]}`); return JSON.parse(r.value); } catch(e){ return null; }
+  if(!res||!res.keys||res.keys.length===0){ remember(null); return null; }
+  const dates = res.keys.map(k=>k.replace('goals:','')).filter(d=>d<=on).sort().reverse();
+  if(dates.length===0){ remember(null); return null; }
+  let raw = null;
+  try{ raw = (await window.storage.get(`goals:${dates[0]}`)).value; } catch(e){ return null; }
+  remember(raw);
+  try{ return JSON.parse(raw); } catch(e){ return null; }
 }
 
 // Persists a readiness-test pass by updating the actual stored goals record in place —
@@ -36467,23 +36742,48 @@ var reduce=false;try{reduce=matchMedia('(prefers-reduced-motion:reduce)').matche
 var raf=0,last=0,busy=0,busyT=0,frozen=[];
 function hold(){busy=1;clearTimeout(busyT);busyT=setTimeout(function(){busy=0;start()},260)}
 ['touchstart','touchmove','pointerdown','scroll','wheel'].forEach(function(n){window.addEventListener(n,hold,{passive:true,capture:true})});
+/* Each figure draws with ids of its own that stay the same frame to frame, so a frame that is the
+   same as the last one (the pauses at each end of the move, a still figure) is not written again.
+   With no animated figure on screen the loop stops, rather than looking sixty times a second:
+   one coming into view (IntersectionObserver) or onto the page (a MutationObserver on added
+   nodes) starts it again. */
+var figU=0,seen=typeof WeakSet==='function'?new WeakSet():null,io=null;
+try{io=new IntersectionObserver(function(es){for(var i=0;i<es.length;i++)if(es[i].isIntersecting){start();return}})}catch(e){io=null}
+/* A new frame is laid onto the drawing already there, attribute by attribute, when the two have
+   the same shape (they almost always do: the same parts in new places). Rebuilding the whole
+   drawing every frame made the browser restyle every part of it fifteen times a second; moving
+   the parts it already has is the same picture for a fraction of that. Anything that does not
+   line up is redrawn whole, as before. */
+var tpl=document.createElement('template');
+function sameShape(a,b){if(a.nodeType!==b.nodeType||a.nodeName!==b.nodeName)return false;var ac=a.childNodes,bc=b.childNodes;if(ac.length!==bc.length)return false;for(var i=0;i<ac.length;i++)if(!sameShape(ac[i],bc[i]))return false;return true}
+function lay(a,b){if(a.nodeType===3||a.nodeType===8){if(a.data!==b.data)a.data=b.data;return}if(a.nodeType!==1)return;
+  var an=a.attributes,bn=b.attributes,i;for(i=an.length-1;i>=0;i--){var nm=an[i].name;if(!b.hasAttribute(nm))a.removeAttribute(nm)}
+  for(i=0;i<bn.length;i++){var n=bn[i].name,v=bn[i].value;if(a.getAttribute(n)!==v)a.setAttribute(n,v)}
+  var ac=a.childNodes,bc=b.childNodes;for(i=0;i<ac.length;i++)lay(ac[i],bc[i])}
+function paint(e,str){if(e.__pmLast===str)return;
+  var done=false;
+  if(e.__pmLast!=null&&e.firstChild){try{tpl.innerHTML=str;var fr=tpl.content;if(fr.childNodes.length===e.childNodes.length){var ok=true;for(var i=0;i<fr.childNodes.length&&ok;i++)ok=sameShape(e.childNodes[i],fr.childNodes[i]);if(ok){for(var j=0;j<fr.childNodes.length;j++)lay(e.childNodes[j],fr.childNodes[j]);done=true}}}catch(x){done=false}}
+  if(!done)e.innerHTML=str;e.__pmLast=str}
 function tick(t){raf=0;
   if(busy){raf=requestAnimationFrame(tick);return}
   var gap=null;
   if(t-last>=66){last=t;var els=document.querySelectorAll('.pmfig[data-anim="1"]');
    var vis=[],vh=innerHeight||800,mid=vh/2;
-   for(var i=0;i<els.length;i++){var el=els[i];if(!el.isConnected||el.offsetParent===null)continue;
+   for(var i=0;i<els.length;i++){var el=els[i];if(io&&seen&&!seen.has(el)){seen.add(el);io.observe(el)}if(!el.isConnected||el.offsetParent===null)continue;
     var r=el.getBoundingClientRect();if(r.bottom<0||r.top>vh)continue;vis.push([Math.abs((r.top+r.bottom)/2-mid),el])}
    vis.sort(function(a,b){return a[0]-b[0]});
    var n=Math.min(vis.length,3);
    for(var j=0;j<n;j++){var e=vis[j][1],sm=e.dataset.sm==='1';
-    e.innerHTML=svg(e.dataset.pm,reduce?1:kAt(t,j*400),{sm:sm,lite:sm});e.dataset.live='1'}
-   for(var j=n;j<vis.length;j++){var e=vis[j][1];if(e.dataset.live==='1'){e.dataset.live='';e.innerHTML=svg(e.dataset.pm,1,{sm:e.dataset.sm==='1',lite:true})}}
-   if(!els.length){return}}
+    if(!e.__pmu)e.__pmu='f'+(++figU);
+    paint(e,svg(e.dataset.pm,reduce?1:kAt(t,j*400),{sm:sm,lite:sm,uid:e.__pmu}));if(e.dataset.live!=='1')e.dataset.live='1'}
+   for(var j=n;j<vis.length;j++){var e=vis[j][1];if(e.dataset.live==='1'){e.dataset.live='';e.__pmLast=null;e.innerHTML=svg(e.dataset.pm,1,{sm:e.dataset.sm==='1',lite:true})}}
+   if(!els.length){return}
+   if(!vis.length&&io){return}}
   raf=requestAnimationFrame(tick)}
 function start(){if(!raf&&!document.hidden)raf=requestAnimationFrame(tick)}
+try{new MutationObserver(function(recs){if(raf)return;for(var i=0;i<recs.length;i++){var a=recs[i].addedNodes;for(var k=0;k<a.length;k++){var nd=a[k];if(nd.nodeType===1&&((nd.matches&&nd.matches('.pmfig[data-anim="1"]'))||(nd.querySelector&&nd.querySelector('.pmfig[data-anim="1"]')))){start();return}}}}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
 document.addEventListener('visibilitychange',function(){if(!document.hidden)start()});
-window.PM={has:has,html:html,svg:svg,start:start,ids:function(){return Object.keys(MAP).filter(function(k){return LIB()&&LIB()[k]}).concat(Object.keys(ARC).filter(function(k){return ARC[k].z}).map(function(k){return 'd_'+k}))},idFor:idFor,MAP:MAP,ARC:ARC};
+window.PM={has:has,html:html,svg:svg,start:start,paint:paint,ids:function(){return Object.keys(MAP).filter(function(k){return LIB()&&LIB()[k]}).concat(Object.keys(ARC).filter(function(k){return ARC[k].z}).map(function(k){return 'd_'+k}))},idFor:idFor,MAP:MAP,ARC:ARC};
 })();
 /* How to do the lift: by movement pattern, since the library carries why a lift is ranked, not how to perform it. */
 const LF_TIPS = {
@@ -54332,6 +54632,8 @@ loadGoalProfile().then(async ()=>{
   var MATCH=[['M9 21l3-6-3-3','run'],['M5 9h14M12 9v6','mob'],['M6 7v10M3 10v4','dumb'],['M12 3c1 3 5 5 5 10','flame'],['M12 3c1 4 5 6 5 11','flame'],['m12 3 9 5-9 5-9-5','layers'],['M12 5v14M5 12h14','plus'],['m9 5 7 7-7 7','chev'],['M5 12l5 5 9-10','tick'],['M5 12l5 5 9 -10','tick'],['M6 6l12 12M18 6','x'],['M12 3v17M7 20h10','scale'],['M10.5 20.5a5 5 0 0 1-7-7','pill'],['M4 20V10M10 20V4','chart']];
   function dressAll(){
     [].forEach.call(document.querySelectorAll('svg:not([data-sg]):not(.df-icon):not(.nsg):not(.st-shape svg)'),function(sv){
+      /* An exercise figure is never an icon (its drawing is far past the 900 below), and reading its markup back to find that out was the cost. */
+      if(sv.parentElement&&sv.parentElement.classList.contains('pmfig')) return;
       if(sv.closest('.st-shape,#stHero,.st-blk,#stFuelChart,#stRecChart,#stTrainHero,#stBuildHero,#trendMetricPills,#trendPeriodPills,#trendsDataView,#trendsDataView .group,[hidden]')) return; if(!sv.getClientRects().length) return;
       var h=sv.innerHTML; if(!h||h.length>900||sv.querySelector('g.sg')) return;
       if(sv.querySelector('text,rect[height]:not([rx])')&&h.length>400) return;
@@ -54340,7 +54642,10 @@ loadGoalProfile().then(async ()=>{
       sv.setAttribute('data-sg','1'); sv.innerHTML=SG[hit];
     });
   }
-  dress(); dressAll(); setInterval(function(){ dress(); dressAll(); },1500);
+  /* Only after the page has changed: the pass looks for icons that are new or newly shown, so a page nothing has touched
+     has nothing for it. A figure's own frames are not changes (see the head), so they no longer keep it busy. */
+  var dressDirty=true; try{ new MutationObserver(function(){ dressDirty=true; }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','hidden','open']}); }catch(e){}
+  dress(); dressAll(); setInterval(function(){ if(!dressDirty) return; dressDirty=false; dress(); dressAll(); },1500);
   document.addEventListener('click',function(){ setTimeout(function(){dress();dressAll();},50); setTimeout(function(){dress();dressAll();},600); },true);
 })();
 /* SOLUS-GLYPHS:END */
@@ -55118,8 +55423,9 @@ loadGoalProfile().then(async ()=>{
         if(rNone){ stEmp('stEmpRec','panel-recover',function(pn){ var h=pn.querySelector('.s3-hero'); return h&&h.previousElementSibling; },{lab:'Charge',t:'Tank unknown.',cap:'Check in and we’ll tell you how much you’ve got.',btn:'Check in'},function(){ var g=document.querySelector('#panel-recover .s3-hero .go'); if(g) g.click(); }); }
         else stRm('stEmpRec');
       } else if(cur==='insights'||cur==='plan'){
-        var res=await window.storage.list('training:'), keys=(res&&res.keys)||[], byDay={}, sess={};
-        for(var j=0;j<keys.length;j++){ var m=keys[j].match(/^training:(\d{4}-\d{2}-\d{2})/); if(!m) continue; var d=m[1]; var rec=null; try{ rec=JSON.parse((await window.storage.get(keys[j])).value); }catch(e){} if(!rec) continue;
+        /* Through the shared training read, not a fresh read of every key on each refresh. */
+        var kr=await trainingKeyedRaw(), byDay={}, sess={};
+        for(var j=0;j<kr.length;j++){ var m=String(kr[j][0]).match(/^training:(\d{4}-\d{2}-\d{2})/); if(!m) continue; var d=m[1]; var rec=null; try{ rec=JSON.parse(kr[j][1]); }catch(e){} if(!rec) continue;
           var sets=(rec.exercises||[]).reduce(function(a,e){ return a+(+e.sets||0); },0); byDay[d]=(byDay[d]||0)+sets; sess[d]=(sess[d]||0)+1; }
         if(cur==='insights'){
           /* "This week" is the calendar week (Monday on), as the Week view counts it, against the same days of last week. It was a rolling 7 days. */
@@ -55703,7 +56009,11 @@ loadGoalProfile().then(async ()=>{
         cpan.innerHTML=html;
       }catch(e){}
     }
-    setInterval(condRow,2500); setTimeout(condRow,900);
+    /* Re-read only when something stored has changed, or the row or the day's empty state is not as it was left. */
+    var condGate='';
+    function condKey(){ return [window.__dv, todayStr, !!(window.__s2hero&&window.__s2hero.getAttribute('data-empty')), rF.hidden, cpan.hidden, cpan.childElementCount, rF.textContent].join('|'); }
+    function condRowGated(){ if(condGate&&condKey()===condGate) return; return Promise.resolve(condRow()).then(function(){ condGate=condKey(); }); }
+    setInterval(condRowGated,2500); setTimeout(condRowGated,900);
     var rO=document.createElement('button'); rO.type='button'; rO.className='s2-row'; rO.innerHTML='<span class="ri"><svg viewBox="0 0 24 24" aria-hidden="true">'+IC.sliders+'</svg></span><span class="rt"><b>Change today’s plan</b></span><span class="rc">'+CH+'</span>'; rowsCard.appendChild(rO);
     var opts=document.createElement('div'); opts.className='s2-opts'; rowsCard.appendChild(opts);
     function buildOpts(){
@@ -55735,7 +56045,8 @@ loadGoalProfile().then(async ()=>{
       return {t:tg||'Strength', sub:bits.join(' · ')||'Logged', tag:''};
     }
     async function paintDone(){
-      var list=[]; try{ list=(await getAllTrainingSessions()).filter(function(sn){ return sn&&sn.date===todayStr&&(sn.type==='strength'||sn.type==='run'||sn.type==='mobility'); }); }catch(e){}
+      /* Only reads, so the shared list rather than a fresh parse of every session every 2.5 s. */
+      var list=[]; try{ list=(await getAllTrainingSessionsShared()).filter(function(sn){ return sn&&sn.date===todayStr&&(sn.type==='strength'||sn.type==='run'||sn.type==='mobility'); }); }catch(e){}
       list.sort(function(a,b){ return (a.timestamp||0)-(b.timestamp||0); });
       var sig=list.map(function(sn){ return sn.type+':'+(sn.timestamp||0)+':'+(sn.durationMin||0)+':'+(sn.totalVolume||0); }).join('|');
       /* What is already done today: the hero, the readiness cards and the session list read it. */
@@ -55998,7 +56309,13 @@ loadGoalProfile().then(async ()=>{
         rows[3].textContent=[sk,injT].filter(Boolean).join(' · ')||'Skills, injuries and tests';
       }catch(e){}
     }
-    setInterval(subs,4000); setTimeout(subs,1500);
+    /* The same for the menu lines: re-read when something stored has changed, or a line is not what it wrote. */
+    var subsGate='';
+    function subsKey(){ var pn=document.getElementById('panel-plan'), ip=document.getElementById('panel-injuries'), so=document.getElementById('programSplitOverride');
+      var t=function(list){ return [].map.call(list||[],function(e){ return e.textContent+'/'+(e.hidden?1:0)+'/'+(e.getAttribute('style')||''); }).join('~'); };
+      return [window.__dv, todayStr, so?so.value+':'+so.selectedIndex:'', t(pn&&pn.querySelectorAll('.s2-menu .row .rt i, .s2-menu .row em, .s2-menu .row u')), t(ip&&ip.querySelectorAll('.s2-menu .row.big, .s2-menu .row.big *'))].join('|'); }
+    function subsGated(){ if(subsGate&&subsKey()===subsGate) return; return Promise.resolve(subs()).then(function(){ subsGate=subsKey(); }); }
+    setInterval(subsGated,4000); setTimeout(subsGated,1500);
   })();
 
   /* ---------- Week in review ---------- */
@@ -56212,7 +56529,7 @@ loadGoalProfile().then(async ()=>{
     /* Everything a session feeds is read from the sessions, so after a change the caches go and the views redraw. */
     async function afterEdit(){
       try{ invalidateTrainingSessions(); }catch(e){}
-      try{ _weekPerfCache=null; }catch(e){} try{ _learnedCache=null; }catch(e){} try{ _drainCache=null; }catch(e){}
+      try{ _weekPerfCache=null; }catch(e){} try{ _learnedCache=null; _learnedByDate.clear(); }catch(e){} try{ _drainCache=null; }catch(e){}
       try{ exSearchIndex=null; exSuggestIndex=null; }catch(e){}
       try{ var tr=window.__tabRan||{}; Object.keys(tr).forEach(function(n){ delete tr[n]; }); }catch(e){}
       try{ await loadExerciseHistory(todayStr); }catch(e){}
