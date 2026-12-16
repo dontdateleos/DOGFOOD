@@ -7324,6 +7324,25 @@ html.studio .s3-chips button.on{ opacity:1; border-bottom-color:var(--st-ink) !i
 html.studio .s3-chips button svg{ display:none; }
 html.studio :is(.type-btn){ background:transparent !important; border:1px solid var(--st-line) !important; color:var(--st-ink) !important; border-radius:999px !important; }
 html.studio .type-btn.active{ background:var(--st-ink) !important; border-color:var(--st-ink) !important; color:var(--st-paper) !important; }
+/* The look sweep tags a button st-dark while it is filled. When a swap moves "active" to another
+   pill without a click, the old one kept st-dark and two pills showed as on. Off is off. */
+html.studio #todaySessionTypePills .type-btn.st-dark:not(.active):not(#_):not(#__){ background:transparent !important; border-color:var(--st-line) !important; color:var(--st-ink) !important; }
+html.studio #todaySessionTypePills .type-btn.st-dark:not(.active) *:not(svg *):not(#_):not(#__){ color:var(--st-ink) !important; }
+/* Visual pass: settings pages, goals, plan days, setup days, fuel figures, run sheet title. */
+html.studio .panel.s2-open .group.s2-show:not(.form-panel) > .fields:not(#_){ padding-left:calc(var(--gutter) + 4px) !important; padding-right:calc(var(--gutter) + 4px) !important; }
+html.studio #addGoalRow:not(#_):not(#__){ border:1px dashed var(--st-line) !important; border-radius:999px !important; background:transparent !important; }
+html.studio #saveGoalsBtn:not(#_):not(#__):not(#___){ background:var(--st-ink) !important; border-color:var(--st-ink) !important; }
+html.studio #availableDaysCheckboxes:not(#_){ display:grid !important; grid-template-columns:repeat(4,1fr); gap:0 8px !important; }
+html.studio #availableDaysCheckboxes > label:not(#_){ justify-content:flex-start !important; }
+html.studio #firstRun .fr-days:not(#_){ display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+html.studio #firstRun .fr-day:not(#_):not(#__){ border-radius:999px !important; padding:8px 0 !important; min-width:0; text-align:center; }
+html.studio #fuelRings:not(#_){ align-items:flex-end; }
+html.studio #cloudGroup .sync-btns:not(#_){ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+html.studio #cloudGroup .sync-btns button:not(#_){ margin:0 !important; width:auto !important; }
+html.studio #logSheetTitle::first-letter{ text-transform:uppercase; }
+html.studio .skill-lane.here:not(#_):not(#__){ border-radius:0 !important; }
+html.studio .skill-lane-tier:not(#_){ border-radius:999px !important; padding-left:8px !important; padding-right:8px !important; }
+html.studio :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet) .lift-sheet-panel > .lift-sheet-head:not(#_){ padding-bottom:14px !important; }
 /* section titles and controls */
 html.studio :is(.group-title,.group-head .group-title,.s3-hd h3,.s2-weekcard h3,.s2-hist h3){ font-size:11px !important; letter-spacing:.09em; text-transform:uppercase; font-weight:500 !important; color:var(--st-ink) !important; }
 html.studio .group-head{ border-bottom:1px solid var(--st-line); padding-left:22px; padding-right:22px; }
@@ -7524,7 +7543,7 @@ html.studio:not(.pn) #s2rest{ background:var(--st-paper); color:var(--st-ink); }
 html.studio:not(.pn) #s2rest .x{ background:transparent; border:1px solid var(--st-line); color:var(--st-ink); }
 html.studio:not(.pn) #s2rest .lbl{ font:500 12px var(--st-font); font-style:normal; letter-spacing:.14em; text-transform:uppercase; color:var(--st-dim); }
 html.studio:not(.pn) #s2rest .ringwrap line{ stroke:var(--st-ink); }
-html.studio:not(.pn) #s2rest .clock{ font:300 clamp(60px,18vw,88px)/1 var(--st-font); font-style:normal; letter-spacing:-.05em; font-variant-numeric:tabular-nums; color:var(--st-ink); top:20%; }
+html.studio:not(.pn) #s2rest .clock{ font:300 clamp(52px,16vw,72px)/1 var(--st-font); font-style:normal; letter-spacing:-.05em; font-variant-numeric:tabular-nums; color:var(--st-ink); top:28%; }
 html.studio:not(.pn) #s2rest .pin{ display:none; }
 html.studio:not(.pn) #s2rest .ringwrap::after{ content:''; position:absolute; left:50%; bottom:19%; width:84px; height:52px; transform:translateX(-50%); background:var(--st-ink);
   -webkit-mask:var(--mk-sleepy) center/contain no-repeat; mask:var(--mk-sleepy) center/contain no-repeat; }
@@ -8528,7 +8547,7 @@ if(!window.__pnHold)window.__curtain();
                rather than choosing in private — only these days ever get a session put on
                them, so it has to be visible and it has to be changeable here. -->
           <div class="fr-aside" id="firstRunDaysAside" hidden>
-            <span class="fr-aside-lead">so — <b id="firstRunDaysSaid"></b>. tap to change which.</span>
+            <span class="fr-aside-lead"><b id="firstRunDaysSaid"></b>. Tap to change.</span>
             <div class="fr-days" id="firstRunDays"></div>
             <!-- Same question and the same storage flag (multiSessionOk) the Training Setup
                  checkbox asks later — asked once, here, instead of only reachable afterwards
@@ -29914,7 +29933,7 @@ async function wireRunLogging(date, block){
     + (sameType.length && wanted ? `Last ${wanted} run: ` : 'Last run: ')
     + show.map(r=>{
         const p2 = paceLabel(r.distanceKm, r.durationMin);
-        return `${stamp(r.date)} ${r.distanceKm}km${r.durationMin ? ' \u00b7 ' + Math.round(r.durationMin) + 'min' : ''}${p2 ? ' \u00b7 ' + p2 : ''}`;
+        return `${stamp(r.date)} ${r.distanceKm} km${r.durationMin ? ' \u00b7 ' + Math.round(r.durationMin) + ' min' : ''}${p2 ? ' \u00b7 ' + p2 : ''}`;
       }).join(' \u2002|\u2002')
     + `</div>`;
 }
@@ -55324,7 +55343,7 @@ loadGoalProfile().then(async ()=>{
     var one=function(w){ return vals.length===1?w.replace(/s$/,''):w; };   // "last 1 nights" on day two
     var label=m[0]+' · '+(per==='daily'?'last '+vals.length+' '+one(NOUN[k]||'days'):'last '+vals.length+' '+one(unitWord));
     var parts=[]; [].forEach(function(p){ if(p[0]!==k&&ser[p[0]]&&ser[p[0]].length){ var v=ser[p[0]][ser[p[0]].length-1]; parts.push(p[1]+' '+(Math.round(v*10)/10)+p[2]); } });
-    var lead='', dl=wkDelta(raw); if(dl!=null){ var ad=Math.round(Math.abs(dl)*10)/10; lead=(ad<0.1)?m[0]+' is steady on last week.':m[0]+(dl>0?' is up ':' is down ')+ad+(k==='charge'?'':(m[1]||''))+' on last week.'; }
+    var lead='', dl=wkDelta(raw); if(dl!=null){ var ad=k==='charge'?Math.round(Math.abs(dl)):Math.round(Math.abs(dl)*10)/10; lead=(ad<0.1)?m[0]+' is steady on last week.':m[0]+(dl>0?' is up ':' is down ')+ad+(k==='charge'?'':(m[1]||''))+' on last week.'; }
     if(k==='sleepDebt') lead='Hours of sleep owed against 8 h a night over the last 14 days. A long night pays back half.';
     if(lead) parts.unshift(lead);
     var W=330,H=120,gap=3.2, bw=(W-gap*(vals.length-1))/Math.max(1,vals.length), lo=Math.min.apply(null,vals.concat([0])), hi=Math.max.apply(null,vals.concat([1])), r=(hi-lo)||1, bars='';
@@ -55770,7 +55789,7 @@ loadGoalProfile().then(async ()=>{
     var _wd=false; if(wuEl) new MutationObserver(function(){ var d=doneOf(wuEl); if(d&&!_wd&&phase==='warm'&&moved) setTimeout(function(){ if(phase==='warm') setPhase('lift'); },500); _wd=d; chips(); }).observe(wuEl,{childList:true,subtree:true,characterData:true});
     window.__s2phaseStart=startPhase; window.__s2phaseEnd=sendBack;
     window.__s2next=function(){ if(!nextBtn) return null; var row=nextBtn.closest('.st-row'), card=nextBtn.closest('.edit-row'), nm=card&&card.querySelector('.week-ex-name'), n=row&&row.querySelector('.st-n'), v=row&&row.querySelector('.st-v'), all=card?card.querySelectorAll('.st-ok').length:0;
-      return { name:(nm&&nm.value)||'Next set', set:n?n.textContent.trim():'', of:all, detail:v?v.textContent.replace(/\s+/g,' ').replace('×',' × ').replace(/\s+/g,' ').trim():'' }; };
+      return { name:(nm&&nm.value)||'Next set', set:n?n.textContent.trim():'', of:all, detail:v?v.textContent.replace(/\s+/g,' ').replace('×',' × ').replace(/\s+/g,' ').trim().replace(/\s*×\s*[–-]$/,' reps'):'' }; };
     var curCard=null, userPick=null, keepPick=null;
     window.__s2pickByName=function(nm){ var c=lifts().filter(function(x){ var n=x.querySelector('.week-ex-name'); return n&&n.value===nm; })[0]; if(c&&c.querySelector('.st-ok[aria-pressed="false"]')){ userPick=c; refresh(); pnl.scrollTop=0; } };
     window.__s2step=function(d){ var L=lifts(), at=Math.max(0,L.indexOf(curCard)), c=L[at+d]; if(c){ userPick=keepPick=c; refresh(); pnl.scrollTop=0; } };
@@ -56091,7 +56110,7 @@ loadGoalProfile().then(async ()=>{
     function names(list){ var a=[].map.call(list,function(e){ return e.textContent.replace(/\s+/g,' ').trim(); }).filter(Boolean); return a; }
     function preview(a){ if(!a.length) return ''; var p=a.slice(0,2).join(', '); return p+(a.length>2?' and '+(a.length-2)+' more':''); }
     function fill(r,title,sub,meta){ r.querySelector('b').textContent=title; r.querySelector('i').textContent=sub; r.querySelector('.rm').textContent=meta||''; r.querySelector('.rm').style.display=meta?'':'none'; }
-    function estOf(el){ var e=el&&el.querySelector('.head-est'); return e?e.textContent.replace(/\s+/g,' ').trim():''; }
+    function estOf(el){ var e=el&&el.querySelector('.head-est'); return e?e.textContent.replace(/\s+/g,' ').replace(/(\d)(min)\b/,'$1 $2').trim():''; }
     function drills(box){ return [].map.call(box.querySelectorAll('.drill-text'),function(e){ var c=e.cloneNode(true); [].forEach.call(c.querySelectorAll('.drill-dose,.drill-strike'),function(x){ x.remove(); }); return c; }); }
     function paint(){
       var sec=wa.querySelector('.today-session');
@@ -56113,7 +56132,7 @@ loadGoalProfile().then(async ()=>{
         var ic=rS.querySelector('.ri svg'); if(ic) ic.innerHTML=({run:'<circle cx="15" cy="5" r="2"/><path d="M9 21l3-6-3-3 2-5 4 2 3 3M7 13l2-3"/>',mobility:'<circle cx="12" cy="5" r="2"/><path d="M5 9h14M12 9v6M9 21l3-6 3 6"/>'}[ty2])||IC.dumb;
         /* The card above already says the name and the minutes, and the planned list under it names every lift:
            the run row keeps only distance and pace, and the lift / stretch row goes while that list shows. */
-        if(ty2==='run'){ fill(rS,sub2||t.trim(),'',''); }
+        if(ty2==='run'){ fill(rS,(sub2||t.trim()).replace(/(\d)km\b/,'$1 km'),'',''); }
         else fill(rS,lead2||t.trim(),sub2||t.trim(),est);
         if(ty2!=='run'&&document.querySelector('.s2-prev.on:not(.s2-hid)')) rS.hidden=true;
         /* Once today's session of this kind is saved, its rows are done too: Done today lists it. */
@@ -58700,7 +58719,8 @@ loadGoalProfile().then(async ()=>{
         if(e.namespaceURI!=='http://www.w3.org/1999/xhtml'||e.id==='s2banner'||e.id==='s2nav'||e.id==='logFab'||e.classList.contains('st-shape')) return NodeFilter.FILTER_REJECT;
         if(!e.offsetParent && getComputedStyle(e).position!=='fixed') return NodeFilter.FILTER_REJECT;
         return NodeFilter.FILTER_ACCEPT; }});
-    var sv=null, sj=0, phase=0, SLICE=6;
+    var sv=null, sj=0, phase=0, SLICE=6, INK=null;
+    if(document.documentElement.getAttribute('data-studio')==='black'){ try{ var pr=document.createElement('i'); pr.style.color='var(--st-ink)'; document.body.appendChild(pr); INK=rgb(getComputedStyle(pr).color); pr.remove(); }catch(eI){} }
     function one(e){
         var s=getComputedStyle(e), b=rgb(s.backgroundColor);
         var cls=e.classList;
@@ -58708,7 +58728,9 @@ loadGoalProfile().then(async ()=>{
           var r=parseFloat(s.borderRadius)||0, h=e.offsetHeight, w=e.offsetWidth;
           if(w>24&&h>16&&r>=6&&e.tagName!=='INPUT'&&e.tagName!=='SELECT'&&e.tagName!=='TEXTAREA'){
             var L=lum(b), S=sat(b);
-            if(L<0.22){ cls.add('st-dark'); cls.remove('st-flat','st-pill'); }
+            /* In Studio Black the filled button is the light one: ink is light there. Tag it as the ink fill
+               too, or it is read as an outline pill and its light text lands on a light ground. */
+            if(L<0.22 || (INK && Math.abs(b.r-INK.r)+Math.abs(b.g-INK.g)+Math.abs(b.b-INK.b)<12)){ cls.add('st-dark'); cls.remove('st-flat','st-pill'); }
             else if(S>0.35 || (r>=h/2-2 && h<64)){ cls.add('st-pill'); cls.remove('st-flat','st-dark'); }
             else if(h>=40){ cls.add('st-flat'); cls.remove('st-pill','st-dark'); }
             else { cls.add('st-pill'); cls.remove('st-flat','st-dark'); }
