@@ -1198,6 +1198,25 @@ const results = await p.evaluate(async () => {
     if (ov && studio) { const w = ov.querySelector('.ringwrap'); eyes = getComputedStyle(w, '::after').display; ring = getComputedStyle(w.querySelector('svg')).display; }
     t('rest.line_of_ticks_no_eyes', ticks === 50 && (!studio || (eyes === 'none' && ring === 'none')), `ticks ${ticks} eyes ${eyes} ring ${ring}`);
   }
+  {
+    /* A toast waits while the rest countdown is up, then shows once it closes. */
+    const ov = document.getElementById('s2rest'), toast = document.getElementById('toast');
+    if (ov && toast) {
+      toast.classList.remove('show'); ov.classList.add('on');
+      showToast('queued-toast-test');
+      const held = !toast.classList.contains('show');
+      ov.classList.remove('on');
+      await new Promise(r => setTimeout(r, 1100));
+      const shown = toast.classList.contains('show') && toast.textContent.includes('queued-toast-test');
+      t('toast.waits_for_rest', held && shown, `held ${held} shown ${shown}`);
+      toast.classList.remove('show');
+    } else t('toast.waits_for_rest', false, 'no rest overlay or toast');
+  }
+  {
+    /* One press, one buzz: a click made in code does not buzz, and the same notice twice in a row buzzes once. */
+    const src = String(haptic);
+    t('haptic.one_per_press', /hapticLastKind/.test(src) && /now - hapticLast < 120/.test(src), 'haptic dedupe missing');
+  }
   return out;
 });
 

@@ -7561,6 +7561,9 @@ html.studio #s2done :is(.session-complete,.body) :is(div,span,p,b,i,small,h3):no
 html.studio body #s2done :is(h2,.session-complete,.session-complete *,.body *):not(.dn):not(#_):not(#__):not(#___){ color:#111 !important; -webkit-text-fill-color:#111 !important; }
 html.studio body #s2done .session-complete svg:not(#_):not(#__){ color:#111 !important; stroke:currentColor; }
 html.studio #s2done .btns .dn:not(#_){ background:#111 !important; color:#fff !important; border-radius:999px !important; }
+/* The older Session done layout (no dn2) lost its button ink to the global Studio ink rule: Done read black on black in White, Share light on the tab colour in Black. The screen is the tab colour in both looks, so the ink is fixed here. */
+html.studio body #s2done .btns .dn:not(#_):not(#__):not(#___):not(#____){ background:#111 !important; color:#fff !important; -webkit-text-fill-color:#fff !important; }
+html.studio body #s2done .btns .sh:not(#_):not(#__):not(#___):not(#____){ color:#111 !important; -webkit-text-fill-color:#111 !important; border-color:#111 !important; }
 /* SESSION DONE, REDRAWN (#s2done.dn2). The screen is the tab colour in White and in Black alike, so its ink is #111 in both. */
 html.studio body #s2done.dn2.on:not(#_):not(#__){ padding-bottom:calc(116px + env(safe-area-inset-bottom, 0px)) !important; }
 html.studio body #s2done.dn2 .bn:not(#_):not(#__){ height:calc(206px + env(safe-area-inset-top, 0px)) !important; }
@@ -8499,7 +8502,12 @@ html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks 
 html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-last i{ font-style:normal; overflow:hidden; text-overflow:ellipsis; font-variant-numeric:tabular-nums; }
 html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-row.warm .st-last{ text-transform:lowercase; }
 html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-row .s2c.k, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-row .s2c.r{ min-width:0 !important; padding-left:4px !important; padding-right:4px !important; }
-html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-pr{ left:122px !important; }
+/* Hurt something: top right of the sheet, across from the back arrow, so it is there the moment the sheet opens rather than under Finish and the rest timer. */
+html.studio:not(.pn) #logSheet .lift-sheet-panel:not(#_){ position:relative; }
+html.studio:not(.pn) #logSheet .lift-sheet-panel > .log-foot:not(#_):not(#__):not(#___){ display:block !important; position:absolute !important; top:calc(env(safe-area-inset-top, 0px) + 20px) !important; right:22px !important; left:auto !important; margin:0 !important; padding:0 !important; border:0 !important; z-index:6; width:auto !important; }
+html.studio:not(.pn) #logSheet .lift-sheet-panel > .log-foot .log-foot-a:not(#_):not(#__):not(#___){ all:unset; cursor:pointer; display:inline-flex; align-items:center; min-height:44px; padding:0 2px; font:500 12px/1 var(--st-font) !important; letter-spacing:.08em; text-transform:uppercase; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; border-bottom:1px solid var(--st-ink); min-height:0; padding:4px 0 3px; }
+html.studio:not(.pn) #logSheet .lift-sheet-panel > .log-foot .log-foot-a::before, html.studio:not(.pn) #logSheet .lift-sheet-panel > .log-foot .log-foot-a::after{ display:none !important; content:none !important; }
+html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-pr{ left:0 !important; top:auto !important; bottom:5px !important; }   /* under the set number, clear of the Kg box */
 html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-ok{ justify-self:end; }
 /* a logged set is tappable: its numbers sit in a soft well, and the one being edited is drawn in ink */
 html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-rw.editing .st-row .s2c.k, html.studio:not(.pn):not(#_):not(#__):not(#___):not(#____) #logSheet .set-ticks .st-rw.editing .st-row .s2c.r{ border-color:var(--st-ink) !important; background:transparent !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
@@ -16734,7 +16742,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.339';
+const APP_VERSION = '2026.11.30.340';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -17130,6 +17138,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.340': 'Leg press and any lift with no weight yet: tapping Kg opens weight. Toasts wait for the rest timer and check-in. PR badge sits under the set number. Hurt something is top right of the log sheet. One buzz per tap. Done button readable on the older done screen.',
   '2026.11.30.339': 'Rest timer in White and Black: a big number and one line of ticks, with the next exercise above the buttons. No ring, no eyes.',
   '2026.11.30.338': 'The morning check-in opens on your synced scores: Charge, sleep and resting heart rate, with the questions small underneath. A green Charge rains confetti.',
   '2026.11.30.337': 'Advice applies itself with Undo; mobility takes priority; conditioning follows recovery; benchmarks and results; set rows show aim and last load; edit a logged set; confetti on every win; 30 new and fixed exercise figures; run times match the plan.',
@@ -18054,14 +18063,16 @@ const NativeHealth = (()=>{
    (Safari). Two presses within 15ms are one: a tap on a label also clicks its checkbox, in the same instant. iOS's own
    System Haptics switch silences all of it; Settings here has one too (HAPTICS_KEY). */
 const HAPTICS_KEY = 'settings:haptics';
-let hapticsPlugin, hapticLast = 0;
+let hapticsPlugin, hapticLast = 0, hapticLastKind = null;
 function hapticsOn(){ try{ return localStorage.getItem(HAPTICS_KEY) !== 'off'; } catch(e){ return true; } }
 function haptic(kind){
   if(!hapticsOn()) return;
   const now = performance.now();
   const notice = kind === 'success' || kind === 'error' || kind === 'warning';
-  if(!notice && now - hapticLast < 15) return;
-  hapticLast = now;
+  /* One press, one buzz: a tap that sets off a second tap in code (Log set ticks the row, the row starts the rest), or a save toast straight after a celebration, used to buzz twice. */
+  if(!notice && now - hapticLast < 120) return;
+  if(notice && kind === hapticLastKind && now - hapticLast < 400) return;
+  hapticLast = now; hapticLastKind = kind;
   try{
     if(hapticsPlugin === undefined){
       const C = window.Capacitor;
@@ -18085,6 +18096,7 @@ const HAPTIC_TICK_SEL = 'input[type="checkbox"], input[type="radio"], [role="swi
 const HAPTIC_TAP_SEL = 'button, [role="button"], [role="menuitem"], [role="option"], a[href], summary, label, .wheel-field';
 document.addEventListener('click', e=>{
   const t = e.target;
+  if(!e.isTrusted) return;   /* a click made in code (.click()) is not a press */
   if(!t || !t.closest || t.closest('.wheel-row, [disabled], [aria-disabled="true"]')) return;
   if(t.closest(HAPTIC_TICK_SEL)){ haptic('tick'); return; }
   if(t.closest(HAPTIC_TAP_SEL)){ haptic('tap'); return; }
@@ -19048,7 +19060,20 @@ function animateNumber(el, from, to, duration, suffix){
 }
 
 let toastTimer = null;
+/* A toast never lands on top of the rest countdown or the morning check-in: it waits until that closes, then shows. Errors still show at once. */
+let _toastWait = [], _toastWaitTimer = null;
+function toastBlocked(){ return !!document.querySelector('#s2rest.on, .morning-sheet.sheet-open'); }
 function showToast(message, isError, ms){
+  if(!isError && toastBlocked()){
+    _toastWait = _toastWait.filter(q=> q[0] !== message).concat([[message, isError, ms]]).slice(-3);
+    if(!_toastWaitTimer) _toastWaitTimer = setInterval(()=>{
+      if(toastBlocked()) return;
+      clearInterval(_toastWaitTimer); _toastWaitTimer = null;
+      const q = _toastWait; _toastWait = [];
+      q.forEach((x, k)=> setTimeout(()=> showToast(x[0], x[1], x[2]), 450 + k * 1800));
+    }, 400);
+    return;
+  }
   const t = document.getElementById('toast');
   const icon = toastEyesHtml(isError) || (isError
     ? '<svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
@@ -38311,7 +38336,7 @@ function initSetTicks(row){
     if(e.target.closest('.st-v') && sets[i] && sets[i].done){ editRow = editRow === i ? null : i; typeMenu = null; openRow = null; paint(); return; }
     if(e.target.closest('.st-v')){
       const x = sets[i], btn = e.target.closest('.st-v'), rc = btn.getBoundingClientRect();
-      const field = x.weight == null ? 'reps' : (e.clientX > rc.left + rc.width / 2 ? 'reps' : 'weight');
+      const field = e.clientX > rc.left + rc.width / 2 ? 'reps' : 'weight';   /* the Kg half opens weight even with no weight yet (a lift new to the plan) */
       const isKg = field === 'weight' && unit === 'kg';
       openSetKeypad({ title: `Set ${i + 1} · ${field === 'reps' ? 'Reps' : (unit === 'kg' ? 'Weight' : 'Result')}`, value: x[field], step: field === 'reps' ? 1 : (isKg ? lfPlateJump() : 1),
         decimals: field === 'weight', unit: field === 'reps' ? 'reps' : unit, name: liftName(),
@@ -58459,8 +58484,7 @@ document.addEventListener('click', function(e){
       if(t.classList.contains('st-ok')){ if(t.getAttribute('aria-pressed')!=='true') logAt=performance.now(); return; }   /* the row's own tick: it fills itself; only the ticks row sweeps */
       var bar=t.closest('.s2-logbar'); if(!bar||bar.dataset.fin) return;
       logAt=performance.now();
-      setTimeout(function(){ try{ if(typeof haptic==='function') haptic('tap'); }catch(x){} },170);
-      if(ok()&&studio()) morph(t,bar);
+      if(ok()&&studio()) morph(t,bar);   /* no second buzz here: the press already buzzed */
     },true);
     (function(){
       var sk=document.querySelector('#logSheet .s2-sticks');
