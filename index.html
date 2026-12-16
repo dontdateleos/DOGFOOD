@@ -6151,6 +6151,12 @@ html.s2 body.tab-data .s2-perf.on{ display:block; padding:0 4px; }
 .s2-alert .rt{ flex:1; display:flex; flex-direction:column; gap:2px; }
 .s2-alert .rt b{ font:700 16px/1.2 'Barlow',sans-serif; }
 .s2-alert .rt i{ font:500 13px 'Barlow',sans-serif; font-style:normal; color:#2A2620; }
+.s2-alert .s2-alert-undo{ flex:none; background:none; border:0; padding:8px 0 8px 8px; min-height:44px; font:600 14px var(--sans, sans-serif); color:inherit; text-decoration:underline; cursor:pointer; }
+.s2-alert .s2-alert-undo[hidden]{ display:none; }
+/* Black: the pale pink band read as an empty box, its light text on it. Ink-on-ground with a hairline, like the rows under it. */
+html.studio[data-studio="black"] .s2-alert:not(#_){ background:rgba(255,255,255,.06); color:#EFEDE8; border-top:1px solid rgba(255,255,255,.14); }
+html.studio[data-studio="black"] .s2-alert .rt i:not(#_){ color:rgba(239,237,232,.72); }
+html.studio[data-studio="black"] .s2-alert .ri:not(#_){ color:#FF5C8A; }
 .s2-last{ margin:0 0 8px; font:600 13px 'Barlow',sans-serif; color:#5E574C; }
 .s2-lpill{ position:absolute; right:14px; top:16px; display:inline-flex; align-items:center; gap:5px; padding:5px 10px; border-radius:999px; background:#C8F031; color:#151515; font:700 13px 'Barlow',sans-serif; }
 .s2-lpill svg{ width:13px; height:13px; fill:currentColor; }
@@ -32028,6 +32034,401 @@ async function clearTodayAdjustment(){
   try{ await window.storage.delete(`todayAdjustment:${todayStr}`); } catch(e){}
 }
 
+/* ======== THE APP TAKES ITS OWN ADVICE: TODAY'S PLAN, CHANGED WITHOUT A CARD ========
+
+   Five suggestions used to arrive as cards to Accept or Dismiss: trim or add a set on Charge, shorten
+   a run after a weekly jump, make a hard run easy when recovery is down, move a hard run that sits the
+   day after another hard day, and pull the deload forward. Each one had a rule sound enough to act on,
+   so each now acts, says so once in the toast with Undo, and leaves a one-line note where it changed
+   something. Nothing here touches a day that is logged or under way, and nothing re-applies after an
+   Undo: the record below (autoAdjust:<date>, or autoAdjust:deload:<block start>) keeps both what was
+   applied and what was undone.
+
+   Every change is a field edit that remembers what it replaced, and Undo puts a field back only
+   while it still holds what was written, so an edit made by hand afterwards is never thrown away. */
+const AUTO_ADJ_PREFIX = 'autoAdjust:';
+const autoAdjKey = d => AUTO_ADJ_PREFIX + (d || todayStr);
+async function readAutoAdj(date){
+  try{
+    const r = JSON.parse((await window.storage.get(autoAdjKey(date))).value);
+    if(r && r.applied && r.undone) return r;
+  } catch(e){}
+  return { date: date || todayStr, applied: {}, undone: {} };
+}
+async function writeAutoAdj(rec){ await window.storage.set(autoAdjKey(rec.date), JSON.stringify(rec)); }
+function autoGetPath(o, path){ return path.split('.').reduce((x, k)=> x == null ? undefined : x[k], o); }
+function autoSetPath(o, path, v){
+  const ks = path.split('.'); let x = o;
+  for(let i = 0; i < ks.length - 1; i++){ if(x[ks[i]] == null || typeof x[ks[i]] !== 'object') x[ks[i]] = {}; x = x[ks[i]]; }
+  if(v === undefined) delete x[ks[ks.length - 1]]; else x[ks[ks.length - 1]] = v;
+}
+const autoSame = (a, b)=> JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
+async function autoEditBlock(key, edits){
+  const raw = await readRaw(key);
+  if(raw == null) return [];
+  const b = JSON.parse(raw), changes = [];
+  for(const path of Object.keys(edits)){
+    const from = autoGetPath(b, path), to = edits[path];
+    if(autoSame(from, to)) continue;
+    autoSetPath(b, path, to);
+    changes.push({ k:'field', key, path, from: from === undefined ? null : from, absent: from === undefined, to: to === undefined ? null : to });
+  }
+  if(changes.length) await window.storage.set(key, JSON.stringify(b));
+  return changes;
+}
+async function autoRevertChange(ch, rule){
+  if(ch.k === 'field'){
+    const raw = await readRaw(ch.key);
+    if(raw == null) return false;
+    const b = JSON.parse(raw);
+    if(!autoSame(autoGetPath(b, ch.path), ch.to)) return false;
+    autoSetPath(b, ch.path, ch.absent ? undefined : ch.from);
+    await window.storage.set(ch.key, JSON.stringify(b));
+    return true;
+  }
+  if(ch.k === 'raw'){
+    if((await readRaw(ch.key)) !== ch.after) return false;
+    await putRaw(ch.key, ch.before);
+    return true;
+  }
+  if(ch.k === 'week'){
+    for(const e of ch.entries || []) await putRaw(e.key, e.value);
+    return true;
+  }
+  return false;
+}
+const autoChangeDates = changes => [...new Set((changes || []).flatMap(ch=>
+  ch.k === 'week' ? (ch.entries || []).map(e=> e.date).filter(Boolean)
+  : (/^weekplan:(\d{4}-\d{2}-\d{2}):/.exec(ch.key || '') || [])[1] || []))];
+// Applies one rule at most once per record. fn returns { changes, notice, line, on } or null.
+async function autoApplyRule(rec, rule, fn){
+  if(rec.applied[rule] || rec.undone[rule]) return null;
+  const res = await fn();
+  if(!res || !res.changes || !res.changes.length) return null;
+  rec.applied[rule] = { at: Date.now(), changes: res.changes, notice: res.notice, line: res.line, on: res.on || null };
+  await writeAutoAdj(rec);
+  for(const d of autoChangeDates(res.changes)){ try{ await syncPlannedSessionMirror(d); } catch(e){} }
+  return { rule, date: rec.date, notice: res.notice };
+}
+async function undoAutoAdjust(rule, date){
+  const rec = await readAutoAdj(date);
+  const a = rec.applied[rule];
+  if(!a) return false;
+  for(const ch of a.changes.slice().reverse()){ try{ await autoRevertChange(ch, rule); } catch(e){} }
+  for(const d of autoChangeDates(a.changes)){ try{ await syncPlannedSessionMirror(d); } catch(e){} }
+  delete rec.applied[rule];
+  // What it changed is kept with the undo: an Undo on today's run means the run as planned, so no
+  // other rule touches the run again today (see autoApplyAdvice).
+  rec.undone[rule] = a.on || true;
+  await writeAutoAdj(rec);
+  return true;
+}
+async function autoUndoFromUi(list){
+  for(const it of list || []){ try{ await undoAutoAdjust(it.rule, it.date); } catch(e){} }
+  try{ renderTodayWorkoutSummary(); } catch(e){}
+  try{ renderWeekGrid(); } catch(e){}
+  showToast('Back to as planned');
+}
+
+/* What today holds, read once for every rule: is it under way, what is planned, is it a deload. */
+async function autoTodayState(){
+  const st = { busy:false, runs:[], strength:false, deload:false };
+  try{ if(await loggingStartedAt(todayStr)) st.busy = true; } catch(e){}
+  try{ if((await getAllTrainingSessions()).some(s=> s && s.date === todayStr)) st.busy = true; } catch(e){}
+  for(const slot of ['am','pm']){
+    const b = await blockOn(todayStr, slot);
+    if(!b) continue;
+    if(b.type === 'run') st.runs.push({ slot, block: b });
+    if(b.type === 'strength') st.strength = true;
+  }
+  try{ st.deload = await isDeloadWeek(todayStr); } catch(e){}
+  return st;
+}
+const AUTO_HARD_RUN = t => HARD_RUN_TYPES.includes(t) && t !== 'race';
+
+/* A HARD RUN MADE EASY. Distance kept; the reps, the pace and the warm-up become an easy run's.
+   A run planned as reps with no distance of its own gets one from the reps it had. */
+async function autoDowngradeRun(slot){
+  const key = `weekplan:${todayStr}:${slot}`;
+  const b = await blockOn(todayStr, slot);
+  if(!b || b.type !== 'run' || !b.details || !AUTO_HARD_RUN(b.details.runType)) return null;
+  const d = b.details;
+  let easyPace = null;
+  try{ easyPace = (await getPersonalPaceByType()).easy || null; } catch(e){}
+  if(!easyPace) easyPace = WORKOUT_TIME_ESTIMATE.running.defaultPaceMinPerKm.easy;
+  const edits = { 'details.runType':'easy', 'details.reps': undefined, 'details.targetPace': easyPace,
+                  'details.warmup': RUN_WARMUP_BY_TYPE.easy, 'details.strides': undefined };
+  if(!(d.distanceKm > 0) && d.reps && d.reps.n){
+    const r = d.reps, onMin = r.n * (r.onSec || 0) / 60, offMin = r.n * (r.offSec || 0) / 60;
+    const km = (+r.warmKm || 0) + (+r.coolKm || 0) + (r.onPace ? onMin / r.onPace : 0) + offMin / easyPace;
+    if(km > 0) edits['details.distanceKm'] = Math.round(km * 2) / 2;
+  }
+  const changes = await autoEditBlock(key, edits);
+  return changes.length ? { changes, type: d.runType } : null;
+}
+
+/* SHORTER WHEN THE WEEK HAS JUMPED. The seven days ending today, today's planned run included,
+   against the larger of last week and the four-week average. Over +30% (Nielsen et al. 2014, the
+   ceiling with the clearest injury association) today's run comes down to what keeps the week at
+   +30%, but never below half of it or 2 km. The four-week average is there so the week after a
+   deload, which rises by design, is not read as a jump. Last week empty: no reading. */
+function decideRunLoadCut(s){
+  const weeks = (s && s.weeks) || [];
+  const w1 = +weeks[0] || 0, planned = +s.plannedKm || 0, past = +s.past6 || 0;
+  if(!(w1 > 0) || !(planned > 0)) return null;
+  const mean = weeks.slice(0, 4).reduce((a, b)=> a + (+b || 0), 0) / Math.max(1, Math.min(4, weeks.length));
+  const base = Math.max(w1, mean);
+  if(past + planned <= base * 1.3) return null;
+  const half = x => Math.round(x * 2) / 2;
+  const floor = Math.max(2, half(planned * 0.5));
+  const km = Math.min(planned, Math.max(floor, half(base * 1.3 - past)));
+  return km <= planned - 0.5 ? km : null;
+}
+async function autoRunLoadInputs(){
+  const runs = (await getAllTrainingSessions()).filter(s=> s && s.type === 'run' && s.distanceKm > 0 && s.date < todayStr);
+  const ago = d => Math.round((localDateFrom(todayStr) - localDateFrom(d)) / 864e5);
+  let past6 = 0; const weeks = [0, 0, 0, 0];
+  runs.forEach(s=>{
+    const n = ago(s.date);
+    if(n >= 1 && n <= 6) past6 += s.distanceKm;
+    else if(n >= 7 && n <= 34) weeks[Math.floor((n - 7) / 7)] += s.distanceKm;
+  });
+  return { past6, weeks };
+}
+async function autoShortenRun(slot, km){
+  const b = await blockOn(todayStr, slot);
+  if(!b || b.type !== 'run' || !(b.details.distanceKm > 0)) return null;
+  const was = b.details.distanceKm;
+  const edits = { 'details.distanceKm': km };
+  if(b.details.reps && b.details.reps.n > 1) edits['details.reps.n'] = Math.max(1, Math.round(b.details.reps.n * km / was));
+  const changes = await autoEditBlock(`weekplan:${todayStr}:${slot}`, edits);
+  return changes.length ? changes : null;
+}
+
+/* THE DAY AFTER A HARD DAY. A hard run planned today when yesterday held a logged hard run or a
+   heavy leg day is under 48 hours from it (the spacing both spacing cards cite). It swaps with
+   tomorrow's easy run when that keeps tomorrow 48 hours clear of the day after; otherwise today's run
+   is made easy. A day off, a logged day or a day without an easy run is never moved into. */
+async function autoSpacingPlan(st){
+  const run = st.runs.find(r=> AUTO_HARD_RUN(r.block.details && r.block.details.runType));
+  if(!run) return null;
+  const yest = shiftDateStr(todayStr, -1);
+  const sessions = await getAllTrainingSessions();
+  const hardYest = sessions.some(s=> s && s.date === yest && (
+    (s.type === 'run' && HARD_RUN_TYPES.includes(s.runType)) || isLowerBodyHeavySession(s)));
+  if(!hardYest) return null;
+  const tom = shiftDateStr(todayStr, 1), after = shiftDateStr(todayStr, 2);
+  const heavyPlanned = b => b && ((b.type === 'run' && b.details && HARD_RUN_TYPES.includes(b.details.runType))
+    || (b.type === 'strength' && b.details && /^(lower|legs)$/.test(b.details.workoutTag || '')));
+  let target = null;
+  const free = !sessions.some(s=> s && s.date === tom) && !(await loggingStartedAt(tom)) && !(await isDayOff(tom));
+  if(free){
+    const tb = { am: await blockOn(tom, 'am'), pm: await blockOn(tom, 'pm') };
+    const easySlot = ['am','pm'].find(sl=> tb[sl] && tb[sl].type === 'run' && tb[sl].details
+      && ['easy','recovery'].includes(tb[sl].details.runType) && !tb[sl].details.walkRun);
+    const otherHard = easySlot && heavyPlanned(tb[easySlot === 'am' ? 'pm' : 'am']);
+    const afterHard = heavyPlanned(await blockOn(after, 'am')) || heavyPlanned(await blockOn(after, 'pm'));
+    if(easySlot && !otherHard && !afterHard) target = easySlot;
+  }
+  return { slot: run.slot, type: run.block.details.runType, swapWith: target, tom };
+}
+async function autoApplySpacing(sp){
+  const name = RUN_TYPE_WORD(sp.type);
+  if(sp.swapWith){
+    const kToday = `weekplan:${todayStr}:${sp.slot}`, kTom = `weekplan:${sp.tom}:${sp.swapWith}`;
+    const a = await readRaw(kToday), b = await readRaw(kTom);
+    if(a == null || b == null) return null;
+    await window.storage.set(kToday, b);
+    await window.storage.set(kTom, a);
+    return { changes: [{ k:'raw', key:kToday, before:a, after:b }, { k:'raw', key:kTom, before:b, after:a }],
+             notice: `${name} run moved to tomorrow`, line: 'Swapped: hard day yesterday', on:'run' };
+  }
+  const dg = await autoDowngradeRun(sp.slot);
+  return dg ? { changes: dg.changes, notice: `Today’s ${name.toLowerCase()} run made easy`, line: 'Made easy: hard day yesterday', on:'run' } : null;
+}
+const RUN_TYPE_WORD = t => { const s = String(t || 'run'); return s.charAt(0).toUpperCase() + s.slice(1); };
+
+/* CHARGE, ON THE SET COUNT. The readiness prescription and the older reduce/add cards read the same
+   rank, so they are one decision here rather than two cards that each rewrite today. Sets only:
+   Charge already moves today's weights on its own (chargeAdjustFor), so a weight cut here would
+   count the same low day twice. On a run-only day a low Charge takes 10% off the run (20% on a very
+   low or flagged day) unless another rule has already changed it. Never on a deload week, which is
+   already cut, and never over an adjustment you chose yourself today. */
+/* Written into the plan itself rather than kept as a display-time adjustment, so the list on
+   Today, the time estimate and the session Start opens all carry the same numbers. A cut takes
+   the sets off every lift (never below one); a push adds one to the main lifts only, which is
+   the "+1 hard set per muscle" the readiness layer prescribes rather than one on every row. */
+async function autoChargeEdit(pick){
+  const changes = [];
+  for(const slot of ['am','pm']){
+    const b = await blockOn(todayStr, slot);
+    if(!b || !b.details) continue;
+    const key = `weekplan:${todayStr}:${slot}`;
+    if(pick.lever === 'sets' && b.type === 'strength'){
+      const ex = b.details.exercises || [];
+      const mains = ex.some(e=> e && e.isMainLift) ? ex.map(e=> !!(e && e.isMainLift)) : ex.map((e, i)=> i === 0);
+      const edits = {};
+      ex.forEach((e, i)=>{
+        if(!e || typeof e.sets !== 'number' || e.isSkillWork) return;
+        if(pick.delta > 0 && !mains[i]) return;
+        const n = Math.max(1, e.sets + pick.delta);
+        if(n !== e.sets) edits[`details.exercises.${i}.sets`] = n;
+      });
+      changes.push(...await autoEditBlock(key, edits));
+    }
+    if(pick.lever === 'distance' && b.type === 'run' && b.details.distanceKm > 0 && !b.details.walkRun){
+      const km = Math.max(1, Math.round(b.details.distanceKm * (1 + pick.delta / 100) * 2) / 2);
+      if(km < b.details.distanceKm){
+        const c = await autoShortenRun(slot, km);
+        if(c) changes.push(...c);
+      }
+    }
+  }
+  return changes;
+}
+function decideChargeAuto(s){
+  if(!s || !s.chargeReal || !s.direction || s.deload || s.manualAdj || s.busy) return null;
+  if(s.strength) return { lever:'sets', delta: s.direction === 'add' ? 1 : (s.deep ? -2 : -1) };
+  if(s.run && s.direction === 'reduce' && !s.runTouched) return { lever:'distance', delta: s.deep ? -20 : -10 };
+  return null;
+}
+
+/* The one call generateRecommendations makes. Applies what can be applied, then returns the queue
+   without the cards those rules answered. A card whose rule could not act (Charge still learning, no
+   session to change, a block that cannot take an earlier deload) stays a card. */
+async function autoApplyAdvice(queue, ctx){
+  ctx = ctx || {};
+  const rec = await readAutoAdj();
+  const fresh = [], drop = new Set();
+  const st = await autoTodayState();
+  const isChargeCard = c => c === ctx.rx || (c.type === 'reduce' && c.title === 'Take it easier: do fewer sets') || (c.type === 'add' && c.title === 'Good day to push a little harder');
+  const isRunJump = c => c.title === 'Your running jumped too much';
+  const isReadiness = c => /^Consider downgrading today/.test(c.title || '');
+  const isDeloadCard = c => c.type === 'deload_suggest' || c.title === 'Consider a deload week';
+  const dropWhere = pred => queue.forEach(c=>{ if(pred(c)) drop.add(c); });
+  const runTouched = () => ['spacing','readiness','runload'].some(r=> rec.applied[r]);
+  // Undone on the run, or already eased by Charge: today's run is left as it now is.
+  const runSettled = () => Object.values(rec.undone).includes('run') || !!(rec.applied.charge && rec.applied.charge.on === 'run');
+
+  if(!st.busy && st.runs.length && !runSettled()){
+    // 1. spacing first: a swap keeps the week's quality session, where the readiness cut drops it.
+    try{
+      const sp = await autoSpacingPlan(st);
+      if(sp){ const r = await autoApplyRule(rec, 'spacing', ()=> autoApplySpacing(sp)); if(r) fresh.push(r); }
+    } catch(e){}
+    // 2. recovery signals before a hard run.
+    try{
+      const f = ctx.readinessFlag;
+      if(f && f.slot){
+        const r = await autoApplyRule(rec, 'readiness', async ()=>{
+          const dg = await autoDowngradeRun(f.slot);
+          return dg ? { changes: dg.changes, notice: `Today’s ${dg.type} run made easy`, line: 'Made easy: recovery is down', on:'run' } : null;
+        });
+        if(r) fresh.push(r);
+      }
+    } catch(e){}
+    // 3. the week's running has jumped.
+    try{
+      const run = st.runs.map(x=> ({ slot: x.slot, block: JSON.parse(JSON.stringify(x.block)) }))
+        .find(x=> x.block.details && x.block.details.distanceKm > 0 && !x.block.details.walkRun && x.block.details.runType !== 'race');
+      if(run){
+        const cur = await blockOn(todayStr, run.slot);
+        const inp = await autoRunLoadInputs();
+        const km = cur && cur.details ? decideRunLoadCut({ ...inp, plannedKm: cur.details.distanceKm }) : null;
+        if(km){
+          const r = await autoApplyRule(rec, 'runload', async ()=>{
+            const changes = await autoShortenRun(run.slot, km);
+            return changes ? { changes, notice: `Today’s run shortened to ${km} km`, line: 'Shortened: running rose fast', on:'run' } : null;
+          });
+          if(r) fresh.push(r);
+        }
+      }
+    } catch(e){}
+  }
+  if(rec.applied.readiness || rec.undone.readiness || rec.applied.spacing) dropWhere(isReadiness);
+  if(rec.applied.runload || rec.undone.runload) dropWhere(isRunJump);
+
+  // 4. Charge.
+  try{
+    const sr = ctx.srResult;
+    const chargeReal = !!(sr && sr.available && !sr.refused);
+    if(chargeReal){
+      const rxDir = ctx.rx && ctx.rx.type === 'prescription_reduce' ? 'reduce' : ctx.rx && ctx.rx.type === 'prescription_add' ? 'add' : null;
+      const hasReduce = queue.some(c=> c.type === 'reduce' && c.title === 'Take it easier: do fewer sets');
+      const direction = rxDir || (hasReduce ? 'reduce' : null);
+      const deep = !!(ctx.rx && ctx.rx.meta && ctx.rx.meta.signalCount >= 4);
+      let manualAdj = false;
+      try{ const a = await getTodayAdjustment(); manualAdj = !!(a && a.lever); } catch(e){}
+      const pick = decideChargeAuto({ chargeReal, direction, deep, deload: st.deload, manualAdj, busy: st.busy,
+        strength: st.strength, run: st.runs.length > 0, runTouched: runTouched() || runSettled() });
+      if(pick){
+        const r = await autoApplyRule(rec, 'charge', async ()=>{
+          const changes = await autoChargeEdit(pick);
+          if(!changes.length) return null;
+          const up = pick.delta > 0;
+          const notice = pick.lever === 'sets'
+            ? (up ? 'One set more on the main lifts: Charge is high' : `${Math.abs(pick.delta) === 1 ? 'One set' : 'Two sets'} fewer per lift: Charge is low`)
+            : `Today’s run cut ${Math.abs(pick.delta)}%: Charge is low`;
+          const line = pick.lever === 'sets' ? (up ? 'Added a set: Charge high' : 'Trimmed: Charge low') : 'Shortened: Charge low';
+          return { changes, notice, line, on: pick.lever === 'sets' ? 'strength' : 'run' };
+        });
+        if(r) fresh.push(r);
+      }
+      // Answered, undone, or nothing left to say: a deload week is already cut, and an add the
+      // readiness layer withheld (a muscle group still down) would contradict it.
+      // A run-only day whose run another rule has already eased (or you put back) has had its say.
+      const runDone = !st.strength && direction === 'reduce' && (runTouched() || runSettled());
+      if(rec.applied.charge || rec.undone.charge || st.deload || (direction == null) || runDone) dropWhere(isChargeCard);
+    }
+  } catch(e){}
+
+  // 5. Deload: next week, by the block's own machinery (pullDeloadForward), once per block.
+  try{
+    if(ctx.deloadSignal || ctx.deloadInfo){
+      const pos = await getBlockPosition(todayStr);
+      const nextMon = shiftDateStr(getWeekStartFor(todayStr), 7);
+      const thisDl = await isDeloadWeek(todayStr), nextDl = await isDeloadWeek(nextMon);
+      const drec = pos.started ? await readAutoAdj('deload:' + pos.start) : null;
+      const cfg = await getBlockConfig();
+      const early = !!(pos.started && cfg.early && cfg.early[pos.start]);
+      if(thisDl || nextDl || (drec && (drec.applied.deload || drec.undone.deload))){ dropWhere(isDeloadCard); }
+      else if(pos.started && !early){
+        const n = pos.weekInBlock + 1;
+        if(n === pos.length && isDeloadPosition(pos.length, pos.length)) dropWhere(isDeloadCard);
+        else if(n >= BLOCK_LENGTH_MIN && n < pos.length){
+          const why = ctx.deloadSignal && ctx.deloadSignal.lifts ? 'lifts have stalled' : ctx.deloadSignal ? 'goals have stalled' : '6 weeks without a lighter one';
+          const r = await autoApplyRule(drec, 'deload', async ()=>{
+            const ok = await pullDeloadForward(pos, n, { auto: true });
+            const entries = ok ? lastWeekUndo : null;
+            return ok && entries ? { changes: [{ k:'week', entries }], notice: `Next week is a deload: ${why}`, line: `Deload next week: ${why}` } : null;
+          });
+          if(r){ fresh.push(r); dropWhere(isDeloadCard); }
+        }
+      }
+    }
+  } catch(e){}
+
+  if(fresh.length){
+    try{ renderTodayWorkoutSummary(); } catch(e){}
+    try{ renderWeekGrid(); } catch(e){}
+    showToast(`<span>${fresh[0].notice}${fresh.length > 1 ? ` +${fresh.length - 1}` : ''}</span> <button type="button" class="toast-undo">Undo</button>`, false, 7000);
+    try{
+      const ub = document.querySelector('#toast .toast-undo');
+      if(ub) ub.addEventListener('click', ()=>{ document.getElementById('toast').classList.remove('show'); autoUndoFromUi(fresh); }, { once:true });
+    } catch(e){}
+  }
+  return queue.filter(c=> !drop.has(c));
+}
+/* The note on Today's session: what changed and why, with its own Undo. */
+async function autoAdjustNoteHtml(blockType){
+  const rec = await readAutoAdj();
+  const rows = Object.keys(rec.applied).filter(r=> {
+    const on = rec.applied[r].on;
+    return on && (on === blockType || (on === 'run' && blockType === 'run'));
+  }).map(r=> `<div class="score-note auto-adj-note">${rec.applied[r].line} · <a href="#" class="auto-adj-undo" data-rule="${r}" style="text-decoration:underline; color:inherit;">Undo</a></div>`);
+  return rows.join('');
+}
+
 // Accepting a mobility card pins that area into today's warm-up and post-session work.
 // Before this, the card recorded a decision and changed nothing: it pointed at Suggested
 // Mobility on the Warm-up tab, which was already generated from the same
@@ -32392,7 +32793,7 @@ async function logRecDecision(type, meta, decision, card, title){
     // cannot move a set, a zone or an exercise should not be on screen.
     const direction = type === 'reduce' || type === 'prescription_reduce' ? 'reduce'
                     : type === 'add'    || type === 'prescription_add'    ? 'add' : null;
-    if(decision==='accepted' && direction){
+    if(decision==='accepted' && direction && !(meta && meta.noAdjust)){
       // Signals live on the card for the prescription types; meta.signals for the older ones.
       const signalCount = (meta && meta.signalCount) ? meta.signalCount
                         : (meta && meta.signals) ? meta.signals.length : 2;
@@ -32528,6 +32929,8 @@ async function checkReturnToRunRule(){
     /* A break is a gap in training, not a gap in running. Someone lifting or doing anything else every week has not been away, so say nothing. */
     const recentAny = sessions.some(s=>{ const d=(new Date(mostRecent.date) - new Date(s.date))/(1000*60*60*24); return d > 0 && d <= 35; });
     if(recentAny) return null;
+    // About a run just done, not one from months ago: with no fresher run it used to stay up for good.
+    if((now - new Date(mostRecent.date)) / 864e5 > LONGEST_RUN_FLAG_WINDOW_DAYS_FRESH) return null;
     if(mostRecent.distanceKm > RESTART_CAP_KM){
       return { mode:'restart', distanceKm: mostRecent.distanceKm, capKm: RESTART_CAP_KM };
     }
@@ -32535,14 +32938,18 @@ async function checkReturnToRunRule(){
   }
 
   // Mode 2: ongoing — both trailing weeks have volume, apply the 10% week-over-week check
-  let thisWeek=0, lastWeek=0;
+  let thisWeek=0, lastWeek=0, month=0;
   runs.forEach(s=>{
     const daysAgo = (now - new Date(s.date))/(1000*60*60*24);
     if(daysAgo>=0 && daysAgo<7) thisWeek += s.distanceKm;
     else if(daysAgo>=7 && daysAgo<14) lastWeek += s.distanceKm;
+    if(daysAgo>=7 && daysAgo<35) month += s.distanceKm;
   });
   if(lastWeek === 0 || thisWeek === 0) return null;   // gap but not a true 35-day restart — stay silent, not enough signal
-  const increase = (thisWeek-lastWeek)/lastWeek;
+  // Against the larger of last week and the four-week average: the week after a deload or a
+  // cutback climbs by design, and against that one light week alone it read as a jump every time.
+  const base = Math.max(lastWeek, month / 4);
+  const increase = (thisWeek-base)/base;
   // Per Nielsen et al. (2014): 10% functions as a soft reference, not a validated
   // sharp cutoff — the evidence more clearly supports treating >30% as the thing
   // to actively avoid. Flag both, but distinguish severity.
@@ -34198,10 +34605,13 @@ async function checkHardDaySpacing(){
   return null;
 }
 
-async function getRestingHRBaseline(beforeDate){
+async function getRestingHRBaseline(beforeDate, minN){
   const res = await window.storage.list('entry:');
   if(!res||!res.keys) return null;
-  const dates = res.keys.map(k=>k.replace('entry:','')).filter(d=>d<beforeDate).sort().reverse().slice(0,7);
+  // Within the week before, not the last seven entries whenever they were: a fortnight-old
+  // reading is not this week's baseline.
+  const since = shiftDateStr(beforeDate, -7);
+  const dates = res.keys.map(k=>k.replace('entry:','')).filter(d=>d<beforeDate && d>=since).sort().reverse().slice(0,7);
   let sum=0, n=0;
   for(const d of dates){
     try{
@@ -34210,7 +34620,7 @@ async function getRestingHRBaseline(beforeDate){
       if(e.restingHR!=null){ sum+=e.restingHR; n++; }
     } catch(err){}
   }
-  return n ? sum/n : null;
+  return n >= (minN || 1) ? sum/n : null;
 }
 
 // Readiness gate for a scheduled hard (tempo/interval) run.
@@ -34258,18 +34668,20 @@ async function getCondensedSessionOnDate(date){
 }
 
 async function checkHardSessionReadiness(entry){
-  let todayRunType = null;
+  let todayRunType = null, todaySlot = null;
   for(const slot of ['am','pm']){
     try{
       const r = await window.storage.get(`weekplan:${todayStr}:${slot}`);
       const block = JSON.parse(r.value);
-      if(block.type==='run' && ['tempo','interval'].includes(block.details.runType)) todayRunType = block.details.runType;
+      // Every hard type the spacing checks use, not tempo and interval only; never a race.
+      if(block.type==='run' && HARD_RUN_TYPES.includes(block.details.runType) && block.details.runType !== 'race'){ todayRunType = block.details.runType; todaySlot = slot; }
     } catch(e){}
   }
   if(!todayRunType) return null;
 
   const reasons = [];
-  const rhrBaseline = await getRestingHRBaseline(todayStr);
+  // Three readings at least: one morning is not a baseline to be 5 bpm above.
+  const rhrBaseline = await getRestingHRBaseline(todayStr, 3);
   if(entry.restingHR!=null && rhrBaseline!=null && entry.restingHR > rhrBaseline+5){
     reasons.push(`Resting HR ${entry.restingHR} is ${(entry.restingHR-rhrBaseline).toFixed(1)}bpm above your 7-day baseline (${rhrBaseline.toFixed(1)})`);
   }
@@ -34294,10 +34706,12 @@ async function checkHardSessionReadiness(entry){
   // authors flagged that recovery between sessions may need to be longer. That belongs in
   // the readiness picture alongside the heavy-lower-body signal above.
   const condensedYesterday = await getCondensedSessionOnDate(yesterdayStr);
-  if(condensedYesterday){
+  // One session is one reason: a condensed leg day yesterday used to count twice and clear the
+  // two-signal bar on its own.
+  if(condensedYesterday && !hadHeavyLowerBodyYesterday){
     reasons.push(`Condensed session yesterday (${condensedYesterday.label}) — supersets and drop sets raise internal load and perceived effort for the same volume, so recovery may lag a straight-set day`);
   }
-  if(reasons.length >= 2) return { runType: todayRunType, reasons };
+  if(reasons.length >= 2) return { runType: todayRunType, slot: todaySlot, reasons };
   return null;
 }
 
@@ -38593,6 +39007,9 @@ async function checkVariationDue(exerciseName){
       s.type==='strength' && s.exercises && weekDates.includes(s.date) &&
       s.exercises.some(e=>e.name && e.name.trim().toLowerCase()===exerciseName.trim().toLowerCase())
     );
+    // A week still under way that has not reached the lift yet is not a break in the streak:
+    // without this, the answer flipped to "not due" every Monday and back once you lifted.
+    if(!usedThisWeek && w === 0) continue;
     if(usedThisWeek) streak++;
     else break;
   }
@@ -45055,6 +45472,8 @@ async function maybePullDeloadForward(){
   if(await isDeloadWeek(todayStr)) return null;
   const cfg = await getBlockConfig();
   if(cfg.early && cfg.early[pos.start]) return null;
+  // An earlier deload you undid this block stays undone (see autoApplyAdvice).
+  try{ if((await readAutoAdj('deload:' + pos.start)).undone.deload) return null; } catch(e){}
   const rep = await liftStallReport();
   if(!rep.trigger) return null;
   const done = await pullDeloadForward(pos, pos.weekInBlock + 1, { lifts: rep.stuck });
@@ -48956,9 +49375,13 @@ async function checkDeloadDue(){
   }
   if(deloadFound) return null;
 
-  const avg8wk = activeWeeks.reduce((a,b)=>a+b,0)/activeWeeks.length;
-  if(weeklyTotals[0] >= avg8wk * 0.9){
-    return { thisWeek: weeklyTotals[0], avg8wk };
+  // Finished weeks only. This week is part-done, so it pulled the average down and could only
+  // clear the bar late in the week; last week is the reading, against the weeks before it.
+  const done = weeklyTotals.slice(1).filter(v=>v>0);
+  if(done.length < 4) return null;
+  const avg8wk = done.reduce((a,b)=>a+b,0)/done.length;
+  if(weeklyTotals[1] >= avg8wk * 0.9){
+    return { thisWeek: weeklyTotals[1], avg8wk };
   }
   return null;
 }
@@ -50289,6 +50712,9 @@ async function renderTodayWorkoutSummary(){
         : 'Move slowly, breathe, and stay out of sharp pain.';
   const focusNote = `<div class="score-note" style="margin-top:8px;"><b>Today’s focus</b> · ${focusText}</div>`;
   let adjustmentNote = '';
+  // A change the app made itself says so in its own line, with its own Undo (autoAdjustNoteHtml).
+  let autoNote = '';
+  try{ autoNote = await autoAdjustNoteHtml(block.type); } catch(e){}
   if(adjustment.lever){
     const d = adjustment.delta;
     const leverText = {
@@ -50420,9 +50846,13 @@ async function renderTodayWorkoutSummary(){
         ${focusNote}
         ${deloadNote}
         ${adjustmentNote}
+        ${autoNote}
         ${chargeNote}
       </div>
     </div>`;
+  container.querySelectorAll('.auto-adj-undo').forEach(a=> a.addEventListener('click', e=>{
+    e.preventDefault(); autoUndoFromUi([{ rule: a.dataset.rule, date: todayStr }]);
+  }));
   if(chargeActs){
     document.getElementById('chargeTrimBtn')?.addEventListener('click', async ()=>{
       const before = await readRaw(`weekplan:${todayStr}:am`), beforePm = await readRaw(`weekplan:${todayStr}:pm`);
@@ -51223,7 +51653,9 @@ async function generateRecommendations(){
     // the actual recovery metrics (Target/Adaptive, driven by sleep+HRV+wake time)
     // aren't among the signals. If sleep/HRV genuinely look bad, the rest day
     // doesn't override that; this only softens "volume looks big" on its own.
-    const recoveryMetricSignals = reduceSignals.filter(s=> s.includes('Target score') || s.includes('Adaptive score'));
+    // Case-insensitive, and Charge counts: the signals read "Your target score is…" and "Charge 31, …",
+    // so the old match never hit and a low Charge with a rest day coming was held rather than trimmed.
+    const recoveryMetricSignals = reduceSignals.filter(s=> /target score|adaptive score|^charge /i.test(s));
     const loadOnly = recoveryMetricSignals.length === 0;
     let restInfo = null;
     if(loadOnly){
@@ -51331,7 +51763,8 @@ async function generateRecommendations(){
     cardQueue.push({ type:'reduce', title:'Your running jumped too much',
       signals:[`This week: ${runFlag.thisWeek.toFixed(1)}km vs last week: ${runFlag.lastWeek.toFixed(1)}km (+${runFlag.increasePct}%)`,
        'Nielsen et al. 2014: increases above 30% week-over-week showed the clearest injury association — this is the ceiling to actively avoid, not just a soft target'],
-      confidence:'high', meta:{} });
+      // noAdjust: accepting this used to apply the generic reduce lever, which on a lifting day was two reps off every lift.
+      confidence:'high', meta:{ noAdjust: true } });
   } else if(runFlag && runFlag.mode === 'weekly' && runFlag.severity === 'soft'){
     cardQueue.push({ type:'modify', title:'Your running is rising quickly',
       signals:[`This week: ${runFlag.thisWeek.toFixed(1)}km vs last week: ${runFlag.lastWeek.toFixed(1)}km (+${runFlag.increasePct}%)`,
@@ -51384,10 +51817,12 @@ async function generateRecommendations(){
   // while current volume is at/above the trailing average. 4-8 week proactive
   // deload cadence per Bell et al.'s practical deload review.
   const deloadInfo = await checkDeloadDue();
-  if(deloadInfo){
-    cardQueue.push({ type:'modify', title:'Consider a deload week',
+  // One deload card, not two with the same title: this one only when the other did not fire, and
+  // as a deload_suggest so Accept marks the week (as a modify it logged a decision and did nothing).
+  if(deloadInfo && !deloadSignal){
+    cardQueue.push({ type:'deload_suggest', title:'Consider a deload week',
       signals:[`No deload-sized volume drop (≥30% week-over-week) detected in the past 6 weeks`,
-        `This week's strength volume: ${Math.round(deloadInfo.thisWeek).toLocaleString()}kg, at or above your 8-week average`,
+        `Last week's strength volume: ${Math.round(deloadInfo.thisWeek).toLocaleString()}kg, at or above your 8-week average`,
         'Evidence-consistent approach: ~40-60% volume cut for 5-7 days at maintained-to-slightly-reduced intensity'],
       confidence:null, meta:{} });
   }
@@ -51419,6 +51854,11 @@ async function generateRecommendations(){
   const retestCard = await buildMobilityRetestCard();
   // Same family as the retest: it asks for a reading rather than changing today's session.
   const injuryCard = await buildInjuryCheckCard();
+
+  // The suggestions sound enough to act on are acted on here, and their cards leave the queue.
+  // See autoApplyAdvice: each one is applied once, said once in the toast with Undo, and noted on
+  // Today's session. A card whose rule could not act stays a card.
+  try{ cardQueue = await autoApplyAdvice(cardQueue, { srResult, rx, readinessFlag, runFlag, deloadSignal, deloadInfo }); } catch(e){}
 
   // "hold" cards are the engine's null result — "nothing corroborated, carry on" — stated
   // as a card you then have to accept or dismiss. Filtered at the render point rather
@@ -56563,6 +57003,12 @@ loadGoalProfile().then(async ()=>{
       // the adjustment the app made today, said as a row
       var txt='', sub='';
       var notes=[].slice.call(document.querySelectorAll('#todayWorkoutSummary .score-note'));
+      /* A change the app made itself comes first, split at its colon, with its own Undo. */
+      var an=document.querySelector('#todayWorkoutSummary .auto-adj-note'), au=rA.querySelector('.s2-alert-undo');
+      if(!au){ au=document.createElement('button'); au.type='button'; au.className='s2-alert-undo'; au.textContent='Undo'; au.hidden=true; rA.appendChild(au);
+        au.addEventListener('click',function(){ var l=document.querySelector('#todayWorkoutSummary .auto-adj-undo'); if(l) l.click(); }); }
+      au.hidden=!an;
+      if(an){ var at=an.textContent.replace(/\s+/g,' ').replace(/\s*\u00b7\s*Undo\s*$/,'').trim(), am=/^(.*?):\s*(.*)$/.exec(at); txt=am?am[1]:at; sub=am?am[2]:''; }
       notes.forEach(function(n){ var t=n.textContent.replace(/\s+/g,' ').trim(); if(/deload|accepted recommendation|trim|swapp/i.test(t) && !txt){ var m=/^(.*?)(?: — | – )(.*)$/.exec(t); txt=m?m[1]:t; sub=m?m[2]:''; } });
       rA.hidden=!txt; if(txt){ rA.querySelector('b').textContent=txt.charAt(0).toUpperCase()+txt.slice(1); rA.querySelector('i').textContent=sub.charAt(0).toUpperCase()+sub.slice(1); }
       // daily practice, as the Skills row
