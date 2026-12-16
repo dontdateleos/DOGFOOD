@@ -792,7 +792,7 @@ const results = await p.evaluate(async () => {
     t('celebrate.once_fires_then_holds', a === true && b2 === false, a + ' ' + b2);
     t('celebrate.once_survives_reload', await celebrationSeen(key) === true && (await window.storage.get('celebrated:' + key)).value === todayStr, 'no stored key');
     try{ await window.storage.delete('celebrated:' + key); }catch(e){}
-    await new Promise(r=> setTimeout(r, 2600));
+    for(let w = 0; w < 30 && document.querySelector('.celebrate-rain'); w++) await new Promise(r=> setTimeout(r, 200)); /* the longest piece is ~2.7 s; a slow headless frame can push it a little past */
     t('celebrate.rain_cleans_up', !document.querySelector('.celebrate-rain'), 'rain still in the page');
     for(let w = 0; w < 30 && (document.querySelector('.celebrate-rain') || !celebrateMotionOk()); w++) await new Promise(r=> setTimeout(r, 200)); /* a rain still falling from an earlier test, or a moment the headless page reports itself hidden */
     const r1 = celebrate({ haptic:false }), r2 = celebrate({ haptic:false });
