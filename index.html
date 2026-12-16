@@ -6444,6 +6444,9 @@ html.s2 #logSheet .log-act:not(.go){ color:#5E574C !important; }
 
 /* RUN AND MOBILITY LOGS, THE SAME WAY AS STRENGTH: a card, big numbers, ticks, and the pinned bar */
 html.s2 #logSheet .lift-sheet-panel:is([data-kind="run"],[data-kind="mobility"]) #blockEditPanel > :is(.ask-q,.charge-plan-note,.log-hint,.score-note){ display:none !important; }
+/* A run with reps shows its plan above the boxes: what to do, then what you did. */
+.run-plan-line{ margin:4px 0 14px; font-size:14px; line-height:1.45; }
+.run-plan-line b{ display:block; font-weight:500; font-size:11px; letter-spacing:.1em; text-transform:uppercase; opacity:.6; margin-bottom:2px; }
 html.s2 #logSheet .lift-sheet-panel:is([data-kind="run"],[data-kind="mobility"]) .log-acts #logWeekSessionBtn{ display:none; }
 html.s2 #logSheet .lift-sheet-panel[data-kind="run"] #blockEditPanel > .edit-row, html.s2 #logSheet .lift-sheet-panel[data-kind="run"] #blockEditPanel > .run-pace{ margin:0 0 10px; padding:14px 16px; border:1.5px solid #E4DCCB; border-radius:18px; background:#FBF8F2; }
 html.s2 #logSheet #weekRunType{ font:700 18px 'Barlow',sans-serif; border-radius:999px !important; padding:10px 16px; width:100%; }
@@ -9080,6 +9083,7 @@ if(!window.__pnHold)window.__curtain();
                   <div class="field-row"><input type="checkbox" id="useDropSetsCheckbox" style="width:auto; flex:none;"><label for="useDropSetsCheckbox" style="font-size:var(--fs-md);">Drop sets when short on time</label></div>
                   <div class="score-note">Same work in less time, so it feels harder. Only used when a session wouldn’t fit.</div>
                   <div class="field-row"><input type="checkbox" id="finishersCheckbox" checked style="width:auto; flex:none;"><label for="finishersCheckbox" style="font-size:var(--fs-md);">Optional finisher after lift days</label></div>
+                  <div class="field-row"><input type="checkbox" id="runnerLiftCheckbox" checked style="width:auto; flex:none;"><label for="runnerLiftCheckbox" style="font-size:var(--fs-md);">Short lift for runners</label></div>
                   <div class="field-row"><input type="checkbox" id="growthCheckbox" style="width:auto; flex:none;"><label for="growthCheckbox" style="font-size:var(--fs-md);">Grow every muscle when there is time</label></div>
                   <div class="field-label" style="margin-top:12px;">Muscles to prioritise</div>
                   <div class="score-note">Up to four get extra sets each week.</div>
@@ -24656,6 +24660,7 @@ async function loadTrainingSetup(){
     document.getElementById('useSupersetsCheckbox').checked = !!setup.useSupersets;
     document.getElementById('useDropSetsCheckbox').checked = !!setup.useDropSets;
     document.getElementById('finishersCheckbox').checked = setup.finishers !== false;
+    { const rlc = document.getElementById('runnerLiftCheckbox'); if(rlc) rlc.checked = setup.runnerLift !== false; }
     document.getElementById('growthCheckbox').checked = !!setup.growth;
     document.getElementById('mobilityMorningCheckbox').checked = setup.mobilitySlot === 'am';
   } catch(e){}
@@ -24825,6 +24830,7 @@ async function saveTrainingSetup(){
     useSupersets: document.getElementById('useSupersetsCheckbox').checked,
     useDropSets: document.getElementById('useDropSetsCheckbox').checked,
     finishers: document.getElementById('finishersCheckbox').checked,
+    runnerLift: (document.getElementById('runnerLiftCheckbox') || { checked: true }).checked,
     growth: document.getElementById('growthCheckbox').checked,
     mobilitySlot: document.getElementById('mobilityMorningCheckbox').checked ? 'am' : 'pm'
   };
@@ -24833,9 +24839,15 @@ async function saveTrainingSetup(){
   catch(e){ finishersChanged = !setup.finishers; }
   let growthChanged = false;
   try{ growthChanged = !!JSON.parse((await window.storage.get('settings:trainingSetup')).value).growth !== setup.growth; } catch(e){ growthChanged = !!setup.growth; }
+  let runnerLiftChanged = false;
+  try{ runnerLiftChanged = (JSON.parse((await window.storage.get('settings:trainingSetup')).value).runnerLift !== false) !== setup.runnerLift; } catch(e){}
   try{
     await window.storage.set('settings:trainingSetup', JSON.stringify(setup));
     showToast('Saved');
+    if(runnerLiftChanged && !finishersChanged && !growthChanged){
+      const r = await rebuildFutureDaysFromGoals();
+      if(r && r.generated) showToast(`Rebuilt the days ahead ${setup.runnerLift ? 'with' : 'without'} the runner\u2019s lift`);
+    }
     // Blocks and sport moved to the Plan tab and save from there; finishers stay here, and a
     // change to them is a different session on every day left, so those days are rebuilt.
     if(finishersChanged || growthChanged){
@@ -26399,6 +26411,8 @@ async function extractBlockLines(block){
     // Long and race runs deliberately carry no auto-solved distance -- they're governed
     // by weekly volume, not session length -- so the dose is just whatever pace is set,
     // or blank, rather than a failed-looking "undefinedkm".
+    // A run with reps names them; the pace belongs to the reps, not the whole distance.
+    if(d.reps && d.reps.n) return [{ name: typeLabel, dose: `${d.distanceKm ? d.distanceKm + 'km \u00b7 ' : ''}${runRepsMain(d.reps)}` }];
     const paceLabel = d.targetPace ? ` @ ${formatPace(d.targetPace)}` : '';
     const dose = `${d.distanceKm ? d.distanceKm + 'km' : ''}${paceLabel}`.trim();
     return [{ name: typeLabel, dose: dose || undefined }];
@@ -29376,7 +29390,8 @@ async function openBlockEditor(date, slot, block){
       <div class="ask-q">Anything worth noting?</div>
       <div class="edit-row log-notes-row"><input type="text" id="weekSessionNotes" placeholder="how it actually went"></div>`;
   } else if(block.type === 'run'){
-    fieldsHtml = `
+    const planLine = runPlanText(block.details || {});
+    fieldsHtml = `${planLine ? `<div class="run-plan-line"><b>Plan</b> ${escapeHtmlLite(planLine)}</div>` : ''}
       <div class="ask-q">What kind of run?</div>
       <div class="edit-row log-one"><select id="weekRunType">
         <option value="">— type —</option>
@@ -30143,6 +30158,8 @@ document.getElementById('logWeekSessionBtn').addEventListener('click', async ()=
         date, slot, type:'run', timestamp: blockEditLoggedTs || Date.now(),
         runType: runType || 'easy', distanceKm, durationMin,
         ...(block && block.details && block.details.walkRun ? { walkRun: true } : {}),
+        // What was planned, so the run's page can show it beside what you did.
+        ...(block && block.details && runPlanText(block.details) ? { plan: runPlanText(block.details) } : {}),
         /* THE NOTE GOES INTO THE RECORD. It was written to the plan and never to the
            session, so "legs heavy, humid" lived on a weekplan entry that regenerating the
            week deletes, and nothing reading training history could ever see it. */
@@ -32112,13 +32129,15 @@ async function fitnessSummary(){
       vo2 = { value: Math.round(last.value * 10) / 10, date: last.date, source: last.source || 'Health', change: old ? Math.round((last.value - old.value) * 10) / 10 : null, measured: true };
     }
   } catch(e){}
-  const runs = sessions.filter(sn=> sn.type === 'run' && sn.date >= shiftDateStr(todayStr, -60) && sn.distanceKm >= 3 && sn.durationMin > 0);
+  /* Hard efforts only. An easy 6 km at 6:10 read as a race, so the fitness number and every
+     race time came out of whatever you had jogged lately. */
+  const runs = hardEffortRuns(sessions, shiftDateStr(todayStr, -60));
   let bestRun = null;
   runs.forEach(r=>{ const v = vdotOf(r.distanceKm, r.durationMin); if(isFinite(v) && (!bestRun || v > bestRun.vdot)) bestRun = { vdot: v, km: r.distanceKm, min: r.durationMin, date: r.date }; });
   if(!vo2 && bestRun){
     // Against the best run of the sixty days before, and one point a week for a chart.
     let then = null; const wk = {};
-    sessions.filter(sn=> sn.type === 'run' && sn.distanceKm >= 3 && sn.durationMin > 0 && sn.date >= shiftDateStr(todayStr, -120)).forEach(r=>{
+    hardEffortRuns(sessions, shiftDateStr(todayStr, -120)).forEach(r=>{
       const v = vdotOf(r.distanceKm, r.durationMin); if(!isFinite(v)) return;
       if(r.date < shiftDateStr(todayStr, -60) && (then == null || v > then)) then = v;
       const k = weekKey(r.date); if(wk[k] == null || v > wk[k]) wk[k] = v;
@@ -32127,7 +32146,8 @@ async function fitnessSummary(){
             change: then != null ? Math.round((bestRun.vdot - then) * 10) / 10 : null,
             series: Object.keys(wk).sort().map(k=> Math.round(wk[k] * 10) / 10) };
   }
-  const races = bestRun ? RACES.map(R=> ({ k: R.k, min: bestRun.min * Math.pow(R.km / bestRun.km, 1.06) })) : null;
+  // Only the distances a run can honestly speak for: half to double what was run.
+  const races = bestRun ? RACES.map(R=> ({ k: R.k, min: predictRaceMin(bestRun.km, bestRun.min, R.km) })).filter(R=> R.min != null) : null;
 
   // ---- Sleep score, last night and the week.
   let need = 8;
@@ -32325,22 +32345,25 @@ async function progressSummary(){
         const toGo = g.targetWeight - L.now;
         const weeks = toGo > 0 && L.rate > 0.05 ? toGo / L.rate : null;
         goals.push({ label: planGoalShort(g), unit: 'kg', now: L.now, target: g.targetWeight, toGo, done: toGo <= 0, eta: weeks != null && weeks < 104 ? new Date(Date.now() + weeks * 604800000) : null, spark: L.spark, key: l ? l.key : gk, rate: L.rate, targetDate: g.targetDate || null });
+      } else if(g.type === 'running' && g.targetDistance && g.targetTime && !(fit && fit.bestRun && predictRaceMin(fit.bestRun.km, fit.bestRun.min, g.targetDistance) != null)){
+        // No hard run near the goal's distance: say what would give a time, not a guess.
+        goals.push({ label: `${g.targetDistance} km in ${fmtRaceTime(g.targetTime)}`, now: null, target: g.targetTime, toGo: null, done: false, time: true, needsHard: true, km: g.targetDistance, targetDate: g.targetDate || null });
       } else if(g.type === 'running' && g.targetDistance && g.targetTime && fit && fit.bestRun){
-        const pred = fit.bestRun.min * Math.pow(g.targetDistance / fit.bestRun.km, 1.06);
+        const pred = predictRaceMin(fit.bestRun.km, fit.bestRun.min, g.targetDistance);
         /* At this rate: the best runs of the last 60 days against the 60 before, scaled to the
            goal's distance, as minutes cut a week. */
         let eta = null, rate = null;
         try{
-          const rIn = (from, to)=> sessions.filter(sn=> sn.type === 'run' && sn.date > from && sn.date <= to && sn.distanceKm >= 3 && sn.durationMin > 0);
-          const bestT = rs=>{ let b = null; rs.forEach(r=>{ const t = r.durationMin * Math.pow(g.targetDistance / r.distanceKm, 1.06); if(isFinite(t) && (b == null || t < b)) b = t; }); return b; };
+          const rIn = (from, to)=> hardEffortRuns(sessions, from).filter(sn=> sn.date > from && sn.date <= to);
+          const bestT = rs=>{ let b = null; rs.forEach(r=>{ const t = predictRaceMin(r.distanceKm, r.durationMin, g.targetDistance); if(t != null && isFinite(t) && (b == null || t < b)) b = t; }); return b; };
           const tN = bestT(rIn(shiftDateStr(todayStr, -60), todayStr)), tT = bestT(rIn(shiftDateStr(todayStr, -120), shiftDateStr(todayStr, -60)));
           if(tN != null && tT != null){ rate = (tT - tN) / (60 / 7); const left = pred - g.targetTime; if(rate > 0.01 && left > 0){ const wk = left / rate; if(wk < 104) eta = new Date(Date.now() + wk * 604800000); } }
         } catch(e){}
         // The best run of each week, as the goal's time, over the last 16 weeks.
         const wkBest = {};
-        sessions.filter(sn=> sn.type === 'run' && sn.distanceKm >= 3 && sn.durationMin > 0 && sn.date > shiftDateStr(todayStr, -112)).forEach(r=>{
-          const t = r.durationMin * Math.pow(g.targetDistance / r.distanceKm, 1.06), wk = weekKey(r.date);
-          if(isFinite(t) && (wkBest[wk] == null || t < wkBest[wk])) wkBest[wk] = t;
+        hardEffortRuns(sessions, shiftDateStr(todayStr, -111)).forEach(r=>{
+          const t = predictRaceMin(r.distanceKm, r.durationMin, g.targetDistance), wk = weekKey(r.date);
+          if(t != null && isFinite(t) && (wkBest[wk] == null || t < wkBest[wk])) wkBest[wk] = t;
         });
         const spark = Object.keys(wkBest).sort().map(k=> wkBest[k]);
         goals.push({ label: `${g.targetDistance} km in ${fmtRaceTime(g.targetTime)}`, now: pred, target: g.targetTime, toGo: pred - g.targetTime, done: pred <= g.targetTime, time: true, eta, rate, spark, km: g.targetDistance, targetDate: g.targetDate || null });
@@ -32349,8 +32372,8 @@ async function progressSummary(){
   } catch(e){}
   // Running: the 5k now against the sixty days before.
   let run5 = null;
-  const runsIn = (from, to)=> sessions.filter(sn=> sn.type === 'run' && sn.date > from && sn.date <= to && sn.distanceKm >= 3 && sn.durationMin > 0);
-  const best5 = rs=>{ let b = null; rs.forEach(r=>{ const v = vdotOf(r.distanceKm, r.durationMin); if(isFinite(v) && (!b || v > b.v)) b = { v, t: r.durationMin * Math.pow(5 / r.distanceKm, 1.06) }; }); return b; };
+  const runsIn = (from, to)=> hardEffortRuns(sessions, from).filter(sn=> sn.date > from && sn.date <= to);
+  const best5 = rs=>{ let b = null; rs.forEach(r=>{ const v = vdotOf(r.distanceKm, r.durationMin), t = predictRaceMin(r.distanceKm, r.durationMin, 5); if(t != null && isFinite(v) && (!b || v > b.v)) b = { v, t }; }); return b; };
   const r5n = best5(runsIn(shiftDateStr(todayStr, -60), todayStr)), r5t = best5(runsIn(shiftDateStr(todayStr, -120), shiftDateStr(todayStr, -60)));
   if(r5n) run5 = { now: r5n.t, then: r5t ? r5t.t : null };
   /* MOBILITY. Time spent stretching a week (each stretch counted once, not once per area it
@@ -33428,36 +33451,98 @@ const WORKOUT_TIME_ESTIMATE = {
 // an "average" of 1-2 runs isn't meaningfully more reliable than a single logged pace.
 // 90-day window matches computeRunningPaceProfile's own window, for consistency rather
 // than introducing a separate number.
-/* EVERY PACE FROM ONE ANCHOR. Paces were looked up type by type, each falling back to its own
-   placeholder, so intervals defaulted to 6:30/km (the easy pace, slower than tempo), a runner
-   whose easy runs were 5:00 got a 5:12 tempo until three tempo runs were logged, and a target
-   time was never turned into a pace at all. Now one number sets the rest: your own easy pace
-   when there are three easy runs, else the 10 km equivalent of your race goal (Riegel,
-   exponent 1.06), else the placeholder. Offsets from 10 km pace, min/km: easy +1:05, long
-   +1:15, tempo (about half-marathon effort) +0:12, fartlek +0:06, intervals (about 5 km
-   effort) -0:09. A pace you have logged for easy, long or tempo still wins for that type; the
-   hard reps never use a logged pace, because it includes the recoveries. */
-const RUN_PACE_FROM_10K = { easy: 1.08, long: 1.25, tempo: 0.2, fartlek: 0.1, interval: -0.15, hills: 0.6 };
+/* EVERY PACE FROM ONE ANCHOR, AS A SHARE OF 10 KM PACE. The offsets were fixed minutes
+   (easy +1:05, intervals -0:09), which fits one runner: a 4:00/km 10 km runner's easy run came
+   out 25% slower than race pace and a 7:00/km runner's only 15% slower, so the slower you are
+   the closer to race effort your easy days were set. Now each pace is a ratio of 10 km pace:
+   easy 1.25, long 1.28, fartlek 0.98, intervals 0.95 (about 3-5 km race pace), hills 1.10 (an
+   uphill effort, not a flat pace), and tempo at the pace you could hold for an hour, which is
+   10 km pace times (60 / your 10 km minutes)^0.0566 (Riegel's 1.06 solved for one hour),
+   kept between 1.00 and 1.04.
+
+   THE ANCHOR, IN ORDER: your best hard effort of the last 90 days (a race, tempo or interval
+   run, or any run near your best pace) scaled to 10 km; else your easy pace / 1.25 once three
+   easy runs are logged; else your race goal; else the placeholder. A logged easy or long pace
+   still wins for that type. A logged tempo pace no longer does: it is whole-session time, warm-up
+   and cool-down included, so it reads slower than the tempo itself. */
+const RUN_PACE_FROM_10K = { easy: 1.25, long: 1.28, fartlek: 0.98, interval: 0.95, hills: 1.10 };
+const RUN_TEMPO_EXPONENT = 0.0566, RUN_TEMPO_RANGE = [1.00, 1.04];
+const RUN_HARD_EFFORT_DAYS = 90;
+const RUN_HARD_NEAR_BEST = 0.05;   // a run within 5% of your best pace counts as a hard effort
+const RUN_HARD_BELOW_USUAL = 0.07;  // ...if it is also at least 7% quicker than your usual run
+function runPacesFrom10k(p10){
+  const out = {};
+  Object.keys(RUN_PACE_FROM_10K).forEach(k=>{ out[k] = Math.round(p10 * RUN_PACE_FROM_10K[k] * 100) / 100; });
+  const t = Math.pow(60 / (p10 * 10), RUN_TEMPO_EXPONENT);
+  out.tempo = Math.round(p10 * Math.min(RUN_TEMPO_RANGE[1], Math.max(RUN_TEMPO_RANGE[0], t)) * 100) / 100;
+  return out;
+}
+/* A HARD EFFORT IS A RACE, A TEMPO OR AN INTERVAL RUN, OR ANY RUN WITHIN 5% OF YOUR BEST PACE.
+   Shared by the pace anchor and the fitness numbers, which used to read any run of 3 km or more
+   as if it had been raced. Walk-runs and mis-typed paces never count. */
+function hardEffortRuns(sessions, fromDate){
+  const runs = (sessions || []).filter(sn=> sn && sn.type === 'run' && !sn.walkRun && sn.date >= fromDate && sn.date <= todayStr
+    && sn.distanceKm >= 3 && sn.durationMin > 0 && (sn.durationMin / sn.distanceKm) >= 2.5 && (sn.durationMin / sn.distanceKm) <= 15);
+  if(!runs.length) return [];
+  const paces = runs.map(r=> r.durationMin / r.distanceKm);
+  const best = Math.min(...paces), usual = medianOf(paces);
+  /* Near your best AND clearly quicker than your usual run: when every run is easy, every run
+     is "near the best", and none of them is a hard effort. */
+  return runs.filter(r=>{
+    const pc = r.durationMin / r.distanceKm;
+    return ['race', 'tempo', 'interval'].includes(r.runType) || (pc <= best * (1 + RUN_HARD_NEAR_BEST) && pc <= usual * (1 - RUN_HARD_BELOW_USUAL));
+  });
+}
+/* A race time from another distance. Only from half to double the distance run: past that the
+   guess is mostly the formula. Riegel's 1.06 holds to the half marathon for everyday runners;
+   a marathon guessed from a half or shorter used it and came out 10 minutes or more too fast
+   for half of them (Vickers & Vertosick 2016), so that one case uses 1.12. */
+const RACE_PREDICT_RANGE = [0.5, 2];
+const RIEGEL_EXP = 1.06, RIEGEL_MARATHON_FROM_SHORT_EXP = 1.12;
+function predictRaceMin(fromKm, fromMin, toKm){
+  if(!(fromKm > 0) || !(fromMin > 0) || !(toKm > 0)) return null;
+  const ratio = toKm / fromKm;
+  if(ratio < RACE_PREDICT_RANGE[0] || ratio > RACE_PREDICT_RANGE[1]) return null;
+  const exp = toKm >= 40 && fromKm <= 21.2 ? RIEGEL_MARATHON_FROM_SHORT_EXP : RIEGEL_EXP;
+  return fromMin * Math.pow(ratio, exp);
+}
+async function bestHardEffort10kPace(){
+  let sessions = [];
+  try{ sessions = await getAllTrainingSessions(); } catch(e){ return null; }
+  let best = null;
+  hardEffortRuns(sessions, shiftDateStr(todayStr, -RUN_HARD_EFFORT_DAYS)).forEach(r=>{
+    const t = predictRaceMin(r.distanceKm, r.durationMin, 10);
+    if(t != null && (best == null || t < best)) best = t;
+  });
+  return best != null ? best / 10 : null;
+}
 async function fullRunPaces(own){
   own = own || {};
   let p10 = null, anchor = null;
-  if(own.easy){ p10 = own.easy - RUN_PACE_FROM_10K.easy; anchor = 'easy'; }
+  const fromEasy = own.easy ? own.easy / RUN_PACE_FROM_10K.easy : null;
+  try{
+    const h = await bestHardEffort10kPace();
+    // A "hard" effort slower than your easy runs imply was not one (an interval session's
+    // logged time includes its jogs); the easy runs are the better guide then.
+    if(h && h >= 2.8 && h <= 9 && !(fromEasy && h > fromEasy)){ p10 = h; anchor = 'hard'; }
+  } catch(e){}
+  if(p10 == null && fromEasy){ p10 = fromEasy; anchor = 'easy'; }
   if(p10 == null){
     try{
       const g = ((await getCurrentGoals(todayStr)) || {}).list || [];
       const run = g.find(x=> x && x.type === 'running' && x.targetDistance > 0 && x.targetTime > 0);
       if(run){
-        const p = run.targetTime * Math.pow(10 / run.targetDistance, 1.06) / 10;
+        const p = run.targetTime * Math.pow(10 / run.targetDistance, RIEGEL_EXP) / 10;
         if(p >= 2.8 && p <= 9){ p10 = p; anchor = 'goal'; }
       }
     } catch(e){}
   }
   const D = WORKOUT_TIME_ESTIMATE.running.defaultPaceMinPerKm;
-  if(p10 == null){ p10 = D.easy - RUN_PACE_FROM_10K.easy; anchor = 'default'; }
-  const out = {};
-  Object.keys(RUN_PACE_FROM_10K).forEach(k=>{ out[k] = Math.round((p10 + RUN_PACE_FROM_10K[k]) * 100) / 100; });
-  ['easy', 'long', 'tempo'].forEach(k=>{ if(own[k] != null) out[k] = own[k]; });
+  if(p10 == null){ p10 = D.easy / RUN_PACE_FROM_10K.easy; anchor = 'default'; }
+  const out = runPacesFrom10k(p10);
+  ['easy', 'long'].forEach(k=>{ if(own[k] != null) out[k] = own[k]; });
   Object.defineProperty(out, '_anchor', { value: anchor, enumerable: false });
+  Object.defineProperty(out, '_p10', { value: p10, enumerable: false });
   return out;
 }
 async function getPersonalPaceByType(){
@@ -33609,6 +33694,8 @@ function estimateSessionDuration(block, personalPace, personalSets, sessionLengt
     // A session prescribed by time IS its time: a walk-run of 30 minutes takes 30, not the
     // ~20 the easy-run default printed on Today.
     if(d.durationMin && !d.distanceKm) return Math.round(d.durationMin);
+    // A run with reps knows its own time: warm-up, reps, jogs and cool-down.
+    if(d.reps && d.reps.n && d.estMin > 0) return Math.round(d.estMin);
     if(d.distanceKm){
       const pace = personalPaceForType || R.running.defaultPaceMinPerKm[runType] || R.running.defaultPaceMinPerKm.easy;
       // The recovery buffer belongs to the DEFAULT pace only. The default table is a pure
@@ -33672,7 +33759,6 @@ function estimateSessionDuration(block, personalPace, personalSets, sessionLengt
 const LONG_RUN_WEEKLY_SHARE = 0.30;
 const RUN_RAMP_WEEKLY = 0.06;       // weekly volume build per week ahead; the 10% rule itself is not supported (Buist 2008), the single-run cap is what matters
 const RUN_CUTBACK_KEEP = 0.70;      // a deload week keeps 70% of the run volume
-const RUN_TAPER_WEEK_BEFORE = 0.75, RUN_TAPER_RACE_WEEK = 0.55;   // ~2-week taper, 40-60% volume cut (Bosquet 2007)
 async function recentWeeklyRunKm(){
   const thisWeekDates = getWeekDates();
   let sum = 0, weeks = 0;
@@ -34872,7 +34958,7 @@ async function paintSplitRecommendation(list){
     const goals = (list && list.length) ? { list } : await getCurrentGoals(todayStr);
     const gl = (goals && goals.list) || [];
     const plan = gl.length ? determineHybridPlan(gl, (setup.availableDays || []).length, setup.sessionLength, (s=> s.capacityExperience || s.experience)(await getAthleteState(gl))) : null;
-    if(plan && plan.strengthSessions > 0){
+    if(plan && plan.strengthSessions > 0 && !plan.runnerLift){
       /* The same number Generate works from: a block that caps lifting days (in-season) caps it here too. */
       let n = plan.strengthSessions;
       try{ const bt = await getBlockTypeFor(todayStr, gl); const cap = bt && BLOCK_TYPES[bt.type] && BLOCK_TYPES[bt.type].maxLiftDays; if(cap && n > cap) n = cap; } catch(e){}
@@ -37196,11 +37282,28 @@ async function suggestRunTier(){
   const selfReport = await getSelfReportedRunRecord();
   if(selfReport){
     const ceilingNow = await getRunningCapacityCeiling();
-    if(selfReport.tier === 'beginner'){
+    let stated = selfReport.tier;
+    if(stated === 'beginner'){
       const prog = await getRunProgressionLevel();
-      if(prog && prog.graduated) return applyRunTierCeiling('consolidation', ceilingNow);
+      if(prog && prog.graduated) stated = 'consolidation';
     }
-    return applyRunTierCeiling(selfReport.tier, ceilingNow);
+    /* What you said is a floor, not a cap. Four full weeks of logged running at a higher
+       level's volume move you up; it never moves you down (time off still does, below). */
+    if(stated !== 'beginner' && runs.length){
+      const lastR = runs.map(r => r.date).sort().pop();
+      if((localDateFrom(todayStr) - localDateFrom(lastR)) / 86400000 <= 21){
+        const wkDates = getWeekDates();
+        let sumS = 0, full = 0;
+        for(let w=1; w<=4; w++){ const tt = await getWeekVolumeTotals(shiftWeek(wkDates, w)); if((tt.runDistance || 0) > 0){ sumS += tt.runDistance; full++; } }
+        if(full === 4){
+          const avg = sumS / 4;
+          const vt = avg >= RUN_PLAN_TEMPLATES.advanced.minKm ? 'advanced' : avg >= RUN_PLAN_TEMPLATES.intermediate.minKm ? 'intermediate'
+            : avg >= RUN_PLAN_TEMPLATES.base.minKm ? 'base' : 'consolidation';
+          if(RUN_TIER_RANK[vt] > RUN_TIER_RANK[stated]) stated = vt;
+        }
+      }
+    }
+    return applyRunTierCeiling(stated, ceilingNow);
   }
   // No logged running at all means beginner, not base — base assumes 24km/week already.
   // Checked before the calibration shortcut, which previously sent every new user to base.
@@ -38833,6 +38936,7 @@ async function getAthleteState(goalList){
            sessionLength: parseInt(setup.sessionLength, 10) || null, multiSessionOk: !!setup.multiSessionOk, roles };
 }
 
+const RUNNER_LIFT_FROM_DAYS = 3, RUNNER_LIFT_TWO_FROM_DAYS = 5;
 function determineHybridPlan(goalList, totalDaysRaw, sessionLength, experience){
   if(totalDaysRaw === 0) return null;
   if(experience) totalDaysRaw = capacityDaysFor(experience, totalDaysRaw);
@@ -38869,7 +38973,14 @@ function determineHybridPlan(goalList, totalDaysRaw, sessionLength, experience){
   // Single-modality bypass (Section 4) — no hybrid trade-off logic applies at all if the
   // other modality isn't actually a stated goal.
   if(liftGoal && !runGoal) return { emphasis:'strength-only', strengthSessions: totalDays, runningSessions: 0, liftGoal };
-  if(runGoal && !liftGoal) return { emphasis:'running-only', strengthSessions: 0, runningSessions: totalDays, runGoal };
+  /* A RUNNER STILL LIFTS. Running-only weeks had no strength at all, though heavy lifting and
+     hops make running cheaper (Blagrove 2018; Llanos-Lagos 2024). From three days a week one
+     short runner's session (squat or deadlift for 3-6, calves, hops), two from five days. It
+     rides the hard days rather than adding new ones; see placeRunnerLifts. */
+  if(runGoal && !liftGoal){
+    const lifts = totalDays >= RUNNER_LIFT_TWO_FROM_DAYS ? 2 : totalDays >= RUNNER_LIFT_FROM_DAYS ? 1 : 0;
+    return { emphasis:'running-only', strengthSessions: lifts, runningSessions: totalDays, runGoal, runnerLift: lifts > 0 };
+  }
   if(!liftGoal && !runGoal) return null;
 
   const liftRank = goalList.indexOf(liftGoal), runRank = goalList.indexOf(runGoal);
@@ -39222,11 +39333,13 @@ function buildStrengthSlots(strengthCount, splitType, sessionLength, densityMult
 async function buildRunSlots(tierKey, maxSessions, blockType){
   const tier = { ...RUN_PLAN_TEMPLATES[tierKey] };
   if(maxSessions!=null) tier.runsPerWeek = Math.min(tier.runsPerWeek, maxSessions);
+  await applyRunFrequencyQuality(tier, tierKey);
   let goalNote = null;
   const goals = await getCurrentGoals(todayStr);
   goalNote = applyGoalRankToRunTier(tier, goals) || goalNote;
   // Before the injury ceiling, so an injury can still take away what the block allowed.
-  const QUALITY_ROTATION = applyRunBlockType(tier, blockType);
+  let QUALITY_ROTATION = applyRunBlockType(tier, blockType);
+  if(tier.easyQualityOnly) QUALITY_ROTATION = QUALITY_ROTATION.filter(t=> t === 'tempo' || t === 'fartlek');
   // Injury ceiling — strips quality work, and the long run too when severe. Applied
   // after the goal adjustment so an injury note replaces the softer maintenance note
   // rather than the more important signal being silently overwritten.
@@ -39333,6 +39446,9 @@ function assignSlotsWithAdjacency(dates, strengthSlots, runSlots, allowCombine){
       for(let b=a+1; b<allSlots.length; b++){
         if(allSlots[a]._combined || allSlots[b]._combined) continue;
         if(allSlots[a].kind===allSlots[b].kind) continue; // only strength+run combos, not two strength or two runs same day
+        // Only an easy run shares a day with a lift: a hard run beside one costs both.
+        const runOf = allSlots[a].kind === 'run' ? allSlots[a] : allSlots[b];
+        if(runOf.runType !== 'easy') continue;
         const score = conflictScore(allSlots[a].stressType, allSlots[b].stressType, allSlots[a].stressWeight, allSlots[b].stressWeight);
         if(score < bestScore){ bestScore = score; bestPair = [allSlots[a], allSlots[b]]; }
       }
@@ -41165,6 +41281,8 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
   const _athlete = await getAthleteState(goals.list);
   CURRENT_ATHLETE_EXPERIENCE = _athlete.experience;
   let plan = determineHybridPlan(goals.list, daysLeft, setup.sessionLength, _athlete.capacityExperience || _athlete.experience);
+  // The runner's lift is yours to turn off (Training setup).
+  if(plan && plan.runnerLift && setup.runnerLift === false) plan = { ...plan, strengthSessions: 0, runnerLift: false };
   const liftCap = blockType && BLOCK_TYPES[blockType] && BLOCK_TYPES[blockType].maxLiftDays;
   if(plan && liftCap && plan.strengthSessions > liftCap) plan = { ...plan, strengthSessions: liftCap };
   /* The week's sport already carries cardio. Past the threshold, one run comes off (never the
@@ -41234,7 +41352,8 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
   let mobilityDayWanted = 0;
   if(includeMobility && !setup.multiSessionOk && plan
      && (plan.strengthSessions + plan.runningSessions) > 0){
-    const training = plan.strengthSessions + plan.runningSessions;
+    // A runner's lift rides the run days; it is not a day of its own to make room for.
+    const training = (plan.runnerLift ? 0 : plan.strengthSessions) + plan.runningSessions;
     if(weekDaysLeft - training - 1 >= 1){
       // The week has a day going spare. Nothing needs to be given up for it.
       mobilityDayWanted = 1;
@@ -41296,16 +41415,28 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
     } catch(e){}
     const rec = recommendedSplit(basis, topGoalTypeForSplit, await habitualSplit());
     splitType = rec.split;
-    result.splitWhy = rec.why;
+    result.splitWhy = plan.runnerLift ? null : rec.why;
   }
   let strengthDates = emptyDates, runDates = emptyDates;
   let runSlotByDate = null, runSlotOverride = null, comboDates = new Set(), strengthDateTags = null;
   let runTierForSlots = (await suggestRunTier()) || 'base';
-  if(plan.strengthSessions > 0 && plan.runningSessions > 0){
+  /* An odd number of upper / lower days trains one half twice and the other once. Alternate
+     which half leads by week, so legs are not the once-a-week half every week. Decided BEFORE
+     the days are placed: flipping the tags afterwards turned a day placed as upper into a lower
+     day, so a leg day landed beside the long run the spacing had kept it away from. */
+  const flipUL = plan.strengthSessions > 0 && !plan.runnerLift && splitType === 'upper_lower' && plan.strengthSessions % 2 === 1
+    && Math.floor(localDateFrom((weekDatesOverride || getWeekDates())[0]).getTime() / (7*24*60*60*1000)) % 2 === 1;
+  const flipTag = t => t === 'upper' ? 'lower' : (t === 'lower' ? 'upper' : t);
+  if(plan.strengthSessions > 0 && plan.runningSessions > 0 && !plan.runnerLift){
     const tePrefs = await getTimeEfficiencyPrefs();
     const plannedDensity = (tePrefs.supersets ? SUPERSET_STRESS_MULTIPLIER : 1)
                          * (tePrefs.dropSets ? DROPSET_STRESS_MULTIPLIER : 1);
     const strengthSlots = buildStrengthSlots(plan.strengthSessions, splitType, sessionLength, plannedDensity);
+    if(flipUL) strengthSlots.forEach((sl, i)=>{
+      sl.tag = flipTag(sl.tag);
+      sl.stressType = stressTypeForSlot(sl.tag, plan.strengthSessions, i);
+      sl.stressWeight = Math.round(estimateSessionStressWeight(sl.tag, plan.strengthSessions, i, sessionLength) * plannedDensity * 10) / 10;
+    });
     const { slots: runSlots, goalNote: runGoalNote } = await buildRunSlots(runTierForSlots, plan.runningSessions, blockType);
     const placement = assignSlotsWithAdjacency(emptyDates, strengthSlots, runSlots, !!setup.multiSessionOk);
     strengthDates = placement.strengthDates;
@@ -41320,6 +41451,7 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
     result.runGoalNote = runGoalNote;
   }
 
+  if(flipUL && !strengthDateTags) strengthDateTags = SPLIT_TEMPLATES.upper_lower.tagsFor(plan.strengthSessions).map(flipTag);
   /* With days to spare, the lifts take the days that are not a round's eve, and the eve is
      left for what is lighter. Only on the lift-only path — the hybrid path places lifts and
      runs together and its spacing is not this function's to undo. Chronological once
@@ -41341,16 +41473,7 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
     const upperEve = heavyUpperEveSet(sportDays);
     if(upperEve.size) strengthDateTags = keepHeavyUpperOffEve(strengthDateTags, strengthDates.slice(0, strengthDateTags.length), upperEve, gameEve).tags;
   }
-  /* An odd number of upper / lower days trains one half twice and the other once. Alternate
-     which half leads by week, so legs are not the once-a-week half every week. */
-  if(plan.strengthSessions > 0 && splitType === 'upper_lower' && plan.strengthSessions % 2 === 1){
-    const wk0 = (weekDatesOverride || getWeekDates())[0];
-    if(Math.floor(localDateFrom(wk0).getTime() / (7*24*60*60*1000)) % 2 === 1){
-      const base = (strengthDateTags || SPLIT_TEMPLATES.upper_lower.tagsFor(plan.strengthSessions)).slice();
-      strengthDateTags = base.map(t => t === 'upper' ? 'lower' : (t === 'lower' ? 'upper' : t));
-    }
-  }
-  if(plan.strengthSessions > 0){
+  if(plan.strengthSessions > 0 && !plan.runnerLift){
     const focusSequence = await distributeSessionFocuses(goals.list, plan.strengthSessions, blockPhase, blockType);
     const genResult = await generateStrengthProgram(plan.strengthSessions, splitType, includeMobility, strengthDates, volumeWaveNote, focusSequence, comboDates, strengthDateTags, blockPhase, blockType);
     result.liftPlaced = genResult.placed || 0;
@@ -41359,10 +41482,24 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
     result.focusSequence = focusSequence;
   }
 
+  /* A runner's lift needs a day of its own when two-a-days are off. If the runs take every
+     day, one easy run gives its day up, never below three runs. */
+  let runCount = plan.runningSessions;
+  if(plan.runnerLift && plan.strengthSessions > 0 && !setup.multiSessionOk){
+    const tplR = RUN_PLAN_TEMPLATES[runTierForSlots];
+    const runs = Math.min(tplR ? tplR.runsPerWeek : runCount, runCount, emptyDates.length);
+    const spare = Math.min(runCount, emptyDates.length) - runs;
+    const need = plan.strengthSessions - Math.max(0, spare);
+    if(need > 0 && runs >= 4) runCount = runs - 1;
+  }
   if(plan.runningSessions > 0){
-    const genResult = await generateRunPlan(runTierForSlots, plan.runningSessions, runDates, runSlotByDate, runSlotOverride, blockType);
+    const genResult = await generateRunPlan(runTierForSlots, runCount, runDates, runSlotByDate, runSlotOverride, blockType);
     result.runPlaced = genResult.placed || 0;
     result.runGoalNote = result.runGoalNote || genResult.goalNote;
+  }
+  if(plan.runnerLift && plan.strengthSessions > 0){
+    const rl = await placeRunnerLifts(plan.strengthSessions, weekDatesOverride || getWeekDates(), !!setup.multiSessionOk, gameEve);
+    result.runnerLiftPlaced = rl.placed || 0;
   }
 
   /* The metcon goes on the latest day still empty, after the lifts and runs have taken
@@ -41383,7 +41520,7 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
       await window.storage.set(`planned_session:${date}`, JSON.stringify({ date, exercises: block.details.exercises, workoutTag: 'metcon' }));
       result.metconPlaced = (result.metconPlaced || 0) + 1;
     }
-  } else if(plan && plan.strengthSessions >= 2){
+  } else if(plan && plan.strengthSessions >= 2 && !plan.runnerLift){
     /* NO METCON DAY THIS WEEK: a benchmark that is due goes on a free day, never in place of a
        lift. If every day is taken it waits for next week. */
     const freeB = (await getAvailableEmptyDates(weekDatesOverride)).filter(d => !gameEve.has(d) && d >= todayStr);
@@ -41409,7 +41546,7 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
   const sessionDays = sportDays.filter(sd => sd.kind === 'session' && !roundDates.includes(sd.date));
   if(sessionDays.length) await placeSportSessions(sessionDays);
 
-  result.mobilityHandled = (plan.strengthSessions > 0 && includeMobility) || (goals.skillGoals||[]).some(sg=>sg.category==='mobility');
+  result.mobilityHandled = (plan.strengthSessions > 0 && !plan.runnerLift && includeMobility) || (goals.skillGoals||[]).some(sg=>sg.category==='mobility');
 
   if(includeMobility && (mobilityDayWanted || !result.mobilityHandled)){
     // Running-only (or running-emphasis) week with no lift domain to carry the usual
@@ -44884,6 +45021,36 @@ function blockTypeLabel(type){ return (type && BLOCK_TYPES[type]) ? BLOCK_TYPES[
 
 // The run side of a run block: how many quality sessions, and which kind leads.
 const RUN_QUALITY_ROTATION = ['tempo', 'interval', 'fartlek'];
+/* HOW MANY HARD RUNS FOLLOWS HOW MANY RUNS, NOT THE LEVEL'S NAME. Quality came from the tier
+   alone, so an advanced runner with three days got two hard runs out of three and an
+   intermediate on five got one, and base never got any however long it had been running.
+   Two runs a week: none, with strides on an easy run to keep some speed. Three or four: one.
+   Five or more: two. Base gets one tempo or fartlek once six of the last eight weeks have
+   running in them. The injury ceiling and goal rank still take away from this afterwards. */
+const RUN_QUALITY_BY_RUNS = [[5, 2], [3, 1]];
+const RUN_BASE_QUALITY_AFTER_WEEKS = 6;
+const RUN_STRIDES = { n: 6, sec: 20 };
+function runQualityByFrequency(tierKey, runsPerWeek, loggedWeeks){
+  if(tierKey === 'beginner' || tierKey === 'consolidation') return 0;
+  if(tierKey === 'base') return runsPerWeek >= 3 && (loggedWeeks || 0) >= RUN_BASE_QUALITY_AFTER_WEEKS ? 1 : 0;
+  const row = RUN_QUALITY_BY_RUNS.find(r=> runsPerWeek >= r[0]);
+  return row ? row[1] : 0;
+}
+async function runLoggedWeeks(days){
+  const seen = new Set();
+  try{
+    const from = shiftDateStr(todayStr, -days);
+    (await getAllTrainingSessions()).forEach(sn=>{ if(sn && sn.type === 'run' && sn.date >= from && sn.date < todayStr && sn.distanceKm > 0) seen.add(getWeekStartFor(sn.date)); });
+  } catch(e){}
+  return seen.size;
+}
+async function applyRunFrequencyQuality(tier, tierKey){
+  if(tier.walkRun) return;
+  const weeks = tierKey === 'base' ? await runLoggedWeeks(56) : 0;
+  tier.qualityCount = runQualityByFrequency(tierKey, tier.runsPerWeek, weeks);
+  // Base trains threshold and speed play, not VO2 reps.
+  if(tierKey === 'base') tier.easyQualityOnly = true;
+}
 function applyRunBlockType(tier, blockType){
   const run = blockType && BLOCK_TYPES[blockType] && BLOCK_TYPES[blockType].run;
   if(run === 'base'){
@@ -45069,6 +45236,7 @@ function describeWeekResult(r, weekNum, isDeload){
     parts.push(liftPart);
   }
   if(r.runPlaced) parts.push(`${r.runPlaced} run${r.runPlaced===1?'':'s'}`);
+  if(r.runnerLiftPlaced) parts.push(`${r.runnerLiftPlaced} runner\u2019s lift${r.runnerLiftPlaced===1?'':'s'}`);
   if(r.mobilityPlaced) parts.push(`${r.mobilityPlaced} mobility session${r.mobilityPlaced===1?'':'s'}`);
   // A discipline that reads 0 this week said nothing about why — including when the week
   // could not afford both and the day went to whichever goal outranks it. See squeezedOut
@@ -45087,7 +45255,7 @@ function describeWeekResult(r, weekNum, isDeload){
   }
   /* Something actually went on the calendar this week, or not. A week whose days were all
      already planned placed nothing, and counting it as "generated" was the toast lying. */
-  const placed = !!(r.liftPlaced || r.runPlaced || r.mobilityPlaced || r.metconPlaced);
+  const placed = !!(r.liftPlaced || r.runPlaced || r.mobilityPlaced || r.metconPlaced || r.runnerLiftPlaced);
   const prefix = isDeload ? `Week ${weekNum} (deload): ` : `Week ${weekNum}: `;
   if(!placed){
     if(r.weekPassed || r.error) return { empty: true };
@@ -46733,9 +46901,182 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
   return { placed: placedDates.length, mobilityCompanionPlaced, skillMobilityPlaced, splitLabel: template.label };
 }
 
+/* ---------- THE SHAPE OF A HARD RUN ----------
+   A quality run was one distance at one pace: "Interval 11 km @ 4:16", which is either a race
+   or nothing anyone would do. Each now has a warm-up, reps and a cool-down, sized from the
+   week: interval work is about 8% of the week's kilometres and tempo about 10% (Daniels' caps),
+   fartlek and hills a set count. Reps come off first if the session would run past your
+   session length, then the warm-up and cool-down shorten. distanceKm is the whole thing,
+   jogs included, so the week's kilometres stay true. */
+const RUN_WARM_KM = 2, RUN_COOL_KM = 1.5, RUN_WARMCOOL_SHORT_KM = [1.5, 1];
+const RUN_JOG_PACE_FACTOR = 1.15;   // recovery jogs, a little slower than easy pace
+const RUN_REP_PLANS = {
+  interval: { onSec: 180, offSec: 180, share: 0.08, min: 4, max: 8,  floor: 3 },
+  tempo:    { onSec: 480, offSec: 120, share: 0.10, min: 2, max: 5,  floor: 2 },
+  fartlek:  { onSec: 60,  offSec: 60,  share: 0.08, min: 8, max: 10, floor: 6 },
+  hills:    { onSec: 60,  offSec: 90,  share: 0.05, min: 6, max: 10, floor: 5 }
+};
+function buildRunReps(runType, weekKm, paces, sessionMin){
+  const P = RUN_REP_PLANS[runType];
+  if(!P || !paces) return null;
+  const on = paces[runType], easy = paces.easy;
+  if(!(on > 0) || !(easy > 0)) return null;
+  const jog = easy * RUN_JOG_PACE_FACTOR;
+  let n = Math.max(P.min, Math.min(P.max, Math.round(P.share * (weekKm || 0) / ((P.onSec / 60) / on))));
+  let warm = RUN_WARM_KM, cool = RUN_COOL_KM;
+  const mins = ()=> (warm + cool) * easy + n * (P.onSec + P.offSec) / 60;
+  if(sessionMin > 0){
+    while(n > P.floor && mins() > sessionMin) n--;
+    if(mins() > sessionMin){ warm = RUN_WARMCOOL_SHORT_KM[0]; cool = RUN_WARMCOOL_SHORT_KM[1]; }
+  }
+  const km = warm + cool + n * (P.onSec / 60) / on + n * (P.offSec / 60) / jog;
+  return { kind: runType, n, onSec: P.onSec, offSec: P.offSec, onPace: runType === 'hills' ? null : on,
+           easyPace: easy, warmKm: warm, coolKm: cool, km: Math.round(km * 10) / 10, estMin: Math.round(mins()) };
+}
+function runSecText(sec){ return sec % 60 === 0 ? `${sec / 60} min` : `${sec} s`; }
+/* The middle of the session, in words: "5 × 3 min @ 4:45, 3 min jog". opt.n and opt.paceScale
+   carry a day-of change (fewer reps, slower pace) without touching what was planned. */
+function runRepsMain(r, opt){
+  opt = opt || {};
+  const n = opt.n || r.n, sc = opt.paceScale || 1;
+  const p = v=> (formatPace(v * sc) || '').replace('/km', '');
+  if(r.kind === 'hills') return `${n} × ${runSecText(r.onSec)} uphill, jog down`;
+  if(r.kind === 'fartlek') return `${n} × ${runSecText(r.onSec)} @ ${p(r.onPace)}, ${runSecText(r.offSec)} easy`;
+  return `${n} × ${runSecText(r.onSec)} @ ${p(r.onPace)}, ${runSecText(r.offSec)} jog`;
+}
+/* The planned shape of a run as one line, or null for a plain run (old plans, easy runs). */
+function runPlanText(d, opt){
+  if(!d) return null;
+  if(d.reps && d.reps.n) return `${d.reps.warmKm} km easy · ${runRepsMain(d.reps, opt)} · ${d.reps.coolKm} km easy`;
+  if(d.strides && d.strides.n) return `${d.distanceKm ? d.distanceKm + ' km ' : ''}easy, then ${d.strides.n} × ${runSecText(d.strides.sec)} strides`;
+  return null;
+}
+/* The same, as rows for a list: [what, how]. */
+function runPlanSteps(d, opt){
+  if(!d || !d.reps || !d.reps.n) return null;
+  return [['Warm up', `${d.reps.warmKm} km easy`], ['Then', runRepsMain(d.reps, opt)], ['Cool down', `${d.reps.coolKm} km easy`]];
+}
+
+/* ---------- TAPER, RACE AND RECOVERY ----------
+   Every race got the same two weeks at 75% then 55%. A marathon needs longer to shed its
+   fatigue and a 5 km almost none, so the cut follows the distance: marathon 80%, 60%, then
+   35% in race week; half 75% then 45%; 5-10 km only race week at 60%. The 41-60% cut with
+   intensity kept is the taper that worked best across studies (Bosquet 2007; Wang 2023 for
+   endurance athletes); the split by distance is coaching practice. The race itself is not in
+   these numbers. After it, a week at 30% (50% after 10 km or less) and one at 60%, all easy. */
+const RUN_TAPER_BY_DISTANCE = { marathon: [0.35, 0.60, 0.80], half: [0.45, 0.75], short: [0.60] };
+const RUN_RECOVERY_AFTER_RACE = { short: [0.5, 0.6], long: [0.3, 0.6] };
+const RUN_LAST_QUALITY_DAYS_BEFORE_RACE = 4;
+function runRaceKind(raceKm){ return raceKm >= 30 ? 'marathon' : raceKm >= 15 ? 'half' : 'short'; }
+/* wk: weeks from the planned week to race week (2 = two weeks before, 0 = race week, -1 = the
+   week after). Null when the week is a normal one. */
+function runRaceWeekFactor(raceKm, wk){
+  if(!(raceKm > 0) || wk == null) return null;
+  if(wk >= 0){
+    const f = RUN_TAPER_BY_DISTANCE[runRaceKind(raceKm)][wk];
+    return f != null ? { f, why: wk === 0 ? 'race week' : 'taper', taper: true } : null;
+  }
+  const f = RUN_RECOVERY_AFTER_RACE[raceKm <= 10 ? 'short' : 'long'][-wk - 1];
+  return f != null ? { f, why: 'easy after the race', recovery: true } : null;
+}
+/* Weeks before race week that are taper weeks, for the calendar. */
+function runTaperWeeksBefore(raceKm){ return Math.max(0, (RUN_TAPER_BY_DISTANCE[runRaceKind(raceKm || 10)] || [0]).length - 1); }
+/* LONG RUN, BY THE CLOCK TOO. The long run was capped by distance only, so a slow runner's
+   32 km marathon long run was four hours on their feet. It now also stops at a time set by
+   the race: 90 min for 5 km, 105 for 10 km, 150 for a half, 180 for a marathon. */
+const RUN_LONG_MAX_MIN = [[5, 90], [10, 105], [21.1, 150], [Infinity, 180]];
+const RUN_LONG_MAX_MIN_DEFAULT = 120;
+const RUN_LONG_SHARE_MAX = 0.45, RUN_LONG_SHARE_MAX_TWO_RUNS = 0.60;
+function runLongMaxMin(raceKm){
+  if(!(raceKm > 0)) return RUN_LONG_MAX_MIN_DEFAULT;
+  return RUN_LONG_MAX_MIN.find(r=> raceKm <= r[0])[1];
+}
+const QUALITY_RUN_TYPES = ['tempo', 'interval', 'fartlek', 'hills', 'sprint'];
+const RUN_COMBO_GAP_HOURS = 6;
+
+/* ---------- THE RUNNER'S LIFT ----------
+   A small session from the same pieces a lift day is made of: a heavy squat or deadlift for
+   3-6, a single-leg or hinge partner, calves, and hops. Two versions, alternated. Bodyweight
+   only swaps the barbell lifts for single-leg ones. An injury flag drops or flags a movement
+   exactly as it does on any lift day. About 30-40 minutes. */
+const RUNNER_LIFT_TEMPLATES = [
+  [ { id: 'back_squat', bw: 'bulgarian_split_squat', reps: [3, 6], main: true },
+    { id: 'rdl', bw: 'single_leg_rdl', reps: [5, 8] },
+    { id: 'single_leg_calf_raise', reps: [8, 12] },
+    { id: 'pogos', reps: [10, 20] } ],
+  [ { id: 'trap_bar_deadlift', bw: 'single_leg_rdl', reps: [3, 6], main: true },
+    { id: 'bulgarian_split_squat', reps: [6, 8] },
+    { id: 'calf_raise', reps: [10, 15] },
+    { id: 'single_leg_pogo', reps: [8, 10] } ]
+];
+const RUNNER_LIFT_SETS = 3;
+function buildRunnerLiftBlock(idx, bodyweightOnly, movementFlags){
+  const tpl = RUNNER_LIFT_TEMPLATES[idx % RUNNER_LIFT_TEMPLATES.length];
+  const exercises = [];
+  tpl.forEach(t=>{
+    const id = bodyweightOnly && t.bw ? t.bw : t.id;
+    const lib = EXERCISE_LIBRARY[id];
+    if(!lib) return;
+    let ex = { name: lib.name, exerciseId: id, area: lib.area || '', secondaryArea: lib.secondaryArea || '', movement: lib.movement || '',
+               sets: RUNNER_LIFT_SETS, repLow: t.reps[0], repHigh: t.reps[1], isMainLift: !!t.main };
+    if(movementFlags && Object.keys(movementFlags).length){
+      try{ const safe = applyInjurySafety(ex, movementFlags); if(!safe) return; ex = safe; } catch(e){}
+    }
+    exercises.push(ex);
+  });
+  return { type: 'strength', details: { workoutTag: 'runner_lift', plannedFocus: 'strength', runnerLift: true, exercises,
+    notes: 'Runner’s lift. Heavy and short, 2 reps in reserve.' } };
+}
+/* Where it goes: the day of a hard run (after it, with two-a-days on) or the day after one,
+   and never the day before a long, hard or race run, so the legs are fresh for those. Not in
+   a race week. Two lifts sit at least two days apart. */
+async function placeRunnerLifts(n, weekDates, multiOk, blocked){
+  if(!(n > 0)) return { placed: 0 };
+  const runOn = {}, taken = {};
+  for(const d of weekDates){
+    taken[d] = {};
+    for(const sl of ['am', 'pm']){
+      try{ const bk = JSON.parse((await window.storage.get(`weekplan:${d}:${sl}`)).value); taken[d][sl] = bk.type || true; if(bk.type === 'run') runOn[d] = (bk.details && bk.details.runType) || 'easy'; } catch(e){}
+    }
+  }
+  if(Object.values(runOn).includes('race')) return { placed: 0, skipped: 'race' };
+  const isQ = t=> QUALITY_RUN_TYPES.includes(t);
+  const isHard = t=> isQ(t) || t === 'long' || t === 'race';
+  const empty = await getAvailableEmptyDates(weekDates);
+  const cands = [];
+  for(const d of weekDates.filter(x=> x >= todayStr)){
+    if(blocked && blocked.has(d)) continue;
+    const next = runOn[shiftDateStr(d, 1)], prev = runOn[shiftDateStr(d, -1)];
+    if(isHard(next) || runOn[d] === 'long' || runOn[d] === 'race') continue;
+    if(isQ(runOn[d]) && multiOk && !taken[d].pm) cands.push({ d, slot: 'pm', score: 0 });
+    else if(empty.includes(d)) cands.push({ d, slot: 'am', score: isQ(prev) ? 1 : 2 });
+    else if(multiOk && runOn[d] && !taken[d].pm && isQ(prev)) cands.push({ d, slot: 'pm', score: 1.5 });
+  }
+  cands.sort((a, b)=> a.score - b.score || (a.d < b.d ? -1 : 1));
+  const pick = [];
+  for(const c of cands){
+    if(pick.length >= n) break;
+    if(pick.some(p=> Math.abs((localDateFrom(p.d) - localDateFrom(c.d)) / 86400000) < 2)) continue;
+    pick.push(c);
+  }
+  const prefs = await getEquipmentPrefs();
+  const flags = await getInjuryMovementFlags();
+  const weekIdx = Math.floor(localDateFrom(weekDates[0]).getTime() / (7 * 86400000));
+  let k = 0;
+  for(const c of pick.sort((a, b)=> a.d < b.d ? -1 : 1)){
+    const block = buildRunnerLiftBlock(weekIdx + k, !!prefs.bodyweightAll, flags);
+    if(!block.details.exercises.length) continue;
+    if(c.slot === 'pm' && runOn[c.d]) block.details.notes += ' Run first, lift after.';
+    await window.storage.set(`weekplan:${c.d}:${c.slot}`, JSON.stringify(block));
+    await window.storage.set(`planned_session:${c.d}`, JSON.stringify({ date: c.d, exercises: block.details.exercises, workoutTag: 'runner_lift' }));
+    k++;
+  }
+  return { placed: k, dates: pick.map(p=> p.d), skipped: k < n ? 'no-day' : null };
+}
+
 async function generateRunPlan(tierKey, maxSessions, forcedDates, runSlotByDate, runSlotOverride, blockType){
   await refreshMobilityQualityTally();
-  let toPlace, goalNote = null;
+  let toPlace, goalNote = null, raceAdded = false;
   // Context for post-run companion mobility (see placement below).
   let multiSessionOkForRuns = false;
   try{
@@ -46755,9 +47096,11 @@ async function generateRunPlan(tierKey, maxSessions, forcedDates, runSlotByDate,
   } else {
     const tier = { ...RUN_PLAN_TEMPLATES[tierKey] };
     if(maxSessions!=null) tier.runsPerWeek = Math.min(tier.runsPerWeek, maxSessions);
+    await applyRunFrequencyQuality(tier, tierKey);
     const goals = await getCurrentGoals(todayStr);
     goalNote = applyGoalRankToRunTier(tier, goals) || goalNote;
-    const qualityRotation = applyRunBlockType(tier, blockType);
+    let qualityRotation = applyRunBlockType(tier, blockType);
+    if(tier.easyQualityOnly) qualityRotation = qualityRotation.filter(t=> t === 'tempo' || t === 'fartlek');
     // Same injury ceiling as buildRunSlots — this is the standalone path (no adjacency
     // pre-planning), so it has to resolve it independently.
     const ceiling = await getRunningCapacityCeiling();
@@ -46988,14 +47331,11 @@ async function generateRunPlan(tierKey, maxSessions, forcedDates, runSlotByDate,
        mentions AM and PM once, at generate time, and then you are looking at a Wednesday
        three weeks out with a lift and a run on it and nothing about spacing.
 
-       Three hours is the number, and it is worth being precise about where it comes from:
-       the finding is that ENDURANCE FIRST needs three hours before lifting, to clear the
-       acute AMPK signalling that blunts the strength adaptation. This app does not put
-       endurance first — so the rule is stated for the case that actually bites, which is
-       you reordering your own day. Longer is better either way; three is the floor at
-       which the interference stops being the thing you should worry about. */
+       Six hours, not the three this used to say: same-day sessions under six hours apart
+       blunted both the strength and the aerobic gains (Robineau 2016). Only easy runs share
+       a day with a lift now (see assignSlotsWithAdjacency). */
     const comboNote = (slot === 'pm')
-      ? ' Second session today — the lift comes first. Leave at least 3 hours between them, and if you end up running first instead, make it 3 hours before you lift rather than after.'
+      ? ` Second session today — the lift comes first. Leave ${RUN_COMBO_GAP_HOURS} hours between them.`
       : '';
     const runWarmup = RUN_WARMUP_BY_TYPE[item.runType] || RUN_WARMUP_BY_TYPE.easy;
     await window.storage.set(`weekplan:${item.date}:${slot}`, JSON.stringify({
@@ -47013,8 +47353,8 @@ async function generateRunPlan(tierKey, maxSessions, forcedDates, runSlotByDate,
        VOLUME   starts from your last four weeks (or the week as built, with no history) and rises
                 RUN_RAMP_WEEKLY a week for each week ahead, up to the tier's ceiling. A deload week
                 is a cutback to 70%, not half.
-       TAPER    the week before the race date runs at 75%, race week at 55%: about a two-week
-                taper with a 40-60% cut in volume, intensity kept (Bosquet 2007).
+       TAPER    by race distance (see runRaceWeekFactor), the race placed on its day, then
+                two easy weeks after it.
        LONG RUN 30% of the week and at least a quarter longer than any other run, never more than
                 40% of the week, never past a peak set by the race distance, and never more than
                 10% past the longest run of the last 30 days: single-run spikes past that are what
@@ -47024,6 +47364,60 @@ async function generateRunPlan(tierKey, maxSessions, forcedDates, runSlotByDate,
     const tpl = RUN_PLAN_TEMPLATES[tierKey];
     if(tpl && !tpl.walkRun && toPlace.length){
       const keyOf = item=> `weekplan:${item.date}:${(runSlotOverride && runSlotOverride[item.date]) || 'am'}`;
+      const planWeek = getWeekStartFor(toPlace[0].date), nowWeek = getWeekStartFor(todayStr);
+      let goalsNow = null; try{ goalsNow = await getCurrentGoals(todayStr); } catch(e){}
+      const runGoal = goalsNow && goalsNow.list ? goalsNow.list.find(g=> g.type === 'running') : null;
+      const raceKm = runGoal && runGoal.targetDistance ? +runGoal.targetDistance : null;
+      const raceDate = runGoal && runGoal.targetDate ? runGoal.targetDate : null;
+      const wk = raceDate ? Math.round((localDateFrom(getWeekStartFor(raceDate)) - localDateFrom(planWeek)) / (7 * 86400000)) : null;
+      const rw = raceKm ? runRaceWeekFactor(raceKm, wk) : null;
+      const easyBlock = blk=>{
+        blk.details.runType = 'easy';
+        blk.details.targetPace = personalPace.easy || blk.details.targetPace;
+        blk.details.warmup = RUN_WARMUP_BY_TYPE.easy;
+        delete blk.details.reps;
+      };
+      /* RACE WEEK: the race goes on its day, nothing comes after it, there is no long run, and
+         the last hard run is at least four days out. */
+      if(wk === 0 && raceDate){
+        const after = [0, 1, 2, 3, 4, 5, 6].map(i=> shiftDateStr(planWeek, i)).filter(d=> d > raceDate && d >= todayStr);
+        for(const d of after.concat(raceDate >= todayStr ? [raceDate] : [])){
+          for(const sl of ['am', 'pm']){
+            try{
+              const bk = JSON.parse((await window.storage.get(`weekplan:${d}:${sl}`)).value);
+              if(bk.type === 'run' || bk.type === 'strength' || d === raceDate){
+                await window.storage.delete(`weekplan:${d}:${sl}`);
+                if(bk.type === 'strength') try{ await window.storage.delete(`planned_session:${d}`); } catch(e){}
+              }
+            } catch(e){}
+          }
+        }
+        toPlace = toPlace.filter(it=> it.date < raceDate);
+        if(raceDate >= todayStr && raceKm){
+          const racePace = runGoal.targetTime > 0 ? runGoal.targetTime / raceKm : null;
+          await window.storage.set(`weekplan:${raceDate}:am`, JSON.stringify({ type: 'run', details: { runType: 'race', race: true,
+            distanceKm: raceKm, targetPace: racePace, warmup: RUN_WARMUP_BY_TYPE.race, notes: 'Race day. Start steady, finish strong.' } }));
+          raceAdded = true;
+        }
+        for(const it of toPlace){
+          let blk = null; try{ blk = JSON.parse((await window.storage.get(keyOf(it))).value); } catch(e){}
+          if(!blk || blk.type !== 'run' || !blk.details) continue;
+          const daysOut = (localDateFrom(raceDate) - localDateFrom(it.date)) / 86400000;
+          if(blk.details.runType === 'long' || (QUALITY_RUN_TYPES.includes(blk.details.runType) && daysOut < RUN_LAST_QUALITY_DAYS_BEFORE_RACE)){
+            easyBlock(blk); it.runType = 'easy';
+            await window.storage.set(keyOf(it), JSON.stringify(blk));
+          }
+        }
+      } else if(rw && rw.recovery){
+        // After the race: easy running only while the legs come back.
+        for(const it of toPlace){
+          let blk = null; try{ blk = JSON.parse((await window.storage.get(keyOf(it))).value); } catch(e){}
+          if(blk && blk.type === 'run' && blk.details && QUALITY_RUN_TYPES.includes(blk.details.runType)){
+            easyBlock(blk); it.runType = 'easy';
+            await window.storage.set(keyOf(it), JSON.stringify(blk));
+          }
+        }
+      }
       const blocks = [];
       for(const item of toPlace){
         let blk = null; try{ blk = JSON.parse((await window.storage.get(keyOf(item))).value); } catch(e){}
@@ -47032,7 +47426,6 @@ async function generateRunPlan(tierKey, maxSessions, forcedDates, runSlotByDate,
       if(blocks.length){
         const built = blocks.reduce((a, b)=> a + b.blk.details.distanceKm, 0);
         let recent = null; try{ recent = await recentWeeklyRunKm(); } catch(e){}
-        const planWeek = getWeekStartFor(toPlace[0].date), nowWeek = getWeekStartFor(todayStr);
         const weeksAhead = Math.max(0, Math.round((localDateFrom(planWeek) - localDateFrom(nowWeek)) / (7 * 86400000)));
         let deload = false; try{ deload = await isDeloadWeek(toPlace[0].date); } catch(e){}
         // The deload already halved each run above; start from the undeloaded week.
@@ -47040,20 +47433,27 @@ async function generateRunPlan(tierKey, maxSessions, forcedDates, runSlotByDate,
         const base = recent && recent > 0 ? recent : builtFull;
         let target = Math.min(base * Math.pow(1 + RUN_RAMP_WEEKLY, weeksAhead), Math.max(tpl.maxKm || base, base));
         let why = weeksAhead > 0 ? `building about ${Math.round(RUN_RAMP_WEEKLY * 100)}% a week` : null;
-        if(deload){ target *= RUN_CUTBACK_KEEP; why = 'cutback week'; }
-        let goalsNow = null; try{ goalsNow = await getCurrentGoals(todayStr); } catch(e){}
-        const runGoal = goalsNow && goalsNow.list ? goalsNow.list.find(g=> g.type === 'running') : null;
-        const raceKm = runGoal && runGoal.targetDistance ? +runGoal.targetDistance : null;
-        const raceDate = runGoal && runGoal.targetDate ? runGoal.targetDate : null;
-        if(raceDate){
-          const raceWeek = getWeekStartFor(raceDate);
-          const wk = Math.round((localDateFrom(raceWeek) - localDateFrom(planWeek)) / (7 * 86400000));
-          if(wk === 0){ target = target * RUN_TAPER_RACE_WEEK; why = 'race week taper'; }
-          else if(wk === 1){ target = target * RUN_TAPER_WEEK_BEFORE; why = 'taper'; }
-        }
+        /* The smaller cut, not both: a cutback week that is also a taper week was cut twice. */
+        let f = 1;
+        if(deload){ f = RUN_CUTBACK_KEEP; why = 'cutback week'; }
+        if(rw && rw.f <= f){ f = rw.f; why = rw.why; }
+        target *= f;
+        const tapering = !!(rw && rw.taper);
         const longB = blocks.find(b=> b.blk.details.runType === 'long');
-        const others = blocks.filter(b=> b !== longB);
-        const maxOther = others.reduce((a, b)=> Math.max(a, b.blk.details.distanceKm), 0);
+        const quality = blocks.filter(b=> b !== longB && RUN_REP_PLANS[b.blk.details.runType]);
+        const others = blocks.filter(b=> b !== longB && !quality.includes(b));
+        // Hard runs take their shape from the week first; the easy runs share what is left.
+        let qualityKm = 0;
+        for(const b of quality){
+          const reps = buildRunReps(b.blk.details.runType, target, personalPace, sessionLength);
+          if(!reps) continue;
+          b.blk.details.reps = reps;
+          b.blk.details.distanceKm = reps.km;
+          b.blk.details.estMin = reps.estMin;
+          b.blk.details.targetPace = reps.onPace || b.blk.details.targetPace;
+          qualityKm += reps.km;
+        }
+        const maxOther = others.concat(quality).reduce((a, b)=> Math.max(a, b.blk.details.distanceKm), 0);
         let longest30 = null;
         try{
           const from = shiftDateStr(todayStr, -30);
@@ -47065,17 +47465,19 @@ async function generateRunPlan(tierKey, maxSessions, forcedDates, runSlotByDate,
         // when you set your running starting point.
         let knownLong = longest30;
         if(!knownLong){ try{ const sp = JSON.parse((await window.storage.get('settings:runStartingPoint')).value); if(sp && sp.longestKm > 0) knownLong = +sp.longestKm; } catch(e){} }
+        const longCapKm = personalPace.long > 0 ? runLongMaxMin(raceKm) / personalPace.long : Infinity;
         if(longB){
           longKm = Math.max(target * LONG_RUN_WEEKLY_SHARE, maxOther * 1.25,
                             knownLong ? knownLong * Math.pow(1.05, weeksAhead) * (deload ? RUN_CUTBACK_KEEP : 1) : 0);
-          longKm = Math.min(longKm, target * 0.45);
+          // With two runs a week the long one is most of the week by nature.
+          longKm = Math.min(longKm, target * (blocks.length <= 2 ? RUN_LONG_SHARE_MAX_TWO_RUNS : RUN_LONG_SHARE_MAX));
           if(raceKm) longKm = Math.min(longKm, raceKm <= 5 ? 10 : raceKm <= 10 ? 16 : raceKm <= 21.1 ? 21 : 32);
           // Each week ahead may add up to 10% on the last; this week is held to 10% over the last 30 days.
           if(knownLong) longKm = Math.min(longKm, knownLong * Math.pow(1.10, weeksAhead + 1));
-          if(why === 'taper' || why === 'race week taper') longKm = Math.min(longKm, target * 0.35);
-          longKm = r05(longKm);
+          if(tapering) longKm = Math.min(longKm, target * 0.35);
+          longKm = r05(Math.min(longKm, longCapKm));
         }
-        const rest = Math.max(0, target - longKm);
+        const rest = Math.max(0, target - longKm - qualityKm);
         const otherSum = others.reduce((a, b)=> a + b.blk.details.distanceKm, 0);
         for(const b of others){
           const share = otherSum > 0 ? b.blk.details.distanceKm / otherSum : 1 / others.length;
@@ -47083,21 +47485,26 @@ async function generateRunPlan(tierKey, maxSessions, forcedDates, runSlotByDate,
           b.blk.details.distanceKm = r05(Math.min(cap, rest * share));
         }
         if(longB){
-          // Still the longest run of the week, whatever the others came to.
-          const maxNow = others.reduce((a, b)=> Math.max(a, b.blk.details.distanceKm), 0);
-          longB.blk.details.distanceKm = Math.max(longKm, r05(maxNow + 1));
+          // Still the longest run of the week, whatever the others came to, inside its time cap.
+          const maxNow = others.concat(quality).reduce((a, b)=> Math.max(a, b.blk.details.distanceKm), 0);
+          longB.blk.details.distanceKm = Math.max(longKm, Math.min(r05(maxNow + 1), r05(longCapKm)));
+        }
+        // Two runs or fewer and none of them hard: a few strides on an easy one keep some speed.
+        if(!quality.length && blocks.length <= 2 && tierKey !== 'consolidation' && !(rw && rw.recovery)){
+          const sb = others[0];
+          if(sb) sb.blk.details.strides = { n: RUN_STRIDES.n, sec: RUN_STRIDES.sec };
         }
         const total = Math.round(blocks.reduce((a, b)=> a + b.blk.details.distanceKm, 0) * 10) / 10;
         for(const b of blocks){
           const combo = String(b.blk.details.notes || '').match(/ Second session today.*$/);
-          b.blk.details.notes = `Auto-generated — part of a ${total} km week` + (why ? ` (${why})` : '') + (b === longB ? ', the week\u2019s long run' : '') + ', adjust freely' + (combo ? combo[0] : '');
+          b.blk.details.notes = `Auto-generated — part of a ${total} km week` + (why ? ` (${why})` : '') + (b === longB ? ', the week’s long run' : '') + ', adjust freely' + (combo ? combo[0] : '');
           b.blk.details.weekKm = total;
           await window.storage.set(keyOf(b.item), JSON.stringify(b.blk));
         }
       }
     }
   } catch(e){}
-  return { placed: toPlace.length, tier: tierKey, goalNote };
+  return { placed: toPlace.length + (raceAdded ? 1 : 0), tier: tierKey, goalNote };
 }
 
 async function checkDeloadDue(){
@@ -47210,8 +47617,33 @@ const ENGINE_CONSTANT_TAGS = {
   RUN_PACE_FROM_10K: 'coaching-consensus',
   RUN_RAMP_WEEKLY: 'coaching-consensus',
   RUN_CUTBACK_KEEP: 'coaching-consensus',
-  RUN_TAPER_WEEK_BEFORE: 'research',
-  RUN_TAPER_RACE_WEEK: 'research',
+  RUN_TEMPO_EXPONENT: 'research',
+  RUN_TEMPO_RANGE: 'heuristic',
+  RUN_HARD_EFFORT_DAYS: 'heuristic',
+  RUN_HARD_NEAR_BEST: 'heuristic',
+  RUN_HARD_BELOW_USUAL: 'heuristic',
+  RACE_PREDICT_RANGE: 'heuristic',
+  RIEGEL_EXP: 'research',
+  RIEGEL_MARATHON_FROM_SHORT_EXP: 'estimate',
+  RUN_QUALITY_BY_RUNS: 'coaching-consensus',
+  RUN_BASE_QUALITY_AFTER_WEEKS: 'heuristic',
+  RUN_STRIDES: 'coaching-consensus',
+  RUN_WARM_KM: 'coaching-consensus',
+  RUN_COOL_KM: 'coaching-consensus',
+  RUN_WARMCOOL_SHORT_KM: 'heuristic',
+  RUN_JOG_PACE_FACTOR: 'estimate',
+  RUN_REP_PLANS: 'coaching-consensus',
+  RUN_TAPER_BY_DISTANCE: 'research',
+  RUN_RECOVERY_AFTER_RACE: 'coaching-consensus',
+  RUN_LAST_QUALITY_DAYS_BEFORE_RACE: 'coaching-consensus',
+  RUN_LONG_MAX_MIN: 'coaching-consensus',
+  RUN_LONG_MAX_MIN_DEFAULT: 'heuristic',
+  RUN_LONG_SHARE_MAX: 'heuristic',
+  RUN_LONG_SHARE_MAX_TWO_RUNS: 'heuristic',
+  RUNNER_LIFT_FROM_DAYS: 'coaching-consensus',
+  RUNNER_LIFT_TWO_FROM_DAYS: 'coaching-consensus',
+  RUNNER_LIFT_SETS: 'coaching-consensus',
+  RUN_COMBO_GAP_HOURS: 'research',
   MOBILITY_QUALITY_BY_RUNG: 'heuristic',
   STREAK_MILESTONES: 'heuristic',
   LOCAL_DELOAD_DAYS: 'heuristic',
@@ -48136,8 +48568,16 @@ async function blockSummaryHtml(block){
       const tree = PROGRESSION_TREES.run && PROGRESSION_TREES.run.c25k;
       const det = tree && tree.levelDetails && d.runLevel != null ? tree.levelDetails[d.runLevel] : null;
       if(det && det.advancementCriteria) lines.push({ key:'To advance', text: det.advancementCriteria });
+    } else if(d.reps && d.reps.n){
+      /* A hard run is done as reps, so the card says how: "2 km easy · 5 × 3 min @ 4:45,
+         3 min jog · 1.5 km easy". A day-of cut takes reps off; a slower pace slows the reps. */
+      const dn = adjustment.lever === 'distance' ? Math.max(1, Math.round(d.reps.n * (1 + adjustment.delta / 100))) : d.reps.n;
+      const sc = adjustment.lever === 'pace' ? (1 + adjustment.delta / 100) : 1;
+      dose = distanceKm ? `${distanceKm}km` : '';
+      lines.push({ key:'Do', text: runPlanText(d, { n: dn, paceScale: sc }) });
     } else {
       dose = `${distanceKm ? distanceKm + 'km' : ''}${paceLabel}`.trim();
+      if(d.strides && d.strides.n) lines.push({ key:'Do', text: runPlanText({ ...d, distanceKm }) });
       // Stored on the block at generation; fall back to the protocol for this run type so
       // blocks saved before warm-ups existed still show one.
       // The warm-up section owns the warm-up now — see the note in generateWarmup. This card
@@ -53628,6 +54068,10 @@ loadGoalProfile().then(async ()=>{
           items+='<li role="button" tabindex="0" data-howto="'+esc2(e.name)+'" aria-label="How to do '+esc2(e.name)+'"><span class="pn"><span class="pm-nm">'+esc2(e.name)+(e.supersetGroup?' <small>(superset)</small>':'')+'</span></span><span class="pd">'+esc2(dose)+(wl?'<i>'+esc2(wl)+'</i>':'')+'</span></li>';
         }
         html='<h3>The workout</h3><ol>'+items+'</ol>';
+      } else if(b&&b.type==='run'&&b.details&&(b.details.reps||b.details.strides)){
+        /* A run with reps or strides lists its parts; a plain run keeps the card alone, as before. */
+        var stp=runPlanSteps(b.details)||[['Do',runPlanText(b.details)]];
+        html='<h3>The run</h3><ol>'+stp.map(function(x){ return '<li><span class="pn">'+esc2(x[0])+'</span><span class="pd">'+esc2(x[1])+'</span></li>'; }).join('')+'</ol>';
       } else if(b&&b.type==='mobility'&&b.details&&(b.details.stretches||[]).length){
         var cats={access:'Access',load:'Load',integrate:'Integrate'}, cur='';
         html='<h3>The session</h3>'+b.details.stretches.map(function(st){
@@ -53980,12 +54424,13 @@ loadGoalProfile().then(async ()=>{
       try{
         var pos=await getBlockPosition(todayStr), ty=(await getBlockTypeFor(todayStr)).type, info=(typeof BLOCK_TYPES!=='undefined'&&BLOCK_TYPES[ty])||{label:ty||'Block',weeks:pos.length,note:''};
         var note=(info.note||'').replace(/^[^—-]*[—-]\s*/,'').replace(/^./,function(c){ return c.toUpperCase(); });
-        /* The race, if a running goal has a day: its week and the week before are the taper. */
+        /* The race, if a running goal has a day: its week, and the taper weeks its distance takes. */
         var race=null; try{ var gl=((await getCurrentGoals(todayStr))||{}).list||[]; var rg=gl.find(function(g){ return g.type==='running'&&g.targetDate&&g.targetDate>=todayStr; }); if(rg) race={ g:rg, week:getWeekStartFor(rg.targetDate) }; }catch(e){}
         var first=shiftDateStr(getWeekStartFor(todayStr),-(pos.weekInBlock-1)*7);
         var chips=''; for(var w=1;w<=pos.length;w++){ var st=shiftDateStr(first,(w-1)*7), past=w<pos.weekInBlock, dl=isDeloadPosition(w,pos.length);
           var cls=past?'past':(w===pos.weekInBlock?'now':'fut'); if(dl) cls+=' dl';
-          var tp=race&&(st===race.week?'Race':(shiftDateStr(st,7)===race.week?'Taper':'')); if(tp) cls+=' tp';
+          var wb=race?Math.round((localDateFrom(race.week)-localDateFrom(st))/604800000):null;
+          var tp=race&&(wb===0?'Race':(wb>0&&wb<=runTaperWeeksBefore(race.g.targetDistance)?'Taper':'')); if(tp) cls+=' tp';
           chips+='<button type="button" class="wk '+cls+'" data-start="'+st+'" data-week="'+w+'" data-dl="'+(dl?1:'')+'" aria-label="Week '+w+(past?', done':'')+(dl?', easy week':'')+(tp?', '+tp.toLowerCase():'')+'. Open the week">'+(past?'✓ ':'')+'W'+w+(tp?'<small>'+tp+'</small>':(dl?'<small>Easy</small>':''))+'</button>'; }
         var IC2={t:IC.target,f:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'};
         function row(ic,t,sub,a){ return '<'+(a?'button type="button" data-a="'+a+'"':'div')+' class="br"><svg viewBox="0 0 24 24" aria-hidden="true">'+ic+'</svg><span><b>'+t+'</b><i>'+sub+'</i></span></'+(a?'button':'div')+'>'; }
@@ -54025,7 +54470,7 @@ loadGoalProfile().then(async ()=>{
       var h='<div class="lf-kv" style="justify-content:flex-start;gap:14px"><div class="lf-v">'+Math.max(0,days)+'</div><div>day'+(days===1?'':'s')+' to go<br>'+DN[d0.getDay()]+' '+fmtShortDate(g.targetDate)+'</div></div>'
         +'<div class="lf-alt"><div class="lf-alt-t"><b>'+(g.targetDistance?fmtDist(g.targetDistance):'Race')+(g.targetTime?' in '+goalTimeText(g.targetTime):'')+'</b><i>Your goal</i></div></div>'
         +(pred?'<div class="lf-alt"><div class="lf-alt-t"><b>'+fmtRaceTime(pred)+'</b><i>What your recent runs point to</i></div></div>':'')
-        +'<div class="lf-alt"><div class="lf-alt-t"><b>Taper from '+fmtShortDate(shiftDateStr(rw,-7))+'</b><i>Two easier weeks of running before the race</i></div></div>'
+        +(function(){ var tw=runTaperWeeksBefore(g.targetDistance); return '<div class="lf-alt"><div class="lf-alt-t"><b>Taper from '+fmtShortDate(shiftDateStr(rw,-7*tw))+'</b><i>'+(tw?(tw+1)+' easier weeks of running before the race':'Easier running in race week')+'</i></div></div>'; })()
         +'<button type="button" class="lf-chartb" data-a="goal">Change the goal</button>';
       lfSheet('Race day',h,function(sc,close){ sc.addEventListener('click',function(e){ if(e.target.closest('[data-a="goal"]')){ close(); setTimeout(openPlanGoalsSheet,280); } }); });
     }catch(e){}
@@ -54679,6 +55124,7 @@ loadGoalProfile().then(async ()=>{
     /* "Now 1:02:57 · 13 min to cut", or "Now 106.7 kg · 13.3 kg to go". */
     function goalLine(g){
       if(g.done) return 'Reached';
+      if(g.needsHard) return 'Log a hard effort to see a time';
       if(g.time) return 'Now '+fmtRaceTime(g.now)+' · '+cutWords(g.toGo)+' to cut';
       return 'Now '+(Math.round(g.now*10)/10)+' kg · '+(Math.round(g.toGo*10)/10)+' kg to go';
     }
@@ -54852,6 +55298,7 @@ loadGoalProfile().then(async ()=>{
     };
     window.__s2goal=function(i){
       var p=window.__s2prog; if(!p) return; var g=(p.goals||[])[i]; if(!g) return; pg.__tab=cur;
+      if(g.needsHard){ show({title:g.label,big:'\u2013',unit:'',cap:'Now',line:'Log a race, tempo or interval run to see a time.',sections:[{h:'Where you are',rows:[['Goal',fmtRaceTime(g.target)]].concat(g.targetDate?[['Target date',goalWhen(g)]]:[])}]},function(){ window.__s2goal(i); }); return; }
       var cut=window.__s2cutWords||function(m){ return Math.round(m)+' min'; };
       var fmt=function(v){ return g.time?fmtRaceTime(v):(r1(v)+' kg'); };
       var rows=[['Goal',fmt(g.target)]];
@@ -54925,7 +55372,7 @@ loadGoalProfile().then(async ()=>{
       var rows=(sn.exercises||[]).map(function(e){ var rp=Array.isArray(e.repsPerSet)&&e.repsPerSet.length?(e.repsPerSet.every(function(r){ return r===e.repsPerSet[0]; })?e.repsPerSet[0]:e.repsPerSet.join(', ')):e.reps; return [esc(e.name),(e.sets||0)+' × '+rp+(e.weight!=null&&e.weight!==''?' · '+e.weight+' kg':'')+'<br><small class="vs">'+vsLast(e,self,all)+'</small>']; });
       if(ty==='mobility') rows=(sn.stretches||[]).map(function(x){ return [esc(x.name||'Stretch'),(x.sets?x.sets+' × ':'')+(x.holdSeconds?x.holdSeconds+'s':(x.reps?'×'+x.reps:''))]; });
       var acts='<div class="pg-acts"><button type="button" class="st-btn pg-edit">Edit</button><button type="button" class="pg-del">Delete</button></div>';
-      show({title:titleOf(sn),sub:dstr(date),stats:stats(st),sections:[{h:ty==='strength'?'Lifts · vs last time':(ty==='run'?'Run':'Stretches'),rows:ty==='run'?[]:rows},{h:'Notes',rows:sn.notes?[[esc(sn.notes),'']]:[]}],acts:acts},function(){ window.__s2workout(date,sn.timestamp); });
+      show({title:titleOf(sn),sub:dstr(date),stats:stats(st),sections:[{h:ty==='strength'?'Lifts · vs last time':(ty==='run'?'Run':'Stretches'),rows:ty==='run'?(sn.plan?[['Planned',esc(sn.plan)]]:[]):rows},{h:'Notes',rows:sn.notes?[[esc(sn.notes),'']]:[]}],acts:acts},function(){ window.__s2workout(date,sn.timestamp); });
       body.querySelector('.pg-edit').addEventListener('click',function(){ editWorkout(found); });
       var del=body.querySelector('.pg-del');
       del.addEventListener('click',async function(){
@@ -56556,7 +57003,7 @@ loadGoalProfile().then(async ()=>{
   async function rd(key){ try{ return JSON.parse((await window.storage.get(key)).value); }catch(e){ return null; } }
   function num(v){ v=parseFloat(v); return isFinite(v)?v:null; }
   function okDate(d){ return typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d); }
-  var TS_KEYS={sessionLength:'str',multiSessionOk:'bool',bodyweightAll:'bool',bodyweightMobility:'bool',useSupersets:'bool',useDropSets:'bool',finishers:'bool',growth:'bool',availableDays:'days'};
+  var TS_KEYS={sessionLength:'str',multiSessionOk:'bool',bodyweightAll:'bool',bodyweightMobility:'bool',useSupersets:'bool',useDropSets:'bool',finishers:'bool',runnerLift:'bool',growth:'bool',availableDays:'days'};
   var LABELS={fuel_targets:'Nutrition targets',fuel_log:'Nutrition log',body_metrics:'Bodyweight',training_setup:'Training setup',injury_add:'New injury'};
   /* Turns a proposal into the exact writes it would make, plus lines a person can read. Nothing is written here. */
   async function buildChange(p){
