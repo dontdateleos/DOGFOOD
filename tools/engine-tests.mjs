@@ -298,7 +298,7 @@ const results = await p.evaluate(async () => {
   {
     const wd = [1,2,3,4,5,6,7].map(i => shiftDateStr(todayStr, i)); /* the next seven days: this week's own days may already be past, and the generator skips those */
     const clear = async () => { for (const d of wd) for (const sl of ['am', 'pm']) try { await window.storage.delete(`weekplan:${d}:${sl}`); } catch (e) {} };
-    const read = async () => { const o = []; for (const d of wd) for (const sl of ['am', 'pm']) { try { const bk = JSON.parse((await window.storage.get(`weekplan:${d}:${sl}`)).value); o.push({ d, sl, type: bk.type }); } catch (e) {} } return o; };
+    const read = async () => { const o = []; for (const d of wd) for (const sl of ['am', 'pm']) { try { const bk = JSON.parse((await window.storage.get(`weekplan:${d}:${sl}`)).value); o.push({ d, sl, type: bk.type, tag: bk.details && bk.details.workoutTag }); } catch (e) {} } return o; };
     const goals = l => window.storage.set('goals:' + todayStr, JSON.stringify({ date: todayStr, list: l, skillGoals: [] }));
     await window.storage.set('settings:trainingSetup', JSON.stringify({ availableDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], sessionLength: '45', multiSessionOk: false, mobilitySlot: 'am', finishers: false }));
     await goals([{ type: 'strength', detail: 'Stronger' }, { type: 'running', detail: 'Run' }]);
@@ -308,7 +308,8 @@ const results = await p.evaluate(async () => {
     await goals([{ type: 'running', detail: 'Run' }]);
     await clear(); let e2 = null; try { await generateProgramFromGoals(wd, null, null, null, {}); } catch (e) { e2 = String(e); }
     const b2 = await read();
-    t('edge.goal_change_regenerates', !e2 && b2.length > 0 && !b2.some(x => x.type === 'strength'), e2 || JSON.stringify(b2));
+    /* A running-only goal now gets a runner's lift; any other strength day means the old goal's plan survived. */
+    t('edge.goal_change_regenerates', !e2 && b2.length > 0 && !b2.some(x => x.type === 'strength' && x.tag !== 'runner_lift'), e2 || JSON.stringify(b2));
     t('edge.morning_only_mobility_in_am', b2.filter(x => x.type === 'mobility').every(x => x.sl === 'am'), JSON.stringify(b2));
     await clear();
   }
@@ -377,6 +378,42 @@ const results = await p.evaluate(async () => {
     wearOk = wearOk && (dl === null || typeof dl === 'object');
   } catch (e) { wearOk = false; wearNote = String(e); }
   t('edge.no_wearable_data_does_not_break_readiness_or_recs', wearOk, wearNote);
+
+  /* running audit: structured quality, paces, taper, frequency, runner's lift, predictions, same day */
+  {
+    const P = runPacesFrom10k(5);
+    t('run.paces_are_shares_of_10k', P.easy === 6.25 && P.long === 6.4 && P.interval === 4.75 && P.fartlek === 4.9 && P.hills === 5.5 && P.tempo === 5.05, JSON.stringify(P));
+    const slow = runPacesFrom10k(8);
+    t('run.tempo_never_faster_than_10k', slow.tempo === 8, JSON.stringify(slow));
+    const R = buildRunReps('interval', 40, P, 60);
+    const work = R.n * 3 / P.interval, jog = R.n * 3 / (P.easy * RUN_JOG_PACE_FACTOR);
+    t('run.interval_has_reps', R && R.n >= 4 && R.n <= 8 && Math.abs(R.km - (R.warmKm + R.coolKm + work + jog)) < 0.06, JSON.stringify(R));
+    const T = buildRunReps('tempo', 40, P, 60);
+    t('run.tempo_has_reps', T && T.n >= 2 && T.n <= 5 && T.onSec === 480, JSON.stringify(T));
+    const short = buildRunReps('interval', 80, P, 30);
+    t('run.reps_fit_session_length', short.n < 8 && short.n >= RUN_REP_PLANS.interval.floor, JSON.stringify(short));
+    const txt = runPlanText({ reps: { ...R, n: 5, onPace: 4.75, warmKm: 2, coolKm: 1.5 } });
+    t('run.plan_text', txt === '2 km easy \u00b7 5 \u00d7 3 min @ 4:45, 3 min jog \u00b7 1.5 km easy', txt);
+    t('run.old_plan_has_no_text', runPlanText({ runType: 'interval', distanceKm: 8, targetPace: 4.5 }) === null);
+    t('run.taper_by_distance', runRaceWeekFactor(42.2, 2).f === 0.8 && runRaceWeekFactor(42.2, 1).f === 0.6 && runRaceWeekFactor(42.2, 0).f === 0.35
+      && runRaceWeekFactor(21.1, 1).f === 0.75 && runRaceWeekFactor(21.1, 0).f === 0.45 && runRaceWeekFactor(10, 1) === null && runRaceWeekFactor(10, 0).f === 0.6);
+    t('run.recovery_after_race', runRaceWeekFactor(10, -1).f === 0.5 && runRaceWeekFactor(42.2, -1).f === 0.3 && runRaceWeekFactor(42.2, -2).f === 0.6 && runRaceWeekFactor(42.2, -3) === null);
+    t('run.quality_by_frequency', runQualityByFrequency('advanced', 2) === 0 && runQualityByFrequency('advanced', 4) === 1 && runQualityByFrequency('intermediate', 5) === 2
+      && runQualityByFrequency('base', 4, 3) === 0 && runQualityByFrequency('base', 4, 6) === 1 && runQualityByFrequency('consolidation', 5, 10) === 0);
+    t('run.long_run_time_cap', runLongMaxMin(5) === 90 && runLongMaxMin(10) === 105 && runLongMaxMin(21.1) === 150 && runLongMaxMin(42.2) === 180);
+    t('run.prediction_range', predictRaceMin(10, 50, 42.195) === null && predictRaceMin(10, 50, 5) != null && Math.abs(predictRaceMin(21.1, 100, 42.2) - 100 * Math.pow(2, 1.12)) < 0.01);
+    const hard = hardEffortRuns([{ type: 'run', date: shiftDateStr(todayStr, -3), distanceKm: 6, durationMin: 37 }, { type: 'run', date: shiftDateStr(todayStr, -2), runType: 'tempo', distanceKm: 8, durationMin: 40 }], shiftDateStr(todayStr, -60));
+    t('run.easy_runs_are_not_hard_efforts', hard.length === 1 && hard[0].runType === 'tempo', JSON.stringify(hard));
+    const pr = determineHybridPlan([{ type: 'running' }], 5, 45, 'advanced'), p2 = determineHybridPlan([{ type: 'running' }], 2, 45, 'advanced'), p3 = determineHybridPlan([{ type: 'running' }], 3, 45, 'advanced');
+    t('run.runner_lift_count', pr.runnerLift && pr.strengthSessions === 2 && pr.runningSessions === 5 && p3.strengthSessions === 1 && p2.strengthSessions === 0, JSON.stringify([pr, p2, p3]));
+    const rl = buildRunnerLiftBlock(0, false, {});
+    t('run.runner_lift_template', rl.details.workoutTag === 'runner_lift' && rl.details.exercises.length === 4 && rl.details.exercises[0].repLow === 3 && rl.details.exercises[0].repHigh === 6, JSON.stringify(rl.details.exercises.map(e => e.name)));
+    const days = [1, 2, 3, 4, 5, 6, 7].map(i => shiftDateStr(todayStr, i));
+    const st = [{ kind: 'strength', tag: 'upper', stressType: 'upper', stressWeight: 1 }, { kind: 'strength', tag: 'lower', stressType: 'heavy_lower', stressWeight: 3 }, { kind: 'strength', tag: 'upper', stressType: 'upper', stressWeight: 1 }, { kind: 'strength', tag: 'lower', stressType: 'heavy_lower', stressWeight: 3 }];
+    const rn = [{ kind: 'run', runType: 'tempo', stressType: 'quality_run' }, { kind: 'run', runType: 'interval', stressType: 'quality_run' }, { kind: 'run', runType: 'long', stressType: 'long_run' }, { kind: 'run', runType: 'easy', stressType: 'easy_run' }];
+    const pl = assignSlotsWithAdjacency(days.slice(0, 6), st, rn, true);
+    t('run.only_easy_runs_share_a_day', [...pl.comboDates].every(d => pl.runSlotByDate[d] === 'easy'), JSON.stringify([...pl.comboDates].map(d => pl.runSlotByDate[d])));
+  }
 
   /* §6 constants carry evidence tags */
   const tagged = Object.keys(ENGINE_CONSTANT_TAGS);
