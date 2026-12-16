@@ -7500,6 +7500,10 @@ html.studio body .s3-pn:not(#_):not(#__):not(#___){ background:var(--st-paper) !
 html.studio .s3-sheet :is(input,select,textarea):focus:not(#_):not(#__){ outline:2px solid var(--st-ink) !important; outline-offset:2px; box-shadow:none !important; border-color:var(--st-ink) !important; }
 html.studio[data-studio="black"] body .s3-pn:not(#_):not(#__), html.studio[data-studio="black"] body .s3-pn *:not(svg):not(svg *):not(#_):not(#__){ color:#EFEDE8 !important; }
 html.studio[data-studio="black"] body .s3-pn :is(input,textarea,select)::placeholder{ color:rgba(239,237,232,.45) !important; }
+/* The rule above turned the label of a sheet's pill button the colour of the pill itself (Save result read as a blank bar). */
+html.studio[data-studio="black"] body .s3-pn .s3-save:not(.ghost):not(#_):not(#__):not(#___){ color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; }
+/* A picked effort (the 5-10 row on Log your result) showed no state in either look: it is the ink pill now. */
+html.studio body .s3-pn .s3-pick.sel:not(#_):not(#__):not(#___){ background:var(--st-ink) !important; border-color:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; }
 html.studio .s3-sheet :focus:not(#_):not(#__){ outline:2px solid var(--st-ink) !important; outline-offset:2px; }
 html.studio[data-studio="black"] .s3-x:not(#_) svg :is(path,line,polyline):not(#_){ stroke:#EFEDE8 !important; }
 html.studio .s3-x:not(#_):not(#__){ border-color:var(--st-line) !important; }
@@ -19565,7 +19569,7 @@ const _sigWindowCache = new Map();
    (dataVer) moves on any write under the prefixes a window reads, from any writer, so nothing
    has to remember to clear it. */
 const SIG_CACHE_MS = 2000;
-const SIG_CACHE_PREFIXES = ['entry', 'training', 'bodymetrics', 'weekplan', 'settings', 'goals'];
+const SIG_CACHE_PREFIXES = ['entry', 'training', 'bodymetrics', 'weekplan', 'settings', 'goals', 'condresult'];
 function sigCacheVer(){ return dataVer(...SIG_CACHE_PREFIXES); }
 /* The windows are cached by date, but each of the seven days the trace draws builds its own
    sixty-day window, and consecutive windows overlap almost entirely — so the same entry:
@@ -19768,6 +19772,9 @@ async function buildSignalWindowUncached(asOfDate, days){
     }
     healthRuns.forEach(r=>{ const raw = runRawLoad(r); if(raw > 0) loadItems.push({ date: r.date, type: 'run', raw }); });
     loadUnits(loadItems).forEach(it=>{ loadByDate[it.date] = (loadByDate[it.date] || 0) + it.units; });
+    /* A logged finisher or metcon is load too: its Charge cost against a typical session's
+       (CHARGE_SESSION_TYPICAL), so a medium finisher is about a third of a usual session. */
+    (await listCondResults()).forEach(x=>{ const c = condChargeCost(x); if(c > 0) loadByDate[x.date] = (loadByDate[x.date] || 0) + c / CHARGE_SESSION_TYPICAL; });
   } catch(err){}
   const SR_LOAD_DECAY = [0.6, 0.3, 0.1];
   const BAN_FIT_TAU = 42, BAN_FAT_TAU = 7, BAN_MIN_DAYS = 42;
@@ -23016,8 +23023,7 @@ async function computeChargeUncached(sr, opts){
   if(o.before == null){
     try{
       (await listCondResults()).filter(x=> x.date === day && COND_BY_KEY[x.key]).forEach(x=>{
-        const it = COND_BY_KEY[x.key];
-        parts.push({ label: 'conditioning', pts: COND_CHARGE_COST[it.c] || 4, at: x.at || null });
+        parts.push({ label: 'conditioning', pts: condChargeCost(x), at: x.at || null });
       });
     } catch(e){}
   }
@@ -35049,8 +35055,20 @@ function bracketAllowanceMin(block, sessionLength){
   if(block.type === 'strength') return warmupAllowanceMin(sessionLength);
   // A run prescribed by time (a walk-run) is estimated at that time with no buffer inside it,
   // so there is nothing to take back out: subtracting 20 turned its 26 minutes into "~6".
-  if(block.type === 'run') return (block.details && block.details.durationMin && !block.details.distanceKm) ? 0 : WORKOUT_TIME_ESTIMATE.running.warmupCooldownMin;
+  /* A RUN SHOWS THE TIME IT WAS BUILT TO, like a lift. Its jog in, strides and jog down are inside
+     its estimate (runPrepMin) and inside what the generator sized it to, and Today's warm-up counts
+     only its drills, not the jog or the strides. Taking 20 off here made a 45-minute tempo read
+     "~25 min" with a 25-minute warm-up above it that counted the same jog again. */
+  if(block.type === 'run') return 0;
   return 0;
+}
+/* What a run sets aside around its own running: the jog in, strides and jog down (10 + 10 in
+   every worked example). An easy, recovery or long run is its own warm-up (its first kilometre)
+   and eases into a walk at the end, so nothing is set aside. One number for the generator, which
+   sizes the run to your session length, and for the estimate, so the two cannot disagree. */
+const RUN_SELF_WARMING = ['easy', 'recovery', 'long'];
+function runPrepMin(runType){
+  return RUN_SELF_WARMING.includes(runType || 'easy') ? 0 : WORKOUT_TIME_ESTIMATE.running.warmupCooldownMin;
 }
 const SHORT_SESSION_MAX_MIN = 30;          // sessions this short or shorter shorten their heavy rests
 const SHORT_SESSION_HEAVY_REST_SEC = 150;
@@ -35142,7 +35160,7 @@ function estimateSessionDuration(block, personalPace, personalSets, sessionLengt
       // put nine minutes on every interval estimate the moment personal pace started being
       // used.
       const recoveryMin = personalPaceForType ? 0 : (R.running.intervalRecoveryBufferMin[runType] || 0);
-      const bufferMin = R.running.warmupCooldownMin + recoveryMin;
+      const bufferMin = runPrepMin(runType) + recoveryMin;
       return Math.round(d.distanceKm * pace + bufferMin);
     }
     return R.running.defaultDurationMin[runType] || R.running.defaultDurationMin.easy;
@@ -43224,7 +43242,7 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
     for(let k=0; k<metconDays && free.length; k++){
       const date = free.pop();
       const bm = k === 0 ? await benchmarkDueOn(date) : null;
-      const block = buildMetconBlock(weekIdx + k, prefs.bodyweightAll, blockType, metconFlags, bm && bm.key);
+      const block = buildMetconBlock(weekIdx + k, prefs.bodyweightAll, blockType, metconFlags, bm && bm.key, { skill: await condSwingKnown() });
       if(block.details.metcon.benchmark) await markBenchmarkPlanned(date, block.details.metcon.key);
       await window.storage.set(`weekplan:${date}:am`, JSON.stringify(block));
       await window.storage.set(`planned_session:${date}`, JSON.stringify({ date, exercises: block.details.exercises, workoutTag: 'metcon' }));
@@ -43236,10 +43254,10 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
     const freeB = (await getAvailableEmptyDates(weekDatesOverride)).filter(d => !gameEve.has(d) && d >= todayStr);
     /* Only when the week still keeps a clear day after it, and never in a deload: a benchmark
        is a hard test, and it took the one rest day a lifting week had. */
-    if(freeB.length >= 2 && blockPhase !== 'deload'){
+    if(freeB.length >= 1 && blockPhase !== 'deload'){
       const date = freeB[freeB.length - 1];
       const bm = await benchmarkDueOn(date);
-      if(bm){
+      if(bm && (freeB.length >= 2 || bm.overdue)){
         const prefs = await getEquipmentPrefs();
         const block = buildMetconBlock(0, prefs.bodyweightAll, null, await getInjuryMovementFlags(), bm.key);
         if(block.details.metcon.key === bm.key){
@@ -43306,6 +43324,7 @@ async function generateProgramFromGoals(weekDatesOverride, volumeWaveNote, block
     }
   }
 
+  try{ result.condEased = await tuneConditioningForRecovery(weekDatesOverride || getWeekDates()); }catch(e){}
   try{ result.validator = await validateWeekPlan(weekDatesOverride || getWeekDates()); }catch(e){}
   return result;
 }
@@ -46553,8 +46572,19 @@ CONDITIONING.items.forEach(o=>{ COND_BY_KEY[o.k] = o; });
 const COND_GRADE = { L:'Limited', M:'Moderate', S:'Strong' };
 const COND_RECOVERY = { l:'low', m:'medium', h:'high' };
 const COND_CHARGE_COST = { l:2, m:4, h:6 };
+/* What one logged result costs: its recovery cost, scaled by how hard you said it was against
+   the effort it is written for (held between 0.6 and 1.4 of it). An RPE 9 on a piece written
+   for 7 costs more than the table; a 5 costs less. */
+function condChargeCost(rec){
+  const it = rec && COND_BY_KEY[rec.key];
+  if(!it) return 0;
+  const base = COND_CHARGE_COST[it.c] || 4;
+  const k = (+rec.rpe > 0 && it.r > 0) ? Math.max(0.6, Math.min(1.4, rec.rpe / it.r)) : 1;
+  return Math.round(base * k);
+}
 const BENCHMARK_ORDER = ['metcon_023', 'metcon_021', 'metcon_022', 'metcon_024', 'metcon_025'];
 const BENCHMARK_EVERY_DAYS = 28, BENCHMARK_RESULTS_BEFORE_NEXT = 3;
+const BENCHMARK_OVERDUE_DAYS = 42;
 function condDaysBetween(a, b){ return Math.round((localDateFrom(b).getTime() - localDateFrom(a).getTime()) / 86400000); }
 function condMoves(list){ return (list || []).map(m=> ({ name: m[0], dose: m[1], movement: m[2] || undefined })); }
 function condDetail(o, moves){
@@ -46562,9 +46592,20 @@ function condDetail(o, moves){
     scoring: o.sc, scaleDown: o.sd, scaleUp: o.su, benchmark: !!o.bm, grade: o.g, avoid: o.av };
 }
 function condDayTag(tag){ return /^(lower|legs)$/.test(tag) ? 'lower' : /^(upper|push|pull)$/.test(tag) ? 'upper' : 'full_body'; }
-function pickFinisher(tag, idx, bodyweightOnly, movementFlags, maxMinutes){
+/* RECOVERY COST AS A CEILING. opts.maxCost ('l' or 'm') keeps a finisher or metcon at or under
+   that cost: the day before a hard session, or on a low-Charge day, only a light one goes in.
+   opts.skill says you have swung a kettlebell before; the two items that ask for swing
+   technique (sk) are left out until you have. */
+const COND_COST_RANK = { l:0, m:1, h:2 };
+function condFits(o, opts){
+  const op = opts || {};
+  if(op.maxCost && COND_COST_RANK[o.c] > COND_COST_RANK[op.maxCost]) return false;
+  if(o.sk && !op.skill) return false;
+  return true;
+}
+function pickFinisher(tag, idx, bodyweightOnly, movementFlags, maxMinutes, opts){
   const day = condDayTag(tag);
-  const base = CONDITIONING.items.filter(o=> o.kind === 'f' && o.c !== 'h' && (day === 'full_body' || o.tg.includes(day) || o.tg.includes('full_body')));
+  const base = CONDITIONING.items.filter(o=> o.kind === 'f' && o.c !== 'h' && condFits(o, opts) && (day === 'full_body' || o.tg.includes(day) || o.tg.includes('full_body')));
   // A short session gets a short one; if nothing that short suits the day, a slightly longer one beats none.
   let pool = base.filter(o=> !maxMinutes || o.m <= maxMinutes);
   if(!pool.length) pool = base.filter(o=> !maxMinutes || o.m <= maxMinutes + 2);
@@ -46581,8 +46622,10 @@ function pickFinisher(tag, idx, bodyweightOnly, movementFlags, maxMinutes){
 /* A metcon day: one lift a week traded for 15 to 25 minutes of mixed conditioning, logged like
    any lift — each movement is a row, and the rounds go in the notes. forceKey puts a given
    metcon (a benchmark) in place of the next one in the list. */
-function buildMetconBlock(idx, bodyweightOnly, blockType, movementFlags, forceKey){
-  const regular = CONDITIONING.items.filter(o=> o.kind === 'm' && !o.bm);
+function buildMetconBlock(idx, bodyweightOnly, blockType, movementFlags, forceKey, opts){
+  const all = CONDITIONING.items.filter(o=> o.kind === 'm' && !o.bm);
+  const fit = all.filter(o=> condFits(o, opts));
+  const regular = fit.length ? fit : all;
   const tries = [];
   if(forceKey && COND_BY_KEY[forceKey]) tries.push(COND_BY_KEY[forceKey]);
   for(let k = 0; k < regular.length; k++) tries.push(regular[(idx + k) % regular.length]);
@@ -46619,6 +46662,12 @@ async function saveCondResult(rec){
   try{ if(typeof refreshCharge === 'function') refreshCharge(); } catch(e){}
   return full;
 }
+/* One short line for a result: "Round Standard · 7 rounds · last 6 rounds". */
+function condResultLine(rec, last){
+  const it = rec && COND_BY_KEY[rec.key];
+  if(!it) return '';
+  return [it.n, rec.score || 'Done', rec.rpe ? 'RPE ' + rec.rpe : '', last && last.score ? 'last ' + last.score : ''].filter(Boolean).join(' \u00b7 ');
+}
 async function lastCondResult(key, beforeDate){
   const all = (await listCondResults()).filter(x=> x.key === key && (!beforeDate || x.date < beforeDate));
   return all.length ? all[all.length - 1] : null;
@@ -46627,8 +46676,12 @@ async function benchmarkState(){
   const all = (await listCondResults()).filter(x=> COND_BY_KEY[x.key] && COND_BY_KEY[x.key].bm);
   let planned = null;
   try{ planned = JSON.parse((await window.storage.get('settings:benchmarkPlanned')).value); } catch(e){}
-  const dates = all.map(x=> x.date).concat(planned && planned.date ? [planned.date] : []).sort();
-  return { results: all, planned, lastDate: dates.length ? dates[dates.length - 1] : null };
+  /* A planned benchmark that came and went with no result does not count: it would hold the
+     next one off for another 28 days, and the gap between real results would run to eight weeks. */
+  const missed = planned && planned.date && planned.date < todayStr && !all.some(x=> x.date >= planned.date);
+  const dates = all.map(x=> x.date).concat(planned && planned.date && !missed ? [planned.date] : []).sort();
+  const lastResult = all.length ? all[all.length - 1].date : null;
+  return { results: all, planned: missed ? null : planned, lastDate: dates.length ? dates[dates.length - 1] : null, lastResult };
 }
 function nextBenchmarkKey(results){
   if(!results.length) return BENCHMARK_ORDER[0];
@@ -46649,11 +46702,81 @@ async function benchmarkDueOn(date){
     const from = shiftDateStr(date, -28);
     const n = (await getAllTrainingSessions()).filter(sn=> sn && sn.date >= from && sn.date < date).length;
     if(n < 6) return null;
-    return { key: nextBenchmarkKey(st.results) };
+    // Six weeks since the last result: the top of the 4-6 week window, so it may take the week's only clear day.
+    const overdue = !!(st.lastResult && condDaysBetween(st.lastResult, date) >= BENCHMARK_OVERDUE_DAYS);
+    return { key: nextBenchmarkKey(st.results), overdue };
   } catch(e){ return null; }
 }
 async function markBenchmarkPlanned(date, key){
   try{ await window.storage.set('settings:benchmarkPlanned', JSON.stringify({ date, key })); } catch(e){}
+}
+/* Have you swung a kettlebell? Any logged swing in the last six months counts. */
+async function condSwingKnown(){
+  try{
+    const from = shiftDateStr(todayStr, -180);
+    return (await getAllTrainingSessions()).some(sn=> sn && sn.date >= from && (sn.exercises || []).some(e=> e && /swing/i.test(e.name || '')));
+  } catch(e){ return false; }
+}
+/* THE DAY AFTER DECIDES HOW HARD THE CONDITIONING IS. Run once the whole week is placed, because
+   only then is the next day known. A finisher before a hard day (a quality or long run, a race,
+   a metcon or benchmark, a heavy lower day) drops to a low-cost one; on today with Charge under
+   COND_LOW_CHARGE it does too. A high-cost metcon before a hard day becomes a medium one. If no
+   finisher that light suits the day, the finisher goes. Returns how many were changed. */
+const COND_LOW_CHARGE = 40;
+const COND_HARD_RUNS = ['tempo', 'threshold', 'interval', 'fartlek', 'hills', 'sprint', 'race', 'long'];
+async function condBlocksOn(date){
+  const out = [];
+  for(const sl of ['am', 'pm']){
+    try{ const b = JSON.parse((await window.storage.get(`weekplan:${date}:${sl}`)).value); if(b) out.push({ sl, b }); } catch(e){}
+  }
+  return out;
+}
+function condBlockIsHard(b){
+  if(!b) return false;
+  if(b.type === 'run') return COND_HARD_RUNS.includes((b.details && b.details.runType) || '');
+  if(b.type === 'strength' && b.details){
+    if(b.details.metcon) return true;
+    return /^(lower|legs)$/.test(b.details.workoutTag || '') && /strength|power/.test(b.details.plannedFocus || '');
+  }
+  return false;
+}
+async function condCostCapFor(date){
+  const next = await condBlocksOn(shiftDateStr(date, 1));
+  if(next.some(x=> condBlockIsHard(x.b))) return 'l';
+  if(date === todayStr){
+    const c = (typeof lastSrResult !== 'undefined' && lastSrResult && lastSrResult.charge) ? lastSrResult.charge.charge : null;
+    if(c != null && c < COND_LOW_CHARGE) return 'l';
+  }
+  return null;
+}
+async function tuneConditioningForRecovery(dates){
+  let changed = 0, flags = null, prefs = null, skill = null;
+  for(const date of (dates || [])){
+    if(date < todayStr) continue;
+    const blocks = (await condBlocksOn(date)).filter(x=> x.b.type === 'strength' && x.b.details && (x.b.details.finisher || (x.b.details.metcon && !x.b.details.metcon.benchmark)));
+    if(!blocks.length) continue;
+    const cap = await condCostCapFor(date);
+    if(!cap) continue;
+    if(!flags){ flags = await getInjuryMovementFlags(); prefs = await getEquipmentPrefs(); skill = await condSwingKnown(); }
+    for(const { sl, b } of blocks){
+      const d = b.details, seed = Math.floor(localDateFrom(date).getTime() / 86400000);
+      if(d.finisher && COND_COST_RANK[d.finisher.recovery] > COND_COST_RANK[cap]){
+        const f = pickFinisher(d.workoutTag, seed, prefs.bodyweightAll, flags, d.finisher.minutes, { maxCost: cap, skill });
+        if(f) f.note = 'Optional. Kept light: hard day next.';
+        d.finisher = f || null;
+        changed++;
+        await window.storage.set(`weekplan:${date}:${sl}`, JSON.stringify(b));
+      } else if(d.metcon && !d.metcon.benchmark && d.metcon.recovery === 'h'){
+        const nb = buildMetconBlock(seed, prefs.bodyweightAll, d.blockType, flags, null, { maxCost: 'm', skill });
+        if(nb.details.metcon.recovery !== 'h'){
+          changed++;
+          await window.storage.set(`weekplan:${date}:${sl}`, JSON.stringify(nb));
+          await window.storage.set(`planned_session:${date}`, JSON.stringify({ date, exercises: nb.details.exercises, workoutTag: 'metcon' }));
+        }
+      }
+    }
+  }
+  return changed;
 }
 
 // Round days in this run of dates, from today on.
@@ -47789,6 +47912,7 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
   const companionLoadedROM = includeBulletproofing ? await getRecentLoadedROMCoverage() : {};
   const equipmentPrefs = await getEquipmentPrefs();
   const timeEfficiencyPrefs = await getTimeEfficiencyPrefs();
+  const condSkill = await condSwingKnown();
 
   // Running tally of planned sets per area across the week being generated, so each day
   // can see what the earlier days already covered and target what's still short.
@@ -48576,7 +48700,7 @@ async function generateStrengthProgram(sessionsPerWeek, splitType, includeBullet
     const finisherFits = finishersWanted && sessionLength >= FINISHER_MIN_SESSION
       && blockPhase !== 'deload' && !powerLeadIsPrimary && !exercises.some(e=>e.isPowerLead)
       && !comboDates.has(date) && !roundEve;
-    const finisher = finisherFits ? pickFinisher(tag, Math.floor(localDateFrom(date).getTime() / (7*24*60*60*1000)) * 3 + (finisherIdx++), equipmentPrefs.bodyweightAll, injuryMovementFlags, sessionLength >= 75 ? 10 : sessionLength >= 60 ? 8 : 7) : null;
+    const finisher = finisherFits ? pickFinisher(tag, Math.floor(localDateFrom(date).getTime() / (7*24*60*60*1000)) * 3 + (finisherIdx++), equipmentPrefs.bodyweightAll, injuryMovementFlags, sessionLength >= 75 ? 10 : sessionLength >= 60 ? 8 : 7, { skill: condSkill }) : null;
     const liftBudget = sessionLength;
     let supersetPairs = 0, dropSetCount = 0;
     let preEstimate = estimateSessionDuration({ type:'strength', details:{ exercises, plannedFocus } }, null, personalSets, sessionLength);
@@ -49358,7 +49482,7 @@ async function generateRunPlan(tierKey, maxSessions, forcedDates, runSlotByDate,
       // An easy run is its own warm-up (its warm-up text says so), so only quality sessions
       // set time aside for one. Taking 20 minutes off every easy run is what left the long
       // run at 40-66% of the week.
-      const bufferMin = (item.runType === 'easy' ? 0 : R.warmupCooldownMin) + (R.intervalRecoveryBufferMin[item.runType]||0);
+      const bufferMin = runPrepMin(item.runType) + (R.intervalRecoveryBufferMin[item.runType]||0);
       const timeBudgetDistance = Math.max(2, Math.round(((sessionLength - bufferMin) / pace) * 10) / 10);
       // Available time is an upper bound, not a target — someone with a 90min budget and
       // no running history shouldn't get a session sized to fill that whole budget. The
@@ -50965,7 +51089,7 @@ async function renderTodayWorkoutSummary(){
     /* A LIFT SHOWS THE TIME IT WAS BUILT TO. The generator fits a strength day to your session length with its
        warm-up allowance inside (estimateSessionDuration), so taking that allowance back out here made a 20-minute
        Full body read "About 14 min", and the bar beside it set lifting-only time against a whole-session setting.
-       A run is not fitted to the session length, so its warm-up buffer still comes off (its rows show it). */
+       A run is the same now: its jog and strides are inside its number, and bracketAllowanceMin is 0 for it. */
     if(mins != null && block.type !== 'strength') mins -= bracketAllowanceMin(block, sessionLength);
     if(mins != null && mins > 0){
       // The estimate, and — once there is a history to check it against — what these actually
@@ -53871,7 +53995,8 @@ async function generateWarmup(){
   }
   // Counted from the printed doses, like the cool-down, instead of a hand-added constant.
   // On a lift day the ramp row's minutes sit in the session's own number, so they are not added twice.
-  const warmMins = drillMinutes(warmItems.filter(i=>!i.note && (runKey || !i.prose)).map(i=>i.html));
+  // On a run the jog (RAISE) and the strides are inside the run's number (runPrepMin), so the same.
+  const warmMins = drillMinutes(warmItems.filter(i=>!i.note && !i.prose && i.group !== 'RAISE').map(i=>i.html));
   renderDrillList(flow, 'warmup', warmItems,
     document.getElementById('warmupEstimate'), `~${warmMins}<i class="unit">min</i>`,
     { logKey:'warmupLog' });
@@ -57257,9 +57382,10 @@ document.addEventListener('click', function(e){
           if(blk&&blk.details){ if(blk.details.metcon&&blk.details.metcon.key) found.push({c:blk.details.metcon,h:'Metcon',ex:blk.details.exercises}); if(blk.details.finisher&&blk.details.finisher.key) found.push({c:blk.details.finisher,h:'Finisher'}); } }
         var emptyDay=!!(window.__s2hero&&window.__s2hero.getAttribute('data-empty'));
         if(!found.length||emptyDay){ rF.hidden=true; cpan.hidden=true; condSig=''; return; }
-        var f=found[0], c=f.c, done=false; try{ done=!!(await window.storage.get('condresult:'+todayStr+':'+c.key)); }catch(e){}
-        var sig=c.key+'|'+done+'|'+found.length; if(sig===condSig) return; condSig=sig;
-        rF.hidden=false; rF.querySelector('b').textContent=(c.benchmark?'Benchmark · ':f.h+' · ')+(c.name||c.title); rF.querySelector('i').textContent=(f.h==='Finisher'?'Optional · ':'')+c.format+(done?' · saved':''); rF.querySelector('.rm').textContent=c.minutes+' min'; rF.querySelector('.rm').style.display='';
+        var f=found[0], c=f.c, done=false, dr=null; try{ dr=JSON.parse((await window.storage.get('condresult:'+todayStr+':'+c.key)).value); done=!!dr; }catch(e){}
+        var sig=c.key+'|'+(done?(dr.score||'')+(dr.rpe||''):'')+'|'+found.length; if(sig===condSig) return; condSig=sig;
+        /* Once logged, the row says the result rather than "saved". */
+        rF.hidden=false; rF.querySelector('b').textContent=(c.benchmark?'Benchmark · ':f.h+' · ')+(c.name||c.title); rF.querySelector('i').textContent=done?'Done · '+(dr.score||'saved'):(f.h==='Finisher'?'Optional · ':'')+c.format; rF.querySelector('.rm').textContent=c.minutes+' min'; rF.querySelector('.rm').style.display='';
         var html='';
         for(var j=0;j<found.length;j++){ var g=found[j], cc=g.c; if(g.ex) cc=Object.assign({},cc,{moves:g.ex.map(function(e){ return {name:e.name,dose:e.dose}; })}); html+=conditioningHtml(await withCondState(cc,todayStr),g.h); }
         cpan.innerHTML=html;
@@ -57519,6 +57645,9 @@ document.addEventListener('click', function(e){
         (p.skills||[]).filter(function(k){ return !k.auto; }).slice(0,2).forEach(function(k){ rows+=row(PI.skill,escapeHtmlLite(k.label),'L'+k.now+' / '+k.of,'',chip(k.then!=null?k.now-k.then:null,true),'skill'+(p.skills||[]).indexOf(k)); });
         // The lifts themselves are one tap in, on the Strength score page.
         if(p.mobTest) rows+=row(PI.mob,'Mobility test',p.mobTest.now+' of '+p.mobTest.max,'',chip(p.mobTest.then!=null?p.mobTest.now-p.mobTest.then:null,true),'mob');
+        /* Benchmarks: the latest result, and every one of them a tap in. */
+        try{ var bres=(await listCondResults()).filter(function(x){ return COND_BY_KEY[x.key]&&COND_BY_KEY[x.key].bm; }); window.__s2bench=bres;
+          if(bres.length){ var bl=bres[bres.length-1]; rows+=row('<circle cx="12" cy="13" r="8"/><path d="M12 13V9M10 2h4"/>','Benchmark',escapeHtmlLite(bl.score||'Done'),' \u00b7 '+escapeHtmlLite(COND_BY_KEY[bl.key].n),'','bench'); } }catch(e){}
         if(rows){ perf.innerHTML='<div class="s2-glab">Performance</div>'+rows; perf.classList.add('on'); } else perf.classList.remove('on');
       }catch(e){} finally{ busy=false; }
     }
@@ -57730,6 +57859,11 @@ document.addEventListener('click', function(e){
         show({title:'VO2 max',big:f.vo2.value,unit:' ml/kg/min',chip:chip(f.vo2.change,true),cap:f.vo2.measured?'From '+esc(f.vo2.source):'Estimated',line:'Heart and lung fitness. Higher is better.',chart:chartSvg(vs.length>1?vs:null),sections:[{h:'About this number',rows:[],note:f.vo2.measured?'From your watch, against three months ago.':'From your best recent run.'}]},re); }
       else if(k==='run'){ runPage(p,re); }
       else if(k.indexOf('skill')===0){ var sk=(p.skills||[])[+k.slice(5)]; if(!sk) return; show({title:sk.label,big:'L'+sk.now,unit:' of '+sk.of,chip:chip(sk.then!=null?sk.now-sk.then:null,true),cap:'Level',sections:[{h:'Now',rows:[['Level',esc(sk.level||'')]],note:sk.advancedOn?'Moved up on '+dstr(sk.advancedOn)+'.':(sk.maint?'Kept at this level on purpose.':'Each level is earned by doing the work at it.')}]},re); }
+      else if(k==='bench'){ var br=(window.__s2bench||[]).slice(); if(!br.length) return; var byK={};
+        br.forEach(function(x){ (byK[x.key]=byK[x.key]||[]).push(x); });
+        var bl2=br[br.length-1];
+        show({title:'Benchmarks',big:br.length,unit:br.length===1?' result':' results',cap:'Every 4\u20136 weeks',
+          sections:Object.keys(byK).map(function(kk){ var it=COND_BY_KEY[kk]; return {h:esc(it.n),rows:byK[kk].slice().reverse().map(function(x){ return [dstr(x.date),esc(x.score||'Done')+(x.rpe?' \u00b7 RPE '+x.rpe:'')]; }),note:esc(it.sc.split(';')[0])+'.'}; })},re); }
       else if(k==='mob'&&p.mobTest){ var mt=p.mobTest; show({title:'Mobility test',big:mt.now,unit:' of '+mt.max,chip:chip(mt.then!=null?mt.now-mt.then:null,true),cap:'Levels passed',sections:[{h:'By area',rows:(mt.domains||[]).map(function(x){ return [x.d.charAt(0).toUpperCase()+x.d.slice(1),x.now+' of '+x.of]; }),note:mt.lastUpdated?'Last taken '+dstr(mt.lastUpdated)+'.':''}]},re); }
     };
     /* RUNNING: weekly km, easy pace, and the longest run against the goal distance. */
@@ -58939,9 +59073,10 @@ document.addEventListener('click', function(e){
           var rb=e.target.closest('[data-r]'); if(rb){ rpe=+rb.dataset.r; [].forEach.call(sh.querySelectorAll('#s3cRpe .s3-pick'),function(x){ x.classList.toggle('sel',x===rb); }); return; }
           if(e.target.closest('.s3-save')){
             var sc=(sh.querySelector('#s3cScore').value||'').trim();
-            saveCondResult({date:d,key:key,kind:it.kind,bm:!!it.bm,score:sc,rpe:rpe}).then(function(){
+            saveCondResult({date:d,key:key,kind:it.kind,bm:!!it.bm,score:sc,rpe:rpe}).then(function(rec){
               closeSheet(); try{ showToast('Result saved.'); }catch(x){} if(btn) btn.textContent='Result saved \u00b7 change it';
-              [].forEach.call(document.querySelectorAll('.cond-log[data-key="'+key+'"][data-date="'+d+'"]'),function(b2){ b2.textContent='Result saved \u00b7 change it'; });
+              [].forEach.call(document.querySelectorAll('.cond-log[data-key="'+key+'"][data-date="'+d+'"]'),function(b2){ b2.textContent=b2.closest('.cond-done')?condResultLine(rec,last):'Result saved \u00b7 change it'; });
+              [].forEach.call(document.querySelectorAll('.dn-cond[data-key="'+key+'"] .dn-cv'),function(v){ v.textContent=condResultLine(rec,last); });
             });
           }
         });
@@ -58959,11 +59094,40 @@ document.addEventListener('click', function(e){
             if(blk&&blk.details){ if(blk.details.metcon&&blk.details.metcon.key) found.push(blk.details.metcon); if(blk.details.finisher&&blk.details.finisher.key) found.push(blk.details.finisher); } }
           if(!found.length||!host.firstChild){ return; }
           var w=document.createElement('div'); w.className='cond-done';
-          w.innerHTML=found.map(function(c){ return '<button type="button" class="cond-log" data-key="'+c.key+'" data-date="'+todayStr+'">Log result: '+esc(c.name||c.title)+'</button>'; }).join('');
+          /* Saved already: the result itself, in one line; tap to change it. */
+          var lines=[];
+          for(var fi=0;fi<found.length;fi++){ var c0=found[fi], rec=null, prv=null;
+            try{ rec=JSON.parse((await window.storage.get('condresult:'+todayStr+':'+c0.key)).value); }catch(e){}
+            if(rec){ try{ prv=await lastCondResult(c0.key,todayStr); }catch(e){} }
+            lines.push(rec?condResultLine(rec,prv):'Log result: '+(c0.name||c0.title)); }
+          if(host.querySelector('.cond-done')) return;
+          w.innerHTML=found.map(function(c,i){ return '<button type="button" class="cond-log" data-key="'+c.key+'" data-date="'+todayStr+'">'+esc(lines[i])+'</button>'; }).join('');
           host.appendChild(w);
         } finally { busy=false; }
       }
       new MutationObserver(function(){ addButtons(); }).observe(host,{childList:true});
+    })();
+    /* The Session done screen: one row for today's finisher or metcon, its result once logged, a tap to log or change it. */
+    (function(){
+      var busy=false;
+      async function add(ov){
+        if(busy||!ov.classList.contains('on')) return; var body=ov.querySelector('.body'); if(!body||body.querySelector('.dn-cond')) return; busy=true;
+        try{
+          var found=[];
+          for(var q=0;q<2;q++){ var blk=null; try{ blk=JSON.parse((await window.storage.get('weekplan:'+todayStr+':'+(q?'pm':'am'))).value); }catch(e){}
+            if(blk&&blk.details){ if(blk.details.metcon&&blk.details.metcon.key) found.push({c:blk.details.metcon,h:blk.details.metcon.benchmark?'Benchmark':'Metcon'}); if(blk.details.finisher&&blk.details.finisher.key) found.push({c:blk.details.finisher,h:'Finisher'}); } }
+          var h='';
+          for(var i=0;i<found.length;i++){ var c=found[i].c, rec=null, prv=null;
+            try{ rec=JSON.parse((await window.storage.get('condresult:'+todayStr+':'+c.key)).value); }catch(e){}
+            if(rec){ try{ prv=await lastCondResult(c.key,todayStr); }catch(e){} }
+            h+='<div class="dn-row dn-cond" role="button" tabindex="0" data-key="'+esc(c.key)+'"><div><small>'+found[i].h+'</small><span class="dn-cv">'+esc(rec?condResultLine(rec,prv):(c.name||c.title)+' \u00b7 Log result')+'</span></div></div>'; }
+          if(h&&!body.querySelector('.dn-cond')){ var wk=body.querySelector('.dn-wk'); if(wk) wk.insertAdjacentHTML('beforebegin',h); else body.insertAdjacentHTML('beforeend',h); }
+        } finally { busy=false; }
+      }
+      document.addEventListener('click',function(e){ var r=e.target.closest&&e.target.closest('.dn-cond'); if(r) window.__s3cond(r.dataset.key,todayStr,null); });
+      document.addEventListener('keydown',function(e){ var r=(e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('.dn-cond'); if(r){ e.preventDefault(); r.click(); } });
+      (function hook(){ var ov=document.getElementById('s2done'); if(!ov) return setTimeout(hook,1500);
+        new MutationObserver(function(){ clearTimeout(ov.__condT); ov.__condT=setTimeout(function(){ add(ov); },300); }).observe(ov,{attributes:true,attributeFilter:['class']}); })();
     })();
     window.__s3on=function(name){ if(name==='fuel') fuelLoad(); else if(name==='recover'){ R.slept=0; recLoad(); } };
   })();
