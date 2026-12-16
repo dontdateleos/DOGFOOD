@@ -909,6 +909,174 @@ const results = await p.evaluate(async () => {
     const empty = PM.ids().filter(id => !/<svg/.test(PM.svg(id, .5, {})));
     t('figures.every_figure_draws', !empty.length, empty.join(', '));
   } else t('figures.mapping_tricky_names', false, 'PM figures not loaded');
+  /* THE APP TAKES ITS OWN ADVICE: Charge sets, run load, recovery, spacing and deload apply themselves,
+     once, and Undo puts the plan back and keeps it back. */
+  {
+    t('auto.runload_fires_over_30pct', decideRunLoadCut({ past6: 20, weeks: [20, 20, 20, 20], plannedKm: 10 }) === 6, String(decideRunLoadCut({ past6: 20, weeks: [20, 20, 20, 20], plannedKm: 10 })));
+    t('auto.runload_quiet_within_30pct', decideRunLoadCut({ past6: 10, weeks: [20, 20, 20, 20], plannedKm: 8 }) === null, '');
+    t('auto.runload_quiet_after_deload_week', decideRunLoadCut({ past6: 12, weeks: [10, 20, 20, 20], plannedKm: 8 }) === null, '');
+    t('auto.runload_quiet_without_last_week', decideRunLoadCut({ past6: 12, weeks: [0, 20, 20, 20], plannedKm: 8 }) === null, '');
+    t('auto.runload_never_below_half', decideRunLoadCut({ past6: 40, weeks: [20, 20, 20, 20], plannedKm: 10 }) === 5, String(decideRunLoadCut({ past6: 40, weeks: [20, 20, 20, 20], plannedKm: 10 })));
+    const base = { chargeReal: true, direction: 'reduce', strength: true };
+    const cd = o => JSON.stringify(decideChargeAuto(Object.assign({}, base, o)));
+    t('auto.charge_reduce_sets', cd({}) === '{"lever":"sets","delta":-1}', cd({}));
+    t('auto.charge_deep_two_sets', cd({ deep: true }) === '{"lever":"sets","delta":-2}', cd({ deep: true }));
+    t('auto.charge_add_set', cd({ direction: 'add' }) === '{"lever":"sets","delta":1}', cd({ direction: 'add' }));
+    t('auto.charge_quiet_while_learning', cd({ chargeReal: false }) === 'null', cd({ chargeReal: false }));
+    t('auto.charge_quiet_on_deload_week', cd({ deload: true }) === 'null', cd({ deload: true }));
+    t('auto.charge_quiet_over_own_choice', cd({ manualAdj: true }) === 'null', cd({ manualAdj: true }));
+    t('auto.charge_quiet_once_started', cd({ busy: true }) === 'null', cd({ busy: true }));
+    t('auto.charge_run_day_distance', cd({ strength: false, run: true }) === '{"lever":"distance","delta":-10}', cd({ strength: false, run: true }));
+    t('auto.charge_run_not_twice', cd({ strength: false, run: true, runTouched: true }) === 'null', '');
+    t('auto.charge_no_add_on_run_day', cd({ strength: false, run: true, direction: 'add' }) === 'null', '');
+
+    const tom = shiftDateStr(todayStr, 1), aft = shiftDateStr(todayStr, 2), yest = shiftDateStr(todayStr, -1);
+    const keys = [];
+    for (const d of [todayStr, tom, aft]) for (const sl of ['am', 'pm']) keys.push(`weekplan:${d}:${sl}`);
+    keys.push(`autoAdjust:${todayStr}`, `todayAdjustment:${todayStr}`, `planned_session:${todayStr}`, `planned_session:${tom}`, 'autoAdjust:deload:2099-01-05', 'autoTest:k');
+    const saved = {}; for (const k of keys) saved[k] = await readRaw(k);
+    const o = { sessions: getAllTrainingSessions, render: renderTodayWorkoutSummary, grid: renderWeekGrid, pos: getBlockPosition, cfg: getBlockConfig, dl: isDeloadWeek, pull: pullDeloadForward, started: loggingStartedAt, off: isDayOff };
+    let sess = [];
+    const reset = async () => { for (const k of keys) await putRaw(k, null); };
+    try {
+      getAllTrainingSessions = async () => sess;
+      renderTodayWorkoutSummary = async () => {}; renderWeekGrid = async () => {};
+      loggingStartedAt = async () => null; isDayOff = async () => false;
+      isDeloadWeek = async () => false;
+      const SR = { available: true, percentile: 10 };
+      const lift = JSON.stringify({ type: 'strength', details: { workoutTag: 'upper', exercises: [{ name: 'Bench Press', sets: 4 }] } });
+      const rx = () => ({ type: 'prescription_reduce', title: 'Trim today rather than skip it', signals: [], meta: { signalCount: 3 } });
+      const red = () => ({ type: 'reduce', title: 'Take it easier: do fewer sets', signals: [], meta: {} });
+
+      // Charge
+      await reset(); sess = [];
+      await window.storage.set(`weekplan:${todayStr}:am`, lift);
+      const setsNow = async () => ((await blockOn(todayStr, 'am')).details.exercises[0].sets);
+      let q = [rx(), red()];
+      let out = await autoApplyAdvice(q, { srResult: SR, rx: q[0] });
+      t('auto.charge_applies_and_drops_cards', out.length === 0 && await setsNow() === 3 && !(await getTodayAdjustment()).lever, JSON.stringify([out.length, await setsNow()]));
+      q = [rx(), red()]; out = await autoApplyAdvice(q, { srResult: SR, rx: q[0] });
+      t('auto.charge_idempotent', out.length === 0 && await setsNow() === 3 && Object.keys((await readAutoAdj()).applied).length === 1, String(await setsNow()));
+      await undoAutoAdjust('charge');
+      const back = await readRaw(`weekplan:${todayStr}:am`);
+      q = [rx(), red()]; out = await autoApplyAdvice(q, { srResult: SR, rx: q[0] });
+      t('auto.charge_undo_restores_and_stays_undone', back === lift && await setsNow() === 4 && out.length === 0, JSON.stringify([back, out.length]));
+      await reset(); await window.storage.set(`weekplan:${todayStr}:am`, lift);
+      q = [{ type: 'prescription_add', title: 'Room to push today', signals: [], meta: { signalCount: 2 } }];
+      out = await autoApplyAdvice(q, { srResult: SR, rx: q[0] });
+      t('auto.charge_add_main_lift_only', out.length === 0 && await setsNow() === 5, String(await setsNow()));
+      await reset(); await window.storage.set(`weekplan:${todayStr}:am`, lift);
+      q = [rx(), red()]; out = await autoApplyAdvice(q, { srResult: { available: false }, rx: q[0] });
+      t('auto.charge_learning_keeps_cards', out.length === 2 && await setsNow() === 4, String(out.length));
+      await applyTodayAdjustment('reps', -2);
+      q = [rx(), red()]; out = await autoApplyAdvice(q, { srResult: SR, rx: q[0] });
+      t('auto.charge_never_over_your_own_choice', out.length === 2 && await setsNow() === 4, String(out.length));
+      await clearTodayAdjustment();
+      sess = [{ date: todayStr, type: 'strength', exercises: [] }];
+      q = [rx(), red()]; out = await autoApplyAdvice(q, { srResult: SR, rx: q[0] });
+      t('auto.nothing_on_a_logged_day', out.length === 2 && await setsNow() === 4, String(out.length));
+      sess = [];
+
+      // Run load
+      await reset();
+      const runs = []; for (let n = 1; n <= 34; n += 3) runs.push({ date: shiftDateStr(todayStr, -n), type: 'run', runType: 'easy', distanceKm: n <= 6 ? 12 : 7, durationMin: 40 });
+      sess = runs;
+      const inp = await autoRunLoadInputs();
+      await window.storage.set(`weekplan:${todayStr}:am`, JSON.stringify({ type: 'run', details: { runType: 'easy', distanceKm: 10 } }));
+      const jump = { type: 'reduce', title: 'Your running jumped too much', signals: [], meta: { noAdjust: true } };
+      out = await autoApplyAdvice([jump], {});
+      let b = await blockOn(todayStr, 'am');
+      const want = decideRunLoadCut(Object.assign({}, inp, { plannedKm: 10 }));
+      t('auto.runload_shortens_today', want != null && b.details.distanceKm === want && out.length === 0, JSON.stringify([inp, want, b.details.distanceKm]));
+      out = await autoApplyAdvice([jump], {});
+      b = await blockOn(todayStr, 'am');
+      t('auto.runload_idempotent', b.details.distanceKm === want && out.length === 0, String(b.details.distanceKm));
+      await undoAutoAdjust('runload');
+      b = await blockOn(todayStr, 'am');
+      out = await autoApplyAdvice([jump], {});
+      const b2 = await blockOn(todayStr, 'am');
+      t('auto.runload_undo_restores', b.details.distanceKm === 10 && b2.details.distanceKm === 10 && out.length === 0, JSON.stringify([b.details.distanceKm, b2.details.distanceKm]));
+      q = [rx(), red()]; out = await autoApplyAdvice(q, { srResult: SR, rx: q[0] });
+      t('auto.run_put_back_is_left_alone', out.length === 0 && (await blockOn(todayStr, 'am')).details.distanceKm === 10, String(out.length));
+      await reset();
+      await window.storage.set(`weekplan:${todayStr}:am`, JSON.stringify({ type: 'run', details: { runType: 'easy', distanceKm: 10 } }));
+      await autoApplyAdvice([], {});
+      b = await blockOn(todayStr, 'am'); b.details.distanceKm = 7; await window.storage.set(`weekplan:${todayStr}:am`, JSON.stringify(b));
+      await undoAutoAdjust('runload');
+      t('auto.undo_keeps_a_later_hand_edit', (await blockOn(todayStr, 'am')).details.distanceKm === 7, '');
+      await reset(); sess = runs.map(r => Object.assign({}, r, { distanceKm: 6 }));
+      await window.storage.set(`weekplan:${todayStr}:am`, JSON.stringify({ type: 'run', details: { runType: 'easy', distanceKm: 6 } }));
+      out = await autoApplyAdvice([jump], {});
+      t('auto.runload_quiet_on_a_steady_week', (await blockOn(todayStr, 'am')).details.distanceKm === 6 && out.length === 1, '');
+
+      // Recovery before a hard run
+      await reset(); sess = [];
+      const tempoRaw = JSON.stringify({ type: 'run', details: { runType: 'tempo', distanceKm: 8, targetPace: 5.2, reps: { n: 3, onSec: 600, offSec: 120, warmKm: 2, coolKm: 1.5, onPace: 5.2 } } });
+      await window.storage.set(`weekplan:${todayStr}:am`, tempoRaw);
+      const rdCard = { type: 'modify', title: "Consider downgrading today's tempo run", signals: [], meta: {} };
+      out = await autoApplyAdvice([rdCard], { readinessFlag: { runType: 'tempo', slot: 'am', reasons: ['a', 'b'] } });
+      b = await blockOn(todayStr, 'am');
+      t('auto.readiness_makes_run_easy', b.details.runType === 'easy' && !b.details.reps && b.details.distanceKm === 8 && out.length === 0, JSON.stringify(b.details));
+      out = await autoApplyAdvice([rdCard], { readinessFlag: { runType: 'tempo', slot: 'am', reasons: ['a', 'b'] } });
+      t('auto.readiness_idempotent', (await blockOn(todayStr, 'am')).details.runType === 'easy' && Object.keys((await readAutoAdj()).applied).length === 1, '');
+      await undoAutoAdjust('readiness');
+      t('auto.readiness_undo_restores_exactly', (await readRaw(`weekplan:${todayStr}:am`)) === tempoRaw, await readRaw(`weekplan:${todayStr}:am`));
+      await autoApplyAdvice([rdCard], { readinessFlag: { runType: 'tempo', slot: 'am', reasons: ['a', 'b'] } });
+      t('auto.readiness_stays_undone', (await readRaw(`weekplan:${todayStr}:am`)) === tempoRaw, '');
+
+      // Spacing
+      await reset();
+      const ivRaw = JSON.stringify({ type: 'run', details: { runType: 'interval', distanceKm: 7 } });
+      const easyRaw = JSON.stringify({ type: 'run', details: { runType: 'easy', distanceKm: 6 } });
+      await window.storage.set(`weekplan:${todayStr}:am`, ivRaw);
+      await window.storage.set(`weekplan:${tom}:am`, easyRaw);
+      sess = [{ date: yest, type: 'run', runType: 'tempo', distanceKm: 8, durationMin: 42 }];
+      await autoApplyAdvice([], {});
+      t('auto.spacing_swaps_with_tomorrows_easy_run', (await readRaw(`weekplan:${todayStr}:am`)) === easyRaw && (await readRaw(`weekplan:${tom}:am`)) === ivRaw, '');
+      await autoApplyAdvice([], {});
+      t('auto.spacing_idempotent', (await readRaw(`weekplan:${todayStr}:am`)) === easyRaw && (await readRaw(`weekplan:${tom}:am`)) === ivRaw, '');
+      await undoAutoAdjust('spacing');
+      t('auto.spacing_undo_restores', (await readRaw(`weekplan:${todayStr}:am`)) === ivRaw && (await readRaw(`weekplan:${tom}:am`)) === easyRaw, '');
+      await reset();
+      await window.storage.set(`weekplan:${todayStr}:am`, ivRaw);
+      await window.storage.set(`weekplan:${tom}:am`, easyRaw);
+      await window.storage.set(`weekplan:${aft}:am`, JSON.stringify({ type: 'run', details: { runType: 'tempo', distanceKm: 8 } }));
+      await autoApplyAdvice([], {});
+      b = await blockOn(todayStr, 'am');
+      t('auto.spacing_no_swap_into_another_hard_pair', b.details.runType === 'easy' && (await readRaw(`weekplan:${tom}:am`)) === easyRaw, JSON.stringify(b.details));
+      await reset();
+      await window.storage.set(`weekplan:${todayStr}:am`, ivRaw);
+      sess = [{ date: yest, type: 'run', runType: 'easy', distanceKm: 6, durationMin: 36 }];
+      await autoApplyAdvice([], {});
+      t('auto.spacing_quiet_after_an_easy_day', (await readRaw(`weekplan:${todayStr}:am`)) === ivRaw, '');
+      sess = [];
+
+      // Deload
+      await reset();
+      let pulls = 0;
+      let P = { started: true, weekInBlock: 2, length: 5, start: '2099-01-05' };
+      getBlockPosition = async () => P; getBlockConfig = async () => ({});
+      pullDeloadForward = async () => { pulls++; await window.storage.set('autoTest:k', 'new'); offerWeekUndo([{ key: 'autoTest:k', value: 'old' }], 'early deload'); return true; };
+      const dlCard = () => ({ type: 'deload_suggest', title: 'Consider a deload week', signals: [], meta: {} });
+      out = await autoApplyAdvice([dlCard()], { deloadInfo: { thisWeek: 1, avg8wk: 1 } });
+      t('auto.deload_pulled_to_next_week', pulls === 1 && out.length === 0 && (await readRaw('autoTest:k')) === 'new', String(pulls));
+      out = await autoApplyAdvice([dlCard()], { deloadInfo: { thisWeek: 1, avg8wk: 1 } });
+      t('auto.deload_idempotent', pulls === 1 && out.length === 0, String(pulls));
+      await undoAutoAdjust('deload', 'deload:2099-01-05');
+      out = await autoApplyAdvice([dlCard()], { deloadInfo: { thisWeek: 1, avg8wk: 1 } });
+      t('auto.deload_undo_restores_and_stays_undone', (await readRaw('autoTest:k')) === 'old' && pulls === 1 && out.length === 0, String(pulls));
+      await reset(); pulls = 0;
+      P = { started: true, weekInBlock: 4, length: 5, start: '2099-01-05' };
+      out = await autoApplyAdvice([dlCard()], { deloadInfo: { thisWeek: 1, avg8wk: 1 } });
+      t('auto.deload_quiet_when_next_week_is_one', pulls === 0 && out.length === 0, String(pulls));
+      P = { started: false, weekInBlock: 1, length: 5, start: '2099-01-05' };
+      out = await autoApplyAdvice([dlCard()], { deloadInfo: { thisWeek: 1, avg8wk: 1 } });
+      t('auto.deload_card_stays_without_a_block', pulls === 0 && out.length === 1, String(out.length));
+    } catch (e) { t('auto.suite_ran', false, String(e && e.stack || e)); }
+    getAllTrainingSessions = o.sessions; renderTodayWorkoutSummary = o.render; renderWeekGrid = o.grid; getBlockPosition = o.pos; getBlockConfig = o.cfg;
+    isDeloadWeek = o.dl; pullDeloadForward = o.pull; loggingStartedAt = o.started; isDayOff = o.off;
+    for (const k of keys) await putRaw(k, saved[k]);
+  }
   return out;
 });
 
