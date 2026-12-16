@@ -784,6 +784,30 @@ const results = await p.evaluate(async () => {
     } catch(e){ t('mobility.flagged_area_takes_priority', false, String(e)); }
     matchInjuryToArea = orig;
   }
+
+  /* exercise figures (v337 animation review): names that used to draw a near-miss figure */
+  if(window.PM && PM.joints){
+    const arc = n => PM.arcOf(PM.idFor(n));
+    const want = { 'Bulgarian Split Squat':'bss', 'Power Clean':'clean', 'Hang Clean':'hclean', 'Push Press':'push_press', 'Superman':'superman',
+      'Push-up Plus':'scap_push', 'Scapular push-ups, 10':'scap_push', 'Pike Push-up':'pike_push', 'Single-Leg Pogo':'pogo1', 'pogo hops, 15':'pogo',
+      'Active straight-leg raise':'ham_sup', 'Scapular pull-up':'hang', 'Lying leg curl':'prone_curl', 'seated weighted calf raise':'seat_calf',
+      'Overhead extension, slow lower at full stretch — 3 sets x 8-10':'ohext', 'Single-leg RDL, bodyweight':'sl_rdl_bw', 'Medicine Ball Overhead Throw':'ohthrow',
+      'Back Squat':'sq_back', 'Glute bridge':'bridge', 'Cat-cow':'cat_cow', 'Bench Press':'bench_bar', 'Lateral Lunge':'lat_lunge' };
+    const bad = Object.keys(want).filter(n => arc(n) !== want[n]).map(n => n + '=' + arc(n));
+    t('figures.mapping_tricky_names', !bad.length, bad.join(', '));
+    const none = ['Bodyweight Jefferson curl', 'McGill curl-up, 8 each side', 'Seated Box Jump', 'Short-lever side plank', "World's greatest stretch (lunge, elbow to instep, rotate)",
+      'Crab walk to bridge', 'Bridge', 'Foam roll glutes/hip flexors, 60-90s each side', 'Reverse pec deck', 'lateral leg swings, 10 each side', 'Wall push-up plus'];
+    const drawn = none.filter(n => PM.idFor(n));
+    t('figures.no_figure_rather_than_wrong', !drawn.length, drawn.map(n => n + '=' + PM.idFor(n)).join(', '));
+    const at = (id, k) => PM.joints(id, k), same = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.5;
+    t('figures.split_squat_rear_foot_planted', ['walking_lunge', 'bulgarian_split_squat', 'd_lunge_bw'].every(id => same(at(id, 0).A2, at(id, .5).A2) && same(at(id, 0).A2, at(id, 1).A2)), 'rear foot moves');
+    const l0 = at('lateral_lunge', 0), l1 = at('lateral_lunge', 1);
+    t('figures.lateral_lunge_moves_feet_planted', Math.abs(l0.Hc[0] - l1.Hc[0]) > 20 && same(l0.AL, l1.AL) && same(l0.AR, l1.AR), JSON.stringify([l0.Hc, l1.Hc]));
+    const reach = ['hip_thrust', 'hanging_leg_raise', 'd_nordic', 'cable_pullover', 'dip', 'd_child'].filter(id => [0, .5, 1].some(k => { const j = at(id, k); return !j || Math.hypot(j.E[0] - j.T[0], j.E[1] - j.T[1]) > 32; }));
+    t('figures.arms_not_stretched', !reach.length, reach.join(', '));
+    const empty = PM.ids().filter(id => !/<svg/.test(PM.svg(id, .5, {})));
+    t('figures.every_figure_draws', !empty.length, empty.join(', '));
+  } else t('figures.mapping_tricky_names', false, 'PM figures not loaded');
   return out;
 });
 
