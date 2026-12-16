@@ -1189,6 +1189,15 @@ const results = await p.evaluate(async () => {
     const n = M && M.html({ charge: null, early: true, sleep: 8, sleepScore: null, hrv: null, rhr: null });
     t('morning.summary_without_charge', !!n && /Last night/.test(n) && /8h/.test(n), n);
   }
+  /* Rest, White and Black: one line of fifty ticks, no eyes, no ring. */
+  {
+    const ov = document.getElementById('s2rest');
+    const ticks = ov ? ov.querySelectorAll('.st-line .lt i').length : 0;
+    const studio = document.documentElement.classList.contains('studio') && !document.documentElement.classList.contains('pn');
+    let eyes = 'n/a', ring = 'n/a';
+    if (ov && studio) { const w = ov.querySelector('.ringwrap'); eyes = getComputedStyle(w, '::after').display; ring = getComputedStyle(w.querySelector('svg')).display; }
+    t('rest.line_of_ticks_no_eyes', ticks === 50 && (!studio || (eyes === 'none' && ring === 'none')), `ticks ${ticks} eyes ${eyes} ring ${ring}`);
+  }
   return out;
 });
 

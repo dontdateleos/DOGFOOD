@@ -7625,6 +7625,25 @@ html.studio:not(.pn) #s2rest .next b{ font:300 28px/1.05 var(--st-font); font-st
 html.studio:not(.pn) #s2rest .next span{ color:var(--st-dim); }
 html.studio body.st-e-fuel #panel-fuel .s3-hero, html.studio body.st-e-recover #panel-recover .s3-hero, html.studio body.st-e-data #trendPeriodPills{ display:none !important; }
 html.studio .st-emp .art{ height:92px; }
+/* REST, WHITE AND BLACK: the big number and one line of ticks; no ring, no eyes. Up next above the buttons. */
+.st-line{ display:none; }
+html.studio:not(.pn) #s2rest:not(#_){ align-items:stretch; padding-left:22px; padding-right:22px; }
+html.studio:not(.pn) #s2rest .lbl:not(#_){ margin:96px 0 0; text-align:left; }
+html.studio:not(.pn) #s2rest .ringwrap:not(#_){ width:auto; aspect-ratio:auto; margin-top:4px; }
+html.studio:not(.pn) #s2rest .ringwrap svg:not(#_), html.studio:not(.pn) #s2rest .pin:not(#_){ display:none; }
+html.studio:not(.pn) #s2rest .ringwrap:not(#_)::after{ display:none; content:none; }
+html.studio:not(.pn) #s2rest .clock:not(#_){ position:static; top:auto; text-align:left; font:200 clamp(104px,34vw,150px)/1 var(--st-font); letter-spacing:-.06em; }
+html.studio:not(.pn) body #s2rest .clock:not(#_):not(#__):not(#___){ font-weight:200 !important; }
+html.studio:not(.pn) body #s2rest .next b:not(#_):not(#__):not(#___){ font-weight:300 !important; }
+html.studio:not(.pn) #s2rest .st-line{ display:block; margin-top:22px; }
+html.studio:not(.pn) #s2rest .st-line .lt{ display:flex; justify-content:space-between; align-items:flex-end; height:22px; }
+html.studio:not(.pn) #s2rest .st-line .lt i{ display:block; width:1.5px; height:12px; background:var(--st-ink); opacity:.22; transition:opacity .25s; }
+html.studio:not(.pn) #s2rest .st-line .lt i.t{ height:22px; }
+html.studio:not(.pn) #s2rest .st-line .lt i.on{ opacity:1; }
+html.studio:not(.pn) #s2rest .st-line .ls{ display:flex; justify-content:space-between; margin-top:8px; font:500 11px/1 var(--st-font); letter-spacing:.12em; color:var(--st-dim); font-variant-numeric:tabular-nums; }
+html.studio:not(.pn) #s2rest .next:not(#_){ order:1; margin-top:auto; max-width:none; border:0; border-top:1px solid var(--st-line); border-radius:0; padding:16px 0 0; background:transparent; }
+html.studio:not(.pn) #s2rest .btns:not(#_){ order:2; max-width:none; margin-top:22px; }
+html.studio:not(.pn) #s2rest .btns button.skip:not(#_){ background:var(--st-ink); color:var(--st-paper); border-color:var(--st-ink); }
 /* CHARGE GAUGE under the Recover number: ink up to today's score, every fifth tick taller. */
 .st-gauge{ display:none; }
 html.studio .s3-hero .st-gauge{ display:block; margin:12px 0 14px; max-width:340px; }
@@ -57444,10 +57463,16 @@ document.addEventListener('click', function(e){
       +'<div class="next" hidden><small>Next</small><b></b><span></span></div>';
     document.body.appendChild(ov);
     var ring=ov.querySelector('.ringwrap svg'), clock=ov.querySelector('.clock'), segs=[], N=40, i;
+    /* White and Black: no ring and no eyes. One big number and a line of fifty ticks under it, like the Charge gauge; ink for the time still left. */
+    var ln=document.createElement('div'); ln.className='st-line'; ln.setAttribute('aria-hidden','true');
+    var lt=''; for(i=0;i<50;i++) lt+='<i'+((i+1)%5===0?' class="t"':'')+'></i>';
+    ln.innerHTML='<div class="lt">'+lt+'</div><div class="ls"><span>0:00</span><span class="lz"></span></div>';
+    ov.querySelector('.ringwrap').insertAdjacentElement('afterend',ln);
+    var lticks=ln.querySelectorAll('.lt i'), lz=ln.querySelector('.lz');
     for(i=0;i<N;i++){ var a=(i/N)*Math.PI*2-Math.PI/2, x1=130+Math.cos(a)*112, y1=130+Math.sin(a)*112, x2=130+Math.cos(a)*122, y2=130+Math.sin(a)*122;
       var l=document.createElementNS('http://www.w3.org/2000/svg','line'); l.setAttribute('x1',x1.toFixed(1)); l.setAttribute('y1',y1.toFixed(1)); l.setAttribute('x2',x2.toFixed(1)); l.setAttribute('y2',y2.toFixed(1)); ring.appendChild(l); segs.push(l); }
     var total=0, closed=false, open=false;
-    function fmtT(ms){ var sec=Math.max(0,Math.ceil(ms/1000)); return pad2(Math.floor(sec/60))+':'+pad2(sec%60); }
+    function fmtT(ms){ var sec=Math.max(0,Math.ceil(ms/1000)); return Math.floor(sec/60)+':'+pad2(sec%60); }
     function pad2(n){ return (n<10?'0':'')+n; }
     function show(){
       open=true; var left=restEndsAt-Date.now(); total=Math.max(left,1000);
@@ -57461,6 +57486,7 @@ document.addEventListener('click', function(e){
       var left=restEndsAt-Date.now(); clock.textContent=fmtT(left);
       var f=Math.max(0,Math.min(1,left/total)), on=Math.round(f*N);
       for(var k=0;k<N;k++) segs[k].style.opacity=(k<on)?1:.16;
+      var on2=Math.round(f*50); for(var q=0;q<lticks.length;q++) lticks[q].classList.toggle('on',q<on2); lz.textContent=fmtT(total);
     }
     ov.querySelector('.x').addEventListener('click',function(){ closed=true; hide(); });
     ov.querySelector('.p30').addEventListener('click',function(){ restEndsAt+=30000; total+=30000; try{ tickRestTimer(); liveSessionPush(); }catch(e){} paint(); });
