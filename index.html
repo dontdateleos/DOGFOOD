@@ -7655,7 +7655,7 @@ html.studio:not(.pn) body::after{ content:""; position:absolute; top:0; left:0; 
 html.studio:not(.pn) body[class*="tab-"]::before{ background:var(--tb) !important; }
 /* Fuel (orange) and Settings (yellow): white type in Black mode; dark type in White mode. */
 html.studio[data-studio="black"]:not(.pn) body.tab-fuel :is(#panel-fuel .s3-seg,#panel-fuel .s3-chips,#panel-fuel .s3-hero,#stEmpFuel) :is(button,.lab,.fig,.cap,.ttl,.mins,.big,small,b,span,p,div,.st-ins):not(#_):not(#__):not(#___):not(#____):not(#_____):not(.st-btn):not(.go){ color:#fff !important; -webkit-text-fill-color:#fff !important; }
-html.studio[data-studio="black"]:not(.pn) body.tab-fuel :is(#panel-fuel .s3-hero,#stEmpFuel) :is(.cap,.st-ins):not(#_):not(#__):not(#___):not(#____):not(#_____)::before{ background:#fff !important; }
+html.studio[data-studio="black"]:not(.pn) body.tab-fuel :is(#panel-fuel .s3-hero,#stEmpFuel) :is(.cap,.st-ins:not([data-band])):not(#_):not(#__):not(#___):not(#____):not(#_____)::before{ background:#fff !important; }
 html.studio[data-studio="black"]:not(.pn) body.tab-settings #s2banner :not(button):not(button *):not(svg):not(path):not(#_):not(#__):not(#___){ color:#fff !important; -webkit-text-fill-color:#fff !important; text-shadow:none !important; }
 html.studio[data-studio="black"]:not(.pn) body.tab-fuel #s2banner .st-mark:not(#_):not(#__){ filter:none; }
 html.studio[data-studio="black"]:not(.pn) body.tab-fuel :is(#panel-fuel .s3-seg,#panel-fuel .s3-chips) button.on:not(#_):not(#__):not(#___){ border-bottom-color:#fff !important; }
