@@ -6260,6 +6260,19 @@ html.s2 #s2review.on{ display:block; position:fixed; inset:0; z-index:90; overfl
 #s2review .nx p{ margin:4px 0 0; font:500 16px/1.35 'Barlow',sans-serif; }
 #s2review .go{ all:unset; box-sizing:border-box; display:flex; align-items:center; justify-content:center; margin:12px 16px 0; width:calc(100% - 32px); height:54px; border-radius:16px; background:#151515; color:#fff; cursor:pointer; font:italic 800 22px/1 'Barlow Condensed','Arial Narrow',sans-serif; text-transform:uppercase; }
 #s2review .go::after{ display:none; }
+/* Week in review: the verdict strip first, then the numbers, the bests and next week. */
+#s2review .dark + .tiles{ margin-top:10px; }
+#s2review .tile b i{ font-style:normal; font-size:.5em; margin-left:3px; letter-spacing:0; }
+#s2review .wr-bests{ margin-top:10px; }
+#s2review .wr-b{ display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:12px; padding:10px 0; border-top:1px solid #E4DCCB; }
+#s2review .nx small + .wr-b{ border-top:0; }
+#s2review .wr-b b{ font:600 16px/1.2 'Barlow',sans-serif; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#s2review .wr-b span{ font:600 16px/1.2 'Barlow',sans-serif; font-variant-numeric:tabular-nums; text-align:right; }
+#s2review .wr-b em{ grid-column:1 / -1; font:500 11px/1.3 'Barlow',sans-serif; font-style:normal; letter-spacing:.06em; text-transform:uppercase; color:#5E574C; margin-top:3px; }
+#s2review .wr-more, #s2review .wr-none{ font:500 15px/1.35 'Barlow',sans-serif; color:#5E574C; margin-top:6px; }
+#s2review .nx .wr-nt{ font-size:22px; }
+#s2review .nx .wr-np{ color:#5E574C; font-size:14px; }
+#s2review .dark.ok .fl{ background:#2fbf71; color:#fff; }
 
 .s2-weekcard .bars .sc{ display:block; padding:1px 7px; border-radius:7px; background:#C8F031; font:italic 800 14px/1.3 'Barlow Condensed','Arial Narrow',sans-serif; color:#151515; }
 html.s2 body.tab-insights.s2-wk .week-board .week-lane.s2-done{ background:#C8F031 !important; color:#151515 !important; border-color:#C8F031 !important; }
@@ -7109,6 +7122,26 @@ html.studio:not(.pn) #s2review .dark:not(#_){ background:var(--st-ink) !importan
 html.studio:not(.pn) #s2review .dark :is(b,span,div):not(.fl):not(#_){ color:var(--st-paper) !important; opacity:1 !important; text-transform:none !important; font-weight:400 !important; }
 html.studio:not(.pn) #s2review .dark .fl:not(#_){ background:transparent !important; border:1px solid var(--st-paper); color:var(--st-paper) !important; border-radius:50%; }
 html.studio:not(.pn) #s2review .go:not(#_){ background:var(--st-ink) !important; color:var(--st-paper) !important; border-radius:999px !important; font:500 12px var(--st-font) !important; letter-spacing:.09em; text-transform:uppercase; }
+/* Week in review, Studio: 22px gutters, thin big numbers, the bests as hairline rows, a green tick when every planned session was done. */
+html.studio:not(.pn) body #s2review :is(.lab,.tiles,.dark,.nx,.go,.shr):not(#_):not(#__){ margin-left:22px !important; margin-right:22px !important; }
+html.studio:not(.pn) body #s2review :is(.go,.shr):not(#_):not(#__){ width:calc(100% - 44px) !important; }
+html.studio:not(.pn) body #s2review .dark:not(#_):not(#__){ padding:16px 18px !important; }
+html.studio:not(.pn) body #s2review .dark b:not(#_):not(#__){ font:300 26px/1.05 var(--st-font) !important; letter-spacing:-.03em !important; color:var(--st-paper) !important; }
+html.studio:not(.pn) body #s2review .dark span:not(.fl):not(#_):not(#__){ font:400 14px/1.35 var(--st-font) !important; color:var(--st-paper) !important; opacity:.8 !important; }
+html.studio:not(.pn) body #s2review .dark.ok .fl:not(#_):not(#__){ background:#1f9d5c !important; border-color:#1f9d5c !important; color:#fff !important; }
+html.studio:not(.pn) body #s2review .dark.ok .fl svg:not(#_):not(#__){ stroke:#fff !important; stroke-width:2.6 !important; }
+html.studio:not(.pn) body #s2review .tile b:not(#_):not(#__){ font:200 40px/1 var(--st-font) !important; letter-spacing:-.05em !important; color:var(--st-ink) !important; }
+html.studio:not(.pn) body #s2review .tile b i:not(#_):not(#__){ font:400 13px var(--st-font) !important; letter-spacing:0 !important; color:var(--st-dim) !important; }
+html.studio:not(.pn) body #s2review .tile:not(#_):not(#__){ padding:14px 0 12px !important; }
+html.studio:not(.pn) body #s2review .tiles:not(#_):not(#__){ column-gap:22px !important; row-gap:0 !important; }
+html.studio:not(.pn) body #s2review .nx:not(#_):not(#__){ padding:14px 0 !important; margin-top:12px !important; }
+html.studio:not(.pn) body #s2review .wr-b:not(#_):not(#__){ border-top:1px solid var(--st-line) !important; padding:12px 0 !important; }
+html.studio:not(.pn) body #s2review .nx small + .wr-b:not(#_):not(#__){ border-top:0 !important; }
+html.studio:not(.pn) body #s2review .wr-b :is(b,span):not(#_):not(#__){ font:400 17px/1.2 var(--st-font) !important; color:var(--st-ink) !important; letter-spacing:-.01em !important; }
+html.studio:not(.pn) body #s2review .wr-b em:not(#_):not(#__){ font:500 10px/1.3 var(--st-font) !important; letter-spacing:.09em !important; color:var(--st-dim) !important; }
+html.studio:not(.pn) body #s2review :is(.wr-more,.wr-none,.nx .wr-np):not(#_):not(#__){ font:400 15px/1.35 var(--st-font) !important; color:var(--st-dim) !important; }
+html.studio:not(.pn) body #s2review .nx p:not(#_):not(#__){ font:400 15px/1.4 var(--st-font) !important; color:var(--st-ink) !important; margin:6px 0 0 !important; }
+html.studio:not(.pn) body #s2review .nx .wr-nt:not(#_):not(#__){ font:300 28px/1.1 var(--st-font) !important; letter-spacing:-.03em !important; margin-top:8px !important; }
 /* TRACK: workout page actions and edit form, the All workouts list, the PR feed, and one Daily / Weekly toggle. */
 #s2page .pg-line{ margin:6px 16px 0; font:500 14px/1.4 'Barlow',sans-serif; color:#2A2620; }
 #s2page .sec .r small.vs{ font-size:12px; opacity:.75; }
@@ -57859,39 +57892,126 @@ document.addEventListener('click', function(e){
     setInterval(subsGated,4000); setTimeout(subsGated,1500);
   })();
 
-  /* ---------- Week in review ---------- */
+  /* ---------- Week in review. One page for the week: what you did, your bests, and what next week is for.
+     It opens itself once on Sunday (evening, if a session is still to do that day), or on Monday or Tuesday if
+     Sunday was missed, and not again that week once it has been seen. The Week tab's count opens it any time.
+     Every planned session done rains confetti, once a week. ---------- */
   (function(){
     var rv=document.createElement('div'); rv.id='s2review'; rv.setAttribute('role','dialog'); rv.setAttribute('aria-label','Week in review'); document.body.appendChild(rv);
-    function pad2(n){ return (n<10?'0':'')+n; }
+    var WR_TYPES=['strength','run','mobility'], PR_RANK={ weight:3, reps:2, e1rm:1 };
     function dm(d){ return trackDate(d); }
-    async function build(){
-      /* The last full week: this one only once it is Sunday, otherwise the week before. A review of a
-         week that has barely started read "0 of 4 sessions · You're in form". */
-      var cw=getWeekDates(), dates=(cw[6]===todayStr)?cw:getWeekDatesForOffset(-1);
-      var all=(await getAllTrainingSessions())||[], sess=0, planned=0;
-      all.forEach(function(sn){ if(sn&&dates.indexOf(sn.date)>=0&&(sn.type==='strength'||sn.type==='run'||sn.type==='mobility')) sess++; });
-      for(var i=0;i<dates.length;i++){ for(var sl of ['am','pm']){ try{ var b=JSON.parse((await window.storage.get('weekplan:'+dates[i]+':'+sl)).value); if(b&&b.type) planned++; }catch(e){} } }
-      if(planned<sess) planned=sess;
-      // PRs set in that week, from the same count History uses.
-      var prs=0, p=null; try{ p=await progressSummary(); prs=((p&&p.prs)||[]).filter(function(b){ return dates.indexOf(b.date)>=0; }).length; }catch(e){}
-      var ch=null; try{ var sr=await computeSystemicReadiness(todayStr), ser=(sr&&sr.available&&sr.shownSeries)||{}, v=dates.filter(function(d){ return ser[d]!=null; }).map(function(d){ return ser[d]; }); if(v.length) ch=Math.round(v.reduce(function(a,b){ return a+b; },0)/v.length); }catch(e){}
-      var sl2=null; try{ var hrs=[]; for(var j=0;j<dates.length;j++){ try{ var e=JSON.parse((await window.storage.get(keyFor(dates[j]))).value); if(e&&e.durationHrs!=null) hrs.push(+e.durationHrs); }catch(x){} } if(hrs.length){ var av=hrs.reduce(function(a,b){ return a+b; },0)/hrs.length; sl2=Math.floor(av)+'h '+pad2(Math.round((av%1)*60))+'m'; } }catch(e){}
-      var nextTxt='Plan next week to see what changes.', nextLab='Next week'; try{ var pos=await getBlockPosition(shiftDateStr(cw[0],7)); nextLab='Next week · W'+pos.weekInBlock; nextTxt='Week '+pos.length+' is the deload.'; if(!isDeloadPosition(pos.weekInBlock,pos.length)) nextTxt='One more set on main lifts. Deload in week '+pos.length+'.'; }catch(e){}
-      var good=ch!=null&&ch>=65, done=planned?sess/planned:0;
-      var head=(sess===0)?'A quiet week':(good&&done>=0.75?'You’re in form':'Keep it steady');
-      /* The average Charge is a tile already; the line only says what it meant. */
-      var line=(ch!=null?(good?'':'Recovery was the limit.'):'Check in each morning to track recovery.');
-      rv.innerHTML='<div class="bn"><button type="button" class="bk" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h2>Week in<br>review</h2></div>'
-        +'<div class="lab">Week of '+dm(dates[0])+' to '+dm(dates[6])+'</div>'
-        +'<div class="tiles"><div class="tile"><b>'+sess+' of '+planned+'</b><span>Sessions</span></div><div class="tile"><b>'+prs+'</b><span>New PRs</span></div><div class="tile"><b>'+(ch!=null?ch+' / 100':'–')+'</b><span>Average Charge</span></div><div class="tile"><b>'+(sl2||'–')+'</b><span>Average sleep</span></div></div>'
-        +'<div class="dark st-dark"><span class="fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9Z"/></svg></span><div><b>'+head+'</b>'+(line?'<span>'+line+'</span>':'')+'</div></div>'
-        +'<div class="nx"><small>'+nextLab+'</small><p>'+nextTxt+'</p></div>'
-        +'<button type="button" class="go">Plan next week</button><button type="button" class="shr">Share this week</button>';
-      rv.querySelector('.shr').addEventListener('click',function(){ if(!window.__stShareCard) return; window.__stShareCard({ seed:3, label:'Week of '+dm(dates[0]), big:sess+' of '+planned+'\nsessions', lines:[prs+(prs===1?' new PR':' new PRs'), ch!=null?'Average Charge '+ch:'', sl2?'Average sleep '+sl2:''].filter(Boolean), amp:ch!=null?Math.round((0.7+0.7*ch/100)*10)/10:1.2 }); });
-      rv.querySelector('.bk').addEventListener('click',function(){ rv.classList.remove('on'); });
-      rv.querySelector('.go').addEventListener('click',function(){ rv.classList.remove('on'); var b=document.getElementById('planWeekOpenBtn'); if(b) b.click(); });
+    function s(n){ return n===1?'':'s'; }
+    function esc(t){ return typeof escapeHtmlLite==='function'?escapeHtmlLite(t):String(t); }
+    /* The week this page is about: this one on Sunday, otherwise the one before. */
+    function reviewWeek(){ var cw=getWeekDates(); return cw[6]===todayStr?cw:getWeekDatesForOffset(-1); }
+    /* Pure: the week in numbers, from every session and the week's plan. Planned sessions are matched to
+       logged ones by day and type, so a run logged on a run day covers it and a lift you added is an extra. */
+    function summarise(raw){
+      var dates=raw.dates, inWeek=function(d){ return dates.indexOf(d)>=0; };
+      var all=(raw.sessions||[]).filter(function(x){ return x&&x.date; });
+      var wk=all.filter(function(x){ return inWeek(x.date)&&WR_TYPES.indexOf(x.type)>=0; });
+      var left={}; wk.forEach(function(x){ var k=x.date+':'+x.type; left[k]=(left[k]||0)+1; });
+      var planned=(raw.planned||[]).filter(function(p){ return p&&inWeek(p.date)&&WR_TYPES.indexOf(p.type)>=0; }), done=0, missed=[];
+      planned.forEach(function(p){ var k=p.date+':'+p.type; if(left[k]){ left[k]--; done++; } else missed.push(p.date); });
+      var km=0, kg=0; wk.forEach(function(x){ if(x.type==='run') km+=(+x.distanceKm||0); if(x.type==='strength') kg+=(+x.totalVolume||0); });
+      var best={}; (raw.prs||[]).forEach(function(p){ if(!p||!inWeek(p.date)) return; var b=best[p.key||p.name]; if(!b||PR_RANK[p.kind]>PR_RANK[b.kind]||(PR_RANK[p.kind]===PR_RANK[b.kind]&&(+p.e||0)>(+b.e||0))) best[p.key||p.name]=p; });
+      var prs=Object.keys(best).map(function(k){ return best[k]; }).sort(function(a,b){ return (PR_RANK[b.kind]-PR_RANK[a.kind])||((+b.w||0)-(+a.w||0)); });
+      var first=!all.some(function(x){ return x.date<dates[0]; });
+      var m={ start:dates[0], end:dates[6], planned:planned.length, done:done, missed:missed.length, sessions:wk.length, extra:Math.max(0,wk.length-done),
+        km:Math.round(km*10)/10, tonnes:Math.round(kg/100)/10, prs:prs, first:first, everTrained:all.length>0, next:raw.next||null };
+      m.allDone=m.planned>0&&m.done>=m.planned;
+      m.band=m.allDone?'all':(!m.planned&&!m.sessions)?'quiet':!m.planned?'free':(m.done/m.planned>=0.6?'most':'some');
+      return m;
     }
-    window.__s2openReview=async function(){ try{ await build(); }catch(e){} rv.classList.add('on'); rv.scrollTop=0; };
+    var HEAD={ all:['All done','Every planned session. Brilliant.'], most:['Most of it done','A fresh week is ahead.'], some:['Some of it done','A fresh week is ahead.'],
+      free:['Your own way','No plan, still moving.'], quiet:['A quiet week','Rest counts too.'] };
+    /* Pure: the page from the numbers. Short on purpose: it is read once, on a phone, on a Sunday. */
+    function html(m){
+      var h=HEAD[m.band]||HEAD.some, line=h[1];
+      if(m.band==='most'||m.band==='some') line=m.missed+' missed. '+line;
+      if(m.first&&m.sessions) line='Your first week. A good start.';
+      var tiles=[[m.planned?(m.done+' of '+m.planned):String(m.sessions),m.planned?'Sessions':'Session'+s(m.sessions)],[String(m.prs.length),'Best'+s(m.prs.length)]];
+      if(m.km>0) tiles.push([m.km+'<i>km</i>','Run']);
+      if(m.tonnes>0) tiles.push([m.tonnes+'<i>t</i>','Lifted']);
+      var bests=m.prs.length
+        ? m.prs.slice(0,3).map(function(p){ return '<div class="wr-b"><b>'+esc(p.name)+'</b><span>'+(Math.round(p.w*10)/10)+' kg \u00d7 '+p.n+'</span><em>'+(PR_KIND_WORD[p.kind]||'')+'</em></div>'; }).join('')
+          +(m.prs.length>3?'<div class="wr-more">+'+(m.prs.length-3)+' more</div>':'')
+        : '<div class="wr-none">'+(m.first&&m.sessions?'This week sets your marks.':m.sessions?'None this week.':'Nothing logged.')+'</div>';
+      var n=m.next, nx='';
+      if(n){
+        var t=n.title||'', sub=n.deload?'Deload. Lighter, so you come back stronger.':(n.focus||'');
+        nx='<div class="nx"><small>'+(n.label||'Next week')+'</small>'+(t?'<p class="wr-nt">'+esc(t)+'</p>':'')+(sub?'<p>'+esc(sub)+'</p>':'')
+          +(n.planned?'<p class="wr-np">'+n.planned+' session'+s(n.planned)+' planned</p>':'')+'</div>';
+      }
+      return '<div class="bn"><button type="button" class="bk" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h2>Week in<br>review</h2></div>'
+        +'<div class="lab">'+dm(m.start)+' to '+dm(m.end)+'</div>'
+        +'<div class="dark st-dark wr-'+m.band+(m.allDone?' ok':'')+'"><span class="fl"><svg viewBox="0 0 24 24" aria-hidden="true">'+(m.allDone?'<path d="M5 12.5l4.5 4.5L19 7.5"/>':'<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9Z"/>')+'</svg></span><div><b>'+h[0]+'</b><span>'+line+'</span></div></div>'
+        /* A week with nothing in it says so in the strip alone: no row of zeros under it. */
+        +(m.band==='quiet'?'':'<div class="tiles">'+tiles.map(function(x){ return '<div class="tile"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>'; }).join('')+'</div>'
+        +'<div class="nx wr-bests"><small>Bests</small>'+bests+'</div>')
+        +nx
+        +(n&&!n.planned&&n.label==='Next week'?'<button type="button" class="go" data-plan>Plan next week</button>':'<button type="button" class="go" data-done>Done</button>')
+        +(m.sessions?'<button type="button" class="shr">Share this week</button>':'');
+    }
+    async function read(dates){
+      var all=[]; try{ all=(await getAllTrainingSessions())||[]; }catch(e){}
+      var planned=[], i, sl;
+      for(i=0;i<dates.length;i++) for(sl of ['am','pm']){ try{ var b=JSON.parse((await window.storage.get('weekplan:'+dates[i]+':'+sl)).value); if(b&&b.type) planned.push({ date:dates[i], type:b.type }); }catch(e){} }
+      var prs=[]; try{ prs=liftPrEvents(all); }catch(e){}
+      var nm=shiftDateStr(dates[0],7), next={ label:nm<=todayStr?'This week':'Next week', title:'', focus:'', deload:false, planned:0 };
+      try{ var bi=await blockInfo(nm); if(bi){ next.title=bi.title; next.focus=bi.focus; next.deload=isDeloadPosition(bi.week,bi.length); } }catch(e){}
+      try{ if(await isDeloadWeek(nm)) next.deload=true; }catch(e){}
+      for(i=0;i<7;i++){ var d=shiftDateStr(nm,i); for(sl of ['am','pm']){ try{ var nb=JSON.parse((await window.storage.get('weekplan:'+d+':'+sl)).value); if(nb&&WR_TYPES.indexOf(nb.type)>=0) next.planned++; }catch(e){} } }
+      return summarise({ dates:dates, sessions:all, planned:planned, prs:prs, next:next });
+    }
+    function close(){ rv.classList.remove('on'); }
+    async function show(dates){
+      var m=await read(dates||reviewWeek());
+      rv.innerHTML=html(m);
+      rv.querySelector('.bk').addEventListener('click',close);
+      var go=rv.querySelector('.go'); if(go) go.addEventListener('click',function(){ close(); if(go.hasAttribute('data-plan')){ var b=document.getElementById('planWeekOpenBtn'); if(b) b.click(); } });
+      var sh=rv.querySelector('.shr'); if(sh) sh.addEventListener('click',function(){ if(!window.__stShareCard) return; window.__stShareCard({ seed:3, label:'Week of '+dm(m.start), big:(m.planned?m.done+' of '+m.planned:m.sessions)+'\nsessions', lines:[m.prs.length+(m.prs.length===1?' best':' bests'), m.km?m.km+' km run':'', m.tonnes?m.tonnes+' t lifted':''].filter(Boolean), amp:m.allDone?1.4:1.1 }); });
+      rv.classList.add('on'); rv.scrollTop=0;
+      if(m.allDone){ try{ celebrateOnce('week-all-done:'+m.start,{}); }catch(e){} }
+      return m;
+    }
+    window.__s2openReview=async function(){ try{ return await show(); }catch(e){ rv.classList.add('on'); } };
+    window.__weeklyReview={ summarise:summarise, html:html, read:read, show:show };
+
+    /* ON ITS OWN, ONCE A WEEK. Sunday shows the week now ending; Monday and Tuesday catch a missed Sunday.
+       It waits for the screen to be free: no morning check-in, sheet, rest timer, finished session or page
+       open, and a minute after load for the morning check-in to have its turn. */
+    var t0=Date.now(), shown={}, busy=false;
+    function autoWeek(){ var dow=localDateFrom(todayStr).getDay(); return dow===0?getWeekDates():(dow===1||dow===2)?getWeekDatesForOffset(-1):null; }
+    function blocked(){
+      if(document.hidden||rv.classList.contains('on')) return true;
+      if(document.querySelector('.morning-sheet, .sheet-open, #s2rest.on, #s2done.on, #s2page.on, #s2detail.on, .celebrate-rain')) return true;
+      try{ if(logMinimised) return true; }catch(e){}
+      var fr=document.getElementById('firstRun'); if(fr&&fr.style.display!=='none'&&getComputedStyle(fr).display!=='none') return true;
+      var a=document.activeElement; return !!(a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)));
+    }
+    async function tick(){
+      if(busy) return; var dates=autoWeek(); if(!dates) return; var key='weekreview:seen:'+dates[0]; if(shown[key]) return;
+      busy=true;
+      try{
+        try{ await window.storage.get(key); shown[key]=1; return; }catch(e){}
+        if(blocked()) return;
+        try{ if(todayIsSetUp&&!(await morningAlreadyAsked())&&Date.now()-t0<60000) return; }catch(e){}
+        var all=(await getAllTrainingSessions())||[];
+        if(dates[6]===todayStr&&new Date().getHours()<17){
+          /* Still a session to do today: the review waits for it, or for the evening. */
+          var due=[], sl; for(sl of ['am','pm']){ try{ var b=JSON.parse((await window.storage.get('weekplan:'+todayStr+':'+sl)).value); if(b&&WR_TYPES.indexOf(b.type)>=0) due.push(b.type); }catch(e){} }
+          if(due.some(function(ty){ return !all.some(function(x){ return x&&x.date===todayStr&&x.type===ty; }); })) return;
+        }
+        if(!all.length) return;   /* nothing logged ever: a first-run user has nothing to review yet */
+        if(blocked()) return;
+        shown[key]=1; try{ await window.storage.set(key,todayStr); }catch(e){}
+        await show(dates);
+      }catch(e){} finally{ busy=false; }
+    }
+    window.__weeklyReview.tick=tick;
+    setTimeout(tick,9000); setInterval(tick,20000);
+    document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(tick,2500); });
   })();
 
   /* ---------- Progress detail page ---------- */

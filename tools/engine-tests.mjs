@@ -1198,6 +1198,27 @@ const results = await p.evaluate(async () => {
     if (ov && studio) { const w = ov.querySelector('.ringwrap'); eyes = getComputedStyle(w, '::after').display; ring = getComputedStyle(w.querySelector('svg')).display; }
     t('rest.line_of_ticks_no_eyes', ticks === 50 && (!studio || (eyes === 'none' && ring === 'none')), `ticks ${ticks} eyes ${eyes} ring ${ring}`);
   }
+  /* The weekly review: every planned session done is green and rains; a part week and an empty week do not. */
+  {
+    const R = window.__weeklyReview;
+    const dates = getWeekDatesForOffset(-3);
+    const st = (d, v) => ({ date: d, type: 'strength', totalVolume: v, exercises: [] });
+    const plan = [{ date: dates[0], type: 'strength' }, { date: dates[2], type: 'run' }, { date: dates[4], type: 'strength' }];
+    const before = [st(shiftDateStr(dates[0], -7), 4000)];
+    const pr = { name: 'Bench Press', key: 'bench press', w: 80, n: 8, e: 100, kind: 'weight', date: dates[4] };
+    const all = R && R.summarise({ dates, planned: plan, prs: [pr], next: { label: 'Next week', title: 'Strength · Week 2 of 5', focus: 'Heavy.', deload: false, planned: 4 },
+      sessions: before.concat([st(dates[0], 5000), { date: dates[2], type: 'run', distanceKm: 6.2 }, st(dates[4], 5200)]) });
+    const ha = all && R.html(all);
+    t('weekly.all_done_is_green', !!all && all.allDone && all.band === 'all' && / ok"/.test(ha) && /All done/.test(ha) && /3 of 3/.test(ha) && /Bench Press/.test(ha) && /6\.2<i>km/.test(ha) && /Strength · Week 2 of 5/.test(ha), ha);
+    const part = R && R.summarise({ dates, planned: plan, prs: [], next: null, sessions: before.concat([st(dates[0], 5000)]) });
+    const hp = part && R.html(part);
+    t('weekly.partial_week_no_confetti', !!part && !part.allDone && part.band === 'some' && part.missed === 2 && !/ ok"/.test(hp) && /1 of 3/.test(hp) && /2 missed/.test(hp) && /None this week/.test(hp), hp);
+    const none = R && R.summarise({ dates, planned: [], prs: [], next: null, sessions: before });
+    const hn = none && R.html(none);
+    t('weekly.empty_week_is_kind', !!none && !none.allDone && none.band === 'quiet' && /A quiet week/.test(hn) && !/class="tiles"/.test(hn) && !/ ok"/.test(hn), hn);
+    const first = R && R.summarise({ dates, planned: [], prs: [], next: null, sessions: [st(dates[1], 3000)] });
+    t('weekly.first_week', !!first && first.first && first.band === 'free' && /first week/.test(R.html(first)) && /sets your marks/.test(R.html(first)), first && R.html(first));
+  }
   return out;
 });
 
