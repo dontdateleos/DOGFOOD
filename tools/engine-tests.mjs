@@ -540,7 +540,7 @@ const results = await p.evaluate(async () => {
     t('run.only_easy_runs_share_a_day', [...pl.comboDates].every(d => pl.runSlotByDate[d] === 'easy'), JSON.stringify([...pl.comboDates].map(d => pl.runSlotByDate[d])));
   }
 
-  /* CHARGE audit: readiness inputs (form, runs, sleep, unwell, feel, resting HR, fitness-fatigue,
+  /* CHARGE audit: readiness inputs (form, runs, sleep, unwell, resting HR, fitness-fatigue,
      failure half-life, in-day drain). Runs on its own training history, then puts the old one back. */
   {
     const S = window.storage;
@@ -605,13 +605,12 @@ const results = await p.evaluate(async () => {
     const rhrLow = normaliseChannel([...Array(30).fill(0).map((_, i) => 55 + (i % 3) - 1), 47], { upperOnly: true });
     const rhrHigh = normaliseChannel([...Array(30).fill(0).map((_, i) => 55 + (i % 3) - 1), 63], { upperOnly: true });
     t('charge.low_resting_hr_not_penalised', rhrLow.zAcute === 0 && rhrHigh.zAcute < -1, JSON.stringify([rhrLow.zAcute, rhrHigh.zAcute]));
-    // Unwell holds the score down; a low feel rating reads as a cost.
+    // Unwell holds the score down.
     const ek = 'entry:' + todayStr; let had = null; try { had = (await S.get(ek)).value; } catch (e) {}
     const ent = had ? JSON.parse(had) : { date: todayStr };
-    await S.set(ek, JSON.stringify({ ...ent, unwell: 1, feel: 1 })); invalidateSignalWindows(); try { _learnedCache = null; } catch (e) {}
+    await S.set(ek, JSON.stringify({ ...ent, unwell: 1 })); invalidateSignalWindows(); try { _learnedCache = null; } catch (e) {}
     const srU = await computeSystemicReadiness(todayStr);
     t('charge.unwell_gates_score', srU.gate <= UNWELL_GATE, String(srU.gate));
-    t('charge.feel_low_reads_negative', srU.parts.feel != null && srU.parts.feel < 0, String(srU.parts.feel));
     if (had) await S.set(ek, had); else await S.delete(ek);
     invalidateSignalWindows(); try { _learnedCache = null; } catch (e) {}
   }

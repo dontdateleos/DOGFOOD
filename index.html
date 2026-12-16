@@ -7875,10 +7875,6 @@ html.studio:not(.pn) body .morning-sheet .s2-streak .fl svg{ display:none !impor
 html.studio:not(.pn) body .morning-sheet .s2-streak .tt:not(#_):not(#__):not(#___){ color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
 html.studio:not(.pn) body .morning-panel .subj-dot::before{ margin-right:0 !important; width:1.6em !important; }
 /* HOW DO YOU FEEL: one row of five dots, none picked until you tap one. */
-.morning-panel #morningFeel{ display:flex !important; flex-direction:row !important; justify-content:space-between; gap:8px !important; }
-.morning-panel #morningFeel .subj-dot{ flex:0 0 44px !important; width:44px !important; height:44px !important; min-height:44px !important; padding:0 !important; justify-content:center !important; border-radius:999px !important; border:1px solid var(--st-line, rgba(128,128,128,.4)) !important; font-size:17px !important; line-height:1 !important; }
-.morning-panel #morningFeel .subj-dot::before{ content:none !important; display:none !important; }
-html.studio .morning-panel #morningFeel .subj-dot.on{ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border-color:var(--st-ink) !important; }
 html.studio body .morning-panel button.primary.morning-done:not(#_):not(#__):not(#___){ background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; border:0 !important; border-radius:999px !important; }
 /* THE CHECK-IN, LAID OUT TO FIT: Done sits after the answers rather than over them, the wake time is not
    clipped by the picker icon, and the streak card is shorter. */
@@ -18915,7 +18911,6 @@ const FORM_CAUSAL_DAYS = 60;
 const _formLevelCache = new Map();
 function formHash(str){ let h = 5381; for(let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; return h; }
 // The optional 1-5 rating: its middle, and how many ratings before your own middle is used.
-const FEEL_MID = 3, FEEL_MIN_FOR_CENTRE = 5, FEEL_MAX_Z = 2;
 // Bumped whenever the maths below changes meaning. Stored on every entry, because a silent
 // algorithm change corrupts every long-range comparison and none of the vendors record it.
 const SCORE_ALGO_VERSION = 2;
@@ -19635,18 +19630,10 @@ async function buildSignalWindowUncached(asOfDate, days){
   const tagMask = entries.map(e=> !!(e && (+e.tagStress > 0 || +e.tagTravel > 0 || +e.tagCaffeine > 0)));
   const baselineMask = entries.map((_, i)=> drinkMask[i] || unwellMask[i] || tagMask[i]);
   const hrvChannel = normaliseChannel(hrvSeries, { log:true, baselineMask });
-  /* HOW YOU FEEL, if you rate it (1 to 5, skippable). Read against your own usual rating, a
-     point a unit, at most two either way, so someone who always taps 4 is not read as glowing.
-     A starting weight like the rest; learnWeights shrinks it if it predicts nothing for you. */
-  const feelRaw = pick(e=> +e.feel >= 1 && +e.feel <= 5 ? +e.feel : null);
-  const feelObs = feelRaw.filter((v, i)=> v != null && !baselineMask[i]);
-  const feelCentre = feelObs.length >= FEEL_MIN_FOR_CENTRE ? medianOf(feelObs) : FEEL_MID;
-  const feelSeries = feelRaw.map(v=> v == null ? null : Math.max(-FEEL_MAX_Z, Math.min(FEEL_MAX_Z, v - feelCentre)));
   const channels = {
     hrv:      hrvChannel,
     // Two-sided only with HRV beside it (see upperOnly); otherwise only a raised one counts.
     rhr:      normaliseChannel(rhrSeries, hrvChannel.available ? { twoSided:true, baselineMask } : { upperOnly:true, baselineMask }),
-    feel:     absoluteChannel(feelSeries),
     // Inverted: carrying more than your usual load into a morning is a reason to be less
     // ready, and carrying less is a reason to be more.
     load:     normaliseChannel(loadSeries, { invert:true, baselineMask }),
@@ -20478,9 +20465,6 @@ async function maybeAskMorning(force, opts){
       ${dots('morningAlcohol', [[0,'None'],[1,'A drink or two'],[2,'More']])}
       <div class="morning-q">Illness</div>
       ${dots('morningUnwell', [[0,'Fine'],[1,'Unwell']])}
-      <div class="morning-q">How do you feel? Optional</div>
-      <div class="subj-scale morning-feel" id="morningFeel" role="group" aria-label="How do you feel, 1 low to 5 great">${[1,2,3,4,5].map(v=>
-        `<button type="button" class="subj-dot${entry && +entry.feel === v ? ' on' : ''}" data-v="${v}" aria-label="${v} of 5">${v}</button>`).join('')}</div>
       <div class="morning-q">Anything else?</div>
       <div class="subj-tags" role="group" aria-label="Anything else">${[['tagStress','Stress'],['tagTravel','Travel'],['tagCaffeine','Late caffeine']].map(([f, t])=>
         `<button type="button" class="subj-tag${entry && +entry[f] > 0 ? ' on' : ''}" data-tag="${f}" aria-pressed="${entry && +entry[f] > 0 ? 'true' : 'false'}">${t}</button>`).join('')}</div>
@@ -20501,7 +20485,6 @@ async function maybeAskMorning(force, opts){
     if(have == null) box.dataset.planned = '1';
   });
   // Nothing is picked for you here: skipping it is an answer too.
-  { const fb = sheet.querySelector('#morningFeel'); if(fb && entry && +entry.feel >= 1) fb.classList.add('answered'); }
   if(askNight){
     wireWheelField(sheet.querySelector('#morningSleepHrs'), { title:'Hours slept', min:0, max:12, step:0.25, decimals:2, unit:'', fmt: hmTxt, start:7.5 });
     wireWheelField(sheet.querySelector('#morningRestingHR'), { title:'Resting heart rate', min:30, max:120, step:1, unit:'bpm', start:52 });
@@ -20588,16 +20571,6 @@ async function maybeAskMorning(force, opts){
       return;
     }
     const dot = e.target.closest('.subj-dot');
-    if(dot && dot.closest('#morningFeel')){
-      // Optional, so a second tap on the picked one clears it.
-      const box = dot.closest('.subj-scale');
-      const off = dot.classList.contains('on');
-      box.querySelectorAll('.subj-dot').forEach(b=> b.classList.toggle('on', !off && b === dot));
-      box.classList.toggle('answered', !off);
-      await setMorningContext('feel', off ? null : dot.dataset.v);
-      nightChanged = true;
-      return;
-    }
     if(dot){
       // Tapping the answer that is already picked keeps it: an answer is never cleared by a tap.
       const box = dot.closest('.subj-scale');
@@ -20687,7 +20660,7 @@ function stopChipIdle(){ clearTimeout(chipTimer); chipTimer = null; chipSeq++; }
 const SR_COMPONENT_LABELS = {
   form:'Recent form', hrvTrend:'HRV trend', rhrTrend:'Resting HR level',
   rhrAcute:'Resting HR last night', sleep:'Sleep',
-  hrvAcute:'HRV last night', sleepDebt:'Sleep debt', regularity:'Sleep regularity', feel:'How you feel',
+  hrvAcute:'HRV last night', sleepDebt:'Sleep debt', regularity:'Sleep regularity',
   illnessCh:'Breathing & temp', fitFatigue:'Training load',
   activity:'Activity outside training', circadian:'Hours since waking',
   localFatigue:'Muscles for today', nadir:'Overnight low, timing', bedtime:'Bedtime',
@@ -20760,24 +20733,23 @@ const SR_DRIVER_FIX = {
   circadian:    'You are training soon after waking. A few hours later in the day reads higher.',
   nadir:        'Your heart rate bottomed out late in the night. Late meals, alcohol and late hard sessions do this.',
   jetLag:       'Your body clock is still catching up with the time zone. Morning light and a normal bedtime speed it up.',
-  hydration:    'This morning’s weight is under your trend. Drink before you train.',
-  feel:         'You rated today low. Go by feel and keep it easy.'
+  hydration:    'This morning’s weight is under your trend. Drink before you train.'
 };
 const SR_DRIVER_GOOD = {
   sleep:'Good sleep last night', sleepDebt:'No sleep debt', regularity:'Steady wake time', bedtime:'Usual bedtime',
   fitFatigue:'Fitness ahead of fatigue', localFatigue:'Today’s muscles are fresh', form:'Training is going well',
   rhrTrend:'Resting HR below normal', rhrAcute:'Low resting HR last night', hrvTrend:'HRV above normal', hrvAcute:'Good HRV last night',
   illnessCh:'No sign of illness', activity:'A normal day on your feet', circadian:'Good time of day to train',
-  nadir:'Heart rate settled early', jetLag:'No jet lag', hydration:'Well hydrated', feel:'You feel good'
+  nadir:'Heart rate settled early', jetLag:'No jet lag', hydration:'Well hydrated'
 };
 /* PLAIN WORDS FOR A DRIVER, by which way it is pushing: "Training load balanced (+13)", "Muscles still recovering (−6)",
    not "fitness minus fatigue". Short, because they sit inside a sentence. */
 const SR_LABEL_UP = { form:'Training going well', hrvTrend:'HRV above normal', rhrTrend:'Resting HR low', rhrAcute:'Low resting HR last night',
   sleep:'Good sleep', hrvAcute:'Good HRV last night', sleepDebt:'No sleep debt', regularity:'Steady wake time', illnessCh:'No sign of illness',
   fitFatigue:'Training load balanced', activity:'Normal day on your feet', circadian:'Good time to train', localFatigue:'Muscles fresh',
-  nadir:'Heart rate settled early', bedtime:'Usual bedtime', jetLag:'No jet lag', hydration:'Well hydrated', feel:'You feel good' };
+  nadir:'Heart rate settled early', bedtime:'Usual bedtime', jetLag:'No jet lag', hydration:'Well hydrated' };
 const SR_LABEL_DOWN = { form:'Sessions below your trend', hrvTrend:'HRV below normal', rhrTrend:'Resting HR up', rhrAcute:'High resting HR last night',
-  sleep:'Short sleep', hrvAcute:'Low HRV last night', sleepDebt:'Sleep debt', regularity:'Wake time all over', illnessCh:'Signs of illness', feel:'Feeling low',
+  sleep:'Short sleep', hrvAcute:'Low HRV last night', sleepDebt:'Sleep debt', regularity:'Wake time all over', illnessCh:'Signs of illness',
   fitFatigue:'Training load high', activity:'Busy day on your feet', circadian:'Soon after waking', localFatigue:'Muscles still recovering',
   nadir:'Heart rate settled late', bedtime:'Late bedtime', jetLag:'Jet lag', hydration:'Low morning weight' };
 function srDriverLabel(k, pts){ return (pts < 0 ? SR_LABEL_DOWN[k] : SR_LABEL_UP[k]) || SR_COMPONENT_LABELS[k] || k; }
@@ -21865,11 +21837,7 @@ const SR_WEIGHTS = {
   nadir:       0.030,  // heart rate bottoming out late in the night
   bedtime:     0.030,  // to bed later than your habit
   jetLag:      0.040,  // time-zone hours not yet caught up
-  hydration:   0.030,  // morning weigh-in more than 1% under your trend
-  /* How you say you feel (1 to 5, optional). Self-report tracks training load at least as well
-     as the sensors do (Saw 2016 review), so it starts as a real term; only counted for someone
-     who rates, and learnWeights shrinks it if it does not predict their sessions. */
-  feel:        0.120
+  hydration:   0.030   // morning weigh-in more than 1% under your trend
 };
 /* LIFTING AND RUNNING ARE NOT READ THE SAME WAY. Sleep loss costs endurance and afternoon
    work more than it costs a heavy single (Craven 2022: acute sleep loss is about -7.6% on
@@ -21971,7 +21939,6 @@ function srComponentsAt(win, i, debtZ){
     localFatigue: at(win.channels.localFatigue, 'zAcuteSeries'),
     jetLag:   at(win.channels.jetLag, 'zAcuteSeries'),
     hydration: at(win.channels.hydration, 'zAcuteSeries'),
-    feel:     at(win.channels.feel, 'zAcuteSeries'),
     /* The SMOOTHED series here, unlike load. Form is a level rather than an event — the
        question is where your training has been sitting, not what happened in one session, and
        the underlying index is already a mean of five. */
@@ -33740,8 +33707,8 @@ async function getRestingHRBaseline(beforeDate){
 }
 
 // Readiness gate for a scheduled hard (tempo/interval) run.
-// Fires only if 2+ of the 3 objective signals are present. The optional 1-5 morning rating
-// feeds the readiness score (the feel channel), not this gate.
+// Fires only if 2+ of the 3 objective signals are present (no RPE/soreness input, since
+// this app deliberately excludes subjective tracking).
 async function checkHRVDecline3Day(){
   // A single low HRV reading isn't a fatigue signal (Buchheit 2014 — HRV can follow a
   // bell-shaped trajectory across a training block, so a lone dip can reflect normal
