@@ -2335,6 +2335,7 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
   /* Dark ink on a block hue, which is what every section head already does — the fill does not
      follow the ground, so one pair works on both. Measured on the four: lime 11.84, yellow
      11.32, orange 9.55, red 7.14 against --text. */
+  .skill-lane-lv{ display:none; }
   .skill-lane-tier{ flex:none; font-size:var(--fs-xs); font-weight:var(--fw-bold);
     letter-spacing:0.09em; text-transform:uppercase; color:var(--text);
     background:var(--tier-hue); padding:2px 5px; border-radius:3px; }
@@ -8212,6 +8213,66 @@ html.studio:not(.pn) #logSheet .log-run-row > #weekRunActualDuration:not(#_){ gr
 html.studio:not(.pn) #logSheet .log-run-row > span:nth-child(2):not(#_):not(#__){ grid-column:1; grid-row:2; margin:0 !important; }
 html.studio:not(.pn) #logSheet .log-run-row > span:nth-child(3):not(#_):not(#__){ display:none !important; }
 html.studio:not(.pn) #logSheet .log-run-row > span:nth-child(5):not(#_):not(#__){ grid-column:2; grid-row:2; margin:0 !important; }
+/* v336 · SKILLS LANES: thin ticks like the lift set ticks (.s2-sticks), done ticks tall and ink; the tier as dim text; rows on hairlines. */
+html.studio:not(.pn) :is(.skill-goal-board,.mob-board) .skill-lane:not(#_):not(#__){ padding:12px 0 !important; min-height:44px; border:0 !important; border-bottom:1px solid var(--st-line) !important; border-radius:0 !important; box-shadow:none !important; background:transparent !important; }
+html.studio:not(.pn) :is(.skill-goal-board,.mob-board) > .skill-lane:first-child:not(#_):not(#__){ border-top:1px solid var(--st-line) !important; }
+html.studio:not(.pn) :is(.skill-goal-board,.mob-board) .skill-lane.here .skill-lane-name:not(#_):not(#__){ font-weight:600 !important; }
+html.studio:not(.pn) :is(.skill-goal-board,.mob-board) .skill-lane-cells:not(#_):not(#__){ width:auto !important; height:16px; gap:9px !important; align-items:flex-end; }
+html.studio:not(.pn) :is(.skill-goal-board,.mob-board) .skill-lane-cells i:not(#_):not(#__){ flex:none !important; width:2px !important; height:9px !important; border:0 !important; border-radius:1px !important; background:var(--st-ink) !important; opacity:.25; }
+html.studio:not(.pn) :is(.skill-goal-board,.mob-board) .skill-lane-cells i.on:not(#_):not(#__){ height:16px !important; opacity:1; }
+html.studio:not(.pn) .skill-goal-board .skill-lane .skill-lane-tier:not(#_):not(#__):not(#___){ padding:0 !important; border:0 !important; border-radius:0 !important; outline:0 !important; background:transparent !important; box-shadow:none !important; font:400 13px/1.2 var(--st-font) !important; letter-spacing:0 !important; text-transform:none !important; color:var(--st-dim) !important; -webkit-text-fill-color:var(--st-dim) !important; white-space:nowrap; }
+html.studio:not(.pn) .skill-goal-board .skill-lane-lv:not(#_){ display:inline; }
+/* v336 · FUEL: eaten / target as one big thin figure (Recover's Charge figure), calories and protein each on a thin bar.
+   Weights carry !important and two id-steps because the studio sweep sets them on every span; dim is opacity, since its
+   colour rule outranks anything a block can say. */
+#fuelRings.fr2:not(#_){ display:block; padding:10px 22px 6px; color:var(--st-ink,#151515); }
+#fuelRings.fr2 :is(span,small){ display:inline; opacity:1; margin:0; text-transform:none; white-space:nowrap; }
+#fuelRings.fr2 > div{ white-space:normal; }
+#fuelRings.fr2 .fr-lab:not(#_):not(#__){ font:500 11px/1 var(--st-font,Inter,system-ui,sans-serif) !important; letter-spacing:.12em; text-transform:uppercase; color:var(--st-ink,#151515) !important; }
+#fuelRings.fr2 .fr-fig{ display:flex; align-items:baseline; gap:8px; margin:8px 0 0 -3px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+#fuelRings.fr2 .fr-n:not(#_):not(#__){ font:300 clamp(56px,19vw,80px)/.9 var(--st-font,Inter,system-ui,sans-serif) !important; letter-spacing:-.075em; color:var(--st-ink,#151515) !important; }
+#fuelRings.fr2 .fr-t:not(#_):not(#__){ font:300 clamp(22px,7vw,30px)/1 var(--st-font,Inter,system-ui,sans-serif) !important; letter-spacing:-.04em; color:var(--st-ink,#151515) !important; opacity:.55 !important; }
+#fuelRings.fr2 .fr-bar{ position:relative; height:1px; margin:16px 0 0; background:var(--st-line,rgba(0,0,0,.2)); }
+#fuelRings.fr2 .fr-bar i{ position:absolute; left:0; top:-1px; height:3px; bottom:auto; background:var(--st-ink,#151515); transform-origin:0 50%; }
+#fuelRings.fr2 .fr-sub:not(#_):not(#__){ margin-top:7px; font:400 12px/1 var(--st-font,Inter,system-ui,sans-serif) !important; color:var(--st-ink,#151515) !important; opacity:.55 !important; }
+#fuelRings.fr2 .fr-pro{ display:flex; justify-content:space-between; align-items:baseline; margin-top:22px; }
+#fuelRings.fr2 .fr-pv:not(#_):not(#__){ font:300 20px/1 var(--st-font,Inter,system-ui,sans-serif) !important; letter-spacing:-.02em; font-variant-numeric:tabular-nums; color:var(--st-ink,#151515) !important; }
+#fuelRings.fr2 .fr-pv small:not(#_):not(#__){ font:300 20px/1 var(--st-font,Inter,system-ui,sans-serif) !important; color:var(--st-ink,#151515) !important; opacity:.55 !important; }
+#fuelRings.fr2 .fr-pbar{ margin-top:10px; }
+/* v336 · REST DAY: the next session as a card, and one line from today's Charge. Weights and dims as on Fuel. */
+.rest-next[hidden]{ display:none !important; }
+#restUpNext .rn-card{ margin-top:22px; padding-top:12px; border-top:1px solid var(--st-ink,#151515); }
+#restUpNext .rn-hd{ display:flex; justify-content:space-between; gap:12px; }
+#restUpNext .rn-hd span:not(#_):not(#__){ font:500 11px/1 var(--st-font,Inter,system-ui,sans-serif) !important; letter-spacing:.12em !important; text-transform:uppercase !important; }
+#restUpNext .rn-hd span + span:not(#_):not(#__){ opacity:.6; }
+#restUpNext .rn-title:not(#_):not(#__){ margin:12px 0 4px; font:300 36px/1.05 var(--st-font,Inter,system-ui,sans-serif) !important; letter-spacing:-.035em !important; }
+#restUpNext .rn-meta:not(#_):not(#__){ font:400 15px/1.3 var(--st-font,Inter,system-ui,sans-serif) !important; letter-spacing:0 !important; opacity:.7; }
+#restUpNext .rn-rows{ margin-top:10px; }
+#restUpNext .rn-row{ display:flex; align-items:baseline; gap:12px; padding:10px 0; border-top:1px solid var(--st-line,rgba(0,0,0,.2)); }
+#restUpNext .rn-row span:not(#_):not(#__){ font:400 15px/1.25 var(--st-font,Inter,system-ui,sans-serif) !important; letter-spacing:0 !important; }
+#restUpNext .rn-row span:first-child{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#restUpNext .rn-row .rn-dose:not(#_):not(#__){ opacity:.6; white-space:nowrap; }
+#restUpNext .rn-row .rn-kg{ min-width:64px; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+#restUpNext .rn-acts{ display:flex; align-items:center; gap:18px; margin-top:14px; }
+#restUpNext .rn-acts .rest-build:not(#_):not(#__){ margin-top:0 !important; width:auto !important; min-width:0 !important; flex:none !important; padding-left:28px !important; padding-right:28px !important; }
+#restUpNext .rn-more:not(#_):not(#__){ font:400 14px/1 var(--st-font,Inter,system-ui,sans-serif) !important; letter-spacing:0 !important; opacity:.6; }
+#restUpNext .rn-tip{ display:flex; gap:16px; align-items:flex-start; margin-top:24px; padding-top:14px; border-top:1px solid var(--st-line,rgba(0,0,0,.2)); }
+#restUpNext .rn-ch{ flex:none; display:flex; flex-direction:column; gap:6px; }
+#restUpNext .rn-ch b:not(#_):not(#__){ font:300 44px/.9 var(--st-font,Inter,system-ui,sans-serif) !important; letter-spacing:-.05em !important; font-variant-numeric:tabular-nums; }
+#restUpNext .rn-ch span:not(#_):not(#__){ font:500 9px/1 var(--st-font,Inter,system-ui,sans-serif) !important; letter-spacing:.14em !important; text-transform:uppercase !important; opacity:.7; }
+#restUpNext .rn-tip p:not(#_):not(#__){ margin:4px 0 0; font:400 15px/1.4 var(--st-font,Inter,system-ui,sans-serif) !important; letter-spacing:0 !important; text-wrap:pretty; }
+/* v336 · RUN LOGGER: the type chips in one scrolling row that fades at the edge; on a live run the pace is the big thin
+   figure, with distance and time smaller underneath. */
+html.studio:not(.pn) #logSheet .s2-rtype:not(#_){ flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; margin-right:-22px; padding-right:40px; -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent); }
+html.studio:not(.pn) #logSheet .s2-rtype:not(#_)::-webkit-scrollbar{ display:none; }
+html.studio:not(.pn) #logSheet .s2-rtype.sl:not(#_){ -webkit-mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 56px),transparent); mask-image:linear-gradient(90deg,transparent,#000 40px,#000 calc(100% - 56px),transparent); }
+html.studio:not(.pn) #logSheet .s2-rtype button:not(#_):not(#__):not(#___){ flex:none; white-space:nowrap; }
+html.studio:not(.pn) #logSheet .lift-sheet-panel[data-live][data-kind="run"] #weekRunPace:not(#_):not(#__){ display:block !important; margin:22px 0 14px !important; padding:0 !important; border:0 !important; background:transparent !important; font:300 clamp(72px,25vw,104px)/.9 var(--st-font) !important; letter-spacing:-.06em !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; white-space:nowrap; font-variant-numeric:tabular-nums; }
+html.studio:not(.pn) #logSheet .lift-sheet-panel[data-live][data-kind="run"] #weekRunPace:empty::after{ content:'\2013:\2013\2013'; opacity:.3; }
+html.studio:not(.pn) #logSheet .lift-sheet-panel[data-live][data-kind="run"] #weekRunPace::before{ content:'Pace'; display:block; margin:0 0 12px; font:500 11px/1 var(--st-font); letter-spacing:.12em; text-transform:uppercase; }
+html.studio:not(.pn) #logSheet .lift-sheet-panel[data-live][data-kind="run"] #weekRunPace small:not(#_):not(#__){ font:300 clamp(22px,7.5vw,30px)/1 var(--st-font) !important; letter-spacing:-.02em !important; margin-left:6px; opacity:.55; }
+html.studio:not(.pn):not(#_) #logSheet .lift-sheet-panel[data-live][data-kind="run"] #blockEditPanel .log-run-row input.wheel-field:not(#__):not(#___){ font-size:26px !important; }
+html.studio:not(.pn):not(#_) #logSheet .lift-sheet-panel[data-live][data-kind="run"] #blockEditPanel .log-run-row:not(#__):not(#___){ grid-template-columns:1fr 1fr 1fr; }
 /* "Add a stretch" keeps its arrow inside the 16 px gutter, like Add a lift. */
 html.studio:not(.pn):not(#_) #logSheet #addWeekStretchRow:not(#__){ text-indent:0 !important; margin-left:0 !important; margin-right:0 !important; padding-left:0 !important; }
 /* A planned day in the Week strip shows what is planned, not the same dot as a rest day. */
@@ -9160,6 +9221,8 @@ if(!window.__pnHold)window.__curtain();
            the same test the note uses to decide it has no next session to name. -->
       <button type="button" class="rest-build" id="restBuildBtn" hidden>Build the next two weeks</button>
       <button type="button" class="rest-build" id="restNextBtn" hidden>View next workout</button>
+      <!-- The next planned session as a card, and one line from today's Charge. paintRestUpNext. -->
+      <div class="rest-next" id="restUpNext" hidden></div>
     </div>
 
     <!-- Hidden by request. The element stays so refreshRecHistory still has somewhere to
@@ -25859,8 +25922,10 @@ function renderSkillBoard(category){
        said by the tag being filled or outlined, and an inline background cannot be overridden
        by the rule that draws the outline — so the value goes in a variable and the rule
        decides what to do with it. */
+    /* The level rides on the tier as dim text in the studio look ("Easy · L2"); the boxed tag
+       of the older looks hides it, since its cells already say the same. */
     const tag = tier
-      ? `<span class="skill-lane-tier" style="--tier-hue:${tier.hue};">${tier.word}</span>`
+      ? `<span class="skill-lane-tier" style="--tier-hue:${tier.hue};">${tier.word}${done ? `<span class="skill-lane-lv"> \u00b7 L${done}</span>` : ''}</span>`
       : '';
     return `<button type="button" class="skill-lane${key === here ? ' here' : ''}${d.active ? ' on' : ''}"
         data-skill-key="${key}" aria-label="${tree.label}, ${d.active ? 'training, ' : ''}${tier ? tier.word.toLowerCase() + ', ' : ''}${done} of ${rungs}${rung ? ' — ' + rung : ', not started'}">
@@ -28757,7 +28822,7 @@ function applyLoggedRun(session){
   const pace = document.getElementById('weekRunPace');
   if(pace){
     const p2 = paceLabel(parseFloat(dist && dist.value), parseFloat(dur && dur.value));
-    pace.textContent = p2 || '';
+    pace.innerHTML = p2 ? p2.replace('/km', '<small>/km</small>') : '';
     pace.style.display = p2 ? 'block' : 'none';
   }
 }
@@ -30023,7 +30088,8 @@ async function wireRunLogging(date, block){
     if(!pace) return;
     const had = !!pace.textContent;
     const p2 = paceLabel(parseFloat(dist && dist.value), parseFloat(dur && dur.value));
-    pace.textContent = p2 ? p2 : '';
+    // The unit in its own element so a live run can set the figure big and the unit small.
+    pace.innerHTML = p2 ? p2.replace('/km', '<small>/km</small>') : '';
     pace.style.display = p2 ? 'block' : 'none';
     /* THE THIRD NUMBER, AS IT BECOMES KNOWABLE. Nothing is stored here — pace is what the two
        boxes above already imply, and the line exists the instant both of them hold something.
@@ -42703,6 +42769,93 @@ async function plannedTypesToday(){
   return out;
 }
 
+/* ONE LINE FROM TODAY'S CHARGE, FOR A DAY WITH NOTHING PLANNED. The band's own words where they
+   fit a rest day, then the one thing worth doing with it. Nothing while the score is still
+   learning you, the same rule Recover keeps. */
+const REST_DAY_TIP = {
+  strong: 'An easy walk is plenty today.',
+  good:   'An easy walk keeps you fresh.',
+  normal: 'Rest is the plan.',
+  below:  'Below your normal. Sleep early tonight.',
+  low:    'Low today. Rest fully and sleep early.'
+};
+function restDayTip(charge, early){
+  if(charge == null || !isFinite(charge)) return '';
+  const b = bandSay('charge', charge, !!early);
+  if(!b || !REST_DAY_TIP[b.key]) return '';
+  return (b.key === 'below' || b.key === 'low') ? REST_DAY_TIP[b.key] : `${b.p} ${REST_DAY_TIP[b.key]}`;
+}
+/* UP NEXT, ON A REST DAY. The next planned session as a card: when, what, about how long (the
+   same estimate Today shows), the first few lifts or the run's distance, and a pill that opens
+   that day. Returns false when there is nothing in the next seven days to show. */
+async function paintRestUpNext(next, nextIn, block){
+  const box = document.getElementById('restUpNext');
+  if(!box) return false;
+  box.hidden = true; box.innerHTML = '';
+  if(!next || !block) return false;
+  const esc = escapeHtmlLite, d = block.details || {};
+  let sessionLength = null;
+  try{ sessionLength = parseInt(JSON.parse((await window.storage.get('settings:trainingSetup')).value).sessionLength, 10) || null; }catch(e){}
+  let mins = null;
+  try{
+    const [pp, ps] = await Promise.all([getPersonalPaceByType(), getPersonalSetsByCategory()]);
+    mins = estimateSessionDuration(block, pp, ps, sessionLength);
+    if(mins != null && block.type !== 'strength') mins -= bracketAllowanceMin(block, sessionLength);
+  }catch(e){ mins = null; }
+  const meta = [];
+  if(mins != null && mins > 0) meta.push(`About ${Math.round(mins)} min`);
+  let rows = [], more = 0;
+  if(block.type === 'strength'){
+    const exs = d.exercises || [];
+    if(exs.length) meta.push(`${exs.length} exercise${exs.length === 1 ? '' : 's'}`);
+    const focusInfo = d.plannedFocus && SESSION_FOCUS_INFO[d.plannedFocus];
+    try{ await loadExerciseHistory(todayStr); }catch(e){}
+    for(const ex of exs.slice(0, 3)){
+      let dose = '', kg = '';
+      try{
+        const r = repRangeFallback(ex, focusInfo);
+        dose = ex.sets ? `${ex.sets} \u00d7 ${r.repHigh !== r.repLow ? `${r.repLow}-${r.repHigh}` : r.repLow}${ex.timedHold ? 's' : ''}` : '';
+      }catch(e){}
+      try{ const pr = await suggestProgression(ex, focusInfo); if(pr && pr.weight != null) kg = `${pr.weight} kg`; }catch(e){}
+      rows.push([ex.name || 'Lift', dose, kg]);
+    }
+    more = Math.max(0, exs.length - 3);
+  } else if(block.type === 'run'){
+    if(d.distanceKm > 0) meta.push(`${+(+d.distanceKm).toFixed(1)} km`);
+    if(d.reps && d.reps.n){ try{ const t = runPlanText(d); if(t) rows.push([t, '', '']); }catch(e){} }
+  } else if(block.type === 'mobility'){
+    const st = (d.stretches || d.exercises || []).filter(x=> x && x.name);
+    if(st.length) meta.push(`${st.length} stretch${st.length === 1 ? '' : 'es'}`);
+    st.slice(0, 3).forEach(x=> rows.push([x.name, '', '']));
+    more = Math.max(0, st.length - 3);
+  }
+  // The date on the right already names the day, so only "tomorrow" is worth saying on the left.
+  const when = nextIn === 1 ? 'Up next \u00b7 Tomorrow' : 'Up next';
+  const date = localDateFrom(next).toLocaleDateString('en-GB', { weekday:'short', day:'numeric' });
+  let tip = '', ch = null;
+  try{
+    const sr = typeof lastSrResult !== 'undefined' ? lastSrResult : null;
+    ch = chargeTodayValue();
+    tip = restDayTip(ch, !sr || (sr.maturity != null && sr.maturity < 0.5));
+  }catch(e){ tip = ''; }
+  box.innerHTML = `<div class="rn-card">
+      <div class="rn-hd"><span>${esc(when)}</span><span>${esc(date)}</span></div>
+      <div class="rn-title">${esc(sessionTitle(block))}</div>
+      ${meta.length ? `<div class="rn-meta">${esc(meta.join(' \u00b7 '))}</div>` : ''}
+      ${rows.length ? `<div class="rn-rows">${rows.map(r=> `<div class="rn-row"><span>${esc(r[0])}</span>${r[1] ? `<span class="rn-dose">${esc(r[1])}</span>` : ''}${r[2] ? `<span class="rn-kg">${esc(r[2])}</span>` : ''}</div>`).join('')}</div>` : ''}
+      <div class="rn-acts"><button type="button" class="rest-build rn-view">View</button>${more ? `<span class="rn-more">+${more} more</span>` : ''}</div>
+    </div>
+    ${tip ? `<div class="rn-tip"><div class="rn-ch"><b>${Math.round(ch)}</b><span>Charge</span></div><p>${esc(tip)}</p></div>` : ''}`;
+  box.querySelector('.rn-view').addEventListener('click', ()=>{
+    if(typeof window.openDayActions === 'function'){ window.openDayActions(next).catch(()=>{}); return; }
+    document.getElementById('weekBoard')?.scrollIntoView({ behavior:'smooth', block:'start' });
+    const idx = getWeekDates().indexOf(next);
+    if(idx >= 0){ activeWheelDayIndex = idx; renderWeekGrid(); }
+  });
+  box.hidden = false;
+  return true;
+}
+
 async function applyRestDayShape(){
   const plate = document.getElementById('restDayPlate');
   if(!plate) return;
@@ -42716,6 +42869,8 @@ async function applyRestDayShape(){
   const nextBtn = document.getElementById('restNextBtn');
   if(buildBtn) buildBtn.hidden = true;
   if(nextBtn) nextBtn.hidden = true;
+  const upNext = document.getElementById('restUpNext');
+  if(upNext) upNext.hidden = true;
   REST_HIDDEN.forEach(id=>{
     const el = document.getElementById(id);
     if(el) el.style.display = resting ? 'none' : '';
@@ -42744,6 +42899,10 @@ async function applyRestDayShape(){
     }
   }
   note.textContent = label ? `nothing planned · next session ${label}${nextBlock ? ` · ${sessionTitle(nextBlock)}` : ''}` : 'nothing planned this week';
+  /* The card says it all, so the note shortens to the one fact the card does not. */
+  let carded = false;
+  try{ carded = await paintRestUpNext(next, nextIn, nextBlock); }catch(e){ carded = false; }
+  if(carded){ note.textContent = 'Nothing planned today.'; return; }
   if(nextBtn && label){
     nextBtn.hidden = false;
     // Used to switch to the Weekly tab; the calendar is part of this same screen now, above
@@ -50709,11 +50868,27 @@ async function buildMobilityRetestCard(){
            signals: reasons, confidence:null, meta:{ retestAge: age } };
 }
 
+/* THE COUNT LINE. "n of m planned" counts only the planned sessions that were logged: every
+   logged session against the planned total read "5 of 0 planned sessions logged" on a week
+   whose sessions were logged without a plan behind them (a plan built mid-week covers only the
+   days still to come). Unplanned ones are said as extras; with nothing planned, as a plain count. */
+function weekReviewCountLine(plannedTotal, plannedDone, logged, days){
+  const s = n => n === 1 ? '' : 's';
+  const across = `, across <b>${days} day${s(days)}</b>.`;
+  if(!(plannedTotal > 0)) return `<b>${logged} session${s(logged)}</b> logged${logged ? across : '.'}`;
+  const done = Math.min(plannedDone, plannedTotal), extra = Math.max(0, logged - done);
+  return `<b>${done} of ${plannedTotal}</b> planned session${s(plannedTotal)} logged${extra ? ` and <b>${extra}</b> more` : ''}${logged ? across : '.'}`;
+}
 async function buildWeekReviewCard(){
-  if(new Date(todayStr).getDay() !== 0) return null;   // 0 = Sunday
+  // Local calendar: new Date('YYYY-MM-DD') is UTC midnight, which is Saturday west of Greenwich.
+  if(localDateFrom(todayStr).getDay() !== 0) return null;   // 0 = Sunday
   const dates = getWeekDates();
   const status = await getWeekCompletionStatus(dates);
   const sessions = (await getAllTrainingSessions()).filter(s => dates.indexOf(s.date) >= 0);
+  // Planned sessions with a matching log: the past ones getWeekCompletionStatus already
+  // marked done, plus today's if it has been logged.
+  const loggedKey = new Set(sessions.map(s => `${s.date}:${s.type}`));
+  const plannedDone = status.completed + status.remaining.filter(p => loggedKey.has(`${p.date}:${p.type}`)).length;
   if(status.plannedTotal === 0 && sessions.length === 0) return null;
 
   let sets = 0, volume = 0;
@@ -50732,7 +50907,7 @@ async function buildWeekReviewCard(){
   }
 
   const signals = [];
-  signals.push(`<b>${sessions.length} of ${status.plannedTotal}</b> planned session${status.plannedTotal===1?'':'s'} logged, across <b>${daysTrained.size} day${daysTrained.size===1?'':'s'}</b>.`);
+  signals.push(weekReviewCountLine(status.plannedTotal, plannedDone, sessions.length, daysTrained.size));
   if(sets > 0 || plannedSets > 0){
     signals.push(`<b>${sets} set${sets===1?'':'s'}</b>${plannedSets ? ` against ${plannedSets} planned` : ''}${volume > 0 ? ` · <b>${Math.round(volume/1000)}k kg</b> moved` : ''}.`);
   }
@@ -56091,7 +56266,13 @@ loadGoalProfile().then(async ()=>{
           [].forEach.call(sel.options,function(o){ if(!o.value) return; var bt=document.createElement('button'); bt.type='button'; bt.dataset.v=o.value; bt.textContent=o.textContent.replace(/\s*\/.*$/,''); bt.setAttribute('role','radio'); ch.appendChild(bt); });
           var syncC=function(){ [].forEach.call(ch.children,function(b){ var on=b.dataset.v===sel.value; b.classList.toggle('on',on); b.setAttribute('aria-checked',on?'true':'false'); }); };
           ch.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; sel.value=(sel.value===b.dataset.v)?'':b.dataset.v; sel.dispatchEvent(new Event('change',{bubbles:true})); syncC(); });
-          sel.addEventListener('change',syncC); sel.insertAdjacentElement('afterend',ch); sel.__chips=ch; sel.classList.add('s2-hidesel'); syncC(); }
+          sel.addEventListener('change',syncC); sel.insertAdjacentElement('afterend',ch); sel.__chips=ch; sel.classList.add('s2-hidesel'); syncC();
+          /* One scrolling row: the picked type is brought into view when the sheet opens. */
+          var edgeC=function(){ ch.classList.toggle('sl',ch.scrollLeft>4); }; ch.addEventListener('scroll',edgeC,{passive:true});
+          var onC=ch.querySelector('button.on'); if(onC&&onC.offsetLeft+onC.offsetWidth>ch.clientWidth-24) ch.scrollLeft=onC.offsetLeft-16; edgeC(); }
+        /* Live run: the pace is the big figure, so it sits above the distance and time it is worked out from. */
+        var rpc=document.getElementById('weekRunPace'), rrw=rpc&&rpc.parentNode&&rpc.parentNode.querySelector('.log-run-row');
+        if(rrw&&pnl.hasAttribute('data-live')&&rpc.nextElementSibling!==rrw) rrw.parentNode.insertBefore(rpc,rrw);
         var dist=(document.getElementById('weekRunDistance')||{}).value, mins=(document.getElementById('weekRunActualDuration')||{}).value;
         lbar.querySelector('b').textContent='Run';
         lbar.querySelector('i').textContent=timer.textContent+' · '+(dist?dist+' km':'– km')+' · '+(mins?mins+' min':'– min');
@@ -57367,9 +57548,23 @@ loadGoalProfile().then(async ()=>{
       try{ var rh=fp.querySelector('#fuelRings');
         if(c!=='nutrition'||fp.__st.m==='week'){ if(rh) rh.remove(); }
         else{ var hh=fp.querySelector('.s3-hero'); if(!rh){ rh=document.createElement('div'); rh.id='fuelRings'; } if(hh&&hh.nextSibling!==rh) hh.parentNode.insertBefore(rh,hh.nextSibling);
-          /* THE ANSWER, as big numbers: what is left of calories and protein today. Water has its own chip. */
-          function fn(n,l){ return '<div><b>'+n+'</b><span>'+l+'</span></div>'; }
-          rh.innerHTML=fn(num(calLeft),'cal left')+fn(proLeft,'g protein left')+'<div class="fr-bar" aria-hidden="true"><i style="width:'+Math.round(Math.min(1,cal/(T.cal||1))*100)+'%"></i></div>'; } }catch(x){}
+          /* THE ANSWER, as one big thin figure: calories eaten against the day's target, like Recover's Charge,
+             on a thin bar; protein eaten against its target on its own bar. Water has its own chip. */
+          var calPct=Math.round(Math.min(1,cal/(T.cal||1))*100), proPct=Math.round(Math.min(1,proG/(T.protein||1))*100);
+          var calSub=cal>T.cal?num(cal-T.cal)+' over':num(calLeft)+' left';
+          var frSig=[cal,T.cal,proG,T.protein].join('|');
+          if(rh.__sig!==frSig){ rh.__sig=frSig; rh.className='fr2';
+            rh.setAttribute('role','group'); rh.setAttribute('aria-label',num(cal)+' of '+num(T.cal)+' calories, '+proG+' of '+num(T.protein)+' grams protein');
+            rh.innerHTML='<div class="fr-lab">Calories</div>'
+              +'<div class="fr-fig"><span class="fr-n">'+num(cal)+'</span><span class="fr-t">/ '+num(T.cal)+'</span></div>'
+              +'<div class="fr-bar" aria-hidden="true"><i style="width:'+calPct+'%"></i></div>'
+              +'<div class="fr-sub" aria-hidden="true">'+calSub+'</div>'
+              +'<div class="fr-pro" aria-hidden="true"><span class="fr-lab">Protein</span><span class="fr-pv">'+proG+'<small> / '+num(T.protein)+' g</small></span></div>'
+              +'<div class="fr-bar fr-pbar" aria-hidden="true"><i style="width:'+proPct+'%"></i></div>';
+            /* Counts up and the bars grow, the same way and in the same window as the other studio figures. */
+            if(window.__stFresh&&!pmStill()&&cal>9){ var fnn=rh.querySelector('.fr-n'), t0=performance.now();
+              (function f(t){ var k=Math.min(1,(t-t0)/600), e=1-Math.pow(1-k,3); if(!fnn.isConnected) return; fnn.textContent=k<1?num(Math.round(cal*e)):num(cal); if(k<1) requestAnimationFrame(f); })(t0);
+              [].forEach.call(rh.querySelectorAll('.fr-bar i'),function(i){ try{ i.animate([{transform:'scaleX(0)'},{transform:'none'}],{duration:600,easing:'cubic-bezier(.2,.7,.2,1)'}); }catch(e){} }); } } } }catch(x){}
     }
     function scoreSheet(kind){
       var T={

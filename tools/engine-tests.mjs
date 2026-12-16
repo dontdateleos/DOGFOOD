@@ -739,6 +739,40 @@ const results = await p.evaluate(async () => {
     shaveOneSet(two);
     t('trim.shaves_accessory_first', two[0].sets === 4 && two[1].sets === 4, JSON.stringify(two));
   }
+
+  /* Sunday's week card: never "5 of 0 planned" — logged sessions with no plan behind them are a plain count,
+     and only planned sessions that were logged count toward "n of m". */
+  {
+    const none = weekReviewCountLine(0, 0, 5, 5).replace(/<[^>]+>/g, '');
+    t('weekreview.no_plan_is_a_plain_count', !/of 0/.test(none) && /5 sessions logged, across 5 days/.test(none), none);
+    const some = weekReviewCountLine(4, 3, 5, 4).replace(/<[^>]+>/g, '');
+    t('weekreview.extras_said_apart', /^3 of 4 planned sessions logged and 2 more/.test(some), some);
+    const capped = weekReviewCountLine(2, 5, 5, 3).replace(/<[^>]+>/g, '');
+    t('weekreview.done_never_above_planned', /^2 of 2 /.test(capped), capped);
+  }
+
+  /* Rest day: one line from Charge, and the next planned session as a card (lift, run, mobility, nothing). */
+  {
+    t('restday.tip_from_charge', /above your normal/i.test(restDayTip(60, false)) && restDayTip(20, false) === REST_DAY_TIP.low, restDayTip(60, false) + ' | ' + restDayTip(20, false));
+    t('restday.no_tip_while_learning', restDayTip(60, true) === '' && restDayTip(null, false) === '', restDayTip(60, true));
+    const box = document.getElementById('restUpNext');
+    const nx = shiftDateStr(todayStr, 2);
+    const run = await paintRestUpNext(nx, 2, { type: 'run', details: { runType: 'easy', distanceKm: 8 } });
+    t('restday.run_card', run && !box.hidden && /8 km/.test(box.textContent) && /Easy/i.test(box.textContent) && !!box.querySelector('.rn-view'), box.textContent);
+    const mob = await paintRestUpNext(nx, 2, { type: 'mobility', details: { stretches: [{ name: 'Couch stretch' }, { name: 'Pigeon' }] } });
+    t('restday.mobility_card', mob && /2 stretches/.test(box.textContent) && /Couch stretch/.test(box.textContent), box.textContent);
+    const lift = await paintRestUpNext(shiftDateStr(todayStr, 1), 1, { type: 'strength', details: { workoutTag: 'full_body', plannedFocus: 'hypertrophy', exercises: [
+      { name: 'Back Squat', exerciseId: 'back_squat', sets: 4, repLow: 8, repHigh: 12 }, { name: 'Barbell Row', exerciseId: 'barbell_row', sets: 3, repLow: 8, repHigh: 12 },
+      { name: 'Lateral Raise', sets: 3, repLow: 12, repHigh: 15 }, { name: 'Curl', sets: 3, repLow: 10, repHigh: 12 }] } });
+    const est = estimateSessionDuration({ type: 'strength', details: { workoutTag: 'full_body', plannedFocus: 'hypertrophy', exercises: [
+      { name: 'Back Squat', exerciseId: 'back_squat', sets: 4, repLow: 8, repHigh: 12 }, { name: 'Barbell Row', exerciseId: 'barbell_row', sets: 3, repLow: 8, repHigh: 12 },
+      { name: 'Lateral Raise', sets: 3, repLow: 12, repHigh: 15 }, { name: 'Curl', sets: 3, repLow: 10, repHigh: 12 }] } }, await getPersonalPaceByType(), await getPersonalSetsByCategory(),
+      await (async () => { try { return parseInt(JSON.parse((await window.storage.get('settings:trainingSetup')).value).sessionLength, 10) || null; } catch (e) { return null; } })());
+    t('restday.lift_card', lift && /Tomorrow/.test(box.textContent) && /4 exercises/.test(box.textContent) && box.querySelectorAll('.rn-row').length === 3 && /\+1 more/.test(box.textContent), box.textContent);
+    t('restday.lift_card_time_is_the_estimate', est > 0 && new RegExp('About ' + Math.round(est) + ' min').test(box.textContent), box.textContent + ' est ' + est);
+    const empty = await paintRestUpNext(null, 0, null);
+    t('restday.nothing_planned_shows_nothing', empty === false && box.hidden && box.innerHTML === '', box.innerHTML);
+  }
   return out;
 });
 
