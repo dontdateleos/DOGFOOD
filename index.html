@@ -7341,6 +7341,7 @@ html.studio #cloudGroup .sync-btns:not(#_){ display:flex; flex-wrap:wrap; gap:8p
 html.studio #cloudGroup .sync-btns button:not(#_){ margin:0 !important; width:auto !important; }
 html.studio #logSheetTitle::first-letter{ text-transform:uppercase; }
 html.studio .skill-lane.here:not(#_):not(#__){ border-radius:0 !important; }
+html.studio:not(.pn) body.tab-insights.s2-wk #panel-insights.active > .s2-seg:not(#_){ margin-left:0 !important; margin-right:0 !important; margin-bottom:14px !important; }
 html.studio .skill-lane-tier:not(#_){ border-radius:999px !important; padding-left:8px !important; padding-right:8px !important; }
 html.studio :is(#planWeekSheet,#goalSheet,#planBlockSheet,#blockWeekSheet,#planWeightSheet,#planSportSheet,#mobilityAssessmentSheet) .lift-sheet-panel > .lift-sheet-head:not(#_){ padding-bottom:14px !important; }
 /* section titles and controls */
@@ -15836,6 +15837,7 @@ window.tabFx=(function(){
       const w=document.getElementById('currentTabWord'); let t=w?w.textContent:'';
       // Track's band names the view you are in: History and Muscles are not Trends.
       if(document.body.classList.contains('tab-data')){ const a=document.querySelector('#dataViewPills .type-btn.active'); if(a) t=a.textContent.trim(); }
+      if(t==='Workouts') t='Train';   // the tab bar calls it Train
       if(el.firstChild.textContent!==t) el.firstChild.textContent=t;
     };
     window.addEventListener('scroll',()=>{ if(!tick) tick=requestAnimationFrame(upd); },{passive:true});
