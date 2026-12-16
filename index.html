@@ -34,7 +34,7 @@ try{ (function(){ var MO=window.MutationObserver; if(!MO) return;
   var inFig=function(n){ var e=n&&(n.nodeType===1?n:n.parentElement); return !!(e&&e.closest&&e.closest('.pmfig')); };
   var W=function(cb){ return new MO(function(recs,ob){ var keep=null; for(var i=0;i<recs.length;i++){ if(inFig(recs[i].target)){ if(!keep) keep=recs.slice(0,i); } else if(keep) keep.push(recs[i]); } if(keep&&!keep.length) return; return cb.call(this,keep||recs,ob); }); };
   W.prototype=MO.prototype; window.MutationObserver=W; })(); }catch(e){}</script>
-<script>try{ var __sm=localStorage.getItem("studio:mode"); if(__sm!=="black"){ __sm="white"; if(localStorage.getItem("studio:mode")!=="white") localStorage.setItem("studio:mode","white"); } document.documentElement.classList.add("studio"); document.documentElement.setAttribute("data-studio",__sm); }catch(e){ document.documentElement.classList.add("studio"); document.documentElement.setAttribute("data-studio","white"); }</script>
+<script>try{ var __sm=localStorage.getItem("studio:mode"); if(__sm!=="black"){ __sm="white"; if(localStorage.getItem("studio:mode")!=="white") localStorage.setItem("studio:mode","white"); } document.documentElement.classList.add("studio"); document.documentElement.setAttribute("data-studio",__sm); if(localStorage.getItem("studio:tabcolour")==="on") document.documentElement.setAttribute("data-tabcolour","on"); }catch(e){ document.documentElement.classList.add("studio"); document.documentElement.setAttribute("data-studio","white"); }</script>
 <!-- Home screen / "Add to Home Screen" support — makes the app launch fullscreen
      (no Safari address bar) with a proper icon and name, rather than opening as a
      plain bookmarked webpage. -->
@@ -9938,6 +9938,15 @@ if(!window.__pnHold)window.__curtain();
           </select>
         </div>
         <div class="score-note">White or black pages. Colours stay the same.</div>
+        <!-- Black only: the top of each tab takes a deep tint of its colour, and the big figures and the
+             chosen sub-tab take the colour itself. Off by default. Hidden in White, where it does nothing. -->
+        <div class="field-row" id="tabColourRow" style="margin-top:14px;"><span class="field-label">Tab colour</span>
+          <select id="tabColourSelect" aria-label="Tab colour">
+            <option value="off">Off</option>
+            <option value="on">On</option>
+          </select>
+        </div>
+        <div class="score-note" id="tabColourNote">Tints the top and the big numbers.</div>
         <div class="field-row" style="margin-top:14px;"><span class="field-label">Contour lines</span>
           <select id="contourSelect" aria-label="Contour lines">
             <option value="on">On</option>
@@ -10053,7 +10062,7 @@ if(!window.__pnHold)window.__curtain();
     </div>
 
     <div class="group form-panel" style="border-color:var(--bad);">
-      <div class="group-head collapsible" data-collapse="startfresh" style="cursor:pointer;"><div class="group-title">Start Fresh</div><span class="head-est" id="startFreshSummary"></span><div class="group-sub" style="color:var(--ink-bad);">permanently deletes everything</div><span class="collapse-chevron" data-collapse="startfresh">▾</span></div><div class="fields collapsible-body" data-collapse="startfresh" style="display:none;">
+      <div class="group-head collapsible" data-collapse="startfresh" style="cursor:pointer;"><div class="group-title">Start fresh</div><span class="head-est" id="startFreshSummary"></span><div class="group-sub" style="color:var(--ink-bad);">permanently deletes everything</div><span class="collapse-chevron" data-collapse="startfresh">▾</span></div><div class="fields collapsible-body" data-collapse="startfresh" style="display:none;">
         <div class="score-note">Erases everything permanently. Export a backup first.</div>
         <button id="clearAllDataBtn" class="outline" style="border-color:var(--bad); color:var(--ink-bad);">Clear all data</button>
         <div id="clearAllDataResult" class="score-note note-live"></div>
@@ -18249,7 +18258,7 @@ if(!NativeHealth && appleHealthSyncOn()){
    is rebuilt on every render and a listener bound to one would go with it. */
 document.addEventListener('click', e=>{
   if(!e.target.closest('.rec-profile-link')) return;
-  if(window.__s2settings) window.__s2settings('Devices'); else activateTab('settings');
+  if(window.__s2settings) window.__s2settings('Devices','how hard to push'); else activateTab('settings');
 });
 
 /* ---------- GOAL PROFILE ---------- */
@@ -50916,7 +50925,7 @@ async function generateRecommendations(){
     if(headRow) headRow.style.display = 'none';
     const ringOffer = document.getElementById('insightsRingOffer');
     if(ringOffer){
-      const go = ()=>{ if(window.__s2settings){ window.__s2settings('Devices'); return; } activateTab('settings'); const d = document.getElementById('deviceDetails');
+      const go = ()=>{ if(window.__s2settings){ window.__s2settings('Devices','connect devices'); return; } activateTab('settings'); const d = document.getElementById('deviceDetails');
         if(d){ d.open = true; d.scrollIntoView({ behavior: eyeMotionOff() ? 'auto' : 'smooth', block:'start' }); } };
       ringOffer.addEventListener('click', go);
       ringOffer.addEventListener('keydown', e=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } });
@@ -54965,7 +54974,7 @@ loadGoalProfile().then(async ()=>{
   function go(name){ var t=document.querySelector('.tab[data-tab="'+name+'"]'); if(t && typeof activateTabViaUi==='function') activateTabViaUi(t); }
   nav.addEventListener('click',function(e){ var b=e.target.closest('button'); if(b) go(b.dataset.t); });
   banner.querySelector('.s2-gear').addEventListener('click',function(){ go('settings'); });
-  backEl.addEventListener('click',function(){ if(subOpen){ closeSub(); return; } var t=TABS[cur]; if(t&&t.back) go(t.back); });
+  backEl.addEventListener('click',function(){ if(window.__stSet&&window.__stSet.back()) return; if(subOpen){ closeSub(); return; } var t=TABS[cur]; if(t&&t.back) go(t.back); });
   actions.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; if(b.dataset.go==='guide'){ if(window.__s3guide) window.__s3guide.open(); return; } go(b.dataset.go); });
   scoreEl.addEventListener('click',function(){ var b=document.getElementById('headerScoreBtn'); if(b) b.click(); });
 
@@ -55806,8 +55815,8 @@ loadGoalProfile().then(async ()=>{
       openSub(pn,r); });
   });
   /* Opens one Settings page by the start of its row title, from links elsewhere in the app. */
-  window.__s2settings=function(title){ try{ activateTabViaUi(document.querySelector('.tab[data-tab="settings"]')); }catch(e){ activateTab('settings'); }
-    setTimeout(function(){ var b=[].find.call(document.querySelectorAll('#panel-settings .s2-menu .row'),function(r){ return ((r.querySelector('b')||{}).textContent||'').indexOf(title)===0; }); if(b) b.click(); },450); };
+  window.__s2settings=function(title,group){ try{ activateTabViaUi(document.querySelector('.tab[data-tab="settings"]')); }catch(e){ activateTab('settings'); }
+    setTimeout(function(){ var b=[].find.call(document.querySelectorAll('#panel-settings .s2-menu .row'),function(r){ return ((r.querySelector('b')||{}).textContent||'').indexOf(title)===0; }); if(b) b.click(); if(b&&group&&window.__stSet) window.__stSet.deepTo(group); },450); };
   function buildBlockPage(pn){
     var host=pn.querySelector('.s2-block'); if(!host){ host=document.createElement('div'); host.className='s2-block'; pn.appendChild(host); host.addEventListener('click',function(e){
       var wk=e.target.closest('.wk[data-start]'); if(wk){ if(typeof openBlockWeek==='function') openBlockWeek(wk); return; }
@@ -55886,9 +55895,10 @@ loadGoalProfile().then(async ()=>{
     pn.classList.toggle('s2-blk',r.custom==='block'); if(r.custom==='block') buildBlockPage(pn);
     if(!reduced()) pop([backEl,titleEl],0);
     if(window.scrollTo) window.scrollTo(0,0);
+    if(window.__stSet) window.__stSet.open(pn,r,titleEl);
   }
   function closeSub(quiet){
-    if(!subOpen) return; var pn=subOpen; subOpen=null; pn.classList.remove('s2-open');
+    if(!subOpen) return; var pn=subOpen; if(window.__stSet) window.__stSet.close(pn); subOpen=null; pn.classList.remove('s2-open');
     [].forEach.call(pn.children,function(c){ c.classList.remove('s2-show'); });
     var t=TABS[cur]||TABS.insights; banner.classList.remove('is-sub'); titleEl.style.fontSize=''; pn.classList.remove('s2-blk','s2-single'); titleEl.textContent=t.title; pEl.hidden=false; banner.classList.toggle('has-back',!!t.back); backEl.hidden=!t.back; pEl.innerHTML=t.line||'';
     actions.innerHTML=(t.actions||[]).map(chipHtml).join('');
@@ -58987,7 +58997,7 @@ loadGoalProfile().then(async ()=>{
       var o=sheet('<h3>Back up your training</h3><p class="sx-note">Create a free account to keep your training safe if you lose or change your phone. It is optional, and the app works without it.</p><div class="sx-btns"><button type="button" data-a="go" class="go">Create account</button><button type="button" data-a="later">Not now</button></div>');
       try{ oSet.call(LS,'bk:offer',String(Date.now())); }catch(e){}
       o.addEventListener('click',function(ev){ var a=ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-a'); if(!a) return; closeSheet();
-        if(a==='go'){ try{ activateTabViaUi(document.querySelector('.tab[data-tab="settings"]')); setTimeout(function(){ if(window.__s2settings) window.__s2settings('Backup'); setTimeout(function(){ var g=document.getElementById('cloudGroup'); if(g&&g.scrollIntoView) g.scrollIntoView({block:'center'}); },400); },500); }catch(e){} } });
+        if(a==='go'){ try{ activateTabViaUi(document.querySelector('.tab[data-tab="settings"]')); setTimeout(function(){ if(window.__s2settings) window.__s2settings('Backup','account'); setTimeout(function(){ var g=document.getElementById('cloudGroup'); if(document.getElementById('panel-settings').classList.contains('st-deep')) return; if(g&&g.scrollIntoView) g.scrollIntoView({block:'center'}); },400); },500); }catch(e){} } });
     }catch(e){}
   }
   /* The offer only comes at a quiet moment: a few seconds after a session is saved (the app calls __bk.offer then),
@@ -59084,6 +59094,187 @@ loadGoalProfile().then(async ()=>{
 (function(){ var t=document.getElementById('newLookToggle'); if(!t) return;
   t.checked=document.documentElement.classList.contains('s2');
   t.addEventListener('change',function(){ try{ localStorage.setItem('shell2:off',t.checked?'0':'1'); }catch(e){} location.reload(); });
+})();
+</script>
+<style id="st336">
+/* v336 LAYOUT. Kept in one block at the end so it wins over the layers above without touching them.
+   6  ONE SIDE MARGIN: every tab uses Train's 22px gutter; list rows run edge to edge between hairlines.
+   11 THE TAGLINE sits small and faded at the foot of the scroll, just above the tab bar.
+   18 BALANCED HEADINGS: big titles balance their lines; body lines avoid a one-word last line. */
+html.studio:not(.pn) :is(#panel-fuel,#panel-recover) > .s3-seg:not(#_):not(#__):not(#___){ margin-left:0 !important; margin-right:0 !important; }
+html.studio:not(.pn) :is(#panel-fuel,#panel-recover) > .s3-chips:not(#_):not(#__):not(#___){ padding-left:0 !important; padding-right:0 !important; }
+html.studio:not(.pn) :is(#stBuildHero,#stHero,#stEmpFuel,#stEmpRec,#stEmpBuild,#stEmpData,#panel-fuel .s3-hero,#panel-recover .s3-hero):not(.mini):not(#_):not(#__):not(#___){ padding-left:22px !important; padding-right:22px !important; }
+html.studio:not(.pn) #fuelRings:not(#_):not(#__){ padding-left:0 !important; padding-right:0 !important; }
+html.studio:not(.pn) main .s3-card:not(#_):not(#__):not(#___){ margin-left:0 !important; margin-right:0 !important; }
+html.studio:not(.pn) main .s3-card .s3-row:not(#_):not(#__):not(#___){ padding-left:0 !important; padding-right:0 !important; }
+html.studio:not(.pn) main .s2-menu:not(#_):not(#__):not(#___){ padding-left:0 !important; padding-right:0 !important; margin-left:0 !important; margin-right:0 !important; }
+html.studio:not(.pn) main .s2-menu .row:not(#_):not(#__):not(#___){ padding-left:0 !important; padding-right:0 !important; margin-left:0 !important; margin-right:0 !important; }
+html.studio:not(.pn) #dataViewPills:not(#_):not(#__){ padding-left:0 !important; padding-right:0 !important; }
+html.studio:not(.pn) #trendMetricPills :is(.type-btn,.s2-glab):not(#_):not(#__):not(#___){ padding-left:0 !important; padding-right:0 !important; }
+html.studio:not(.pn) .s2-perf :is(.s2-glab,.s2-prow):not(#_):not(#__):not(#___){ padding-left:0 !important; padding-right:0 !important; }
+html.studio:not(.pn) .s2-sumcard:not(#_):not(#__){ margin-left:0 !important; margin-right:0 !important; padding-left:0 !important; padding-right:0 !important; }
+html.studio:not(.pn) :is(#historyDataView > .s2-hist,#musclesDataView .mv-list):not(#_):not(#__):not(#___){ margin-left:0 !important; margin-right:0 !important; padding-left:0 !important; padding-right:0 !important; }
+html.studio:not(.pn) #musclesDataView .mv-hd:not(#_):not(#__):not(#___){ padding-left:0 !important; padding-right:0 !important; }
+html.studio:not(.pn) #musclesDataView .mv-card:not(#_):not(#__):not(#___){ margin-left:0 !important; margin-right:0 !important; }
+html.studio:not(.pn) #s2page .sub:not(#_):not(#__){ margin-left:22px !important; margin-right:22px !important; }
+html.studio:not(.pn) #s2page .body > *:not(#_):not(#__){ margin-left:22px !important; margin-right:22px !important; }
+html.studio:not(.pn) #s2page :is(.sec,.stats3):not(#_):not(#__){ padding-left:0 !important; padding-right:0 !important; }
+html.studio:not(.pn) #s2page .stats3 > div:first-child:not(#_):not(#__){ border-left:0 !important; }
+html.studio:not(.pn) #s2detail .body > *:not(#_):not(#__):not(#___){ margin-left:22px !important; margin-right:22px !important; padding-left:0 !important; padding-right:0 !important; }
+html.studio:not(.pn) #s2detail .body > * > :is(.group-head,.fields):not(#_):not(#__):not(#___){ margin-left:0 !important; margin-right:0 !important; padding-left:0 !important; padding-right:0 !important; }
+/* The selected-row mark moves out into the gutter, a 4px bar with a 4px gap, so it no longer sits on the icon. */
+html.studio:not(.pn) :is(#trendMetricPills .type-btn.st-sel,.s2-sumcard.on):not(#_):not(#__):not(#___){ box-shadow:-4px 0 0 0 var(--st-paper,#E9E7E2), -8px 0 0 0 var(--st-ink,#111) !important; }
+
+/* 11 */
+html.studio:not(.pn) body{ display:flex; flex-direction:column; }
+html.studio:not(.pn) body > main{ width:100%; box-sizing:border-box; flex:0 0 auto; }
+html.studio:not(.pn) body > .app-colophon:not(#_):not(#__){ margin-top:auto !important; background:none !important; padding:28px 22px calc(66px + 14px + env(safe-area-inset-bottom, 0px)) !important; position:relative; z-index:1; }
+html.studio:not(.pn) body > .app-colophon .app-colophon-inner:not(#_):not(#__){ max-width:none; padding:0 !important; margin:0 !important; text-align:center; font:500 10px/1.2 var(--st-font,Inter,system-ui,sans-serif) !important; letter-spacing:.16em !important; text-transform:uppercase; color:var(--st-ink,#111) !important; opacity:.32; }
+html.studio:not(.pn) body > .app-colophon .app-colophon-inner b:not(#_):not(#__){ font:inherit !important; letter-spacing:inherit !important; color:inherit !important; }
+
+/* 18 */
+html.studio body{ text-wrap:pretty; }
+html.studio :is(h1,h2,h3,.fig,.s2-title,.ttl,.rec-title,.rest-word,.lf-sheet h3,.sx-card h3,#s2page h2,.lift-sheet-head h3,.lift-sheet-title){ text-wrap:balance; }
+/* Sub-pages (Build › Block, Body, Settings) keep the same 22px edge as the tabs. */
+html.studio:not(.pn) .panel.s2-open > .group.s2-show:not(#_):not(#__):not(#___){ margin-left:0 !important; margin-right:0 !important; }
+html.studio:not(.pn) .panel.s2-open > .group.s2-show > :is(.group-head,.fields):not(#_):not(#__):not(#___){ margin-left:0 !important; margin-right:0 !important; padding-left:0 !important; padding-right:0 !important; }
+html.studio:not(.pn) .panel.s2-open > .s2-block:not(#_):not(#__){ padding-left:0 !important; padding-right:0 !important; }
+
+/* 10 SETTINGS IN STUDIO STYLE. A page with several sections lists them as plain rows with a chevron; a row opens its own
+   page (st-deep). One black pill for the page's main action, the rest are text links. Backup & data leads with Export. */
+html.studio:not(.pn) #panel-settings.st-rows:not(#_){ display:flex !important; flex-direction:column; }
+html.studio:not(.pn) #panel-settings.st-rows > .st-backup{ order:-3; }
+html.studio:not(.pn) #panel-settings.st-rows > #restoreGroup{ order:-2; }
+html.studio:not(.pn) #panel-settings.st-rows > #cloudGroup{ order:-1; }
+html.studio:not(.pn) #panel-settings.st-rows > .st-fresh{ order:9; }
+html.studio:not(.pn) #panel-settings.st-rows > .group.s2-show:not(#_):not(#__){ margin:0 !important; padding:0 !important; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .group.s2-show:not(.st-backup):not(.st-fresh):not(#syncGroup) > :not(.group-head):not(#_):not(#__):not(#___):not(#____){ display:none !important; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .group.s2-show:not(.st-backup):not(.st-fresh):not(#syncGroup) > .group-head:not(#_):not(#__):not(#___){ display:block !important; position:relative !important; top:auto !important; cursor:pointer; min-height:0 !important; height:auto !important; padding:16px 36px 16px 0 !important; margin:0 !important; border:0 !important; border-top:1px solid var(--st-line) !important; background:none !important; box-shadow:none !important; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .group.s2-show.st-last > .group-head:not(#_):not(#__):not(#___){ border-bottom:1px solid var(--st-line) !important; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .group.s2-show:not(.st-backup):not(.st-fresh):not(#syncGroup) > .group-head::after{ content:"" !important; display:block !important; position:absolute; right:6px; top:50%; width:9px; height:9px; margin-top:-5px; border:0; border-top:2px solid var(--st-ink); border-right:2px solid var(--st-ink); transform:rotate(45deg); background:none; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .group.s2-show > .group-head::before{ content:none !important; display:none !important; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .group.s2-show > .group-head .collapse-chevron:not(#_):not(#__):not(#___):not(#____){ display:none !important; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .group.s2-show > .group-head .group-title:not(#_):not(#__):not(#___){ display:block !important; margin:0 !important; font:500 12px/1.25 var(--st-font,Inter,sans-serif) !important; letter-spacing:.12em !important; text-transform:uppercase !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .group.s2-show > .group-head :is(.head-est,.group-sub):not(#_):not(#__):not(#___){ display:block !important; position:static !important; float:none !important; margin:5px 0 0 !important; padding:0 !important; text-align:left !important; width:auto !important; max-width:none !important; white-space:normal !important; font:400 15px/1.35 var(--st-font,Inter,sans-serif) !important; letter-spacing:0 !important; text-transform:none !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; opacity:.78; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > #cloudGroup > .group-head:not(:has(.group-sub)) .group-title::after{ content:"Signed in"; display:block; margin-top:5px; font:400 15px/1.35 var(--st-font,Inter,sans-serif); letter-spacing:0; text-transform:none; opacity:.78; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > #cloudGroup > .group-head .group-sub:not(#_):not(#__):not(#___){ font-size:0 !important; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > #cloudGroup > .group-head .group-sub::after{ content:"Optional · not signed in"; font-size:15px; }
+/* Backup & data leads with Export: the line, the pill, Copy as a link, then when it last ran. */
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .st-backup.s2-show:not(#_){ display:flex !important; flex-direction:column; margin-bottom:26px !important; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .st-backup.s2-show > .collapsible-body:not(#_):not(#__):not(#___){ display:flex !important; height:auto !important; opacity:1 !important; padding:4px 0 0 !important; gap:12px !important; background:none !important; border:0 !important; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .st-backup.s2-show > .group-head:not(#_):not(#__):not(#___){ order:2; display:block !important; position:static !important; min-height:0 !important; padding:10px 0 0 !important; margin:0 !important; border:0 !important; background:none !important; cursor:default; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .st-backup.s2-show > .group-head :is(.group-title,.collapse-chevron):not(#_):not(#__):not(#___):not(#____){ display:none !important; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .st-backup.s2-show > .group-head .head-est:not(#_):not(#__):not(#___){ display:block !important; position:static !important; float:none !important; margin:0 !important; text-align:left !important; font:400 13px/1.4 var(--st-font,Inter,sans-serif) !important; letter-spacing:0 !important; text-transform:none !important; color:var(--st-ink) !important; opacity:.62; }
+html.studio:not(.pn) #panel-settings > .st-backup .collapsible-body > .note-head{ display:none !important; }
+html.studio:not(.pn) #panel-settings > .st-backup .collapsible-body > .score-note:first-of-type:not(#_):not(#__){ font:400 17px/1.4 var(--st-font,Inter,sans-serif) !important; color:var(--st-ink) !important; opacity:1; margin:0 0 6px !important; padding:0 !important; border:0 !important; }
+html.studio:not(.pn) #panel-settings > .st-backup .log-toggle-row:not(#_):not(#__){ display:flex !important; align-items:center !important; gap:22px !important; flex-wrap:wrap; margin:0 !important; }
+html.studio:not(.pn) #panel-settings #exportOutput:placeholder-shown{ display:none !important; }
+html.studio:not(.pn) #panel-settings #restoreGroup .note-head{ display:none !important; }
+html.studio:not(.pn) #panel-settings #restoreGroup > .fields:not(#_):not(#__):not(#___){ border:0 !important; background:none !important; box-shadow:none !important; gap:12px !important; }
+html.studio:not(.pn) #panel-settings .st-backup .log-toggle-row > #exportAllBtn:not(#_):not(#__):not(#___):not(#____){ margin:0 !important; }
+/* Start fresh is a quiet link at the foot of the page, with what it would delete beside it. */
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .st-fresh.s2-show:not(#_){ margin-top:30px !important; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .st-fresh.s2-show > :not(.group-head):not(#_):not(#__):not(#___):not(#____){ display:none !important; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .st-fresh.s2-show > .group-head:not(#_):not(#__):not(#___){ display:block !important; position:static !important; min-height:44px !important; padding:12px 0 !important; margin:0 !important; border:0 !important; background:none !important; cursor:pointer; font:400 13px/1.5 var(--st-font,Inter,sans-serif) !important; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .st-fresh.s2-show > .group-head :is(.group-sub,.collapse-chevron):not(#_):not(#__):not(#___):not(#____){ display:none !important; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .st-fresh.s2-show > .group-head .group-title:not(#_):not(#__):not(#___){ display:inline !important; font:500 13px/1.5 var(--st-font,Inter,sans-serif) !important; letter-spacing:0 !important; text-transform:none !important; text-decoration:underline; text-underline-offset:3px; color:var(--ink-bad,#B3261E) !important; -webkit-text-fill-color:var(--ink-bad,#B3261E) !important; }
+html.studio[data-studio="black"]:not(.pn) #panel-settings.st-rows:not(.st-deep) > .st-fresh.s2-show > .group-head .group-title:not(#_):not(#__):not(#___){ color:#FF8A80 !important; -webkit-text-fill-color:#FF8A80 !important; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .st-fresh.s2-show > .group-head .group-title::after{ content:"…"; }
+html.studio:not(.pn) #panel-settings.st-rows:not(.st-deep) > .st-fresh.s2-show > .group-head .head-est:not(#_):not(#__):not(#___){ display:inline !important; position:static !important; float:none !important; margin:0 0 0 10px !important; font:400 13px/1.5 var(--st-font,Inter,sans-serif) !important; letter-spacing:0 !important; text-transform:none !important; color:var(--st-ink) !important; opacity:.62; }
+/* A section's own page: only that section, open, with no head of its own (the title says it). */
+html.studio:not(.pn) #panel-settings.st-deep > .group.s2-show:not(.st-focus):not(#_):not(#__):not(#___):not(#____){ display:none !important; }
+html.studio:not(.pn) #panel-settings.st-deep > .st-focus > .group-head:not(#_):not(#__):not(#___):not(#____){ display:none !important; }
+html.studio:not(.pn) #panel-settings.st-deep > .st-focus > .collapsible-body:not(#_):not(#__){ display:flex !important; height:auto !important; opacity:1 !important; }
+html.studio:not(.pn) #panel-settings.st-deep > .st-focus > .fields:not(#_):not(#__){ padding-top:4px !important; }
+/* Buttons: one black pill, the rest text links. */
+html.studio:not(.pn) #panel-settings :is(#checkUpdateBtn,#updateBodyMetricsBtn,#copyDiagnosticsBtn,#exportAllBtn,#bulkImportBtn,#clearAllDataBtn,#cloudGroup [data-a="signin"],#cloudGroup [data-a="now"]):not(#_):not(#__):not(#___){ display:inline-flex !important; align-items:center; justify-content:center; align-self:flex-start; width:auto !important; min-width:0 !important; height:48px !important; min-height:48px !important; padding:0 24px !important; margin:6px 0 0 !important; border:0 !important; border-radius:999px !important; background:var(--st-ink) !important; color:var(--st-paper) !important; -webkit-text-fill-color:var(--st-paper) !important; font:500 12px/1 var(--st-font,Inter,sans-serif) !important; letter-spacing:.14em !important; text-transform:uppercase !important; box-shadow:none !important; cursor:pointer; }
+html.studio:not(.pn) #panel-settings :is(#copyExportBtn,#restoreFileBtn,#cloudGroup [data-a="signup"],#cloudGroup [data-a="out"],#cloudGroup [data-a="del"]):not(#_):not(#__):not(#___){ display:inline-flex !important; align-items:center; align-self:flex-start; width:auto !important; min-width:0 !important; height:auto !important; min-height:44px !important; padding:0 !important; margin:0 !important; border:0 !important; border-radius:0 !important; background:none !important; color:var(--st-ink) !important; -webkit-text-fill-color:var(--st-ink) !important; font:500 15px/1.2 var(--st-font,Inter,sans-serif) !important; letter-spacing:0 !important; text-transform:none !important; text-decoration:underline !important; text-underline-offset:4px; text-decoration-thickness:1px; box-shadow:none !important; cursor:pointer; }
+html.studio:not(.pn) #panel-settings #restoreFileBtn[hidden]:not(#_):not(#__):not(#___){ display:none !important; }
+html.studio:not(.pn) #panel-settings :is(#checkUpdateBtn,#updateBodyMetricsBtn,#copyDiagnosticsBtn,#exportAllBtn,#bulkImportBtn,#clearAllDataBtn,#copyExportBtn,#restoreFileBtn,#cloudGroup .sync-btns button)::before{ content:none !important; display:none !important; }
+html.studio:not(.pn) #panel-settings #cloudGroup .sync-btns:not(#_):not(#__){ display:flex !important; flex-wrap:wrap; align-items:center; gap:8px 22px !important; margin-top:8px; }
+html.studio:not(.pn) #panel-settings #restoreFileBtn:not(#_):not(#__):not(#___){ margin-top:-4px !important; }
+
+/* 20 TAB COLOUR (Black only, off by default): the band is a deep tint of the tab's colour, the big figures and the chosen sub-tab carry the colour. */
+html[data-tabcolour="on"].studio[data-studio="black"]:not(.pn) body::after{ background:linear-gradient(180deg,color-mix(in srgb,var(--tb) 30%,#0B0B0B) 0,color-mix(in srgb,var(--tb) 30%,#0B0B0B) 50%,rgba(11,11,11,0) 100%) !important; }
+html[data-tabcolour="on"].studio[data-studio="black"]:not(.pn) :is(.lift-sheet-panel,.morning-panel):not(#_):not(#__):not(#___):not(#____):not(#_____){ background-image:linear-gradient(180deg,color-mix(in srgb,var(--tb,transparent) 30%,#0B0B0B) 0,color-mix(in srgb,var(--tb,transparent) 30%,#0B0B0B) 65px,rgba(11,11,11,0) 130px) !important; }
+html[data-tabcolour="on"].studio[data-studio="black"]:not(.pn) .lf-sheet:not(#_):not(#__){ background-image:linear-gradient(180deg,color-mix(in srgb,var(--tb,transparent) 30%,#0B0B0B) 0,color-mix(in srgb,var(--tb,transparent) 30%,#0B0B0B) 32px,rgba(11,11,11,0) 64px) !important; }
+html[data-tabcolour="on"].studio[data-studio="black"]:not(.pn) body :is(#s2page,#s2review,#s2detail).on:not(#_):not(#__){ background:linear-gradient(180deg,color-mix(in srgb,var(--tb,#B26BFF) 30%,#0B0B0B),rgba(11,11,11,0) 280px),var(--st-paper) !important; }
+html[data-tabcolour="on"].studio[data-studio="black"]:not(.pn) body[class*="tab-"]::before{ background:color-mix(in srgb,var(--tb) 30%,#0B0B0B) !important; }
+html[data-tabcolour="on"].studio[data-studio="black"]:not(.pn) body[class*="tab-"] #s2banner :is(button.s2-line,.st-mark,.s2-line,.s2-title,.s2-date):not(#_):not(#__):not(#___){ color:#EFEDE8 !important; -webkit-text-fill-color:#EFEDE8 !important; text-shadow:none !important; }
+html[data-tabcolour="on"].studio[data-studio="black"]:not(.pn) body[class*="tab-"] :is(#s2banner .st-subs button,#s2banner [role=tablist] button,.s3-chips button,.s3-seg button,.s2-seg button,.st-seg button,#dataViewPills .type-btn):not(#_):not(#__):not(#___){ color:#EFEDE8 !important; -webkit-text-fill-color:#EFEDE8 !important; text-shadow:none !important; }
+html[data-tabcolour="on"].studio[data-studio="black"]:not(.pn) body[class*="tab-"] :is(.s3-chips button.on,.s3-seg button.on,.s2-seg button.on,.st-seg button.on,#dataViewPills .type-btn.active):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){ color:var(--tb) !important; -webkit-text-fill-color:var(--tb) !important; border-bottom-color:var(--tb) !important; opacity:1 !important; }
+html[data-tabcolour="on"].studio[data-studio="black"]:not(.pn) body[class*="tab-"] :is(main .st-blk .fig,#panel-fuel .s3-hero .mins,#panel-recover .s3-hero .mins,#fuelRings b,#s2page .big .n,#s2head .big,#musclesDataView .mv-big):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______),
+html[data-tabcolour="on"].studio[data-studio="black"]:not(.pn) body[class*="tab-"] :is(main .st-blk .fig,#panel-fuel .s3-hero .mins,#panel-recover .s3-hero .mins,#fuelRings b,#s2page .big .n,#s2head .big,#musclesDataView .mv-big) *:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______){ color:var(--tb) !important; -webkit-text-fill-color:var(--tb) !important; text-shadow:none !important; }
+html:not([data-studio="black"]) :is(#tabColourRow,#tabColourNote){ display:none !important; }
+</style>
+<script>
+/* v336: Settings as rows and pages (10) and the Tab colour switch (20). The shell calls __stSet.open/close/back
+   from its own sub-page code, so the banner, the back button and the tabs all stay one mechanism. */
+(function(){
+  var pn=document.getElementById('panel-settings');
+  var q=document.getElementById('tabColourSelect');
+  if(q){ try{ q.value=localStorage.getItem('studio:tabcolour')==='on'?'on':'off'; }catch(e){}
+    q.addEventListener('change',function(){ try{ localStorage.setItem('studio:tabcolour',q.value); }catch(e){}
+      if(q.value==='on') document.documentElement.setAttribute('data-tabcolour','on'); else document.documentElement.removeAttribute('data-tabcolour'); }); }
+  if(!pn) return;
+  var SUB={'body metrics':'Height · year born · body fat','report a problem':'Copy diagnostics · nothing is sent','where your data goes':'Stays on this phone','legal':'Terms · privacy'};
+  var NAME={'connect devices':'Devices','what the score is made of':'The score','why the score moved':'Score changes','where your data goes':'Your data','account & backup':'Account'};
+  var page=null, deep=null, tEl=null, ready=false;
+  function head(g){ return g.querySelector(':scope > .group-head'); }
+  function gt(g){ var t=g.querySelector(':scope > .group-head .group-title'); return t?t.textContent.trim().toLowerCase():''; }
+  function size(t){ return t.length>11?(t.length>16?'36px':'42px'):''; }
+  function setup(){
+    if(ready) return; ready=true;
+    var bh=pn.querySelector('.group-head[data-collapse="backupampr"]'), bg=bh&&bh.parentNode;
+    if(bg){ bg.classList.add('st-backup');
+      var body=bg.querySelector(':scope > .collapsible-body'), imp=body&&[].find.call(body.querySelectorAll(':scope > .note-head'),function(n){ return n.textContent.trim()==='Import'; });
+      if(imp){ var rg=document.createElement('div'); rg.id='restoreGroup'; rg.className='group form-panel';
+        rg.innerHTML='<div class="group-head" role="button" tabindex="0"><div class="group-title">Restore</div><span class="head-est">Paste a backup or choose a file</span></div><div class="fields"></div>';
+        var f=rg.querySelector('.fields'), n=imp; while(n){ var nx=n.nextElementSibling; f.appendChild(n); n=nx; }
+        bg.parentNode.insertBefore(rg,bg.nextSibling); } }
+    [].forEach.call(pn.querySelectorAll(':scope > .group > .group-head'),function(h){ var g=h.parentNode, t=gt(g);
+      if(t==='start fresh') g.classList.add('st-fresh');
+      if(SUB[t]&&!h.querySelector('.head-est')){ var s=document.createElement('span'); s.className='head-est st-est'; s.textContent=SUB[t]; h.insertBefore(s,h.querySelector('.collapse-chevron')); }
+      if(!h.hasAttribute('tabindex')){ h.setAttribute('tabindex','0'); h.setAttribute('role','button'); } });
+  }
+  function shown(){ return [].filter.call(pn.querySelectorAll(':scope > .group.s2-show'),function(g){ return g.id!=='syncGroup'&&head(g); }); }
+  function open(p,r,titleEl){
+    if(p!==pn) return; setup(); page=r; tEl=titleEl; leaveDeep(true);
+    var bg=pn.querySelector('.st-backup'), rg=document.getElementById('restoreGroup');
+    var on=!!(bg&&bg.classList.contains('s2-show')), cg=document.getElementById('cloudGroup');
+    if(rg) rg.classList.toggle('s2-show',on); if(cg) cg.classList.toggle('s2-show',on);   /* the account section follows Backup on its own observer, a beat later; set it now so the rows count it */
+    var gs=shown(), rows=gs.length>1; pn.classList.toggle('st-rows',rows);
+    var ord=function(g){ return g.classList.contains('st-backup')?-3:g.id==='restoreGroup'?-2:g.id==='cloudGroup'?-1:g.classList.contains('st-fresh')?9:0; };
+    var list=gs.filter(function(g){ g.classList.remove('st-first','st-last'); return !g.classList.contains('st-backup')&&!g.classList.contains('st-fresh'); })
+      .map(function(g,i){ return [ord(g),i,g]; }).sort(function(a,b){ return a[0]-b[0]||a[1]-b[1]; }).map(function(x){ return x[2]; });
+    if(list.length){ list[0].classList.add('st-first'); list[list.length-1].classList.add('st-last'); }
+  }
+  function goDeep(g){
+    if(!g) return false; deep=g; pn.classList.add('st-deep'); g.classList.add('st-focus');
+    var h=head(g), key=h&&h.dataset.collapse, body=g.querySelector(':scope > .collapsible-body');
+    if(key&&body&&body.style.display==='none'&&typeof setCollapsed==='function') try{ setCollapsed(key,false); }catch(e){}
+    var t=gt(g), name=NAME[t]||(t.charAt(0).toUpperCase()+t.slice(1));
+    if(tEl){ tEl.textContent=name; tEl.style.fontSize=size(name); }
+    if(window.scrollTo) window.scrollTo(0,0); return true;
+  }
+  function leaveDeep(quiet){
+    if(!deep&&!pn.classList.contains('st-deep')) return false;
+    if(deep) deep.classList.remove('st-focus'); deep=null; pn.classList.remove('st-deep');
+    [].forEach.call(pn.querySelectorAll('.st-focus'),function(g){ g.classList.remove('st-focus'); });
+    if(!quiet&&tEl&&page){ tEl.textContent=page.t; tEl.style.fontSize=size(page.t); if(window.scrollTo) window.scrollTo(0,0); }
+    return true;
+  }
+  function close(p){ if(p!==pn) return; leaveDeep(true); pn.classList.remove('st-rows'); page=null; }
+  /* A row opens its page instead of folding open; Export's own line and the page's lead stay where they are. */
+  function rowFrom(e){ if(!pn.classList.contains('st-rows')||pn.classList.contains('st-deep')) return null;
+    var h=e.target.closest&&e.target.closest('.group-head'); if(!h||!h.parentNode||h.parentNode.parentNode!==pn) return null; return h; }
+  pn.addEventListener('click',function(e){ var h=rowFrom(e); if(!h) return; e.stopPropagation(); e.preventDefault();
+    var g=h.parentNode; if(g.classList.contains('st-backup')) return; goDeep(g); },true);
+  pn.addEventListener('keydown',function(e){ if(e.key!=='Enter'&&e.key!==' ') return; var h=rowFrom(e); if(!h||h.parentNode.classList.contains('st-backup')) return; e.preventDefault(); h.click(); });
+  window.__stSet={ open:open, close:close,
+    back:function(){ return !!deep&&leaveDeep(false); },
+    deepTo:function(name){ if(!pn.classList.contains('st-rows')) return false; name=String(name).toLowerCase();
+      var g=shown().find(function(x){ return x.id===name||gt(x).indexOf(name)===0; }); return g?goDeep(g):false; } };
 })();
 </script>
 </body>
