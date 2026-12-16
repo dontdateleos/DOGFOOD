@@ -48332,10 +48332,11 @@ function runSecText(sec){ return sec % 60 === 0 ? `${sec / 60} min` : `${sec} s`
 function runRepsMain(r, opt){
   opt = opt || {};
   const n = opt.n || r.n, sc = opt.paceScale || 1;
-  const p = v=> (formatPace(v * sc) || '').replace('/km', '');
+  const p = v=> (Number.isFinite(+v) && +v > 0) ? (formatPace(v * sc) || '').replace('/km', '') : '';
+  const at = r.onPace != null && p(r.onPace) ? ` @ ${p(r.onPace)}` : ''; // a rep with no pace says so by saying nothing, not "@ NaN:NaN"
   if(r.kind === 'hills') return `${n} × ${runSecText(r.onSec)} uphill, jog down`;
-  if(r.kind === 'fartlek') return `${n} × ${runSecText(r.onSec)} @ ${p(r.onPace)}, ${runSecText(r.offSec)} easy`;
-  return `${n} × ${runSecText(r.onSec)} @ ${p(r.onPace)}, ${runSecText(r.offSec)} jog`;
+  if(r.kind === 'fartlek') return `${n} × ${runSecText(r.onSec)}${at}, ${runSecText(r.offSec)} easy`;
+  return `${n} × ${runSecText(r.onSec)}${at}, ${runSecText(r.offSec)} jog`;
 }
 /* The planned shape of a run as one line, or null for a plain run (old plans, easy runs). */
 function runPlanText(d, opt){
