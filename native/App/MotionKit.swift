@@ -154,8 +154,8 @@ struct CountUp<Label: View>: View {
 // MARK: presses
 
 /// Buttons press down under the finger (scale .97, 82 %, 140 ms); the tab bar's to .92; pills
-/// and the big buttons to .95 and 86 % over 120 ms. A press is felt as a light tap when it lifts
-/// (the web buzzes on click), a tab bar press too.
+/// and the big buttons to .95 and 86 % over 120 ms. A press is felt as a light tap when it completes
+/// as a tap (the web buzzes on click), a tab bar press too.
 struct StudioPress: ButtonStyle {
     enum Kind { case plain, pill, nav }
     var kind: Kind = .plain
@@ -172,7 +172,9 @@ struct StudioPress: ButtonStyle {
             .scaleEffect(p && !reduce ? scale : 1)
             .opacity(p ? op : 1)
             .animation(t.animation, value: p)
-            .onChange(of: p) { was, now in if was && !now { Haptics.play(feel) } }
+            // Felt only when the press completes as a tap: a finger that slides off, or a press
+            // that turns into a scroll, gives nothing (the web buzzes on click, not on pointerdown).
+            .simultaneousGesture(TapGesture().onEnded { Haptics.play(feel) })
     }
 }
 
@@ -263,6 +265,8 @@ struct ToastPill<Trailing: View>: View {
     @ViewBuilder var trailing: () -> Trailing
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var shownAt: Date? = nil
+    /// toastEntryOffset: up from below after a tap low on the screen, down from above after one high on it.
+    @State private var from = Motion.toastFrom
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: shownAt == nil || reduce)) { ctx in
             let ms = shownAt.map { ctx.date.timeIntervalSince($0) * 1000 } ?? 1e9
@@ -275,9 +279,10 @@ struct ToastPill<Trailing: View>: View {
             .padding(.horizontal, 18).padding(.vertical, 11)
             .background(Capsule().fill(theme.ink))
             .opacity(op)
-            .offset(y: Motion.toastFrom * (1 - mv))
+            .offset(y: from * (1 - mv))
         }
         .onAppear {
+            from = Motion.toastOffset(lastTapY: TapTracker.lastY, screenHeight: TapTracker.screenHeight)
             Haptics.play(error ? .error : .success)
             if !MotionShots.still { shownAt = Date() }
         }

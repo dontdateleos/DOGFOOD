@@ -57,9 +57,17 @@ struct RootView: View {
             }
             .ignoresSafeArea(edges: .bottom)
         }
+        // The log sheet: up on the sheet spring (440 ms, a touch past the line), down quickly, over
+        // the whole frame (the tab bar too) with the safe areas a full-screen page has.
+        .overlay {
+            ZStack {
+                if app.logOpen { LogSheetView().transition(.sheet(reduce: reduce)) }
+            }
+        }
         .celebrationLayer(app)
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
         .task {
+            TapTracker.install()
             // Apple Health, once connected: read again each time the app opens.
             if let say = await HealthReader.shared.sync(app) { app.showToast(say) }
             // Account backup, when signed in: a pass each time the app opens.
@@ -74,9 +82,6 @@ struct RootView: View {
         } message: {
             let a = app.cloudAsk
             Text("Both this phone and your account already have data. This phone: \(a?.phone ?? 0) days and sessions. Your account: \(a?.account ?? 0) days and sessions. Settings \u{2192} Backup can export a file first.")
-        }
-        .fullScreenCover(isPresented: Binding(get: { app.logOpen }, set: { app.logOpen = $0 })) {
-            LogSheetView().environment(app).celebrationLayer(app)
         }
     }
 }
