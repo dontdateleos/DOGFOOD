@@ -220,6 +220,8 @@ struct ProgramView: View {
     @State private var p: ProgramSetup? = nil
     @State private var more = false
     @State private var moreWeeks = false
+    /// The date picked for Unavailable, until Add.
+    @State private var offPick: Date? = nil
     @State private var toast: String? = nil
     /// The last Rebalance / Top up / Clear, to put back (offerWeekUndo), and what it was.
     @State private var undo: (label: String, entries: [(key: String, value: JSONValue?)])? = nil
@@ -323,19 +325,8 @@ struct ProgramView: View {
                 }
                 .buttonStyle(.studio).padding(.top, 30)
                 if moreWeeks {
-                    HStack(spacing: 10) {
-                        Text("WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
-                        ForEach([1, 4, 8], id: \.self) { n in
-                            Button { edit { $0.weeks = n } } label: {
-                                Text("\(n)").studio(13, 500).foregroundStyle(setup.weeks == n ? theme.paper : theme.ink)
-                                    .frame(width: 44, height: 30).background(Capsule().fill(setup.weeks == n ? theme.ink : .clear))
-                                    .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
-                            }
-                            .buttonStyle(.studio)
-                        }
-                    }
-                    .frame(maxWidth: .infinity).padding(.top, 14)
-                    moreActions(theme).padding(.top, 18).id("more-end")
+                    weeksAndDaysOff(setup, theme).padding(.top, 28)
+                    moreActions(theme).padding(.top, 10).id("more-end")
                 }
                 weekList(theme).padding(.top, 34)
             }
@@ -345,6 +336,73 @@ struct ProgramView: View {
         .onAppear {
             if p == nil { p = ProgramSetup(day: app.day, records: app.records, content: app.content) }
             if app.programMore { moreWeeks = true }
+        }
+    }
+
+    /// More's Weeks select (1, 4 or 8 weeks) and Unavailable: a date and Add, which marks the day
+    /// off (dayoff:<date>) so the planner leaves it empty; this week's are listed with a × to undo.
+    private func weeksAndDaysOff(_ setup: ProgramSetup, _ theme: Theme) -> some View {
+        let off = ProgramMore.unavailable(day: app.day, records: app.records)
+        return VStack(alignment: .leading, spacing: 0) {
+            Rule(theme: theme)
+            HStack(spacing: 0) {
+                Text("WEEKS").studio(11, 500).frame(width: 98, alignment: .leading)
+                Menu {
+                    ForEach(ProgramMore.weekChoices, id: \.value) { c in Button(c.label) { Haptics.play(.tick); edit { $0.weeks = c.value } } }
+                } label: {
+                    selectBox(ProgramMore.weekChoices.first { $0.value == setup.weeks }?.label ?? "\(setup.weeks) weeks", width: 97, theme)
+                }
+                .accessibilityLabel("How many weeks to generate")
+                Spacer()
+            }
+            .foregroundStyle(theme.ink).frame(height: 45)
+            Rule(theme: theme)
+            HStack(spacing: 10) {
+                Text("UNAVAILABLE").studio(11, 500).frame(width: 98, alignment: .leading)
+                ZStack {
+                    VStack(spacing: 0) {
+                        HStack {
+                            Text(offPick.map { ProgramMore.dateWords(AppDay.dayString($0, app.day.timeZone), today: app.day.today) } ?? "dd/mm/yyyy")
+                                .studio(16, 400).foregroundStyle(theme.ink.opacity(offPick == nil ? 0.75 : 1))
+                            Spacer()
+                            Image(systemName: "calendar").font(.system(size: 13, weight: .medium)).foregroundStyle(theme.ink)
+                        }
+                        .padding(.horizontal, 10).frame(height: 34)
+                        Rectangle().fill(theme.ink.opacity(0.45)).frame(height: 1)
+                    }
+                    // The system's date picker, nearly invisible over the field: a tap opens its calendar.
+                    DatePicker("Date you are unavailable", selection: Binding(get: { offPick ?? Date(timeIntervalSince1970: app.day.nowMs / 1000) }, set: { offPick = $0 }),
+                               displayedComponents: .date)
+                        .labelsHidden().environment(\.timeZone, app.day.timeZone).opacity(0.02)
+                }
+                .frame(maxWidth: .infinity)
+                Button {
+                    guard let d = offPick else { return }
+                    let ds = AppDay.dayString(d, app.day.timeZone)
+                    app.write([ProgramMore.dayOff(ds, nowMs: app.day.nowMs)])
+                    offPick = nil
+                    show("\(ProgramMore.dateWords(ds, today: app.day.today)) marked unavailable")
+                } label: {
+                    Text("ADD").studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink)
+                        .frame(width: 72, height: 48).overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).contentShape(Capsule())
+                }
+                .buttonStyle(.studio)
+            }
+            .foregroundStyle(theme.ink).frame(height: 48)
+            if !off.isEmpty {
+                HStack(spacing: 6) {
+                    Text("Unavailable:").studio(13, 500)
+                    ForEach(off, id: \.self) { d in
+                        Button { app.write([("dayoff:\(d)", nil)]) } label: {
+                            Text("\(ProgramMore.dateWords(d, today: app.day.today)) \u{00D7}").studio(13, 500)
+                                .padding(.horizontal, 10).frame(height: 28).overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1))
+                        }
+                        .buttonStyle(.studio)
+                        .accessibilityLabel("\(ProgramMore.dateWords(d, today: app.day.today)) is unavailable. Tap to clear")
+                    }
+                }
+                .foregroundStyle(theme.ink).padding(.top, 8)
+            }
         }
     }
 

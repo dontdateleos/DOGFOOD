@@ -141,3 +141,18 @@ final class ProgramMoreTests: XCTestCase {
         XCTAssertGreaterThan(blocks, 0)
     }
 }
+
+final class UnavailableTests: XCTestCase {
+    func testDaysOff() {
+        let today = TrainTests.day.today   // Wednesday 17 June 2026
+        XCTAssertEqual(ProgramMore.dateWords(today, today: today), "Today")
+        XCTAssertEqual(ProgramMore.dateWords("2026-06-16", today: today), "Yesterday")
+        XCTAssertEqual(ProgramMore.dateWords("2026-06-19", today: today), "Fri 19 Jun")
+        let w = ProgramMore.dayOff("2026-06-19", nowMs: 1000)
+        XCTAssertEqual(w.key, "dayoff:2026-06-19")
+        var recs = RecoverFuelTests.records
+        XCTAssertEqual(ProgramMore.unavailable(day: TrainTests.day, records: recs), [])
+        recs = RecordBag(recs.values.map { ($0.key, $0.value) } + [(w.key, w.value!), ("dayoff:2026-06-30", .object(JSONObject()))])
+        XCTAssertEqual(ProgramMore.unavailable(day: TrainTests.day, records: recs), ["2026-06-19"])
+    }
+}

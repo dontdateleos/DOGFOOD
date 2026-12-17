@@ -20,7 +20,7 @@ struct FigureView: View {
     let id: String
     var small = false
     var animate = true
-    /// Staggers figures on one screen (the web offsets each by 0.4 s).
+    /// Kept for callers; the stagger now comes from the figure's place among the three that move.
     var offset: Double = 0
     let theme: Theme
     @Environment(\.accessibilityReduceMotion) var reduceMotion
@@ -31,16 +31,46 @@ struct FigureView: View {
     static let heldForShots = false
     #endif
 
+    @State private var token: Int? = nil
+
     var body: some View {
         if let t = Figures.bundled {
-            if animate && !reduceMotion && !Self.heldForShots {
-                TimelineView(.periodic(from: .now, by: Figures.frame)) { tl in
-                    FigureCanvas(node: t.svg(id, Figures.k(at: tl.date.timeIntervalSinceReferenceDate, offset: offset), sm: small, lite: small), theme: theme)
+            let moving = animate && !reduceMotion && !Self.heldForShots
+            // Only the three figures nearest the middle of the screen move, 0.4 s apart (FigureStage).
+            let rank = moving ? token.flatMap { FigureRegistry.shared.live[$0] } : nil
+            Group {
+                if let rank {
+                    TimelineView(.periodic(from: .now, by: Figures.frame)) { tl in
+                        FigureCanvas(node: t.svg(id, Figures.k(at: tl.date.timeIntervalSinceReferenceDate, offset: Double(rank) * FigureStage.staggerS), sm: small, lite: small), theme: theme)
+                    }
+                } else {
+                    FigureCanvas(node: t.svg(id, 1, sm: small, lite: small), theme: theme)
                 }
-            } else {
-                FigureCanvas(node: t.svg(id, 1, sm: small, lite: small), theme: theme)
             }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { r in
+                guard moving else { return }
+                if token == nil { token = FigureRegistry.shared.newId() }
+                if let token { FigureRegistry.shared.report(token, r) }
+            }
+            .onDisappear { if let token { FigureRegistry.shared.report(token, nil) } }
         }
+    }
+}
+
+/// Where the moving figures are on screen, so each knows whether it is one of the three that move.
+@MainActor @Observable
+final class FigureRegistry {
+    static let shared = FigureRegistry()
+    private(set) var live: [Int: Int] = [:]
+    @ObservationIgnored private var frames: [Int: (top: Double, bottom: Double)] = [:]
+    @ObservationIgnored private var next = 0
+
+    func newId() -> Int { next += 1; return next }
+
+    func report(_ id: Int, _ r: CGRect?) {
+        frames[id] = r.map { (top: Double($0.minY), bottom: Double($0.maxY)) }
+        let l = FigureStage.live(frames, screenHeight: TapTracker.screenHeight)
+        if l != live { live = l }
     }
 }
 

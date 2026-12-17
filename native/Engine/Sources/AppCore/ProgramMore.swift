@@ -20,6 +20,33 @@ public enum ProgramMore {
         return chosen.isEmpty ? "Top up arms & shoulders" : "Top up priority muscles"
     }
 
+    // MARK: Unavailable dates (dayoff:<date>): the planner leaves those days empty.
+
+    /// This week's days marked unavailable (renderUnavailableDates), Monday first.
+    public static func unavailable(day: AppDay, records: RecordBag) -> [String] {
+        let mon = Day.weekStart(day.today)
+        return (0..<7).map { Day.shift(mon, $0) }.filter { records["dayoff:\($0)"] != nil }
+    }
+
+    /// What marking a day unavailable writes.
+    public static func dayOff(_ date: String, nowMs: Double) -> (key: String, value: JSONValue?) {
+        ("dayoff:\(date)", .object(JSONObject([("date", .string(date)), ("at", .number(JSONNumber(nowMs.rounded())))])))
+    }
+
+    /// logDateWords: Today, Yesterday, else "Wed 24 Jun".
+    public static func dateWords(_ ds: String, today: String) -> String {
+        if ds == today { return "Today" }
+        if ds == Day.shift(today, -1) { return "Yesterday" }
+        let parts = ds.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return ds }
+        let wd = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][Day.weekdayMon0(ds)]
+        let mo = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][parts[1] - 1]
+        return "\(wd) \(parts[2]) \(mo)"
+    }
+
+    /// The Weeks select's choices.
+    public static let weekChoices: [(value: Int, label: String)] = [(1, "1 week"), (4, "4 weeks"), (8, "8 weeks")]
+
     static func outcome(_ records: RecordBag, _ p: Plan.Planner, _ message: String, error: Bool = false) -> Outcome {
         let w = PlanBridge.changes(from: records, p)
         return Outcome(writes: w, undo: w.map { ($0.key, records[$0.key]) }, message: message, isError: error)

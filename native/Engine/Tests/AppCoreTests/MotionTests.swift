@@ -195,3 +195,13 @@ final class ContourRulesTests: XCTestCase {
         XCTAssertEqual(ContourRules.levelIn(10, atMs: 1650), 1)
     }
 }
+
+final class FigureStageTests: XCTestCase {
+    func testThreeNearestTheMiddle() {
+        let f: [Int: (top: Double, bottom: Double)] = [1: (0, 100), 2: (380, 480), 3: (500, 600), 4: (700, 800), 5: (900, 1000), 6: (-200, -10)]
+        let live = FigureStage.live(f, screenHeight: 844)
+        XCTAssertEqual(live, [2: 0, 3: 1, 4: 2])
+        XCTAssertNil(live[5])  // off screen
+        XCTAssertEqual(FigureStage.live([1: (10, 50)], screenHeight: 844), [1: 0])
+    }
+}

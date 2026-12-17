@@ -8,10 +8,10 @@ enum TapTracker {
     static var lastY: Double? = nil
     private static var installed = false
 
-    static var screenHeight: Double {
+    static let screenHeight: Double = {
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         return Double(scene?.screen.bounds.height ?? 844)
-    }
+    }()
 
     static func install() {
         guard !installed else { return }

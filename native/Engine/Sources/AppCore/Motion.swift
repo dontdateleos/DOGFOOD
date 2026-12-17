@@ -375,3 +375,25 @@ public enum Motion {
     /// Screenshots hold the banner's endless fall this far in, on both sides.
     public static let doneBannerHoldS: Double = 2
 }
+
+/* Which figures move (the figure loop's tick in index.html): of the figures on screen, the three
+   nearest the middle, each 400 ms behind the one before; the rest stand still at the end of the
+   move. */
+public enum FigureStage {
+    public static let liveCount = 3
+    public static let staggerS = 0.4
+    /// Each figure's place among the moving ones (0 nearest the middle), from its top and bottom
+    /// on screen; figures off screen or past the third are left out.
+    public static func live(_ frames: [Int: (top: Double, bottom: Double)], screenHeight vh: Double) -> [Int: Int] {
+        let mid = vh / 2
+        var vis: [(id: Int, d: Double)] = []
+        for (id, f) in frames where f.bottom >= 0 && f.top <= vh {
+            let centre: Double = (f.top + f.bottom) / 2
+            vis.append((id: id, d: abs(centre - mid)))
+        }
+        vis.sort { a, b in a.d != b.d ? a.d < b.d : a.id < b.id }
+        var out: [Int: Int] = [:]
+        for (i, v) in vis.prefix(liveCount).enumerated() { out[v.id] = i }
+        return out
+    }
+}
