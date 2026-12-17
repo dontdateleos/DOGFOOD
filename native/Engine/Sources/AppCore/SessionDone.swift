@@ -43,7 +43,8 @@ public struct SessionDone: Equatable {
     public let week: [Dot]
 
     /// Nil when nothing was saved today.
-    public init?(day: AppDay, records: RecordBag, content: EngineContent) {
+    /// `charge`: the Charge going in, for a run with no score yet ("Charge going in 12. …").
+    public init?(day: AppDay, records: RecordBag, content: EngineContent, charge: Double? = nil) {
         let t = day.today
         let all = records.keys(prefix: "training:").compactMap { records.object($0) }
         var today = all.filter { $0.string("date") == t }
@@ -94,7 +95,8 @@ public struct SessionDone: Equatable {
                 let b = Band.of(Double(p.score), early: p.early || p.vsPlan, target: false)
                 rows.append(Row(kind: .score, small: label, text: "\(p.score) \u{00B7} \(vs)" + (tail.isEmpty ? "" : " (\(tail))"), band: b?.label))
             } else {
-                let note = type == "strength" ? (firstLift ? "" : "No score: log reps and weight on a planned lift.") : ""
+                let note = type == "strength" ? (firstLift ? "" : "No score: log reps and weight on a planned lift.")
+                    : charge.map { "Charge going in \(JS.str($0)). Runs get a score after a few more." } ?? ""
                 if !note.isEmpty { rows.append(Row(kind: .note, small: label, text: note)) }
             }
         }

@@ -129,6 +129,14 @@ const SCREENS = {
   injurycheck: async pg => { await tab('insights')(pg); await pg.evaluate(() => openInjuryCheckSheet()); await pg.waitForTimeout(1200); },
   logmenu:  async pg => { await SCREENS.loglifts(pg); await pg.evaluate(() => { const b = document.querySelector('#logSheet .st-more'); b.click(); }); await pg.waitForTimeout(600);
     await pg.evaluate(() => document.querySelector('#logSheet .lf-menu').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(400); },
+  /* A run and a stretch session logged from Train: the type pill, then the card's button. The run with
+     5 km in 27.5 min typed in; the stretching flow with its first stretch done. */
+  logrun:   async pg => { await tab('insights')(pg); await pg.evaluate(() => document.querySelector('#todaySessionTypePills .type-btn[data-type="run"]').click()); await pg.waitForTimeout(1000);
+    await pg.evaluate(() => document.querySelector('.s2-hero .go').click()); await pg.waitForTimeout(1500);
+    await pg.evaluate(() => { const s = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }; s('weekRunType', 'tempo'); s('weekRunDistance', '5'); s('weekRunActualDuration', '27.5'); }); await pg.waitForTimeout(600); },
+  logstretch: async pg => { await tab('insights')(pg); await pg.evaluate(() => document.querySelector('#todaySessionTypePills .type-btn[data-type="mobility"]').click()); await pg.waitForTimeout(1000);
+    await pg.evaluate(() => document.querySelector('.s2-hero .go').click()); await pg.waitForTimeout(1500);
+    await pg.evaluate(() => document.querySelector('.s2-flow [data-fl="done"]').click()); await pg.waitForTimeout(600); },
   programmore: async pg => { await SCREENS.program(pg); await pg.evaluate(() => { const d = document.querySelector('details.week-more'); d.open = true; }); await pg.waitForTimeout(500);
     await pg.evaluate(() => { let p = document.querySelector('details.week-more'); while (p && !(p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
       if (p) p.scrollTop = p.scrollHeight; else window.scrollTo(0, document.body.scrollHeight); }); await pg.waitForTimeout(600); },

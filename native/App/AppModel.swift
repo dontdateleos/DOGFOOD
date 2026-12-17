@@ -84,6 +84,8 @@ final class AppModel {
     /// Screenshots: Train scrolled to the rows under the session; the log sheet's first ⋯ open.
     var trainScrollDemo = false
     var logMenuDemo = false
+    /// Screenshots: a run's form typed in, a stretch session's first stretch done.
+    var formDemo = false
     /// Ticks when the launch curtain splits: the launch-in (band, lines, rows, tab bar) plays on it.
     var launchToken = 0
     /// Where a view swipes sideways itself (Track's hero), so the tab swipe leaves it alone.
@@ -128,6 +130,8 @@ final class AppModel {
             case "dayopts": trainSheet = .dayOptions(launch.clock.day.today)
             case "injurycheck": trainSheet = .injuryCheck
             case "logmenu": logOpen = true; logStage = .lifts; logMenuDemo = true
+            case "logrun": trainType = "run"; logOpen = true; formDemo = true
+            case "logstretch": trainType = "mobility"; logOpen = true; formDemo = true
             case "logcooldown": logOpen = true; logStage = .cooldown
             case "rest": logOpen = true; logStage = .lifts; restDemo = true
             case "settings": tab = .build; settingsOpen = true
@@ -185,7 +189,7 @@ final class AppModel {
                 for i in l.lifts.indices { for j in l.lifts[i].sets.indices { l.lifts[i].sets[j].done = true } }
                 let sr = Readings(day: day, records: records, content: content).sr
                 write(l.saveRecords(nowMs: day.nowMs, morningScore: sr.available ? sr.shown : nil))
-                sessionDone = SessionDone(day: day, records: records, content: content)
+                sessionDone = SessionDone(day: day, records: records, content: content, charge: chargeNow)
             default: tab = Tab(rawValue: s) ?? .train
             }
         }
@@ -227,7 +231,7 @@ final class AppModel {
     func showSessionDone() {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(Int(Motion.doneShowMs)))
-            self.sessionDone = SessionDone(day: self.day, records: self.records, content: self.content)
+            self.sessionDone = SessionDone(day: self.day, records: self.records, content: self.content, charge: self.chargeNow)
         }
     }
     func closeSessionDone() { sessionDone = nil }

@@ -1,0 +1,433 @@
+import Foundation
+import Engine
+import StoreCore
+
+/* The log sheet for a run and for a stretch session (openBlockEditor's run and mobility forms,
+   with the Studio layer's run chips and live pace and its guided stretching card). What they
+   save is what the old app's Save writes: the week's block (saveBlockPlanEdits) and the training
+   record (logWeekSessionBtn). */
+
+/// What Save did: the records to write, the toast, and whether a session was logged (the
+/// Session done page follows) or the sheet stays open (an error).
+public struct FormSave {
+    public var writes: [RecordWrite]
+    public var toast: String
+    public var isError: Bool
+    public var logged: Bool
+}
+
+// MARK: a run
+
+public struct RunLog {
+    public let today: Today
+    /// runType: "" when none is picked.
+    public var runType: String
+    /// The boxes as typed.
+    public var distance: String
+    public var minutes: String
+    public var notes: String
+
+    /// The type chips: the select's options without their "/ …" (weekRunType).
+    public static let types: [(key: String, label: String)] = [
+        ("easy", "Easy"), ("long", "Long run"), ("tempo", "Tempo"), ("interval", "Intervals"),
+        ("sprint", "Sprints"), ("fartlek", "Fartlek"), ("hills", "Hill repeats"), ("race", "Race"),
+    ]
+
+    public init(_ t: Today) {
+        today = t
+        let d = t.details
+        runType = d.string("runType") ?? ""
+        distance = d.number("distanceKm").map(JS.str) ?? ""
+        minutes = ""
+        notes = Self.isGeneratedNote(d.string("notes")) ? "" : (d.string("notes") ?? "")
+        // The logged session first (applyLoggedRun).
+        if let k = t.loggedKey, let s = t.records.object(k) {
+            if let r = s.string("runType"), !r.isEmpty { runType = r }
+            if let v = s.number("distanceKm") { distance = JS.str(v) }
+            if let v = s.number("durationMin") { minutes = JS.str(v) }
+            if let n = s.string("notes") { notes = n }
+        }
+    }
+
+    /// isGeneratedRunNote: a note the planner wrote, not you.
+    public static func isGeneratedNote(_ s: String?) -> Bool {
+        let t = (s ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.hasPrefix("Auto-generated") || t.range(of: #"^Level \d+/\d+ —"#, options: .regularExpression) != nil
+    }
+
+    static func num(_ s: String) -> Double? { Double(s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")).flatMap { $0.isFinite ? $0 : nil } }
+    public var km: Double? { Self.num(distance) }
+    public var mins: Double? { Self.num(minutes) }
+
+    /// paceLabel: "5:30/km", or nil until both are in.
+    public static func paceLabel(_ km: Double?, _ min: Double?) -> String? {
+        guard let km, km > 0, let min, min > 0 else { return nil }
+        let total = Int(JS.round(min / km * 60))
+        return "\(total / 60):" + String(format: "%02d", total % 60) + "/km"
+    }
+    public var pace: String? { Self.paceLabel(km, mins) }
+
+    /// The chip tapped: picked, or unpicked when it was already.
+    public mutating func pick(_ k: String) { runType = runType == k ? "" : k }
+
+    /// formatPace without its unit, runSecText, runRepsMain and runPlanText: the planned shape of
+    /// a hard run as one line ("1.5 km easy · 6 × 90 s @ 4:30, 90 s jog · 1 km easy").
+    static func paceText(_ v: Double) -> String { let t = Int(JS.round(v * 60)); return "\(t / 60):" + String(format: "%02d", t % 60) }
+    static func secText(_ s: Double) -> String { s.truncatingRemainder(dividingBy: 60) == 0 ? "\(JS.str(s / 60)) min" : "\(JS.str(s)) s" }
+    static func repsMain(_ r: JSONObject) -> String {
+        let n = JS.str(r.number("n") ?? 0), on = r.number("onSec") ?? 0, off = r.number("offSec") ?? 0
+        let at = (r.number("onPace").map { $0 > 0 } ?? false) ? " @ \(paceText(r.number("onPace")!))" : ""
+        switch r.string("kind") {
+        case "hills": return "\(n) × \(secText(on)) uphill, jog down"
+        case "fartlek": return "\(n) × \(secText(on))\(at), \(secText(off)) easy"
+        default: return "\(n) × \(secText(on))\(at), \(secText(off)) jog"
+        }
+    }
+    public static func planText(_ d: JSONObject) -> String? {
+        if let r = d.object("reps"), (r.number("n") ?? 0) > 0 {
+            return "\(r.string("warmKm") ?? "") km easy · \(repsMain(r)) · \(r.string("coolKm") ?? "") km easy"
+        }
+        if let s = d.object("strides"), (s.number("n") ?? 0) > 0 {
+            return "\(d.number("distanceKm").map { JS.str($0) + " km " } ?? "")easy, then \(JS.str(s.number("n")!)) × \(secText(s.number("sec") ?? 0)) strides"
+        }
+        return nil
+    }
+    public var plan: String? { Self.planText(today.details) }
+
+    /// The last run before today, of the planned type when there is one (wireRunLogging's history).
+    public var lastRun: String? {
+        let t = today.day.today
+        let runs = today.records.keys(prefix: "training:").compactMap { today.records.object($0) }
+            .filter { $0.string("type") == "run" && ($0.string("date") ?? "") < t && ($0.number("distanceKm") ?? 0) != 0 }
+            .sorted { ($0.string("date") ?? "") > ($1.string("date") ?? "") }
+        let wanted = today.details.string("runType") ?? ""
+        let same = wanted.isEmpty ? [] : runs.filter { $0.string("runType") == wanted }
+        guard let r = (same.isEmpty ? runs : same).first else { return nil }
+        let months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+        let date = r.string("date") ?? ""
+        let parts = date.split(separator: "-")
+        let stamp = parts.count == 3 ? "\(parts[2]) \(months[max(0, min(11, (Int(parts[1]) ?? 1) - 1))])" : date
+        var s = (same.isEmpty ? "Last run: " : "Last \(wanted) run: ") + "\(stamp) \(JS.str(r.number("distanceKm")!)) km"
+        if let m = r.number("durationMin"), m > 0 { s += " \u{00B7} \(JS.str(JS.round(m))) min" }
+        if let p = Self.paceLabel(r.number("distanceKm"), r.number("durationMin")) { s += " \u{00B7} " + p }
+        return s
+    }
+
+    /// The bar under the form: "0:00 · 5 km · 27.5 min".
+    public func barLine(clock: String) -> String {
+        clock + " \u{00B7} " + (distance.isEmpty ? "\u{2013} km" : "\(distance) km") + " \u{00B7} " + (minutes.isEmpty ? "\u{2013} min" : "\(minutes) min")
+    }
+
+    /// Save run.
+    public func save(nowMs: Double) -> FormSave {
+        let km = self.km ?? 0, min = self.mins ?? 0
+        if !(km > 0) && !(min > 0) { return FormSave(writes: [], toast: "Add the distance or the time first", isError: true, logged: false) }
+        let t = today.day.today, slot = today.slot
+        // The plan underneath kept; the type, distance and note from the form (saveBlockPlanEdits).
+        let prev = today.details
+        var details = prev
+        details["runType"] = .string(runType)
+        details["distanceKm"] = km > 0 ? .number(km) : .null
+        details["notes"] = .string(notes.isEmpty && Self.isGeneratedNote(prev.string("notes")) ? prev.string("notes")! : notes)
+        let plan: RecordWrite = ("weekplan:\(t):\(slot)", .object(JSONObject([("type", .string("run")), ("details", .object(details))])))
+        let walkRun = prev.bool("walkRun") == true
+        if !(min > 0) || (!(km > 0) && !walkRun) {
+            return FormSave(writes: [plan], toast: today.loggedKey != nil
+                            ? "Plan saved \u{2014} the logged run is unchanged while a number is missing"
+                            : "Saved \u{2014} add distance and duration to also log it to history", isError: false, logged: false)
+        }
+        let old = today.loggedKey.flatMap { today.records.object($0) }
+        let ts = old?.number("timestamp") ?? nowMs
+        var s = JSONObject([("date", .string(t)), ("slot", .string(slot)), ("type", .string("run")), ("timestamp", .number(ts)),
+                            ("runType", .string(runType.isEmpty ? "easy" : runType)), ("distanceKm", km > 0 ? .number(km) : .null), ("durationMin", .number(min))])
+        if walkRun { s["walkRun"] = .bool(true) }
+        if let p = Self.planText(prev) { s["plan"] = .string(p) }
+        if let r = prev.object("reps"), (r.number("n") ?? 0) > 0 { s["planReps"] = .object(r) }
+        s["notes"] = .string(notes)
+        s["pace"] = .string(Self.paceLabel(km, min) ?? "")
+        let key = today.loggedKey ?? "training:\(t):\(JS.str(ts))"
+        return FormSave(writes: [plan, (key, .object(s)), ("logging:\(t)", nil), ("logdraft:\(t):\(slot)", nil)],
+                        toast: today.loggedKey != nil ? "Run updated" : "Saved & logged", isError: false, logged: true)
+    }
+}
+
+// MARK: a stretch session
+
+public struct StretchLog {
+    public struct Row: Equatable {
+        public var name: String
+        public var area: String
+        public var sets: Int
+        /// The second box: reps for a rep-based stretch, else the hold in seconds.
+        public var value: Int
+        public var isReps: Bool
+        public var category: String
+        /// A skill ladder row keeps what the plan gave it (the dataset fields).
+        public var skill: JSONObject?
+        /// The set ticks.
+        public var ticks: [Bool]
+        public var done: Int { ticks.filter { $0 }.count }
+        /// The row as the flow reads it (info): a skill row has one tick and no hold box.
+        public var flowSets: Int { skill != nil ? 1 : max(1, sets) }
+        public var flowHold: Int { skill != nil ? 0 : value }
+        public var secs: Bool { skill == nil && !isReps }
+        public var displayName: String { (skill?.string("name") ?? name).isEmpty ? "Stretch" : (skill?.string("name") ?? name) }
+    }
+
+    public let today: Today
+    public var rows: [Row]
+    /// BODY_AREAS, for the area picker and the card's kicker.
+    public let areaLabels: [(key: String, label: String)]
+
+    public init(_ t: Today) {
+        today = t
+        areaLabels = t.content.planConstants["BODY_AREAS"].entries.map { (key: $0.0, label: $0.1.str ?? $0.0) }
+        func row(_ st: JSONObject) -> Row {
+            if st.string("skill").map({ !$0.isEmpty }) == true {
+                return Row(name: st.string("name") ?? "", area: "", sets: st.int("sets") ?? 0, value: 0, isReps: false,
+                           category: st.string("category") ?? "goal", skill: st, ticks: [false])
+            }
+            let reps = st.number("reps")
+            let sets = st.number("sets").map { Int($0) } ?? 2
+            return Row(name: st.string("name") ?? "", area: st.string("area") ?? "", sets: sets,
+                       value: Int(reps ?? st.number("holdSeconds") ?? 30), isReps: reps != nil,
+                       category: st.string("category") ?? "goal", skill: nil, ticks: Array(repeating: false, count: max(1, sets)))
+        }
+        let list = t.details.objects("stretches") ?? []
+        var out: [Row] = []
+        if !list.isEmpty {
+            // By category, the five known first in their order, then any other in the order met.
+            let order = ["access", "control", "load", "integrate", "goal"]
+            var extra: [String] = []
+            for st in list { let c = st.string("category") ?? "goal"; if !order.contains(c), !extra.contains(c) { extra.append(c) } }
+            for c in order + extra { out += list.filter { ($0.string("category") ?? "goal") == c }.map(row) }
+        } else {
+            // NOT A BLANK FORM: the next stretching session this week, else today's cooldown, five at most.
+            var pre: [JSONObject] = []
+            for k in 0..<7 where pre.isEmpty {
+                let d = Day.shift(t.day.today, k)
+                for sl in ["am", "pm"] {
+                    if let b = t.records.object("weekplan:\(d):\(sl)"), b.string("type") == "mobility",
+                       let s = b.object("details")?.objects("stretches"), !s.isEmpty {
+                        pre = Array(s.filter { $0.bool("isReadinessTest") != true }.prefix(5)); break
+                    }
+                }
+            }
+            if pre.isEmpty, let c = LogSheet(t).cooldown {
+                pre = c.drills.prefix(5).map { d in
+                    let nm = d.text.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
+                    return JSONObject([("name", .string(nm.prefix(1).uppercased() + nm.dropFirst())), ("sets", .number(1)), ("holdSeconds", .number(30))])
+                }
+            }
+            out = pre.map(row)
+            if out.isEmpty { out = [Self.blank] }
+        }
+        rows = out
+    }
+
+    static let blank = Row(name: "", area: "", sets: 2, value: 30, isReps: false, category: "goal", skill: nil, ticks: [false, false])
+
+    /// Add a stretch.
+    public mutating func addRow() { rows.append(Self.blank) }
+    public mutating func removeRow(_ i: Int) { if rows.indices.contains(i) { rows.remove(at: i) } }
+    /// A new sets count keeps as many ticks as were on.
+    public mutating func setSets(_ i: Int, _ n: Int) {
+        guard rows.indices.contains(i), rows[i].skill == nil else { return }
+        let on = rows[i].done, m = max(1, n)
+        rows[i].sets = n
+        rows[i].ticks = (0..<m).map { $0 < on }
+    }
+    public mutating func toggleTick(_ i: Int, _ j: Int) {
+        guard rows.indices.contains(i), rows[i].ticks.indices.contains(j) else { return }
+        rows[i].ticks[j].toggle()
+    }
+    /// The next unticked set of a row (tickSet).
+    public mutating func tickNext(_ i: Int) {
+        guard rows.indices.contains(i), let j = rows[i].ticks.firstIndex(of: false) else { return }
+        rows[i].ticks[j] = true
+    }
+
+    /// The rows the flow and the bar count: those with a name, and the skill rows (rowsOf).
+    public var live: [Int] { rows.indices.filter { rows[$0].skill != nil || !rows[$0].name.trimmingCharacters(in: .whitespaces).isEmpty } }
+    public var total: Int { live.reduce(0) { $0 + rows[$1].ticks.count } }
+    public var doneSets: Int { live.reduce(0) { $0 + rows[$1].done } }
+    public func areaLabel(_ k: String) -> String? { k.isEmpty ? nil : areaLabels.first { $0.key == k }?.label }
+
+    /// The bar: shown once a set is ticked (nil before).
+    public func bar(clock: String) -> (title: String, line: String)? {
+        let d = doneSets, n = total
+        guard d > 0 else { return nil }
+        return (d >= n ? "All sets done" : "Save your session", "\(clock) \u{00B7} \(d) of \(n) sets")
+    }
+
+    /// Save: each row set to the sets ticked (applyTicks), the week's block rebuilt from the rows,
+    /// and the session of what was ticked.
+    public func save(nowMs: Double) -> FormSave {
+        let t = today.day.today, slot = today.slot
+        var plan: [JSONValue] = [], logged: [JSONValue] = []
+        var totalHold = 0.0, any = false
+        for r in rows {
+            let d = r.done
+            if let sk = r.skill {
+                func put(_ o: inout JSONObject, _ k: String, _ v: JSONValue?) { if let v { o[k] = v } }
+                var o = JSONObject([("name", .string(sk.string("name") ?? "")), ("area", .string("")), ("skill", .string(sk.string("skill") ?? "")),
+                                    ("skillLabel", .string(sk.string("skillLabel") ?? "")), ("levelIndex", sk.number("levelIndex").map { .number($0) } ?? .null)])
+                put(&o, "levelCount", sk.number("levelCount").map { .number($0) })
+                o["sets"] = .number(Double(d))
+                o["holdSeconds"] = (sk.number("holdSeconds") ?? 0) > 0 ? .number(sk.number("holdSeconds")!) : .null
+                o["reps"] = (sk.number("reps") ?? 0) > 0 ? .number(sk.number("reps")!) : .null
+                o["perSide"] = .bool(sk.bool("perSide") == true)
+                o["isReadinessTest"] = .bool(sk.bool("isReadinessTest") == true)
+                put(&o, "passed", sk.bool("passed").map { .bool($0) })
+                put(&o, "evidence", sk.string("evidence").flatMap { $0.isEmpty ? nil : .string($0) })
+                put(&o, "nextLevelLabel", sk.string("nextLevelLabel").flatMap { $0.isEmpty ? nil : .string($0) })
+                o["category"] = .string(r.category)
+                plan.append(.object(o))
+                guard d > 0 else { continue }
+                let hold = (sk.number("holdSeconds") ?? 0).rounded(.towardZero)
+                if d > 0 || hold > 0 || sk.number("reps") != nil { any = true }
+                var l = JSONObject([("name", .string(sk.string("name") ?? "")), ("sets", .number(Double(d))), ("holdSeconds", .number(hold)), ("area", .string("")),
+                                    ("skill", .string(sk.string("skill") ?? "")), ("levelIndex", sk.number("levelIndex").map { .number($0) } ?? .null),
+                                    ("isReadinessTest", .bool(sk.bool("isReadinessTest") == true))])
+                l["reps"] = (sk.number("reps") ?? 0) > 0 ? .number(sk.number("reps")!) : .null
+                l["perSide"] = .bool(sk.bool("perSide") == true)
+                if sk.bool("isReadinessTest") == true, let p = sk.bool("passed") { l["passed"] = .bool(p) }
+                logged.append(.object(l))
+                totalHold += Double(d) * hold
+            } else {
+                let name = r.name.trimmingCharacters(in: .whitespaces)
+                guard !name.isEmpty else { continue }
+                plan.append(.object(JSONObject([("name", .string(name)), ("area", .string(r.area)), ("sets", .number(Double(d > 0 ? d : 2))),
+                                                ("holdSeconds", r.isReps ? .null : .number(Double(r.value > 0 ? r.value : 30))),
+                                                ("reps", r.isReps ? .number(Double(r.value > 0 ? r.value : 8)) : .null), ("category", .string(r.category))])))
+                guard d > 0 else { continue }
+                any = true
+                // The second box goes in as holdSeconds whatever it holds, as the old app's save reads it.
+                logged.append(.object(JSONObject([("name", .string(name)), ("sets", .number(Double(d))), ("holdSeconds", .number(Double(r.value))), ("area", .string(r.area)),
+                                                  ("skill", .null), ("levelIndex", .null), ("isReadinessTest", .bool(false)), ("perSide", .bool(false))])))
+                totalHold += Double(d * r.value)
+            }
+        }
+        let planW: RecordWrite = ("weekplan:\(t):\(slot)", .object(JSONObject([("type", .string("mobility")), ("details", .object(JSONObject([("stretches", .array(plan))])))])))
+        guard any else { return FormSave(writes: [planW], toast: "Saved \u{2014} add sets/hold time to also log it to history", isError: false, logged: false) }
+        let old = today.loggedKey.flatMap { today.records.object($0) }
+        let ts = old?.number("timestamp") ?? nowMs
+        let s = JSONObject([("date", .string(t)), ("slot", .string(slot)), ("type", .string("mobility")), ("timestamp", .number(ts)),
+                            ("stretches", .array(logged)), ("totalHoldSeconds", .number(totalHold))])
+        let key = today.loggedKey ?? "training:\(t):\(JS.str(ts))"
+        return FormSave(writes: [planW, (key, .object(s))], toast: today.loggedKey != nil ? "Session updated" : "Session logged", isError: false, logged: true)
+    }
+}
+
+// MARK: the guided stretching card (the Flow bar)
+
+/* GUIDED STRETCHING: the stretch you are on has a card at the top. A hold counts down, ticks the
+   set when it ends and, with Auto-start next on, gets ready for 5 s and starts the next hold; a
+   rep-based stretch shows its reps and Done set. Pause and Skip; a skipped stretch stays unticked. */
+public struct StretchFlow: Equatable {
+    public enum Mode: Equatable { case idle, hold, rest, paused }
+    public var mode: Mode = .idle
+    public var endAt: Double = 0
+    public var total: Double = 0
+    /// Seconds left when paused.
+    public var left: Double = 0
+    public var skip: Set<Int> = []
+    public var auto = true
+    public init(auto: Bool = true) { self.auto = auto }
+
+    public struct Card: Equatable {
+        public struct Button: Equatable { public var act: String, title: String, main: Bool }
+        public var kicker: String, name: String, detail: String, clock: String
+        /// The thin bar under the clock, 0…1.
+        public var bar: Double
+        public var buttons: [Button]
+        /// "Next: set 2", "Next: Couch stretch", "Last one"; nil on the end card.
+        public var next: String?
+    }
+
+    /// The stretch on now: the first live row with a set to tick that was not skipped.
+    public func current(_ log: StretchLog) -> Int? {
+        let live = log.live
+        for (i, r) in live.enumerated() where !skip.contains(i) && log.rows[r].done < log.rows[r].ticks.count { return i }
+        return nil
+    }
+
+    static func fmt(_ sec: Double) -> String { let s = max(0, Int(ceil(sec))); return "\(s / 60):" + String(format: "%02d", s % 60) }
+
+    public func secondsLeft(_ nowMs: Double) -> Double { mode == .paused ? left : (endAt - nowMs) / 1000 }
+
+    public func card(_ log: StretchLog, nowMs: Double) -> Card? {
+        let live = log.live
+        guard !live.isEmpty else { return nil }
+        let tot = log.total, dn = log.doneSets
+        guard let ci = current(log) else {
+            return Card(kicker: "Stretching", name: dn > 0 ? "That is the session" : "Nothing left to do", detail: "\(dn) of \(tot) sets done",
+                        clock: "", bar: 1, buttons: [], next: nil)
+        }
+        let r = log.rows[live[ci]]
+        let setNo = r.done + 1
+        let n = r.ticks.count
+        var kk = "Stretch \(ci + 1) of \(live.count)"
+        if let a = log.areaLabel(r.area) { kk += " \u{00B7} " + a }
+        let later = (ci + 1..<live.count).filter { !skip.contains($0) }
+        let next = r.done + 1 < n ? "Next: set \(setNo + 1)" : later.first.map { "Next: " + log.rows[live[$0]].displayName } ?? "Last one"
+        let hold = r.flowHold
+        let detail = "Set \(setNo) of \(n)" + (hold > 0 ? " \u{00B7} \(hold)" + (r.secs ? " s hold" : " reps") : "")
+        let left = secondsLeft(nowMs)
+        let frac = total > 0 ? min(1, max(0, 1 - left / total)) : 0
+        switch mode {
+        case .hold, .rest:
+            return Card(kicker: (mode == .rest ? "Get ready \u{00B7} " : "") + kk, name: r.displayName, detail: detail, clock: Self.fmt(left), bar: frac,
+                        buttons: [.init(act: "pause", title: "Pause", main: false), .init(act: "skip", title: "Skip", main: false),
+                                  mode == .hold ? .init(act: "done", title: "Done early", main: true) : .init(act: "now", title: "Start now", main: true)], next: next)
+        case .paused:
+            return Card(kicker: kk, name: r.displayName, detail: detail, clock: Self.fmt(left), bar: frac,
+                        buttons: [.init(act: "resume", title: "Resume", main: true), .init(act: "skip", title: "Skip", main: false)], next: next)
+        case .idle where r.secs:
+            return Card(kicker: kk, name: r.displayName, detail: detail, clock: Self.fmt(Double(hold > 0 ? hold : 30)), bar: 0,
+                        buttons: [.init(act: "start", title: "Start hold", main: true), .init(act: "skip", title: "Skip", main: false)], next: next)
+        case .idle:
+            return Card(kicker: kk, name: r.displayName, detail: detail, clock: hold > 0 ? "\(hold) reps" : "", bar: Double(dn) / Double(max(1, tot)),
+                        buttons: [.init(act: "done", title: "Done set", main: true), .init(act: "skip", title: "Skip", main: false)], next: next)
+        }
+    }
+
+    mutating func startHold(_ log: StretchLog, _ ci: Int, nowMs: Double) {
+        let h = log.rows[log.live[ci]].flowHold
+        mode = .hold; total = Double(h > 0 ? h : 30); endAt = nowMs + total * 1000
+    }
+
+    /// A button on the card. Returns true when a set was ticked (the buzz).
+    @discardableResult
+    public mutating func act(_ a: String, _ log: inout StretchLog, nowMs: Double) -> Bool {
+        let ci = current(log)
+        switch a {
+        case "start": if let ci { startHold(log, ci, nowMs: nowMs) }
+        case "now": if let ci, log.rows[log.live[ci]].secs { startHold(log, ci, nowMs: nowMs) }
+        case "pause": left = (endAt - nowMs) / 1000; mode = .paused
+        case "resume": mode = .hold; endAt = nowMs + left * 1000
+        case "done": if let ci { mode = .idle; log.tickNext(log.live[ci]); return true }
+        case "skip": if let ci { mode = .idle; skip.insert(ci) }
+        default: break
+        }
+        return false
+    }
+
+    /// The quarter-second step while a hold or a get-ready runs. Returns true when a hold ended
+    /// and ticked its set.
+    @discardableResult
+    public mutating func step(_ log: inout StretchLog, nowMs: Double) -> Bool {
+        guard mode == .hold || mode == .rest else { return false }
+        guard let ci = current(log) else { mode = .idle; return false }
+        let left = (endAt - nowMs) / 1000
+        if mode == .hold && left <= 0 {
+            log.tickNext(log.live[ci])
+            if current(log) != nil && auto { mode = .rest; total = 5; endAt = nowMs + 5000 } else { mode = .idle }
+            return true
+        }
+        if mode == .rest && left <= 0 {
+            if let nx = current(log), log.rows[log.live[nx]].secs { startHold(log, nx, nowMs: nowMs) } else { mode = .idle }
+        }
+        return false
+    }
+}
