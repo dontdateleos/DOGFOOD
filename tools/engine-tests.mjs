@@ -1317,6 +1317,10 @@ const results = await p.evaluate(async () => {
       { kind: 'cycle', start: new Date(at(17)).toISOString(), end: new Date(at(18)).toISOString(), durationMin: 60 } ] }];
     const ow = outsideWorkouts(entries, [{ date: day, type: 'strength', timestamp: at(8) - 120000, startedAt: at(7) + 300000 }]);
     t('ext.skips_logged_duplicate', ow.length === 1 && ow[0].kind === 'cycle', JSON.stringify(ow));
+    const ow2 = outsideWorkouts([{ date: day, appleRuns: [{ start: new Date(at(6)).toISOString(), durationMin: 40 }], appleWorkouts: [
+      { kind: 'cardio', start: new Date(at(6) + 60000).toISOString(), end: new Date(at(6) + 41 * 60000).toISOString(), durationMin: 40 },
+      { kind: 'sport', start: new Date(at(19)).toISOString(), end: new Date(at(20)).toISOString(), durationMin: 60 } ] }], []);
+    t('ext.skips_watch_copy_of_health_run', ow2.length === 1 && ow2[0].kind === 'sport', JSON.stringify(ow2));
     const dates = [], ents = [], mask = [];
     for(let i = 0; i < 30; i++){ dates.push('d' + i); mask.push(false); ents.push({ restingHR: 52 + (i % 3) * 0.5 + (i >= 26 ? 8 : 0), spo2: 97 + (i % 2) * 0.4 - (i >= 26 ? 3 : 0) }); }
     const ir = illnessRadar({ entries: ents, dates, baselineMask: mask, hrvSource: null });
