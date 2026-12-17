@@ -537,7 +537,7 @@ public enum Signal {
         return weeks
     }
     /// blockTimeline / getBlockPosition, for blocks whose type no goal sets.
-    static func blockPosition(_ date: String, anchor: String, _ inp: SignalInputs) -> (weekInBlock: Int, blocksCompleted: Int) {
+    public static func blockPosition(_ date: String, anchor: String, _ inp: SignalInputs) -> (weekInBlock: Int, blocksCompleted: Int) {
         let days = Day.between(anchor, Day.weekStart(date))
         var rest = max(0, Int((Double(days) / 7).rounded(.down)))
         var cum = 0, i = 0

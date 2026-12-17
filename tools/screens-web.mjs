@@ -1,0 +1,113 @@
+/* SCREENS (WEB) — reference screenshots of the current app, for matching the Swift screens
+   against (docs/swift/PLAN.md, step 3: "each screen matched against the current app's screenshot").
+
+   Builds www/ (node tools/build-web.mjs), serves it (uses a server already on PORT if it serves
+   the same index.html, otherwise starts its own on a free port and stops it after), freezes the
+   clock at 2026-06-17 07:30 Brisbane like tools/spec-dump.mjs, loads the made-up
+   spec/backup-sample.json into storage the way the app's Bulk Import does (storage.set of
+   storageValueFor(value) per key, then a reload), and screenshots each screen at 390x844, scale 2,
+   in White and Studio Black:
+
+     docs/swift/screens/web/<screen>-<theme>.png      theme: white | black
+
+   Two settings in the sample are overridden after the import: studio:mode (the theme being shot)
+   and appearance:textScale (the sample says 1.1; own text size is cut from the Swift app, CUTS.md
+   #17, so both sides are shot at the default size).
+
+   Deterministic: run it twice and the PNGs are identical (it checks one screen twice itself).
+   Needs the Inter font installed (fc-list | grep Inter) and Playwright's Chromium.
+   Run:  node tools/screens-web.mjs            all screens
+         node tools/screens-web.mjs train log  only these */
+import { chromium } from 'playwright';
+import { readFileSync, writeFileSync, mkdirSync } from 'fs';
+import { execSync, spawn } from 'child_process';
+import { createHash } from 'crypto';
+import net from 'net';
+
+const SPEC_TODAY = '2026-06-17T07:30:00+10:00';   // a Wednesday, Brisbane time (as spec-dump.mjs)
+const OUT = 'docs/swift/screens/web';
+const THEMES = ['white', 'black'];
+
+/* Each screen: how to get there from a fresh load. The Train screen is the Workouts tab
+   (data-tab="insights"), which holds today's session; the log sheet is what its Resume / Start
+   button opens (openLogFromAnywhere), on its first stage (Warm-up), and loglifts is the same sheet
+   on Lifts. The tab bar reads Train, Fuel, Recover, Build, Track; Track is data-tab="data".
+   Settings is the gear. Only the first 844 points of each screen are shot. */
+const tab = t => async pg => { await pg.evaluate(t => document.querySelector(`.tab[data-tab="${t}"]`).click(), t); await pg.waitForTimeout(900); };
+const SCREENS = {
+  train:    tab('insights'),
+  log:      async pg => { await tab('insights')(pg); await pg.evaluate(() => openLogFromAnywhere()); await pg.waitForTimeout(1200); },
+  loglifts: async pg => { await SCREENS.log(pg); await pg.evaluate(() => [...document.querySelectorAll('#logSheet button')].find(b => b.textContent.trim() === 'Lifts').click()); await pg.waitForTimeout(1000); },
+  fuel:     tab('fuel'),
+  recover:  tab('recover'),
+  build:    tab('plan'),
+  track:    tab('data'),
+  settings: async pg => { await pg.evaluate(() => document.querySelector('.s2-gear').click()); await pg.waitForTimeout(900); },
+};
+
+execSync('node tools/build-web.mjs', { stdio: 'inherit' });
+const www = readFileSync('www/index.html');
+const md5 = b => createHash('md5').update(b).digest('hex');
+
+/* A server already on PORT is used only if it serves this build. */
+let port = process.env.PORT || '8899', server = null;
+try {
+  const r = await fetch(`http://127.0.0.1:${port}/index.html`);
+  if (md5(Buffer.from(await r.arrayBuffer())) !== md5(www)) throw new Error('different build');
+} catch (e) {
+  port = await new Promise(res => { const s = net.createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => res(String(p))); }); });
+  server = spawn('python3', ['-m', 'http.server', port, '--bind', '127.0.0.1'], { cwd: 'www', stdio: 'ignore' });
+  for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${port}/index.html`); break; } catch (e) { await new Promise(r => setTimeout(r, 200)); } }
+}
+
+const sample = readFileSync('spec/backup-sample.json', 'utf8');
+const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium' });
+
+async function shoot(theme, name) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, timezoneId: 'Australia/Brisbane' });
+  /* Nothing leaves the machine: the cloud sync is not asked, and Inter comes from the fonts
+     installed here (the page's Google Fonts link is refused), so every run renders the same. */
+  await ctx.route(u => !/^http:\/\/127\.0\.0\.1[:/]/.test(String(u)), r => r.abort());
+  const pg = await ctx.newPage();
+  const errs = []; pg.on('pageerror', e => errs.push(String(e)));
+  await pg.clock.setFixedTime(new Date(SPEC_TODAY));
+  await pg.goto(`http://127.0.0.1:${port}/index.html`);
+  await pg.waitForTimeout(3500);
+  /* The app's Bulk Import, minus its snapshot and its result line. */
+  await pg.evaluate(async ({ text, theme }) => {
+    const res = await window.storage.list('');
+    for (const k of (res && res.keys) || []) await window.storage.delete(k);
+    const data = JSON.parse(text);
+    for (const k of Object.keys(data)) await window.storage.set(k, storageValueFor(data[k]));
+    await window.storage.set('studio:mode', theme);
+    await window.storage.set('appearance:textScale', '1');
+  }, { text: sample, theme });
+  await pg.reload();
+  await pg.waitForTimeout(3500);
+  await SCREENS[name](pg);
+  /* No blinking caret, no running animation in the shot. */
+  await pg.addStyleTag({ content: '*,*::before,*::after{caret-color:transparent !important;animation-play-state:paused !important;transition:none !important}' });
+  await pg.waitForTimeout(300);
+  const png = await pg.screenshot({ animations: 'disabled' });
+  await ctx.close();
+  if (errs.length) console.log(`${name}-${theme} page errors:`, errs.slice(0, 3));
+  return png;
+}
+
+const want = process.argv.slice(2).filter(a => SCREENS[a]);
+const names = want.length ? want : Object.keys(SCREENS);
+mkdirSync(OUT, { recursive: true });
+try {
+  for (const theme of THEMES) for (const name of names) {
+    const png = await shoot(theme, name);
+    writeFileSync(`${OUT}/${name}-${theme}.png`, png);
+    console.log(`${OUT}/${name}-${theme}.png`);
+  }
+  /* The self-check: the first screen again must come out the same. */
+  const again = await shoot(THEMES[0], names[0]);
+  if (md5(again) !== md5(readFileSync(`${OUT}/${names[0]}-${THEMES[0]}.png`))) { console.error('NOT DETERMINISTIC'); process.exitCode = 1; }
+  else console.log('deterministic: yes');
+} finally {
+  await b.close();
+  if (server) server.kill();
+}

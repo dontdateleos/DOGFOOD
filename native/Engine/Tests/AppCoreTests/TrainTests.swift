@@ -1,0 +1,86 @@
+import XCTest
+import Foundation
+@testable import AppCore
+import Engine
+import StoreCore
+
+/* The Train screen and the log sheet on the made-up sample (spec/backup-sample.json) at the
+   frozen moment the web reference shots use (2026-06-17 07:30 Brisbane). Every expected string
+   is what the current app shows on that page (docs/swift/screens/web/train-*.png, log-*.png,
+   loglifts-*.png). */
+final class TrainTests: XCTestCase {
+    static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../..").standardized
+    static let content = try! EngineContent(librariesJSON: Data(contentsOf: root.appendingPathComponent("spec/libraries.json")))
+    static let records = RecordBag(file: try! BackupFile(contentsOf: root.appendingPathComponent("spec/backup-sample.json")))
+    static let day = AppDay(today: "2026-06-17", nowMs: 1_781_645_400_000, timeZone: TimeZone(identifier: "Australia/Brisbane")!)
+    static var today: Today { Today(day: day, records: records, content: content) }
+
+    func testDay() {
+        XCTAssertEqual(Self.day.dateLine, "Wednesday 17 Jun.")
+        XCTAssertEqual(Self.day.clock(1_781_643_600_000), "7:00 AM")
+        XCTAssertEqual(AppDay.dayString(Date(timeIntervalSince1970: 1_781_645_400), Self.day.timeZone), "2026-06-17")
+    }
+
+    func testTrainScreen() {
+        let s = TrainScreen(Self.today)
+        XCTAssertEqual(s.state, .inProgress)
+        XCTAssertEqual(s.label, "Today \u{00B7} in progress")
+        XCTAssertEqual(s.title, "Full body")
+        XCTAssertEqual(s.caption, "Started at 7:00 AM. Pick up where you left off.")
+        XCTAssertEqual(s.button, "Resume")
+        XCTAssertEqual(s.heading, "The workout")
+        XCTAssertEqual(s.rows.map(\.name), ["Back Squat", "Medicine Ball Rotational Throw", "Barbell Row", "90/90 External Rotation"])
+        XCTAssertEqual(s.rows.map(\.dose), ["5 \u{00D7} 3\u{2013}6", "3 \u{00D7} 1\u{2013}5", "3 \u{00D7} 6\u{2013}10", "3 \u{00D7} 8\u{2013}12"])
+        XCTAssertEqual(s.rows.map(\.sub), ["85 kg \u{00B7} lighter for injury", nil, nil, nil])
+    }
+
+    func testWarmup() {
+        let l = LogSheet(Self.today)
+        let w = try! XCTUnwrap(l.warmup)
+        XCTAssertEqual(w.drills.map(\.text), ["Band monster walks", "FIFA 11+ walking lunge", "Quadruped reach-throughs", "Wrist/forearm rotations",
+                                              "Ramp up on Back Squat: 35kg\u{00D7}5, 50kg\u{00D7}3, 67.5kg\u{00D7}2, 77.5kg\u{00D7}1 \u{2014} 3 min"])
+        XCTAssertEqual(w.drills.map(\.dose), ["8-10/side", "10/side", "\u{00D7}8-10", "8-10/side", nil])
+        XCTAssertEqual(w.drills.map(\.stage), ["MOVE", "MOVE", "MOVE", "MOVE", "PRIME"])
+        XCTAssertEqual(w.drills.map(\.key), ["d1nyz9gr", "df0z1v0", "d1oedodq", "d1e6uj7r", "d8z7ekh"])
+        XCTAssertEqual(w.line, "6 min \u{00B7} 1 of 5")
+        XCTAssertEqual(w.big.value, "5"); XCTAssertEqual(w.big.unit, "min left")
+        XCTAssertEqual(w.ticks.filter(\.tall).count, 5)
+        XCTAssertEqual(w.ticks.filter(\.on).count, 10)
+        XCTAssertEqual(l.cooldown?.drills.count, 5)
+    }
+
+    func testLifts() {
+        let l = LogSheet(Self.today)
+        XCTAssertEqual(l.progressLine, "4 of 13 sets \u{00B7} Medicine Ball Rotational Throw")
+        let sq = l.lifts[0]
+        XCTAssertEqual(sq.aim, "4 sets \u{00B7} Aim 3\u{2013}6 reps at 107.5 kg \u{2191} +2.5 vs last")
+        XCTAssertEqual(sq.range, "3\u{2013}6")
+        XCTAssertEqual(sq.last(0), "last 105 kg")
+        XCTAssertEqual(sq.sets, Array(repeating: LogSheet.SetRow(reps: 5, weight: 107.5, done: true), count: 4))
+        XCTAssertEqual(sq.plates(min: 1.25), "20 kg bar + 25 + 15 + 2.5 + 1.25 each side")
+        XCTAssertEqual(sq.rir, 2)
+        XCTAssertEqual(sq.feltEasy(jump: l.plateJump), "Felt easy. +2.5 kg next time?")
+        XCTAssertEqual(l.lifts.map { $0.sets.count }, [4, 3, 3, 3])
+    }
+
+    func testSave() {
+        var l = LogSheet(Self.today)
+        l.lifts[1].sets[0].done = true
+        let out = l.saveRecords(nowMs: Self.day.nowMs)
+        XCTAssertEqual(out.map(\.key), ["training:2026-06-17:1781645400000", "logging:2026-06-17", "logdraft:2026-06-17:am"])
+        let s = try! XCTUnwrap(out[0].value?.object)
+        XCTAssertEqual(s.string("type"), "strength"); XCTAssertEqual(s.string("workoutTag"), "full_body")
+        XCTAssertEqual(s.number("durationMin"), 30); XCTAssertEqual(s.number("startedAt"), 1_781_643_600_000)
+        let ex = s.objects("exercises")!
+        XCTAssertEqual(ex.map { $0.string("name") }, ["Back Squat", "Medicine Ball Rotational Throw"])
+        XCTAssertEqual(ex[0].number("sets"), 4); XCTAssertEqual(ex[0].number("weight"), 107.5); XCTAssertEqual(ex[0].number("volume"), 2150)
+        XCTAssertEqual(ex[0].object("effort")?.number("rir"), 2)
+        // Read back through the typed view the Store's screens use.
+        let v = try! XCTUnwrap(TrainingView(out[0].value!))
+        XCTAssertEqual(v.exercises.count, 2)
+        XCTAssertTrue(v.issues().isEmpty, "\(v.issues())")
+        // The draft keeps what is done.
+        let dr = l.draftRecords(nowMs: Self.day.nowMs)
+        XCTAssertEqual(dr.map(\.key), ["logdraft:2026-06-17:am"])
+    }
+}

@@ -18,3 +18,7 @@ native/Engine/.build/
 # A real phone's export, for the data layer's private round-trip tests (docs/swift/DATA.md).
 # It holds the owner's own data: never commit it.
 native/Engine/Tests/Private/
+# The Swift app's generated project (cd native && xcodegen generate)
+native/Pacemade.xcodeproj/
+native/Pacemade-Info.plist
+native/build/

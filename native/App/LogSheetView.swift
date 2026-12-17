@@ -1,0 +1,386 @@
+import SwiftUI
+import AppCore
+import StoreCore
+
+/* The log sheet: today's session over everything else. Warm-up, Lifts and Cooldown as steps;
+   each lift's sets as rows to tick (kg and reps in boxes, last time beside them); Log set for
+   the next one; Save writes the training record. Layout and copy from the current app's
+   Studio log sheet, measured off its screenshots at 390 pt wide. */
+struct LogSheetView: View {
+    @Environment(AppModel.self) private var app
+    @State private var sheet: LogSheet?
+    @State private var openedAt = Date()
+    @State private var editing: (lift: Int, set: Int, field: String)? = nil
+    @State private var editText = ""
+
+    var body: some View {
+        let theme = app.theme
+        GeometryReader { geo in
+            ZStack(alignment: .bottom) {
+                theme.paper.ignoresSafeArea()
+                if let s = sheet {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            head(s, theme)
+                            stages(s, theme).padding(.top, 36)
+                            switch app.logStage {
+                            case .warmup: if let w = s.warmup { prep(w, theme, list: "warmup") }
+                            case .cooldown: if let c = s.cooldown { prep(c, theme, list: "cooldown") }
+                            case .lifts: lifts(s, theme)
+                            }
+                            Spacer(minLength: 140)
+                        }
+                        .padding(.top, geo.safeAreaInsets.top)
+                        .background(alignment: .top) {
+                            BandBackground(color: theme.band(.train), paper: theme.paper,
+                                           solidEnd: geo.safeAreaInsets.top + 70, fadeEnd: geo.safeAreaInsets.top + 140)
+                        }
+                    }
+                    .scrollIndicators(.hidden)
+                    .ignoresSafeArea(edges: .top)
+                    if app.logStage == .lifts, let n = s.next { logBar(s, n, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
+                }
+            }
+            .ignoresSafeArea(edges: .bottom)
+        }
+        .preferredColorScheme(theme.mode == .black ? .dark : .light)
+        .onAppear { if sheet == nil { sheet = LogSheet(app.today); openedAt = app.clock.now } }
+        .alert(editing?.field == "kg" ? "Kg" : "Reps", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
+            TextField("", text: $editText).keyboardType(.decimalPad)
+            Button("Done") { commitEdit() }
+            Button("Cancel", role: .cancel) { editing = nil }
+        }
+    }
+
+    // MARK: the top: back, Hurt something, the session's name and clock
+
+    private func head(_ s: LogSheet, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top) {
+                Button { app.logOpen = false } label: {
+                    BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
+                        .frame(width: 20, height: 20).frame(width: 38, height: 38).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 16).padding(.top, 14)
+                Spacer()
+                Text("Hurt something".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                    .padding(.top, 22).padding(.trailing, gutter)
+            }
+            .frame(height: 54, alignment: .top)
+            Text(s.title).studio(46, 300, tracking: -0.92).foregroundStyle(theme.ink).padding(.leading, gutter)
+            HStack(spacing: 9) {
+                Circle().fill(theme.ink).frame(width: 6, height: 6)
+                TimelineView(.periodic(from: openedAt, by: 1)) { _ in
+                    Text(elapsed()).studio(14, 500, tracking: 0.56).foregroundStyle(theme.dim)
+                }
+            }
+            .padding(.leading, gutter).padding(.top, 0)
+        }
+    }
+
+    private func elapsed() -> String {
+        let secs = max(0, Int(app.clock.now.timeIntervalSince(openedAt)))
+        return "\(secs / 60):" + String(format: "%02d", secs % 60)
+    }
+
+    private func stages(_ s: LogSheet, _ theme: Theme) -> some View {
+        let list: [(AppModel.LogStage, String)] = [(.warmup, s.warmup.map { _ in "Warm-up" + (isPrepDone("warmup") ? " ✓" : "") }), (.lifts, "Lifts"),
+                                                    (.cooldown, s.cooldown.map { _ in "Cooldown" + (isPrepDone("cooldown") ? " ✓" : "") })]
+            .compactMap { st, t in t.map { (st, $0) } }
+        return ZStack(alignment: .bottomLeading) {
+            Rule(theme: theme)
+            HStack(alignment: .top, spacing: 22) {
+                ForEach(list, id: \.0) { st, t in
+                    Button { app.logStage = st } label: {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(t.uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(st == app.logStage ? theme.ink : theme.dim)
+                                .padding(.top, 8)
+                            Spacer(minLength: 0)
+                            Rectangle().fill(st == app.logStage ? theme.ink : .clear).frame(height: 2)
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .frame(height: 34)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.bottom, 1)
+        }
+        .frame(height: 35)
+        .padding(.horizontal, gutter)
+    }
+
+    // MARK: warm-up and cooldown
+
+    private func prep(_ st: LogSheet.Stage, _ theme: Theme, list: String) -> some View {
+        let big = st.big
+        let ticks = st.ticks
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(st.name.uppercased()).studio11dim(theme).padding(.top, 18)
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(big.value).studio(117, 200, tracking: -7.02).foregroundStyle(theme.ink)
+                Text(big.unit).studio(20, 400, tracking: -0.2).foregroundStyle(theme.ink)
+            }
+            .padding(.leading, -4).padding(.top, -4.3)
+            TickLine(theme: theme, tall: ticks.map(\.tall), on: ticks.map(\.on)).padding(.top, 4)
+            Text(st.line.uppercased()).studio11dim(theme).padding(.top, 8)
+            // The rows, under a heading each time the stage changes (Move, Prime, …).
+            ForEach(Array(groups(st.drills).enumerated()), id: \.offset) { gi, g in
+                Text(g.stage).studio(11, 500, tracking: 1.54).foregroundStyle(theme.ink).padding(.top, gi == 0 ? 29.7 : 16)
+                Rule(theme: theme).padding(.top, 5.7)
+                ForEach(Array(g.drills.enumerated()), id: \.offset) { i, d in
+                    if i > 0 { Rule(theme: theme) }
+                    drillRow(d, theme, list: list)
+                }
+            }
+            HStack(spacing: 6) {
+                Text("\u{25B8}").font(Inter.font(10, 500))
+                Text("What the stages mean".uppercased()).studio(12, 500, tracking: 0.96)
+            }
+            .foregroundStyle(theme.ink).padding(.top, 17)
+            PillButton(title: isPrepDone(list) ? "\(st.name) done ✓" : "Mark \(st.name.lowercased()) done", theme: theme,
+                       height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) { markPrepDone(list) }
+                .padding(.top, 22)
+        }
+        .padding(.horizontal, gutter)
+    }
+
+    private func groups(_ drills: [LogSheet.Drill]) -> [(stage: String, drills: [LogSheet.Drill])] {
+        var out: [(String, [LogSheet.Drill])] = []
+        for d in drills { if out.last?.0 == d.stage { out[out.count - 1].1.append(d) } else { out.append((d.stage, [d])) } }
+        return out
+    }
+
+    private func drillRow(_ d: LogSheet.Drill, _ theme: Theme, list: String) -> some View {
+        let done = isDrillDone(d, list: list)
+        return Button { toggleDrill(d, list: list) } label: {
+            HStack(alignment: .center, spacing: 14) {
+                ZStack {
+                    Circle().strokeBorder(theme.ink, lineWidth: 1.5)
+                    if done { Circle().fill(theme.ink); TickMark().stroke(theme.paper, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14) }
+                }
+                .frame(width: 26, height: 26)
+                if d.flagged, let dose = d.dose {
+                    (Text(d.text).font(Inter.font(17, 500)).foregroundColor(theme.ink)
+                     + Text("  " + dose).font(Inter.font(13, 500)).tracking(0.52).foregroundColor(theme.dim))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    HStack(alignment: .top, spacing: 8) {
+                        Text(d.text).studio(17, 500).lineSpacing(0.65).foregroundStyle(theme.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if let dose = d.dose { Text(dose).studio(13, 500, tracking: 0.52).foregroundStyle(theme.dim).padding(.top, -2).fixedSize() }
+                    }
+                }
+            }
+            .padding(.vertical, 17)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: lifts
+
+    private func lifts(_ s: LogSheet, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // One block a set, grouped by lift: ink when done.
+            HStack(alignment: .bottom, spacing: 13) {
+                ForEach(Array(s.lifts.enumerated()), id: \.offset) { _, l in
+                    HStack(alignment: .bottom, spacing: 2) {
+                        ForEach(Array(l.sets.enumerated()), id: \.offset) { _, x in
+                            Rectangle().fill(theme.ink).frame(width: 22, height: x.done ? 16 : 6).opacity(x.done ? 1 : 0.22)
+                        }
+                    }
+                }
+            }
+            .frame(height: 16, alignment: .bottom)
+            .padding(.top, 16)
+            Text(s.progressLine.uppercased()).studio(10.5, 500, tracking: 1.05).foregroundStyle(theme.ink).lineLimit(1).padding(.top, 9)
+            ForEach(Array(s.lifts.enumerated()), id: \.offset) { li, l in
+                liftCard(li, l, s, theme).padding(.top, li == 0 ? 30.3 : 24)
+            }
+            PillButton(title: "Save", theme: theme, height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) { save() }
+                .padding(.top, 28)
+        }
+        .padding(.horizontal, gutter)
+    }
+
+    private func liftCard(_ li: Int, _ l: LogSheet.Lift, _ s: LogSheet, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Rule(theme: theme)
+            Text(l.name).studio(30, 400, tracking: -0.45).foregroundStyle(theme.ink).padding(.top, 23.4)
+            Text(l.aim).studio(12, 500, tracking: 0.36).foregroundStyle(theme.ink).opacity(0.6).lineLimit(1).padding(.top, 17.3)
+            VStack(spacing: 0) {
+                ForEach(Array(l.sets.enumerated()), id: \.offset) { si, x in
+                    setRow(li, si, l, x, theme)
+                    Rule(theme: theme)
+                    Spacer().frame(height: 6)
+                }
+            }
+            .padding(.top, 16.5)
+            if let p = l.plates(min: s.plateJump / 2) {
+                Text(p).studio(12, 500).foregroundStyle(theme.ink).padding(.top, 12.5)
+            }
+            if let ld = l.lastDone {
+                Text("Reps in reserve on set \(ld + 1)?").studio(12, 500).foregroundStyle(theme.ink).padding(.top, 20)
+                HStack(spacing: 8) {
+                    ForEach(0..<4) { r in
+                        let on = l.rir == r
+                        Button { setRir(li, r) } label: {
+                            Text(r == 3 ? "3+" : "\(r)").studio(16, 500).foregroundStyle(on ? theme.paper : theme.ink)
+                                .frame(width: 74, height: 46)
+                                .background(Capsule().fill(on ? theme.ink : .clear))
+                                .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.top, 12)
+            }
+            if let fe = l.feltEasy(jump: s.plateJump) {
+                HStack {
+                    Text(fe).studio(13, 500)
+                    Spacer()
+                    Text("Yes").studio(13, 500)
+                }
+                .foregroundStyle(theme.ink)
+                .padding(.horizontal, 15)
+                .frame(height: 38)
+                .overlay(Rectangle().strokeBorder(theme.line, lineWidth: 1))
+                .padding(.top, 18)
+            }
+        }
+    }
+
+    private func setRow(_ li: Int, _ si: Int, _ l: LogSheet.Lift, _ x: LogSheet.SetRow, _ theme: Theme) -> some View {
+        HStack(spacing: 0) {
+            HStack(spacing: 5) {
+                Text("\(si + 1)").studio(13, 500, tracking: 1.04).foregroundStyle(theme.ink).opacity(0.6)
+                Triangle().fill(theme.ink).frame(width: 8, height: 5).opacity(0.7 * 0.6)
+            }
+            .frame(width: 42, alignment: .leading)
+            VStack(alignment: .leading, spacing: 3.1) {
+                if let r = l.range { Text(r).studio(14, 500, tracking: 0.14).foregroundStyle(theme.ink) }
+                if let last = l.last(si) { Text(last).studio(11, 500).foregroundStyle(theme.dim) }
+            }
+            .frame(width: 83, alignment: .leading)
+            box(fmt(x.weight), theme) { startEdit(li, si, "kg", x.weight) }
+            Spacer().frame(width: 14)
+            box(fmt(x.reps), theme) { startEdit(li, si, "reps", x.reps) }
+            Spacer(minLength: 0)
+            Button { toggleSet(li, si) } label: {
+                ZStack {
+                    Circle().fill(x.done ? theme.ink : .clear)
+                    Circle().strokeBorder(theme.ink, lineWidth: 1)
+                    TickMark().stroke(x.done ? theme.paper : theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                        .frame(width: 16, height: 16)
+                }
+                .frame(width: 40, height: 40)
+            }
+            .buttonStyle(.plain)
+        }
+        .frame(height: 68)
+    }
+
+    private func box(_ text: String, _ theme: Theme, tap: @escaping () -> Void) -> some View {
+        Button(action: tap) {
+            Text(text).studio(20, 400, tracking: -0.2).foregroundStyle(theme.dim)
+                .frame(width: 78, height: 44)
+                .background(RoundedRectangle(cornerRadius: 10).fill(theme.field))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func logBar(_ s: LogSheet, _ n: (lift: Int, set: Int), _ theme: Theme) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(s.lifts[n.lift].name) \u{00B7} set \(n.set + 1)").studio(17, 500).lineLimit(1).truncationMode(.tail)
+                Text("\(elapsed()) \u{00B7} \(s.doneSets) of \(s.totalSets) sets").studio(11, 500, tracking: 0.66).opacity(0.65)
+            }
+            .foregroundStyle(theme.paper)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button { toggleSet(n.lift, n.set) } label: {
+                Text("Log set".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                    .frame(width: 100, height: 44)
+                    .background(Capsule().fill(theme.paper))
+                    .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.leading, 20).padding(.trailing, 10)
+        .frame(height: 64)
+        .background(Capsule().fill(theme.ink))
+    }
+
+    private func fmt(_ v: Double?) -> String {
+        guard let v else { return "\u{2013}" }
+        return v == v.rounded() ? String(Int(v)) : String(format: "%g", (v * 100).rounded() / 100)
+    }
+
+    // MARK: changes
+
+    private func isPrepDone(_ list: String) -> Bool { app.records.object("prepDone:\(app.day.today):\(list)")?.bool("done") == true }
+    private func markPrepDone(_ list: String) {
+        app.write([("prepDone:\(app.day.today):\(list)", .object(JSONObject([("done", .bool(true)), ("at", .number((app.clock.now.timeIntervalSince1970 * 1000).rounded()))])))])
+        if list == "warmup" { app.logStage = .lifts }
+    }
+    private func doneIds(_ list: String) -> [String] {
+        guard let o = app.records.object("drills:\(list)"), o.string("date") == app.day.today else { return [] }
+        return o.strings("ids") ?? []
+    }
+    private func isDrillDone(_ d: LogSheet.Drill, list: String) -> Bool { doneIds(list).contains(d.key) }
+    private func toggleDrill(_ d: LogSheet.Drill, list: String) {
+        var ids = doneIds(list)
+        if let i = ids.firstIndex(of: d.key) { ids.remove(at: i) } else { ids.append(d.key) }
+        var o = app.records.object("drills:\(list)") ?? JSONObject()
+        if o.string("date") != app.day.today { o = JSONObject() }
+        o["date"] = .string(app.day.today)
+        o["ids"] = .array(ids.map { .string($0) })
+        app.write([("drills:\(list)", .object(o))])
+        sheet = LogSheet(app.today)
+    }
+    private func toggleSet(_ li: Int, _ si: Int) {
+        guard var s = sheet else { return }
+        s.lifts[li].sets[si].done.toggle()
+        sheet = s
+        writeDraft(s)
+    }
+    private func setRir(_ li: Int, _ r: Int) {
+        guard var s = sheet else { return }
+        s.lifts[li].rir = s.lifts[li].rir == r ? nil : r
+        sheet = s
+        writeDraft(s)
+    }
+    private func startEdit(_ li: Int, _ si: Int, _ field: String, _ v: Double?) {
+        editText = v.map(fmt) ?? ""
+        editing = (li, si, field)
+    }
+    private func commitEdit() {
+        guard let e = editing, var s = sheet else { return }
+        let v = Double(editText.replacingOccurrences(of: ",", with: "."))
+        if e.field == "kg" { s.lifts[e.lift].sets[e.set].weight = v } else { s.lifts[e.lift].sets[e.set].reps = v }
+        sheet = s
+        editing = nil
+        writeDraft(s)
+    }
+    /// The draft as it stands; logging:<date> only the first time (it is when the session started).
+    private func writeDraft(_ s: LogSheet) {
+        let started = app.records["logging:\(app.day.today)"] != nil
+        app.write(s.draftRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded()).filter { !(started && $0.key.hasPrefix("logging:")) })
+    }
+    private func save() {
+        guard let s = sheet else { return }
+        app.write(s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded()))
+        app.logOpen = false
+    }
+}
+
+/// A small caret pointing down.
+struct Triangle: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX, y: r.minY)); p.addLine(to: CGPoint(x: r.midX, y: r.maxY))
+        p.closeSubpath()
+        return p
+    }
+}

@@ -547,6 +547,36 @@ public enum Warmup {
     // MARK: generateWarmup
 
     public static func warmup(_ d: Day, content C: Content) -> [Drill] {
+        capDrillList(warmupItems(d, content: C)).map(render)
+    }
+
+    /// The warm-up as the log sheet lists it: each drill with the key its tick is stored under
+    /// (drillKey of the drill's text, as drills:warmup holds them), and whether it is flagged
+    /// (an injury or a limiting area: the row's words and dose run together, as one span).
+    public static func warmupKeyed(_ d: Day, content C: Content) -> [(drill: Drill, key: String, flagged: Bool)] {
+        capDrillList(warmupItems(d, content: C)).map { (render($0), drillKey($0.html), $0.html.contains("flow-flag")) }
+    }
+
+    /// The warm-up's "~N min": the printed doses, without the ramp (it is inside the session's
+    /// own number) or a run's jog. When the list is cut to five rows it is counted again on the
+    /// rows kept (capDrillList's recount). 0 when empty.
+    public static func warmupMinutes(_ d: Day, content C: Content) -> Double {
+        let all = warmupItems(d, content: C)
+        let counted = { (items: [Item]) in items.filter { !$0.prose && $0.group != "RAISE" } }
+        if counted(all).isEmpty { return 0 }
+        return drillMinutes(counted(all.count > drillListMax ? capDrillList(all) : all).map(\.html))
+    }
+
+    /// drillKey: a tick's id, from the drill's text without tags, lower case.
+    public static func drillKey(_ text: String) -> String {
+        let t = text.replacingOccurrences(of: "<[^>]*>", with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        var h: Int32 = 0
+        for u in t.utf16 { h = h &* 31 &+ Int32(truncatingIfNeeded: Int(u)) }
+        return "d" + String(UInt32(bitPattern: h), radix: 36)
+    }
+
+    static func warmupItems(_ d: Day, content C: Content) -> [Item] {
         if d.sessionType == "mobility" { return [] }
         let A = areas(d, library: C.library)
         if A.ordered.isEmpty { return [] }
@@ -671,7 +701,7 @@ public enum Warmup {
                 items.remove(at: k)
             }
         }
-        return capDrillList(items).map(render)
+        return items
     }
 
     /// rampUpSets: the ramp by the work it leads into, lightest first.
@@ -902,7 +932,7 @@ extension Warmup {
         return flags
     }
     /// injuryLighterFor: the part whose flag puts this lift in the lighter band, if any.
-    static func injuryLighterFor(_ ex: Exercise, _ flags: [(movement: String, flag: InjuryFlag)], library L: ExerciseLibrary, guess: LibraryGuess?) -> String? {
+    public static func injuryLighterFor(_ ex: Exercise, _ flags: [(movement: String, flag: InjuryFlag)], library L: ExerciseLibrary, guess: LibraryGuess?) -> String? {
         if ex.isSkillWork || flags.isEmpty { return nil }
         let lib = L[ex.exerciseId]
         var movement = (ex.movement?.isEmpty == false) ? ex.movement! : (lib?.movement ?? "")

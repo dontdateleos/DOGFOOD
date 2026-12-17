@@ -1,0 +1,251 @@
+import Foundation
+import Engine
+import StoreCore
+
+/* The log sheet for today's session: its three stages (Warm-up, Lifts, Cooldown), the sets of
+   each planned lift, and Save, which writes the training:<date>:<ms> record the old app writes
+   (the logWeekSessionBtn handler). Sets in progress live in logdraft:<date>:<slot>, and
+   logging:<date> marks the session as started, both as the old app keeps them. */
+public struct LogSheet {
+    public struct Drill: Equatable { public var stage: String, text: String, dose: String?, key: String, done: Bool, flagged = false }
+    public struct Stage: Equatable {
+        public var name: String
+        public var drills: [Drill]
+        /// "~6 min" from the printed doses (nil: no estimate, the stage counts drills instead).
+        public var minutes: Double?
+        public var doneCount: Int
+        public var total: Int { drills.count }
+        /// The big number and its unit: "5" "min left", or "3" "left".
+        public var big: (value: String, unit: String) {
+            let n = total, d = min(n, doneCount)
+            if let m = minutes { return (n == 0 ? JS.str(m) : String(Int((m * Double(n - d) / Double(n)).rounded(.up))), "min left") }
+            return (String(n - d), "left")
+        }
+        /// "6 min · 1 of 5"
+        public var line: String { [minutes.map { "\(JS.str($0)) min" }, total > 0 ? "\(min(doneCount, total)) of \(total)" : nil].compactMap { $0 }.joined(separator: " \u{00B7} ") }
+        /// Fifty ticks: a tall one ends each drill; ink up to the drills done.
+        public var ticks: [(tall: Bool, on: Bool)] {
+            let n = total, d = min(n, doneCount), on = n > 0 ? Int(JS.round(50 * Double(d) / Double(n))) : 0
+            guard n > 0 else { return [] }
+            return (0..<50).map { q in ((q + 1) * n / 50 > q * n / 50, q < on) }
+        }
+    }
+    public struct SetRow: Equatable {
+        public var reps: Double?
+        public var weight: Double?
+        public var done: Bool
+    }
+    public struct Lift: Equatable {
+        public var name: String
+        public var exercise: JSONObject
+        public var repLow: Double?, repHigh: Double?
+        public var sets: [SetRow]
+        /// Last time's reps and weight per set (lastSetsFor).
+        public var lastReps: [Double], lastWeight: [Double]
+        public var rir: Int?
+        public var isBarbell: Bool
+
+        /// "4 sets · Aim 3–6 reps at 107.5 kg ↑ +2.5 vs last"
+        public var aim: String {
+            let wk = sets.first
+            var delta = ""
+            if let w = wk?.weight, let l0 = lastWeight.first {
+                let d = JS.round((w - l0) * 100) / 100
+                delta = d > 0 ? " \u{2191} +\(JS.str(d)) vs last" : d < 0 ? " \u{2193} \(JS.str(d)) vs last" : ""
+            }
+            var aimTxt = ""
+            if let lo = repLow, lo > 0, let hi = repHigh, hi > 0 {
+                let r = lo == hi ? JS.str(lo) : "\(JS.str(lo))\u{2013}\(JS.str(hi))"
+                aimTxt = "Aim \(r) reps" + (wk?.weight != nil ? " at \(JS.str(wk!.weight!)) kg\(delta)" : (lastReps.isEmpty ? " \u{00B7} start light" : ""))
+            }
+            return [sets.isEmpty ? "" : "\(sets.count) set\(sets.count == 1 ? "" : "s")", aimTxt].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
+        }
+        /// "3–6" — a set's aim.
+        public var range: String? {
+            guard let lo = repLow, lo > 0 else { return nil }
+            if let hi = repHigh, hi > 0, hi != lo { return "\(JS.str(lo))\u{2013}\(JS.str(hi))" }
+            return JS.str(lo)
+        }
+        /// "last 105 kg" for set i.
+        public func last(_ i: Int) -> String? {
+            if !lastWeight.isEmpty { return "last \(JS.str(lastWeight[min(i, lastWeight.count - 1)])) kg" }
+            if i < lastReps.count { return "last \(JS.str(lastReps[i])) reps" }
+            return nil
+        }
+        /// "20 kg bar + 25 + 15 + 2.5 + 1.25 each side", for the next set (or the last).
+        public func plates(min plate: Double) -> String? {
+            guard isBarbell, let ref = (sets.first { !$0.done } ?? sets.last), let kg = ref.weight else { return nil }
+            var side = (kg - 20) / 2, out: [String] = []
+            if side > 0 { for p in [25, 20, 15, 10, 5, 2.5, 1.25] where p >= plate { while side >= p - 1e-9 { out.append(JS.str(p)); side -= p } } }
+            return out.isEmpty ? (kg > 0 && kg <= 20 ? "Bar only" : nil) : "20 kg bar + " + out.joined(separator: " + ") + " each side"
+        }
+        public var lastDone: Int? { sets.lastIndex { $0.done } }
+        /// "Felt easy. +2.5 kg next time?": every set done, the last with 2 or more in reserve.
+        public func feltEasy(jump: Double) -> String? {
+            guard let r = rir, r >= 2, !sets.isEmpty, sets.allSatisfy(\.done), let w = sets.last?.weight, w > 0 else { return nil }
+            return "Felt easy. +\(JS.str(jump)) kg next time?"
+        }
+    }
+
+    public let today: Today
+    public var title: String
+    public var warmup: Stage?
+    public var cooldown: Stage?
+    public var lifts: [Lift]
+    public var plateJump: Double
+
+    public init(_ t: Today) {
+        today = t
+        title = t.title
+        let day = t.warmupDay()
+        let rec = t.records
+        let ws = Warmup.warmupKeyed(day, content: t.content.warmup)
+        func doneIds(_ list: String) -> [String] {
+            guard let o = rec.object("drills:\(list)"), o.string("date") == t.day.today else { return [] }
+            return o.strings("ids") ?? []
+        }
+        let wIds = doneIds("warmup")
+        warmup = ws.isEmpty ? nil : Stage(name: "Warm-up", drills: ws.map { .init(stage: $0.drill.stage, text: $0.drill.text, dose: $0.drill.dose, key: $0.key, done: wIds.contains($0.key), flagged: $0.flagged) },
+                                         minutes: Warmup.warmupMinutes(day, content: t.content.warmup), doneCount: wIds.count)
+        let cs = Warmup.cooldown(day, content: t.content.warmup)
+        let cIds = doneIds("cooldown")
+        cooldown = cs.isEmpty ? nil : Stage(name: "Cooldown", drills: cs.map { d in .init(stage: d.stage, text: d.text, dose: d.dose, key: Warmup.drillKey(d.text + (d.dose.map { " " + $0 } ?? "")), done: false) },
+                                            minutes: nil, doneCount: cIds.count)
+        plateJump = rec.string("df_plates") == "home" ? 5 : 2.5
+
+        // The draft, by lift name.
+        let draft = rec.object("logdraft:\(t.day.today):\(t.slot)")?.objects("rows") ?? []
+        let focus = t.details.string("plannedFocus")
+        func list(_ s: String?) -> [Double] {
+            (s ?? "").split(whereSeparator: { ",/ \u{2013}\u{2014}-".contains($0) }).compactMap { Double($0) }.filter { $0.isFinite }
+        }
+        lifts = t.plannedExercises.map { e in
+            let name = e.string("name") ?? ""
+            let s = t.suggestion(e, focusKey: focus)
+            let h = s.history.first
+            var lr: [Double] = [], lw: [Double] = []
+            if let h {
+                let n = max(1, Int(h.sets ?? 1))
+                lr = (h.repsPerSet?.isEmpty == false) ? h.repsPerSet! : (h.reps.map { Array(repeating: $0, count: n) } ?? [])
+                lw = h.weight.map { Array(repeating: $0, count: max(lr.count, n)) } ?? []
+            }
+            let lo = e.number("repLow"), hi = e.number("repHigh")
+            var sets: [SetRow] = []
+            var rir: Int? = nil
+            if let d = draft.first(where: { $0.string("name") == name }), !list(d.string("reps")).isEmpty {
+                let r = list(d.string("reps")), w = list(d.string("weight"))
+                let n = max(r.count, Int(d.string("sets") ?? "") ?? 0)
+                sets = (0..<max(1, n)).map { i in SetRow(reps: r[min(i, r.count - 1)], weight: w.isEmpty ? nil : w[min(i, w.count - 1)], done: true) }
+                rir = d.string("rir").flatMap { Int($0) }
+            } else {
+                let n = Int(e.number("sets") ?? 0)
+                let clamp = { (v: Double) -> Double in var v = v; if let lo, lo > 0, v < lo { v = lo }; if let hi, hi > 0, v > hi { v = hi }; return v }
+                let aim = { (v: Double) -> Double in if let hi, hi > 0, v < hi { return v + 1 }; return v }
+                let w = s.pg.weight
+                if !lr.isEmpty {
+                    sets = (0..<(n > 0 ? n : lr.count)).map { i in SetRow(reps: clamp(aim(lr[min(i, lr.count - 1)])), weight: w ?? (lw.isEmpty ? nil : lw[min(i, lw.count - 1)]), done: false) }
+                } else if let lo {
+                    sets = (0..<max(1, n)).map { _ in SetRow(reps: lo, weight: w, done: false) }
+                }
+            }
+            let id = e.string("exerciseId") ?? t.content.guess(name)?.exerciseId
+            let eq = t.content.library[id]?.equipment ?? []
+            return Lift(name: name, exercise: e, repLow: lo, repHigh: hi, sets: sets, lastReps: lr, lastWeight: lw, rir: rir,
+                        isBarbell: eq.isEmpty || eq.contains("barbell"))
+        }
+    }
+
+    public var totalSets: Int { lifts.reduce(0) { $0 + $1.sets.count } }
+    public var doneSets: Int { lifts.reduce(0) { $0 + $1.sets.filter(\.done).count } }
+    /// The next set to log: the first lift with a set not done.
+    public var next: (lift: Int, set: Int)? {
+        for (i, l) in lifts.enumerated() { if let s = l.sets.firstIndex(where: { !$0.done }) { return (i, s) } }
+        return nil
+    }
+    /// "4 of 13 sets · Medicine Ball Rotational Throw"
+    public var progressLine: String {
+        "\(doneSets) of \(totalSets) sets" + (next.map { " \u{00B7} " + lifts[$0.lift].name } ?? "")
+    }
+
+    // MARK: changes, as records to write
+
+    /// logging:<date> on the first set, and the draft with the lifts as they stand.
+    public func draftRecords(nowMs: Double) -> [(key: String, value: JSONValue?)] {
+        let t = today.day.today
+        var out: [(String, JSONValue?)] = []
+        if today.startedAtMs == nil { out.append(("logging:\(t)", .object(JSONObject([("at", .number(nowMs))])))) }
+        let rows: [JSONValue] = lifts.compactMap { l in
+            let done = l.sets.filter(\.done)
+            guard !done.isEmpty else { return nil }
+            let reps = done.map { JS.str($0.reps ?? 0) }.joined(separator: ",")
+            let w = done.allSatisfy { $0.weight == nil } ? "" : done.map { JS.str($0.weight ?? 0) }.joined(separator: ",")
+            return .object(JSONObject([("name", .string(l.name)), ("sets", .string(String(done.count))), ("reps", .string(reps)),
+                                       ("weight", .string(w)), ("fail", .string("")), ("rir", .string(l.rir.map(String.init) ?? ""))]))
+        }
+        out.append(("logdraft:\(t):\(today.slot)", .object(JSONObject([("rows", .array(rows)), ("runMin", .string(""))]))))
+        return out
+    }
+
+    /// Save: the training record (nil when no set was done), and the day's draft and start cleared.
+    public func saveRecords(nowMs: Double) -> [(key: String, value: JSONValue?)] {
+        let t = today.day.today
+        let clear: [(String, JSONValue?)] = [("logging:\(t)", nil), ("logdraft:\(t):\(today.slot)", nil)]
+        var exercises: [JSONValue] = []
+        var total = 0.0
+        let split = (primary: 1.0, secondary: 0.5)   // VOLUME_SPLIT
+        for l in lifts {
+            let done = l.sets.filter(\.done)
+            guard !done.isEmpty else { continue }
+            let reps = done.map { $0.reps ?? 0 }, ws = done.compactMap(\.weight)
+            let repsPerSet: [Double]? = reps.count > 1 ? reps : nil
+            let repsAvg = reps.count > 1 ? JS.round(reps.reduce(0, +) / Double(reps.count) * 10) / 10 : reps[0]
+            let weightPerSet: [Double]? = ws.count > 1 && Set(ws).count > 1 ? ws : nil
+            let weight = ws.max() ?? 0
+            let volume: Double = weightPerSet != nil
+                ? zip(reps, weightPerSet!).reduce(0) { $0 + $1.0 * $1.1 }
+                : reps.reduce(0, +) * weight
+            let e = l.exercise
+            let secondary = e.string("secondaryArea") ?? ""
+            var effort: JSONValue = .null
+            if let r = repsPerSet, let f = r.first, f > 0 {
+                let drop = (f - r.last!) / f
+                let lv = drop >= 0.25 ? ("near_failure", "close to failure") : drop >= 0.1 ? ("moderate", "moderate effort") : ("submaximal", "well short of failure")
+                effort = .object(JSONObject([("level", .string(lv.0)), ("label", .string(lv.1)), ("dropPct", .number(JS.round(drop * 100))),
+                                             ("sets", .number(r.count)), ("assumesConstantLoad", .bool(true))]))
+            }
+            if let rir = l.rir {
+                var o = effort.object ?? JSONObject()
+                o["rir"] = .number(rir)
+                o["level"] = .string(rir <= 1 ? "near_failure" : rir <= 2 ? "moderate" : "submaximal")
+                o["label"] = .string(rir >= 4 ? "4+ reps left" : "\(rir) rep\(rir == 1 ? "" : "s") left")
+                o["source"] = .string("logged")
+                effort = .object(o)
+            }
+            func nums(_ a: [Double]?) -> JSONValue { a.map { .array($0.map { .number($0) }) } ?? .null }
+            exercises.append(.object(JSONObject([
+                ("name", .string(l.name)), ("sets", .number(done.count)), ("reps", .number(repsAvg)), ("repsPerSet", nums(repsPerSet)),
+                ("effort", effort), ("weight", .number(weight)), ("weightPerSet", nums(weightPerSet)),
+                ("area", .string(e.string("area") ?? "")), ("secondaryArea", .string(secondary)), ("movement", .string(e.string("movement") ?? "")),
+                ("volume", .number(volume)), ("primaryVolume", .number(secondary.isEmpty ? volume : volume * split.primary)),
+                ("secondaryVolume", .number(secondary.isEmpty ? 0 : volume * split.secondary)),
+                ("exerciseId", e.string("exerciseId").map(JSONValue.string) ?? .null), ("toFailure", .bool(false)), ("wasReintroSet", .bool(false)),
+            ])))
+            total += volume
+        }
+        guard !exercises.isEmpty else { return clear }
+        let d = today.details
+        var s = JSONObject([("date", .string(t)), ("slot", .string(today.slot)), ("type", .string("strength")), ("timestamp", .number(nowMs)),
+                            ("morningScore", .null), ("workoutTag", .string(d.string("workoutTag") ?? "")), ("focus", .string(d.string("plannedFocus") ?? ""))])
+        if d.bool("deloadApplied") == true { s["deload"] = .bool(true) }
+        s["notes"] = .string("")
+        s["exercises"] = .array(exercises)
+        s["totalVolume"] = .number(total)
+        if let st = today.startedAtMs {
+            let mins = JS.round((nowMs - st) / 60000)
+            if mins >= 4 && mins <= 240 { s["durationMin"] = .number(mins) }
+            s["startedAt"] = .number(st)
+        }
+        let key = today.loggedKey ?? "training:\(t):\(JS.str(nowMs))"
+        return [(key, .object(s))] + clear
+    }
+}

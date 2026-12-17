@@ -4,6 +4,8 @@
 // The data layer: StoreCore (the old app's export format, key catalog and typed views; pure
 // Swift, tested on Linux), WebKitStorage (reads the old app's localStorage file with SQLite) and
 // Store (SwiftData; Apple platforms only, empty elsewhere).
+// AppCore: what each screen shows, worked out from the records and the Engine (pure Swift, tested
+// on Linux against spec/backup-sample.json); the SwiftUI app in ../App draws it.
 import PackageDescription
 
 let package = Package(
@@ -12,6 +14,7 @@ let package = Package(
     products: [
         .library(name: "Engine", targets: ["Engine"]),
         .library(name: "Store", targets: ["Store", "StoreCore", "WebKitStorage"]),
+        .library(name: "AppCore", targets: ["AppCore"]),
     ],
     targets: [
         .target(name: "Engine"),
@@ -27,5 +30,8 @@ let package = Package(
         .target(name: "Store", dependencies: ["StoreCore", "WebKitStorage"]),
         .testTarget(name: "StoreCoreTests", dependencies: ["StoreCore", "WebKitStorage"]),
         .testTarget(name: "StoreTests", dependencies: ["Store", "StoreCore", "WebKitStorage"]),
+
+        .target(name: "AppCore", dependencies: ["Engine", "StoreCore"]),
+        .testTarget(name: "AppCoreTests", dependencies: ["AppCore", "Engine", "StoreCore"]),
     ]
 )

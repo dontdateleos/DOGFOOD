@@ -1,0 +1,62 @@
+# The Swift app, "Pacemade β". XcodeGen makes Pacemade.xcodeproj from this file, so the project
+# file is generated, never hand-merged:  cd native && xcodegen generate
+# It installs beside the current app (com.touringgroup.dogfood) under its own id.
+name: Pacemade
+options:
+  bundleIdPrefix: com.touringgroup
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+packages:
+  Engine:
+    path: Engine
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Pacemade:
+    type: application
+    platform: iOS
+    scheme: {}
+    sources:
+      - path: App
+      # The Engine's content (exercise, warm-up and mobility libraries), read at launch.
+      - path: ../spec/libraries.json
+        buildPhase: resources
+    dependencies:
+      - package: Engine
+        product: Engine
+      - package: Engine
+        product: Store
+      - package: Engine
+        product: AppCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.touringgroup.dogfood.native
+        PRODUCT_NAME: Pacemade
+        TARGETED_DEVICE_FAMILY: "1"
+        ENABLE_PREVIEWS: YES
+    info:
+      path: Pacemade-Info.plist
+      properties:
+        CFBundleDisplayName: "Pacemade β"
+        UIAppFonts:
+          - Inter-ExtraLight.ttf
+          - Inter-Light.ttf
+          - Inter-Regular.ttf
+          - Inter-Medium.ttf
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        ITSAppUsesNonExemptEncryption: false
+    postBuildScripts:
+      # Debug builds only: the made-up sample history, so screens can be shown and screenshotted
+      # with data (launch argument -PMSample YES). Release builds never carry it.
+      - name: Bundle the made-up sample (Debug only)
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "$CONFIGURATION" = "Debug" ]; then
+            cp "$SRCROOT/../spec/backup-sample.json" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/backup-sample.json"
+          fi
