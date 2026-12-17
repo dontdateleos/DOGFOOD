@@ -19,6 +19,9 @@ final class WebKitStorageTests: XCTestCase {
         Fixtures.sample.entries.members.map { ($0.key, BackupFile.storageString(for: $0.value)) }
     }
 
+    /// macOS temp folders show as both /var/... and /private/var/...; compare the real path.
+    static func real(_ u: URL) -> String { u.resolvingSymlinksInPath().standardizedFileURL.path }
+
     func testBothLayoutsReadBackAsTheSampleExport() throws {
         // A snapshot the export leaves out, and an empty value, around the sample's keys.
         let items = [("snapshot:1780000000000", #"{"at":1780000000000,"reason":"before import","data":{}}"#)]
@@ -26,7 +29,7 @@ final class WebKitStorageTests: XCTestCase {
         for layout in [LocalStorageFixture.Layout.legacy, .current] {
             try? FileManager.default.removeItem(at: library.appendingPathComponent("WebKit"))
             let url = try LocalStorageFixture.write(items, library: library, layout: layout)
-            XCTAssertEqual(WebKitLocalStorage.candidates(library: library), [url], "\(layout)")
+            XCTAssertEqual(WebKitLocalStorage.candidates(library: library).map(Self.real), [Self.real(url)], "\(layout)")
             let read = try WebKitLocalStorage.readItems(at: url)
             XCTAssertEqual(read.map(\.key), items.map(\.0))
             XCTAssertEqual(read.map(\.value), items.map(\.1))
@@ -63,8 +66,8 @@ final class WebKitStorageTests: XCTestCase {
         try Data("https\u{0}example.com".utf8).write(to: other.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("origin"))
         let found = WebKitLocalStorage.candidates(library: library)
         XCTAssertEqual(found.count, 3)
-        XCTAssertEqual(found.first, current)
-        XCTAssertEqual(found[1], legacy)
+        XCTAssertEqual(found.first.map(Self.real), Self.real(current))
+        XCTAssertEqual(Self.real(found[1]), Self.real(legacy))
         XCTAssertEqual(WebKitLocalStorage.candidates(library: library.appendingPathComponent("nowhere")), [])
     }
 }
