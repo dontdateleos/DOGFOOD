@@ -7,6 +7,7 @@
   {
    "name": "empty",
    "description": "No mornings",
+   "stored": {},
    "window": {
     "dates": [
      "2026-04-19",
@@ -211,6 +212,98 @@
   {
    "name": "too short",
    "description": "Nine mornings: not enough for a channel",
+   "stored": {
+    "entry:2026-06-09": {
+     "date": "2026-06-09",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 22,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-10": {
+     "date": "2026-06-10",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 24,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-06-11": {
+     "date": "2026-06-11",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 15,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-12": {
+     "date": "2026-06-12",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 22,
+     "hrvOura": 55,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-06-13": {
+     "date": "2026-06-13",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-06-14": {
+     "date": "2026-06-14",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 14,
+     "hrvOura": 62,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-06-15": {
+     "date": "2026-06-15",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 13,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-06-16": {
+     "date": "2026-06-16",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 24,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-06-17": {
+     "date": "2026-06-17",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 15,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    }
+   },
    "window": {
     "dates": [
      "2026-04-19",
@@ -487,6 +580,608 @@
   {
    "name": "steady",
    "description": "Sixty steady mornings",
+   "stored": {
+    "entry:2026-04-19": {
+     "date": "2026-04-19",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 22,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-04-20": {
+     "date": "2026-04-20",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 24,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-04-21": {
+     "date": "2026-04-21",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 15,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-04-22": {
+     "date": "2026-04-22",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 22,
+     "hrvOura": 55,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-04-23": {
+     "date": "2026-04-23",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-04-24": {
+     "date": "2026-04-24",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 14,
+     "hrvOura": 62,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-04-25": {
+     "date": "2026-04-25",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 13,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-26": {
+     "date": "2026-04-26",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 24,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-27": {
+     "date": "2026-04-27",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 15,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-28": {
+     "date": "2026-04-28",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 12,
+     "hrvOura": 54,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-29": {
+     "date": "2026-04-29",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 21,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-04-30": {
+     "date": "2026-04-30",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 24,
+     "hrvOura": 60,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-01": {
+     "date": "2026-05-01",
+     "durationHrs": 7,
+     "wakeTimeOura": 15,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-02": {
+     "date": "2026-05-02",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 17,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-03": {
+     "date": "2026-05-03",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-04": {
+     "date": "2026-05-04",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 12,
+     "hrvOura": 57,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-05": {
+     "date": "2026-05-05",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 12,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-06": {
+     "date": "2026-05-06",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 20,
+     "hrvOura": 56,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-07": {
+     "date": "2026-05-07",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 17,
+     "hrvOura": 60,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-08": {
+     "date": "2026-05-08",
+     "durationHrs": 7,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-09": {
+     "date": "2026-05-09",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 15,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-10": {
+     "date": "2026-05-10",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-11": {
+     "date": "2026-05-11",
+     "durationHrs": 8,
+     "wakeTimeOura": 14,
+     "hrvOura": 56,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-12": {
+     "date": "2026-05-12",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 20,
+     "hrvOura": 58,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-13": {
+     "date": "2026-05-13",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 19,
+     "hrvOura": 60,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-14": {
+     "date": "2026-05-14",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 18,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-15": {
+     "date": "2026-05-15",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-16": {
+     "date": "2026-05-16",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 22,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-17": {
+     "date": "2026-05-17",
+     "durationHrs": 8,
+     "wakeTimeOura": 12,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-18": {
+     "date": "2026-05-18",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 11,
+     "hrvOura": 59,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-05-19": {
+     "date": "2026-05-19",
+     "durationHrs": 7,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-20": {
+     "date": "2026-05-20",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 13,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-21": {
+     "date": "2026-05-21",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 14,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-22": {
+     "date": "2026-05-22",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 11,
+     "hrvOura": 61,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-23": {
+     "date": "2026-05-23",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 23,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-24": {
+     "date": "2026-05-24",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-25": {
+     "date": "2026-05-25",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 18,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-26": {
+     "date": "2026-05-26",
+     "durationHrs": 8,
+     "wakeTimeOura": 12,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-27": {
+     "date": "2026-05-27",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 11,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-28": {
+     "date": "2026-05-28",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-29": {
+     "date": "2026-05-29",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 14,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-30": {
+     "date": "2026-05-30",
+     "durationHrs": 7,
+     "wakeTimeOura": 16,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-31": {
+     "date": "2026-05-31",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 14,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-01": {
+     "date": "2026-06-01",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 19,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-02": {
+     "date": "2026-06-02",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 16,
+     "hrvOura": 62,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-03": {
+     "date": "2026-06-03",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 22,
+     "hrvOura": 57,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-04": {
+     "date": "2026-06-04",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 19,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-05": {
+     "date": "2026-06-05",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-06": {
+     "date": "2026-06-06",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 20,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-07": {
+     "date": "2026-06-07",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 11,
+     "hrvOura": 53,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-06-08": {
+     "date": "2026-06-08",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 14,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-09": {
+     "date": "2026-06-09",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 25,
+     "hrvOura": 60,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-06-10": {
+     "date": "2026-06-10",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 16,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-11": {
+     "date": "2026-06-11",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 13,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-06-12": {
+     "date": "2026-06-12",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 19,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-06-13": {
+     "date": "2026-06-13",
+     "durationHrs": 7,
+     "wakeTimeOura": 20,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-06-14": {
+     "date": "2026-06-14",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 15,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-06-15": {
+     "date": "2026-06-15",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 23,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-16": {
+     "date": "2026-06-16",
+     "durationHrs": 7,
+     "wakeTimeOura": 11,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-06-17": {
+     "date": "2026-06-17",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 16,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    }
+   },
    "window": {
     "dates": [
      "2026-04-19",
@@ -1178,6 +1873,608 @@
   {
    "name": "ill for one day",
    "description": "Steady, then one bad morning: needs two days",
+   "stored": {
+    "entry:2026-04-19": {
+     "date": "2026-04-19",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 22,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-04-20": {
+     "date": "2026-04-20",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 24,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-04-21": {
+     "date": "2026-04-21",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 15,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-04-22": {
+     "date": "2026-04-22",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 22,
+     "hrvOura": 55,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-04-23": {
+     "date": "2026-04-23",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-04-24": {
+     "date": "2026-04-24",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 14,
+     "hrvOura": 62,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-04-25": {
+     "date": "2026-04-25",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 13,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-26": {
+     "date": "2026-04-26",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 24,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-27": {
+     "date": "2026-04-27",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 15,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-28": {
+     "date": "2026-04-28",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 12,
+     "hrvOura": 54,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-29": {
+     "date": "2026-04-29",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 21,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-04-30": {
+     "date": "2026-04-30",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 24,
+     "hrvOura": 60,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-01": {
+     "date": "2026-05-01",
+     "durationHrs": 7,
+     "wakeTimeOura": 15,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-02": {
+     "date": "2026-05-02",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 17,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-03": {
+     "date": "2026-05-03",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-04": {
+     "date": "2026-05-04",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 12,
+     "hrvOura": 57,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-05": {
+     "date": "2026-05-05",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 12,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-06": {
+     "date": "2026-05-06",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 20,
+     "hrvOura": 56,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-07": {
+     "date": "2026-05-07",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 17,
+     "hrvOura": 60,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-08": {
+     "date": "2026-05-08",
+     "durationHrs": 7,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-09": {
+     "date": "2026-05-09",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 15,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-10": {
+     "date": "2026-05-10",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-11": {
+     "date": "2026-05-11",
+     "durationHrs": 8,
+     "wakeTimeOura": 14,
+     "hrvOura": 56,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-12": {
+     "date": "2026-05-12",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 20,
+     "hrvOura": 58,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-13": {
+     "date": "2026-05-13",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 19,
+     "hrvOura": 60,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-14": {
+     "date": "2026-05-14",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 18,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-15": {
+     "date": "2026-05-15",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-16": {
+     "date": "2026-05-16",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 22,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-17": {
+     "date": "2026-05-17",
+     "durationHrs": 8,
+     "wakeTimeOura": 12,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-18": {
+     "date": "2026-05-18",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 11,
+     "hrvOura": 59,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-05-19": {
+     "date": "2026-05-19",
+     "durationHrs": 7,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-20": {
+     "date": "2026-05-20",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 13,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-21": {
+     "date": "2026-05-21",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 14,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-22": {
+     "date": "2026-05-22",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 11,
+     "hrvOura": 61,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-23": {
+     "date": "2026-05-23",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 23,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-24": {
+     "date": "2026-05-24",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-25": {
+     "date": "2026-05-25",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 18,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-26": {
+     "date": "2026-05-26",
+     "durationHrs": 8,
+     "wakeTimeOura": 12,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-27": {
+     "date": "2026-05-27",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 11,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-28": {
+     "date": "2026-05-28",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-29": {
+     "date": "2026-05-29",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 14,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-30": {
+     "date": "2026-05-30",
+     "durationHrs": 7,
+     "wakeTimeOura": 16,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-31": {
+     "date": "2026-05-31",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 14,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-01": {
+     "date": "2026-06-01",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 19,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-02": {
+     "date": "2026-06-02",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 16,
+     "hrvOura": 62,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-03": {
+     "date": "2026-06-03",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 22,
+     "hrvOura": 57,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-04": {
+     "date": "2026-06-04",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 19,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-05": {
+     "date": "2026-06-05",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-06": {
+     "date": "2026-06-06",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 20,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-07": {
+     "date": "2026-06-07",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 11,
+     "hrvOura": 53,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-06-08": {
+     "date": "2026-06-08",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 14,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-09": {
+     "date": "2026-06-09",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 25,
+     "hrvOura": 60,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-06-10": {
+     "date": "2026-06-10",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 16,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-11": {
+     "date": "2026-06-11",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 13,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-06-12": {
+     "date": "2026-06-12",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 19,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-06-13": {
+     "date": "2026-06-13",
+     "durationHrs": 7,
+     "wakeTimeOura": 20,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-06-14": {
+     "date": "2026-06-14",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 15,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-06-15": {
+     "date": "2026-06-15",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 23,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-16": {
+     "date": "2026-06-16",
+     "durationHrs": 7,
+     "wakeTimeOura": 11,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-06-17": {
+     "date": "2026-06-17",
+     "durationHrs": 6.7,
+     "wakeTimeOura": 16,
+     "hrvOura": 43,
+     "restingHR": 59,
+     "respiratoryRate": 15.6,
+     "temperatureDeviation": 0.43,
+     "spo2": 95
+    }
+   },
    "window": {
     "dates": [
      "2026-04-19",
@@ -1873,6 +3170,608 @@
   {
    "name": "ill for four days",
    "description": "Steady, then four mornings of high resting HR, low HRV, higher breathing and temperature",
+   "stored": {
+    "entry:2026-04-19": {
+     "date": "2026-04-19",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 22,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-04-20": {
+     "date": "2026-04-20",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 24,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-04-21": {
+     "date": "2026-04-21",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 15,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-04-22": {
+     "date": "2026-04-22",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 22,
+     "hrvOura": 55,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-04-23": {
+     "date": "2026-04-23",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-04-24": {
+     "date": "2026-04-24",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 14,
+     "hrvOura": 62,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-04-25": {
+     "date": "2026-04-25",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 13,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-26": {
+     "date": "2026-04-26",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 24,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-27": {
+     "date": "2026-04-27",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 15,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-28": {
+     "date": "2026-04-28",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 12,
+     "hrvOura": 54,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-29": {
+     "date": "2026-04-29",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 21,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-04-30": {
+     "date": "2026-04-30",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 24,
+     "hrvOura": 60,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-01": {
+     "date": "2026-05-01",
+     "durationHrs": 7,
+     "wakeTimeOura": 15,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-02": {
+     "date": "2026-05-02",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 17,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-03": {
+     "date": "2026-05-03",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-04": {
+     "date": "2026-05-04",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 12,
+     "hrvOura": 57,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-05": {
+     "date": "2026-05-05",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 12,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-06": {
+     "date": "2026-05-06",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 20,
+     "hrvOura": 56,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-07": {
+     "date": "2026-05-07",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 17,
+     "hrvOura": 60,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-08": {
+     "date": "2026-05-08",
+     "durationHrs": 7,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-09": {
+     "date": "2026-05-09",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 15,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-10": {
+     "date": "2026-05-10",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-11": {
+     "date": "2026-05-11",
+     "durationHrs": 8,
+     "wakeTimeOura": 14,
+     "hrvOura": 56,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-12": {
+     "date": "2026-05-12",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 20,
+     "hrvOura": 58,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-13": {
+     "date": "2026-05-13",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 19,
+     "hrvOura": 60,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-14": {
+     "date": "2026-05-14",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 18,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-15": {
+     "date": "2026-05-15",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-16": {
+     "date": "2026-05-16",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 22,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-17": {
+     "date": "2026-05-17",
+     "durationHrs": 8,
+     "wakeTimeOura": 12,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-18": {
+     "date": "2026-05-18",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 11,
+     "hrvOura": 59,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-05-19": {
+     "date": "2026-05-19",
+     "durationHrs": 7,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-20": {
+     "date": "2026-05-20",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 13,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-21": {
+     "date": "2026-05-21",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 14,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-22": {
+     "date": "2026-05-22",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 11,
+     "hrvOura": 61,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-23": {
+     "date": "2026-05-23",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 23,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-24": {
+     "date": "2026-05-24",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-25": {
+     "date": "2026-05-25",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 18,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-26": {
+     "date": "2026-05-26",
+     "durationHrs": 8,
+     "wakeTimeOura": 12,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-27": {
+     "date": "2026-05-27",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 11,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-28": {
+     "date": "2026-05-28",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-29": {
+     "date": "2026-05-29",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 14,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-30": {
+     "date": "2026-05-30",
+     "durationHrs": 7,
+     "wakeTimeOura": 16,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-31": {
+     "date": "2026-05-31",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 14,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-01": {
+     "date": "2026-06-01",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 19,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-02": {
+     "date": "2026-06-02",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 16,
+     "hrvOura": 62,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-03": {
+     "date": "2026-06-03",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 22,
+     "hrvOura": 57,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-04": {
+     "date": "2026-06-04",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 19,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-05": {
+     "date": "2026-06-05",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-06": {
+     "date": "2026-06-06",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 20,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-07": {
+     "date": "2026-06-07",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 11,
+     "hrvOura": 53,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-06-08": {
+     "date": "2026-06-08",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 14,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-09": {
+     "date": "2026-06-09",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 25,
+     "hrvOura": 60,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-06-10": {
+     "date": "2026-06-10",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 16,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-11": {
+     "date": "2026-06-11",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 13,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-06-12": {
+     "date": "2026-06-12",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 19,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-06-13": {
+     "date": "2026-06-13",
+     "durationHrs": 7,
+     "wakeTimeOura": 20,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-06-14": {
+     "date": "2026-06-14",
+     "durationHrs": 6.7,
+     "wakeTimeOura": 15,
+     "hrvOura": 39,
+     "restingHR": 59,
+     "respiratoryRate": 15.7,
+     "temperatureDeviation": 0.5,
+     "spo2": 95
+    },
+    "entry:2026-06-15": {
+     "date": "2026-06-15",
+     "durationHrs": 6.5,
+     "wakeTimeOura": 23,
+     "hrvOura": 40,
+     "restingHR": 60,
+     "respiratoryRate": 16,
+     "temperatureDeviation": 0.49,
+     "spo2": 95
+    },
+    "entry:2026-06-16": {
+     "date": "2026-06-16",
+     "durationHrs": 6.4,
+     "wakeTimeOura": 11,
+     "hrvOura": 46,
+     "restingHR": 60,
+     "respiratoryRate": 15.6,
+     "temperatureDeviation": 0.57,
+     "spo2": 95
+    },
+    "entry:2026-06-17": {
+     "date": "2026-06-17",
+     "durationHrs": 6.7,
+     "wakeTimeOura": 16,
+     "hrvOura": 43,
+     "restingHR": 59,
+     "respiratoryRate": 15.6,
+     "temperatureDeviation": 0.43,
+     "spo2": 95
+    }
+   },
    "window": {
     "dates": [
      "2026-04-19",
@@ -2569,6 +4468,609 @@
   {
    "name": "said unwell",
    "description": "Steady mornings, but today marked unwell",
+   "stored": {
+    "entry:2026-04-19": {
+     "date": "2026-04-19",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 22,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-04-20": {
+     "date": "2026-04-20",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 24,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-04-21": {
+     "date": "2026-04-21",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 15,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-04-22": {
+     "date": "2026-04-22",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 22,
+     "hrvOura": 55,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-04-23": {
+     "date": "2026-04-23",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-04-24": {
+     "date": "2026-04-24",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 14,
+     "hrvOura": 62,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-04-25": {
+     "date": "2026-04-25",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 13,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-26": {
+     "date": "2026-04-26",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 24,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-27": {
+     "date": "2026-04-27",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 15,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-28": {
+     "date": "2026-04-28",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 12,
+     "hrvOura": 54,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-29": {
+     "date": "2026-04-29",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 21,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-04-30": {
+     "date": "2026-04-30",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 24,
+     "hrvOura": 60,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-01": {
+     "date": "2026-05-01",
+     "durationHrs": 7,
+     "wakeTimeOura": 15,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-02": {
+     "date": "2026-05-02",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 17,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-03": {
+     "date": "2026-05-03",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-04": {
+     "date": "2026-05-04",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 12,
+     "hrvOura": 57,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-05": {
+     "date": "2026-05-05",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 12,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-06": {
+     "date": "2026-05-06",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 20,
+     "hrvOura": 56,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-07": {
+     "date": "2026-05-07",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 17,
+     "hrvOura": 60,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-08": {
+     "date": "2026-05-08",
+     "durationHrs": 7,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-09": {
+     "date": "2026-05-09",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 15,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-10": {
+     "date": "2026-05-10",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-11": {
+     "date": "2026-05-11",
+     "durationHrs": 8,
+     "wakeTimeOura": 14,
+     "hrvOura": 56,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-12": {
+     "date": "2026-05-12",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 20,
+     "hrvOura": 58,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-13": {
+     "date": "2026-05-13",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 19,
+     "hrvOura": 60,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-14": {
+     "date": "2026-05-14",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 18,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-15": {
+     "date": "2026-05-15",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-16": {
+     "date": "2026-05-16",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 22,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-17": {
+     "date": "2026-05-17",
+     "durationHrs": 8,
+     "wakeTimeOura": 12,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-18": {
+     "date": "2026-05-18",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 11,
+     "hrvOura": 59,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-05-19": {
+     "date": "2026-05-19",
+     "durationHrs": 7,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-20": {
+     "date": "2026-05-20",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 13,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-21": {
+     "date": "2026-05-21",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 14,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-22": {
+     "date": "2026-05-22",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 11,
+     "hrvOura": 61,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-23": {
+     "date": "2026-05-23",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 23,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-24": {
+     "date": "2026-05-24",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-25": {
+     "date": "2026-05-25",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 18,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-26": {
+     "date": "2026-05-26",
+     "durationHrs": 8,
+     "wakeTimeOura": 12,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-27": {
+     "date": "2026-05-27",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 11,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-28": {
+     "date": "2026-05-28",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-29": {
+     "date": "2026-05-29",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 14,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-30": {
+     "date": "2026-05-30",
+     "durationHrs": 7,
+     "wakeTimeOura": 16,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-31": {
+     "date": "2026-05-31",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 14,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-01": {
+     "date": "2026-06-01",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 19,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-02": {
+     "date": "2026-06-02",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 16,
+     "hrvOura": 62,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-03": {
+     "date": "2026-06-03",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 22,
+     "hrvOura": 57,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-04": {
+     "date": "2026-06-04",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 19,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-05": {
+     "date": "2026-06-05",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-06": {
+     "date": "2026-06-06",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 20,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-07": {
+     "date": "2026-06-07",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 11,
+     "hrvOura": 53,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-06-08": {
+     "date": "2026-06-08",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 14,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-09": {
+     "date": "2026-06-09",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 25,
+     "hrvOura": 60,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-06-10": {
+     "date": "2026-06-10",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 16,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-11": {
+     "date": "2026-06-11",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 13,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-06-12": {
+     "date": "2026-06-12",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 19,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-06-13": {
+     "date": "2026-06-13",
+     "durationHrs": 7,
+     "wakeTimeOura": 20,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-06-14": {
+     "date": "2026-06-14",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 15,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-06-15": {
+     "date": "2026-06-15",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 23,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-16": {
+     "date": "2026-06-16",
+     "durationHrs": 7,
+     "wakeTimeOura": 11,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-06-17": {
+     "date": "2026-06-17",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 16,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.07,
+     "spo2": 97,
+     "unwell": 1
+    }
+   },
    "window": {
     "dates": [
      "2026-04-19",
@@ -3260,6 +5762,609 @@
   {
    "name": "ill and said unwell",
    "description": "Four ill mornings and marked unwell",
+   "stored": {
+    "entry:2026-04-19": {
+     "date": "2026-04-19",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 22,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-04-20": {
+     "date": "2026-04-20",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 24,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-04-21": {
+     "date": "2026-04-21",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 15,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-04-22": {
+     "date": "2026-04-22",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 22,
+     "hrvOura": 55,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-04-23": {
+     "date": "2026-04-23",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-04-24": {
+     "date": "2026-04-24",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 14,
+     "hrvOura": 62,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-04-25": {
+     "date": "2026-04-25",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 13,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-26": {
+     "date": "2026-04-26",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 24,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-27": {
+     "date": "2026-04-27",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 15,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-28": {
+     "date": "2026-04-28",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 12,
+     "hrvOura": 54,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-29": {
+     "date": "2026-04-29",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 21,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-04-30": {
+     "date": "2026-04-30",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 24,
+     "hrvOura": 60,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-01": {
+     "date": "2026-05-01",
+     "durationHrs": 7,
+     "wakeTimeOura": 15,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-02": {
+     "date": "2026-05-02",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 17,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-03": {
+     "date": "2026-05-03",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-04": {
+     "date": "2026-05-04",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 12,
+     "hrvOura": 57,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-05": {
+     "date": "2026-05-05",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 12,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-06": {
+     "date": "2026-05-06",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 20,
+     "hrvOura": 56,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-07": {
+     "date": "2026-05-07",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 17,
+     "hrvOura": 60,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-08": {
+     "date": "2026-05-08",
+     "durationHrs": 7,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-09": {
+     "date": "2026-05-09",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 15,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-10": {
+     "date": "2026-05-10",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-11": {
+     "date": "2026-05-11",
+     "durationHrs": 8,
+     "wakeTimeOura": 14,
+     "hrvOura": 56,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-12": {
+     "date": "2026-05-12",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 20,
+     "hrvOura": 58,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-13": {
+     "date": "2026-05-13",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 19,
+     "hrvOura": 60,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-14": {
+     "date": "2026-05-14",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 18,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-15": {
+     "date": "2026-05-15",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-16": {
+     "date": "2026-05-16",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 22,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-17": {
+     "date": "2026-05-17",
+     "durationHrs": 8,
+     "wakeTimeOura": 12,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-18": {
+     "date": "2026-05-18",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 11,
+     "hrvOura": 59,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-05-19": {
+     "date": "2026-05-19",
+     "durationHrs": 7,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-20": {
+     "date": "2026-05-20",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 13,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-21": {
+     "date": "2026-05-21",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 14,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-22": {
+     "date": "2026-05-22",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 11,
+     "hrvOura": 61,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-23": {
+     "date": "2026-05-23",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 23,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-24": {
+     "date": "2026-05-24",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-25": {
+     "date": "2026-05-25",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 18,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-26": {
+     "date": "2026-05-26",
+     "durationHrs": 8,
+     "wakeTimeOura": 12,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-27": {
+     "date": "2026-05-27",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 11,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-28": {
+     "date": "2026-05-28",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-29": {
+     "date": "2026-05-29",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 14,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-30": {
+     "date": "2026-05-30",
+     "durationHrs": 7,
+     "wakeTimeOura": 16,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-31": {
+     "date": "2026-05-31",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 14,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-01": {
+     "date": "2026-06-01",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 19,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-02": {
+     "date": "2026-06-02",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 16,
+     "hrvOura": 62,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-03": {
+     "date": "2026-06-03",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 22,
+     "hrvOura": 57,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-04": {
+     "date": "2026-06-04",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 19,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-05": {
+     "date": "2026-06-05",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-06": {
+     "date": "2026-06-06",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 20,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-07": {
+     "date": "2026-06-07",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 11,
+     "hrvOura": 53,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-06-08": {
+     "date": "2026-06-08",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 14,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-09": {
+     "date": "2026-06-09",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 25,
+     "hrvOura": 60,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-06-10": {
+     "date": "2026-06-10",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 16,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-11": {
+     "date": "2026-06-11",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 13,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-06-12": {
+     "date": "2026-06-12",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 19,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-06-13": {
+     "date": "2026-06-13",
+     "durationHrs": 7,
+     "wakeTimeOura": 20,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-06-14": {
+     "date": "2026-06-14",
+     "durationHrs": 6.7,
+     "wakeTimeOura": 15,
+     "hrvOura": 39,
+     "restingHR": 59,
+     "respiratoryRate": 15.7,
+     "temperatureDeviation": 0.5,
+     "spo2": 95
+    },
+    "entry:2026-06-15": {
+     "date": "2026-06-15",
+     "durationHrs": 6.5,
+     "wakeTimeOura": 23,
+     "hrvOura": 40,
+     "restingHR": 60,
+     "respiratoryRate": 16,
+     "temperatureDeviation": 0.49,
+     "spo2": 95
+    },
+    "entry:2026-06-16": {
+     "date": "2026-06-16",
+     "durationHrs": 6.4,
+     "wakeTimeOura": 11,
+     "hrvOura": 46,
+     "restingHR": 60,
+     "respiratoryRate": 15.6,
+     "temperatureDeviation": 0.57,
+     "spo2": 95
+    },
+    "entry:2026-06-17": {
+     "date": "2026-06-17",
+     "durationHrs": 6.7,
+     "wakeTimeOura": 16,
+     "hrvOura": 43,
+     "restingHR": 59,
+     "respiratoryRate": 15.6,
+     "temperatureDeviation": 0.43,
+     "spo2": 95,
+     "unwell": 1
+    }
+   },
    "window": {
     "dates": [
      "2026-04-19",

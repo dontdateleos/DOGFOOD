@@ -11,13 +11,14 @@ public struct LibraryExercise: Decodable, Equatable {
     public var equipment: [String]
     public var resultUnit: String?
     public var aliases: [String]
+    public var loadFactor: Double?
 
     public init(name: String, category: String? = nil, area: String? = nil, secondaryArea: String? = nil,
                 movement: String? = nil, equipment: [String] = [], resultUnit: String? = nil, aliases: [String] = []) {
         self.name = name; self.category = category; self.area = area; self.secondaryArea = secondaryArea
         self.movement = movement; self.equipment = equipment; self.resultUnit = resultUnit; self.aliases = aliases
     }
-    enum K: String, CodingKey { case name, category, area, secondaryArea, movement, equipment, resultUnit, aliases }
+    enum K: String, CodingKey { case name, category, area, secondaryArea, movement, equipment, resultUnit, aliases, loadFactor }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: K.self)
         name = c.str(.name) ?? ""
@@ -25,6 +26,7 @@ public struct LibraryExercise: Decodable, Equatable {
         movement = c.str(.movement); resultUnit = c.str(.resultUnit)
         equipment = (try? c.decodeIfPresent([String].self, forKey: .equipment)) ?? []
         aliases = (try? c.decodeIfPresent([String].self, forKey: .aliases)) ?? []
+        loadFactor = c.num(.loadFactor)
     }
 }
 

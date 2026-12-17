@@ -555,6 +555,7 @@
    155
   ],
   "UNCERTAIN_LOOP_MS": 37850,
+  "UNCERTAIN_STEP_MS": 90,
   "BLINK_BY_BAND": [
    {
     "gap": 6200,
@@ -590,8 +591,14 @@
   "MARK_SETTLE_MS": 260,
   "MARK_SETTLE_AT": 120,
   "MC_LIT_R": 1.534,
+  "MC_LIT_DY": 0.922,
+  "MC_RAD": 0.017453292519943295,
   "MC_EYE_W": 0.13,
+  "MC_EYE_H": 0.23,
+  "MC_EYE_GAP": 0.1,
   "MC_RIM_W": 0.06,
+  "MC_RIM_THROW_X": 0.056,
+  "MC_RIM_THROW_Y": 0.033,
   "MC_BODY": {
    "boing": {
     "ms": 620,
@@ -1061,6 +1068,7 @@
    }
   },
   "TOAST_MS": 1800,
+  "TOAST_LONG_MS": 3000,
   "STREAK_MILESTONES": [
    7,
    14,
@@ -1518,6 +1526,21 @@
    13,
    11
   ],
+  "SKY_WHITE": [
+   255,
+   255,
+   255
+  ],
+  "SKY_DAWN": [
+   255,
+   154,
+   107
+  ],
+  "SKY_DUSK": [
+   255,
+   127,
+   85
+  ],
   "TAB_BACKDROP_COLOR": {
    "insights": "var(--ground)",
    "plan": "var(--ground)",
@@ -1550,6 +1573,8 @@
   },
   "FACE_SCALE": 0.38,
   "DOCK_W": 22,
+  "DOCK_H": 22,
+  "DOCK_SCALE": 0.323,
   "DOCK_DRAW": 43,
   "MARK_FORM": {
    "g": "12px",
@@ -2504,6 +2529,7 @@
   "SIG_MATURITY_N": 40,
   "SIG_CLAMP": 3,
   "FORM_N": 5,
+  "FORM_MIN": 3,
   "FORM_HISTORY_DAYS": 90,
   "FORM_CAUSAL_DAYS": 60,
   "SCORE_ALGO_VERSION": 2,
@@ -2538,14 +2564,26 @@
    "mobility": 0.3
   },
   "LOAD_TYPICAL_DAYS": 60,
+  "LOAD_TYPICAL_MIN": 3,
+  "LOAD_TYPICAL_SEED": 5,
   "SLEEP_NEED_DEFAULT": 8,
+  "SLEEP_NEED_MIN": 7,
+  "SLEEP_NEED_MAX": 9,
+  "SLEEP_NEED_MIN_NIGHTS": 7,
   "SLEEP_NEED_KEY": "settings:sleepNeed",
   "SLEEP_LAST_NIGHT_SCALE_H": 1.25,
+  "SLEEP_LAST_NIGHT_MIN_Z": -3,
+  "SLEEP_LAST_NIGHT_MAX_Z": 1,
   "SLEEP_DEBT_DAYS": 14,
+  "SLEEP_DEBT_DECAY": 0.9,
+  "SLEEP_DEBT_REPAY": 0.5,
+  "SLEEP_DEBT_H_PER_Z": 6,
+  "SLEEP_DEBT_MAX_Z": 0.5,
   "LEARN_MIN_SESSIONS": 12,
   "LEARN_FULL_AT": 60,
   "LEARN_MAX_SHIFT": 0.6,
   "FORM_BADGE_DX": 21,
+  "FORM_BADGE_DY": -15,
   "MORNING_TEXT_FIELDS": {},
   "SR_COMPONENT_LABELS": {
    "form": "Recent form",
@@ -2643,6 +2681,8 @@
    "hydration": "Low morning weight"
   },
   "LOAD_TAU_ACUTE": 7,
+  "LOAD_TAU_CHRONIC": 42,
+  "LOAD_FLAG_PCTL": 0.9,
   "RUN_INTENSITY": {
    "easy": 1,
    "long": 1.1,
@@ -2668,6 +2708,9 @@
   "E1RM_MAX_REPS": 10,
   "TRAJ_WEEKS": 8,
   "CUSUM_K": 0.5,
+  "CUSUM_H": 4,
+  "ILLNESS_MIN_CHANNELS": 2,
+  "ILLNESS_PERSIST_DAYS": 2,
   "ILLNESS_GATE": 0.4,
   "UNWELL_GATE": 0.6,
   "CUSUM_CAP": 2,
@@ -2689,7 +2732,9 @@
    "2": 0.6
   },
   "CR_EARLY_PEAK_H": 6.7,
+  "CR_LATE_PEAK_H": 12.6,
   "CR_EARLY_WAKE_MIN": 300,
+  "CR_LATE_WAKE_MIN": 600,
   "TR_HALFLIFE_H": {
    "general": 36,
    "eccentric": 60
@@ -2761,10 +2806,19 @@
   "SR_MIN_COMPLETENESS": 0.4,
   "SR_MIN_MATURITY": 0.3,
   "SR_STD_K": 0.25,
+  "SR_STD_MIN_DAYS": 8,
+  "SR_STD_PRIOR_SIG": 0.2,
+  "SR_STD_PRIOR_N": 5,
+  "SR_STD_MIN_SIG": 0.08,
   "CHARGE_SESSION_TYPICAL": 13,
+  "CHARGE_SESSION_MIN": 4,
+  "CHARGE_SESSION_MAX": 30,
   "CHARGE_STEPS_PER_POINT": 2000,
+  "CHARGE_ACTIVITY_MAX": 8,
   "CHARGE_LONG_DAY_H": 12,
+  "CHARGE_LONG_DAY_MAX": 6,
   "CHARGE_SESSION_KEEP": 0.6,
+  "CHARGE_SESSION_EASE_H": 8,
   "CHARGE_PAST_PREFIXES": [
    "training",
    "entry",
@@ -2775,6 +2829,9 @@
    "condresult"
   ],
   "PILLAR_FUEL_MAX": 5,
+  "PILLAR_WATER_MAX": 3,
+  "PILLAR_EA_MAX": 4,
+  "PILLAR_WATER_CLOSE": 85,
   "FUEL_PAL": 1.4,
   "FUEL_KCAL_PER_KG": 31,
   "FUEL_SESSION_CAP": 1200,
@@ -2785,6 +2842,10 @@
    "gain": 1.6
   },
   "FUEL_WATER_ML_KG": 30,
+  "FUEL_WATER_MIN_ML": 1800,
+  "FUEL_WATER_MAX_ML": 3000,
+  "FUEL_WATER_RUN_ML_H": 600,
+  "FUEL_WATER_LIFT_ML_H": 350,
   "FUEL_DAY_LABEL": {
    "long": "long run day",
    "quality": "hard run day",
@@ -2817,6 +2878,8 @@
    "female": 1200,
    "male": 1500
   },
+  "FUEL_FLOOR_FFM_KCAL": 30,
+  "FUEL_FLOOR_KG_KCAL": 24,
   "FUEL_MEAL_CURVE": [
    [
     7,
@@ -2859,6 +2922,8 @@
    "female": 30,
    "male": 25
   },
+  "EA_WINDOW_DAYS": 7,
+  "EA_MIN_DAYS": 4,
   "FUEL_CHECK": {
    "minWeighIns": 8,
    "minDays": 21,
@@ -2890,6 +2955,8 @@
    "f": 9
   },
   "WEIGHT_FIT_DAYS": 28,
+  "WEIGHT_FIT_MIN_POINTS": 4,
+  "WEIGHT_FIT_MIN_SPAN": 10,
   "BEDTIME_FROM_H": 19,
   "BEDTIME_HARD_RUNS": [
    "long",
@@ -2899,8 +2966,12 @@
    "fartlek"
   ],
   "BEDTIME_REMIND_KEY": "settings:bedtimeReminder",
+  "BEDTIME_REMIND_LEAD_MIN": 30,
   "CV_RECENT_DAYS": 14,
+  "CV_MIN_OBS": 8,
   "SHIFT_RECENT_DAYS": 10,
+  "SHIFT_PRIOR_DAYS": 30,
+  "SHIFT_MIN_SD": 0.4,
   "POWER_REP_MAX": 6,
   "WAKE_TIME_PENALTY": 1.5,
   "BODY_AREAS": {
@@ -16626,6 +16697,7 @@
    "ez_bar": 10
   },
   "CHARGE_LOAD_CAP": 0.05,
+  "CHARGE_LOAD_PRIOR": 0.01,
   "PERF_SPREAD": {
    "lift": null,
    "run": null
@@ -16956,6 +17028,7 @@
    "r": 45
   },
   "RECOVERY_H_PER_POINT": 2.2,
+  "RECOVERY_DEBT_H": 3,
   "TE_WORDS": [
    [
     1,
@@ -17319,6 +17392,10 @@
    "hills": 1.1
   },
   "RUN_TEMPO_EXPONENT": 0.0566,
+  "RUN_TEMPO_RANGE": [
+   1,
+   1.04
+  ],
   "RUN_HARD_EFFORT_DAYS": 90,
   "RUN_HARD_NEAR_BEST": 0.05,
   "RUN_HARD_BELOW_USUAL": 0.07,
@@ -17327,7 +17404,10 @@
    2
   ],
   "RIEGEL_EXP": 1.06,
+  "RIEGEL_MARATHON_FROM_SHORT_EXP": 1.12,
   "WARMUP_SHARE_45": 0.7,
+  "WARMUP_SHARE_30": 0.45,
+  "WARMUP_SHARE_20": 0.3,
   "RUN_SELF_WARMING": [
    "easy",
    "recovery",
@@ -18227,6 +18307,7 @@
    "intermediate": 14
   },
   "RUNNER_LIFT_FROM_DAYS": 3,
+  "RUNNER_LIFT_TWO_FROM_DAYS": 5,
   "TRIM_ORDER_BY_GOAL": {
    "hypertrophy": [
     "power",
@@ -18734,7 +18815,9 @@
   "REINTRO_LONG_BREAK_DAYS": 28,
   "REINTRO_LONG_BREAK_CUT": 0.15,
   "REINTRO_EXTENDED_BREAK_DAYS": 90,
+  "REINTRO_EXTENDED_BREAK_CUT": 0.25,
   "REINTRO_VERY_LONG_BREAK_DAYS": 180,
+  "REINTRO_VERY_LONG_BREAK_CUT": 0.35,
   "REINTRO_ILLNESS_EXTRA_CUT": 0.05,
   "REINTRO_INJURY_EXTRA_CUT": 0.05,
   "RETURN_REASON_KEY": "settings:returnReason",
@@ -26640,6 +26723,7 @@
    "metcon_025"
   ],
   "BENCHMARK_EVERY_DAYS": 28,
+  "BENCHMARK_RESULTS_BEFORE_NEXT": 3,
   "BENCHMARK_OVERDUE_DAYS": 42,
   "COND_COST_RANK": {
    "l": 0,
@@ -26692,11 +26776,14 @@
    }
   },
   "WEIGHT_TREND_DAYS": 28,
+  "WEIGHT_TREND_MIN_POINTS": 4,
+  "WEIGHT_TREND_MIN_SPAN": 10,
   "CUT_BF": {
    "male": 20,
    "female": 30
   },
   "CUT_GAIN_PCT": 5,
+  "CUT_LOOKBACK_DAYS": 180,
   "CUT_RATE": {
    "strength": {
     "lo": -0.7,
@@ -26943,6 +27030,11 @@
    ]
   },
   "RUN_WARM_KM": 2,
+  "RUN_COOL_KM": 1.5,
+  "RUN_WARMCOOL_SHORT_KM": [
+   1.5,
+   1
+  ],
   "RUN_JOG_PACE_FACTOR": 1.15,
   "RUN_REP_PLANS": {
    "interval": {
@@ -27023,6 +27115,7 @@
   ],
   "RUN_LONG_MAX_MIN_DEFAULT": 120,
   "RUN_LONG_SHARE_MAX": 0.45,
+  "RUN_LONG_SHARE_MAX_TWO_RUNS": 0.6,
   "QUALITY_RUN_TYPES": [
    "tempo",
    "interval",
@@ -27432,6 +27525,10 @@
    "high": 4.6
   },
   "TREND_H": 200,
+  "TREND_PAD_L": 34,
+  "TREND_PAD_R": 8,
+  "TREND_PAD_T": 10,
+  "TREND_PAD_B": 24,
   "TRACK_MONTHS": [
    "Jan",
    "Feb",
@@ -27875,6 +27972,7 @@
    "bright": "bright"
   },
   "UNIT_KG_PER_LB": 0.45359237,
+  "UNIT_KM_PER_MI": 1.609344,
   "CELEBRATE_PALETTE": [
    "#FFC24D",
    "#FF3E9E",

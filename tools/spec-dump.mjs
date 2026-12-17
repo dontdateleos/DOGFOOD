@@ -22,7 +22,11 @@ const src = readFileSync('index.html', 'utf8');
 
 /* Every UPPER_SNAKE const the file declares at top level. Read from the source only to get
    the NAMES; every value below is whatever the page evaluates it to. */
-const names = [...new Set([...src.matchAll(/^const ([A-Z][A-Z0-9_]{2,})\s*=/gm)].map(m => m[1]))];
+/* A line can declare several (const CUSUM_K = 0.5, CUSUM_H = 4), so every NAME = on a top-level
+   const line counts, not only the first. A name that turns out not to be a variable is simply
+   reported as not dumped. */
+const names = [...new Set(src.split('\n').filter(l => l.startsWith('const '))
+  .flatMap(l => [...l.matchAll(/(?:^const |,\s*)([A-Z][A-Z0-9_]{2,})\s*=(?!=)/g)].map(m => m[1])))];
 
 /* The content libraries are large and are data rather than parameters, so they go in their
    own file — a port needs them verbatim, but nobody wants them in a diff about a threshold. */

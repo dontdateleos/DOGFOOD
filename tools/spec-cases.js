@@ -85,6 +85,15 @@
     }
     return out;
   };
+  /* Every record a case wrote before the engine ran, so a port can replay the same history:
+     key -> stored value, keys sorted, JSON values parsed. */
+  const snapshot = async () => {
+    const res = await window.storage.list('');
+    const keys = [...((res && res.keys) || [])].sort();
+    const out = {};
+    for (const k of keys) { const v = (await window.storage.get(k)).value; try { out[k] = JSON.parse(v); } catch (e) { out[k] = v; } }
+    return out;
+  };
   const libId = (pred) => Object.keys(EXERCISE_LIBRARY).sort().find(i => pred(EXERCISE_LIBRARY[i]));
 
   const out = {};
@@ -94,9 +103,10 @@
     const cases = [];
     const gen = async (name, desc, seed) => {
       await wipe(); await seed();
+      const stored = await snapshot();
       const weeks = await safe(() => generateMultiWeekProgram(2, 'auto', { includeStrength: true, includeMobility: true, includeRunning: true }));
       const dates = [...getWeekDatesForOffset(0), ...getWeekDatesForOffset(1)];
-      cases.push({ name, description: desc, weeks: Array.isArray(weeks) ? weeks.map(w => ({ weekNum: w.weekNum, isDeload: w.isDeload, blockPhase: w.blockPhase, weekStart: w.weekStart, result: w.result })) : weeks, plan: await readPlan(dates) });
+      cases.push({ name, description: desc, stored, weeks: Array.isArray(weeks) ? weeks.map(w => ({ weekNum: w.weekNum, isDeload: w.isDeload, blockPhase: w.blockPhase, weekStart: w.weekStart, result: w.result })) : weeks, plan: await readPlan(dates) });
     };
     await gen('no setup', 'Nothing set up: the generator refuses and says why', async () => {});
     await gen('no goals', 'Days set, no goal: refuses', async () => { await setup({}); });
@@ -156,11 +166,12 @@
     const cases = [];
     const one = async (name, desc, seed, dates = [todayStr]) => {
       await wipe(); await seed();
+      const stored = await snapshot();
       const loads = {};
       for (const d of dates) loads[d] = await safe(() => computeLoad(d));
       const sr = await safe(() => computeSystemicReadiness(todayStr));
       const charge = await safe(async () => { const s = await computeSystemicReadiness(todayStr); return s && s.available ? computeCharge(s) : null; });
-      cases.push({ name, description: desc, load: loads,
+      cases.push({ name, description: desc, stored, load: loads,
         readiness: sr && !sr.threw ? { available: sr.available, shown: sr.shown, raw: sr.raw, percentile: sr.percentile, gate: sr.gate, gateReason: sr.gateReason } : sr,
         charge });
     };
@@ -235,13 +246,14 @@
       if (block.plan) await put(`weekplan:${todayStr}:am`, block.plan);
       /* Today's strength block is mirrored here, which is what the warm-up reads. */
       if (block.plan && block.plan.type === 'strength') await put(`planned_session:${todayStr}`, { date: todayStr, exercises: block.plan.details.exercises, workoutTag: block.plan.details.workoutTag });
+      const stored = await snapshot();
       todaySessionType = type;
       /* A mobility day returns before drawing anything, so clear what the last case drew. */
       for (const id of ['warmupCards', 'mobilityCards']) { const el = document.getElementById(id); if (el) el.innerHTML = ''; }
       const areas = await safe(() => computeWarmupAreas());
       await safe(() => generateWarmup());
       await safe(() => generateMobility());
-      cases.push({ name, description: desc, sessionType: type, plan: block.plan || null, sessionLength: block.len || '60',
+      cases.push({ name, description: desc, stored, sessionType: type, plan: block.plan || null, sessionLength: block.len || '60',
         areas: areas && !areas.threw ? { ordered: areas.ordered, priority: areas.priority, pinnedAreas: areas.pinnedAreas, mustKeep: areas.mustKeep, opener: areas.opener, loadFlagged: areas.loadFlagged, runFlagged: areas.runFlagged } : areas,
         plannedCooldown: await safe(() => plannedCooldownStretches()),
         warmup: drills('warmupCards'),
@@ -274,6 +286,7 @@
     const cases = [];
     const one = async (name, desc, seed) => {
       await wipe(); await seed();
+      const stored = await snapshot();
       const win = await buildSignalWindow(todayStr, 60);
       const radar = await safe(() => illnessRadar(win));
       const sr = await safe(() => computeSystemicReadiness(todayStr));
@@ -282,7 +295,7 @@
       const pick = e => e ? { restingHR: e.restingHR ?? null, respiratoryRate: e.respiratoryRate ?? null, temperatureDeviation: e.temperatureDeviation ?? null,
         spo2: e.spo2 ?? null, hrvApple: e.hrvApple ?? null, hrvGarmin: e.hrvGarmin ?? null, hrvOura: e.hrvOura ?? null } : null;
       const window = { dates: win.dates, baselineMask: win.baselineMask, hrvSource: win.hrvSource || null, hrvSourceSince: win.hrvSourceSince || null, entries: win.entries.map(pick) };
-      cases.push({ name, description: desc, window, radar, gate: sr && !sr.threw ? { available: sr.available, gate: sr.gate, gateReason: sr.gateReason, shown: sr.shown } : sr });
+      cases.push({ name, description: desc, stored, window, radar, gate: sr && !sr.threw ? { available: sr.available, gate: sr.gate, gateReason: sr.gateReason, shown: sr.shown } : sr });
     };
     await one('empty', 'No mornings', async () => {});
     await one('too short', 'Nine mornings: not enough for a channel', async () => { await seedMornings(9, 5); });
@@ -310,7 +323,8 @@
     const last = getWeekDatesForOffset(-1);
     const one = async (name, desc, seed) => {
       await wipe(); await seed();
-      cases.push({ name, description: desc, dates: last, review: await safe(() => buildWeekReview(last)) });
+      const stored = await snapshot();
+      cases.push({ name, description: desc, stored, dates: last, review: await safe(() => buildWeekReview(last)) });
     };
     const plan = (d, type, details = {}) => put(`weekplan:${d}:am`, { type, details });
     await one('empty week', 'Nothing planned, nothing logged', async () => {});

@@ -7,6 +7,7 @@
   {
    "name": "no setup",
    "description": "Nothing set up: the generator refuses and says why",
+   "stored": {},
    "weeks": [
     {
      "weekNum": 1,
@@ -23,6 +24,18 @@
   {
    "name": "no goals",
    "description": "Days set, no goal: refuses",
+   "stored": {
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    }
+   },
    "weeks": [
     {
      "weekNum": 1,
@@ -39,6 +52,28 @@
   {
    "name": "strength 3x60 new",
    "description": "Strength goal, Mon/Wed/Fri, 60 minutes, no history",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    }
+   },
    "weeks": [
     {
      "weekNum": 1,
@@ -709,6 +744,1416 @@
   {
    "name": "strength 3x60 with history",
    "description": "Same, after eight weeks of logged lifting",
+   "stored": {
+    "entry:2026-04-23": {
+     "date": "2026-04-23",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 18,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-04-24": {
+     "date": "2026-04-24",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 20,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-04-25": {
+     "date": "2026-04-25",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 13,
+     "hrvOura": 55,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-04-26": {
+     "date": "2026-04-26",
+     "durationHrs": 7,
+     "wakeTimeOura": 19,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-04-27": {
+     "date": "2026-04-27",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 20,
+     "hrvOura": 56,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-04-28": {
+     "date": "2026-04-28",
+     "durationHrs": 7,
+     "wakeTimeOura": 21,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-04-29": {
+     "date": "2026-04-29",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 22,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-04-30": {
+     "date": "2026-04-30",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 15,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-01": {
+     "date": "2026-05-01",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 20,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-02": {
+     "date": "2026-05-02",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 17,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-03": {
+     "date": "2026-05-03",
+     "durationHrs": 7,
+     "wakeTimeOura": 13,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-04": {
+     "date": "2026-05-04",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 23,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-05": {
+     "date": "2026-05-05",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 18,
+     "hrvOura": 53,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-06": {
+     "date": "2026-05-06",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 21,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-07": {
+     "date": "2026-05-07",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 24,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-05-08": {
+     "date": "2026-05-08",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 20,
+     "hrvOura": 63,
+     "restingHR": 53,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-09": {
+     "date": "2026-05-09",
+     "durationHrs": 8,
+     "wakeTimeOura": 16,
+     "hrvOura": 62,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-10": {
+     "date": "2026-05-10",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 20,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-11": {
+     "date": "2026-05-11",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 19,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-12": {
+     "date": "2026-05-12",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 17,
+     "hrvOura": 62,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-13": {
+     "date": "2026-05-13",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 18,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-14": {
+     "date": "2026-05-14",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 21,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-15": {
+     "date": "2026-05-15",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 17,
+     "hrvOura": 57,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-16": {
+     "date": "2026-05-16",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 17,
+     "hrvOura": 60,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-17": {
+     "date": "2026-05-17",
+     "durationHrs": 8,
+     "wakeTimeOura": 15,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-18": {
+     "date": "2026-05-18",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 11,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-19": {
+     "date": "2026-05-19",
+     "durationHrs": 7,
+     "wakeTimeOura": 20,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-20": {
+     "date": "2026-05-20",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 14,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-21": {
+     "date": "2026-05-21",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 19,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-22": {
+     "date": "2026-05-22",
+     "durationHrs": 7,
+     "wakeTimeOura": 13,
+     "hrvOura": 59,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-23": {
+     "date": "2026-05-23",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 23,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-24": {
+     "date": "2026-05-24",
+     "durationHrs": 7,
+     "wakeTimeOura": 23,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-25": {
+     "date": "2026-05-25",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 12,
+     "hrvOura": 55,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-26": {
+     "date": "2026-05-26",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 14,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-27": {
+     "date": "2026-05-27",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 16,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-28": {
+     "date": "2026-05-28",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 25,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-29": {
+     "date": "2026-05-29",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 15,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-30": {
+     "date": "2026-05-30",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 12,
+     "hrvOura": 60,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-31": {
+     "date": "2026-05-31",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 19,
+     "hrvOura": 60,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-01": {
+     "date": "2026-06-01",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 12,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-02": {
+     "date": "2026-06-02",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 13,
+     "hrvOura": 62,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-03": {
+     "date": "2026-06-03",
+     "durationHrs": 8,
+     "wakeTimeOura": 17,
+     "hrvOura": 55,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-04": {
+     "date": "2026-06-04",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 13,
+     "hrvOura": 57,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-06-05": {
+     "date": "2026-06-05",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 12,
+     "hrvOura": 55,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-06-06": {
+     "date": "2026-06-06",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 16,
+     "hrvOura": 60,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-06-07": {
+     "date": "2026-06-07",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 19,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-08": {
+     "date": "2026-06-08",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 20,
+     "hrvOura": 58,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-09": {
+     "date": "2026-06-09",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 23,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-10": {
+     "date": "2026-06-10",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 12,
+     "hrvOura": 57,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-11": {
+     "date": "2026-06-11",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 20,
+     "hrvOura": 53,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-06-12": {
+     "date": "2026-06-12",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 24,
+     "hrvOura": 59,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-13": {
+     "date": "2026-06-13",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 13,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-06-14": {
+     "date": "2026-06-14",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 11,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-06-15": {
+     "date": "2026-06-15",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 16,
+     "hrvOura": 58,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-16": {
+     "date": "2026-06-16",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 13,
+     "hrvOura": 55,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-06-17": {
+     "date": "2026-06-17",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 23,
+     "hrvOura": 58,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "training:2026-04-23:s55": {
+     "date": "2026-04-23",
+     "type": "strength",
+     "timestamp": 1776893400000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 90,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1800
+      },
+      {
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 8,
+       "weight": 70,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1680
+      }
+     ],
+     "totalVolume": 3480
+    },
+    "training:2026-04-25:s53": {
+     "date": "2026-04-25",
+     "type": "strength",
+     "timestamp": 1777066200000,
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 70,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1680
+      },
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 40,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 960
+      }
+     ],
+     "totalVolume": 2640
+    },
+    "training:2026-04-27:s51": {
+     "date": "2026-04-27",
+     "type": "strength",
+     "timestamp": 1777239000000,
+     "workoutTag": "pull",
+     "exercises": [
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 4,
+       "reps": 8,
+       "weight": 60,
+       "repsPerSet": [
+        8,
+        8,
+        8,
+        8
+       ],
+       "volume": 1920
+      },
+      {
+       "name": "Lat Pulldown",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 10,
+       "weight": 55,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1650
+      }
+     ],
+     "totalVolume": 3570
+    },
+    "training:2026-04-30:s48": {
+     "date": "2026-04-30",
+     "type": "strength",
+     "timestamp": 1777498200000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 92.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1850
+      },
+      {
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 8,
+       "weight": 70,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1680
+      }
+     ],
+     "totalVolume": 3530
+    },
+    "training:2026-05-02:s46": {
+     "date": "2026-05-02",
+     "type": "strength",
+     "timestamp": 1777671000000,
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 71.25,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1710
+      },
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 40,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 960
+      }
+     ],
+     "totalVolume": 2670
+    },
+    "training:2026-05-04:s44": {
+     "date": "2026-05-04",
+     "type": "strength",
+     "timestamp": 1777843800000,
+     "workoutTag": "pull",
+     "exercises": [
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 4,
+       "reps": 8,
+       "weight": 61.25,
+       "repsPerSet": [
+        8,
+        8,
+        8,
+        8
+       ],
+       "volume": 1960
+      },
+      {
+       "name": "Lat Pulldown",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 10,
+       "weight": 55,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1650
+      }
+     ],
+     "totalVolume": 3610
+    },
+    "training:2026-05-07:s41": {
+     "date": "2026-05-07",
+     "type": "strength",
+     "timestamp": 1778103000000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 95,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1900
+      },
+      {
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 8,
+       "weight": 72.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1740
+      }
+     ],
+     "totalVolume": 3640
+    },
+    "training:2026-05-09:s39": {
+     "date": "2026-05-09",
+     "type": "strength",
+     "timestamp": 1778275800000,
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 72.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1740
+      },
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 41.25,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 990
+      }
+     ],
+     "totalVolume": 2730
+    },
+    "training:2026-05-11:s37": {
+     "date": "2026-05-11",
+     "type": "strength",
+     "timestamp": 1778448600000,
+     "workoutTag": "pull",
+     "exercises": [
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 4,
+       "reps": 8,
+       "weight": 62.5,
+       "repsPerSet": [
+        8,
+        8,
+        8,
+        8
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Lat Pulldown",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 10,
+       "weight": 55,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1650
+      }
+     ],
+     "totalVolume": 3650
+    },
+    "training:2026-05-14:s34": {
+     "date": "2026-05-14",
+     "type": "strength",
+     "timestamp": 1778707800000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 97.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1950
+      },
+      {
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 8,
+       "weight": 72.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1740
+      }
+     ],
+     "totalVolume": 3690
+    },
+    "training:2026-05-16:s32": {
+     "date": "2026-05-16",
+     "type": "strength",
+     "timestamp": 1778880600000,
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 73.75,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1770
+      },
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 41.25,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 990
+      }
+     ],
+     "totalVolume": 2760
+    },
+    "training:2026-05-18:s30": {
+     "date": "2026-05-18",
+     "type": "strength",
+     "timestamp": 1779053400000,
+     "workoutTag": "pull",
+     "exercises": [
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 4,
+       "reps": 8,
+       "weight": 63.75,
+       "repsPerSet": [
+        8,
+        8,
+        8,
+        8
+       ],
+       "volume": 2040
+      },
+      {
+       "name": "Lat Pulldown",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 10,
+       "weight": 55,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1650
+      }
+     ],
+     "totalVolume": 3690
+    },
+    "training:2026-05-21:s27": {
+     "date": "2026-05-21",
+     "type": "strength",
+     "timestamp": 1779312600000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 8,
+       "weight": 75,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1800
+      }
+     ],
+     "totalVolume": 3800
+    },
+    "training:2026-05-23:s25": {
+     "date": "2026-05-23",
+     "type": "strength",
+     "timestamp": 1779485400000,
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 75,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1800
+      },
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 42.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1020
+      }
+     ],
+     "totalVolume": 2820
+    },
+    "training:2026-05-25:s23": {
+     "date": "2026-05-25",
+     "type": "strength",
+     "timestamp": 1779658200000,
+     "workoutTag": "pull",
+     "exercises": [
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 4,
+       "reps": 8,
+       "weight": 65,
+       "repsPerSet": [
+        8,
+        8,
+        8,
+        8
+       ],
+       "volume": 2080
+      },
+      {
+       "name": "Lat Pulldown",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 10,
+       "weight": 55,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1650
+      }
+     ],
+     "totalVolume": 3730
+    },
+    "training:2026-05-28:s20": {
+     "date": "2026-05-28",
+     "type": "strength",
+     "timestamp": 1779917400000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 102.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2050
+      },
+      {
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 8,
+       "weight": 75,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1800
+      }
+     ],
+     "totalVolume": 3850
+    },
+    "training:2026-05-30:s18": {
+     "date": "2026-05-30",
+     "type": "strength",
+     "timestamp": 1780090200000,
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 76.25,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1830
+      },
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 42.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1020
+      }
+     ],
+     "totalVolume": 2850
+    },
+    "training:2026-06-01:s16": {
+     "date": "2026-06-01",
+     "type": "strength",
+     "timestamp": 1780263000000,
+     "workoutTag": "pull",
+     "exercises": [
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 4,
+       "reps": 8,
+       "weight": 66.25,
+       "repsPerSet": [
+        8,
+        8,
+        8,
+        8
+       ],
+       "volume": 2120
+      },
+      {
+       "name": "Lat Pulldown",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 10,
+       "weight": 55,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1650
+      }
+     ],
+     "totalVolume": 3770
+    },
+    "training:2026-06-04:s13": {
+     "date": "2026-06-04",
+     "type": "strength",
+     "timestamp": 1780522200000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 105,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2100
+      },
+      {
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 8,
+       "weight": 77.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1860
+      }
+     ],
+     "totalVolume": 3960
+    },
+    "training:2026-06-06:s11": {
+     "date": "2026-06-06",
+     "type": "strength",
+     "timestamp": 1780695000000,
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 77.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1860
+      },
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 43.75,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1050
+      }
+     ],
+     "totalVolume": 2910
+    },
+    "training:2026-06-08:s9": {
+     "date": "2026-06-08",
+     "type": "strength",
+     "timestamp": 1780867800000,
+     "workoutTag": "pull",
+     "exercises": [
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 4,
+       "reps": 8,
+       "weight": 67.5,
+       "repsPerSet": [
+        8,
+        8,
+        8,
+        8
+       ],
+       "volume": 2160
+      },
+      {
+       "name": "Lat Pulldown",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 10,
+       "weight": 55,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1650
+      }
+     ],
+     "totalVolume": 3810
+    },
+    "training:2026-06-11:s6": {
+     "date": "2026-06-11",
+     "type": "strength",
+     "timestamp": 1781127000000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 107.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2150
+      },
+      {
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 8,
+       "weight": 77.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1860
+      }
+     ],
+     "totalVolume": 4010
+    },
+    "training:2026-06-13:s4": {
+     "date": "2026-06-13",
+     "type": "strength",
+     "timestamp": 1781299800000,
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 78.75,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1890
+      },
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 43.75,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1050
+      }
+     ],
+     "totalVolume": 2940
+    }
+   },
    "weeks": [
     {
      "weekNum": 4,
@@ -1380,6 +2825,29 @@
   {
    "name": "hypertrophy 4x45",
    "description": "Muscle goal, four 45-minute days",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "hypertrophy",
+       "detail": "Bigger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Tue",
+      "Thu",
+      "Sat"
+     ],
+     "sessionLength": "45",
+     "multiSessionOk": false,
+     "finishers": false
+    }
+   },
    "weeks": [
     {
      "weekNum": 1,
@@ -1960,6 +3428,36 @@
   {
    "name": "strength + running 6 days",
    "description": "Strength and running, six days, 45 minutes, mobility in the morning",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      },
+      {
+       "type": "running",
+       "detail": "Run"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+     ],
+     "sessionLength": "45",
+     "multiSessionOk": false,
+     "finishers": false,
+     "mobilitySlot": "am"
+    }
+   },
    "weeks": [
     {
      "weekNum": 1,
@@ -2606,6 +4104,285 @@
   {
    "name": "running only 4 days",
    "description": "Running goal only, four days, after eight weeks of runs",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "running",
+       "detail": "Run"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Tue",
+      "Thu",
+      "Sat",
+      "Sun"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "training:2026-04-23:r55": {
+     "date": "2026-04-23",
+     "type": "run",
+     "timestamp": 1776893400000,
+     "runType": "easy",
+     "distanceKm": 6,
+     "durationMin": 37
+    },
+    "training:2026-04-25:r53": {
+     "date": "2026-04-25",
+     "type": "run",
+     "timestamp": 1777066200000,
+     "runType": "tempo",
+     "distanceKm": 7,
+     "durationMin": 36
+    },
+    "training:2026-04-27:r51": {
+     "date": "2026-04-27",
+     "type": "run",
+     "timestamp": 1777239000000,
+     "runType": "easy",
+     "distanceKm": 5,
+     "durationMin": 32
+    },
+    "training:2026-04-28:r50": {
+     "date": "2026-04-28",
+     "type": "run",
+     "timestamp": 1777325400000,
+     "runType": "long",
+     "distanceKm": 12,
+     "durationMin": 78
+    },
+    "training:2026-04-30:r48": {
+     "date": "2026-04-30",
+     "type": "run",
+     "timestamp": 1777498200000,
+     "runType": "easy",
+     "distanceKm": 6.5,
+     "durationMin": 40
+    },
+    "training:2026-05-02:r46": {
+     "date": "2026-05-02",
+     "type": "run",
+     "timestamp": 1777671000000,
+     "runType": "tempo",
+     "distanceKm": 7.6,
+     "durationMin": 39
+    },
+    "training:2026-05-04:r44": {
+     "date": "2026-05-04",
+     "type": "run",
+     "timestamp": 1777843800000,
+     "runType": "easy",
+     "distanceKm": 5.4,
+     "durationMin": 34
+    },
+    "training:2026-05-05:r43": {
+     "date": "2026-05-05",
+     "type": "run",
+     "timestamp": 1777930200000,
+     "runType": "long",
+     "distanceKm": 13,
+     "durationMin": 84
+    },
+    "training:2026-05-07:r41": {
+     "date": "2026-05-07",
+     "type": "run",
+     "timestamp": 1778103000000,
+     "runType": "easy",
+     "distanceKm": 7,
+     "durationMin": 43
+    },
+    "training:2026-05-09:r39": {
+     "date": "2026-05-09",
+     "type": "run",
+     "timestamp": 1778275800000,
+     "runType": "tempo",
+     "distanceKm": 8.2,
+     "durationMin": 42
+    },
+    "training:2026-05-11:r37": {
+     "date": "2026-05-11",
+     "type": "run",
+     "timestamp": 1778448600000,
+     "runType": "easy",
+     "distanceKm": 5.8,
+     "durationMin": 37
+    },
+    "training:2026-05-12:r36": {
+     "date": "2026-05-12",
+     "type": "run",
+     "timestamp": 1778535000000,
+     "runType": "long",
+     "distanceKm": 14,
+     "durationMin": 91
+    },
+    "training:2026-05-14:r34": {
+     "date": "2026-05-14",
+     "type": "run",
+     "timestamp": 1778707800000,
+     "runType": "easy",
+     "distanceKm": 7.6,
+     "durationMin": 47
+    },
+    "training:2026-05-16:r32": {
+     "date": "2026-05-16",
+     "type": "run",
+     "timestamp": 1778880600000,
+     "runType": "tempo",
+     "distanceKm": 8.8,
+     "durationMin": 45
+    },
+    "training:2026-05-18:r30": {
+     "date": "2026-05-18",
+     "type": "run",
+     "timestamp": 1779053400000,
+     "runType": "easy",
+     "distanceKm": 6.3,
+     "durationMin": 40
+    },
+    "training:2026-05-19:r29": {
+     "date": "2026-05-19",
+     "type": "run",
+     "timestamp": 1779139800000,
+     "runType": "long",
+     "distanceKm": 15.1,
+     "durationMin": 98
+    },
+    "training:2026-05-21:r27": {
+     "date": "2026-05-21",
+     "type": "run",
+     "timestamp": 1779312600000,
+     "runType": "easy",
+     "distanceKm": 8.2,
+     "durationMin": 51
+    },
+    "training:2026-05-23:r25": {
+     "date": "2026-05-23",
+     "type": "run",
+     "timestamp": 1779485400000,
+     "runType": "tempo",
+     "distanceKm": 9.5,
+     "durationMin": 49
+    },
+    "training:2026-05-25:r23": {
+     "date": "2026-05-25",
+     "type": "run",
+     "timestamp": 1779658200000,
+     "runType": "easy",
+     "distanceKm": 6.8,
+     "durationMin": 43
+    },
+    "training:2026-05-26:r22": {
+     "date": "2026-05-26",
+     "type": "run",
+     "timestamp": 1779744600000,
+     "runType": "long",
+     "distanceKm": 16.3,
+     "durationMin": 106
+    },
+    "training:2026-05-28:r20": {
+     "date": "2026-05-28",
+     "type": "run",
+     "timestamp": 1779917400000,
+     "runType": "easy",
+     "distanceKm": 8.8,
+     "durationMin": 55
+    },
+    "training:2026-05-30:r18": {
+     "date": "2026-05-30",
+     "type": "run",
+     "timestamp": 1780090200000,
+     "runType": "tempo",
+     "distanceKm": 10.3,
+     "durationMin": 52
+    },
+    "training:2026-06-01:r16": {
+     "date": "2026-06-01",
+     "type": "run",
+     "timestamp": 1780263000000,
+     "runType": "easy",
+     "distanceKm": 7.3,
+     "durationMin": 46
+    },
+    "training:2026-06-02:r15": {
+     "date": "2026-06-02",
+     "type": "run",
+     "timestamp": 1780349400000,
+     "runType": "long",
+     "distanceKm": 17.6,
+     "durationMin": 115
+    },
+    "training:2026-06-04:r13": {
+     "date": "2026-06-04",
+     "type": "run",
+     "timestamp": 1780522200000,
+     "runType": "easy",
+     "distanceKm": 9.5,
+     "durationMin": 59
+    },
+    "training:2026-06-06:r11": {
+     "date": "2026-06-06",
+     "type": "run",
+     "timestamp": 1780695000000,
+     "runType": "tempo",
+     "distanceKm": 11.1,
+     "durationMin": 57
+    },
+    "training:2026-06-08:r9": {
+     "date": "2026-06-08",
+     "type": "run",
+     "timestamp": 1780867800000,
+     "runType": "easy",
+     "distanceKm": 7.9,
+     "durationMin": 50
+    },
+    "training:2026-06-09:r8": {
+     "date": "2026-06-09",
+     "type": "run",
+     "timestamp": 1780954200000,
+     "runType": "long",
+     "distanceKm": 19,
+     "durationMin": 124
+    },
+    "training:2026-06-11:r6": {
+     "date": "2026-06-11",
+     "type": "run",
+     "timestamp": 1781127000000,
+     "runType": "easy",
+     "distanceKm": 10.3,
+     "durationMin": 64
+    },
+    "training:2026-06-13:r4": {
+     "date": "2026-06-13",
+     "type": "run",
+     "timestamp": 1781299800000,
+     "runType": "tempo",
+     "distanceKm": 12,
+     "durationMin": 61
+    },
+    "training:2026-06-15:r2": {
+     "date": "2026-06-15",
+     "type": "run",
+     "timestamp": 1781472600000,
+     "runType": "easy",
+     "distanceKm": 8.6,
+     "durationMin": 54
+    },
+    "training:2026-06-16:r1": {
+     "date": "2026-06-16",
+     "type": "run",
+     "timestamp": 1781559000000,
+     "runType": "long",
+     "distanceKm": 20.6,
+     "durationMin": 134
+    }
+   },
    "weeks": [
     {
      "weekNum": 4,
@@ -2855,6 +4632,29 @@
   {
    "name": "20 min bodyweight",
    "description": "Strength, three 20-minute days, bodyweight only",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "20",
+     "multiSessionOk": false,
+     "finishers": false,
+     "bodyweightAll": true
+    }
+   },
    "weeks": [
     {
      "weekNum": 1,
@@ -3262,6 +5062,33 @@
   {
    "name": "two-a-days allowed",
    "description": "Strength and running, four days, more than one session a day allowed",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      },
+      {
+       "type": "running",
+       "detail": "Run"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri",
+      "Sat"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": true,
+     "finishers": false
+    }
+   },
    "weeks": [
     {
      "weekNum": 1,

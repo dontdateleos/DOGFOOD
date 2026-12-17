@@ -7,6 +7,97 @@
   {
    "name": "legs 60",
    "description": "Leg day, 60 minutes",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "planned_session:2026-06-17": {
+     "date": "2026-06-17",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "walking_lunge",
+       "name": "Walking Lunge",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "lunge",
+       "sets": 3,
+       "reps": 10
+      }
+     ],
+     "workoutTag": "legs"
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "plannedFocus": "strength",
+      "workoutTag": "legs",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 4,
+        "reps": 5
+       },
+       {
+        "exerciseId": "rdl",
+        "name": "Romanian Deadlift",
+        "area": "hamstrings",
+        "secondaryArea": "lower_back",
+        "movement": "hinge",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "exerciseId": "walking_lunge",
+        "name": "Walking Lunge",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "lunge",
+        "sets": 3,
+        "reps": 10
+       }
+      ]
+     }
+    }
+   },
    "sessionType": "strength",
    "plan": {
     "type": "strength",
@@ -142,6 +233,97 @@
   {
    "name": "legs 30",
    "description": "Leg day, 30 minutes",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "planned_session:2026-06-17": {
+     "date": "2026-06-17",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "walking_lunge",
+       "name": "Walking Lunge",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "lunge",
+       "sets": 3,
+       "reps": 10
+      }
+     ],
+     "workoutTag": "legs"
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "30",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "plannedFocus": "strength",
+      "workoutTag": "legs",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 4,
+        "reps": 5
+       },
+       {
+        "exerciseId": "rdl",
+        "name": "Romanian Deadlift",
+        "area": "hamstrings",
+        "secondaryArea": "lower_back",
+        "movement": "hinge",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "exerciseId": "walking_lunge",
+        "name": "Walking Lunge",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "lunge",
+        "sets": 3,
+        "reps": 10
+       }
+      ]
+     }
+    }
+   },
    "sessionType": "strength",
    "plan": {
     "type": "strength",
@@ -277,6 +459,97 @@
   {
    "name": "push 45",
    "description": "Push day, 45 minutes",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "planned_session:2026-06-17": {
+     "date": "2026-06-17",
+     "exercises": [
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 4,
+       "reps": 6
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Overhead Press",
+       "area": "shoulders",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "lateral_raise",
+       "name": "Lateral Raise",
+       "area": "side_delts",
+       "secondaryArea": null,
+       "movement": "isolation",
+       "sets": 3,
+       "reps": 15
+      }
+     ],
+     "workoutTag": "push"
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "45",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "plannedFocus": "hypertrophy",
+      "workoutTag": "push",
+      "exercises": [
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 4,
+        "reps": 6
+       },
+       {
+        "exerciseId": "overhead_press",
+        "name": "Overhead Press",
+        "area": "shoulders",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "exerciseId": "lateral_raise",
+        "name": "Lateral Raise",
+        "area": "side_delts",
+        "secondaryArea": null,
+        "movement": "isolation",
+        "sets": 3,
+        "reps": 15
+       }
+      ]
+     }
+    }
+   },
    "sessionType": "strength",
    "plan": {
     "type": "strength",
@@ -410,6 +683,104 @@
   {
    "name": "push with cool-down",
    "description": "Push day with the planner's cool-down attached",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "planned_session:2026-06-17": {
+     "date": "2026-06-17",
+     "exercises": [
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 4,
+       "reps": 6
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Overhead Press",
+       "area": "shoulders",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "lateral_raise",
+       "name": "Lateral Raise",
+       "area": "side_delts",
+       "secondaryArea": null,
+       "movement": "isolation",
+       "sets": 3,
+       "reps": 15
+      }
+     ],
+     "workoutTag": "push"
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "plannedFocus": "hypertrophy",
+      "workoutTag": "push",
+      "exercises": [
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 4,
+        "reps": 6
+       },
+       {
+        "exerciseId": "overhead_press",
+        "name": "Overhead Press",
+        "area": "shoulders",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "exerciseId": "lateral_raise",
+        "name": "Lateral Raise",
+        "area": "side_delts",
+        "secondaryArea": null,
+        "movement": "isolation",
+        "sets": 3,
+        "reps": 15
+       }
+      ],
+      "cooldown": [
+       {
+        "name": "Doorway pec stretch",
+        "holdSeconds": 45,
+        "sets": 2
+       }
+      ]
+     }
+    }
+   },
    "sessionType": "strength",
    "plan": {
     "type": "strength",
@@ -556,6 +927,35 @@
   {
    "name": "easy run",
    "description": "Easy 6 km run",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "run",
+     "details": {
+      "runType": "easy",
+      "distanceKm": 6
+     }
+    }
+   },
    "sessionType": "run",
    "plan": {
     "type": "run",
@@ -645,6 +1045,35 @@
   {
    "name": "tempo run",
    "description": "Tempo 8 km run",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "run",
+     "details": {
+      "runType": "tempo",
+      "distanceKm": 8
+     }
+    }
+   },
    "sessionType": "run",
    "plan": {
     "type": "run",
@@ -734,6 +1163,35 @@
   {
    "name": "intervals",
    "description": "Interval session",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "run",
+     "details": {
+      "runType": "interval",
+      "distanceKm": 7
+     }
+    }
+   },
    "sessionType": "run",
    "plan": {
     "type": "run",
@@ -823,6 +1281,35 @@
   {
    "name": "half marathon long run",
    "description": "Long run of 21 km",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "run",
+     "details": {
+      "runType": "long",
+      "distanceKm": 21
+     }
+    }
+   },
    "sessionType": "run",
    "plan": {
     "type": "run",
@@ -912,6 +1399,925 @@
   {
    "name": "legs after a heavy fortnight",
    "description": "Leg day on top of the lifter history",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "planned_session:2026-06-17": {
+     "date": "2026-06-17",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "walking_lunge",
+       "name": "Walking Lunge",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "lunge",
+       "sets": 3,
+       "reps": 10
+      }
+     ],
+     "workoutTag": "legs"
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "training:2026-04-23:s55": {
+     "date": "2026-04-23",
+     "type": "strength",
+     "timestamp": 1776893400000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 90,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1800
+      },
+      {
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 8,
+       "weight": 70,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1680
+      }
+     ],
+     "totalVolume": 3480
+    },
+    "training:2026-04-25:s53": {
+     "date": "2026-04-25",
+     "type": "strength",
+     "timestamp": 1777066200000,
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 70,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1680
+      },
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 40,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 960
+      }
+     ],
+     "totalVolume": 2640
+    },
+    "training:2026-04-27:s51": {
+     "date": "2026-04-27",
+     "type": "strength",
+     "timestamp": 1777239000000,
+     "workoutTag": "pull",
+     "exercises": [
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 4,
+       "reps": 8,
+       "weight": 60,
+       "repsPerSet": [
+        8,
+        8,
+        8,
+        8
+       ],
+       "volume": 1920
+      },
+      {
+       "name": "Lat Pulldown",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 10,
+       "weight": 55,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1650
+      }
+     ],
+     "totalVolume": 3570
+    },
+    "training:2026-04-30:s48": {
+     "date": "2026-04-30",
+     "type": "strength",
+     "timestamp": 1777498200000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 92.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1850
+      },
+      {
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 8,
+       "weight": 70,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1680
+      }
+     ],
+     "totalVolume": 3530
+    },
+    "training:2026-05-02:s46": {
+     "date": "2026-05-02",
+     "type": "strength",
+     "timestamp": 1777671000000,
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 71.25,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1710
+      },
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 40,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 960
+      }
+     ],
+     "totalVolume": 2670
+    },
+    "training:2026-05-04:s44": {
+     "date": "2026-05-04",
+     "type": "strength",
+     "timestamp": 1777843800000,
+     "workoutTag": "pull",
+     "exercises": [
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 4,
+       "reps": 8,
+       "weight": 61.25,
+       "repsPerSet": [
+        8,
+        8,
+        8,
+        8
+       ],
+       "volume": 1960
+      },
+      {
+       "name": "Lat Pulldown",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 10,
+       "weight": 55,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1650
+      }
+     ],
+     "totalVolume": 3610
+    },
+    "training:2026-05-07:s41": {
+     "date": "2026-05-07",
+     "type": "strength",
+     "timestamp": 1778103000000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 95,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1900
+      },
+      {
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 8,
+       "weight": 72.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1740
+      }
+     ],
+     "totalVolume": 3640
+    },
+    "training:2026-05-09:s39": {
+     "date": "2026-05-09",
+     "type": "strength",
+     "timestamp": 1778275800000,
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 72.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1740
+      },
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 41.25,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 990
+      }
+     ],
+     "totalVolume": 2730
+    },
+    "training:2026-05-11:s37": {
+     "date": "2026-05-11",
+     "type": "strength",
+     "timestamp": 1778448600000,
+     "workoutTag": "pull",
+     "exercises": [
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 4,
+       "reps": 8,
+       "weight": 62.5,
+       "repsPerSet": [
+        8,
+        8,
+        8,
+        8
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Lat Pulldown",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 10,
+       "weight": 55,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1650
+      }
+     ],
+     "totalVolume": 3650
+    },
+    "training:2026-05-14:s34": {
+     "date": "2026-05-14",
+     "type": "strength",
+     "timestamp": 1778707800000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 97.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1950
+      },
+      {
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 8,
+       "weight": 72.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1740
+      }
+     ],
+     "totalVolume": 3690
+    },
+    "training:2026-05-16:s32": {
+     "date": "2026-05-16",
+     "type": "strength",
+     "timestamp": 1778880600000,
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 73.75,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1770
+      },
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 41.25,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 990
+      }
+     ],
+     "totalVolume": 2760
+    },
+    "training:2026-05-18:s30": {
+     "date": "2026-05-18",
+     "type": "strength",
+     "timestamp": 1779053400000,
+     "workoutTag": "pull",
+     "exercises": [
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 4,
+       "reps": 8,
+       "weight": 63.75,
+       "repsPerSet": [
+        8,
+        8,
+        8,
+        8
+       ],
+       "volume": 2040
+      },
+      {
+       "name": "Lat Pulldown",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 10,
+       "weight": 55,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1650
+      }
+     ],
+     "totalVolume": 3690
+    },
+    "training:2026-05-21:s27": {
+     "date": "2026-05-21",
+     "type": "strength",
+     "timestamp": 1779312600000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 8,
+       "weight": 75,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1800
+      }
+     ],
+     "totalVolume": 3800
+    },
+    "training:2026-05-23:s25": {
+     "date": "2026-05-23",
+     "type": "strength",
+     "timestamp": 1779485400000,
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 75,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1800
+      },
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 42.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1020
+      }
+     ],
+     "totalVolume": 2820
+    },
+    "training:2026-05-25:s23": {
+     "date": "2026-05-25",
+     "type": "strength",
+     "timestamp": 1779658200000,
+     "workoutTag": "pull",
+     "exercises": [
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 4,
+       "reps": 8,
+       "weight": 65,
+       "repsPerSet": [
+        8,
+        8,
+        8,
+        8
+       ],
+       "volume": 2080
+      },
+      {
+       "name": "Lat Pulldown",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 10,
+       "weight": 55,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1650
+      }
+     ],
+     "totalVolume": 3730
+    },
+    "training:2026-05-28:s20": {
+     "date": "2026-05-28",
+     "type": "strength",
+     "timestamp": 1779917400000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 102.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2050
+      },
+      {
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 8,
+       "weight": 75,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1800
+      }
+     ],
+     "totalVolume": 3850
+    },
+    "training:2026-05-30:s18": {
+     "date": "2026-05-30",
+     "type": "strength",
+     "timestamp": 1780090200000,
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 76.25,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1830
+      },
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 42.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1020
+      }
+     ],
+     "totalVolume": 2850
+    },
+    "training:2026-06-01:s16": {
+     "date": "2026-06-01",
+     "type": "strength",
+     "timestamp": 1780263000000,
+     "workoutTag": "pull",
+     "exercises": [
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 4,
+       "reps": 8,
+       "weight": 66.25,
+       "repsPerSet": [
+        8,
+        8,
+        8,
+        8
+       ],
+       "volume": 2120
+      },
+      {
+       "name": "Lat Pulldown",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 10,
+       "weight": 55,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1650
+      }
+     ],
+     "totalVolume": 3770
+    },
+    "training:2026-06-04:s13": {
+     "date": "2026-06-04",
+     "type": "strength",
+     "timestamp": 1780522200000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 105,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2100
+      },
+      {
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 8,
+       "weight": 77.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1860
+      }
+     ],
+     "totalVolume": 3960
+    },
+    "training:2026-06-06:s11": {
+     "date": "2026-06-06",
+     "type": "strength",
+     "timestamp": 1780695000000,
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 77.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1860
+      },
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 43.75,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1050
+      }
+     ],
+     "totalVolume": 2910
+    },
+    "training:2026-06-08:s9": {
+     "date": "2026-06-08",
+     "type": "strength",
+     "timestamp": 1780867800000,
+     "workoutTag": "pull",
+     "exercises": [
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 4,
+       "reps": 8,
+       "weight": 67.5,
+       "repsPerSet": [
+        8,
+        8,
+        8,
+        8
+       ],
+       "volume": 2160
+      },
+      {
+       "name": "Lat Pulldown",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 10,
+       "weight": 55,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1650
+      }
+     ],
+     "totalVolume": 3810
+    },
+    "training:2026-06-11:s6": {
+     "date": "2026-06-11",
+     "type": "strength",
+     "timestamp": 1781127000000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 107.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2150
+      },
+      {
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 8,
+       "weight": 77.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1860
+      }
+     ],
+     "totalVolume": 4010
+    },
+    "training:2026-06-13:s4": {
+     "date": "2026-06-13",
+     "type": "strength",
+     "timestamp": 1781299800000,
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 78.75,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1890
+      },
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 43.75,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1050
+      }
+     ],
+     "totalVolume": 2940
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "plannedFocus": "strength",
+      "workoutTag": "legs",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 4,
+        "reps": 5
+       },
+       {
+        "exerciseId": "rdl",
+        "name": "Romanian Deadlift",
+        "area": "hamstrings",
+        "secondaryArea": "lower_back",
+        "movement": "hinge",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "exerciseId": "walking_lunge",
+        "name": "Walking Lunge",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "lunge",
+        "sets": 3,
+        "reps": 10
+       }
+      ]
+     }
+    }
+   },
    "sessionType": "strength",
    "plan": {
     "type": "strength",
@@ -1047,6 +2453,34 @@
   {
    "name": "mobility day",
    "description": "A mobility day has no separate warm-up",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "mobility",
+     "details": {
+      "stretches": []
+     }
+    }
+   },
    "sessionType": "mobility",
    "plan": {
     "type": "mobility",
