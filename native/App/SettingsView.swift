@@ -51,8 +51,7 @@ struct SettingsView: View {
             case "notifications": notifications(s, theme)
             case "backup": backup(s, theme)
             case "sync": sync(theme)
-            case "appearance": choice(page, "Appearance", [("white", "White"), ("black", "Studio Black")], s.theme, theme) { v in
-                app.themeOverride = nil; app.write([("studio:mode", .string(v))]) }
+            case "appearance": AppearancePage(topInset: topInset, back: close)
             case "units": units(s, theme)
             case "bodymetrics": bodyMetrics(theme)
             case "health": healthPage(theme)
@@ -157,7 +156,13 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Copies all your data, to move or keep.").studio(14, 500).foregroundStyle(theme.ink)
                 PillButton(title: "Export all data", theme: theme, height: 48, padding: 24, size: 11.5, tracking: 2.3) {
-                    if let d = app.exportData() { exportDoc = BackupDocument(data: d); exporting = true }
+                    // The share sheet, as the old app's Backup plugin: Files, iCloud Drive, AirDrop or Mail.
+                    if let d = app.exportData() {
+                        ShareSheet.share(d, filename: "dogfood-backup-\(app.day.today).json") { saved in
+                            if saved { app.lastExportMs = app.day.nowMs; show("Backup saved") }
+                            else { show("Not saved as a file: tap Export again and choose Save to Files") }
+                        }
+                    }
                 }
                 .padding(.top, 16)
                 Text(SettingsScreen.lastExport(app.lastExportMs, nowMs: app.day.nowMs)).studio(13, 400).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 30)

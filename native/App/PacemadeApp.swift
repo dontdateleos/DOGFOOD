@@ -26,6 +26,6 @@ struct PacemadeApp: App {
             // dogfood://today, session, review, recover (the widget and the Live Activity).
             .onOpenURL { NativeBridge.open($0, app: app) }
         }
-        .onChange(of: phase) { _, p in if p == .active { NativeBridge.becameActive(app) } }
+        .onChange(of: phase) { _, p in if p == .active { NativeBridge.becameActive(app) } else if p == .background { NativeBridge.resignedActive() } }
     }
 }

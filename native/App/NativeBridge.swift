@@ -23,14 +23,38 @@ import StoreCore
 enum NativeBridge {
     // MARK: launch and coming back
 
+    private static var healthLoop: Task<Void, Never>? = nil
+
     /// Each time the app opens or comes back to the front.
     static func becameActive(_ app: AppModel) {
         LiveSession.endStale(minutes: 90)
         refresh(app, now: true)
         Reminders.shared.scheduleWeekRecap(app.records)
         HealthWriter.shared.watchChanges(app)
-        Task { await HealthReader.shared.askAgainIfNeeded() }
+        // Apple Health again on coming back (after 2 minutes away while last night is still
+        // missing, else 5), then a quiet three-day read every ten minutes while open, as the old
+        // app did; the widget is handed the new Charge each time.
+        healthLoop?.cancel()
+        healthLoop = Task { @MainActor [weak app] in
+            await HealthReader.shared.askAgainIfNeeded()
+            var first = true
+            while !Task.isCancelled, let app {
+                let h = HealthReader.shared
+                let night = app.records.object("entry:\(app.day.today)")?["durationHrs"]
+                let gap = (night == nil || night == .null || night == .string("")) ? 120_000.0 : 300_000.0
+                let since = Date().timeIntervalSince1970 * 1000 - (h.lastSync ?? 0)
+                if !first || since >= gap {
+                    if let say = await h.sync(app, days: 3) { app.showToast(say) }
+                    refresh(app, now: true)
+                }
+                first = false
+                try? await Task.sleep(for: .seconds(600))
+            }
+        }
     }
+
+    /// Off to the background: the open-app reads stop.
+    static func resignedActive() { healthLoop?.cancel(); healthLoop = nil }
 
     // MARK: the widget and the bedtime reminder
 
@@ -201,5 +225,25 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = Reminders.shared
         return true
+    }
+}
+
+/* BACKUP TO A FILE (the old app's BackupPlugin.share): the export written to a file and handed to
+   the share sheet, so it can go to Files, iCloud Drive, AirDrop or Mail. `done` says whether it
+   went anywhere. */
+@MainActor
+enum ShareSheet {
+    static func share(_ data: Data, filename: String, done: @escaping (Bool) -> Void) {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
+        guard (try? data.write(to: url, options: .atomic)) != nil,
+              let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive })
+                ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
+              var top = scene.windows.first(where: \.isKeyWindow)?.rootViewController ?? scene.windows.first?.rootViewController else { done(false); return }
+        while let p = top.presentedViewController { top = p }
+        let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = top.view
+        sheet.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 1, height: 1)
+        sheet.completionWithItemsHandler = { _, completed, _, _ in done(completed) }
+        top.present(sheet, animated: true)
     }
 }

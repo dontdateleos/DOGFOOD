@@ -15,8 +15,8 @@ updating the **Progress** log at the bottom.
 | Current app | bug fixes only while the Swift app is built | decided 2026-12-17 |
 | Minimum iOS | iOS 17 (Observation, SwiftData, Swift Charts, TipKit) | decided 2026-12-17 |
 | Storage | SwiftData, a store file that can be exported and imported | proposed |
-| Side by side | the Swift app ships to TestFlight under a separate id (`com.touringgroup.dogfood.native`, name "Pacemade β") so both install together; data moves by an export file | proposed |
-| The switch | the final build goes out under `com.touringgroup.dogfood` and imports the old app's data on first launch | proposed |
+| Side by side | dropped: no separate β id | decided 2026-12-17 |
+| The switch | the Swift app replaces the current app under `com.touringgroup.dogfood` (App Store Connect app "Dogfood", version 2.0, builds from 1000) once it matches, and imports the old app's data on first launch | decided 2026-12-17 |
 
 ## Where things live
 
@@ -245,3 +245,21 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   - Not done: the Session done page (and its banner confetti), launch-in, chart line draws, collapsibles,
     the rest ring's tick fade, goal and skill celebrations, the haptics that ride on holds, swipes and
     drags the native app does not have. Toasts always rise from the bottom.
+- **2026-12-17, the native shell and the switch.** The Swift app is set up to replace the current app.
+  - `native/project.yml`: id `com.touringgroup.dogfood`, "Pacemade", 2.0; the current app's icon and launch
+    screen, `dogfood://` scheme, Live Activities, privacy manifest (`native/Support`). New target
+    `PacemadeWidget` (`com.touringgroup.dogfood.widget`, App Group `group.com.touringgroup.dogfood`): the
+    current widget and Live Activity copied (`native/Widget`, `native/Shared`), between `widget:begin/end`
+    markers that the TestFlight workflow deletes when the App Group is not set up (as testflight.yml).
+  - Ported: Health workout writes with calories and the `settings:healthWrite` switch (`HealthWriter`),
+    heart rate for sessions, Health change watching and the ten-minute reads; the widget snapshot
+    (`AppCore NativeShell`, `NativeBridge`); the session Live Activity (`LiveSession`); reminders (bedtime,
+    Sunday recap, meditation bell) and taps; Backup via the share sheet; the sync folder's iCloud refusal,
+    OneDrive download and coordinated write.
+  - First launch: imports WebKit storage once, never over records already in the store, never writes the old
+    files (tested with rows held in the WAL); carries Health connected, last read, weight seen, last export,
+    score log and the sync folder; never the login. New tests: `NativeShellTests` (8), WebKit (3), Store (1).
+  - `testflight-native.yml`: app "Dogfood", build 1000 + run, widget gated by `DOGFOOD_WIDGET`,
+    `PROFILE_TAG=Swift` for its profile names. Not run. `native.yml` release builds with and without the widget.
+  - Not done: the bedtime note and its "Remind me" button (no native screen yet; `Reminders.turnOnBedtime`
+    is ready), the week in review (taps land on Train's Week), the Settings connection check.
