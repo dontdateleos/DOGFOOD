@@ -104,6 +104,17 @@ final class TrainTests: XCTestCase {
         let v = try! XCTUnwrap(TrainingView(out[0].value!))
         XCTAssertEqual(v.exercises.count, 2)
         XCTAssertTrue(v.issues().isEmpty, "\(v.issues())")
+        // Every set ticked (the web's Finish workout): 2,510 kg moved, as the web saves it. Barbell
+        // Row has no history, so it opens at the bare bar (startingLoadFor), 3 × 6 × 20 = 360;
+        // the throw keeps its number as a result and moves nothing.
+        var all = LogSheet(Self.today)
+        for i in all.lifts.indices { for j in all.lifts[i].sets.indices { all.lifts[i].sets[j].done = true } }
+        let sv = try! XCTUnwrap(all.saveRecords(nowMs: Self.day.nowMs)[0].value?.object)
+        XCTAssertEqual(sv.number("totalVolume"), 2510)
+        let ex2 = sv.objects("exercises")!
+        XCTAssertEqual(ex2.map { $0.number("volume") }, [2150, 0, 360, 0])
+        XCTAssertEqual(ex2[2].number("weight"), 20)
+        XCTAssertEqual(ex2[1]["weight"], .null); XCTAssertEqual(ex2[1].string("resultUnit"), "m")
         // The draft keeps what is done.
         let dr = l.draftRecords(nowMs: Self.day.nowMs)
         XCTAssertEqual(dr.map(\.key), ["logdraft:2026-06-17:am"])

@@ -145,10 +145,14 @@ public struct LogSheet {
                 let n = Int(e.number("sets") ?? 0)
                 let clamp = { (v: Double) -> Double in var v = v; if let lo, lo > 0, v < lo { v = lo }; if let hi, hi > 0, v > hi { v = hi }; return v }
                 let aim = { (v: Double) -> Double in if let hi, hi > 0, v < hi { return v + 1 }; return v }
-                let w = s.pg.weight
                 if !lr.isEmpty {
-                    sets = (0..<(n > 0 ? n : lr.count)).map { i in SetRow(reps: clamp(aim(lr[min(i, lr.count - 1)])), weight: w ?? (lw.isEmpty ? nil : lw[min(i, lw.count - 1)]), done: false) }
+                    // initSetTicks: a lift with history shows last time's weights (the ghost is
+                    // last time, the reps one more up to the top of the range).
+                    sets = (0..<(n > 0 ? n : lr.count)).map { i in SetRow(reps: clamp(aim(lr[min(i, lr.count - 1)])), weight: lw.isEmpty ? nil : lw[min(i, lw.count - 1)], done: false) }
                 } else if let lo {
+                    // No history: the boxes as prefillPlanned fills them (plannedFillFor): the
+                    // plan's coachKg, else the bare bar (startingLoadFor).
+                    let w = e.number("coachKg") ?? Self.startingLoad(name, content: t.content)
                     sets = (0..<max(1, n)).map { _ in SetRow(reps: lo, weight: w, done: false) }
                 }
             }
@@ -157,6 +161,15 @@ public struct LogSheet {
             return Lift(name: name, exercise: e, repLow: lo, repHigh: hi, sets: sets, lastReps: lr, lastWeight: lw, rir: rir,
                         isBarbell: eq.isEmpty || eq.contains("barbell"))
         }
+    }
+
+    /// BARE_IMPLEMENT_KG: what the empty implement weighs.
+    static let bareImplementKg: [String: Double] = ["barbell": 20, "trap_bar": 25, "ez_bar": 10]
+    /// startingLoadFor with no history: the bare bar of the lift's first listed implement that has one.
+    public static func startingLoad(_ name: String, content: EngineContent) -> Double? {
+        guard let id = content.guess(name)?.exerciseId, let eq = content.library[id]?.equipment else { return nil }
+        for k in eq { if let kg = bareImplementKg[k] { return kg } }
+        return nil
     }
 
     // MARK: the lift's own actions (the old app's "+ Add set" and its ⋯ menu)
@@ -266,12 +279,15 @@ public struct LogSheet {
             let reps = done.map { $0.reps ?? 0 }, ws = done.compactMap(\.weight)
             let repsPerSet: [Double]? = reps.count > 1 ? reps : nil
             let repsAvg = reps.count > 1 ? JS.round(reps.reduce(0, +) / Double(reps.count) * 10) / 10 : reps[0]
-            let weightPerSet: [Double]? = ws.count > 1 && Set(ws).count > 1 ? ws : nil
+            let e = l.exercise
+            // A RESULT IS NOT A WEIGHT: a jump or a throw keeps its number as `result` and moves no tonnage.
+            let id = e.string("exerciseId") ?? today.content.guess(l.name)?.exerciseId
+            let resultUnit = today.content.library[id]?.resultUnit
+            let weightPerSet: [Double]? = resultUnit == nil && ws.count > 1 && Set(ws).count > 1 ? ws : nil
             let weight = ws.max() ?? 0
-            let volume: Double = weightPerSet != nil
+            let volume: Double = resultUnit != nil ? 0 : weightPerSet != nil
                 ? zip(reps, weightPerSet!).reduce(0) { $0 + $1.0 * $1.1 }
                 : reps.reduce(0, +) * weight
-            let e = l.exercise
             let secondary = e.string("secondaryArea") ?? ""
             var effort: JSONValue = .null
             if let r = repsPerSet, let f = r.first, f > 0 {
@@ -289,14 +305,17 @@ public struct LogSheet {
                 effort = .object(o)
             }
             func nums(_ a: [Double]?) -> JSONValue { a.map { .array($0.map { .number($0) }) } ?? .null }
-            exercises.append(.object(JSONObject([
+            let weightValue: JSONValue = resultUnit != nil ? .null : .number(weight)
+            var pairs: [(String, JSONValue)] = [
                 ("name", .string(l.name)), ("sets", .number(done.count)), ("reps", .number(repsAvg)), ("repsPerSet", nums(repsPerSet)),
-                ("effort", effort), ("weight", .number(weight)), ("weightPerSet", nums(weightPerSet)),
+                ("effort", effort), ("weight", weightValue), ("weightPerSet", nums(weightPerSet)),
                 ("area", .string(e.string("area") ?? "")), ("secondaryArea", .string(secondary)), ("movement", .string(e.string("movement") ?? "")),
                 ("volume", .number(volume)), ("primaryVolume", .number(secondary.isEmpty ? volume : volume * split.primary)),
                 ("secondaryVolume", .number(secondary.isEmpty ? 0 : volume * split.secondary)),
                 ("exerciseId", e.string("exerciseId").map(JSONValue.string) ?? .null), ("toFailure", .bool(false)), ("wasReintroSet", .bool(false)),
-            ])))
+            ]
+            if let u = resultUnit { pairs.append(("result", weight > 0 ? .number(weight) : .null)); pairs.append(("resultUnit", .string(u))) }
+            exercises.append(.object(JSONObject(pairs)))
             total += volume
         }
         guard !exercises.isEmpty else { return clear }
