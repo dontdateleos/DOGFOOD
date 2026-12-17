@@ -10,7 +10,7 @@ out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path
 os.makedirs(out, exist_ok=True)
 cur=None; buf=[]
 for line in open(log, errors='replace'):
-    line=line.rstrip('\n')
+    line=line.rstrip('\n').replace('\ufeff', '')
     body=line[29:] if re.match(r'^\d{4}-\d\d-\d\dT', line) else line
     m=re.match(r'----- SCREENSHOT (\S+) (BEGIN|END) -----', body)
     if m:

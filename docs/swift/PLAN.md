@@ -127,3 +127,20 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   - Not done: a real phone's export (drop it at `native/Engine/Tests/Private/export.json`, gitignored, and
     run `testPrivateExportRoundTrip`); mapping the five device UI prefs into native preferences (screens
     step).
+- 2026-12-17: step 3 started (screens): the frame, Train and the log sheet.
+  - `tools/screens-web.mjs` shoots the current app with the made-up sample on 2026-06-17 07:30 Brisbane,
+    every tab plus the log sheet, White and Studio Black, 390×844 at 2x (`docs/swift/screens/web`,
+    deterministic). Text size is forced to 1 (cut #17).
+  - `native/project.yml` (XcodeGen) builds "Pacemade β" (`com.touringgroup.dogfood.native`, iOS 17,
+    iPhone). `native/App`: Studio theme from tokens, Inter 4.1 (OFL, bundled), tab bar, SwiftData store,
+    Train (Today) and the log sheet (warm-up and lifts, edits a draft, Save writes a `training:` record).
+    Other tabs are blank placeholders. Debug-only launch args: `-PMSample`, `-PMNow`, `-PMTimeZone`,
+    `-PMTheme`, `-PMScreen`.
+  - New `AppCore` target (Linux-tested): what Train and the log sheet show, worked out from records and the
+    Engine; Engine gained `warmupKeyed`, `warmupMinutes`, `drillKey`. 130 tests green on Linux.
+  - CI `native.yml` job `screens` builds for the simulator and shoots each screen on an iPhone 14; shots
+    are printed into the job log too (`tools/screens-from-log.py`), then `tools/screens-compare.py` makes
+    `docs/swift/screens/compare/<screen>-<theme>.png` (web | native). Train, log and lifts match except the
+    native shots sit 47 pt lower (status bar; the web shots have none).
+  - Not done: cooldown stage minutes, timer runs from sheet open, ticked drills don't write `warmupLog`,
+    `morningScore` isn't saved with the session, the Week segment.
