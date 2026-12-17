@@ -14,7 +14,7 @@
 
 ## Legal (done in the app, build 2026.11.30.273)
 
-- **Privacy policy:** rewritten with no placeholders, in Settings → Version & legal, and as a standalone page in `docs/privacy.html`. It says what is true today: data stays on the phone, Apple Health is read-only, nothing is sold, no ads, no analytics. It also names the two off-by-default extras (Health Shortcut, personal sync).
+- **Privacy policy:** rewritten with no placeholders, in Settings → Version & legal, and as a standalone page in `docs/privacy.html`. Updated 17 December 2026: data stays on the phone unless the person signs in to online backup, which keeps a copy with Supabase. Apple Health is read-only. It also names the off-by-default extras (Health Shortcut, personal sync).
 - **Terms:** Apple's standard licence agreement (link in the app), plus a short plain section: not medical advice, train at your own risk, subscriptions are billed by Apple, and Australian Consumer Law rights are untouched. No custom Terms needed until a lawyer looks at it.
 - **Medical disclaimer:** a one-time "Before you start" screen with an **I understand** button, shown once per install. Automated test runs skip it.
 - The old draft with `[COMPANY NAME]`, Stripe and Oura/Garmin sections is gone. It described a server and account system the app does not have.

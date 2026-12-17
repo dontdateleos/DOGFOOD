@@ -83,7 +83,7 @@ You need Xcode 16 or newer, and a paid Apple Developer account.
    - **Internal testers** (up to 100 people on your team) can install straight away.
    - **External testers** need a short Beta App Review first. Apple will want:
      - a **privacy policy URL**;
-     - a sentence on how health data is used: it's read only, stays on the device, and is never used for ads or shared.
+     - a sentence on how health data is used: it's read only, stays on the device unless the person turns on online backup, and is never used for ads.
 
 ## What it reads
 
