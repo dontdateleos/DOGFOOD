@@ -89,7 +89,7 @@ jobs:
           done
           rm -f half.png
       # The exercise figures' contact sheets (FigureSheet.swift): the app draws every figure into
-      # Documents/figures, 5 pages per theme; printed here like the shots, under figures/, for
+      # Documents/figures, 6 pages per theme; printed here like the shots, under figures/, for
       # tools/screens-from-log.py (it writes them into docs/swift/screens/figures/).
       - name: Draw the figure contact sheets
         run: |
@@ -99,7 +99,7 @@ jobs:
             xcrun simctl terminate "$DEV" com.touringgroup.dogfood.native 2>/dev/null || true
             xcrun simctl launch "$DEV" com.touringgroup.dogfood.native -PMInMemory YES -PMTheme $THEME -PMScreen figures > /dev/null
             DATA=$(xcrun simctl get_app_container "$DEV" com.touringgroup.dogfood.native data)
-            for i in $(seq 1 90); do [ "$(ls "$DATA"/Documents/figures/native-*-$THEME.png 2>/dev/null | wc -l)" -ge 5 ] && break; sleep 2; done
+            for i in $(seq 1 90); do [ "$(ls "$DATA"/Documents/figures/native-*-$THEME.png 2>/dev/null | wc -l)" -ge 6 ] && break; sleep 2; done
             sleep 2
             ls -la "$DATA/Documents/figures" || true
             cp "$DATA"/Documents/figures/native-*-$THEME.png native-screens/figures/ || true

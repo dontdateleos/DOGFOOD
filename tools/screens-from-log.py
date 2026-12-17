@@ -20,5 +20,6 @@ for line in open(log, errors='replace'):
             ext='png' if data[:4]==b'\x89PNG' else 'jpg'
             # Figure contact sheets (figures/<name>) go beside the web's, in docs/swift/screens/figures/.
             dest=os.path.join(out,'..',cur+'.'+ext) if cur.startswith('figures/') else os.path.join(out,cur+'.'+ext)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
             open(dest,'wb').write(data); print(cur, ext, len(data)); cur=None
     elif cur: buf.append(body.strip())

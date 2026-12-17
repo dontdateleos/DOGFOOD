@@ -6,33 +6,39 @@ import AppCore
    full, 9 across and 9 down a page (120 x 120, the id under it): the same pages
    tools/figures-web.mjs shoots from the current app. Each page is drawn at 1x with ImageRenderer
    into Documents/figures/native-<page>-<theme>.png (the screens job copies them out of the
-   simulator); the screen shows the first page. */
+   simulator); the screen shows the first page. Page 0 is the closer look tools/figures-web.mjs
+   also draws: nine figures of different rigs halfway through the move, 360 x 360 each. */
 #if DEBUG
 enum FigureSheet {
     static var requested: Bool { UserDefaults.standard.string(forKey: "PMScreen") == "figures" }
     static let cols = 9, rows = 9, cell: CGFloat = 120, label: CGFloat = 16
+    static let detail = ["back_squat", "deadlift", "kettlebell_swing", "lateral_raise", "pull_up", "sprint_acceleration", "landmine_rotation", "d_cat_cow", "d_jrope"]
 }
 
 struct FigurePage: View {
     let ids: [String]
     let theme: Theme
+    var detail = false
     var body: some View {
         let t = Figures.bundled
+        let cols = detail ? 3 : FigureSheet.cols, rows = detail ? 3 : FigureSheet.rows, cell: CGFloat = detail ? 360 : FigureSheet.cell
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(0..<FigureSheet.rows, id: \.self) { r in
+            ForEach(0..<rows, id: \.self) { r in
                 HStack(spacing: 0) {
-                    ForEach(0..<FigureSheet.cols, id: \.self) { c in
-                        let i = r * FigureSheet.cols + c
+                    ForEach(0..<cols, id: \.self) { c in
+                        let i = r * cols + c
                         VStack(spacing: 0) {
                             if i < ids.count {
-                                FigureCanvas(node: t?.svg(ids[i], 1, uid: "c\(i)"), theme: theme)
-                                    .frame(width: FigureSheet.cell, height: FigureSheet.cell)
+                                FigureCanvas(node: t?.svg(ids[i], detail ? 0.5 : 1, uid: "c\(i)"), theme: theme)
+                                    .frame(width: cell, height: cell)
+                                // Centred when it fits; cut on the right when it does not, as the web's line is.
                                 Text(ids[i]).font(Inter.font(10, 500)).foregroundStyle(theme.ink.opacity(0.62))
                                     .lineLimit(1).fixedSize()
-                                    .frame(width: FigureSheet.cell, height: FigureSheet.label, alignment: .top).clipped()
+                                    .frame(minWidth: cell, alignment: .center)
+                                    .frame(width: cell, height: FigureSheet.label, alignment: .topLeading).clipped()
                             }
                         }
-                        .frame(width: FigureSheet.cell, height: FigureSheet.cell + FigureSheet.label, alignment: .top)
+                        .frame(width: cell, height: cell + FigureSheet.label, alignment: .top)
                     }
                 }
             }
@@ -57,10 +63,12 @@ struct FigureSheetScreen: View {
             let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("figures")
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             let pages = (ids.count + per - 1) / per
-            for p in 0..<pages {
-                let r = ImageRenderer(content: FigurePage(ids: Array(ids[(p * per)..<min(ids.count, (p + 1) * per)]), theme: theme))
+            for p in 0...pages {
+                let page = p == 0 ? FigurePage(ids: FigureSheet.detail, theme: theme, detail: true)
+                                  : FigurePage(ids: Array(ids[((p - 1) * per)..<min(ids.count, p * per)]), theme: theme)
+                let r = ImageRenderer(content: page)
                 r.scale = 1
-                if let png = r.uiImage?.pngData() { try? png.write(to: dir.appendingPathComponent("native-\(p + 1)-\(theme.mode.rawValue).png")) }
+                if let png = r.uiImage?.pngData() { try? png.write(to: dir.appendingPathComponent("native-\(p)-\(theme.mode.rawValue).png")) }
             }
             status = "\(ids.count) figures, \(pages) pages written"
             print("FIGURE SHEETS WRITTEN \(pages)")

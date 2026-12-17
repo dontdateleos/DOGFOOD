@@ -101,6 +101,8 @@ struct SVGPainter {
         guard vb.count == 4, vb[2] > 0, vb[3] > 0 else { return }
         let s: CGFloat = min(size.width / vb[2], size.height / vb[3])
         var c = ctx
+        // The figure's box clips what spills past it (the floor line), as an inline <svg> does.
+        c.clip(to: Path(CGRect(origin: .zero, size: size)))
         c.translateBy(x: (size.width - vb[2] * s) / 2 - vb[0] * s, y: (size.height - vb[3] * s) / 2 - vb[1] * s)
         c.scaleBy(x: s, y: s)
         let all = CGRect(x: vb[0], y: vb[1], width: vb[2], height: vb[3])
@@ -205,8 +207,19 @@ struct SVGPainter {
                 b = b.intersection(shapes.reduce(CGRect.null) { $0.union($1.boundingRect) })
             }
             if let id = Self.ref(n.attr("mask")), let m = defs[id] {
-                var lit = CGRect.null
-                c.clipToLayer { l in for ch in m.children ?? [] { self.drawMask(ch, &l, Style(), &lit) } }
+                // A luminance mask as alpha clips: each run of white paint clips to what it covers,
+                // each run of black after it clips to what it does not (black before any white
+                // hides nothing more). The figures' masks are white, then black.
+                var runs: [(light: Bool, items: [(SVGNode, Style, [SVGNode])])] = []
+                Self.flatten(m.children ?? [], Style(), [], &runs)
+                var lit = CGRect.null, seenLight = false
+                for run in runs {
+                    if !run.light && !seenLight { continue }
+                    if run.light { seenLight = true }
+                    c.clipToLayer(options: run.light ? [] : .inverse) { l in
+                        for (shape, st, groups) in run.items { self.fillMask(shape, st, groups, &l, &lit, run.light) }
+                    }
+                }
                 b = b.intersection(lit)
             }
             if b.isNull || b.isEmpty { return }
@@ -230,22 +243,25 @@ struct SVGPainter {
         }
     }
 
-    /// A luminance mask as an alpha clip: white paint draws, black paint erases.
-    func drawMask(_ n: SVGNode, _ l: inout GraphicsContext, _ style: Style, _ lit: inout CGRect) {
-        let st = style.merged(n)
-        if n.name == "g" {
-            var c = l
-            Self.transformed(n, &c)
-            for ch in n.children ?? [] { drawMask(ch, &c, st, &lit) }
-            return
+    /// A mask's shapes in order, each with its style and the groups above it (for their
+    /// transforms), in runs of the same paint.
+    static func flatten(_ nodes: [SVGNode], _ style: Style, _ groups: [SVGNode], _ runs: inout [(light: Bool, items: [(SVGNode, Style, [SVGNode])])]) {
+        for n in nodes {
+            let st = style.merged(n)
+            if n.name == "g" { flatten(n.children ?? [], st, groups + [n], &runs); continue }
+            guard shape(n) != nil else { continue }
+            let light = isLight(st.fill ?? st.stroke)
+            if runs.last?.light == light { runs[runs.count - 1].items.append((n, st, groups)) } else { runs.append((light, [(n, st, groups)])) }
         }
+    }
+    func fillMask(_ n: SVGNode, _ st: Style, _ groups: [SVGNode], _ l: inout GraphicsContext, _ lit: inout CGRect, _ light: Bool) {
         guard let path = Self.shape(n) else { return }
-        for (paint, isStroke) in [(st.fill, false), (st.stroke, true)] {
-            guard let paint else { continue }
-            var c = l
-            let light = Self.isLight(paint)
-            if light { lit = lit.union(path.boundingRect.insetBy(dx: -st.strokeWidth, dy: -st.strokeWidth)) } else { c.blendMode = .clear }
-            if isStroke { c.stroke(path, with: .color(.white), style: st.strokeStyle) } else { c.fill(path, with: .color(.white)) }
+        var c = l
+        for g in groups { Self.transformed(g, &c) }
+        if st.fill != nil { c.fill(path, with: .color(.white)) }
+        if st.stroke != nil { c.stroke(path, with: .color(.white), style: st.strokeStyle) }
+        if light && groups.allSatisfy({ $0.attr("transform") == nil }) {
+            lit = lit.union(path.boundingRect.insetBy(dx: -st.strokeWidth, dy: -st.strokeWidth))
         }
     }
 
