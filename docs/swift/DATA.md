@@ -31,7 +31,7 @@ From `StoreCore/KeyCatalog.swift`. A test checks it against every key family in 
 | rebuild | `planned_session`, `sessionSummary`, `planSummary`, `health:vo2`, `settings:hrvSource`, `settings:sleepNeed` | caches. Kept so a round trip loses nothing; the app can work them out again |
 | carry | `celebrated:`, `celebrate-state:`, `weekreview:seen:`, `settings:disclaimer`, `settings:weekRecap`, `masthead`, `df_plates`, any other `settings:` key, any unknown key | flags and values the app may not use yet. Kept as is |
 | map | `studio:mode`, `studio:tabcolour`, `studio:contours`, `appearance:textScale`, `appearance:highContrast` | kept as is. The screens step reads them into the app's own preferences |
-| drop | `sync:*`, `bk:*`, `snapshot:`, `testdata:seeded`, `scoreLog:`, `plan:<date>`, `settings:lastExport`, `updateValidator`, `tzByDate`, `nativeHealthLastSync`, `nativeHealthAuth`, `healthWriteDenied`, `healthWeightSeen`, the other device UI state (`eyes:*`, `collapsed:`, timers, `installKey`, …) | sync and backup bookkeeping, diagnostics, runtime state, dead keys |
+| drop | `sync:*`, `bk:*`, `snapshot:`, `testdata:seeded`, `scoreLog:`, `plan:<date>`, `settings:lastExport`, `updateValidator`, `nativeHealthLastSync`, `nativeHealthAuth`, `healthWriteDenied`, `healthWeightSeen`, the other device UI state (`eyes:*`, `collapsed:`, timers, `installKey`, …) | sync and backup bookkeeping, diagnostics, runtime state, dead keys |
 | skip | `entry:` (undated), `collapsed:warmup`, `collapsed:cooldown`, `collapsed:epoch` | the old app deletes these on sight |
 
 Dropped and skipped keys are listed in the import report (`ImportReport`, also saved as an `ImportRun`).

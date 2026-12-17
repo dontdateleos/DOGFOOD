@@ -19,7 +19,7 @@ enum Fixtures {
     /// the sample shows up here rather than passing quietly.
     static let sampleLeftOut: Set<String> = [
         // drop: settings bookkeeping the Swift app redoes or does not need
-        "settings:lastExport", "settings:updateValidator", "settings:tzByDate", "settings:nativeHealthLastSync",
+        "settings:lastExport", "settings:updateValidator", "settings:nativeHealthLastSync",
         "settings:nativeHealthAuth", "settings:healthWriteDenied", "settings:healthWeightSeen",
         // drop: a diagnostic cache, a dead flag, the dev seeder's list
         "scoreLog:2026-06-17", "plan:2026-06-17", "testdata:seeded",

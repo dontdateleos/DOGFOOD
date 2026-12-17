@@ -19,7 +19,7 @@ final class StoreTests: XCTestCase {
 
     /// The sample's keys the importer leaves out (as in StoreCoreTests' Fixtures.sampleLeftOut).
     static let leftOut: Set<String> = [
-        "settings:lastExport", "settings:updateValidator", "settings:tzByDate", "settings:nativeHealthLastSync",
+        "settings:lastExport", "settings:updateValidator", "settings:nativeHealthLastSync",
         "settings:nativeHealthAuth", "settings:healthWriteDenied", "settings:healthWeightSeen",
         "scoreLog:2026-06-17", "plan:2026-06-17", "testdata:seeded",
         "firstLightSeen", "dev", "flow:auto", "cardStack:open", "collapsed:recovery", "df_sess0", "purge:last",

@@ -111,7 +111,7 @@ public enum KeyCatalog {
         setting("swapsShown"), setting("bodyGoalCheck"),
         setting("hrvSource", .rebuild), setting("sleepNeed", .rebuild),
         setting("disclaimer", .carry),
-        setting("lastExport", .drop), setting("updateValidator", .drop), setting("tzByDate", .drop),
+        setting("lastExport", .drop), setting("updateValidator", .drop), setting("tzByDate"),    // readiness reads it for jet lag
         setting("nativeHealthLastSync", .drop), setting("nativeHealthAuth", .drop),
         setting("healthWriteDenied", .drop), setting("healthWeightSeen", .drop),
         // Any other settings: key, kept so nothing is lost.
