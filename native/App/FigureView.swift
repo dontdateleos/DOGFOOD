@@ -24,10 +24,16 @@ struct FigureView: View {
     var offset: Double = 0
     let theme: Theme
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    /// Screenshots hold figures still at the end of the move, as the web shots do.
+    #if DEBUG
+    static let heldForShots = FigureSheet.heroShot
+    #else
+    static let heldForShots = false
+    #endif
 
     var body: some View {
         if let t = Figures.bundled {
-            if animate && !reduceMotion {
+            if animate && !reduceMotion && !Self.heldForShots {
                 TimelineView(.periodic(from: .now, by: Figures.frame)) { tl in
                     FigureCanvas(node: t.svg(id, Figures.k(at: tl.date.timeIntervalSinceReferenceDate, offset: offset), sm: small, lite: small), theme: theme)
                 }

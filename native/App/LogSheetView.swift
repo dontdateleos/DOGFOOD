@@ -28,6 +28,7 @@ struct LogSheetView: View {
             ZStack(alignment: .bottom) {
                 theme.paper.ignoresSafeArea()
                 if let s = sheet {
+                    ScrollViewReader { proxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
                             head(s, theme)
@@ -47,6 +48,15 @@ struct LogSheetView: View {
                     }
                     .scrollIndicators(.hidden)
                     .ignoresSafeArea(edges: .top)
+                    #if DEBUG
+                    .task {
+                        // -PMScreen loghero: the lift being logged, its figure in the middle of the screen.
+                        guard FigureSheet.heroShot else { return }
+                        try? await Task.sleep(for: .milliseconds(400))
+                        proxy.scrollTo("lf-hero", anchor: .center)
+                    }
+                    #endif
+                    }
                     if app.logStage == .lifts, let n = s.next { logBar(s, n, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
                 }
             }
@@ -275,6 +285,7 @@ struct LogSheetView: View {
                     .frame(maxWidth: .infinity).frame(height: 168)
                     .background(RoundedRectangle(cornerRadius: 18).fill(figureWell.opacity(0.07)))
                     .clipShape(RoundedRectangle(cornerRadius: 18))
+                    .id("lf-hero")
                     .padding(.top, 16)
             }
             Text(l.aim).studio(12, 500, tracking: 0.36).foregroundStyle(theme.ink).opacity(0.6).lineLimit(1).padding(.top, hero != nil ? 19.3 : 17.3)

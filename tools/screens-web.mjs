@@ -38,6 +38,10 @@ const SCREENS = {
   train:    tab('insights'),
   log:      async pg => { await tab('insights')(pg); await pg.evaluate(() => openLogFromAnywhere()); await pg.waitForTimeout(1200); },
   loglifts: async pg => { await SCREENS.log(pg); await pg.evaluate(() => [...document.querySelectorAll('#logSheet button')].find(b => b.textContent.trim() === 'Lifts').click()); await pg.waitForTimeout(1000); },
+  /* loghero: Lifts, scrolled so the figure of the lift being logged sits mid-screen, held still
+     at the end of its move (k = 1) so the shot is the same each time. */
+  loghero:  async pg => { await SCREENS.loglifts(pg); await pg.evaluate(() => document.querySelector('#logSheet .s2-cur .lf-hero').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(400);
+    await pg.evaluate(() => document.querySelectorAll('#logSheet .s2-cur .lf-hero .pmfig').forEach(e => { e.dataset.anim = '0'; e.__pmLast = null; e.innerHTML = PM.svg(e.dataset.pm, 1, { sm: false, lite: false, uid: 'h' }); })); await pg.waitForTimeout(400); },
   /* The rest timer: Log set on the first set of the first lift starts the rest the set calls for,
      and the full-screen countdown comes up over the sheet. The clock stands still, so it shows the
      whole rest. */

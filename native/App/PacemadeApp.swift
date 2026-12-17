@@ -8,7 +8,10 @@ struct PacemadeApp: App {
         WindowGroup {
             #if DEBUG
             // -PMScreen figures: the figure contact sheets (FigureSheet.swift).
-            if FigureSheet.requested { FigureSheetScreen() } else { RootView().environment(app) }
+            if FigureSheet.requested { FigureSheetScreen() } else {
+                RootView().environment(app)
+                    .onAppear { if FigureSheet.heroShot { app.logStage = .lifts; app.logOpen = true } }
+            }
             #else
             RootView().environment(app)
             #endif

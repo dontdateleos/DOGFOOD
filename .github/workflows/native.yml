@@ -71,7 +71,7 @@ jobs:
           xcrun simctl install "$DEV" "$APP"
           mkdir -p native-screens
           for THEME in white black; do
-            for SCREEN in train log loglifts rest fuel recover build track settings backup program block onboarding meal water why checkin trainweek history muscles bodyguide bodymetrics health account mind about scorelog weights programmore; do
+            for SCREEN in train log loglifts loghero rest fuel recover build track settings backup program block onboarding meal water why checkin trainweek history muscles bodyguide bodymetrics health account mind about scorelog weights programmore; do
               xcrun simctl terminate "$DEV" com.touringgroup.dogfood.native 2>/dev/null || true
               # onboarding: no sample and a store that is not kept, so the first run shows.
               if [ "$SCREEN" = onboarding ]; then DATA="-PMInMemory YES"; else DATA="-PMSample YES"; fi
