@@ -202,4 +202,25 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
     "done" is planned + logged, not the web's performance score; the account does not back up or
     restore (kept off to protect real data); VO2 max and the weight-seen flag are not imported; the
     first run's date and tab label are light on pink in Black (dark on the web); the score readouts stay
-    placeholders (CUTS #23 says cut, the list says Keep: owner to say).
+    placeholders (CUTS #23 is Keep; built in the entry below).
+- 2026-12-17: step 3, the last gaps.
+  - CUTS #23 and #24 built (the owner kept 21–24). Settings › About: "Why the score moved" (AppCore
+    `ScoreReadouts`: a sample of today's score each time the records change, kept on the phone for 7 days,
+    each move with its reasons) and "What the score is made of" (each part's weight against where it
+    started). Build › Program › More: Rebalance week, Top up arms & shoulders (or priority muscles), Clear
+    everything, with Undo (Engine `PlanTopUp`, AppCore `ProgramMore`). Answer files `golden-learning` (2)
+    and `golden-topup` (7) from `tools/spec-cases.js`.
+  - The learned drain factor (per-session calibration) and session performance (`Performance`) ported;
+    Train week's "done" is the web's performance score.
+  - Apple Health: VO2 max read once a day into `health:vo2`; what Health said about weight kept on the
+    phone, and the scale note in Settings › Apple Health.
+  - Account backup key by key, as the web's cloud backup (AppCore `CloudBackup`, App `CloudBackupRun`):
+    pull, push, the first-link question (keep both, replace this phone, replace the account), Back up now.
+    Same rows and values as the web, so both apps can share one account. Login only in the Keychain.
+  - First run in Black: date, tab mark and the Today/Week segment dark on the pink band. Meditate sheet
+    as tall as the web's.
+  - Shots added: `about scorelog weights programmore` in both runs.
+  - Still differs: Top up's order among equally free days follows key order (the web's follows the
+    browser's storage order, so the sample's Fri/Mon swap); unavailable days and off days are not shown in
+    More or the week board; Export calendar and Plan check stay cut (#12, #13). The account backup has
+    only been tested on made-up rows, never against the real server.

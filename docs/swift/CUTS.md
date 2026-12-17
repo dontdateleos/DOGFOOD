@@ -33,8 +33,8 @@ Checked against index.html at v.341 (2026-12-17), by grep and by running the app
 
 21. **Personal sync** (coach plan in, summary out) — turned on by 5 taps on the Backup heading. Used for coach plan changes? If yes keep; if no, cut.
 22. **Personal sync through a Files folder** — the cloud sign-in does the same job; keep one way, not two.
-23. **"Why the score moved" and "What the score is made of"** (Settings › About) — readouts for checking the engine, not for training.
-24. **Rebalance week and Top up arms & shoulders** (Build › Program › More) — overlap with Generate plus priority muscles.
+23. **"Why the score moved" and "What the score is made of"** (Settings › About) — readouts for checking the engine, not for training. Built in Swift (AppCore `ScoreReadouts`).
+24. **Rebalance week and Top up arms & shoulders** (Build › Program › More) — overlap with Generate plus priority muscles. Built in Swift (Engine `PlanTopUp`, AppCore `ProgramMore`).
 
 ## Looked at, keep
 
