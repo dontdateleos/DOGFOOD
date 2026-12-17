@@ -1,0 +1,31 @@
+# Pacemade (repo: DOGFOOD)
+
+A training app for two testers (the owner and their partner) on iPhones, shipped through TestFlight.
+App id `com.touringgroup.dogfood` stays as it is.
+
+**Now in progress: the move to Swift.** Read `docs/swift/PLAN.md` first and update its Progress log before
+the chat ends.
+
+## The current app
+
+- The whole web app is `index.html` (~61k lines). Native code is `ios/App/App/*.swift` (Capacitor shell,
+  HealthBridge, Haptics). `IOS.md` explains the build.
+- Build the bundle: `node tools/build-web.mjs`, serve `www/` on port 8899
+  (`cd www && python3 -m http.server 8899`), then `node tools/engine-tests.mjs` (all must pass).
+- `spec/` is generated from the running app by `node tools/spec-dump.mjs`. Never edit it by hand.
+- Version: `APP_VERSION` and the changelog map near it in index.html (`2026.11.30.NNN`), bumped once per
+  TestFlight release.
+
+## Standing rules
+
+- **Never ship** (push to `main`, run `testflight.yml`, or upload anything) unless the owner says ship,
+  push or TestFlight in this chat, and ship only what they named. Building with `ios.yml` on a branch to
+  check that it compiles is fine.
+- Work on the branch the session gives you. No pull requests unless asked.
+- No model names in commits, code or docs.
+- Tests use made-up data only. The owner's real data lives on their phone.
+- Keep `NSHealthUpdateUsageDescription` in Info.plist.
+- The owner reads on a phone: send screenshots as PNG files, keep text short, and put any approval question
+  in its own last paragraph.
+- Look ("Studio"): White and Studio Black themes, Inter at thin weights, a colour band per tab, black pill
+  buttons, 22px side gutter. Short labels.
