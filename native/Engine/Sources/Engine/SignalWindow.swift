@@ -1,0 +1,774 @@
+import Foundation
+
+/* The signal window (buildSignalWindowUncached in the app): every morning in a trailing span,
+   each channel normalised against your own days, plus the training-derived channels (load,
+   fitness minus fatigue, local fatigue, form). Read by the readiness score and the learning.
+
+   Not ported yet, each marked where it would go:
+   - HRV: HRV_ENABLED is false in the app, so the HRV channel is always empty (resolveHrvSource
+     is not ported).
+   - Apple Health runs and workouts on the morning entry (appleRuns, appleWorkouts): the Health-only
+     runs, outside workouts, a workout's maximum heart rate.
+   - Logged finishers and metcons (condresult), the hour you train (startedAt), the weigh-in
+     trend (hydration) and bodyweight-scaled exercises (pass `bodyweight` once ported).
+   - Local deloads in the performance skip list, and goal- or sport-typed block lengths. */
+
+/// A morning as stored under entry:<date>. Only the fields the window reads.
+public struct SignalEntry: Decodable {
+    public var date: String = ""
+    public var durationHrs: Double?
+    public var wakeTimeOura: Double?, wakeTimeGarmin: Double?, awakeMin: Double?
+    public var restingHR: Double?, respiratoryRate: Double?, temperatureDeviation: Double?, spo2: Double?
+    public var hrvApple: Double?, hrvGarmin: Double?, hrvOura: Double?
+    public var unwell: Double?, alcohol: Double?, tagStress: Double?, tagTravel: Double?, tagCaffeine: Double?
+    public var steps: Double?, hrNadirFrac: Double?
+    public var wakeClock: String?, bedClock: String?
+    public init() {}
+    enum K: String, CodingKey {
+        case durationHrs, wakeTimeOura, wakeTimeGarmin, awakeMin, restingHR, respiratoryRate, temperatureDeviation, spo2
+        case hrvApple, hrvGarmin, hrvOura, unwell, alcohol, tagStress, tagTravel, tagCaffeine, steps, hrNadirFrac, wakeClock, bedClock
+    }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        durationHrs = c.num(.durationHrs); wakeTimeOura = c.num(.wakeTimeOura); wakeTimeGarmin = c.num(.wakeTimeGarmin); awakeMin = c.num(.awakeMin)
+        restingHR = c.num(.restingHR); respiratoryRate = c.num(.respiratoryRate); temperatureDeviation = c.num(.temperatureDeviation); spo2 = c.num(.spo2)
+        hrvApple = c.num(.hrvApple); hrvGarmin = c.num(.hrvGarmin); hrvOura = c.num(.hrvOura)
+        unwell = c.num(.unwell); alcohol = c.num(.alcohol); tagStress = c.num(.tagStress); tagTravel = c.num(.tagTravel); tagCaffeine = c.num(.tagCaffeine)
+        steps = c.num(.steps); hrNadirFrac = c.num(.hrNadirFrac)
+        // typeof x === 'string' in the app: a number here is not a clock.
+        wakeClock = try? c.decodeIfPresent(String.self, forKey: .wakeClock)
+        bedClock = try? c.decodeIfPresent(String.self, forKey: .bedClock)
+    }
+    /// awakeOf: the ring, then the watch, then Health's sleep stages.
+    public var awake: Double? { wakeTimeOura ?? wakeTimeGarmin ?? awakeMin }
+}
+
+/// A logged session with the extra fields the window reads (tissue damage, form, deloads).
+public struct TrainingRecord: Decodable {
+    public var session: Session
+    public var deload = false
+    public var exercises: [Exercise] = []
+
+    public struct Exercise: Decodable {
+        public var exerciseId: String?, name: String?, area: String?, secondaryArea: String?, movement: String?
+        public var sets: Double?, reps: Double?, weight: Double?, volume: Double?
+        public var primaryVolume: Double?, secondaryVolume: Double?
+        public var repsPerSet: [Double]?
+        public var weightPerSet: [Double?]?
+        public var toFailure = false, repsPrefilled = false, weightTyped = false, wasReintroSet = false
+        /// loggedRirOf: the RIR you logged (effort.source === 'logged'), not an estimate.
+        public var loggedRir: Double?
+        enum K: String, CodingKey {
+            case exerciseId, name, area, secondaryArea, movement, sets, reps, weight, volume, primaryVolume, secondaryVolume
+            case repsPerSet, weightPerSet, toFailure, repsPrefilled, weightTyped, wasReintroSet, effort
+        }
+        public init(from d: Decoder) throws {
+            let c = try d.container(keyedBy: K.self)
+            exerciseId = c.str(.exerciseId); name = c.str(.name); area = c.str(.area); secondaryArea = c.str(.secondaryArea); movement = c.str(.movement)
+            sets = c.num(.sets); reps = c.num(.reps); weight = c.num(.weight); volume = c.num(.volume)
+            primaryVolume = c.num(.primaryVolume); secondaryVolume = c.num(.secondaryVolume)
+            repsPerSet = c.numList(.repsPerSet)
+            if var u = try? c.nestedUnkeyedContainer(forKey: .weightPerSet) {
+                var out: [Double?] = []
+                while !u.isAtEnd {
+                    if let x = try? u.decode(Double.self) { out.append(x) }
+                    else if let s = try? u.decode(String.self) { out.append(Double(s.trimmingCharacters(in: .whitespaces)) ?? .nan) }
+                    else { _ = try? u.decodeNil(); out.append(nil) }
+                }
+                weightPerSet = out
+            }
+            toFailure = c.truthy(.toFailure); repsPrefilled = c.truthy(.repsPrefilled); weightTyped = c.truthy(.weightTyped); wasReintroSet = c.truthy(.wasReintroSet)
+            if let e = try? c.nestedContainer(keyedBy: AnyKey.self, forKey: .effort), e.str(AnyKey("source")) == "logged",
+               let r = e.num(AnyKey("rir")), r.isFinite { loggedRir = r }
+        }
+    }
+    enum K: String, CodingKey { case deload, deloadApplied, exercises }
+    public init(from d: Decoder) throws {
+        session = try Session(from: d)
+        let c = try d.container(keyedBy: K.self)
+        deload = c.truthy(.deload) || c.truthy(.deloadApplied)
+        exercises = (try? c.decodeIfPresent([Exercise].self, forKey: .exercises)) ?? []
+    }
+    public var date: String { session.date }
+    public var type: String { session.type }
+
+    /// trainingSortedRaw: by date, then slot, then time logged; ties keep their order.
+    public static func chronological(_ list: [TrainingRecord]) -> [TrainingRecord] {
+        list.enumerated().sorted { x, y in
+            let a = x.element.session, b = y.element.session
+            if a.date != b.date { return a.date < b.date }
+            if (a.slot ?? "") != (b.slot ?? "") { return (a.slot ?? "") < (b.slot ?? "") }
+            if (a.timestamp ?? 0) != (b.timestamp ?? 0) { return (a.timestamp ?? 0) < (b.timestamp ?? 0) }
+            return x.offset < y.offset
+        }.map(\.element)
+    }
+}
+
+/// Everything the window reads from storage, already decoded.
+public struct SignalInputs {
+    /// entry:<date>, by date.
+    public var entries: [String: SignalEntry] = [:]
+    /// training:<…>, in the app's order (TrainingRecord.chronological).
+    public var sessions: [TrainingRecord] = []
+    /// weekplan:<date>:<slot>, keyed "<date>:<slot>".
+    public var weekplan: [String: Block] = [:]
+    /// settings:sleepNeed's h, when one has been learned.
+    public var sleepNeedLearned: Double? = nil
+    /// settings:birthYear.
+    public var birthYear: Double? = nil
+    /// The phone's time-zone offset in minutes by date (TZ_LOG_KEY).
+    public var tzLog: [String: Double] = [:]
+    /// weekmeta:<monday> records saved as a deload.
+    public var deloadWeeks: Set<String> = []
+    /// settings:blockConfig. Nil anchor: the Monday of the first session.
+    public var blockAnchor: String? = nil
+    public var blockAuto = true
+    public var blockLength = Readiness.blockLengthDefault
+    public var blockLengths: [Int] = []
+    public var blockEarly: [String: Int] = [:]
+    /// currentSeverity of each active injury (getActiveInjuries).
+    public var injurySeverities: [Double] = []
+    /// The bodyweight trend on a date (bodyweightOn). Not ported: nil.
+    public var bodyweight: (String) -> Double? = { _ in nil }
+    /// guessTagsFromLibrary for a lift typed by name: its library id and primary area. Not ported: nil.
+    public var guess: ((String) -> (exerciseId: String?, primary: String?)?)? = nil
+    /// The calendar day the app thinks is today (todayStr), for an age from the birth year.
+    public var today: String
+    public var library: ExerciseLibrary
+    public init(today: String, library: ExerciseLibrary) { self.today = today; self.library = library }
+}
+
+/// One normalised channel. zSeries / zAcuteSeries hold a value per day of the window.
+public struct SignalChannel {
+    public var n = 0
+    public var nEff = 0.0
+    public var M = 0.0
+    public var z = 0.0, zAcute = 0.0
+    public var available = false
+    public var zSeries: [Double?]? = nil
+    public var zAcuteSeries: [Double?]? = nil
+    static let off = SignalChannel()
+}
+
+public struct SignalWindow {
+    public var dates: [String]
+    public var entries: [SignalEntry?]
+    public var channels: [String: SignalChannel]
+    public var sleepNeed: Double
+    public var formLevels: [Double?]
+    public var ffLevels: [Double?]
+    public var trainHour: Double?
+    public var wakeMinutes: [Double?]
+    public var drinkMask: [Bool], unwellMask: [Bool], baselineMask: [Bool]
+    public var planKind: String?
+    public var planAreas: [String]
+    public var drankLastNight: Bool
+    public var observedNights: Int
+    public var windowNights: Int
+    public var completeness: Double
+
+    /// The part the illness radar reads.
+    public var illnessWindow: Illness.Window {
+        Illness.Window(dates: dates, baselineMask: baselineMask, hrvSource: nil, hrvSourceSince: nil,
+                       entries: entries.map { e in e.map { Illness.Reading(restingHR: $0.restingHR, respiratoryRate: $0.respiratoryRate,
+                                                                             temperatureDeviation: $0.temperatureDeviation, spo2: $0.spo2,
+                                                                             hrvApple: nil, hrvGarmin: nil, hrvOura: nil) } })
+    }
+}
+
+public enum Signal {
+    public static let tau = 7.0
+    public static let alpha = 1 - exp(-1 / tau)      // SIG_ALPHA
+    public static let baseDays = 60, maturityN = 40.0, clampZ = 3.0
+    public static let formN = 5, formMin = 3, formHistoryDays = 90, formCausalDays = 60
+    public static let hrvEnabled = false
+    public static let loadTypicalDays = 60, loadTypicalMin = 3, loadTypicalSeed = 5
+    public static let sleepNeedDefault = 8.0, sleepNeedMin = 7.0, sleepNeedMax = 9.0
+    public static let lastNightScaleH = 1.25, lastNightMinZ = -3.0, lastNightMaxZ = 1.0
+    public static let debtDays = 14, debtDecay = 0.9, debtRepay = 0.5, debtHPerZ = 6.0, debtMaxZ = 0.5
+    public static let runAreas = ["quads_knees", "hamstrings", "calves", "glutes", "ankles"]
+    public static let e1rmRirCap = 4.0, e1rmMaxReps = 10.0
+
+    // MARK: small statistics, as the app writes them
+
+    static func clamp(_ v: Double) -> Double { max(-clampZ, min(clampZ, v)) }
+    static func sum(_ a: [Double]) -> Double { a.reduce(0, +) }
+    static func ewmaLast(_ s: [Double?]) -> Double? {
+        var acc: Double? = nil
+        for v in s { guard let v, !v.isNaN else { continue }; acc = acc.map { $0 + alpha * (v - $0) } ?? v }
+        return acc
+    }
+    static func lag1Autocorr(_ a: [Double?]) -> Double {
+        let v = a.compactMap { $0 }.filter { !$0.isNaN }
+        if v.count < 4 { return 0.5 }
+        let m = sum(v) / Double(v.count)
+        var num = 0.0, den = 0.0
+        for i in v.indices { let d = v[i] - m; den += d * d; if i > 0 { num += d * (v[i - 1] - m) } }
+        if den == 0 { return 0.5 }
+        return max(0, min(0.85, num / den))
+    }
+    static func effectiveN(_ n: Int, _ rho: Double) -> Double { Double(n) * (1 - rho) / (1 + rho) }
+    /// Sample standard deviation with n - 1, as the app writes it inline.
+    static func sd(_ v: [Double], _ m: Double) -> Double { (v.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(v.count - 1)).squareRoot() }
+    /// Number(s) for a clock part: blank is 0, anything unparseable NaN.
+    static func jsNumber(_ s: Substring) -> Double {
+        let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.isEmpty ? 0 : (Double(t) ?? .nan)
+    }
+    static func clockMinutes(_ s: String?) -> Double? {
+        guard let s, !s.isEmpty else { return nil }
+        let p = s.split(separator: ":", omittingEmptySubsequences: false)
+        let h = jsNumber(p[0]), m = p.count > 1 ? jsNumber(p[1]) : .nan
+        return (h.isNaN || m.isNaN) ? nil : h * 60 + m
+    }
+
+    // MARK: channels
+
+    /// normaliseChannel.
+    static func normalise(_ values: [Double?], log: Bool = false, mask: [Bool]? = nil, twoSided: Bool = false,
+                          upperOnly: Bool = false, negativeOnly: Bool = false, invert: Bool = false, deadband: Double? = nil) -> SignalChannel {
+        guard values.contains(where: { $0 != nil && !$0!.isNaN }) else { return .off }
+        let t: [Double?] = values.map { v in v.flatMap { $0.isNaN ? nil : (log ? Foundation.log($0) : $0) } }
+        let tObs = t.enumerated().compactMap { i, v in v != nil && !(mask?[i] ?? false) ? v : nil }
+        let level = ewmaLast(t)
+        let mu = JS.median(tObs)
+        var sigma = JS.madSigma(tObs)
+        if sigma == nil || sigma! == 0 || sigma!.isNaN || sigma! < 1e-9 {
+            let m = sum(tObs) / Double(tObs.count)
+            let s = (tObs.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(max(1, tObs.count - 1))).squareRoot()
+            sigma = (s == 0 || s.isNaN) ? nil : s
+        }
+        guard let sigma, let mu, !tObs.isEmpty else { var c = SignalChannel.off; c.n = tObs.count; return c }
+        let last = t.last { $0 != nil }!!
+        let rho = lag1Autocorr(tObs)
+        let nEff = effectiveN(tObs.count, rho)
+        let M = min(1, nEff / maturityN)
+        var z = clamp((level! - mu) / sigma)
+        var zAcute = clamp((last - mu) / sigma)
+        var acc: Double? = nil
+        var zs: [Double?] = [], za: [Double?] = []
+        for v in t {
+            guard let v else { zs.append(acc.map { clamp(($0 - mu) / sigma) }); za.append(nil); continue }
+            acc = acc.map { $0 + alpha * (v - $0) } ?? v
+            zs.append(clamp((acc! - mu) / sigma))
+            za.append(clamp((v - mu) / sigma))
+        }
+        let dead = deadband ?? 0.5
+        func shape(_ v: Double?) -> Double? {
+            guard var out = v else { return nil }
+            if twoSided { out = -max(0, abs(out) - dead) }
+            if upperOnly { out = -max(0, out - dead) }
+            if negativeOnly { out = min(0, out) }
+            if invert { out = -out }
+            return out
+        }
+        z = shape(z)!; zAcute = shape(zAcute)!
+        return SignalChannel(n: tObs.count, nEff: nEff, M: M, z: z, zAcute: zAcute, available: true,
+                             zSeries: zs.map(shape), zAcuteSeries: za.map(shape))
+    }
+    /// absoluteChannel: already on the score's scale; maturity from days with a reading.
+    static func absolute(_ series: [Double?], matureAt: Double = 10) -> SignalChannel {
+        let obs = series.compactMap { $0 }.filter { !$0.isNaN }
+        guard !obs.isEmpty else { return .off }
+        let last = series.last { $0 != nil && !$0!.isNaN }!!
+        let M = min(1, Double(obs.count) / matureAt)
+        return SignalChannel(n: obs.count, nEff: Double(obs.count), M: M, z: last, zAcute: last, available: true, zSeries: series, zAcuteSeries: series)
+    }
+    /// bandedChannel: anything inside the band reads zero; each `scale` beyond it one unit down.
+    static func banded(_ values: [Double?], band: Double, scale: Double, mask: [Bool], centre: Double? = nil) -> SignalChannel {
+        let obs = values.enumerated().compactMap { i, v in v != nil && !v!.isNaN && !mask[i] ? v : nil }
+        guard obs.count >= 5 else { var c = SignalChannel.off; c.n = obs.count; return c }
+        let mu = centre ?? JS.median(obs)!
+        let shaped: [Double?] = values.map { v in v.flatMap { $0.isNaN ? nil : max(-clampZ, -max(0, abs($0 - mu) - band) / scale) } }
+        let last = shaped.last { $0 != nil } ?? nil
+        let M = min(1, Double(obs.count) / 14)
+        return SignalChannel(n: obs.count, nEff: Double(obs.count), M: M, z: last ?? 0, zAcute: last ?? 0, available: true, zSeries: shaped, zAcuteSeries: shaped)
+    }
+
+    // MARK: sleep
+
+    /// sleepNeed(): the learned need held to 7-9 h, else 8.
+    public static func sleepNeed(_ learned: Double?) -> Double {
+        if let v = learned, v > 0 { return max(sleepNeedMin, min(sleepNeedMax, v)) }
+        return sleepNeedDefault
+    }
+    static func lastNightZ(_ hrs: Double?, _ need: Double) -> Double? {
+        guard let h = hrs, h.isFinite else { return nil }
+        return max(lastNightMinZ, min(lastNightMaxZ, (h - need) / lastNightScaleH))
+    }
+    /// sleepDebtOf: `hrs` newest first.
+    static func sleepDebt(_ hrs: [Double?], _ need: Double) -> (debt: Double, n: Int, z: Double)? {
+        var wSum = 0.0
+        for i in 0..<debtDays { wSum += pow(debtDecay, Double(i)) }
+        let scale = Double(debtDays) / wSum
+        var debt = 0.0, n = 0
+        for (i, h) in hrs.prefix(debtDays).enumerated() {
+            guard let h, h.isFinite else { continue }
+            n += 1
+            let d = need - h
+            debt += pow(debtDecay, Double(i)) * scale * (d > 0 ? d : d * debtRepay)
+        }
+        if n == 0 { return nil }
+        return (debt, n, max(-3, min(debtMaxZ, -debt / debtHPerZ)))
+    }
+
+    // MARK: load
+
+    /// setHrRefs: resting from the last 30 mornings, maximum from age (Tanaka) else 190.
+    static func hrRefs(_ entries: [SignalEntry?], birthYear: Double?, today: String) -> (rest: Double, max: Double)? {
+        let rest = JS.median(entries.suffix(30).compactMap { e in e?.restingHR.flatMap { $0 > 30 ? $0 : nil } })
+        var mx: Double? = nil
+        if let y = birthYear, y > 1900 { let age = Double(today.prefix(4))! - y; if age > 10 && age < 100 { mx = 208 - 0.7 * age } }
+        // not ported: the highest heart rate a Health workout recorded (appleWorkouts).
+        if mx == nil || mx == 0 { mx = 190 }
+        guard let r = rest, r > 30, mx! > r + 40 else { return nil }
+        return (r, mx!)
+    }
+    /// loadUnits: each item over the median of its type in the 60 days before it.
+    static func loadUnits(_ items: [(date: String, type: String, raw: Double)]) -> [Double] {
+        var units = Array(repeating: 1.0, count: items.count)
+        var types: [String] = []
+        for it in items where !types.contains(it.type) { types.append(it.type) }
+        for t in types {
+            let list = items.indices.filter { items[$0].type == t }.enumerated()
+                .sorted { (items[$0.element].date, $0.offset) < (items[$1.element].date, $1.offset) }.map(\.element)
+            let seedMed = JS.median(list.prefix(loadTypicalSeed).map { items[$0].raw })
+            for k in list {
+                let from = Day.shift(items[k].date, -loadTypicalDays)
+                let prior = list.filter { items[$0].date < items[k].date && items[$0].date >= from }.map { items[$0].raw }
+                let med = prior.count >= loadTypicalMin ? JS.median(prior) : seedMed
+                units[k] = (med ?? 0) > 0 ? items[k].raw / med! : 1
+            }
+        }
+        return units
+    }
+
+    // MARK: tissue
+
+    public static let trHalfLifeGeneral = 36.0, trHalfLifeEccentric = 60.0, trFailureMult = 1.4
+    public static let trRunAreas = ["quads_knees", "calves", "hamstrings", "glutes"]
+    public static let trRunShare = 0.5, trRunHalfLifeGeneral = 36.0, trRunHalfLifeLong = 48.0
+    public static let trRunLongTypes = ["long", "hills"]
+    public static let trEccentricMovements = ["hinge", "lunge", "squat"]
+    public static let trEccentricMult = 2.5, trNoveltyK = 0.35, trWindowDays = 90
+
+    static func pct1RMFromReps(_ reps: Double?) -> Double {
+        let r0 = (reps ?? 0) == 0 || reps!.isNaN ? 10 : reps!
+        let r = max(1, min(30, r0))
+        return 1 / (1 + r / 30)
+    }
+    /// tissueDamage: damage per muscle group, decayed to the morning of `asOf`.
+    static func tissueDamage(_ sessions: [TrainingRecord], asOf: String, hrRefs: (rest: Double, max: Double)?) -> [String: Double] {
+        let now = Day.number(asOf)!
+        var damage: [String: Double] = [:]
+        var exposures: [String: Int] = [:]
+        for s in sessions { for ex in s.exercises { guard let n = ex.name, !n.isEmpty else { continue }
+            exposures[n.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), default: 0] += 1 } }
+        func hours(_ s: TrainingRecord) -> Double? { Day.number(s.date).map { Double(now - $0) * 24 } }
+        for s in sessions where s.type == "strength" {
+            guard let dtH = hours(s), dtH >= 0, dtH <= Double(trWindowDays * 24) else { continue }
+            for ex in s.exercises {
+                let ecc = trEccentricMovements.contains(ex.movement ?? "")
+                let half = (ecc ? trHalfLifeEccentric : trHalfLifeGeneral) * (ex.toFailure ? trFailureMult : 1)
+                let decay = pow(0.5, dtH / half)
+                let E = ecc ? trEccentricMult : 1
+                let k = (ex.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                let N = 1 + exp(-trNoveltyK * Double(max(0, (exposures[k] ?? 1) - 1)))
+                let intensity = 0.5 + pct1RMFromReps(ex.reps)
+                func add(_ area: String?, _ vol: Double?) {
+                    guard let area, !area.isEmpty, let vol, vol != 0, !vol.isNaN else { return }
+                    damage[area] = (damage[area] ?? 0) + vol * decay * E * N * intensity
+                }
+                add(ex.area, ex.primaryVolume ?? ex.volume)
+                add(ex.secondaryArea, ex.secondaryVolume)
+            }
+        }
+        let runs = sessions.filter { $0.type == "run" && !$0.date.isEmpty }
+        if !runs.isEmpty {
+            var per: [String: [Double]] = [:]
+            for s in sessions where s.type == "strength" {
+                var one: [String: Double] = [:]
+                for ex in s.exercises {
+                    let E = trEccentricMovements.contains(ex.movement ?? "") ? trEccentricMult : 1
+                    let intensity = 0.5 + pct1RMFromReps(ex.reps)
+                    for (a, v) in [(ex.area, ex.primaryVolume ?? ex.volume), (ex.secondaryArea, ex.secondaryVolume)] {
+                        if let a, let v, v != 0, !v.isNaN, trRunAreas.contains(a) { one[a] = (one[a] ?? 0) + v * E * intensity }
+                    }
+                }
+                for (a, v) in one { per[a, default: []].append(v) }
+            }
+            var ref: [String: Double] = [:]
+            for (a, list) in per { ref[a] = JS.median(list) }
+            let anyRef = JS.median(ref.values.filter { $0 > 0 })
+            let runMed = JS.median(runs.map { runLoad($0, hrRefs) }.filter { $0 > 0 })
+            for s in runs {
+                guard let dtH = hours(s), dtH >= 0, dtH <= Double(trWindowDays * 24) else { continue }
+                let raw = runLoad(s, hrRefs)
+                guard raw > 0, let rm = runMed, rm > 0 else { continue }
+                let half = trRunLongTypes.contains(s.session.runType ?? "") ? trRunHalfLifeLong : trRunHalfLifeGeneral
+                let decay = pow(0.5, dtH / half)
+                for a in trRunAreas {
+                    let r = ref[a] ?? 0, base = r != 0 ? r : ((anyRef ?? 0) != 0 ? anyRef! : 1)
+                    damage[a] = (damage[a] ?? 0) + trRunShare * base * (raw / rm) * decay
+                }
+            }
+        }
+        return damage
+    }
+    static func runLoad(_ s: TrainingRecord, _ refs: (rest: Double, max: Double)?) -> Double {
+        Charge.runLoad(durationMin: s.session.durationMin, distanceKm: s.session.distanceKm, runType: s.session.runType, avgHR: s.session.avgHR, hrRefs: refs)
+    }
+
+    // MARK: performance (the form channel and the learning's label)
+
+    public struct Outcome { public var i: Int; public var date: String; public var kind: String; public var r: Double }
+
+    static func e1RM(_ weight: Double, _ reps: Double, _ rir: Double?) -> Double? {
+        if weight == 0 || weight.isNaN || reps == 0 || reps.isNaN { return nil }
+        var n = reps
+        if let rir, rir.isFinite, rir > 0, n < e1rmMaxReps { n = min(e1rmMaxReps, n + min(e1rmRirCap, rir)) }
+        return n <= 1 ? weight : weight * (1 + n / 30)
+    }
+    static func loadFactor(_ ex: TrainingRecord.Exercise, _ inp: SignalInputs) -> Double {
+        if let lf = inp.library[ex.exerciseId]?.loadFactor, lf != 0, !lf.isNaN { return lf }
+        if let g = inp.guess?(ex.name ?? "")?.exerciseId, let lf = inp.library[g]?.loadFactor, !lf.isNaN { return lf }
+        return 0
+    }
+    /// The weeks whose lifts are not tests (performanceSkipContext): deload weeks and the
+    /// re-entry week that starts each block after the first.
+    static func skipWeeks(_ sessions: [TrainingRecord], _ inp: SignalInputs) -> Set<String> {
+        var weeks = Set<String>(), seen = Set<String>()
+        let first = sessions.filter { !$0.date.isEmpty }.map(\.date).min()
+        for sn in sessions where sn.type == "strength" && !sn.date.isEmpty {
+            let w = Day.weekStart(sn.date)
+            if !seen.insert(w).inserted { continue }
+            if inp.deloadWeeks.contains(w) { weeks.insert(w); continue }
+            let anchor = inp.blockAnchor.map(Day.weekStart) ?? Day.weekStart(first ?? inp.today)
+            let started = inp.blockAnchor != nil || first != nil
+            let pos = blockPosition(w, anchor: anchor, inp)
+            if started && pos.weekInBlock == 1 && pos.blocksCompleted > 0 { weeks.insert(w) }
+        }
+        return weeks
+    }
+    /// blockTimeline / getBlockPosition, for blocks whose type no goal sets.
+    static func blockPosition(_ date: String, anchor: String, _ inp: SignalInputs) -> (weekInBlock: Int, blocksCompleted: Int) {
+        let days = Day.between(anchor, Day.weekStart(date))
+        var rest = max(0, Int((Double(days) / 7).rounded(.down)))
+        var cum = 0, i = 0
+        while true {
+            let start = Day.shift(anchor, cum * 7)
+            let weeks = inp.blockAuto ? (i < inp.blockLengths.count ? inp.blockLengths[i] : (inp.blockEarly[start] ?? blockLengthDefault))
+                                      : (inp.blockEarly[start] ?? inp.blockLength)
+            if rest < weeks || i > 400 { break }
+            rest -= weeks; cum += weeks; i += 1
+        }
+        return (rest + 1, i)
+    }
+    static let blockLengthDefault = Readiness.blockLengthDefault
+
+    /// performanceOutcomes. `present(i)` says whether day i of `dates` has a morning on record.
+    static func performanceOutcomes(_ sessions: [TrainingRecord], dates: [String], present: (Int) -> Bool,
+                                    idxOf: [String: Int], skipWeeks: Set<String>?, _ inp: SignalInputs) -> [Outcome] {
+        var out: [Outcome] = []
+        func normalAt(_ list: [(date: String, v: Double)]?, _ date: String) -> Double? {
+            guard let list else { return nil }
+            let lo = Day.shift(date, -60), hi = Day.shift(date, 60)
+            let pts = list.filter { $0.date != date && $0.date >= lo && $0.date <= hi }
+            if pts.count < 3 { return nil }
+            let vals = pts.map(\.v)
+            let med = JS.median(vals)!
+            let x = pts.map { Double(Day.between(date, $0.date)) }
+            if pts.count < 4 || (x.max()! - x.min()!) < 21 { return med }
+            let mx = sum(x) / Double(x.count), my = sum(vals) / Double(vals.count)
+            var sxy = 0.0, sxx = 0.0
+            for (k, xi) in x.enumerated() { sxy += (xi - mx) * (vals[k] - my); sxx += (xi - mx) * (xi - mx) }
+            if sxx == 0 { return med }
+            let at0 = my - (sxy / sxx) * mx
+            return max(vals.min()! * 0.95, min(vals.max()! * 1.08, at0))
+        }
+        func push(_ date: String, _ kind: String, _ r: Double) {
+            if let i = idxOf[date], present(i), r.isFinite { out.append(Outcome(i: i, date: date, kind: kind, r: max(-0.3, min(0.3, r)))) }
+        }
+        var lifts: [String: [(date: String, v: Double)]] = [:]
+        var liftSessions: [(date: String, names: [(String, Double)])] = []
+        var paceByType: [String: [(date: String, v: Double)]] = [:]
+        var runMeas: [(date: String, type: String, paceV: Double)] = []
+        for sn in sessions where !sn.date.isEmpty {
+            if sn.type == "strength" {
+                var names: [(String, Double)] = []
+                for ex in sn.exercises {
+                    if ex.repsPrefilled && !ex.weightTyped { continue }
+                    // performanceSkipped (local deloads not ported)
+                    if sn.deload || ex.wasReintroSet { continue }
+                    if let sw = skipWeeks, sw.contains(Day.weekStart(sn.date)) { continue }
+                    let ws: [Double?] = (ex.weightPerSet?.isEmpty == false) ? ex.weightPerSet! : [ex.weight]
+                    let reps: [Double?] = (ex.repsPerSet?.isEmpty == false) ? ex.repsPerSet!.map { $0 } : [ex.reps]
+                    var best: Double? = nil
+                    let lf = loadFactor(ex, inp)
+                    let bw = lf != 0 ? inp.bodyweight(sn.date) : nil
+                    for (k, rp) in reps.enumerated() {
+                        let pick = k < ws.count && ws[k] != nil ? ws[k] : ws[0]
+                        let added = (pick ?? 0).isNaN ? 0 : (pick ?? 0), n = rp ?? 0
+                        let w = lf != 0 ? ((bw ?? 0) > 0 ? bw! * lf + added : 0) : added
+                        if !(w > 0) || !(n >= 1 && n <= 12) { continue }
+                        if let v = e1RM(w, n, ex.loggedRir), v != 0, best == nil || v > best! { best = v }
+                    }
+                    guard let b = best else { continue }
+                    let name = (ex.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    lifts[name, default: []].append((sn.date, b))
+                    names.append((name, b))
+                }
+                if !names.isEmpty { liftSessions.append((sn.date, names)) }
+            } else if sn.type == "run", let km = sn.session.distanceKm, km > 0, let mins = sn.session.durationMin, mins > 0 {
+                // not ported: speed per heartbeat from a Health run's average heart rate.
+                let type = (sn.session.runType ?? "").isEmpty ? "run" : sn.session.runType!
+                let paceV = mins / km
+                paceByType[type, default: []].append((sn.date, paceV))
+                runMeas.append((sn.date, type, paceV))
+            }
+        }
+        for ls in liftSessions {
+            var rs: [Double] = []
+            for (name, v) in ls.names { if let n0 = normalAt(lifts[name], ls.date), n0 != 0, !n0.isNaN { rs.append(v / n0 - 1) } }
+            if !rs.isEmpty { push(ls.date, "lift", sum(rs) / Double(rs.count)) }
+        }
+        for m in runMeas {
+            if let n0 = normalAt(paceByType[m.type], m.date), n0 != 0, !n0.isNaN { push(m.date, "run", n0 / m.paceV - 1) }
+        }
+        return out
+    }
+
+    // MARK: the window
+
+    public static func build(asOf: String, span: Int = baseDays, _ inp: SignalInputs) -> SignalWindow {
+        let need = sleepNeed(inp.sleepNeedLearned)
+        let dates = (0..<span).map { Day.shift(asOf, -(span - 1 - $0)) }
+        let entries: [SignalEntry?] = dates.map { d in inp.entries[d].map { var e = $0; e.date = d; return e } }
+        let n = dates.count
+        let presentCount = entries.filter { $0 != nil }.count
+        func pick(_ f: (SignalEntry) -> Double?) -> [Double?] { entries.map { $0.flatMap(f) } }
+        let rhrSeries = pick { $0.restingHR }
+        let sessions = inp.sessions
+
+        // Load, each session in units of your typical one of its kind.
+        var loadByDate: [String: Double] = [:]
+        let refs = hrRefs(entries, birthYear: inp.birthYear, today: inp.today)
+        let liftHr = sessions.filter { $0.type == "strength" && ($0.session.avgHR ?? 0) > 0 }
+            .compactMap { Charge.hrEffort($0.session.avgHR, rest: refs?.rest, max: refs?.max) }
+        let liftHrMed = liftHr.count >= 3 ? JS.median(liftHr) : nil
+        var items: [(date: String, type: String, raw: Double)] = []
+        for sn in sessions where !sn.date.isEmpty && (sn.type == "run" || sn.type == "strength") {
+            var raw = sn.type == "run" ? runLoad(sn, refs) : Load.sessionLoad(sn.session, bodyweight: inp.bodyweight(sn.date), inp.library)
+            if sn.type == "strength", let med = liftHrMed, med != 0, (sn.session.avgHR ?? 0) > 0,
+               let f = Charge.hrEffort(sn.session.avgHR, rest: refs?.rest, max: refs?.max) { raw *= max(0.7, min(1.4, f / med)) }
+            if raw > 0 { items.append((sn.date, sn.type, raw)) }
+        }
+        // not ported: Health-only runs, outside workouts and logged finishers (condresult).
+        for (it, u) in zip(items, loadUnits(items)) { loadByDate[it.date] = (loadByDate[it.date] ?? 0) + u }
+        let decayK = [0.6, 0.3, 0.1]
+        let loadSeries: [Double?] = (0..<n).map { i in
+            if i < decayK.count { return nil }
+            var acute = 0.0
+            for (back, k) in decayK.enumerated() { acute += k * (loadByDate[dates[i - 1 - back]] ?? 0) }
+            return acute
+        }
+        // Fitness minus fatigue (42 and 7 day means), from the first day with load.
+        var ffSeries = [Double?](repeating: nil, count: n)
+        let banDates = loadByDate.keys.filter { loadByDate[$0]! > 0 }.sorted()
+        if let first = banDates.first {
+            let aFit = 1 - exp(-1.0 / 42), aFat = 1 - exp(-1.0 / 7)
+            var wanted: [String: Int] = [:]; for (i, d) in dates.enumerated() { wanted[d] = i }
+            var ctl = 0.0, atl = 0.0, d = first
+            let end = dates[n - 1], ready = Day.shift(first, 42)
+            var guardN = 0
+            while d <= end && guardN < 4000 {
+                if let i = wanted[d], d >= ready { ffSeries[i] = ctl - atl }
+                let L = loadByDate[d] ?? 0
+                ctl += aFit * (L - ctl); atl += aFat * (L - atl)
+                d = Day.shift(d, 1); guardN += 1
+            }
+        }
+        var runMinByDate: [String: Double] = [:]
+        for sn in sessions where sn.type == "run" && !sn.date.isEmpty {
+            if let m = sn.session.durationMin, m != 0, !m.isNaN { runMinByDate[sn.date] = (runMinByDate[sn.date] ?? 0) + m }
+        }
+        let activitySeries: [Double?] = (0..<n).map { i in
+            if i == 0 { return nil }
+            guard let y = entries[i - 1], let steps = y.steps, !steps.isNaN else { return nil }
+            return max(0, steps - 160 * (runMinByDate[dates[i - 1]] ?? 0))
+        }
+        let trainHour: Double? = nil   // not ported: start hours of sessions and Health runs (local clock).
+        let hydrationSeries = [Double?](repeating: nil, count: n)   // not ported: needs the weigh-in trend.
+        let nadirSeries = pick { e in e.hrNadirFrac.flatMap { $0.isNaN ? nil : -$0 } }
+        let bedRaw = pick { clockMinutes($0.bedClock) }
+        let bedMedian = JS.median(bedRaw.compactMap { $0 }.map { $0 < 720 ? $0 + 1440 : $0 })
+        let bedSeries: [Double?] = bedRaw.map { v in
+            guard let v, let bm = bedMedian else { return nil }
+            let x = v < 720 ? v + 1440 : v
+            var d = x - bm
+            if d > 720 { d -= 1440 } else if d < -720 { d += 1440 }
+            return -(bm + d)
+        }
+
+        // Which muscles today asks for, and what is left in them.
+        func areasOf(_ list: [(name: String?, area: String?)]) -> [String] {
+            var out: [String] = []
+            for ex in list {
+                guard let name = ex.name, !name.isEmpty else { continue }
+                let a = (ex.area ?? "").isEmpty ? inp.guess?(name)?.primary : ex.area
+                if let a, !a.isEmpty, a != "full_body", !out.contains(a) { out.append(a) }
+            }
+            return out
+        }
+        let asOfDay = dates[n - 1]
+        var planKind: String? = nil, planAreas: [String] = []
+        for slot in ["am", "pm"] {
+            guard let b = inp.weekplan["\(asOfDay):\(slot)"], !b.type.isEmpty else { continue }
+            if b.type == "strength" && planKind == nil {
+                planKind = "lift"
+                planAreas = areasOf((b.details?.exercises ?? []).map { ($0.name, $0.area) })
+            } else if b.type == "run" && planKind == nil {
+                planKind = "run"; planAreas = runAreas
+            }
+        }
+        let tissueSessions = sessions.filter { ($0.type == "strength" || $0.type == "run") && !$0.date.isEmpty }
+        var areasByDate: [String: [String]] = [:]
+        for sn in sessions where !sn.date.isEmpty {
+            let a = sn.type == "run" ? runAreas : areasOf(sn.exercises.map { ($0.name, $0.area) })
+            var cur = areasByDate[sn.date] ?? []
+            for x in a where !cur.contains(x) { cur.append(x) }
+            areasByDate[sn.date] = cur
+        }
+        if !planAreas.isEmpty && areasByDate[asOfDay] == nil { areasByDate[asOfDay] = planAreas }
+        var damageMemo: [String: [String: Double]] = [:]
+        func damageBefore(_ d: String) -> [String: Double] {
+            if let m = damageMemo[d] { return m }
+            let m = tissueDamage(tissueSessions.filter { $0.date < d }, asOf: d, hrRefs: refs)
+            damageMemo[d] = m
+            return m
+        }
+        var capOf: [String: Double] = [:]
+        if !tissueSessions.isEmpty {
+            var hist: [String: [Double]] = [:]
+            var k = min(90, n) - 1
+            while k >= 0 {
+                for (a, v) in damageBefore(dates[n - 1 - k]) { hist[a, default: []].append(v) }
+                k -= 3
+            }
+            for (a, list) in hist {
+                let v = list.filter { $0 > 0 }.sorted()
+                if v.count >= 5 { capOf[a] = v[min(v.count - 1, Int((0.9 * Double(v.count)).rounded(.down)))] }
+            }
+        }
+        let localSeries: [Double?] = dates.map { d in
+            let want = (areasByDate[d] ?? []).filter { (capOf[$0] ?? 0) > 0 }
+            if want.isEmpty { return nil }
+            let dm = damageBefore(d)
+            let spent = want.reduce(0.0) { $0 + (1 - exp(-(dm[$1] ?? 0) / capOf[$1]!)) } / Double(want.count)
+            return max(-clampZ, -2.5 * spent)
+        }
+        // Jet lag: the hours of a time-zone shift in the last fortnight not yet caught up.
+        let jetSeries: [Double?] = dates.map { d in
+            let from = Day.shift(d, -14)
+            let known = inp.tzLog.keys.filter { $0 <= d && $0 >= from }.sorted()
+            if known.count < 2 { return nil }
+            var change: (at: String, h: Double)? = nil
+            for k in 1..<known.count where inp.tzLog[known[k]] != inp.tzLog[known[k - 1]] {
+                change = (known[k], abs(inp.tzLog[known[k]]! - inp.tzLog[known[k - 1]]!) / 60)
+            }
+            guard let c = change else { return nil }
+            let left = max(0, c.h - Double(Day.between(c.at, d)))
+            return left > 0 ? -min(1.5, left / 3) : nil
+        }
+
+        // Form: how well the last few sessions went against your own trend, judged only on
+        // what was known the morning before each day.
+        var formSeries = [Double?](repeating: nil, count: n)
+        let perf = sessions.filter { !$0.date.isEmpty && ($0.type == "strength" || $0.type == "run") }
+        let sDates = Array(Set(perf.map(\.date))).sorted()
+        if sDates.count >= formMin {
+            let firstDay = dates[max(0, n - formCausalDays)]
+            var pDates: [String] = []
+            var d = Day.shift(firstDay, -formHistoryDays), g = 0
+            while d <= dates[n - 1] && g < 4000 { pDates.append(d); d = Day.shift(d, 1); g += 1 }
+            var pIdx: [String: Int] = [:]; for (i, x) in pDates.enumerated() { pIdx[x] = i }
+            func levelBefore(_ day: String) -> Double? {
+                let from = Day.shift(day, -formHistoryDays)
+                let these = perf.filter { $0.date < day && $0.date >= from }
+                let outs = performanceOutcomes(these, dates: pDates, present: { pDates[$0] < day }, idxOf: pIdx, skipWeeks: nil, inp)
+                    .enumerated().sorted { ($0.element.date, $0.offset) < ($1.element.date, $1.offset) }.map(\.element)
+                guard outs.count >= formMin else { return nil }
+                var spread: [String: Double] = [:]
+                for k in ["lift", "run"] {
+                    let v = outs.filter { $0.kind == k }.map(\.r)
+                    if v.count < 4 { continue }
+                    let m = sum(v) / Double(v.count)
+                    let s = Signal.sd(v, m)
+                    if s > 1e-6 { spread[k] = s }
+                }
+                let ys = outs.filter { spread[$0.kind] != nil }.suffix(formN).map { $0.r / spread[$0.kind]! }
+                return ys.count >= formMin ? sum(Array(ys)) / Double(ys.count) : nil
+            }
+            var last: Double? = nil, lastKey: String? = nil
+            for (i, d) in dates.enumerated() where d >= firstDay {
+                guard let key = sDates.last(where: { $0 < d }) else { continue }
+                if key != lastKey { last = levelBefore(Day.shift(key, 1)); lastKey = key }
+                formSeries[i] = last
+            }
+        }
+
+        // Wake time, unwrapped around its median, and its fortnightly spread.
+        let wakeMin = pick { clockMinutes($0.wakeClock) }
+        let wakeMedian = JS.median(wakeMin.compactMap { $0 })
+        let unwrapped: [Double?] = wakeMin.map { v in
+            guard let v, let wm = wakeMedian else { return nil }
+            var d = v - wm
+            if d > 720 { d -= 1440 } else if d < -720 { d += 1440 }
+            return wm + d
+        }
+        let regMid = 50.0, regScale = 25.0
+        let regSeries: [Double?] = unwrapped.indices.map { i in
+            let back = unwrapped[max(0, i - 13)...i].compactMap { $0 }
+            if back.count < 4 { return nil }
+            let m = sum(back) / Double(back.count)
+            return max(-clampZ, min(clampZ, (regMid - Signal.sd(back, m)) / regScale))
+        }
+        let drinkMask = entries.map { e in (e?.alcohol ?? 0) > 0 }
+        let unwellMask = entries.map { e in (e?.unwell ?? 0) > 0 }
+        let tagMask = entries.map { e in (e?.tagStress ?? 0) > 0 || (e?.tagTravel ?? 0) > 0 || (e?.tagCaffeine ?? 0) > 0 }
+        let mask = (0..<n).map { drinkMask[$0] || unwellMask[$0] || tagMask[$0] }
+        let hrv = SignalChannel.off   // HRV_ENABLED is false: no source, no series.
+        let regularity: SignalChannel = {
+            let obs = regSeries.compactMap { $0 }
+            guard !obs.isEmpty else { return .off }
+            let last = regSeries.last { $0 != nil }!!
+            let M = min(1, Double(obs.count) / 14)
+            return SignalChannel(n: obs.count, nEff: Double(obs.count), M: M, z: last, zAcute: last, available: true, zSeries: regSeries, zAcuteSeries: regSeries)
+        }()
+        let channels: [String: SignalChannel] = [
+            "hrv": hrv,
+            "rhr": hrv.available ? normalise(rhrSeries, mask: mask, twoSided: true) : normalise(rhrSeries, mask: mask, upperOnly: true),
+            "load": normalise(loadSeries, mask: mask, invert: true),
+            "fitFatigue": normalise(ffSeries, mask: mask),
+            "activity": normalise(activitySeries, mask: mask, invert: true),
+            "nadir": normalise(nadirSeries, mask: mask, negativeOnly: true),
+            "bedtime": normalise(bedSeries, mask: mask, negativeOnly: true),
+            "localFatigue": absolute(localSeries),
+            "jetLag": absolute(jetSeries),
+            "hydration": absolute(hydrationSeries),
+            "form": normalise(formSeries, mask: mask),
+            "sleep": absolute(pick { lastNightZ($0.durationHrs, need) }),
+            "wake": normalise(pick { $0.awake }, invert: true),
+            "resp": banded(pick { $0.respiratoryRate }, band: 1.0, scale: 1.0, mask: mask),
+            "temp": banded(pick { $0.temperatureDeviation }, band: 0.20, scale: 0.30, mask: mask, centre: 0),
+            "regularity": regularity,
+        ]
+        let firstIdx = entries.firstIndex { $0 != nil }
+        let possible = firstIdx == nil ? span : min(span, max(1, n - firstIdx!))
+        return SignalWindow(dates: dates, entries: entries, channels: channels, sleepNeed: need, formLevels: formSeries, ffLevels: ffSeries,
+                            trainHour: trainHour, wakeMinutes: wakeMin, drinkMask: drinkMask, unwellMask: unwellMask, baselineMask: mask,
+                            planKind: planKind, planAreas: planAreas, drankLastNight: drinkMask[n - 1],
+                            observedNights: presentCount, windowNights: possible,
+                            completeness: min(1, Double(presentCount) / Double(possible)))
+    }
+}

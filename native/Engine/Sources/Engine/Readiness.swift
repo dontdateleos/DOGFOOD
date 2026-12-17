@@ -1,0 +1,322 @@
+import Foundation
+
+/* Systemic readiness (computeSystemicReadiness in the app): every input's reading for each day
+   of the 60-day window, weighted (learned weights where there are enough sessions, priors
+   otherwise), read against your own days so the middle day is 50, then held down by the
+   illness, unwell and injury gates.
+
+   Not ported: the confidence interval (ciLow/ciHigh), the HRV extras (saturated, variability,
+   shift; HRV is off), termMed and the per-ten restatement of the calibration (display only),
+   drinkNote, and recordScoreSample (a debugging log with no effect on the answer). */
+public enum Readiness {
+    /// SR_WEIGHTS, in the app's key order: every sum over the weights runs in this order.
+    public static let weights: [(key: String, w: Double)] = [
+        ("form", 0.200), ("fitFatigue", 0.160), ("hrvTrend", 0.136), ("rhrTrend", 0.085), ("rhrAcute", 0.035),
+        ("sleepDebt", 0.120), ("sleep", 0.104), ("illnessCh", 0.064), ("hrvAcute", 0.056), ("regularity", 0.040),
+        ("activity", 0.040), ("circadian", 0.050), ("localFatigue", 0.080), ("nadir", 0.030), ("bedtime", 0.030),
+        ("jetLag", 0.040), ("hydration", 0.030),
+    ]
+    public static let keys = weights.map(\.key)
+    public static let prior: [String: Double] = Dictionary(uniqueKeysWithValues: weights.map { ($0.key, $0.w) })
+    public static let kindTilt: [String: [String: Double]] = [
+        "lift": ["sleep": 0.75, "sleepDebt": 1.1, "localFatigue": 1.4, "activity": 0.8],
+        "run": ["sleep": 1.3, "sleepDebt": 1.1, "localFatigue": 0.8, "activity": 1.3, "circadian": 0.8, "hydration": 1.5],
+    ]
+    public static let hrvAcuteDamp = 0.5, formInThresh = 0.75, tanhK = 0.8
+    public static let minCompleteness = 0.40, minMaturity = 0.30
+    public static let stdK = 0.25, stdMinDays = 8, stdPriorSig = 0.2, stdPriorN = 5.0, stdMinSig = 0.08
+    public static let learnMinSessions = 12, learnFullAt = 60.0, learnMaxShift = 0.6
+    public static let injurySevereBlock = 5.0
+    public static let blockLengthDefault = 4
+
+    public typealias Parts = [String: Double]   // a component missing that day is absent
+    static func has(_ p: Parts, _ k: String) -> Bool { p[k].map { !$0.isNaN } ?? false }
+
+    /// kindPriors: the priors tilted for a lift or a run, renormalised to the same total.
+    public static func kindPriors(_ kind: String) -> [String: Double] {
+        guard let tilt = kindTilt[kind] else { return prior }
+        var out: [String: Double] = [:]
+        for (k, w) in weights { out[k] = w * (tilt[k] ?? 1) }
+        let total = weights.reduce(0) { $0 + $1.w }
+        let now = keys.reduce(0) { $0 + out[$1]! }
+        for k in keys { out[k] = out[k]! * total / now }
+        return out
+    }
+
+    /// sleepDebtZ, as it stood on day i (the last day when nil).
+    static func sleepDebtZ(_ win: SignalWindow, _ i: Int? = nil) -> Double? {
+        let end = i.map { $0 + 1 } ?? win.entries.count
+        let hrs = win.entries[max(0, end - Signal.debtDays)..<end].reversed().map { $0?.durationHrs }
+        return Signal.sleepDebt(Array(hrs), win.sleepNeed)?.z
+    }
+    /// circadianZ: hours since waking at the hour you usually train.
+    static func circadianZ(_ win: SignalWindow, _ i: Int) -> Double? {
+        guard let th = win.trainHour, let wm = win.wakeMinutes[i] else { return nil }
+        var h = th - wm / 60
+        if h < -2 { h += 24 }
+        if h <= 1 { return -1.2 }
+        if h < 5 { return -1.2 * (5 - h) / 4 }
+        if h <= 13 { return 0 }
+        if h < 17 { return -0.6 * (h - 13) / 4 }
+        return -0.6
+    }
+    /// srComponentsAt: every input's reading on day i.
+    static func components(_ win: SignalWindow, _ i: Int, debt: Double?) -> Parts {
+        func at(_ name: String, acute: Bool) -> Double? {
+            guard let ch = win.channels[name], ch.available, let arr = acute ? ch.zAcuteSeries : ch.zSeries, i < arr.count else { return nil }
+            return arr[i]
+        }
+        var p: Parts = [:]
+        p["load"] = at("load", acute: true)
+        p["fitFatigue"] = at("fitFatigue", acute: true)
+        p["activity"] = at("activity", acute: true)
+        p["circadian"] = circadianZ(win, i)
+        p["nadir"] = at("nadir", acute: true)
+        p["bedtime"] = at("bedtime", acute: true)
+        p["localFatigue"] = at("localFatigue", acute: true)
+        p["jetLag"] = at("jetLag", acute: true)
+        p["hydration"] = at("hydration", acute: true)
+        p["form"] = at("form", acute: false)
+        // HRV is off, so the saturation guard never fires and both HRV terms are absent.
+        p["hrvTrend"] = at("hrv", acute: false)
+        p["rhrTrend"] = at("rhr", acute: false)
+        p["rhrAcute"] = at("rhr", acute: true)
+        let dur = at("sleep", acute: true), frag = at("wake", acute: true)
+        p["sleep"] = dur == nil ? frag : (frag == nil ? dur : dur! * 0.7 + frag! * 0.3)
+        p["hrvAcute"] = at("hrv", acute: true).map { $0 * hrvAcuteDamp }
+        p["sleepDebt"] = debt
+        p["regularity"] = at("regularity", acute: false)
+        let ill = ["resp", "temp"].compactMap { at($0, acute: true) }
+        p["illnessCh"] = ill.isEmpty ? nil : ill.reduce(0, +) / Double(ill.count)
+        return p
+    }
+    /// srRawFrom.
+    static func rawFrom(_ parts: Parts, maturity: Double, _ W: [String: Double]?, budget: Double) -> (raw: Double, z: Double, present: Double, budget: Double) {
+        var sum = 0.0, present = 0.0
+        for (k, w) in weights {
+            guard let v = parts[k], !v.isNaN else { continue }
+            sum += (W?[k] ?? w) * v
+            present += w
+        }
+        let B = budget > 0 ? budget : 1
+        let z = (sum / B) * maturity
+        return (50 + 50 * tanh(tanhK * z), z, present, B)
+    }
+    public struct Std { public var med: Double; public var sig: Double; public var n: Int }
+    /// srStdFrom: the composite's middle and spread over the window, blended with a prior.
+    static func stdFrom(_ zs: [Double?]) -> Std? {
+        let o = zs.compactMap { $0 }.filter { !$0.isNaN }
+        if o.count < stdMinDays { return nil }
+        let med = JS.median(o)!
+        var sig = JS.madSigma(o) ?? 0
+        if sig == 0 || sig.isNaN || sig < 1e-9 {
+            let m = Signal.sum(o) / Double(o.count)
+            sig = (o.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(max(1, o.count - 1))).squareRoot()
+            if sig.isNaN { sig = 0 }
+        }
+        let n = Double(o.count)
+        sig = ((n * sig * sig + stdPriorN * stdPriorSig * stdPriorSig) / (n + stdPriorN)).squareRoot()
+        return Std(med: med, sig: max(stdMinSig, sig), n: o.count)
+    }
+    static func stdRaw(_ z: Double, _ s: Std) -> Double {
+        let zc = max(-4, min(4, (z - s.med) / s.sig))
+        return 50 + 50 * tanh(stdK * zc)
+    }
+    static func pearson(_ xs: [Double], _ ys: [Double]) -> Double {
+        let n = xs.count
+        if n < 2 { return 0 }
+        var mx = 0.0, my = 0.0
+        for i in 0..<n { mx += xs[i]; my += ys[i] }
+        mx /= Double(n); my /= Double(n)
+        var num = 0.0, dx2 = 0.0, dy2 = 0.0
+        for i in 0..<n { let dx = xs[i] - mx, dy = ys[i] - my; num += dx * dy; dx2 += dx * dx; dy2 += dy * dy }
+        let denom = (dx2 * dy2).squareRoot()
+        return denom == 0 ? 0 : num / denom
+    }
+    static func jsSign(_ x: Double) -> Double { x.isNaN ? .nan : (x > 0 ? 1 : (x < 0 ? -1 : 0)) }
+
+    // MARK: learning
+
+    public struct Calib { public var r: Double; public var n: Int; public var mx: Double?; public var mz: Double; public var zSlope: Double? }
+    public struct Learned {
+        public var weights: [String: Double]
+        public var byKind: [String: [String: Double]]
+        public var calib: [String: Calib]
+        public var n: Int
+    }
+    /// learnWeights: each session's outcome against the components that morning, moving each
+    /// weight a little way from its prior. Nil (use the priors) when there is too little.
+    public static func learnWeights(asOf date: String, _ inp: SignalInputs) -> Learned? {
+        let sessions = inp.sessions
+        let win = Signal.build(asOf: date, span: 365, inp)
+        var idxOf: [String: Int] = [:]; for (i, d) in win.dates.enumerated() { idxOf[d] = i }
+        let raw = Signal.performanceOutcomes(sessions, dates: win.dates, present: { win.entries[$0] != nil }, idxOf: idxOf,
+                                             skipWeeks: Signal.skipWeeks(sessions, inp), inp)
+        if raw.count < learnMinSessions { return nil }
+        var outcomes: [(i: Int, kind: String, r: Double, y: Double)] = []
+        for kind in ["lift", "run"] {
+            let these = raw.filter { $0.kind == kind }
+            let v = these.map(\.r)
+            guard v.count >= 4 else { continue }
+            let m = Signal.sum(v) / Double(v.count)
+            let sd = Signal.sd(v, m)
+            guard sd != 0, !sd.isNaN else { continue }
+            for o in these { outcomes.append((o.i, kind, o.r, max(-3, min(3, (o.r - m) / sd)))) }
+        }
+        if outcomes.count < learnMinSessions { return nil }
+        let paired = outcomes.map { o in (y: o.y, r: o.r, kind: o.kind, parts: components(win, o.i, debt: sleepDebtZ(win, o.i))) }
+
+        func learnFrom(_ pairs: [(y: Double, r: Double, kind: String, parts: Parts)], _ base: [String: Double]) -> [String: Double] {
+            var learned: [String: Double] = [:]
+            for k in keys {
+                let pts = pairs.filter { has($0.parts, k) }
+                if pts.count < learnMinSessions { learned[k] = base[k]!; continue }
+                let xs = pts.map { $0.parts[k]! }, ys = pts.map(\.y)
+                let r = pearson(xs, ys)
+                let rho = Signal.lag1Autocorr(xs)
+                let nEff = max(2, Signal.effectiveN(pts.count, rho))
+                let se = (1 - r * r) / (nEff - 1).squareRoot()
+                let shrunk = jsSign(r) * max(0, abs(r) - se)
+                let lambda = min(1, nEff / learnFullAt) * learnMaxShift
+                let factor = 1 + lambda * (max(0, shrunk) * 2 - 1)
+                learned[k] = max(0, base[k]! * factor)
+            }
+            let total = keys.reduce(0) { $0 + learned[$1]! }
+            let priorTotal = keys.reduce(0) { $0 + base[$1]! }
+            if total > 0 { for k in keys { learned[k] = learned[k]! * priorTotal / total } }
+            return learned
+        }
+        let all = learnFrom(paired, prior)
+        var byKind: [String: [String: Double]] = [:]
+        for kind in ["lift", "run"] {
+            let these = paired.filter { $0.kind == kind }
+            if these.count >= learnMinSessions { byKind[kind] = learnFrom(these, kindPriors(kind)) }
+        }
+        let budget = keys.filter { k in paired.contains { has($0.parts, k) } }.reduce(0) { $0 + prior[$1]! }
+        var calib: [String: Calib] = [:]
+        for kind in ["lift", "run"] {
+            let these = paired.filter { $0.kind == kind }
+            if these.count < learnMinSessions || budget == 0 { continue }
+            let W = byKind[kind] ?? kindPriors(kind)
+            let xs = these.map { rawFrom($0.parts, maturity: 1, W, budget: budget).raw }
+            let zs = these.map { rawFrom($0.parts, maturity: 1, W, budget: budget).z }
+            let ys = these.map(\.r)
+            let mx = Signal.sum(xs) / Double(xs.count), my = Signal.sum(ys) / Double(ys.count)
+            var sxx = 0.0
+            for x in xs { sxx += (x - mx) * (x - mx) }
+            if sxx == 0 { continue }
+            let r = pearson(xs, ys)
+            let mz = Signal.sum(zs) / Double(zs.count)
+            var szy = 0.0, szz = 0.0
+            for (k, z) in zs.enumerated() { szy += (z - mz) * (ys[k] - my); szz += (z - mz) * (z - mz) }
+            calib[kind] = Calib(r: JS.round(r * 100) / 100, n: these.count, mx: JS.round(mx * 100) / 100, mz: mz, zSlope: szz != 0 ? szy / szz : nil)
+        }
+        return Learned(weights: all, byKind: byKind, calib: calib, n: paired.count)
+    }
+
+    // MARK: the score
+
+    public struct Result {
+        public var available: Bool
+        public var refused: Bool
+        public var score: Double
+        public var shown: Double
+        public var raw: Double
+        public var z: Double
+        public var percentile: Double?
+        public var gate: Double
+        public var gateReason: String?
+        public var illness: Illness.Radar
+        public var learned: Learned?
+        public var maturity: Double
+        public var completeness: Double
+        public var weightPresent: Double
+        public var weightBudget: Double
+        public var inForm: Bool
+        public var formZ: Double?
+        public var formDays: Int
+        public var formDaysCapped: Bool
+        public var shownSeries: [String: Double]
+        public var parts: Parts
+        public var std: Std?
+        public var kind: String?
+        public var win: SignalWindow
+    }
+
+    public static func compute(asOf date: String, _ inp: SignalInputs) -> Result {
+        let win = Signal.build(asOf: date, inp)
+        let n = win.dates.count
+        let debtZ = sleepDebtZ(win)
+        func chanFor(_ k: String) -> String? {
+            switch k {
+            case "hrvTrend", "hrvAcute": return "hrv"
+            case "rhrTrend", "rhrAcute": return "rhr"
+            case "sleepDebt": return nil
+            default: return win.channels[k] != nil ? k : nil
+            }
+        }
+        var learned = learnWeights(asOf: date, inp)
+        let kind = win.planKind
+        let W: [String: Double]? = {
+            if let l = learned, let k = kind, let w = l.byKind[k] { return w }
+            if let l = learned, kind == nil { return l.weights }
+            if let k = kind { return learned?.byKind[k] ?? kindPriors(k) }
+            return nil
+        }()
+        let partsSeries: [Parts?] = (0..<n).map { i in win.entries[i] == nil ? nil : components(win, i, debt: i == n - 1 ? debtZ : sleepDebtZ(win, i)) }
+        let partsToday = partsSeries[n - 1] ?? components(win, n - 1, debt: debtZ)
+        var budget = 0.0
+        var measured: [String] = []
+        for (k, w) in weights where partsSeries.contains(where: { $0.map { has($0, k) } ?? false }) { budget += w; measured.append(k) }
+        let measuredOnly = measured.filter { $0 != "form" && $0 != "fitFatigue" }
+        var chans: [String] = []
+        for c in (measuredOnly.isEmpty ? measured : measuredOnly).compactMap(chanFor) where !chans.contains(c) { chans.append(c) }
+        let maturity = chans.isEmpty ? 0 : chans.reduce(0.0) { $0 + win.channels[$1]!.M } / Double(chans.count)
+        func zOf(_ p: Parts) -> Double { rawFrom(p, maturity: 1, W, budget: budget).z }
+        func anyPresent(_ p: Parts) -> Bool { keys.contains { has(p, $0) } }
+        let std = stdFrom(partsSeries.map { p in p.flatMap { anyPresent($0) ? zOf($0) : nil } })
+        func rawOf(_ p: Parts) -> Double { std.map { stdRaw(zOf(p), $0) } ?? rawFrom(p, maturity: maturity, W, budget: budget).raw }
+        let t = rawFrom(partsToday, maturity: std != nil ? 1 : maturity, W, budget: budget)
+        let todayRaw = rawOf(partsToday)
+        // The calibration's centre, restated on the scale being shown (srStdRaw of its mean z).
+        if let s = std, var l = learned {
+            for (k, c) in l.calib where c.zSlope != nil { var c2 = c; c2.mx = stdRaw(c.mz, s); l.calib[k] = c2 }
+            learned = l
+        }
+        let formZs = win.channels["form"]?.zSeries ?? []
+        var formDays = 0
+        for v in formZs.reversed() { guard let v, !v.isNaN, v >= formInThresh else { break }; formDays += 1 }
+
+        let illness = Illness.radar(win.illnessWindow)
+        let unwell = win.entries[n - 1].map { e in (e.unwell ?? 0).isNaN ? 0 : (e.unwell ?? 0) } ?? 0
+        let gated = Illness.scoreGate(radarFiring: illness.firing, unwell: unwell, severeInjury: inp.injurySeverities.contains { $0 >= injurySevereBlock })
+        let gate = gated.gate
+
+        let adaptCal = kind.flatMap { learned?.calib[$0] }
+        let adapt: (c: Double, s: Double) = {
+            guard let a = adaptCal, let mx = a.mx, a.n >= 12 else { return (50, 1) }
+            let w = Double(a.n) / Double(a.n + 20)
+            let c = 50 + max(-10, min(10, w * (mx - 50)))
+            let s0 = 0.75 + 0.25 * max(0, min(1, (a.r - 0.05) / 0.25))
+            return (c, 1 - w * (1 - s0))
+        }()
+        func adaptRaw(_ raw: Double) -> Double { max(0, min(100, 50 + adapt.s * (raw - adapt.c))) }
+        let series: [Double?] = partsSeries.map { p in p.flatMap { anyPresent($0) ? adaptRaw(rawOf($0)) : nil } }
+        let observed = series.compactMap { $0 }
+        var percentile: Double? = nil
+        if observed.count >= 8 {
+            let x = adaptRaw(todayRaw)
+            percentile = JS.round(100 * Double(observed.filter { $0 < x }.count) / Double(observed.count))
+        }
+        var shownSeries: [String: Double] = [:]
+        for (i, d) in win.dates.enumerated() { if let v = series[i] { shownSeries[d] = max(0, min(100, JS.round(v * (i == n - 1 ? gate : 1)))) } }
+        let score = max(0, min(100, JS.round(adaptRaw(todayRaw) * gate)))
+        let enough = win.completeness >= minCompleteness && maturity >= minMaturity
+        let formToday = partsToday["form"]
+        return Result(available: enough && t.present > 0, refused: !enough && t.present > 0, score: score, shown: score, raw: todayRaw, z: t.z,
+                      percentile: percentile, gate: gate, gateReason: gated.reason, illness: illness, learned: learned,
+                      maturity: maturity, completeness: win.completeness, weightPresent: t.present, weightBudget: t.budget,
+                      inForm: (formToday ?? -.infinity) >= formInThresh, formZ: formToday, formDays: formDays, formDaysCapped: formDays >= n,
+                      shownSeries: shownSeries, parts: partsToday, std: std, kind: kind, win: win)
+    }
+}
