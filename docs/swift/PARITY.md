@@ -53,7 +53,7 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Week: the count opens Week in review | built | |
 | Week: day strip with glyphs, ticks and scores | built | |
 | Week: day options sheet (tap a day) | missing | |
-| Week: Weekly focus opens Build | missing | |
+| Week: Weekly focus opens Build | built | opens the Block page |
 | Week: board hold and drag | missing | |
 | Week in review page (verdict strip, figures, bests, next week, Done / Plan next week, Share) | part | Share sends text, not the contour share card; does not open itself on Sunday (the reminder links to it) |
 | Training load chart | cut | CUTS 8 |
@@ -165,6 +165,6 @@ Counts are at the end (`python3` one-liner there recounts them).
 
 ## Counts
 
-Built 54, part 13, missing 21, cut 17 (rows; some cut rows cover several CUTS items).
+Built 55, part 13, missing 20, cut 17 (rows; some cut rows cover several CUTS items).
 
 Recount: `python3 -c "import re;t=open('docs/swift/PARITY.md').read();print({k:len(re.findall(r'^\|[^|]+\| '+k+r' \|',t,re.M)) for k in ['built','part','missing','cut']})"`

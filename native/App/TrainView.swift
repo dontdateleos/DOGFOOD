@@ -171,10 +171,6 @@ struct TrainView: View {
             }
             .foregroundStyle(theme.ink)
             .padding(.horizontal, gutter).padding(.top, 25)
-            // The week's count opens the week in review (s2-wkstats).
-            .contentShape(Rectangle())
-            .onTapGesture { Haptics.play(.tick); app.reviewOpen = true }
-            .accessibilityAddTraits(.isButton).accessibilityLabel("Week review")
 
             Text("Tap a day to change it").studio(16, 500, tracking: -0.3).foregroundStyle(theme.ink)
                 .padding(.horizontal, gutter).padding(.top, 58)
@@ -212,7 +208,8 @@ struct TrainView: View {
 
             VStack(spacing: 0) {
                 Rule(theme: theme)
-                Button { app.tab = .track; app.trackView = "history" } label: {
+                // The week's count opens the week in review (s2-wkstats).
+                Button { app.reviewOpen = true } label: {
                     HStack {
                         Text(w.statsLine).studio(20, 500, tracking: -0.4).lineLimit(1).minimumScaleFactor(0.8)
                         Spacer()
