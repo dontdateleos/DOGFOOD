@@ -54,11 +54,19 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
+        # Apple Health, read as the current app's HealthBridge reads it (Settings > Connect devices).
+        NSHealthShareUsageDescription: "Pacemade reads your sleep, heart rate, resting heart rate, breathing rate, wrist temperature, weight, body fat, VO2 max, steps, runs, mindful minutes from meditation apps, and the calories, protein, carbs, fat and water you log in food apps from Apple Health to work out how ready you are to train and to plan your training. It writes only the workouts you log in Pacemade, and your health data stays on this iPhone."
+        NSHealthUpdateUsageDescription: "Pacemade saves the workouts you log in it (lifts, runs, mobility, conditioning) to Apple Health, with an estimate of the calories burned, so they count toward your Activity rings. You can turn this off in Pacemade's Settings."
         # Personal sync's cloud: its address and publishable (public) key, the same as the web
         # app's SB and SBK. Empty either one to switch the cloud part off. Sign-in tokens go to the
         # Keychain, never here.
         PMSyncURL: "https://ytrrtjujfcxrvrjnhrpw.supabase.co"
         PMSyncKey: "sb_publishable_PZahMMg-ZT2Ii36FYeZRVg_hAQdZUIU"
+    entitlements:
+      path: Pacemade.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.access: []
     postBuildScripts:
       # Debug builds only: the made-up sample history, so screens can be shown and screenshotted
       # with data (launch argument -PMSample YES). Release builds never carry it.

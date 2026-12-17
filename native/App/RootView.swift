@@ -26,10 +26,27 @@ struct RootView: View {
                 }
                 .ignoresSafeArea(edges: .top)
                 TabBar(theme: theme, tab: app.tab) { app.settingsOpen = false; app.settingsPath = []; app.buildPage = nil; app.tab = $0 }
+                if let s = app.sheet { SheetHost(sheet: s).transition(.move(edge: .bottom)) }
+                if let t = app.toast {
+                    HStack(spacing: 14) {
+                        Text(t).studio(13, 500).foregroundStyle(theme.paper)
+                        if let u = app.toastUndo {
+                            Button { u(); app.toast = nil; app.toastUndo = nil } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 18).padding(.vertical, 11)
+                    .background(Capsule().fill(theme.ink))
+                    .padding(.bottom, 90)
+                }
             }
             .ignoresSafeArea(edges: .bottom)
         }
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
+        .task {
+            // Apple Health, once connected: read again each time the app opens.
+            if let say = await HealthReader.shared.sync(app) { app.showToast(say) }
+        }
         .fullScreenCover(isPresented: Binding(get: { app.logOpen }, set: { app.logOpen = $0 })) {
             LogSheetView().environment(app)
         }

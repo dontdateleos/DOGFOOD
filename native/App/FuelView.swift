@@ -8,18 +8,18 @@ import AppCore
 struct FuelView: View {
     @Environment(AppModel.self) private var app
     let topInset: CGFloat
-    @State private var chip = 0
     @State private var week = false
     @State private var more = false
 
     var body: some View {
         let theme = app.theme
         let s = FuelScreen(day: app.day, records: app.records, content: app.content)
-        let hydra = chip == 1
+        let hydra = app.fuelChip == 1
+        let chip = Binding(get: { app.fuelChip }, set: { app.fuelChip = $0 })
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 TabHeader(theme: theme, tab: .fuel, dateLine: "")
-                PillarTop(theme: theme, tab: .fuel, chips: ["Nutrition", "Hydration"], chip: $chip, week: $week)
+                PillarTop(theme: theme, tab: .fuel, chips: ["Nutrition", "Hydration"], chip: chip, week: $week)
                 if week {
                     VStack(spacing: 36) {
                         ForEach(s.weekBars.filter { hydra ? $0.title == "Water" : $0.title != "Water" }, id: \.title) { b in
@@ -32,7 +32,7 @@ struct FuelView: View {
                     let ins = s.insight(hydration: hydra)
                     InsightLine(text: ins.text, mark: ins.band, theme: theme)
                         .padding(.horizontal, gutter).padding(.top, 36)
-                    PillButton(title: hydra ? "Add water" : "Log meal", theme: theme, padding: 18) {}
+                    PillButton(title: hydra ? "Add water" : "Log meal", theme: theme, padding: 18) { app.sheet = hydra ? .water : .meal }
                         .padding(.leading, gutter).padding(.top, 34)
                     figure(label: hydra ? s.waterTitle : "Calories", big: hydra ? s.waterDrunk : s.calories,
                            of: hydra ? nil : s.calorieTarget, fraction: hydra ? s.waterFraction : s.calorieFraction,
@@ -42,7 +42,13 @@ struct FuelView: View {
                     VStack(spacing: 0) {
                         ForEach(s.rows(hydration: hydra, more: more), id: \.key) { r in
                             PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value) {
-                                if r.key == "more" { more.toggle() }
+                                switch r.key {
+                                case "more": more.toggle()
+                                case "meal": app.sheet = .meal
+                                case "water": app.sheet = .water
+                                case "health": app.settingsPath = ["devices", "health"]; app.settingsOpen = true
+                                default: break
+                                }
                             }
                         }
                     }

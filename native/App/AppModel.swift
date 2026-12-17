@@ -26,6 +26,17 @@ final class AppModel {
     var settingsPath: [String] = []
     /// The Build page open, if any.
     var buildPage: BuildPage? = nil
+    /// The sheet over the tab, if any (Add water, Log a meal, See why, the check-in).
+    var sheet: AppSheet? = nil
+    /// Fuel's chip: 0 Nutrition, 1 Hydration.
+    var fuelChip = 0
+    /// Track's view: trends, history or muscles.
+    var trackView = "trends"
+    /// Train's Today or Week.
+    var trainWeek = false
+    /// A short message at the bottom, with Undo when it can be taken back.
+    var toast: String? = nil
+    var toastUndo: (() -> Void)? = nil
     var clock: Launch.Clock
 
     enum LogStage: String { case warmup, lifts, cooldown }
@@ -59,8 +70,27 @@ final class AppModel {
             case "program": tab = .build; buildPage = .program
             case "block": tab = .build; buildPage = .block
             case "onboarding": tab = .train
+            case "meal": tab = .fuel; sheet = .meal
+            case "water": tab = .fuel; fuelChip = 1; sheet = .water
+            case "why": tab = .recover; sheet = .why
+            case "checkin": tab = .recover; sheet = .checkin(editNight: false)
+            case "trainweek": tab = .train; trainWeek = true
+            case "history": tab = .track; trackView = "history"
+            case "muscles": tab = .track; trackView = "muscles"
+            case "bodyguide": tab = .build; buildPage = .guide
+            case "bodymetrics": tab = .build; settingsOpen = true; settingsPath = ["devices", "bodymetrics"]
+            case "health": tab = .build; settingsOpen = true; settingsPath = ["devices", "health"]
+            case "account": tab = .build; settingsOpen = true; settingsPath = ["backup", "account"]
             default: tab = Tab(rawValue: s) ?? .train
             }
+        }
+    }
+
+    func showToast(_ t: String, undo: (() -> Void)? = nil) {
+        toast = t; toastUndo = undo
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: undo != nil ? 5_000_000_000 : 2_400_000_000)
+            if toast == t { toast = nil; toastUndo = nil }
         }
     }
 

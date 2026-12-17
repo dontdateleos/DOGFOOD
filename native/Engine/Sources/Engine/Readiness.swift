@@ -241,6 +241,12 @@ public enum Readiness {
         public var std: Std?
         public var kind: String?
         public var win: SignalWindow
+        /// The weights the score used (learned for today's kind where they exist; nil: the priors).
+        public var weightsUsed: [String: Double]? = nil
+        /// Each input's middle over the window (only on the standardised scale), for See why.
+        public var termMed: [String: Double] = [:]
+        /// The adaptive calibration's slope (1 until there are enough sessions).
+        public var adaptS: Double = 1
     }
 
     public static func compute(asOf date: String, _ inp: SignalInputs) -> Result {
@@ -278,6 +284,13 @@ public enum Readiness {
         func rawOf(_ p: Parts) -> Double { std.map { stdRaw(zOf(p), $0) } ?? rawFrom(p, maturity: maturity, W, budget: budget).raw }
         let t = rawFrom(partsToday, maturity: std != nil ? 1 : maturity, W, budget: budget)
         let todayRaw = rawOf(partsToday)
+        var termMed: [String: Double] = [:]
+        if std != nil {
+            for k in keys {
+                let vs = partsSeries.compactMap { $0?[k] }.filter { !$0.isNaN }
+                if let m = JS.median(vs) { termMed[k] = m }
+            }
+        }
         // The calibration's centre, restated on the scale being shown (srStdRaw of its mean z).
         if let s = std, var l = learned {
             for (k, c) in l.calib where c.zSlope != nil { var c2 = c; c2.mx = stdRaw(c.mz, s); l.calib[k] = c2 }
@@ -317,7 +330,8 @@ public enum Readiness {
                       percentile: percentile, gate: gate, gateReason: gated.reason, illness: illness, learned: learned,
                       maturity: maturity, completeness: win.completeness, weightPresent: t.present, weightBudget: t.budget,
                       inForm: (formToday ?? -.infinity) >= formInThresh, formZ: formToday, formDays: formDays, formDaysCapped: formDays >= n,
-                      shownSeries: shownSeries, parts: partsToday, std: std, kind: kind, win: win)
+                      shownSeries: shownSeries, parts: partsToday, std: std, kind: kind, win: win,
+                      weightsUsed: W, termMed: termMed, adaptS: adapt.s)
     }
 }
 

@@ -1,0 +1,358 @@
+import Foundation
+import Engine
+import StoreCore
+
+/* What the big buttons on Fuel and Recover open, as the old app has them: Add water (waterSheet),
+   Log a meal (mealSheet), See why (the charge sheet: the ring, what you woke with and each drain,
+   then the inputs pushing the number up and pulling it down, paintScoreRing and paintScoreWhy),
+   and the morning check-in (maybeAskMorning with its Studio summary and streak). Each works out
+   what the sheet shows and the records a tap writes; the views only draw and call back. */
+
+/// A record write: the key and its new value (nil deletes).
+public typealias RecordWrite = (key: String, value: JSONValue?)
+
+// MARK: Add water
+
+public enum WaterSheet {
+    /// "0.25 L today".
+    public static func say(_ ml: Double) -> String { String(format: "%.2f", ml / 1000) + " L today" }
+    public static let picks: [Double] = [-250, 250, 500, 750]
+
+    /// The day's water after a tap (never under 0), and the fuel record with it, from what is stored.
+    public static func add(_ delta: Double, records: RecordBag, today: String) -> (water: Double, write: RecordWrite) {
+        var r = records.object("fuel:\(today)") ?? JSONObject([("meals", .array([])), ("water", .number(0))])
+        if r["meals"]?.array == nil { r["meals"] = .array([]) }
+        let w = max(0, (r.number("water") ?? 0) + delta)
+        r["water"] = .number(w)
+        return (w, ("fuel:\(today)", .object(r)))
+    }
+}
+
+// MARK: Log a meal
+
+public struct MealSheet {
+    public struct Meal: Equatable {
+        public var n: String, cal: Double, p: Double?, c: Double?, f: Double?, t: Double?
+        public init(n: String, cal: Double, p: Double? = nil, c: Double? = nil, f: Double? = nil, t: Double? = nil) {
+            self.n = n; self.cal = cal; self.p = p; self.c = c; self.f = f; self.t = t
+        }
+        init(_ o: JSONObject) {
+            n = o.string("n") ?? o.string("name") ?? "Meal"
+            cal = o.number("cal") ?? 0
+            func opt(_ k: String) -> Double? { guard let v = o[k], v != .null, v.lenientString != "" else { return nil }; return v.lenientNumber }
+            p = opt("p"); c = opt("c"); f = opt("f"); t = o.number("t")
+        }
+        var json: JSONValue {
+            func n(_ v: Double?) -> JSONValue { v.map { .number($0) } ?? .null }
+            var o = JSONObject([("n", .string(self.n)), ("cal", .number(cal)), ("p", n(p)), ("c", n(c)), ("f", n(f))])
+            if let t { o["t"] = .number(t) }
+            return .object(o)
+        }
+        var favKey: String { "\(n)|\(JS.str(cal))" }
+        /// "420 cal · 18 g": a chip's second line.
+        public var chip: String { groupedNumber(cal) + " cal" + (p.map { " \u{00B7} \(JS.str($0)) g" } ?? "") }
+        /// "250 cal · 18 g protein · 60 g carbs": a logged meal's line.
+        public var macros: String {
+            groupedNumber(cal) + " cal" + (p.map { " \u{00B7} \(JS.str($0)) g protein" } ?? "")
+                + (c.map { " \u{00B7} \(JS.str($0)) g carbs" } ?? "") + (f.map { " \u{00B7} \(JS.str($0)) g fat" } ?? "")
+        }
+    }
+    /// FOODS: the common foods, shown only while there is nothing saved or recent.
+    public static let foods: [(name: String, cal: Double, p: Double)] = [
+        ("Chicken 150 g", 250, 46), ("Whey shake", 130, 25), ("Eggs \u{00D7}3", 210, 18),
+        ("Greek yoghurt", 150, 15), ("Tuna tin", 120, 26), ("Rice cup", 200, 4)]
+    /// A food's name at a portion: Chicken 150 g at x1.5 is Chicken 225 g.
+    public static func foodName(_ n: String, _ m: Double) -> String {
+        if m == 1 { return n }
+        if let r = n.range(of: #"(\d+)\s*g$"#, options: .regularExpression), let g = Double(n[r].filter(\.isNumber)) {
+            return String(n[..<r.lowerBound]) + JS.str(JS.round(g * m)) + " g"
+        }
+        if let r = n.range(of: #"×(\d+(?:\.\d+)?)$"#, options: .regularExpression), let x = Double(n[r].dropFirst()) {
+            return String(n[..<r.lowerBound]) + "\u{00D7}" + JS.str(JS.round(x * m * 10) / 10)
+        }
+        return n + " \u{00D7}" + JS.str(m)
+    }
+
+    public let today: String
+    /// The name a meal gets when none is typed: Breakfast before 11, Lunch before 15, Dinner before 21.
+    public let defaultName: String
+    public let saved: [Meal]
+    public let recent: [Meal]
+    public let yesterday: [Meal]
+    let favs: [Meal]
+    let records: RecordBag
+
+    public init(day: AppDay, records: RecordBag) {
+        self.records = records
+        today = day.today
+        let hr = day.hour
+        defaultName = hr < 11 ? "Breakfast" : hr < 15 ? "Lunch" : hr < 21 ? "Dinner" : "Snack"
+        favs = (records["settings:fuelFavs"]?.array ?? []).compactMap { $0.object.map(Meal.init) }
+        saved = Array(favs.prefix(8))
+        var seen: [String: Int] = [:], out: [(m: Meal, n: Int)] = [], y: [Meal] = []
+        for k in 1...14 {
+            guard let meals = records.object("fuel:\(Day.shift(day.today, -k))")?.objects("meals") else { continue }
+            let ms = meals.map(Meal.init)
+            if k == 1 { y = ms }
+            for m in ms where m.cal > 0 {
+                if let i = seen[m.favKey] { out[i].n += 1 } else { seen[m.favKey] = out.count; out.append((m, 1)) }
+            }
+        }
+        let favKeys = Set(favs.map(\.favKey))
+        recent = Array(out.enumerated().sorted { $0.element.n != $1.element.n ? $0.element.n > $1.element.n : $0.offset < $1.offset }
+            .map(\.element.m).filter { !favKeys.contains($0.favKey) }.prefix(4))
+        yesterday = y
+    }
+
+    public var showFoods: Bool { saved.isEmpty && recent.isEmpty && yesterday.isEmpty }
+    /// "2 meals · 1,030 cal" under Same as yesterday.
+    public var yesterdayLine: String {
+        "\(yesterday.count) meal\(yesterday.count > 1 ? "s" : "") \u{00B7} " + groupedNumber(yesterday.reduce(0) { $0 + $1.cal }) + " cal"
+    }
+    func rec(_ d: String) -> JSONObject {
+        var r = records.object("fuel:\(d)") ?? JSONObject([("meals", .array([])), ("water", .number(0))])
+        if r["meals"]?.array == nil { r["meals"] = .array([]) }
+        return r
+    }
+    public func meals(_ d: String) -> [Meal] { (rec(d).objects("meals") ?? []).map(Meal.init) }
+    public func isFav(_ m: Meal) -> Bool { favs.contains { $0.favKey == m.favKey } }
+    /// "Apple Health: 1,890 cal, 112 g protein. The larger counts." when Health has the day's food.
+    public func healthLine(_ d: String) -> String? {
+        guard let h = rec(d).object("health"), let cal = h.number("cal"), cal > 0 else { return nil }
+        return "Apple Health: \(groupedNumber(cal)) cal" + ((h.number("p") ?? 0) > 0 ? ", \(JS.str(JS.round(h.number("p")!))) g protein" : "") + ". The larger counts."
+    }
+    /// The seven days a meal can go on: Today, Yesterday, then "Monday 15 Jun".
+    public func dayOptions() -> [(date: String, label: String)] {
+        (0..<7).map { k in
+            let d = Day.shift(today, -k)
+            if k == 0 { return (d, "Today") }
+            if k == 1 { return (d, "Yesterday") }
+            let p = d.split(separator: "-").compactMap { Int($0) }
+            let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+            return (d, "\(RecoverScreen.weekdayName(d)) \(p[2]) \(months[p[1] - 1])")
+        }
+    }
+
+    private func with(_ d: String, _ edit: (inout [JSONValue]) -> Void) -> RecordWrite {
+        var r = rec(d)
+        var ms = r["meals"]?.array ?? []
+        edit(&ms)
+        r["meals"] = .array(ms)
+        return ("fuel:\(d)", .object(r))
+    }
+    /// Save meal: a new one, or the one at `index` changed (it keeps when it was logged).
+    public func save(_ m: Meal, on d: String, replacing index: Int? = nil, nowMs: Double) -> RecordWrite {
+        with(d) { ms in
+            var m = m
+            if let i = index, ms.indices.contains(i) { m.t = ms[i].object?.number("t") ?? nowMs; ms[i] = m.json }
+            else { m.t = nowMs; ms.append(m.json) }
+        }
+    }
+    /// One tap on a saved or recent chip, or Same as yesterday.
+    public func quick(_ add: [Meal], on d: String, nowMs: Double) -> RecordWrite {
+        with(d) { ms in for var m in add { m.t = nowMs; ms.append(m.json) } }
+    }
+    public func remove(at i: Int, on d: String) -> RecordWrite { with(d) { ms in if ms.indices.contains(i) { ms.remove(at: i) } } }
+    /// Undo for a removal: the meal back where it was.
+    public func restore(_ m: JSONValue, at i: Int, on d: String) -> RecordWrite { with(d) { ms in ms.insert(m, at: min(i, ms.count)) } }
+    public func stored(at i: Int, on d: String) -> JSONValue? { let a = rec(d)["meals"]?.array ?? []; return a.indices.contains(i) ? a[i] : nil }
+    /// The star: saved meals first, at most 12.
+    public func toggleFav(_ m: Meal) -> RecordWrite {
+        var f = favs
+        if isFav(m) { f.removeAll { $0.favKey == m.favKey } }
+        else { var s = m; s.t = nil; f.insert(s, at: 0); f = Array(f.prefix(12)) }
+        return ("settings:fuelFavs", .array(f.map(\.json)))
+    }
+}
+
+// MARK: See why
+
+public struct ChargeWhy {
+    public struct Row: Equatable { public var icon: String, label: String, value: String }
+    public struct Driver: Equatable { public var k: String, label: String, pts: Double }
+    /// The number in the ring (what is left), its band, and the ring's share.
+    public let value: Double?
+    public let band: Band.Mark?
+    /// "Woke with" and each drain, with when.
+    public let rows: [Row]
+    public let up: [Driver]
+    public let down: [Driver]
+    public let tagNote: String?
+
+    static let labelUp = ["form": "Training going well", "hrvTrend": "HRV above normal", "rhrTrend": "Resting HR low", "rhrAcute": "Low resting HR last night",
+        "sleep": "Good sleep", "hrvAcute": "Good HRV last night", "sleepDebt": "No sleep debt", "regularity": "Steady wake time", "illnessCh": "No sign of illness",
+        "fitFatigue": "Training load balanced", "activity": "Normal day on your feet", "circadian": "Good time to train", "localFatigue": "Muscles fresh",
+        "nadir": "Heart rate settled early", "bedtime": "Usual bedtime", "jetLag": "No jet lag", "hydration": "Well hydrated"]
+    static let labelDown = ["form": "Sessions below your trend", "hrvTrend": "HRV below normal", "rhrTrend": "Resting HR up", "rhrAcute": "High resting HR last night",
+        "sleep": "Short sleep", "hrvAcute": "Low HRV last night", "sleepDebt": "Sleep debt", "regularity": "Wake time all over", "illnessCh": "Signs of illness",
+        "fitFatigue": "Training load high", "activity": "Busy day on your feet", "circadian": "Soon after waking", "localFatigue": "Muscles still recovering",
+        "nadir": "Heart rate settled late", "bedtime": "Late bedtime", "jetLag": "Jet lag", "hydration": "Low morning weight"]
+    static let partName = ["lift": "Lift", "run": "Run", "day": "Busy day", "long day": "Long day", "low fuel": "Low fuel", "low water": "Low water",
+                           "underfuelled": "Underfuelled", "conditioning": "Conditioning"]
+    static let partIcon = ["lift": "strength", "run": "run", "day": "steps", "long day": "longday"]
+
+    public init(_ r: Readings) {
+        let ch = r.charge
+        value = ch.map { JS.round($0.charge) }
+        band = Band.of(value, early: r.early, target: false)
+        if let ch {
+            var cal = Calendar(identifier: .gregorian); cal.timeZone = r.day.timeZone
+            func clock(_ ms: Double) -> String {
+                let c = cal.dateComponents([.hour, .minute], from: Date(timeIntervalSince1970: ms / 1000))
+                return String(format: "%02d:%02d", c.hour!, c.minute!)
+            }
+            rows = [Row(icon: "sleep", label: "Woke with", value: JS.str(JS.round(ch.start)))]
+                + ch.parts.map { p in Row(icon: Self.partIcon[p.label] ?? "drain", label: (Self.partName[p.label] ?? p.label) + (p.at.map { " \u{00B7} " + clock($0) } ?? ""),
+                                          value: "\u{2212}" + JS.str(p.pts)) }
+        } else { rows = [] }
+        let d = Self.drivers(r.sr).filter { JS.round($0.pts) != 0 }
+        down = Array(d.filter { $0.pts < 0 }.prefix(2))
+        up = Array(d.filter { $0.pts > 0 }.reversed().prefix(2))
+        let names = [("tagStress", "stress"), ("tagTravel", "travel"), ("tagCaffeine", "late caffeine")]
+        var tags: [String] = []
+        if r.sr.available, let i = r.sr.win.dates.lastIndex(of: r.day.today), let e = r.sr.win.entries[i] {
+            let v = ["tagStress": e.tagStress, "tagTravel": e.tagTravel, "tagCaffeine": e.tagCaffeine]
+            tags = names.filter { (v[$0.0] ?? nil).map { $0 > 0 } ?? false }.map(\.1)
+        }
+        tagNote = tags.isEmpty ? nil : "Tagged \(tags.joined(separator: ", ")). A day like this does not set your normal."
+    }
+
+    /// Nothing to say: the web hides the block.
+    public var hasWhy: Bool { !up.isEmpty || !down.isEmpty || tagNote != nil }
+
+    /// srDriversToday: each input's share of today's number, in points, lowest first.
+    public static func drivers(_ sr: Readiness.Result) -> [Driver] {
+        guard sr.available else { return [] }
+        let parts = sr.parts
+        let W = sr.weightsUsed ?? Readiness.prior
+        let B = sr.weightBudget > 0 ? sr.weightBudget : 1
+        let M = sr.maturity
+        var terms: [(String, Double)] = []
+        for (k, w0) in Readiness.weights where !k.hasPrefix("hrv") {
+            guard let v = parts[k], !v.isNaN else { continue }
+            terms.append((k, (W[k] ?? w0) * v / B * M))
+        }
+        var out: [(String, Double)] = []
+        if let std = sr.std {
+            var zr = 0.0
+            var dev: [(String, Double)] = []
+            for (k, _) in terms {
+                let w = (W[k] ?? Readiness.prior[k]!) / B
+                zr += w * parts[k]!
+                dev.append((k, w * (parts[k]! - (sr.termMed[k] ?? 0))))
+            }
+            let zc = max(-4, min(4, (zr - std.med) / std.sig))
+            let th = tanh(Readiness.stdK * zc)
+            let slope = 50 * Readiness.stdK * (1 - th * th) / std.sig * sr.adaptS * sr.gate
+            out = dev.map { ($0.0, $0.1 * slope) }
+        } else {
+            let z = terms.reduce(0) { $0 + $1.1 }
+            let th = tanh(Readiness.tanhK * z)
+            let slope = 50 * Readiness.tanhK * (1 - th * th) * sr.gate
+            out = terms.map { ($0.0, $0.1 * slope) }
+        }
+        return out.enumerated().sorted { $0.element.1 != $1.element.1 ? $0.element.1 < $1.element.1 : $0.offset < $1.offset }.map { e in
+            let (k, p) = e.element
+            return Driver(k: k, label: (p < 0 ? labelDown[k] : labelUp[k]) ?? k, pts: p)
+        }
+    }
+    /// fmtPts: "+3", "−10", "0".
+    public static func points(_ p: Double) -> String { let r = Int(JS.round(p)); return r > 0 ? "+\(r)" : r < 0 ? "\u{2212}\(-r)" : "0" }
+}
+
+// MARK: The morning check-in
+
+public struct MorningCheckIn {
+    public struct Summary: Equatable {
+        public var charge: Double?
+        public var band: Band.Mark?
+        public var say: String?
+        /// "7h" or "7h 15", and its label ("Sleep · 80").
+        public var sleep: String, sleepLabel: String
+        public var rhr: Double?
+    }
+    public let today: String
+    public let entry: JSONObject?
+    /// Last night is not in yet (or the sheet was opened to change it): the night is asked.
+    public let askNight: Bool
+    /// The Studio summary at the top, once last night is in (not a guess).
+    public let summary: Summary?
+    /// The check-in streak, as the card counts it.
+    public let streak: Int
+    /// Your usual night, the median of the last fourteen: hours (to the quarter) and wake time.
+    public let usualHours: Double?
+    public let usualWake: String?
+
+    public init(day: AppDay, records: RecordBag, content: EngineContent, editNight: Bool = false) {
+        today = day.today
+        let e = records.object("entry:\(day.today)")
+        entry = e
+        func blank(_ f: String) -> Bool { guard let v = e?[f], v != .null else { return true }; return v.lenientString == "" }
+        askNight = editNight || e == nil || blank("durationHrs")
+        let st = RecoverScreen.checkins(records, day)
+        streak = st.todayDone ? st.n : max(st.n, 0)
+        // usualNight
+        let keys = records.keys(prefix: "entry:").filter { $0 != "entry:\(day.today)" }.sorted().reversed().prefix(14)
+        var hrs: [Double] = [], wake: [Double] = []
+        for k in keys {
+            guard let o = records.object(k) else { continue }
+            if let h = o["durationHrs"]?.lenientString.flatMap(Self.parseFloat) { hrs.append(h) }
+            if case .string(let w)? = o["wakeClock"], w.range(of: #"^\d{1,2}:\d{2}"#, options: .regularExpression) != nil {
+                let p = w.split(separator: ":").map { Double($0.prefix(2)) ?? 0 }
+                wake.append(p[0] * 60 + p[1])
+            }
+        }
+        func med(_ a: [Double]) -> Double? { a.isEmpty ? nil : a.sorted()[(a.count - 1) / 2] }
+        usualHours = med(hrs).map { JS.round($0 * 4) / 4 }
+        usualWake = med(wake).map { m in let r = Int(JS.round(m / 5) * 5); return String(format: "%02d:%02d", r / 60, r % 60) }
+        // The summary: only when last night is in and is not a guess.
+        if let e, let h = e.number("durationHrs"), !blank("durationHrs"), (e.number("sleepEst") ?? 0) == 0 {
+            let r = Readings(day: day, records: records, content: content)
+            var charge: Double? = nil, early = true
+            if r.sr.available {
+                let v = r.charge?.start ?? r.sr.shown
+                if v.isFinite { charge = JS.round(v) }
+                early = r.sr.maturity < 0.5
+            }
+            let b = charge.flatMap { Band.of($0, early: early, target: false) }
+            let say = b.flatMap { Band.say["charge"]?[$0.k] }.map { "\($0.0). \($0.1)" }
+            let ps = Pillars(day: day, records: records, content: content).scores()
+            let m = Int(JS.round(h * 60))
+            summary = Summary(charge: charge, band: b, say: say, sleep: "\(m / 60)h" + (m % 60 != 0 ? " " + String(format: "%02d", m % 60) : ""),
+                              sleepLabel: "Sleep" + (ps.sleep.map { " \u{00B7} \(JS.str(JS.round($0)))" } ?? ""),
+                              rhr: e.number("restingHR").map(JS.round))
+        } else { summary = nil }
+    }
+    static func parseFloat(_ s: String) -> Double? {
+        let t = s.trimmingCharacters(in: .whitespaces)
+        guard let r = t.range(of: #"^[-+]?(\d+\.?\d*|\.\d+)"#, options: .regularExpression) else { return nil }
+        return Double(t[r])
+    }
+
+    /// The answer picked when the sheet opens: what today holds, else the ordinary one ("0").
+    public func picked(_ f: String) -> String {
+        guard let v = entry?[f], v != .null, let s = v.lenientString, s != "" else { return "0" }
+        return s
+    }
+    public func answered(_ f: String) -> Bool { guard let v = entry?[f], v != .null else { return false }; return v.lenientString != "" }
+    public func tagOn(_ f: String) -> Bool { (entry?.number(f) ?? 0) > 0 }
+    public static let alcohol = [("0", "None"), ("1", "A drink or two"), ("2", "More")]
+    public static let unwell = [("0", "Fine"), ("1", "Unwell")]
+    public static let tags = [("tagStress", "Stress"), ("tagTravel", "Travel"), ("tagCaffeine", "Late caffeine")]
+    /// "7 h 30": hours as people say them.
+    public static func hm(_ h: Double) -> String { let m = Int(JS.round(h * 60)); return "\(m / 60) h" + (m % 60 != 0 ? " " + String(format: "%02d", m % 60) : "") }
+
+    /// setMorningContext: one field of today's entry (wakeClock as text, the rest as numbers; nil deletes).
+    public static func set(_ fields: [(String, String?)], records: RecordBag, today: String) -> RecordWrite {
+        var e = records.object("entry:\(today)") ?? JSONObject([("date", .string(today)), ("disagreements", .array([]))])
+        for (f, v) in fields {
+            if let v, v != "" { e[f] = f == "wakeClock" ? .string(v) : .number(Double(v) ?? .nan) } else { e[f] = nil }
+        }
+        e["date"] = .string(today)
+        return ("entry:\(today)", .object(e))
+    }
+    /// morningAsked:<today>: the sheet has been seen today.
+    public static func asked(today: String, nowMs: Double) -> RecordWrite {
+        ("morningAsked:\(today)", .object(JSONObject([("at", .number(nowMs))])))
+    }
+}

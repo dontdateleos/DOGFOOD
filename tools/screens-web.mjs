@@ -54,7 +54,32 @@ const SCREENS = {
   block:    async pg => { await tab('plan')(pg); await pg.evaluate(() => document.querySelectorAll('#panel-plan .s2-menu .row')[0].click()); await pg.waitForTimeout(1200); },
   /* The first run: nothing in storage (see EMPTY), on Train. */
   onboarding: tab('insights'),
+  /* What the big buttons open: Fuel's Log meal and (on Hydration) Add water, Recover's See why
+     (the charge sheet) and the morning check-in (Check in when there is no charge yet). */
+  meal:     async pg => { await tab('fuel')(pg); await pg.evaluate(() => document.querySelector('#panel-fuel .s3-hero .go').click()); await pg.waitForTimeout(1200); },
+  water:    async pg => { await tab('fuel')(pg); await clickText(pg, '#panel-fuel button', 'Hydration'); await pg.evaluate(() => document.querySelector('#panel-fuel .s3-hero .go').click()); await pg.waitForTimeout(1200); },
+  why:      async pg => { await tab('recover')(pg); await pg.evaluate(() => document.querySelector('#panel-recover .s3-hero .go').click()); await pg.waitForTimeout(1500); },
+  checkin:  async pg => { await tab('recover')(pg); await pg.evaluate(() => maybeAskMorning(true)); await pg.waitForTimeout(1200); },
+  /* Train's Week, Track's History and Muscles. */
+  trainweek: async pg => { await tab('insights')(pg); await clickText(pg, 'button', 'Week'); },
+  history:  async pg => { await tab('data')(pg); await pg.evaluate(() => activateDataSubView('history')); await pg.waitForTimeout(1000); },
+  muscles:  async pg => { await tab('data')(pg); await pg.evaluate(() => activateDataSubView('muscles')); await pg.waitForTimeout(1200); },
+  /* Build's Body guide; Settings' Body metrics, Apple Health and Account & backup. */
+  bodyguide: async pg => { await tab('plan')(pg); await pg.evaluate(() => window.__s3guide.open()); await pg.waitForTimeout(1200); },
+  bodymetrics: async pg => { await SCREENS.devices(pg); await clickText(pg, '#panel-settings .group-head', 'Body metrics'); },
+  health:   async pg => { await SCREENS.devices(pg); await clickText(pg, '#panel-settings .group-head', 'Connect devices'); },
+  account:  async pg => { await SCREENS.backup(pg); await clickText(pg, '#panel-settings .group-head', 'Account & backup'); },
+  devices:  async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[0].click()); await pg.waitForTimeout(1200); },
 };
+/* Clicks the first visible element under `sel` whose text starts with `text`. */
+async function clickText(pg, sel, text) {
+  const ok = await pg.evaluate(({ sel, text }) => {
+    const el = [...document.querySelectorAll(sel)].find(b => b.offsetParent !== null && b.textContent.trim().startsWith(text));
+    if (el) el.click(); return !!el;
+  }, { sel, text });
+  if (!ok) console.log(`  no "${text}" under ${sel}`);
+  await pg.waitForTimeout(1000);
+}
 /* Screens shot with nothing stored (only the theme and text size), not the sample. */
 const EMPTY = new Set(['onboarding']);
 

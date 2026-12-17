@@ -62,7 +62,15 @@ struct RecoverView: View {
             } else {
                 InsightLine(text: s.insight(c), mark: h.band, theme: theme).frame(minHeight: 23.2).padding(.top, 24)
             }
-            PillButton(title: h.button, theme: theme, padding: 18) {}.padding(.top, 16)
+            PillButton(title: h.button, theme: theme, padding: 18) {
+                switch h.button {
+                case "See why": app.sheet = .why
+                case "Edit night": app.sheet = .checkin(editNight: true)
+                case "Check in", "Done today": app.sheet = .checkin(editNight: false)
+                default: break      // Mind's Start: the meditation timer is not built yet
+                }
+            }
+            .padding(.top, 16)
         }
         .padding(.horizontal, gutter).padding(.top, 26)
     }
