@@ -15,6 +15,10 @@ struct LogSheetView: View {
     @State private var editText = ""
     @State private var rest: RestTimer?
     @State private var restClosed = false
+    /// A rest length picked from the presets (restPicked): every set's rest uses it from then on.
+    @State private var restPicked: Double? = nil
+    /// The card after a lift's last set; it goes by itself or on a tap.
+    @State private var summary: LiftSummary? = nil
 
     var body: some View {
         let theme = app.theme
@@ -56,6 +60,17 @@ struct LogSheetView: View {
                     .transition(.opacity.combined(with: .offset(y: 24)))
                 }
             }
+            .overlay {
+                if let sm = summary {
+                    LiftSummaryView(theme: theme, s: sm) { withAnimation(.easeOut(duration: 0.3)) { summary = nil } }
+                        .transition(.move(edge: .bottom))
+                }
+            }
+        }
+        .task(id: summary?.kicker) {
+            guard summary != nil else { return }
+            try? await Task.sleep(for: .milliseconds(4500))
+            if !Task.isCancelled { withAnimation(.easeOut(duration: 0.3)) { summary = nil } }
         }
         .task(id: rest?.endsAtMs) {
             // The rest ends on its own when the time is up.
@@ -224,6 +239,7 @@ struct LogSheetView: View {
             ForEach(Array(s.lifts.enumerated()), id: \.offset) { li, l in
                 liftCard(li, l, s, theme).padding(.top, li == 0 ? 30.3 : 24)
             }
+            restRow(theme).padding(.top, 24)
             PillButton(title: "Save", theme: theme, height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) { save() }
                 .padding(.top, 28)
         }
@@ -359,6 +375,37 @@ struct LogSheetView: View {
         app.write(LogSheet.toggleDrill(d, list: list, stage: st, records: app.records, today: app.day.today))
         sheet = LogSheet(app.today)
     }
+    /// The rest row under the lifts (#restTimer): Rest or Stop, the clock, and the four lengths.
+    private func restRow(_ theme: Theme) -> some View {
+        let chosen = restPicked ?? RestTimer.defaultSeconds
+        let running = rest != nil
+        return VStack(spacing: 0) {
+            Rectangle().fill(theme.line).frame(height: 1)
+            HStack(spacing: 14) {
+                Button {
+                    if running { rest = nil; restClosed = false }
+                    else { rest = RestTimer(seconds: chosen, nowMs: nowMs); restClosed = false }
+                } label: { Text(running ? "STOP" : "REST").studio(12, 500, tracking: 1.44).foregroundStyle(theme.ink) }
+                .buttonStyle(.plain)
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    Text(rest.map { $0.clock(nowMs) } ?? RestTimer.clockText(chosen * 1000)).studio(28, 300).monospacedDigit().foregroundStyle(theme.ink)
+                }
+                Spacer()
+                ForEach(RestTimer.presets, id: \.self) { sec in
+                    Button {
+                        restPicked = sec
+                        if rest != nil { rest = RestTimer(seconds: sec, nowMs: nowMs) }
+                    } label: {
+                        Text(Int(sec) % 60 == 0 ? "\(Int(sec) / 60)M" : "\(Int(sec))S").studio(12, 500, tracking: 0.72)
+                            .foregroundStyle(sec == chosen ? theme.ink : theme.dim).padding(.vertical, 7)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.top, 14)
+        }
+    }
+
     private func toggleSet(_ li: Int, _ si: Int) {
         guard var s = sheet else { return }
         s.lifts[li].sets[si].done.toggle()
@@ -366,8 +413,11 @@ struct LogSheetView: View {
         writeDraft(s)
         // Ticking a set starts the rest it calls for (restNow); unticking leaves the clock alone.
         if s.lifts[li].sets[si].done {
-            rest = RestTimer(seconds: s.restSeconds(lift: li, picked: nil), nowMs: nowMs)
+            rest = RestTimer(seconds: s.restSeconds(lift: li, picked: restPicked), nowMs: nowMs)
             restClosed = false
+            if let sm = LiftSummary(s, lift: li) {
+                Task { try? await Task.sleep(for: .milliseconds(350)); withAnimation(.easeOut(duration: 0.35)) { summary = sm } }
+            }
         }
     }
     private var nowMs: Double { app.clock.now.timeIntervalSince1970 * 1000 }
@@ -410,4 +460,76 @@ struct Triangle: Shape {
         p.closeSubpath()
         return p
     }
+}
+
+/// lfLiftSummary: the card after a lift's last set, over everything, in paper.
+struct LiftSummaryView: View {
+    let theme: Theme
+    let s: LiftSummary
+    let done: () -> Void
+    @State private var shrink = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(s.kicker.uppercased()).studio(11, 500, tracking: 1.0).foregroundStyle(theme.dim)
+            Text(s.name).studio(38, 200, tracking: -1.52).lineLimit(2).padding(.top, 8).padding(.bottom, 22)
+            HStack(spacing: 8) {
+                let figs = [(s.sets, "Sets"), (s.moved, s.movedLabel), (s.vsLast, "Vs last")]
+                ForEach(0..<3, id: \.self) { i in
+                    let (v, k) = figs[i]
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(v).studio(30, 200, tracking: -1.2)
+                        Text(k.uppercased()).studio(10, 500, tracking: 0.9).foregroundStyle(theme.dim)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(.vertical, 16)
+            .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
+            .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
+            HStack(alignment: .bottom, spacing: 14) {
+                ForEach(Array(s.bars.enumerated()), id: \.offset) { _, b in
+                    VStack(spacing: 4) {
+                        GeometryReader { g in
+                            ZStack(alignment: .bottom) {
+                                Rectangle().fill(theme.ink).frame(width: 34, height: max(g.size.height * 0.03, g.size.height * b.value / s.top))
+                                if let l = b.last {
+                                    DashLine().stroke(theme.dim, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).frame(width: 50, height: 1)
+                                        .offset(y: -g.size.height * l / s.top)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                        }
+                        Text(b.label).studio(10, 300).foregroundStyle(theme.dim).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: 130).padding(.top, 24).padding(.bottom, 6)
+            if let c = s.caption { Text(c).studio(11, 300).foregroundStyle(theme.dim) }
+            Spacer()
+            PillButton(title: s.button, theme: theme, height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) { done() }
+            Text("Tap anywhere to skip").studio(11, 300).foregroundStyle(theme.dim).frame(maxWidth: .infinity).padding(.top, 10)
+        }
+        .foregroundStyle(theme.ink)
+        .padding(.horizontal, 24).padding(.top, 90).padding(.bottom, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(theme.paper)
+        .overlay(alignment: .top) {
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(theme.line)
+                    Rectangle().fill(theme.ink).frame(width: shrink ? 0 : g.size.width)
+                }
+            }
+            .frame(height: 3)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { done() }
+        .onAppear { withAnimation(.linear(duration: 4.5)) { shrink = true } }
+    }
+}
+
+/// A horizontal line across its frame.
+struct DashLine: Shape {
+    func path(in r: CGRect) -> Path { var p = Path(); p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)); return p }
 }

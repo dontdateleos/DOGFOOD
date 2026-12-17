@@ -102,3 +102,21 @@ final class DrillLogTests: XCTestCase {
         XCTAssertEqual(co[1].value?.object?.object("secondsByArea")?.number(cd.area!), cd.seconds)
     }
 }
+
+final class LiftSummaryTests: XCTestCase {
+    func testSummary() throws {
+        var l = LogSheet(TrainTests.today)
+        l.lifts[0].sets[0].done = false
+        XCTAssertNil(LiftSummary(l, lift: 0))
+        for i in l.lifts[0].sets.indices { l.lifts[0].sets[i].done = true }
+        let s = try XCTUnwrap(LiftSummary(l, lift: 0))
+        XCTAssertEqual(s.kicker, "Lift 1 of 4 done")
+        XCTAssertEqual(s.sets, "4")
+        XCTAssertEqual(s.moved, "2,150")
+        XCTAssertEqual(s.movedLabel, "Kg moved")
+        XCTAssertEqual(s.bars.first?.label, "107.5\u{00D7}5")
+        XCTAssertEqual(s.button, "Next \u{00B7} Medicine Ball Rotational Throw")
+        XCTAssertEqual(s.vsLast, "+50")
+        XCTAssertEqual(s.bars.first?.last, 525)
+    }
+}

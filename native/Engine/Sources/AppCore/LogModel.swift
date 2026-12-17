@@ -283,3 +283,52 @@ public struct LogSheet {
         return [(key, .object(s))] + clear
     }
 }
+
+/* The card after a lift's last set (lfLiftSummary): which lift of how many, sets, what was moved
+   (reps for a lift with no weight) and the change on last time, one bar a set with last time's
+   set as a dashed line, and the next lift. It goes by itself after 4.5 s, or on a tap. */
+public struct LiftSummary: Equatable {
+    public struct Bar: Equatable { public var value: Double, last: Double?, label: String }
+    public var kicker: String
+    public var name: String
+    public var sets: String
+    public var moved: String
+    public var movedLabel: String
+    public var vsLast: String
+    public var bars: [Bar]
+    public var top: Double
+    public var caption: String?
+    public var button: String
+
+    /// Nil until every set of the lift is done.
+    public init?(_ sheet: LogSheet, lift li: Int) {
+        let l = sheet.lifts[li]
+        guard !l.sets.isEmpty, l.sets.allSatisfy(\.done) else { return nil }
+        let work = l.sets
+        let byReps = !work.contains { ($0.weight ?? 0) > 0 }
+        func amt(_ w: Double?, _ r: Double?) -> Double { byReps ? (r ?? 0) : (w ?? 0) * (r ?? 0) }
+        let vol = work.reduce(0) { $0 + amt($1.weight, $1.reps) }
+        func lastAt(_ i: Int) -> Double? {
+            let r = i < l.lastReps.count ? l.lastReps[i] : nil
+            let w = l.lastWeight.isEmpty ? nil : l.lastWeight[min(i, l.lastWeight.count - 1)]
+            guard let r, byReps || w != nil else { return nil }
+            return amt(w, r)
+        }
+        let pv = work.indices.reduce(0) { $0 + (lastAt($1) ?? 0) }
+        let dv: Double? = pv != 0 ? vol - pv : nil
+        bars = work.enumerated().map { i, x in
+            Bar(value: amt(x.weight, x.reps), last: lastAt(i),
+                label: (!byReps && x.weight != nil ? JS.str(JS.round(x.weight! * 100) / 100) + "\u{00D7}" : "") + JS.str(x.reps ?? 0))
+        }
+        top = max(1, bars.map { max($0.value, $0.last ?? 0) }.max() ?? 1) * 1.08
+        kicker = "Lift \(li + 1) of \(sheet.lifts.count) done"
+        name = l.name
+        sets = String(work.count)
+        moved = groupedNumber(JS.round(vol))
+        movedLabel = byReps ? "Reps" : "Kg moved"
+        vsLast = dv.map { ($0 >= 0 ? "+" : "\u{2212}") + groupedNumber(abs(JS.round($0))) } ?? "\u{2013}"
+        caption = bars.contains { $0.last != nil } ? "One bar per set. The dashed line is last time." : nil
+        let nextName = sheet.lifts[(li + 1)...].first { $0.sets.contains { !$0.done } }?.name
+        button = nextName.map { "Next \u{00B7} " + $0 } ?? "Done"
+    }
+}
