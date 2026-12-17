@@ -34,7 +34,9 @@ public struct Today {
         self.sessionType = type
         let hit = blocks.first { $0.1.string("type") == type }
         block = hit?.1
-        slot = hit?.0 ?? "am"
+        // None of that kind planned: the first free slot, as the card's Start opens one (the evening
+        // when both are taken).
+        slot = hit?.0 ?? (blocks.contains { $0.0 == "am" } ? "pm" : "am")
         loggedKey = records.keys(prefix: "training:\(t):").first { records.object($0)?.string("type") == type }
         startedAtMs = records.object("logging:\(t)")?.number("at")
         let injuries = records.keys(prefix: "injury:").compactMap { records.decode($0, as: InjuryRecord.self) }

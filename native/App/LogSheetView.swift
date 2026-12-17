@@ -36,6 +36,10 @@ struct LogSheetView: View {
     @State private var typeMenu: (lift: Int, set: Int)? = nil
     @State private var pick: LogPick? = nil
     @State private var removed: (lift: LogSheet.Lift, at: Int)? = nil
+    /// A run's form and a stretch session's (LogFormsView.swift), with the guided card's state.
+    @State private var runLog: RunLog? = nil
+    @State private var stretchLog: StretchLog? = nil
+    @State private var flow = StretchFlow(auto: UserDefaults.standard.string(forKey: "flow:auto") != "off")
 
     var body: some View {
         let theme = app.theme
@@ -47,11 +51,18 @@ struct LogSheetView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
                             head(s, theme)
+                            if runLog != nil, let b = Binding($runLog) {
+                                Rule(theme: theme).padding(.horizontal, gutter).padding(.top, 22)
+                                RunLogPanel(theme: theme, log: b)
+                            } else if stretchLog != nil, let b = Binding($stretchLog) {
+                                StretchLogPanel(theme: theme, log: b, flow: $flow, nowMs: { nowMs })
+                            } else {
                             stages(s, theme).padding(.top, 19)
                             switch app.logStage {
                             case .warmup: if let w = s.warmup { prep(w, theme, list: "warmup") }
                             case .cooldown: if let c = s.cooldown { prep(c, theme, list: "cooldown") }
                             case .lifts: lifts(s, theme)
+                            }
                             }
                             Spacer(minLength: 140)
                         }
@@ -80,7 +91,19 @@ struct LogSheetView: View {
                     }
                     #endif
                     }
-                    if app.logStage == .lifts, let n = s.next { logBar(s, n, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
+                    if let r = runLog {
+                        TimelineView(.periodic(from: openedAt, by: 1)) { _ in
+                            FormBar(theme: theme, title: "Run", line: r.barLine(clock: elapsed()), button: "Save run") { saveForm(r.save(nowMs: nowMs)) }
+                        }
+                        .padding(.bottom, 22).padding(.horizontal, gutter)
+                    } else if let st = stretchLog {
+                        TimelineView(.periodic(from: openedAt, by: 1)) { _ in
+                            if let b = st.bar(clock: elapsed()) {
+                                FormBar(theme: theme, title: b.title, line: b.line, button: "Save") { flow.mode = .idle; saveForm(st.save(nowMs: nowMs)) }
+                            }
+                        }
+                        .padding(.bottom, 22).padding(.horizontal, gutter)
+                    } else if app.logStage == .lifts, let n = s.next { logBar(s, n, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
                 }
             }
             .ignoresSafeArea(edges: .bottom)
@@ -169,7 +192,17 @@ struct LogSheetView: View {
         }
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
         .onAppear {
-            if sheet == nil { sheet = LogSheet(app.today); openedAt = app.clock.now; drillFigs = Self.figures(sheet!) }
+            if sheet == nil {
+                let t = app.today
+                sheet = LogSheet(t); openedAt = app.clock.now; drillFigs = Self.figures(sheet!)
+                if t.sessionType == "run" { runLog = RunLog(t) } else if t.sessionType == "mobility" { stretchLog = StretchLog(t) }
+                #if DEBUG
+                // -PMScreen logrun / logstretch: the run typed in, the first stretch done.
+                if app.formDemo, var r = runLog { r.pick("tempo"); r.distance = "5"; r.minutes = "27.5"; runLog = r }
+                if app.formDemo, var st = stretchLog { flow.act("done", &st, nowMs: nowMs); stretchLog = st }
+                app.formDemo = false
+                #endif
+            }
             // Screenshots of the countdown: log the next set as the sheet opens.
             if app.restDemo, let n = sheet?.next { app.restDemo = false; toggleSet(n.lift, n.set) }
         }
@@ -709,6 +742,22 @@ struct LogSheetView: View {
         let started = app.records["logging:\(app.day.today)"] != nil
         app.write(s.draftRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded()).filter { !(started && $0.key.hasPrefix("logging:")) })
     }
+    /// A run's or a stretch session's Save: an error keeps the sheet open with its note; else the
+    /// sheet goes, and a logged session gets the Session done page.
+    private func saveForm(_ r: FormSave) {
+        if r.isError { note = r.toast; Haptics.play(.warning); return }
+        app.write(r.writes)
+        app.logOpen = false
+        LiveSession.end()
+        app.showToast(r.toast)
+        if r.logged {
+            app.showSessionDone()
+            if let monday = TrainWeek.weekDone(day: app.day, records: app.records) {
+                app.celebrateOnce(Celebration.weekKey(monday: monday), say: "Every planned session done this week")
+            }
+        }
+    }
+
     private func save() {
         guard let s = sheet else { return }
         let sr = Readings(day: app.day, records: app.records, content: app.content).sr
