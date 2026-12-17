@@ -14,9 +14,11 @@ for line in open(log, errors='replace'):
     body=line[29:] if re.match(r'^\d{4}-\d\d-\d\dT', line) else line
     m=re.match(r'----- SCREENSHOT (\S+) (BEGIN|END) -----', body)
     if m:
-        if m.group(2)=='BEGIN': cur=os.path.basename(m.group(1)); buf=[]
+        if m.group(2)=='BEGIN': cur=m.group(1) if m.group(1).startswith('figures/') else os.path.basename(m.group(1)); buf=[]
         else:
             data=base64.b64decode(''.join(buf))
             ext='png' if data[:4]==b'\x89PNG' else 'jpg'
-            open(os.path.join(out,cur+'.'+ext),'wb').write(data); print(cur, ext, len(data)); cur=None
+            # Figure contact sheets (figures/<name>) go beside the web's, in docs/swift/screens/figures/.
+            dest=os.path.join(out,'..',cur+'.'+ext) if cur.startswith('figures/') else os.path.join(out,cur+'.'+ext)
+            open(dest,'wb').write(data); print(cur, ext, len(data)); cur=None
     elif cur: buf.append(body.strip())

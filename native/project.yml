@@ -28,6 +28,9 @@ targets:
       # The constants Charge reads (conditioning costs by key).
       - path: ../spec/constants.json
         buildPhase: resources
+      # The exercise figures' poses and name rules (tools/figures-dump.mjs).
+      - path: ../spec/figures.json
+        buildPhase: resources
     dependencies:
       - package: Engine
         product: Engine

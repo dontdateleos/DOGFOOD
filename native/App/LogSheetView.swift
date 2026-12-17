@@ -19,6 +19,8 @@ struct LogSheetView: View {
     @State private var restPicked: Double? = nil
     /// The card after a lift's last set; it goes by itself or on a tap.
     @State private var summary: LiftSummary? = nil
+    /// Each warm-up and cool-down row's exercise figure, by the row's key (FigureView.swift).
+    @State private var drillFigs: [String: String] = [:]
 
     var body: some View {
         let theme = app.theme
@@ -81,7 +83,7 @@ struct LogSheetView: View {
         }
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
         .onAppear {
-            if sheet == nil { sheet = LogSheet(app.today); openedAt = app.clock.now }
+            if sheet == nil { sheet = LogSheet(app.today); openedAt = app.clock.now; drillFigs = Self.figures(sheet!) }
             // Screenshots of the countdown: log the next set as the sheet opens.
             if app.restDemo, let n = sheet?.next { app.restDemo = false; toggleSet(n.lift, n.set) }
         }
@@ -171,7 +173,7 @@ struct LogSheetView: View {
                 Rule(theme: theme).padding(.top, 5.7)
                 ForEach(Array(g.drills.enumerated()), id: \.offset) { i, d in
                     if i > 0 { Rule(theme: theme) }
-                    drillRow(d, theme, list: list)
+                    drillRow(d, theme, list: list, figure: drillFigs[d.key], index: i)
                 }
             }
             HStack(spacing: 6) {
@@ -192,7 +194,18 @@ struct LogSheetView: View {
         return out
     }
 
-    private func drillRow(_ d: LogSheet.Drill, _ theme: Theme, list: String) -> some View {
+    /// The rows' figures: only when every row of a list has one, as on the web.
+    static func figures(_ s: LogSheet) -> [String: String] {
+        guard let t = Figures.bundled else { return [:] }
+        var out: [String: String] = [:]
+        for (st, figs) in [(s.warmup, s.warmupFigures(t)), (s.cooldown, s.cooldownFigures(t))] {
+            guard let st, figs.count == st.drills.count else { continue }
+            for (d, f) in zip(st.drills, figs) { if let f { out[d.key] = f } }
+        }
+        return out
+    }
+
+    private func drillRow(_ d: LogSheet.Drill, _ theme: Theme, list: String, figure: String? = nil, index: Int = 0) -> some View {
         let done = isDrillDone(d, list: list)
         return Button { toggleDrill(d, list: list) } label: {
             HStack(alignment: .center, spacing: 14) {
@@ -211,6 +224,11 @@ struct LogSheetView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         if let dose = d.dose { Text(dose).studio(13, 500, tracking: 0.52).foregroundStyle(theme.dim).padding(.top, -2).fixedSize() }
                     }
+                }
+                if let figure {
+                    FigureView(id: figure, small: true, offset: Double(index % 3) * 0.4, theme: theme)
+                        .frame(width: 52, height: 52)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(figureWell.opacity(0.08)))
                 }
             }
             .padding(.vertical, 14)
@@ -250,7 +268,16 @@ struct LogSheetView: View {
         VStack(alignment: .leading, spacing: 0) {
             Rule(theme: theme)
             Text(l.name).studio(30, 400, tracking: -0.45).foregroundStyle(theme.ink).padding(.top, 23.4)
-            Text(l.aim).studio(12, 500, tracking: 0.36).foregroundStyle(theme.ink).opacity(0.6).lineLimit(1).padding(.top, 17.3)
+            // The lift being logged shows its figure, moving (lf-hero: 168 high, a faint well).
+            let hero = s.next?.lift == li ? Figures.bundled.flatMap { LogSheet.liftFigure(l.name, $0) } : nil
+            if let hero {
+                FigureView(id: hero, theme: theme)
+                    .frame(maxWidth: .infinity).frame(height: 168)
+                    .background(RoundedRectangle(cornerRadius: 18).fill(figureWell.opacity(0.07)))
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
+                    .padding(.top, 16)
+            }
+            Text(l.aim).studio(12, 500, tracking: 0.36).foregroundStyle(theme.ink).opacity(0.6).lineLimit(1).padding(.top, hero != nil ? 19.3 : 17.3)
             VStack(spacing: 0) {
                 ForEach(Array(l.sets.enumerated()), id: \.offset) { si, x in
                     setRow(li, si, l, x, theme)
@@ -453,6 +480,9 @@ struct LogSheetView: View {
 }
 
 /// A small caret pointing down.
+/// The faint grey well behind a figure (rgba(127,127,127,…) on the web).
+let figureWell = Color(red: 127 / 255, green: 127 / 255, blue: 127 / 255)
+
 struct Triangle: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path()

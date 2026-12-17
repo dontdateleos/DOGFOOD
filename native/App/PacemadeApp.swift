@@ -6,7 +6,12 @@ struct PacemadeApp: App {
     @State private var app = AppModel(launch: Launch.read())
     var body: some Scene {
         WindowGroup {
+            #if DEBUG
+            // -PMScreen figures: the figure contact sheets (FigureSheet.swift).
+            if FigureSheet.requested { FigureSheetScreen() } else { RootView().environment(app) }
+            #else
             RootView().environment(app)
+            #endif
         }
     }
 }
