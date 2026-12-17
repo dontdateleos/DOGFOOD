@@ -1,0 +1,2694 @@
+{
+ "generatedFrom": "2026.11.30.341",
+ "generatedBy": "tools/spec-dump.mjs",
+ "frozenAt": "2026-06-17T07:30:00+10:00",
+ "description": "As `review`: buildWeekReview(last week's dates), on histories that fill its stretch ledger, skills and deload signal; blockPosition is getBlockPosition(today)",
+ "cases": [
+  {
+   "name": "stretch ledger",
+   "description": "Last week: three mobility sessions, cool-down and warm-up logs. Reached: stretchTotal, areas touched, two areas at the 600 s target",
+   "stored": {
+    "postMobilityLog:2026-06-09": {
+     "date": "2026-06-09",
+     "areas": [
+      "hamstrings",
+      "chest"
+     ],
+     "secondsByArea": {
+      "hamstrings": 360,
+      "chest": 300
+     }
+    },
+    "postMobilityLog:2026-06-12": {
+     "date": "2026-06-12",
+     "areas": [
+      "hamstrings"
+     ],
+     "secondsByArea": {
+      "hamstrings": 300
+     }
+    },
+    "stretchLedger:2026-06-14": {
+     "date": "2026-06-14",
+     "secondsByArea": {
+      "calves": 400
+     }
+    },
+    "training:2026-06-08:m": {
+     "date": "2026-06-08",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Couch stretch",
+       "area": "hips",
+       "sets": 3,
+       "holdSeconds": 60,
+       "perSide": true,
+       "isReadinessTest": false
+      },
+      {
+       "name": "Pigeon",
+       "area": "glutes",
+       "sets": 2,
+       "holdSeconds": 90,
+       "perSide": true,
+       "isReadinessTest": false
+      }
+     ],
+     "totalHoldSeconds": 360
+    },
+    "training:2026-06-10:m": {
+     "date": "2026-06-10",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Doorway pec stretch",
+       "area": "chest",
+       "sets": 3,
+       "holdSeconds": 45,
+       "perSide": false,
+       "isReadinessTest": false
+      },
+      {
+       "name": "Thread the needle",
+       "area": "thoracic",
+       "sets": 2,
+       "holdSeconds": 30,
+       "perSide": true,
+       "isReadinessTest": false
+      }
+     ],
+     "totalHoldSeconds": 195
+    },
+    "training:2026-06-13:m": {
+     "date": "2026-06-13",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Couch stretch",
+       "area": "hips",
+       "sets": 2,
+       "holdSeconds": 60,
+       "perSide": true,
+       "isReadinessTest": false
+      },
+      {
+       "name": "Pancake",
+       "area": "adductors",
+       "sets": 3,
+       "holdSeconds": 40,
+       "perSide": false,
+       "isReadinessTest": false,
+       "reps": null
+      }
+     ],
+     "totalHoldSeconds": 240
+    },
+    "warmupLog:2026-06-11": {
+     "date": "2026-06-11",
+     "areas": [
+      "ankles",
+      "hips"
+     ],
+     "secondsByArea": {
+      "ankles": 0,
+      "hips": 0
+     }
+    }
+   },
+   "dates": [
+    "2026-06-08",
+    "2026-06-09",
+    "2026-06-10",
+    "2026-06-11",
+    "2026-06-12",
+    "2026-06-13",
+    "2026-06-14"
+   ],
+   "review": {
+    "dates": [
+     "2026-06-08",
+     "2026-06-09",
+     "2026-06-10",
+     "2026-06-11",
+     "2026-06-12",
+     "2026-06-13",
+     "2026-06-14"
+    ],
+    "days": [
+     {
+      "date": "2026-06-08",
+      "dow": "Mon",
+      "planned": [],
+      "logged": [
+       "mobility"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-09",
+      "dow": "Tue",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-10",
+      "dow": "Wed",
+      "planned": [],
+      "logged": [
+       "mobility"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-11",
+      "dow": "Thu",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-12",
+      "dow": "Fri",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-13",
+      "dow": "Sat",
+      "planned": [],
+      "logged": [
+       "mobility"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-14",
+      "dow": "Sun",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     }
+    ],
+    "planned": 0,
+    "logged": 3,
+    "stretchTotal": 2430,
+    "areasAtTarget": 2,
+    "areasTouched": 6,
+    "stretchTarget": 600,
+    "skills": [],
+    "entries": 0,
+    "entryDays": 7,
+    "deload": null
+   },
+   "blockPosition": {
+    "length": 4,
+    "started": true,
+    "blocksCompleted": 0,
+    "weekInBlock": 2,
+    "prevLength": null,
+    "auto": true,
+    "start": "2026-06-08"
+   }
+  },
+  {
+   "name": "skills",
+   "description": "Pull-up at Negatives with six sessions on target, push-up not logged yet, deep squat with four weeks of holds, middle split at its top level, one held on maintenance. Reached: advance, not-logged hold, mobility dose and test, top",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": [
+      {
+       "category": "exercise",
+       "skill": "pullup",
+       "levelIndex": 3,
+       "isMaintenance": false
+      },
+      {
+       "category": "exercise",
+       "skill": "pushup",
+       "levelIndex": 1,
+       "isMaintenance": false
+      },
+      {
+       "category": "exercise",
+       "skill": "dip",
+       "levelIndex": 2,
+       "isMaintenance": true
+      },
+      {
+       "category": "mobility",
+       "skill": "deepsquat",
+       "levelIndex": 0,
+       "isMaintenance": false
+      },
+      {
+       "category": "mobility",
+       "skill": "middlesplit",
+       "levelIndex": 4,
+       "isMaintenance": false
+      }
+     ]
+    },
+    "training:2026-05-21:ds": {
+     "date": "2026-05-21",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Ankle mobility + assisted hold",
+       "area": "ankles",
+       "sets": 3,
+       "holdSeconds": 60,
+       "perSide": false,
+       "isReadinessTest": false,
+       "skill": "deepsquat",
+       "levelIndex": 0
+      }
+     ],
+     "totalHoldSeconds": 180
+    },
+    "training:2026-05-23:ds": {
+     "date": "2026-05-23",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Ankle mobility + assisted hold",
+       "area": "ankles",
+       "sets": 3,
+       "holdSeconds": 60,
+       "perSide": false,
+       "isReadinessTest": false,
+       "skill": "deepsquat",
+       "levelIndex": 0
+      }
+     ],
+     "totalHoldSeconds": 180
+    },
+    "training:2026-05-25:ds": {
+     "date": "2026-05-25",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Ankle mobility + assisted hold",
+       "area": "ankles",
+       "sets": 3,
+       "holdSeconds": 60,
+       "perSide": false,
+       "isReadinessTest": false,
+       "skill": "deepsquat",
+       "levelIndex": 0
+      }
+     ],
+     "totalHoldSeconds": 180
+    },
+    "training:2026-05-27:ds": {
+     "date": "2026-05-27",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Ankle mobility + assisted hold",
+       "area": "ankles",
+       "sets": 3,
+       "holdSeconds": 60,
+       "perSide": false,
+       "isReadinessTest": false,
+       "skill": "deepsquat",
+       "levelIndex": 0
+      }
+     ],
+     "totalHoldSeconds": 180
+    },
+    "training:2026-05-29:ds": {
+     "date": "2026-05-29",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Ankle mobility + assisted hold",
+       "area": "ankles",
+       "sets": 3,
+       "holdSeconds": 60,
+       "perSide": false,
+       "isReadinessTest": false,
+       "skill": "deepsquat",
+       "levelIndex": 0
+      }
+     ],
+     "totalHoldSeconds": 180
+    },
+    "training:2026-05-29:sk19": {
+     "date": "2026-05-29",
+     "type": "strength",
+     "timestamp": 1780003800000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Pull-up: Negatives",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 5,
+       "weight": 0,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 0
+      },
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 90,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1800
+      }
+     ],
+     "totalVolume": 1800
+    },
+    "training:2026-05-31:ds": {
+     "date": "2026-05-31",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Ankle mobility + assisted hold",
+       "area": "ankles",
+       "sets": 3,
+       "holdSeconds": 60,
+       "perSide": false,
+       "isReadinessTest": false,
+       "skill": "deepsquat",
+       "levelIndex": 0
+      }
+     ],
+     "totalHoldSeconds": 180
+    },
+    "training:2026-06-01:sk16": {
+     "date": "2026-06-01",
+     "type": "strength",
+     "timestamp": 1780263000000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Pull-up: Negatives",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 5,
+       "weight": 0,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 0
+      },
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 90,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1800
+      }
+     ],
+     "totalVolume": 1800
+    },
+    "training:2026-06-02:ds": {
+     "date": "2026-06-02",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Ankle mobility + assisted hold",
+       "area": "ankles",
+       "sets": 3,
+       "holdSeconds": 60,
+       "perSide": false,
+       "isReadinessTest": false,
+       "skill": "deepsquat",
+       "levelIndex": 0
+      }
+     ],
+     "totalHoldSeconds": 180
+    },
+    "training:2026-06-04:ds": {
+     "date": "2026-06-04",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Ankle mobility + assisted hold",
+       "area": "ankles",
+       "sets": 3,
+       "holdSeconds": 60,
+       "perSide": false,
+       "isReadinessTest": false,
+       "skill": "deepsquat",
+       "levelIndex": 0
+      }
+     ],
+     "totalHoldSeconds": 180
+    },
+    "training:2026-06-05:sk12": {
+     "date": "2026-06-05",
+     "type": "strength",
+     "timestamp": 1780608600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Pull-up: Negatives",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 5,
+       "weight": 0,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 0
+      },
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 90,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1800
+      }
+     ],
+     "totalVolume": 1800
+    },
+    "training:2026-06-06:ds": {
+     "date": "2026-06-06",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Ankle mobility + assisted hold",
+       "area": "ankles",
+       "sets": 3,
+       "holdSeconds": 60,
+       "perSide": false,
+       "isReadinessTest": false,
+       "skill": "deepsquat",
+       "levelIndex": 0
+      }
+     ],
+     "totalHoldSeconds": 180
+    },
+    "training:2026-06-08:ds": {
+     "date": "2026-06-08",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Ankle mobility + assisted hold",
+       "area": "ankles",
+       "sets": 3,
+       "holdSeconds": 60,
+       "perSide": false,
+       "isReadinessTest": false,
+       "skill": "deepsquat",
+       "levelIndex": 0
+      }
+     ],
+     "totalHoldSeconds": 180
+    },
+    "training:2026-06-08:sk9": {
+     "date": "2026-06-08",
+     "type": "strength",
+     "timestamp": 1780867800000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Pull-up: Negatives",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 5,
+       "weight": 0,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 0
+      },
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 90,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1800
+      }
+     ],
+     "totalVolume": 1800
+    },
+    "training:2026-06-10:ds": {
+     "date": "2026-06-10",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Ankle mobility + assisted hold",
+       "area": "ankles",
+       "sets": 3,
+       "holdSeconds": 60,
+       "perSide": false,
+       "isReadinessTest": false,
+       "skill": "deepsquat",
+       "levelIndex": 0
+      }
+     ],
+     "totalHoldSeconds": 180
+    },
+    "training:2026-06-12:ds": {
+     "date": "2026-06-12",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Ankle mobility + assisted hold",
+       "area": "ankles",
+       "sets": 3,
+       "holdSeconds": 60,
+       "perSide": false,
+       "isReadinessTest": false,
+       "skill": "deepsquat",
+       "levelIndex": 0
+      }
+     ],
+     "totalHoldSeconds": 180
+    },
+    "training:2026-06-12:sk5": {
+     "date": "2026-06-12",
+     "type": "strength",
+     "timestamp": 1781213400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Pull-up: Negatives",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 5,
+       "weight": 0,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 0
+      },
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 90,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1800
+      }
+     ],
+     "totalVolume": 1800
+    },
+    "training:2026-06-14:ds": {
+     "date": "2026-06-14",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Ankle mobility + assisted hold",
+       "area": "ankles",
+       "sets": 3,
+       "holdSeconds": 60,
+       "perSide": false,
+       "isReadinessTest": false,
+       "skill": "deepsquat",
+       "levelIndex": 0
+      }
+     ],
+     "totalHoldSeconds": 180
+    },
+    "training:2026-06-15:sk2": {
+     "date": "2026-06-15",
+     "type": "strength",
+     "timestamp": 1781472600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Pull-up: Negatives",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 5,
+       "weight": 0,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 0
+      },
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 90,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1800
+      }
+     ],
+     "totalVolume": 1800
+    },
+    "training:2026-06-16:ds": {
+     "date": "2026-06-16",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1,
+     "stretches": [
+      {
+       "name": "Ankle mobility + assisted hold",
+       "area": "ankles",
+       "sets": 3,
+       "holdSeconds": 60,
+       "perSide": false,
+       "isReadinessTest": false,
+       "skill": "deepsquat",
+       "levelIndex": 0
+      }
+     ],
+     "totalHoldSeconds": 180
+    }
+   },
+   "dates": [
+    "2026-06-08",
+    "2026-06-09",
+    "2026-06-10",
+    "2026-06-11",
+    "2026-06-12",
+    "2026-06-13",
+    "2026-06-14"
+   ],
+   "review": {
+    "dates": [
+     "2026-06-08",
+     "2026-06-09",
+     "2026-06-10",
+     "2026-06-11",
+     "2026-06-12",
+     "2026-06-13",
+     "2026-06-14"
+    ],
+    "days": [
+     {
+      "date": "2026-06-08",
+      "dow": "Mon",
+      "planned": [],
+      "logged": [
+       "strength",
+       "mobility"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-09",
+      "dow": "Tue",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-10",
+      "dow": "Wed",
+      "planned": [],
+      "logged": [
+       "mobility"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-11",
+      "dow": "Thu",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-12",
+      "dow": "Fri",
+      "planned": [],
+      "logged": [
+       "strength",
+       "mobility"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-13",
+      "dow": "Sat",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-14",
+      "dow": "Sun",
+      "planned": [],
+      "logged": [
+       "mobility"
+      ],
+      "future": false,
+      "state": "extra"
+     }
+    ],
+    "planned": 0,
+    "logged": 6,
+    "stretchTotal": 2280,
+    "areasAtTarget": 2,
+    "areasTouched": 2,
+    "stretchTarget": 600,
+    "skills": [
+     {
+      "label": "Pull-up",
+      "action": "advance",
+      "note": "6 sessions on target at level 4. Ready for Band-assisted / jumping."
+     },
+     {
+      "label": "Push-up",
+      "action": "hold",
+      "note": "Not logged yet — placed up to 3× a week"
+     },
+     {
+      "label": "Deep Squat",
+      "action": "test",
+      "note": "10 sessions in — log the readiness test when it appears"
+     },
+     {
+      "label": "Middle Split",
+      "action": "top",
+      "note": "Level 5 of 5 — top of the ladder, maintain"
+     }
+    ],
+    "entries": 0,
+    "entryDays": 7,
+    "deload": null
+   },
+   "blockPosition": {
+    "length": 5,
+    "started": true,
+    "blocksCompleted": 0,
+    "weekInBlock": 5,
+    "prevLength": null,
+    "auto": true,
+    "start": "2026-05-18"
+   }
+  },
+  {
+   "name": "main lifts stalled",
+   "description": "A manual six-week block in its fifth week; squat, bench and deadlift flat for the last sessions. Reached: checkDeloadSignal strong from liftStallReport",
+   "stored": {
+    "settings:blockConfig": {
+     "length": 6,
+     "anchor": "2026-05-18",
+     "blockIndex": 0,
+     "auto": false,
+     "lengths": [],
+     "early": {}
+    },
+    "training:2026-05-18:b30": {
+     "date": "2026-05-18",
+     "type": "strength",
+     "timestamp": 1779053400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 70,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1400
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 130,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 1950
+      }
+     ],
+     "totalVolume": 5350
+    },
+    "training:2026-05-21:b27": {
+     "date": "2026-05-21",
+     "type": "strength",
+     "timestamp": 1779312600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 70,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1400
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 130,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 1950
+      }
+     ],
+     "totalVolume": 5350
+    },
+    "training:2026-05-25:b23": {
+     "date": "2026-05-25",
+     "type": "strength",
+     "timestamp": 1779658200000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 105,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2100
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 72.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1450
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 135,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 2025
+      }
+     ],
+     "totalVolume": 5575
+    },
+    "training:2026-05-28:b20": {
+     "date": "2026-05-28",
+     "type": "strength",
+     "timestamp": 1779917400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 105,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2100
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 72.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1450
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 135,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 2025
+      }
+     ],
+     "totalVolume": 5575
+    },
+    "training:2026-06-01:b16": {
+     "date": "2026-06-01",
+     "type": "strength",
+     "timestamp": 1780263000000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 107.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2150
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 73.75,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1475
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 137.5,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 2062.5
+      }
+     ],
+     "totalVolume": 5687.5
+    },
+    "training:2026-06-04:b13": {
+     "date": "2026-06-04",
+     "type": "strength",
+     "timestamp": 1780522200000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 107.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2150
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 73.75,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1475
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 137.5,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 2062.5
+      }
+     ],
+     "totalVolume": 5687.5
+    },
+    "training:2026-06-08:b9": {
+     "date": "2026-06-08",
+     "type": "strength",
+     "timestamp": 1780867800000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 105,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2100
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 71.25,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1425
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 135,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 2025
+      }
+     ],
+     "totalVolume": 5550
+    },
+    "training:2026-06-11:b6": {
+     "date": "2026-06-11",
+     "type": "strength",
+     "timestamp": 1781127000000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 105,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2100
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 71.25,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1425
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 135,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 2025
+      }
+     ],
+     "totalVolume": 5550
+    },
+    "training:2026-06-15:b2": {
+     "date": "2026-06-15",
+     "type": "strength",
+     "timestamp": 1781472600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 105,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2100
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 71.25,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1425
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 135,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 2025
+      }
+     ],
+     "totalVolume": 5550
+    }
+   },
+   "dates": [
+    "2026-06-08",
+    "2026-06-09",
+    "2026-06-10",
+    "2026-06-11",
+    "2026-06-12",
+    "2026-06-13",
+    "2026-06-14"
+   ],
+   "review": {
+    "dates": [
+     "2026-06-08",
+     "2026-06-09",
+     "2026-06-10",
+     "2026-06-11",
+     "2026-06-12",
+     "2026-06-13",
+     "2026-06-14"
+    ],
+    "days": [
+     {
+      "date": "2026-06-08",
+      "dow": "Mon",
+      "planned": [],
+      "logged": [
+       "strength"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-09",
+      "dow": "Tue",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-10",
+      "dow": "Wed",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-11",
+      "dow": "Thu",
+      "planned": [],
+      "logged": [
+       "strength"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-12",
+      "dow": "Fri",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-13",
+      "dow": "Sat",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-14",
+      "dow": "Sun",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     }
+    ],
+    "planned": 0,
+    "logged": 2,
+    "stretchTotal": 330,
+    "areasAtTarget": 0,
+    "areasTouched": 3,
+    "stretchTarget": 600,
+    "skills": [],
+    "entries": 0,
+    "entryDays": 7,
+    "deload": {
+     "strength": "strong",
+     "lifts": [
+      "Back Squat",
+      "Bench Press",
+      "Deadlift"
+     ],
+     "reason": "Back Squat, Bench Press and Deadlift have stopped improving this block: 3 of 3 main lifts are stuck or going backwards. That is fatigue rather than one bad lift, and a deload is the fix."
+    }
+   },
+   "blockPosition": {
+    "length": 6,
+    "started": true,
+    "blocksCompleted": 0,
+    "weekInBlock": 5,
+    "prevLength": null,
+    "auto": false,
+    "start": "2026-05-18"
+   }
+  },
+  {
+   "name": "main lifts moving",
+   "description": "The same block with every lift still climbing. Reached: liftStallReport with readings and no trigger, so no deload",
+   "stored": {
+    "settings:blockConfig": {
+     "length": 6,
+     "anchor": "2026-05-18",
+     "blockIndex": 0,
+     "auto": false,
+     "lengths": [],
+     "early": {}
+    },
+    "training:2026-05-18:b30": {
+     "date": "2026-05-18",
+     "type": "strength",
+     "timestamp": 1779053400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 70,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1400
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 130,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 1950
+      }
+     ],
+     "totalVolume": 5350
+    },
+    "training:2026-05-21:b27": {
+     "date": "2026-05-21",
+     "type": "strength",
+     "timestamp": 1779312600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 70,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1400
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 130,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 1950
+      }
+     ],
+     "totalVolume": 5350
+    },
+    "training:2026-05-25:b23": {
+     "date": "2026-05-25",
+     "type": "strength",
+     "timestamp": 1779658200000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 105,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2100
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 72.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1450
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 135,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 2025
+      }
+     ],
+     "totalVolume": 5575
+    },
+    "training:2026-05-28:b20": {
+     "date": "2026-05-28",
+     "type": "strength",
+     "timestamp": 1779917400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 105,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2100
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 72.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1450
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 135,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 2025
+      }
+     ],
+     "totalVolume": 5575
+    },
+    "training:2026-06-01:b16": {
+     "date": "2026-06-01",
+     "type": "strength",
+     "timestamp": 1780263000000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 110,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2200
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 75,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1500
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 140,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 2100
+      }
+     ],
+     "totalVolume": 5800
+    },
+    "training:2026-06-04:b13": {
+     "date": "2026-06-04",
+     "type": "strength",
+     "timestamp": 1780522200000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 110,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2200
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 75,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1500
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 140,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 2100
+      }
+     ],
+     "totalVolume": 5800
+    },
+    "training:2026-06-08:b9": {
+     "date": "2026-06-08",
+     "type": "strength",
+     "timestamp": 1780867800000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 115,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2300
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 77.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1550
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 145,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 2175
+      }
+     ],
+     "totalVolume": 6025
+    },
+    "training:2026-06-11:b6": {
+     "date": "2026-06-11",
+     "type": "strength",
+     "timestamp": 1781127000000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 115,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2300
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 77.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1550
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 145,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 2175
+      }
+     ],
+     "totalVolume": 6025
+    },
+    "training:2026-06-15:b2": {
+     "date": "2026-06-15",
+     "type": "strength",
+     "timestamp": 1781472600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 120,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2400
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 5,
+       "weight": 80,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1600
+      },
+      {
+       "name": "Deadlift",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 5,
+       "weight": 150,
+       "repsPerSet": [
+        5,
+        5,
+        5
+       ],
+       "volume": 2250
+      }
+     ],
+     "totalVolume": 6250
+    }
+   },
+   "dates": [
+    "2026-06-08",
+    "2026-06-09",
+    "2026-06-10",
+    "2026-06-11",
+    "2026-06-12",
+    "2026-06-13",
+    "2026-06-14"
+   ],
+   "review": {
+    "dates": [
+     "2026-06-08",
+     "2026-06-09",
+     "2026-06-10",
+     "2026-06-11",
+     "2026-06-12",
+     "2026-06-13",
+     "2026-06-14"
+    ],
+    "days": [
+     {
+      "date": "2026-06-08",
+      "dow": "Mon",
+      "planned": [],
+      "logged": [
+       "strength"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-09",
+      "dow": "Tue",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-10",
+      "dow": "Wed",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-11",
+      "dow": "Thu",
+      "planned": [],
+      "logged": [
+       "strength"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-12",
+      "dow": "Fri",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-13",
+      "dow": "Sat",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-14",
+      "dow": "Sun",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     }
+    ],
+    "planned": 0,
+    "logged": 2,
+    "stretchTotal": 330,
+    "areasAtTarget": 0,
+    "areasTouched": 3,
+    "stretchTarget": 600,
+    "skills": [],
+    "entries": 0,
+    "entryDays": 7,
+    "deload": null
+   },
+   "blockPosition": {
+    "length": 6,
+    "started": true,
+    "blocksCompleted": 0,
+    "weekInBlock": 5,
+    "prevLength": null,
+    "auto": false,
+    "start": "2026-05-18"
+   }
+  },
+  {
+   "name": "two goals flat",
+   "description": "The same manual block; a squat goal and a 10 km goal, squat held at 100 kg and runs at 10 km for five weeks, one main lift so no stall trigger. Reached: classifyGoalAdaptation plateauing on both, a moderate deload signal",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Squat 140",
+       "targetExercise": "Back Squat",
+       "targetWeight": 140,
+       "targetDate": "2026-12-01"
+      },
+      {
+       "type": "running",
+       "detail": "10K",
+       "targetDistance": 10,
+       "targetDate": "2026-11-01"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:blockConfig": {
+     "length": 6,
+     "anchor": "2026-05-18",
+     "blockIndex": 0,
+     "auto": false,
+     "lengths": [],
+     "early": {}
+    },
+    "training:2026-05-13:r35": {
+     "date": "2026-05-13",
+     "type": "run",
+     "timestamp": 1778621400000,
+     "runType": "easy",
+     "distanceKm": 10,
+     "durationMin": 58
+    },
+    "training:2026-05-14:g34": {
+     "date": "2026-05-14",
+     "type": "strength",
+     "timestamp": 1778707800000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Leg Curl",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 10,
+       "weight": 40,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1200
+      }
+     ],
+     "totalVolume": 3200
+    },
+    "training:2026-05-16:r32": {
+     "date": "2026-05-16",
+     "type": "run",
+     "timestamp": 1778880600000,
+     "runType": "easy",
+     "distanceKm": 10,
+     "durationMin": 58
+    },
+    "training:2026-05-17:g31": {
+     "date": "2026-05-17",
+     "type": "strength",
+     "timestamp": 1778967000000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Leg Curl",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 10,
+       "weight": 40,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1200
+      }
+     ],
+     "totalVolume": 3200
+    },
+    "training:2026-05-19:r29": {
+     "date": "2026-05-19",
+     "type": "run",
+     "timestamp": 1779139800000,
+     "runType": "easy",
+     "distanceKm": 10,
+     "durationMin": 58
+    },
+    "training:2026-05-20:g28": {
+     "date": "2026-05-20",
+     "type": "strength",
+     "timestamp": 1779226200000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Leg Curl",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 10,
+       "weight": 40,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1200
+      }
+     ],
+     "totalVolume": 3200
+    },
+    "training:2026-05-22:r26": {
+     "date": "2026-05-22",
+     "type": "run",
+     "timestamp": 1779399000000,
+     "runType": "easy",
+     "distanceKm": 10,
+     "durationMin": 58
+    },
+    "training:2026-05-23:g25": {
+     "date": "2026-05-23",
+     "type": "strength",
+     "timestamp": 1779485400000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Leg Curl",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 10,
+       "weight": 40,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1200
+      }
+     ],
+     "totalVolume": 3200
+    },
+    "training:2026-05-25:r23": {
+     "date": "2026-05-25",
+     "type": "run",
+     "timestamp": 1779658200000,
+     "runType": "easy",
+     "distanceKm": 10,
+     "durationMin": 58
+    },
+    "training:2026-05-26:g22": {
+     "date": "2026-05-26",
+     "type": "strength",
+     "timestamp": 1779744600000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Leg Curl",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 10,
+       "weight": 40,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1200
+      }
+     ],
+     "totalVolume": 3200
+    },
+    "training:2026-05-28:r20": {
+     "date": "2026-05-28",
+     "type": "run",
+     "timestamp": 1779917400000,
+     "runType": "easy",
+     "distanceKm": 10,
+     "durationMin": 58
+    },
+    "training:2026-05-29:g19": {
+     "date": "2026-05-29",
+     "type": "strength",
+     "timestamp": 1780003800000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Leg Curl",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 10,
+       "weight": 40,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1200
+      }
+     ],
+     "totalVolume": 3200
+    },
+    "training:2026-05-31:r17": {
+     "date": "2026-05-31",
+     "type": "run",
+     "timestamp": 1780176600000,
+     "runType": "easy",
+     "distanceKm": 10,
+     "durationMin": 58
+    },
+    "training:2026-06-01:g16": {
+     "date": "2026-06-01",
+     "type": "strength",
+     "timestamp": 1780263000000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Leg Curl",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 10,
+       "weight": 40,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1200
+      }
+     ],
+     "totalVolume": 3200
+    },
+    "training:2026-06-03:r14": {
+     "date": "2026-06-03",
+     "type": "run",
+     "timestamp": 1780435800000,
+     "runType": "easy",
+     "distanceKm": 10,
+     "durationMin": 58
+    },
+    "training:2026-06-04:g13": {
+     "date": "2026-06-04",
+     "type": "strength",
+     "timestamp": 1780522200000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Leg Curl",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 10,
+       "weight": 40,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1200
+      }
+     ],
+     "totalVolume": 3200
+    },
+    "training:2026-06-06:r11": {
+     "date": "2026-06-06",
+     "type": "run",
+     "timestamp": 1780695000000,
+     "runType": "easy",
+     "distanceKm": 10,
+     "durationMin": 58
+    },
+    "training:2026-06-07:g10": {
+     "date": "2026-06-07",
+     "type": "strength",
+     "timestamp": 1780781400000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Leg Curl",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 10,
+       "weight": 40,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1200
+      }
+     ],
+     "totalVolume": 3200
+    },
+    "training:2026-06-09:r8": {
+     "date": "2026-06-09",
+     "type": "run",
+     "timestamp": 1780954200000,
+     "runType": "easy",
+     "distanceKm": 10,
+     "durationMin": 58
+    },
+    "training:2026-06-10:g7": {
+     "date": "2026-06-10",
+     "type": "strength",
+     "timestamp": 1781040600000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Leg Curl",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 10,
+       "weight": 40,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1200
+      }
+     ],
+     "totalVolume": 3200
+    },
+    "training:2026-06-12:r5": {
+     "date": "2026-06-12",
+     "type": "run",
+     "timestamp": 1781213400000,
+     "runType": "easy",
+     "distanceKm": 10,
+     "durationMin": 58
+    },
+    "training:2026-06-13:g4": {
+     "date": "2026-06-13",
+     "type": "strength",
+     "timestamp": 1781299800000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Leg Curl",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 10,
+       "weight": 40,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1200
+      }
+     ],
+     "totalVolume": 3200
+    },
+    "training:2026-06-15:r2": {
+     "date": "2026-06-15",
+     "type": "run",
+     "timestamp": 1781472600000,
+     "runType": "easy",
+     "distanceKm": 10,
+     "durationMin": 58
+    },
+    "training:2026-06-16:g1": {
+     "date": "2026-06-16",
+     "type": "strength",
+     "timestamp": 1781559000000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Leg Curl",
+       "area": "hamstrings",
+       "sets": 3,
+       "reps": 10,
+       "weight": 40,
+       "repsPerSet": [
+        10,
+        10,
+        10
+       ],
+       "volume": 1200
+      }
+     ],
+     "totalVolume": 3200
+    }
+   },
+   "dates": [
+    "2026-06-08",
+    "2026-06-09",
+    "2026-06-10",
+    "2026-06-11",
+    "2026-06-12",
+    "2026-06-13",
+    "2026-06-14"
+   ],
+   "review": {
+    "dates": [
+     "2026-06-08",
+     "2026-06-09",
+     "2026-06-10",
+     "2026-06-11",
+     "2026-06-12",
+     "2026-06-13",
+     "2026-06-14"
+    ],
+    "days": [
+     {
+      "date": "2026-06-08",
+      "dow": "Mon",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-09",
+      "dow": "Tue",
+      "planned": [],
+      "logged": [
+       "run"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-10",
+      "dow": "Wed",
+      "planned": [],
+      "logged": [
+       "strength"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-11",
+      "dow": "Thu",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-12",
+      "dow": "Fri",
+      "planned": [],
+      "logged": [
+       "run"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-13",
+      "dow": "Sat",
+      "planned": [],
+      "logged": [
+       "strength"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-14",
+      "dow": "Sun",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     }
+    ],
+    "planned": 0,
+    "logged": 4,
+    "stretchTotal": 120,
+    "areasAtTarget": 0,
+    "areasTouched": 1,
+    "stretchTarget": 600,
+    "skills": [],
+    "entries": 0,
+    "entryDays": 7,
+    "deload": {
+     "strength": "moderate",
+     "reason": "2 of your active goals are flat or declining over the last ~2.5 weeks. Not a single-goal blip — worth a genuine reduced-volume week rather than pushing through on all fronts."
+    }
+   },
+   "blockPosition": {
+    "length": 6,
+    "started": true,
+    "blocksCompleted": 0,
+    "weekInBlock": 5,
+    "prevLength": null,
+    "auto": false,
+    "start": "2026-05-18"
+   }
+  }
+ ]
+}

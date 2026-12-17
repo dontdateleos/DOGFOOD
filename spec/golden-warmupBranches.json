@@ -1,0 +1,2876 @@
+{
+ "generatedFrom": "2026.11.30.341",
+ "generatedBy": "tools/spec-dump.mjs",
+ "frozenAt": "2026-06-17T07:30:00+10:00",
+ "description": "As `warmup`, on histories with an active injury, a pinned area, a weekly stretch ledger and loaded or unloaded openers; weekStretchLedger is loadWeekStretchLedger(this week) as the drills saw it",
+ "cases": [
+  {
+   "name": "squat ramp from history",
+   "description": "Leg day after six weeks of squats logged with their id. Reached: the ramp names kilos from the working weight",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "planned_session:2026-06-17": {
+     "date": "2026-06-17",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5,
+       "repLow": 3,
+       "repHigh": 6
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "walking_lunge",
+       "name": "Walking Lunge",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "lunge",
+       "sets": 3,
+       "reps": 10
+      }
+     ],
+     "workoutTag": "legs"
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "training:2026-05-08:q40": {
+     "date": "2026-05-08",
+     "type": "strength",
+     "timestamp": 1778189400000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2000
+    },
+    "training:2026-05-11:q37": {
+     "date": "2026-05-11",
+     "type": "strength",
+     "timestamp": 1778448600000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2000
+    },
+    "training:2026-05-15:q33": {
+     "date": "2026-05-15",
+     "type": "strength",
+     "timestamp": 1778794200000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 102.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2050,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2050
+    },
+    "training:2026-05-18:q30": {
+     "date": "2026-05-18",
+     "type": "strength",
+     "timestamp": 1779053400000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 102.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2050,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2050
+    },
+    "training:2026-05-22:q26": {
+     "date": "2026-05-22",
+     "type": "strength",
+     "timestamp": 1779399000000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 105,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2100,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2100
+    },
+    "training:2026-05-25:q23": {
+     "date": "2026-05-25",
+     "type": "strength",
+     "timestamp": 1779658200000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 105,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2100,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2100
+    },
+    "training:2026-05-29:q19": {
+     "date": "2026-05-29",
+     "type": "strength",
+     "timestamp": 1780003800000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 107.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2150,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2150
+    },
+    "training:2026-06-01:q16": {
+     "date": "2026-06-01",
+     "type": "strength",
+     "timestamp": 1780263000000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 107.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2150,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2150
+    },
+    "training:2026-06-05:q12": {
+     "date": "2026-06-05",
+     "type": "strength",
+     "timestamp": 1780608600000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 110,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2200,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2200
+    },
+    "training:2026-06-08:q9": {
+     "date": "2026-06-08",
+     "type": "strength",
+     "timestamp": 1780867800000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 110,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2200,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2200
+    },
+    "training:2026-06-12:q5": {
+     "date": "2026-06-12",
+     "type": "strength",
+     "timestamp": 1781213400000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 112.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2250,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2250
+    },
+    "training:2026-06-15:q2": {
+     "date": "2026-06-15",
+     "type": "strength",
+     "timestamp": 1781472600000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 112.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2250,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2250
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "plannedFocus": "strength",
+      "workoutTag": "legs",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 4,
+        "reps": 5,
+        "repLow": 3,
+        "repHigh": 6
+       },
+       {
+        "exerciseId": "rdl",
+        "name": "Romanian Deadlift",
+        "area": "hamstrings",
+        "secondaryArea": "lower_back",
+        "movement": "hinge",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "exerciseId": "walking_lunge",
+        "name": "Walking Lunge",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "lunge",
+        "sets": 3,
+        "reps": 10
+       }
+      ]
+     }
+    }
+   },
+   "sessionType": "strength",
+   "plan": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "strength",
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5,
+       "repLow": 3,
+       "repHigh": 6
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "walking_lunge",
+       "name": "Walking Lunge",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "lunge",
+       "sets": 3,
+       "reps": 10
+      }
+     ]
+    }
+   },
+   "sessionLength": "60",
+   "areas": {
+    "ordered": [
+     "quads_knees",
+     "hips",
+     "hamstrings",
+     "lower_back",
+     "ankles"
+    ],
+    "priority": {
+     "quads_knees": 3,
+     "hips": 3,
+     "hamstrings": 0,
+     "lower_back": 0,
+     "ankles": 0
+    },
+    "pinnedAreas": [],
+    "mustKeep": {
+     "quads_knees": {
+      "opener": "Back Squat",
+      "power": false
+     },
+     "hips": {
+      "opener": "Back Squat",
+      "power": false
+     }
+    },
+    "opener": {
+     "exerciseId": "back_squat",
+     "name": "Back Squat",
+     "area": "quads_knees",
+     "secondaryArea": "hips",
+     "movement": "squat",
+     "sets": 4,
+     "reps": 5,
+     "repLow": 3,
+     "repHigh": 6
+    },
+    "loadFlagged": {},
+    "runFlagged": {},
+    "injuryByArea": {},
+    "openerIsPower": false
+   },
+   "plannedCooldown": [],
+   "weekStretchLedger": {
+    "quads_knees": 60
+   },
+   "warmup": [
+    {
+     "stage": "MOVE",
+     "text": "Band monster walks",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Reverse Nordic partial range",
+     "dose": "×8-10"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Toy-soldier walks",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "McGill curl-up",
+     "dose": "8/side"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Ramp up on Back Squat: 45kg×5, 67.5kg×3, 90kg×2, 102.5kg×1 — 3 min",
+     "dose": null
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "Quads 60-90s each leg",
+     "dose": null
+    },
+    {
+     "stage": "MOVE",
+     "text": "Walking lunges with a twist",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Quadruped rock-back",
+     "dose": "×8"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Couch stretch",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "PNF",
+     "text": "Banded hip flexor: band-resisted hold 6s → relax → deepen stretch",
+     "dose": "×3-4/side"
+    }
+   ]
+  },
+  {
+   "name": "legs, knee injury",
+   "description": "Same, with a mild knee injury (4, moderate). Reached: knees in injuryByArea and kept; the ramp is the lighter one",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "injury:1781000000000": {
+     "id": "1781000000000",
+     "part": "left knee",
+     "type": "general",
+     "date": "2026-06-12",
+     "initialSeverity": 4,
+     "movement": "squat",
+     "irritability": "moderate",
+     "halfLife": 45,
+     "notes": "",
+     "resolved": false
+    },
+    "planned_session:2026-06-17": {
+     "date": "2026-06-17",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5,
+       "repLow": 3,
+       "repHigh": 6
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "walking_lunge",
+       "name": "Walking Lunge",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "lunge",
+       "sets": 3,
+       "reps": 10
+      }
+     ],
+     "workoutTag": "legs"
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "training:2026-05-08:q40": {
+     "date": "2026-05-08",
+     "type": "strength",
+     "timestamp": 1778189400000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2000
+    },
+    "training:2026-05-11:q37": {
+     "date": "2026-05-11",
+     "type": "strength",
+     "timestamp": 1778448600000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2000
+    },
+    "training:2026-05-15:q33": {
+     "date": "2026-05-15",
+     "type": "strength",
+     "timestamp": 1778794200000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 102.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2050,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2050
+    },
+    "training:2026-05-18:q30": {
+     "date": "2026-05-18",
+     "type": "strength",
+     "timestamp": 1779053400000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 102.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2050,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2050
+    },
+    "training:2026-05-22:q26": {
+     "date": "2026-05-22",
+     "type": "strength",
+     "timestamp": 1779399000000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 105,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2100,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2100
+    },
+    "training:2026-05-25:q23": {
+     "date": "2026-05-25",
+     "type": "strength",
+     "timestamp": 1779658200000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 105,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2100,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2100
+    },
+    "training:2026-05-29:q19": {
+     "date": "2026-05-29",
+     "type": "strength",
+     "timestamp": 1780003800000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 107.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2150,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2150
+    },
+    "training:2026-06-01:q16": {
+     "date": "2026-06-01",
+     "type": "strength",
+     "timestamp": 1780263000000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 107.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2150,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2150
+    },
+    "training:2026-06-05:q12": {
+     "date": "2026-06-05",
+     "type": "strength",
+     "timestamp": 1780608600000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 110,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2200,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2200
+    },
+    "training:2026-06-08:q9": {
+     "date": "2026-06-08",
+     "type": "strength",
+     "timestamp": 1780867800000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 110,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2200,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2200
+    },
+    "training:2026-06-12:q5": {
+     "date": "2026-06-12",
+     "type": "strength",
+     "timestamp": 1781213400000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 112.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2250,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2250
+    },
+    "training:2026-06-15:q2": {
+     "date": "2026-06-15",
+     "type": "strength",
+     "timestamp": 1781472600000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 112.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2250,
+       "exerciseId": "back_squat",
+       "secondaryArea": "hips",
+       "movement": "squat"
+      }
+     ],
+     "totalVolume": 2250
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "plannedFocus": "strength",
+      "workoutTag": "legs",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 4,
+        "reps": 5,
+        "repLow": 3,
+        "repHigh": 6
+       },
+       {
+        "exerciseId": "rdl",
+        "name": "Romanian Deadlift",
+        "area": "hamstrings",
+        "secondaryArea": "lower_back",
+        "movement": "hinge",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "exerciseId": "walking_lunge",
+        "name": "Walking Lunge",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "lunge",
+        "sets": 3,
+        "reps": 10
+       }
+      ]
+     }
+    }
+   },
+   "sessionType": "strength",
+   "plan": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "strength",
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5,
+       "repLow": 3,
+       "repHigh": 6
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "walking_lunge",
+       "name": "Walking Lunge",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "lunge",
+       "sets": 3,
+       "reps": 10
+      }
+     ]
+    }
+   },
+   "sessionLength": "60",
+   "areas": {
+    "ordered": [
+     "quads_knees",
+     "hips",
+     "hamstrings",
+     "lower_back",
+     "ankles"
+    ],
+    "priority": {
+     "quads_knees": 4,
+     "hips": 3,
+     "hamstrings": 0,
+     "lower_back": 0,
+     "ankles": 0
+    },
+    "pinnedAreas": [],
+    "mustKeep": {
+     "quads_knees": {
+      "id": "1781000000000",
+      "part": "left knee",
+      "type": "general",
+      "date": "2026-06-12",
+      "initialSeverity": 4,
+      "movement": "squat",
+      "irritability": "moderate",
+      "halfLife": 45,
+      "notes": "",
+      "resolved": false,
+      "currentSeverity": 3.6857148119048104
+     },
+     "hips": {
+      "opener": "Back Squat",
+      "power": false
+     }
+    },
+    "opener": {
+     "exerciseId": "back_squat",
+     "name": "Back Squat",
+     "area": "quads_knees",
+     "secondaryArea": "hips",
+     "movement": "squat",
+     "sets": 4,
+     "reps": 5,
+     "repLow": 3,
+     "repHigh": 6
+    },
+    "loadFlagged": {},
+    "runFlagged": {},
+    "injuryByArea": {
+     "quads_knees": {
+      "id": "1781000000000",
+      "part": "left knee",
+      "type": "general",
+      "date": "2026-06-12",
+      "initialSeverity": 4,
+      "movement": "squat",
+      "irritability": "moderate",
+      "halfLife": 45,
+      "notes": "",
+      "resolved": false,
+      "currentSeverity": 3.6857148119048104
+     }
+    },
+    "openerIsPower": false
+   },
+   "plannedCooldown": [],
+   "weekStretchLedger": {
+    "quads_knees": 60
+   },
+   "warmup": [
+    {
+     "stage": "MOVE",
+     "text": "FIFA 11+ walking lunge",
+     "dose": "10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Band monster walks",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Toy-soldier walks",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "McGill curl-up",
+     "dose": "8/side"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Ramp up on Back Squat: 35kg×5, 55kg×3, 72.5kg×2, 80kg×1 — 3 min",
+     "dose": null
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "quads 60-90s each leg",
+     "dose": null
+    },
+    {
+     "stage": "MOVE",
+     "text": "Walking lunges with a twist",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Segmental rolls",
+     "dose": "×3/side"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Couch stretch",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "PNF",
+     "text": "Banded hip flexor: band-resisted hold 6s → relax → deepen stretch",
+     "dose": "×3-4/side"
+    }
+   ]
+  },
+  {
+   "name": "push, bad shoulder",
+   "description": "Push day with a bad shoulder (7, high). Reached: shoulders an injury area, no jumps or loaded range for it",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "injury:1781100000000": {
+     "id": "1781100000000",
+     "part": "right shoulder",
+     "type": "sprain_strain",
+     "date": "2026-06-14",
+     "initialSeverity": 7,
+     "movement": "push",
+     "irritability": "high",
+     "halfLife": 30,
+     "notes": "",
+     "resolved": false
+    },
+    "planned_session:2026-06-17": {
+     "date": "2026-06-17",
+     "exercises": [
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 4,
+       "reps": 6
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Overhead Press",
+       "area": "shoulders",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "lateral_raise",
+       "name": "Lateral Raise",
+       "area": "side_delts",
+       "secondaryArea": null,
+       "movement": "isolation",
+       "sets": 3,
+       "reps": 15
+      }
+     ],
+     "workoutTag": "push"
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "45",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "plannedFocus": "hypertrophy",
+      "workoutTag": "push",
+      "exercises": [
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 4,
+        "reps": 6
+       },
+       {
+        "exerciseId": "overhead_press",
+        "name": "Overhead Press",
+        "area": "shoulders",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "exerciseId": "lateral_raise",
+        "name": "Lateral Raise",
+        "area": "side_delts",
+        "secondaryArea": null,
+        "movement": "isolation",
+        "sets": 3,
+        "reps": 15
+       }
+      ]
+     }
+    }
+   },
+   "sessionType": "strength",
+   "plan": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 4,
+       "reps": 6
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Overhead Press",
+       "area": "shoulders",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "lateral_raise",
+       "name": "Lateral Raise",
+       "area": "side_delts",
+       "secondaryArea": null,
+       "movement": "isolation",
+       "sets": 3,
+       "reps": 15
+      }
+     ]
+    }
+   },
+   "sessionLength": "45",
+   "areas": {
+    "ordered": [
+     "shoulders",
+     "chest",
+     "triceps",
+     "side_delts"
+    ],
+    "priority": {
+     "shoulders": 4,
+     "chest": 3,
+     "triceps": 3,
+     "side_delts": 0
+    },
+    "pinnedAreas": [],
+    "mustKeep": {
+     "shoulders": {
+      "id": "1781100000000",
+      "part": "right shoulder",
+      "type": "sprain_strain",
+      "date": "2026-06-14",
+      "initialSeverity": 7,
+      "movement": "push",
+      "irritability": "high",
+      "halfLife": 30,
+      "notes": "",
+      "resolved": false,
+      "currentSeverity": 6.484243439833769
+     },
+     "chest": {
+      "opener": "Bench Press",
+      "power": false
+     },
+     "triceps": {
+      "opener": "Bench Press",
+      "power": false
+     }
+    },
+    "opener": {
+     "exerciseId": "bench_press",
+     "name": "Bench Press",
+     "area": "chest",
+     "secondaryArea": "triceps",
+     "movement": "push",
+     "sets": 4,
+     "reps": 6
+    },
+    "loadFlagged": {},
+    "runFlagged": {},
+    "injuryByArea": {
+     "shoulders": {
+      "id": "1781100000000",
+      "part": "right shoulder",
+      "type": "sprain_strain",
+      "date": "2026-06-14",
+      "initialSeverity": 7,
+      "movement": "push",
+      "irritability": "high",
+      "halfLife": 30,
+      "notes": "",
+      "resolved": false,
+      "currentSeverity": 6.484243439833769
+     }
+    },
+    "openerIsPower": false
+   },
+   "plannedCooldown": [],
+   "weekStretchLedger": {},
+   "warmup": [
+    {
+     "stage": "MOVE",
+     "text": "Band External Rotation",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Light bodyweight dips partial range",
+     "dose": "×8-10"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Overhead band reach",
+     "dose": "20s/side"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Side bear crawl",
+     "dose": "2×4m/side"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Ramp up on Bench Press, to your working weight — 3 min",
+     "dose": null
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "Back of the upper arm",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Band pushdowns + arm circles",
+     "dose": "×10-12"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Segmental rolls",
+     "dose": "×3/side"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Overhead tricep stretch",
+     "dose": "30-45s/side"
+    },
+    {
+     "stage": "PNF",
+     "text": "Band-assisted tricep: contract 6s → relax → deepen",
+     "dose": "×3-4/side"
+    }
+   ]
+  },
+  {
+   "name": "easy run, knee injury",
+   "description": "Easy 6 km run with the knee injury. Reached: the run warm-up adapts around the knee",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "injury:1781000000000": {
+     "id": "1781000000000",
+     "part": "left knee",
+     "type": "general",
+     "date": "2026-06-12",
+     "initialSeverity": 4,
+     "movement": "squat",
+     "irritability": "moderate",
+     "halfLife": 45,
+     "notes": "",
+     "resolved": false
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "run",
+     "details": {
+      "runType": "easy",
+      "distanceKm": 6
+     }
+    }
+   },
+   "sessionType": "run",
+   "plan": {
+    "type": "run",
+    "details": {
+     "runType": "easy",
+     "distanceKm": 6
+    }
+   },
+   "sessionLength": "60",
+   "areas": {
+    "ordered": [
+     "quads_knees",
+     "ankles",
+     "calves",
+     "hips",
+     "hamstrings"
+    ],
+    "priority": {
+     "quads_knees": 4,
+     "ankles": 0,
+     "calves": 0,
+     "hips": 0,
+     "hamstrings": 0
+    },
+    "pinnedAreas": [],
+    "mustKeep": {
+     "quads_knees": {
+      "id": "1781000000000",
+      "part": "left knee",
+      "type": "general",
+      "date": "2026-06-12",
+      "initialSeverity": 4,
+      "movement": "squat",
+      "irritability": "moderate",
+      "halfLife": 45,
+      "notes": "",
+      "resolved": false,
+      "currentSeverity": 3.6857148119048104
+     }
+    },
+    "opener": null,
+    "loadFlagged": {},
+    "runFlagged": {},
+    "injuryByArea": {
+     "quads_knees": {
+      "id": "1781000000000",
+      "part": "left knee",
+      "type": "general",
+      "date": "2026-06-12",
+      "initialSeverity": 4,
+      "movement": "squat",
+      "irritability": "moderate",
+      "halfLife": 45,
+      "notes": "",
+      "resolved": false,
+      "currentSeverity": 3.6857148119048104
+     }
+    },
+    "openerIsPower": false
+   },
+   "plannedCooldown": [],
+   "weekStretchLedger": {},
+   "warmup": [
+    {
+     "stage": "RAISE",
+     "text": "Walk · then run the first kilometre slower than target pace — that is the warm-up",
+     "dose": null
+    },
+    {
+     "stage": "MOVE",
+     "text": "FIFA 11+ walking lunge",
+     "dose": "10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Wrist prep: rocks · palm lifts · fist rolls",
+     "dose": "30-45s"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Cossack squat · half depth · holding on",
+     "dose": "×5/side"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Bear crawl · forward then back",
+     "dose": "2×5m"
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "quads 60-90s each leg",
+     "dose": null
+    },
+    {
+     "stage": "MOVE",
+     "text": "Walking lunges with a twist",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Standing quad stretch",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Squat rest on a low bo",
+     "dose": "x 60s"
+    },
+    {
+     "stage": "PNF",
+     "text": "Band-assisted quad: contract 6s → relax → deepen",
+     "dose": "×3-4/side"
+    }
+   ]
+  },
+  {
+   "name": "pinned areas",
+   "description": "Leg day with thoracic and wrists pinned for today. Reached: pinnedAreas, both kept with priority 5",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "mobilityPin:2026-06-17": {
+     "date": "2026-06-17",
+     "areas": [
+      "thoracic",
+      "wrists"
+     ]
+    },
+    "planned_session:2026-06-17": {
+     "date": "2026-06-17",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5,
+       "repLow": 3,
+       "repHigh": 6
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "walking_lunge",
+       "name": "Walking Lunge",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "lunge",
+       "sets": 3,
+       "reps": 10
+      }
+     ],
+     "workoutTag": "legs"
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "plannedFocus": "strength",
+      "workoutTag": "legs",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 4,
+        "reps": 5,
+        "repLow": 3,
+        "repHigh": 6
+       },
+       {
+        "exerciseId": "rdl",
+        "name": "Romanian Deadlift",
+        "area": "hamstrings",
+        "secondaryArea": "lower_back",
+        "movement": "hinge",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "exerciseId": "walking_lunge",
+        "name": "Walking Lunge",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "lunge",
+        "sets": 3,
+        "reps": 10
+       }
+      ]
+     }
+    }
+   },
+   "sessionType": "strength",
+   "plan": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "strength",
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5,
+       "repLow": 3,
+       "repHigh": 6
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "walking_lunge",
+       "name": "Walking Lunge",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "lunge",
+       "sets": 3,
+       "reps": 10
+      }
+     ]
+    }
+   },
+   "sessionLength": "60",
+   "areas": {
+    "ordered": [
+     "thoracic",
+     "wrists",
+     "quads_knees",
+     "hips",
+     "hamstrings",
+     "lower_back",
+     "ankles"
+    ],
+    "priority": {
+     "quads_knees": 3,
+     "hips": 3,
+     "hamstrings": 0,
+     "lower_back": 0,
+     "ankles": 0,
+     "thoracic": 5,
+     "wrists": 5
+    },
+    "pinnedAreas": [
+     "thoracic",
+     "wrists"
+    ],
+    "mustKeep": {
+     "thoracic": {
+      "pinned": true
+     },
+     "wrists": {
+      "pinned": true
+     },
+     "quads_knees": {
+      "opener": "Back Squat",
+      "power": false
+     },
+     "hips": {
+      "opener": "Back Squat",
+      "power": false
+     }
+    },
+    "opener": {
+     "exerciseId": "back_squat",
+     "name": "Back Squat",
+     "area": "quads_knees",
+     "secondaryArea": "hips",
+     "movement": "squat",
+     "sets": 4,
+     "reps": 5,
+     "repLow": 3,
+     "repHigh": 6
+    },
+    "loadFlagged": {},
+    "runFlagged": {},
+    "injuryByArea": {},
+    "openerIsPower": false
+   },
+   "plannedCooldown": [],
+   "weekStretchLedger": {},
+   "warmup": [
+    {
+     "stage": "MOVE",
+     "text": "Quadruped reach-throughs",
+     "dose": "×8-10"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Reverse Nordic partial range",
+     "dose": "×8-10"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Band monster walks",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Active straight-leg raise",
+     "dose": "8/side"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Ramp up on Back Squat, to your working weight — 3 min",
+     "dose": null
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "Thoracic spine extensions 10-12 slow passes",
+     "dose": null
+    },
+    {
+     "stage": "MOVE",
+     "text": "Cat-cow and open book rotations",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Quadruped rock-back",
+     "dose": "×8"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Standing quad stretch",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "PNF",
+     "text": "Band-assisted quad: contract 6s → relax → deepen",
+     "dose": "×3-4/side"
+    }
+   ]
+  },
+  {
+   "name": "stretch ledger",
+   "description": "Push day midweek: Monday and Tuesday mobility logged (a session and cool-down logs), a planned block on Friday. Reached: a non-empty weekly ledger steers the drills",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "planned_session:2026-06-17": {
+     "date": "2026-06-17",
+     "exercises": [
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 4,
+       "reps": 6
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Overhead Press",
+       "area": "shoulders",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "lateral_raise",
+       "name": "Lateral Raise",
+       "area": "side_delts",
+       "secondaryArea": null,
+       "movement": "isolation",
+       "sets": 3,
+       "reps": 15
+      }
+     ],
+     "workoutTag": "push"
+    },
+    "postMobilityLog:2026-06-15": {
+     "date": "2026-06-15",
+     "areas": [
+      "chest",
+      "shoulders"
+     ],
+     "secondsByArea": {
+      "chest": 420,
+      "shoulders": 660
+     }
+    },
+    "postMobilityLog:2026-06-16": {
+     "date": "2026-06-16",
+     "areas": [
+      "hamstrings"
+     ],
+     "secondsByArea": {
+      "hamstrings": 300
+     }
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "stretchLedger:2026-06-19": {
+     "date": "2026-06-19",
+     "secondsByArea": {
+      "thoracic": 240,
+      "chest": 180
+     }
+    },
+    "training:2026-06-15:mob": {
+     "date": "2026-06-15",
+     "slot": "pm",
+     "type": "mobility",
+     "timestamp": 1781472600000,
+     "stretches": [
+      {
+       "name": "Couch stretch",
+       "sets": 2,
+       "holdSeconds": 60,
+       "area": "hips",
+       "perSide": true,
+       "isReadinessTest": false
+      },
+      {
+       "name": "Pigeon",
+       "sets": 2,
+       "holdSeconds": 90,
+       "area": "glutes",
+       "perSide": true,
+       "isReadinessTest": false
+      }
+     ],
+     "totalHoldSeconds": 600
+    },
+    "warmupLog:2026-06-16": {
+     "date": "2026-06-16",
+     "areas": [
+      "ankles"
+     ],
+     "secondsByArea": {
+      "ankles": 0
+     }
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "plannedFocus": "hypertrophy",
+      "workoutTag": "push",
+      "exercises": [
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 4,
+        "reps": 6
+       },
+       {
+        "exerciseId": "overhead_press",
+        "name": "Overhead Press",
+        "area": "shoulders",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "exerciseId": "lateral_raise",
+        "name": "Lateral Raise",
+        "area": "side_delts",
+        "secondaryArea": null,
+        "movement": "isolation",
+        "sets": 3,
+        "reps": 15
+       }
+      ]
+     }
+    }
+   },
+   "sessionType": "strength",
+   "plan": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 4,
+       "reps": 6
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Overhead Press",
+       "area": "shoulders",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "lateral_raise",
+       "name": "Lateral Raise",
+       "area": "side_delts",
+       "secondaryArea": null,
+       "movement": "isolation",
+       "sets": 3,
+       "reps": 15
+      }
+     ]
+    }
+   },
+   "sessionLength": "60",
+   "areas": {
+    "ordered": [
+     "chest",
+     "triceps",
+     "shoulders",
+     "side_delts"
+    ],
+    "priority": {
+     "chest": 3,
+     "triceps": 3,
+     "shoulders": 0,
+     "side_delts": 0
+    },
+    "pinnedAreas": [],
+    "mustKeep": {
+     "chest": {
+      "opener": "Bench Press",
+      "power": false
+     },
+     "triceps": {
+      "opener": "Bench Press",
+      "power": false
+     }
+    },
+    "opener": {
+     "exerciseId": "bench_press",
+     "name": "Bench Press",
+     "area": "chest",
+     "secondaryArea": "triceps",
+     "movement": "push",
+     "sets": 4,
+     "reps": 6
+    },
+    "loadFlagged": {},
+    "runFlagged": {},
+    "injuryByArea": {},
+    "openerIsPower": false
+   },
+   "plannedCooldown": [],
+   "weekStretchLedger": {
+    "hips": 240,
+    "glutes": 360,
+    "chest": 420,
+    "shoulders": 660,
+    "hamstrings": 300
+   },
+   "warmup": [
+    {
+     "stage": "MOVE",
+     "text": "Light bodyweight dips partial range",
+     "dose": "×8-10"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Band chest opener",
+     "dose": "×8-10"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Wrist prep: rocks · palm lifts · fist rolls",
+     "dose": "30-45s"
+    },
+    {
+     "stage": "MOVE",
+     "text": "90/90 hip switch",
+     "dose": "×6/side"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Ramp up on Bench Press, to your working weight — 3 min",
+     "dose": null
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "Back of the upper arm",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Band pushdowns + arm circles",
+     "dose": "×10-12"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Crab bridge reach",
+     "dose": "×4/side"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Overhead tricep stretch",
+     "dose": "30-45s/side"
+    },
+    {
+     "stage": "PNF",
+     "text": "Band-assisted tricep: contract 6s → relax → deepen",
+     "dose": "×3-4/side"
+    }
+   ]
+  },
+  {
+   "name": "power opener, loaded",
+   "description": "Power Clean (barbell, with its id) leads a leg day, after logged cleans. Reached: openerIsPower; the barbell ramp sentence",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "planned_session:2026-06-17": {
+     "date": "2026-06-17",
+     "exercises": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power Clean",
+       "area": "hips",
+       "secondaryArea": "quads_knees",
+       "movement": "hinge",
+       "sets": 5,
+       "reps": 3,
+       "isPowerLead": true
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 8
+      }
+     ],
+     "workoutTag": "legs"
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "training:2026-06-05:pc12": {
+     "date": "2026-06-05",
+     "type": "strength",
+     "timestamp": 1780608600000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Power Clean",
+       "area": "hips",
+       "sets": 5,
+       "reps": 3,
+       "weight": 60,
+       "repsPerSet": [
+        3,
+        3,
+        3,
+        3,
+        3
+       ],
+       "volume": 900,
+       "exerciseId": "power_clean",
+       "movement": "hinge"
+      }
+     ],
+     "totalVolume": 900
+    },
+    "training:2026-06-08:pc9": {
+     "date": "2026-06-08",
+     "type": "strength",
+     "timestamp": 1780867800000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Power Clean",
+       "area": "hips",
+       "sets": 5,
+       "reps": 3,
+       "weight": 60,
+       "repsPerSet": [
+        3,
+        3,
+        3,
+        3,
+        3
+       ],
+       "volume": 900,
+       "exerciseId": "power_clean",
+       "movement": "hinge"
+      }
+     ],
+     "totalVolume": 900
+    },
+    "training:2026-06-12:pc5": {
+     "date": "2026-06-12",
+     "type": "strength",
+     "timestamp": 1781213400000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Power Clean",
+       "area": "hips",
+       "sets": 5,
+       "reps": 3,
+       "weight": 60,
+       "repsPerSet": [
+        3,
+        3,
+        3,
+        3,
+        3
+       ],
+       "volume": 900,
+       "exerciseId": "power_clean",
+       "movement": "hinge"
+      }
+     ],
+     "totalVolume": 900
+    },
+    "training:2026-06-15:pc2": {
+     "date": "2026-06-15",
+     "type": "strength",
+     "timestamp": 1781472600000,
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Power Clean",
+       "area": "hips",
+       "sets": 5,
+       "reps": 3,
+       "weight": 60,
+       "repsPerSet": [
+        3,
+        3,
+        3,
+        3,
+        3
+       ],
+       "volume": 900,
+       "exerciseId": "power_clean",
+       "movement": "hinge"
+      }
+     ],
+     "totalVolume": 900
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "plannedFocus": "power",
+      "workoutTag": "legs",
+      "exercises": [
+       {
+        "exerciseId": "power_clean",
+        "name": "Power Clean",
+        "area": "hips",
+        "secondaryArea": "quads_knees",
+        "movement": "hinge",
+        "sets": 5,
+        "reps": 3,
+        "isPowerLead": true
+       },
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 4,
+        "reps": 5
+       },
+       {
+        "exerciseId": "rdl",
+        "name": "Romanian Deadlift",
+        "area": "hamstrings",
+        "secondaryArea": "lower_back",
+        "movement": "hinge",
+        "sets": 3,
+        "reps": 8
+       }
+      ]
+     }
+    }
+   },
+   "sessionType": "strength",
+   "plan": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "power",
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "exerciseId": "power_clean",
+       "name": "Power Clean",
+       "area": "hips",
+       "secondaryArea": "quads_knees",
+       "movement": "hinge",
+       "sets": 5,
+       "reps": 3,
+       "isPowerLead": true
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 8
+      }
+     ]
+    }
+   },
+   "sessionLength": "60",
+   "areas": {
+    "ordered": [
+     "hips",
+     "quads_knees",
+     "ankles",
+     "calves",
+     "hamstrings",
+     "lower_back"
+    ],
+    "priority": {
+     "hips": 3,
+     "quads_knees": 3,
+     "hamstrings": 0,
+     "lower_back": 0,
+     "ankles": 3,
+     "calves": 3
+    },
+    "pinnedAreas": [],
+    "mustKeep": {
+     "hips": {
+      "opener": "Power Clean",
+      "power": true
+     },
+     "quads_knees": {
+      "opener": "Power Clean",
+      "power": true
+     }
+    },
+    "opener": {
+     "exerciseId": "power_clean",
+     "name": "Power Clean",
+     "area": "hips",
+     "secondaryArea": "quads_knees",
+     "movement": "hinge",
+     "sets": 5,
+     "reps": 3,
+     "isPowerLead": true
+    },
+    "loadFlagged": {},
+    "runFlagged": {},
+    "injuryByArea": {},
+    "openerIsPower": true
+   },
+   "plannedCooldown": [],
+   "weekStretchLedger": {},
+   "warmup": [
+    {
+     "stage": "MOVE",
+     "text": "Band monster walks",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Banded squat to stand",
+     "dose": "×8"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Ankle mobility circles",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Wrist prep: rocks · palm lifts · fist rolls",
+     "dose": "30-45s"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Ramp up on Power Clean — singles and doubles to your opening weight, full intent on every rep. Stop the ramp when the speed drops — 4 min",
+     "dose": null
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "Glutes/hip flexors",
+     "dose": "60-90s/side · pause on tender spots"
+    },
+    {
+     "stage": "MOVE",
+     "text": "90/90 hip switches",
+     "dose": "×8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Quadruped rock-back",
+     "dose": "×8"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Standing quad stretch",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "PNF",
+     "text": "Banded hip flexor: band-resisted hold 6s → relax → deepen stretch",
+     "dose": "×3-4/side"
+    }
+   ]
+  },
+  {
+   "name": "power opener, jump",
+   "description": "Box Jump leads a leg day. Reached: openerIsPower, unloaded: the build-into sentence, ankles and calves seeded",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "planned_session:2026-06-17": {
+     "date": "2026-06-17",
+     "exercises": [
+      {
+       "exerciseId": "box_jump",
+       "name": "Box Jump",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 3,
+       "isPowerLead": true
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 8
+      }
+     ],
+     "workoutTag": "legs"
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "plannedFocus": "power",
+      "workoutTag": "legs",
+      "exercises": [
+       {
+        "exerciseId": "box_jump",
+        "name": "Box Jump",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 4,
+        "reps": 3,
+        "isPowerLead": true
+       },
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 4,
+        "reps": 5
+       },
+       {
+        "exerciseId": "rdl",
+        "name": "Romanian Deadlift",
+        "area": "hamstrings",
+        "secondaryArea": "lower_back",
+        "movement": "hinge",
+        "sets": 3,
+        "reps": 8
+       }
+      ]
+     }
+    }
+   },
+   "sessionType": "strength",
+   "plan": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "power",
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "exerciseId": "box_jump",
+       "name": "Box Jump",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 3,
+       "isPowerLead": true
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 8
+      }
+     ]
+    }
+   },
+   "sessionLength": "60",
+   "areas": {
+    "ordered": [
+     "quads_knees",
+     "hips",
+     "ankles",
+     "calves",
+     "hamstrings",
+     "lower_back"
+    ],
+    "priority": {
+     "quads_knees": 3,
+     "hips": 3,
+     "hamstrings": 0,
+     "lower_back": 0,
+     "ankles": 3,
+     "calves": 3
+    },
+    "pinnedAreas": [],
+    "mustKeep": {
+     "quads_knees": {
+      "opener": "Box Jump",
+      "power": true
+     },
+     "hips": {
+      "opener": "Box Jump",
+      "power": true
+     }
+    },
+    "opener": {
+     "exerciseId": "box_jump",
+     "name": "Box Jump",
+     "area": "quads_knees",
+     "secondaryArea": "hips",
+     "movement": "squat",
+     "sets": 4,
+     "reps": 3,
+     "isPowerLead": true
+    },
+    "loadFlagged": {},
+    "runFlagged": {},
+    "injuryByArea": {},
+    "openerIsPower": true
+   },
+   "plannedCooldown": [],
+   "weekStretchLedger": {},
+   "warmup": [
+    {
+     "stage": "MOVE",
+     "text": "Reverse Nordic partial range",
+     "dose": "×8-10"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Frog rocks",
+     "dose": "20-30s"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Ankle mobility circles",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Wrist prep: rocks · palm lifts · fist rolls",
+     "dose": "30-45s"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Build into Box Jump — submaximal efforts first, then one at full intent, with full recovery between — 3 min",
+     "dose": null
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "Quads 60-90s each leg",
+     "dose": null
+    },
+    {
+     "stage": "MOVE",
+     "text": "Walking lunges with a twist",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Quadruped rock-back",
+     "dose": "×8"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Couch stretch",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "PNF",
+     "text": "Band-assisted quad: contract 6s → relax → deepen",
+     "dose": "×3-4/side"
+    }
+   ]
+  },
+  {
+   "name": "power opener typed, no id",
+   "description": "Power Clean typed in by name, no exerciseId. Reached: the library guess by name decides it is loaded power",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "planned_session:2026-06-17": {
+     "date": "2026-06-17",
+     "exercises": [
+      {
+       "name": "Power Clean",
+       "exerciseId": null,
+       "sets": 5,
+       "reps": 3
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5
+      }
+     ],
+     "workoutTag": "legs"
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "plannedFocus": "power",
+      "workoutTag": "legs",
+      "exercises": [
+       {
+        "name": "Power Clean",
+        "exerciseId": null,
+        "sets": 5,
+        "reps": 3
+       },
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 4,
+        "reps": 5
+       }
+      ]
+     }
+    }
+   },
+   "sessionType": "strength",
+   "plan": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "power",
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "name": "Power Clean",
+       "exerciseId": null,
+       "sets": 5,
+       "reps": 3
+      },
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5
+      }
+     ]
+    }
+   },
+   "sessionLength": "60",
+   "areas": {
+    "ordered": [
+     "ankles",
+     "calves",
+     "quads_knees",
+     "hips"
+    ],
+    "priority": {
+     "quads_knees": 0,
+     "hips": 0,
+     "ankles": 3,
+     "calves": 3
+    },
+    "pinnedAreas": [],
+    "mustKeep": {},
+    "opener": {
+     "name": "Power Clean",
+     "exerciseId": null,
+     "sets": 5,
+     "reps": 3
+    },
+    "loadFlagged": {},
+    "runFlagged": {},
+    "injuryByArea": {},
+    "openerIsPower": true
+   },
+   "plannedCooldown": [],
+   "weekStretchLedger": {},
+   "warmup": [
+    {
+     "stage": "MOVE",
+     "text": "Pogo hops",
+     "dose": "20"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Pogos",
+     "dose": "×8-10"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Banded squat to stand",
+     "dose": "×8"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Frog rocks",
+     "dose": "20-30s"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Ramp up on Power Clean — singles and doubles to your opening weight, full intent on every rep. Stop the ramp when the speed drops — 4 min",
+     "dose": null
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "Calves 60-90s each leg",
+     "dose": null
+    },
+    {
+     "stage": "MOVE",
+     "text": "Ankle circles + calf raises",
+     "dose": "×10-12"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Quadruped rock-back",
+     "dose": "×8"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Standing quad stretch",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "PNF",
+     "text": "Band-assisted calf against a step or band",
+     "dose": "×3-4/side"
+    }
+   ]
+  }
+ ]
+}

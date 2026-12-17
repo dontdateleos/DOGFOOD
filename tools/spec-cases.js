@@ -346,6 +346,303 @@
     out.review = { description: 'buildWeekReview(last week\'s dates); weekReviewDates() on the frozen day', today: todayStr, weekReviewDates: weekReviewDates(), cases };
   }
 
+  /* =============== PLAN GENERATION: THE BRANCHES THE PLAIN CASES NEVER REACH ===============
+     Same recording as `plan`, plus `call`: how many weeks generateMultiWeekProgram was asked
+     for (more than two only where the branch needs a later week). Each description ends with
+     what was checked to show the case reaches its branch. */
+  {
+    const cases = [];
+    const gen = async (name, desc, seed, numWeeks = 2) => {
+      await wipe(); await seed();
+      const stored = await snapshot();
+      const weeks = await safe(() => generateMultiWeekProgram(numWeeks, 'auto', { includeStrength: true, includeMobility: true, includeRunning: true }));
+      const dates = []; for (let w = 0; w < numWeeks; w++) dates.push(...getWeekDatesForOffset(w));
+      cases.push({ name, description: desc, call: { numWeeks, splitOverride: 'auto', options: { includeStrength: true, includeMobility: true, includeRunning: true } }, stored,
+        weeks: Array.isArray(weeks) ? weeks.map(w => ({ weekNum: w.weekNum, isDeload: w.isDeload, blockPhase: w.blockPhase, weekStart: w.weekStart, result: w.result })) : weeks, plan: await readPlan(dates) });
+    };
+    const str = [{ type: 'strength', detail: 'Stronger' }];
+    const hyp = [{ type: 'hypertrophy', detail: 'Bigger' }];
+    const five = ['Mon', 'Tue', 'Thu', 'Fri', 'Sat'];
+    const four = ['Tue', 'Thu', 'Sat', 'Sun'];
+    /* Choosing a block type in Training Setup: it holds for the block it was chosen in. */
+    const blockOverride = async type => { const { n } = await blockOrdinal(getWeekDatesForOffset(0)[0]); await put('settings:blockTypeOverride', { type, block: n }); };
+    /* Sixteen weeks of four lifting days (enough weeks to count as intermediate, and to have
+       finished blocks behind it), the tags and the logged effort chosen by the case. */
+    const seedLongLifter = async (weeks, opt = {}) => {
+      const tags = opt.tags || ['upper', 'lower', 'upper', 'lower'];
+      const eff = opt.effort ? { effort: { level: opt.effort } } : {};
+      for (let w = weeks - 1; w >= 0; w--) {
+        const base = w * 7 + 1, k = weeks - 1 - w;
+        const days = [base + 6, base + 5, base + 3, base + 2];
+        for (let j = 0; j < 4; j++) {
+          const t = tags[j];
+          const ex = t === 'lower' ? [strengthEx('Back Squat', 'quads_knees', 4, 5, 80 + 2.5 * k, eff), strengthEx('Romanian Deadlift', 'hamstrings', 3, 8, 60 + 2.5 * Math.floor(k / 2), eff)]
+            : [strengthEx('Bench Press', 'chest', 4, 6, 60 + 1.25 * k, eff), strengthEx('Barbell Row', 'thoracic', 4, 8, 50 + 1.25 * k, eff)];
+          await logStrength(days[j], t, ex, 'L' + j + '_');
+        }
+      }
+    };
+    /* Mornings that slide as the weeks go on: shorter sleep, lower HRV, higher resting HR. */
+    const seedSlidingMornings = async (days, seed) => {
+      const R = rng(seed);
+      for (let i = days - 1; i >= 0; i--) {
+        const n = () => R() - 0.5, t = (days - 1 - i) / days;
+        await put(`entry:${ago(i)}`, { date: ago(i), durationHrs: r1(8.3 - 2.6 * t + n() * 0.4), wakeTimeOura: Math.round(10 + 50 * t + n() * 8),
+          hrvOura: Math.round(72 - 36 * t + n() * 4), restingHR: Math.round(48 + 14 * t + n() * 2), respiratoryRate: r1(14.2 + n() * 0.4) });
+      }
+    };
+    const knee = { id: '1781000000000', part: 'left knee', type: 'general', date: ago(5), initialSeverity: 4, movement: 'squat', irritability: 'moderate', halfLife: 45, notes: '', resolved: false };
+    const shoulder = { id: '1781100000000', part: 'right shoulder', type: 'sprain_strain', date: ago(3), initialSeverity: 7, movement: 'push', irritability: 'high', halfLife: 30, notes: '', resolved: false };
+
+    await gen('knee and shoulder injuries', 'Strength 3x60 new, a mild knee (4, moderate: lighter) and a bad shoulder (7, high: swap). Reached: squats flagged injuryLighter, no pressing at all', async () => {
+      await setup({}); await goals(str); await put(`injury:${knee.id}`, knee); await put(`injury:${shoulder.id}`, shoulder); });
+    await gen('tennis in season', 'Strength, four days, tennis on (in season, match Saturday, practice Tuesday). Reached: tennis sport days placed, in-season block, lifts capped at two', async () => {
+      await setup({ availableDays: ['Mon', 'Wed', 'Fri', 'Sat'] }); await goals(str); await put('settings:sports', { tennis: { on: true, season: 'in', gameDays: ['Sat'], days: ['Tue'] } }); });
+    await gen('engine block', 'Strength, five days, Engine block chosen. Reached: a metcon day each week and a finisher on every lift day', async () => {
+      await setup({ availableDays: five }); await goals(str); await blockOverride('engine'); });
+    await gen('benchmark due', 'Strength, five days, after eight weeks of lifting. Reached: a benchmark metcon placed on the last free day of week two', async () => {
+      await setup({ availableDays: five }); await goals(str); await seedLifter(); await seedMornings(56, 11); });
+    await gen('benchmark overdue, results logged', 'As above, with three Round Standard results, the last 50 days ago. Reached: condresult read, the next benchmark key rotates and it is overdue', async () => {
+      await setup({ availableDays: five }); await goals(str); await seedLifter(); await seedMornings(56, 11);
+      for (const [d, score] of [[120, '6 rounds'], [92, '7 rounds'], [50, '7 rounds']])
+        await put(`condresult:${ago(d)}:metcon_023`, { date: ago(d), key: 'metcon_023', kind: 'm', bm: true, score, rpe: 8, at: 1780000000000 - d * 864e5 }); });
+    await gen('finishers on', 'Strength 3x60 new with finishers left on. Reached: a finisher on every lift day', async () => {
+      await setup({ finishers: true }); await goals(str); });
+    await gen('finisher eased before a hard day', 'Strength and running, seven days, finishers on, after eight weeks of both. Reached: a benchmark day after a finisher, so the finisher is eased to a low-cost one (condEased 1 in week two)', async () => {
+      await setup({ availableDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], finishers: true });
+      await goals([{ type: 'strength', detail: 'Stronger' }, { type: 'running', detail: 'Run' }]); await seedRunner(); await seedLifter(); });
+    await gen('supersets and drop sets', 'Muscle 3x60 new with supersets and drop sets on. Reached: supersetPairs and dropSetCount above zero', async () => {
+      await setup({ useSupersets: true, useDropSets: true }); await goals(hyp); });
+    await gen('upper/lower habit', 'Muscle goal, five days, sixteen weeks of upper/lower lifting. Reached: upper_lower split; week one is the deload ending a block', async () => {
+      await setup({ availableDays: five }); await goals(hyp); await seedLongLifter(16); });
+    await gen('push/pull/legs habit', 'Muscle goal, six days, eight weeks of push/pull/legs. Reached: ppl split (push, pull, legs tags), and a benchmark in week two', async () => {
+      await setup({ availableDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] }); await goals(hyp); await seedLifter(); await seedMornings(56, 11); });
+    await gen('goal names the squat', 'Strength goal naming Back Squat, 120 kg by October, no history. Reached: Back Squat marked goalNamed (a strength block, so no demand pressure)', async () => {
+      await setup({}); await goals([{ type: 'strength', role: 'main', detail: '', targetExercise: 'Back Squat', targetWeight: 120, targetDistance: null, targetTime: null, targetDate: '2026-10-01', isMaintenance: false }]); });
+    await gen('muscle goal names the bench', 'Muscle goal naming Bench Press, 120 kg by September, five days, after eight weeks of lifting (bench near 79 kg). Reached: strength demand pressure (about 11.6) turns the last focus to strength, against all hypertrophy without the target', async () => {
+      await setup({ availableDays: five }); await goals([{ type: 'hypertrophy', role: 'main', detail: '', targetExercise: 'Bench Press', targetWeight: 120, targetDistance: null, targetTime: null, targetDate: '2026-09-01', isMaintenance: false }]); await seedLifter(); await seedMornings(56, 11); });
+    await gen('pull-up skill goal', 'Strength 3x60 new with a pull-up skill goal at Negatives. Reached: Pull-up: Negatives placed as isSkillWork', async () => {
+      await setup({}); await put('goals:' + todayStr, { date: todayStr, list: str, skillGoals: [{ category: 'exercise', skill: 'pullup', levelIndex: 3, isMaintenance: false }] }); });
+    await gen('priority muscles', 'Muscle 3x60 new with side delts and biceps as priority muscles. Reached: accessories differ from the same case without them', async () => {
+      await setup({}); await goals(hyp); await put('settings:priorityMuscles', ['side_delts', 'biceps']); });
+    await gen('mobility assessment', 'Strength 3x60 new with a mobility assessment on file (ankles 1, hips 2). Reached: scores read; the cool-downs differ from the same case without it', async () => {
+      await setup({}); await goals(str); await put('settings:mobilityAssessment', { scores: { ankles: 1, hips: 2, shoulders: 3, hamstrings: 2, spine: 4 }, lastUpdated: ago(10), scaleVersion: 2 }); });
+    await gen('logged mobility skill work', 'Strength 3x60 with a deep squat goal and four weeks of logged deep squat holds. Reached: isTestReady true from the logged sessions, so a readiness test lands in the cool-downs', async () => {
+      await setup({}); await put('goals:' + todayStr, { date: todayStr, list: str, skillGoals: [{ category: 'mobility', skill: 'deepsquat', levelIndex: 0, isMaintenance: false }] });
+      for (let d = 27; d >= 1; d -= 2) await put(`training:${ago(d)}:m${d}`, { date: ago(d), slot: 'pm', type: 'mobility', timestamp: Date.now() - d * 864e5,
+        stretches: [{ name: 'Ankle mobility + assisted hold', sets: 3, holdSeconds: 60, area: 'ankles', skill: 'deepsquat', levelIndex: 0, isReadinessTest: false, perSide: false }], totalHoldSeconds: 180 }); });
+    await gen('5K race', 'Running goal: 5 km race on Saturday week two, after eight weeks of runs. Reached: race placed on its day (runType race), race week shaped', async () => {
+      await setup({ availableDays: four }); await goals([{ type: 'running', detail: '5K', targetDistance: 5, targetTime: 28, targetDate: '2026-06-27' }]); await seedRunner(); });
+    await gen('marathon in the taper', 'Running goal: marathon on Sunday week two, so week one is taper and week two race week. Reached: taper volumes and the race on 2026-06-28', async () => {
+      await setup({ availableDays: four }); await goals([{ type: 'running', detail: 'Marathon', targetDistance: 42.2, targetDate: '2026-06-28' }]); await seedRunner(); });
+    await gen('marathon months away', 'Running goal: marathon in November, outside the taper. Reached: a race goal with no taper week', async () => {
+      await setup({ availableDays: four }); await goals([{ type: 'running', detail: 'Marathon', targetDistance: 42.2, targetDate: '2026-11-15' }]); await seedRunner(); });
+    await gen('running starting point', 'Running goal, no runs logged, starting point given (longest 8 km, 3 a week). Reached: distance runs instead of the walk-run level 1 the same case gets without it', async () => {
+      await setup({ availableDays: ['Tue', 'Thu', 'Sat'] }); await goals([{ type: 'running', detail: 'Run' }]); await put('settings:runStartingPoint', { longestKm: 8, perWeek: 3, date: ago(20) }); });
+    await gen('near failure, no mornings', 'Muscle goal, four days, sixteen weeks with every set near failure, no mornings. Reached: block progression grind share above half; tolerance unknown so the factor holds at 1', async () => {
+      await setup({ availableDays: ['Mon', 'Tue', 'Thu', 'Fri'] }); await goals(hyp); await seedLongLifter(16, { effort: 'near_failure', tags: ['full_body', 'full_body', 'full_body', 'full_body'] }); });
+    await gen('near failure, recovery sliding', 'As above, with mornings that worsen as volume climbs. Reached: computeTrainingTolerance flagged, block progression factor 0.9', async () => {
+      await setup({ availableDays: ['Mon', 'Tue', 'Thu', 'Fri'] }); await goals(hyp); await seedLongLifter(16, { effort: 'near_failure', tags: ['full_body', 'full_body', 'full_body', 'full_body'] }); await seedSlidingMornings(112, 21); });
+    await gen('power block', 'Strength 3x60 new, Power block chosen. Reached: power leads (isPowerLead) on lift days', async () => {
+      await setup({}); await goals(str); await blockOverride('power'); });
+    await gen('power block, upper/lower', 'Strength, five days, sixteen weeks of upper/lower: the goal\'s own sequence reaches Power. Reached: power block and upper_lower split together', async () => {
+      await setup({ availableDays: five }); await goals(str); await seedLongLifter(16); });
+    await gen('learned swaps', 'Strength 3x60 new; Barbell Row swapped for Seated Cable Row twice (learned), Back Squat for Leg Press once (not yet). Reached: rows swappedFrom Barbell Row, squats kept', async () => {
+      await setup({}); await goals(str); await put('settings:exerciseSwaps', { 'barbell row': { from: 'Barbell Row', to: 'Seated Cable Row', count: 2, at: 1780000000000 }, 'back squat': { from: 'Back Squat', to: 'Leg Press', count: 1, at: 1780000000000 } }); });
+    await gen('six weeks from new', 'Strength 3x60 new, six weeks generated. Reached: the block\'s deload week (week five of five) and the first week of the next block', async () => {
+      await setup({}); await goals(str); }, 6);
+    out.planBranches = { description: 'generateMultiWeekProgram(call.numWeeks, "auto", all on) on histories that reach the branches the plain plan cases never do: what each week returns and every weekplan block it writes', cases };
+  }
+
+  /* =============== WARM-UP AND COOL-DOWN: INJURIES, PINS, THE LEDGER, OPENERS =============== */
+  {
+    const cases = [];
+    const drills = id => [...document.querySelectorAll(`#${id} button.drill`)].map(el => {
+      const st = el.querySelector('.drill-stage'), tx = el.querySelector('.drill-text'), ds = el.querySelector('.drill-dose');
+      const dose = ds ? ds.textContent.trim() : null;
+      let text = tx ? tx.textContent.trim() : '';
+      if (dose && text.endsWith(dose)) text = text.slice(0, -dose.length).trim();
+      return { stage: st ? st.dataset.stage : null, text, dose };
+    });
+    const one = async (name, desc, type, block, seed) => {
+      await wipe(); await setup({ sessionLength: block.len || '60' }); await goals([{ type: 'strength', detail: 'Stronger' }]);
+      if (seed) await seed();
+      if (block.plan) await put(`weekplan:${todayStr}:am`, block.plan);
+      if (block.plan && block.plan.type === 'strength') await put(`planned_session:${todayStr}`, { date: todayStr, exercises: block.plan.details.exercises, workoutTag: block.plan.details.workoutTag });
+      const stored = await snapshot();
+      todaySessionType = type;
+      for (const id of ['warmupCards', 'mobilityCards']) { const el = document.getElementById(id); if (el) el.innerHTML = ''; }
+      /* The opener's ramp reads the injury flags the last getInjuryMovementFlags() call left
+         behind (INJURY_FLAGS_CACHE), not storage. Refreshed here so they match this case's
+         injuries rather than whatever ran before. */
+      await getInjuryMovementFlags();
+      const areas = await safe(() => computeWarmupAreas());
+      await safe(() => generateWarmup());
+      await safe(() => generateMobility());
+      cases.push({ name, description: desc, stored, sessionType: type, plan: block.plan || null, sessionLength: block.len || '60',
+        areas: areas && !areas.threw ? { ordered: areas.ordered, priority: areas.priority, pinnedAreas: areas.pinnedAreas, mustKeep: areas.mustKeep, opener: areas.opener, loadFlagged: areas.loadFlagged, runFlagged: areas.runFlagged, injuryByArea: areas.injuryByArea, openerIsPower: areas.openerIsPower } : areas,
+        plannedCooldown: await safe(() => plannedCooldownStretches()),
+        weekStretchLedger: await safe(() => loadWeekStretchLedger(getWeekDates())),
+        warmup: drills('warmupCards'),
+        cooldown: drills('mobilityCards') });
+    };
+    const lib = (name, sets, reps, extra = {}) => {
+      const id = Object.keys(EXERCISE_LIBRARY).sort().find(i => EXERCISE_LIBRARY[i].name === name);
+      const e = id ? EXERCISE_LIBRARY[id] : {};
+      return { exerciseId: id || null, name, area: e.area || null, secondaryArea: e.secondaryArea || null, movement: e.movement || null, sets, reps, ...extra };
+    };
+    const legs = { type: 'strength', details: { plannedFocus: 'strength', workoutTag: 'legs', exercises: [lib('Back Squat', 4, 5, { repLow: 3, repHigh: 6 }), lib('Romanian Deadlift', 3, 8), lib('Walking Lunge', 3, 10)] } };
+    const push = { type: 'strength', details: { plannedFocus: 'hypertrophy', workoutTag: 'push', exercises: [lib('Bench Press', 4, 6), lib('Overhead Press', 3, 8), lib('Lateral Raise', 3, 15)] } };
+    /* Six weeks of squats logged with their library id, so the opener has a working weight. */
+    const squatHistory = async () => {
+      const id = lib('Back Squat').exerciseId;
+      for (let w = 5; w >= 0; w--) for (const d of [w * 7 + 2, w * 7 + 5])
+        await logStrength(d, 'legs', [strengthEx('Back Squat', 'quads_knees', 4, 5, 100 + 2.5 * (5 - w), { exerciseId: id, secondaryArea: 'hips', movement: 'squat' })], 'q');
+    };
+    const knee = { id: '1781000000000', part: 'left knee', type: 'general', date: ago(5), initialSeverity: 4, movement: 'squat', irritability: 'moderate', halfLife: 45, notes: '', resolved: false };
+    const shoulder = { id: '1781100000000', part: 'right shoulder', type: 'sprain_strain', date: ago(3), initialSeverity: 7, movement: 'push', irritability: 'high', halfLife: 30, notes: '', resolved: false };
+    const week = getWeekDates();
+
+    await one('squat ramp from history', 'Leg day after six weeks of squats logged with their id. Reached: the ramp names kilos from the working weight', 'strength', { plan: legs }, squatHistory);
+    await one('legs, knee injury', 'Same, with a mild knee injury (4, moderate). Reached: knees in injuryByArea and kept; the ramp is the lighter one', 'strength', { plan: legs }, async () => {
+      await squatHistory(); await put(`injury:${knee.id}`, knee); });
+    await one('push, bad shoulder', 'Push day with a bad shoulder (7, high). Reached: shoulders an injury area, no jumps or loaded range for it', 'strength', { plan: push, len: '45' }, async () => {
+      await put(`injury:${shoulder.id}`, shoulder); });
+    await one('easy run, knee injury', 'Easy 6 km run with the knee injury. Reached: the run warm-up adapts around the knee', 'run', { plan: { type: 'run', details: { runType: 'easy', distanceKm: 6 } } }, async () => {
+      await put(`injury:${knee.id}`, knee); });
+    await one('pinned areas', 'Leg day with thoracic and wrists pinned for today. Reached: pinnedAreas, both kept with priority 5', 'strength', { plan: legs }, async () => {
+      await put(`mobilityPin:${todayStr}`, { date: todayStr, areas: ['thoracic', 'wrists'] }); });
+    await one('stretch ledger', 'Push day midweek: Monday and Tuesday mobility logged (a session and cool-down logs), a planned block on Friday. Reached: a non-empty weekly ledger steers the drills', 'strength', { plan: push }, async () => {
+      await put(`training:${week[0]}:mob`, { date: week[0], slot: 'pm', type: 'mobility', timestamp: Date.now() - 2 * 864e5,
+        stretches: [{ name: 'Couch stretch', sets: 2, holdSeconds: 60, area: 'hips', perSide: true, isReadinessTest: false }, { name: 'Pigeon', sets: 2, holdSeconds: 90, area: 'glutes', perSide: true, isReadinessTest: false }], totalHoldSeconds: 600 });
+      await put(`postMobilityLog:${week[0]}`, { date: week[0], areas: ['chest', 'shoulders'], secondsByArea: { chest: 420, shoulders: 660 } });
+      await put(`postMobilityLog:${week[1]}`, { date: week[1], areas: ['hamstrings'], secondsByArea: { hamstrings: 300 } });
+      await put(`warmupLog:${week[1]}`, { date: week[1], areas: ['ankles'], secondsByArea: { ankles: 0 } });
+      await put(`stretchLedger:${week[4]}`, { date: week[4], secondsByArea: { thoracic: 240, chest: 180 } }); });
+    await one('power opener, loaded', 'Power Clean (barbell, with its id) leads a leg day, after logged cleans. Reached: openerIsPower; the barbell ramp sentence', 'strength', { plan: { type: 'strength', details: { plannedFocus: 'power', workoutTag: 'legs', exercises: [lib('Power Clean', 5, 3, { isPowerLead: true }), lib('Back Squat', 4, 5), lib('Romanian Deadlift', 3, 8)] } } }, async () => {
+      const id = lib('Power Clean').exerciseId;
+      for (const d of [2, 5, 9, 12]) await logStrength(d, 'legs', [strengthEx('Power Clean', 'hips', 5, 3, 60, { exerciseId: id, movement: 'hinge' })], 'pc'); });
+    await one('power opener, jump', 'Box Jump leads a leg day. Reached: openerIsPower, unloaded: the build-into sentence, ankles and calves seeded', 'strength', { plan: { type: 'strength', details: { plannedFocus: 'power', workoutTag: 'legs', exercises: [lib('Box Jump', 4, 3, { isPowerLead: true }), lib('Back Squat', 4, 5), lib('Romanian Deadlift', 3, 8)] } } });
+    await one('power opener typed, no id', 'Power Clean typed in by name, no exerciseId. Reached: the library guess by name decides it is loaded power', 'strength', { plan: { type: 'strength', details: { plannedFocus: 'power', workoutTag: 'legs', exercises: [{ name: 'Power Clean', exerciseId: null, sets: 5, reps: 3 }, lib('Back Squat', 4, 5)] } } });
+    todaySessionType = 'strength';
+    out.warmupBranches = { description: 'As `warmup`, on histories with an active injury, a pinned area, a weekly stretch ledger and loaded or unloaded openers; weekStretchLedger is loadWeekStretchLedger(this week) as the drills saw it', cases };
+  }
+
+  /* =============== LOAD AND CHARGE: HEALTH, FINISHERS, WEIGH-INS, START TIMES, INJURY =============== */
+  {
+    const cases = [];
+    const one = async (name, desc, seed, dates = [todayStr]) => {
+      await wipe(); await seed();
+      const stored = await snapshot();
+      const loads = {};
+      for (const d of dates) loads[d] = await safe(() => computeLoad(d));
+      const sr = await safe(() => computeSystemicReadiness(todayStr));
+      const charge = await safe(async () => { const s = await computeSystemicReadiness(todayStr); return s && s.available ? computeCharge(s) : null; });
+      cases.push({ name, description: desc, stored, load: loads,
+        readiness: sr && !sr.threw ? { available: sr.available, shown: sr.shown, raw: sr.raw, percentile: sr.percentile, gate: sr.gate, gateReason: sr.gateReason } : sr,
+        charge });
+    };
+    const patchEntry = async (d, f) => { let e = { date: d }; try { e = JSON.parse((await window.storage.get(`entry:${d}`)).value); } catch (x) {} await put(`entry:${d}`, f(e)); };
+    const iso = (d, hhmm) => `${d}T${hhmm}:00+10:00`;
+    const sessionsOf = async type => { const res = await window.storage.list('training:'); const out = [];
+      for (const k of [...res.keys].sort()) { const v = JSON.parse((await window.storage.get(k)).value); if (!type || v.type === type) out.push([k, v]); } return out; };
+
+    await one('runner with Health heart rate', 'Runner and mornings; each logged run also on that morning as a Health run with heart rate, and six runs only Health saw. Reached: Health-only runs counted, speed per heartbeat, train hour from the runs\' start times', async () => {
+      await seedRunner(); await seedMornings(56, 12);
+      const R = rng(31);
+      for (const [, s] of await sessionsOf('run')) await patchEntry(s.date, e => ({ ...e, appleRuns: [{ start: iso(s.date, '06:1' + Math.floor(R() * 10)), durationMin: s.durationMin, distanceKm: s.distanceKm, avgHR: Math.round(142 + R() * 14), source: 'Garmin' }] }));
+      for (const d of [3, 10, 17, 24, 31, 38]) await patchEntry(ago(d), e => ({ ...e, appleRuns: [{ start: iso(ago(d), '17:45'), durationMin: 32, distanceKm: 5.4, avgHR: Math.round(138 + R() * 8), source: 'Apple Watch' }] }));
+    }, [todayStr, ago(7)]);
+    await one('lifter with outside workouts', 'Lifter and mornings, plus rides and classes Health recorded (heart rate, one without), one overlapping a logged lift. Reached: outside workouts as their own load, max HR from workouts, the duplicate dropped', async () => {
+      await seedLifter(); await seedMornings(56, 11);
+      const lifts = await sessionsOf('strength');
+      const [k0, s0] = lifts[lifts.length - 1];
+      s0.startedAt = Date.parse(iso(s0.date, '06:30')); s0.timestamp = Date.parse(iso(s0.date, '07:25')); s0.durationMin = 55; await put(k0, s0);
+      await patchEntry(s0.date, e => ({ ...e, appleWorkouts: [{ start: iso(s0.date, '06:32'), end: iso(s0.date, '07:24'), durationMin: 52, kind: 'strength', avgHR: 118, maxHR: 162 }] }));
+      for (const d of [1, 4, 8, 11, 15, 18, 22, 25, 29]) await patchEntry(ago(d), e => ({ ...e, appleWorkouts: [{ start: iso(ago(d), '17:30'), end: iso(ago(d), '18:30'), durationMin: 60, kind: d % 2 ? 'cycle' : 'conditioning', avgHR: 128 + (d % 5) * 3, maxHR: 176 + (d % 3) }] }));
+      await patchEntry(ago(6), e => ({ ...e, appleWorkouts: [{ start: iso(ago(6), '12:00'), durationMin: 40, kind: 'walk' }, { start: iso(ago(6), '18:00'), durationMin: 45, kind: 'sport' }] }));
+    }, [todayStr, ago(7)]);
+    await one('lifter with logged finishers', 'Lifter and mornings, a finisher logged yesterday and a benchmark today. Reached: condresult costs added to the load and to Charge', async () => {
+      await seedLifter(); await seedMornings(56, 11);
+      await put(`condresult:${ago(1)}:finisher_002`, { date: ago(1), key: 'finisher_002', kind: 'f', bm: false, score: 'Done', rpe: 9, at: 1781500000000 });
+      await put(`condresult:${todayStr}:metcon_023`, { date: todayStr, key: 'metcon_023', kind: 'm', bm: true, score: '7 rounds', rpe: 8, at: 1781600000000 });
+    });
+    await one('lifter with weigh-ins, light today', 'Lifter with pull-ups and push-ups (bodyweight), mornings and a daily weigh-in; this morning 2% under trend. Reached: bodyweight trend in the load and the hydration channel', async () => {
+      await seedLifter(); await seedMornings(56, 11);
+      for (const [k, s] of await sessionsOf('strength')) { s.exercises.push(strengthEx('Pull-up', 'thoracic', 3, 8, 0), strengthEx('Push-up', 'chest', 3, 15, 0)); await put(k, s); }
+      const R = rng(41);
+      for (let i = 40; i >= 1; i--) await put(`bodymetrics:${ago(i)}`, { date: ago(i), weight: r1(78.4 - i * 0.01 + (R() - 0.5) * 0.4), source: 'Apple Health' });
+      await put(`bodymetrics:${todayStr}`, { date: todayStr, weight: 76.6, source: 'Apple Health' });
+    }, [todayStr, ago(7)]);
+    const wakeClocks = async () => { for (let i = 55; i >= 0; i--) await patchEntry(ago(i), e => ({ ...e, wakeClock: `05:${String(30 + (i * 7) % 20).padStart(2, '0')}` })); };
+    await one('lifter, wake times only', 'Lifter and mornings with a wake time each morning, no session start times: the baseline for the next case', async () => {
+      await seedLifter(); await seedMornings(56, 11); await wakeClocks(); });
+    await one('lifter with start times', 'As above, every session with startedAt 06:10 Brisbane, soon after waking. Reached: the train hour habit from start times, so hours-since-waking costs (readiness under the case above)', async () => {
+      await seedLifter(); await seedMornings(56, 11); await wakeClocks();
+      for (const [k, s] of await sessionsOf('strength')) { s.startedAt = Date.parse(iso(s.date, '06:10')); s.durationMin = 55; await put(k, s); }
+    });
+    await one('lifter with a bad injury', 'Lifter and mornings with an active shoulder injury at 7. Reached: the injury gate on readiness', async () => {
+      await seedLifter(); await seedMornings(56, 11);
+      await put('injury:1781100000000', { id: '1781100000000', part: 'right shoulder', type: 'sprain_strain', date: ago(3), initialSeverity: 7, movement: 'push', irritability: 'high', halfLife: 30, notes: '', resolved: false });
+    });
+    out.loadBranches = { description: 'As `load`: computeLoad(date), then computeSystemicReadiness(today) and computeCharge, on histories with Health runs and workouts, logged finishers, weigh-ins, session start times and an active injury', cases };
+  }
+
+  /* =============== WEEKLY REVIEW: STRETCH LEDGER, SKILLS, THE DELOAD SIGNAL =============== */
+  {
+    const cases = [];
+    const last = getWeekDatesForOffset(-1);
+    const one = async (name, desc, seed) => {
+      await wipe(); await seed();
+      const stored = await snapshot();
+      cases.push({ name, description: desc, stored, dates: last, review: await safe(() => buildWeekReview(last)),
+        blockPosition: await safe(() => getBlockPosition(todayStr)) });
+    };
+    const mob = (d, id, stretches) => put(`training:${d}:${id}`, { date: d, slot: 'pm', type: 'mobility', timestamp: 1, stretches,
+      totalHoldSeconds: stretches.reduce((a, s) => a + (s.holdSeconds || 0) * (s.sets || 1), 0) });
+    const hold = (name, area, sets, holdSeconds, extra = {}) => ({ name, area, sets, holdSeconds, perSide: false, isReadinessTest: false, ...extra });
+    /* Main lifts logged twice a week inside a manual six-week block that began four weeks
+       before this one; `flat` holds the last weeks at one weight. */
+    const blockLifts = async (flat) => {
+      await put('settings:blockConfig', { length: 6, anchor: shiftDateStr(getWeekDatesForOffset(0)[0], -28), blockIndex: 0, auto: false, lengths: [], early: {} });
+      const ids = { 'Back Squat': 'quads_knees', 'Bench Press': 'chest', 'Deadlift': 'hamstrings' };
+      for (let d = 30; d >= 1; d--) {
+        if (![0, 3].includes((30 - d) % 7)) continue;
+        const k = Math.floor((30 - d) / 3.5);
+        const kg = (base, step) => base + step * (flat ? Math.min(k, 3) : k) - (flat && k > 5 ? 2.5 : 0);
+        await logStrength(d, 'full_body', [strengthEx('Back Squat', ids['Back Squat'], 4, 5, kg(100, 2.5)), strengthEx('Bench Press', ids['Bench Press'], 4, 5, kg(70, 1.25)), strengthEx('Deadlift', ids['Deadlift'], 3, 5, kg(130, 2.5))], 'b');
+      }
+    };
+
+    await one('stretch ledger', 'Last week: three mobility sessions, cool-down and warm-up logs. Reached: stretchTotal, areas touched, two areas at the 600 s target', async () => {
+      await mob(last[0], 'm', [hold('Couch stretch', 'hips', 3, 60, { perSide: true }), hold('Pigeon', 'glutes', 2, 90, { perSide: true })]);
+      await mob(last[2], 'm', [hold('Doorway pec stretch', 'chest', 3, 45), hold('Thread the needle', 'thoracic', 2, 30, { perSide: true })]);
+      await mob(last[5], 'm', [hold('Couch stretch', 'hips', 2, 60, { perSide: true }), hold('Pancake', 'adductors', 3, 40, { reps: null })]);
+      await put(`postMobilityLog:${last[1]}`, { date: last[1], areas: ['hamstrings', 'chest'], secondsByArea: { hamstrings: 360, chest: 300 } });
+      await put(`postMobilityLog:${last[4]}`, { date: last[4], areas: ['hamstrings'], secondsByArea: { hamstrings: 300 } });
+      await put(`warmupLog:${last[3]}`, { date: last[3], areas: ['ankles', 'hips'], secondsByArea: { ankles: 0, hips: 0 } });
+      await put(`stretchLedger:${last[6]}`, { date: last[6], secondsByArea: { calves: 400 } });
+    });
+    await one('skills', 'Pull-up at Negatives with six sessions on target, push-up not logged yet, deep squat with four weeks of holds, middle split at its top level, one held on maintenance. Reached: advance, not-logged hold, mobility dose and test, top', async () => {
+      await put('goals:' + todayStr, { date: todayStr, list: [{ type: 'strength', detail: 'Stronger' }], skillGoals: [
+        { category: 'exercise', skill: 'pullup', levelIndex: 3, isMaintenance: false },
+        { category: 'exercise', skill: 'pushup', levelIndex: 1, isMaintenance: false },
+        { category: 'exercise', skill: 'dip', levelIndex: 2, isMaintenance: true },
+        { category: 'mobility', skill: 'deepsquat', levelIndex: 0, isMaintenance: false },
+        { category: 'mobility', skill: 'middlesplit', levelIndex: PROGRESSION_TREES.mobility.middlesplit.levels.length - 1, isMaintenance: false }] });
+      for (const d of [2, 5, 9, 12, 16, 19]) await logStrength(d, 'full_body', [strengthEx('Pull-up: Negatives', 'thoracic', 3, 5, 0), strengthEx('Back Squat', 'quads_knees', 4, 5, 90)], 'sk');
+      for (let d = 27; d >= 1; d -= 2) await mob(ago(d), 'ds', [hold('Ankle mobility + assisted hold', 'ankles', 3, 60, { skill: 'deepsquat', levelIndex: 0 })]);
+    });
+    await one('main lifts stalled', 'A manual six-week block in its fifth week; squat, bench and deadlift flat for the last sessions. Reached: checkDeloadSignal strong from liftStallReport', async () => { await blockLifts(true); });
+    await one('main lifts moving', 'The same block with every lift still climbing. Reached: liftStallReport with readings and no trigger, so no deload', async () => { await blockLifts(false); });
+    await one('two goals flat', 'The same manual block; a squat goal and a 10 km goal, squat held at 100 kg and runs at 10 km for five weeks, one main lift so no stall trigger. Reached: classifyGoalAdaptation plateauing on both, a moderate deload signal', async () => {
+      await put('settings:blockConfig', { length: 6, anchor: shiftDateStr(getWeekDatesForOffset(0)[0], -28), blockIndex: 0, auto: false, lengths: [], early: {} });
+      await goals([{ type: 'strength', detail: 'Squat 140', targetExercise: 'Back Squat', targetWeight: 140, targetDate: '2026-12-01' }, { type: 'running', detail: '10K', targetDistance: 10, targetDate: '2026-11-01' }]);
+      for (let d = 34; d >= 1; d -= 3) { await logStrength(d, 'legs', [strengthEx('Back Squat', 'quads_knees', 4, 5, 100), strengthEx('Leg Curl', 'hamstrings', 3, 10, 40)], 'g'); await logRun(d + 1, 'easy', 10, 58); }
+    });
+    out.reviewBranches = { description: 'As `review`: buildWeekReview(last week\'s dates), on histories that fill its stretch ledger, skills and deload signal; blockPosition is getBlockPosition(today)', cases };
+  }
+
   await wipe();
   return out;
 })()
