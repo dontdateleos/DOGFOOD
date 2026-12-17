@@ -73,7 +73,7 @@ jobs:
           xcrun simctl launch "$DEV" com.touringgroup.dogfood -PMSample YES -PMScreen train > /dev/null; sleep 12
           mkdir -p native-screens
           for THEME in white black; do
-            for SCREEN in train log loglifts loghero rest fuel recover build track settings backup program block onboarding meal water why checkin trainweek history muscles bodyguide bodymetrics health account mind about scorelog weights programmore confetti confettilate done howto appearance goaledit review allworkouts metric workout workoutedit lift lifts blocks trainrows dayopts injurycheck logmenu blockweek weight legal privacy runstart strength mobility skillsheet; do
+            for SCREEN in train log loglifts loghero rest fuel recover build track settings backup program block onboarding meal water why checkin trainweek history muscles bodyguide bodymetrics health account mind about scorelog weights programmore confetti confettilate done howto appearance goaledit review allworkouts metric workout workoutedit lift lifts blocks trainrows dayopts injurycheck logmenu blockweek weight legal privacy runstart strength mobility skillsheet sharecard; do
               xcrun simctl terminate "$DEV" com.touringgroup.dogfood 2>/dev/null || true
               # onboarding: no sample and a store that is not kept, so the first run shows.
               if [ "$SCREEN" = onboarding ]; then DATA="-PMInMemory YES"; else DATA="-PMSample YES"; fi

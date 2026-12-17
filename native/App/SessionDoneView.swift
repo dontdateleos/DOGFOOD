@@ -184,7 +184,8 @@ struct SessionDoneView: View {
 
     private var buttons: some View {
         HStack(spacing: 10) {
-            ShareLink(item: shareText) {
+            // The card as a picture (stShareCard), through the share sheet.
+            ShareLink(item: ShareCardItem(card: .done(done, today: app.day.today), black: app.theme.mode == .black), preview: SharePreview(done.isBest ? "New best" : "Session done")) {
                 Text("SHARE").studio(12, 500, tracking: 1.68).foregroundStyle(ink)
                     .frame(maxWidth: .infinity).frame(height: 52)
                     .overlay(Capsule().strokeBorder(ink, lineWidth: 1))
@@ -198,14 +199,6 @@ struct SessionDoneView: View {
             }
             .buttonStyle(.studioPill)
         }
-    }
-
-    /// What Share sends: the headline and the session's figures, as plain text.
-    private var shareText: String {
-        let head = done.headline.replacingOccurrences(of: "\n", with: " ")
-        let figs = done.line ?? done.figs.map { "\($0.value) \($0.label)" }.joined(separator: " \u{00B7} ")
-        let best = done.rows.first { $0.kind == .best }.map { "\nNew best \u{00B7} \($0.text)" } ?? ""
-        return "\(head)\n\(figs)\(best)"
     }
 }
 

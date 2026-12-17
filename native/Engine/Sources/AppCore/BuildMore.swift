@@ -349,3 +349,37 @@ public enum RunStart {
         ], result: "Starting at: \(labels[t] ?? t). Regenerate your week to apply it.")
     }
 }
+
+/// The share card (stShareCard): a 1080 x 1350 picture of a moment on a contour background, what
+/// Share on Week in review and Session done hands to the share sheet.
+public struct ShareCard: Equatable {
+    public var seed: Int, amp: Double
+    public var label: String, big: String, lines: [String]
+
+    /// Week in review's: "Week of 8 Jun", the sessions, the bests, km and tonnes.
+    public static func week(_ m: ReviewPage) -> ShareCard {
+        let big = (m.planned > 0 ? "\(m.done) of \(m.planned)" : "\(m.sessions)") + "\nsessions"
+        let lines = ["\(m.bestCount) \(m.bestCount == 1 ? "best" : "bests")", m.km > 0 ? "\(JS.str(m.km)) km run" : "",
+                     m.tonnes > 0 ? "\(JS.str(m.tonnes)) t lifted" : ""].filter { !$0.isEmpty }
+        return ShareCard(seed: 3, amp: m.allDone ? 1.4 : 1.1, label: "Week of " + ReviewPage.dm(m.start), big: big, lines: lines)
+    }
+
+    /// Session done's: a new best leads; otherwise the day and the headline. The lines are what
+    /// today moved, up to three (the web runs each name into its figure; a space is kept here).
+    public static func done(_ d: SessionDone, today: String) -> ShareCard {
+        let lines = d.moved.prefix(3).map { "\($0.name) \($0.sub)" }
+        if let b = d.rows.first(where: { $0.kind == .best }) {
+            return ShareCard(seed: 1, amp: 1.4, label: "New best", big: b.text.replacingOccurrences(of: " \u{00B7} ", with: " "), lines: lines)
+        }
+        return ShareCard(seed: 1, amp: 1.25, label: longDay(today), big: d.headline, lines: lines)
+    }
+
+    /// en-GB { weekday: long, day: numeric, month: short } without its comma: "Wednesday 17 Jun".
+    public static func longDay(_ d: String) -> String {
+        let days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        let p = d.split(separator: "-").compactMap { Int($0) }
+        guard p.count == 3 else { return d }
+        return "\(days[(Day.weekdayMon0(d) + 1) % 7]) \(p[2]) \(months[p[1] - 1])"
+    }
+}

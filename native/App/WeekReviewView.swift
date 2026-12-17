@@ -82,6 +82,10 @@ struct WeekReviewView: View {
                 .ignoresSafeArea(edges: .top)
         }
         .background(theme.paper)
+        #if DEBUG
+        // -PMScreen sharecard: the week's share card, as Share draws it.
+        .overlay { if UserDefaults.standard.string(forKey: "PMScreen") == "sharecard" { ShareCardPreview(card: .week(m)) } }
+        #endif
         .onAppear {
             // Every planned session done: confetti, once a week.
             if m.allDone && !MotionShots.still { app.celebrateOnce("week-all-done:\(m.start)") }
@@ -161,7 +165,8 @@ struct WeekReviewView: View {
             }
             .buttonStyle(.studioPill)
             if m.sessions > 0 {
-                ShareLink(item: shareText(m)) {
+                // The card as a picture (stShareCard), through the share sheet.
+                ShareLink(item: ShareCardItem(card: .week(m), black: theme.mode == .black), preview: SharePreview("Week of \(m.range.components(separatedBy: " to ").first ?? "")")) {
                     Text("SHARE THIS WEEK").studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
                         .frame(maxWidth: .infinity).frame(height: 46)
                         .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
@@ -170,14 +175,6 @@ struct WeekReviewView: View {
                 .buttonStyle(.studioPill)
             }
         }
-    }
-
-    /// What Share sends: the week's count and its lines, as plain text.
-    private func shareText(_ m: ReviewPage) -> String {
-        let big = (m.planned > 0 ? "\(m.done) of \(m.planned)" : "\(m.sessions)") + " sessions"
-        let lines = ["\(m.bestCount) \(m.bestCount == 1 ? "best" : "bests")", m.km > 0 ? "\(m.tiles.first { $0.unit == "km" }?.big ?? "") km run" : "",
-                     m.tonnes > 0 ? "\(m.tiles.first { $0.unit == "t" }?.big ?? "") t lifted" : ""].filter { !$0.isEmpty }
-        return "Week of \(m.range.components(separatedBy: " to ").first ?? "")\n\(big)\n" + lines.joined(separator: " \u{00B7} ")
     }
 }
 

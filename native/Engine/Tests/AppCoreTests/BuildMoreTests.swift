@@ -84,4 +84,21 @@ extension BuildMoreTests {
         XCTAssertEqual(RunStart.save(far: 5, often: 1, today: "2026-06-17").writes[0].value?.description,
                        "{\"longestKm\":5,\"perWeek\":1,\"date\":\"2026-06-17\"}")
     }
+
+    /// The share cards, against the arguments the web hands stShareCard on the same screens.
+    func testShareCards() throws {
+        let m = ReviewPage(day: TrainTests.day, records: TrainTests.records, content: RecoverFuelTests.content)
+        XCTAssertEqual(ShareCard.week(m), ShareCard(seed: 3, amp: 1.1, label: "Week of 8 Jun", big: "2\nsessions", lines: ["0 bests", "7.2 km run"]))
+        var l = LogSheet(TrainTests.today)
+        for i in l.lifts.indices { for j in l.lifts[i].sets.indices { l.lifts[i].sets[j].done = true } }
+        let out = l.saveRecords(nowMs: TrainTests.day.nowMs, morningScore: 41.5)
+        var pairs = TrainTests.records.keys.map { (key: $0, value: TrainTests.records[$0]!) }
+        for w in out { pairs.removeAll { $0.key == w.key }; if let v = w.value { pairs.append((w.key, v)) } }
+        let d = try XCTUnwrap(SessionDone(day: TrainTests.day, records: RecordBag(pairs), content: TrainTests.content))
+        // The web's line reads "Back Squat125.5 kg est. max" (textContent runs the two together).
+        XCTAssertEqual(ShareCard.done(d, today: "2026-06-17"),
+                       ShareCard(seed: 1, amp: 1.4, label: "New best", big: "Back Squat 107.5 kg \u{00D7} 5", lines: ["Back Squat 125.5 kg est. max"]))
+        XCTAssertEqual(ShareCard.longDay("2026-06-17"), "Wednesday 17 Jun")
+        XCTAssertEqual(ShareCard.longDay("2026-06-21"), "Sunday 21 Jun")
+    }
 }

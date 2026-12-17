@@ -40,11 +40,12 @@ enum Contours {
 
     /// One path per level, lowest first. The draw-in delays them by the web's --i (11 - level), so the
     /// highest level comes first and the lowest last.
-    static func levels(seed: Int, amp: Double = 1) -> [Path] {
-        let key = "\(seed)|\(amp)"
+    /// `height` is the grid's depth in the 300-wide space (the share card samples 700, stGrid(f, 700)).
+    static func levels(seed: Int, amp: Double = 1, height: Int = H) -> [Path] {
+        let key = "\(seed)|\(amp)|\(height)"
         if let p = levelCache[key] { return p }
         let f = field(Double(seed), amp)
-        let s = 5.0, cols = Int((300 / s).rounded(.up)) + 1, rows = Int((Double(H) / s).rounded(.up)) + 1
+        let s = 5.0, cols = Int((300 / s).rounded(.up)) + 1, rows = Int((Double(height) / s).rounded(.up)) + 1
         var v = [Float](repeating: 0, count: cols * rows)
         for j in 0..<rows { for i in 0..<cols { v[j * cols + i] = Float(f(Double(i) * s, Double(j) * s)) } }
         var out: [Path] = []
