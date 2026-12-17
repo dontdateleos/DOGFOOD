@@ -49,6 +49,30 @@ final class TrainTests: XCTestCase {
         XCTAssertEqual(l.cooldown?.drills.count, 5)
     }
 
+    func testLiftActions() {
+        var l = LogSheet(Self.today)
+        let n = l.lifts[1].sets.count
+        l.addSet(lift: 1)
+        XCTAssertEqual(l.lifts[1].sets.count, n + 1)
+        XCTAssertEqual(l.lifts[1].sets.last?.done, false)
+        XCTAssertEqual(l.lifts[1].sets.last?.weight, l.lifts[1].sets[n - 1].weight)
+        l.lifts[1].sets[n].weight = 99
+        l.sameAsFirst(lift: 1)
+        XCTAssertEqual(l.lifts[1].sets[n].weight, l.lifts[1].sets[0].weight)
+        let gone = l.deleteSet(lift: 1, set: 0)
+        XCTAssertNotNil(gone)
+        XCTAssertEqual(l.lifts[1].sets.count, n)
+        l.insertSet(gone!, lift: 1, at: 0)
+        XCTAssertEqual(l.lifts[1].sets.count, n + 1)
+        XCTAssertEqual(l.roundKg(108.6), 107.5)
+        XCTAssertEqual(l.roundKg(5), 20)
+        // Felt easy: every set done, 2 or more in reserve → nextkg at the next plate jump.
+        l.lifts[0].rir = 2
+        let nk = try! XCTUnwrap(l.nextKg(lift: 0, today: "2026-06-17"))
+        XCTAssertEqual(nk.key, "nextkg:back squat")
+        XCTAssertEqual(nk.kg, 110)
+    }
+
     func testLifts() {
         let l = LogSheet(Self.today)
         XCTAssertEqual(l.progressLine, "4 of 13 sets \u{00B7} Medicine Ball Rotational Throw")

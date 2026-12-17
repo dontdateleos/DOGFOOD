@@ -159,6 +159,39 @@ public struct LogSheet {
         }
     }
 
+    // MARK: the lift's own actions (the old app's "+ Add set" and its ⋯ menu)
+
+    /// + Add set: another set like the last, not done.
+    public mutating func addSet(lift li: Int) {
+        guard lifts.indices.contains(li), let last = lifts[li].sets.last else { return }
+        lifts[li].sets.append(SetRow(reps: last.reps, weight: last.weight, done: false))
+    }
+    /// Same as set 1: every set not yet done takes set 1's reps and weight.
+    public mutating func sameAsFirst(lift li: Int) {
+        guard lifts.indices.contains(li), let first = lifts[li].sets.first else { return }
+        for j in lifts[li].sets.indices.dropFirst() where !lifts[li].sets[j].done {
+            lifts[li].sets[j].reps = first.reps; lifts[li].sets[j].weight = first.weight
+        }
+    }
+    /// A row swiped away (never the last set). Gives back the set, for Undo.
+    public mutating func deleteSet(lift li: Int, set si: Int) -> SetRow? {
+        guard lifts.indices.contains(li), lifts[li].sets.count > 1, lifts[li].sets.indices.contains(si) else { return nil }
+        return lifts[li].sets.remove(at: si)
+    }
+    public mutating func insertSet(_ x: SetRow, lift li: Int, at si: Int) {
+        guard lifts.indices.contains(li) else { return }
+        lifts[li].sets.insert(x, at: min(si, lifts[li].sets.count))
+    }
+    /// lfRound: to the plate jump, never under the 20 kg bar.
+    public func roundKg(_ kg: Double) -> Double { max(20, (kg / plateJump).rounded() * plateJump) }
+    /// "Felt easy. +2.5 kg next time?" → Yes: nextkg:<lift>, read by the lift's next session.
+    public func nextKg(lift li: Int, today: String) -> (key: String, value: JSONValue?, kg: Double)? {
+        guard lifts.indices.contains(li), lifts[li].feltEasy(jump: plateJump) != nil, let w = lifts[li].sets.last?.weight else { return nil }
+        let kg = roundKg(w + plateJump)
+        let key = "nextkg:" + lifts[li].name.trimmingCharacters(in: .whitespaces).lowercased()
+        return (key, .object(JSONObject([("kg", .number(JSONNumber(kg))), ("date", .string(today))])), kg)
+    }
+
     public var totalSets: Int { lifts.reduce(0) { $0 + $1.sets.count } }
     public var doneSets: Int { lifts.reduce(0) { $0 + $1.sets.filter(\.done).count } }
     /// The next set to log: the first lift with a set not done.

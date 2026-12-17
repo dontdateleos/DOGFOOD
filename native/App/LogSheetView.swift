@@ -24,6 +24,14 @@ struct LogSheetView: View {
     @State private var summary: LiftSummary? = nil
     /// Each warm-up and cool-down row's exercise figure, by the row's key (FigureView.swift).
     @State private var drillFigs: [String: String] = [:]
+    /// The lift whose ⋯ menu is open; the set row swiped open to Delete; How-to over the sheet;
+    /// the last deleted set, for Undo; a short line (Next time, Paired …).
+    @State private var moreOpen: Int? = nil
+    @State private var openRow: (lift: Int, set: Int)? = nil
+    @State private var rowDrag: CGFloat = 0
+    @State private var howTo: String? = nil
+    @State private var undoSet: (lift: Int, set: Int, row: LogSheet.SetRow)? = nil
+    @State private var note: String? = nil
 
     var body: some View {
         let theme = app.theme
@@ -76,6 +84,33 @@ struct LogSheetView: View {
                     .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(
                         insertion: .opacity.combined(with: .offset(y: Motion.restInFrom)).animation(Motion.restIn.animation.delay(Motion.restWaitMs / 1000)),
                         removal: .identity))
+                }
+            }
+            .overlay(alignment: .bottom) {
+                // Set deleted · Undo (4 s), and the sheet's own short notes.
+                if let u = undoSet {
+                    ToastPill(text: "Set deleted", theme: theme) {
+                        Button {
+                            if var s = sheet { s.insertSet(u.row, lift: u.lift, at: u.set); sheet = s; writeDraft(s) }
+                            undoSet = nil
+                        } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
+                        .buttonStyle(.studio)
+                    }
+                    .padding(.bottom, 100)
+                    .task { try? await Task.sleep(for: .seconds(4)); undoSet = nil }
+                } else if let n = note {
+                    ToastPill(text: n, theme: theme).padding(.bottom, 100).id(n)
+                        .task { try? await Task.sleep(for: .milliseconds(Int(Motion.toastMs))); if note == n { note = nil } }
+                }
+            }
+            .overlay(alignment: .bottom) {
+                // How-to, from the lift's ⋯ menu, on the sheet spring over the log sheet.
+                if let n = howTo {
+                    ZStack(alignment: .bottom) {
+                        SheetScrim { howTo = nil }.transition(.scrim(reduce: reduce))
+                        HowToSheet(name: n) { howTo = nil }.transition(.sheet(reduce: reduce))
+                    }
+                    .ignoresSafeArea(edges: .bottom)
                 }
             }
             .overlay {
@@ -325,10 +360,18 @@ struct LogSheetView: View {
                 .padding(.top, 12)
             }
             if let fe = l.feltEasy(jump: s.plateJump) {
+                let nk = s.nextKg(lift: li, today: app.day.today)
+                let set = nk.map { app.records.object($0.key)?.number("kg") == $0.kg && app.records.object($0.key)?.string("date") == app.day.today } ?? false
                 HStack {
-                    Text(fe).studio(13, 500)
+                    Text(set ? "Next time: \(fmt(nk?.kg)) kg" : fe).studio(13, 500)
                     Spacer()
-                    Text("Yes").studio(13, 500)
+                    if set { Text("\u{2713}").studio(13, 500) } else {
+                        Button {
+                            guard let nk else { return }
+                            app.write([(nk.key, nk.value)]); note = "Next time: \(fmt(nk.kg)) kg"
+                        } label: { Text("Yes").studio(13, 500).frame(height: 38).contentShape(Rectangle()) }
+                        .buttonStyle(.studio)
+                    }
                 }
                 .foregroundStyle(theme.ink)
                 .padding(.horizontal, 15)
@@ -336,7 +379,49 @@ struct LogSheetView: View {
                 .overlay(Rectangle().strokeBorder(theme.line, lineWidth: 1))
                 .padding(.top, 18)
             }
+            liftActions(li, l, theme).padding(.top, 6)
         }
+    }
+
+    /// "+ Add set" and the lift's ⋯ (Same as set 1, How-to), as the old app's st-acts and lf-menu.
+    private func liftActions(_ li: Int, _ l: LogSheet.Lift, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 18) {
+                Button { change { $0.addSet(lift: li) } } label: {
+                    Text("+ ADD SET").studio(12, 500, tracking: 1.2).foregroundStyle(theme.dim).padding(.vertical, 10)
+                }
+                .buttonStyle(.studio)
+                Button { withAnimation(Motion.collapse.animation) { moreOpen = moreOpen == li ? nil : li } } label: {
+                    Text("\u{22EF}").studio(20, 500).foregroundStyle(theme.dim).frame(minWidth: 44, minHeight: 40)
+                }
+                .buttonStyle(.studio)
+                .accessibilityLabel("More for this lift")
+            }
+            if moreOpen == li {
+                VStack(spacing: 0) {
+                    Rule(theme: theme)
+                    if l.sets.count > 1 { menuRow("Same as set 1", theme) { change { $0.sameAsFirst(lift: li) }; moreOpen = nil } }
+                    menuRow("How-to", theme) { moreOpen = nil; withAnimation { howTo = l.name } }
+                }
+                .transition(.opacity)
+            }
+        }
+    }
+
+    private func menuRow(_ t: String, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
+        Button(action: tap) {
+            VStack(spacing: 0) {
+                Text(t).studio(15, 400).foregroundStyle(theme.ink).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                Rule(theme: theme)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+    }
+
+    private func change(_ f: (inout LogSheet) -> Void) {
+        guard var s = sheet else { return }
+        f(&s); sheet = s; writeDraft(s)
     }
 
     private func setRow(_ li: Int, _ si: Int, _ l: LogSheet.Lift, _ x: LogSheet.SetRow, _ theme: Theme) -> some View {
@@ -370,6 +455,32 @@ struct LogSheetView: View {
             .buttonStyle(.studio)
         }
         .frame(height: 68)
+        // Swipe a row left to show Delete; keep going (past 150 pt) and it goes, with Undo. Right puts it back.
+        .offset(x: isOpen(li, si) ? -92 : 0)
+        .animation(Motion.collapse.animation, value: isOpen(li, si))
+        .background(alignment: .trailing) {
+            if isOpen(li, si) {
+                Button {
+                    deleteSet(li, si)
+                } label: { Text("Delete").studio(13, 500).foregroundStyle(.white).frame(width: 84, height: 56).background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0xB3261E))) }
+                .buttonStyle(.studio)
+                .transition(.opacity)
+            }
+        }
+        .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { g in
+            let d = g.translation.width, dy = g.translation.height
+            guard abs(d) >= 40, abs(d) >= abs(dy) * 1.5 else { return }
+            if d < -150 { deleteSet(li, si); return }
+            if d < 0 { openRow = (li, si); Haptics.play(.tick) } else if isOpen(li, si) { openRow = nil }
+        })
+    }
+
+    private func isOpen(_ li: Int, _ si: Int) -> Bool { openRow?.lift == li && openRow?.set == si }
+    private func deleteSet(_ li: Int, _ si: Int) {
+        guard var s = sheet, let gone = s.deleteSet(lift: li, set: si) else { return }
+        sheet = s; writeDraft(s); openRow = nil
+        Haptics.play(.thud)
+        undoSet = (li, si, gone)
     }
 
     private func box(_ text: String, _ theme: Theme, tap: @escaping () -> Void) -> some View {
