@@ -89,9 +89,10 @@ struct SheetPage<Content: View>: View {
                             .overlay(BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 20, height: 20))
                     }
                     .buttonStyle(.studio).padding(.leading, 14).padding(.top, 12)
-                    Text(title).studio(40, 300, tracking: -1.2).foregroundStyle(theme.ink).padding(.leading, gutter + 1).padding(.top, 2)
+                    // The old app's page title: 34 pt light, spaced -1.7.
+                    Text(title).studio(34, 300, tracking: -1.7).foregroundStyle(theme.ink).padding(.leading, gutter + 1).padding(.top, -1)
                         .frame(height: 50)
-                    Rule(theme: theme).padding(.top, 2)
+                    Rule(theme: theme).padding(.top, 8)
                     content()
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 40)
