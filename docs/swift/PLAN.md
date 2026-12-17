@@ -144,3 +144,19 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
     native shots sit 47 pt lower (status bar; the web shots have none).
   - Not done: cooldown stage minutes, timer runs from sheet open, ticked drills don't write `warmupLog`,
     `morningScore` isn't saved with the session, the Week segment.
+- 2026-12-17: step 3 goes on: the rest countdown, Recover and Fuel.
+  - Rest: ticking a set (or Log set) starts the rest the set calls for (`lfRestSeconds`; 90 s with smart
+    rest off, as in the sample) and shows the full-screen countdown: big clock, fifty ticks, Next, +30s,
+    Skip, close. Close hides it and the rest runs on; it ends on its own. Shot as `rest` (web and native).
+  - Recover: Charge, Sleep, Streak, Mind chips, Today / Week, the figure (Charge with its gauge against
+    your normal), the band pill and line, the rows, the colophon. Writes `chargeWoke:<day>` and a learned
+    `settings:sleepNeed` as the web does. Fuel: Nutrition and Hydration, the line, Log meal, calories with
+    its bar, protein, the nudge row and More details; Week shows bars.
+  - AppCore: `Readings` (Engine readiness and Charge from records), `Pillars` (targets, scores, energy
+    availability, body trend, balance, bands), `RecoverScreen`, `FuelScreen`, `RestTimer`; tests check the
+    web's own numbers and copy for the sample. `spec/constants.json` is bundled (conditioning costs).
+    136 tests green on Linux. The tab mark in the header now ends at the gear, as on the web.
+  - Differs: Skip's word shows (the web paints it in the pill's colour); the countdown's two-line lift
+    name sits about 8 pt higher (SwiftUI can't tighten line height). Not done: Charge Week recap ("Helped
+    most / Cost most"), the learned drain factor (always 1 here), the lift summary after a lift's last
+    set, Apple Health rows, the macro ring, See why / Log meal / Check in actions, picking a rest length.
