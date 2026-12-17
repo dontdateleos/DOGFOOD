@@ -2,7 +2,7 @@
 
 2026-12-17, before the first TestFlight build that replaces the current app. Train and the log
 sheet were left out (another worker was still on them). Everything here was checked in the code,
-not taken from earlier notes. Tests: `cd native/Engine && swift test` (264 on Linux, 1 skipped),
+not taken from earlier notes. Tests: `cd native/Engine && swift test` (261 on Linux, 1 skipped),
 `node tools/engine-tests.mjs` 312/312.
 
 ## Fixed in this audit
