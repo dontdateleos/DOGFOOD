@@ -19326,12 +19326,6 @@ function pearson(xs, ys, ws){
 /* Kish's effective sample size. Twenty-five sessions of which four carry full weight and the
    rest a quarter are not twenty-five observations, and pretending otherwise would hand the
    shrinkage below an error bar it has not earned. */
-function kishN(ws){
-  if(!ws || !ws.length) return 0;
-  const s = ws.reduce((a,b)=>a+b, 0);
-  const s2 = ws.reduce((a,b)=>a+b*b, 0);
-  return s2 === 0 ? 0 : (s*s)/s2;
-}
 
 /* ONE READ PER KEY, NOT ONE PER CALLER.
 
@@ -21321,18 +21315,6 @@ function chipBlinkOnce(then){
     }, t.open + 40);
   }, t.shut + 25);
 }
-function chipGaze(x, y, ms, holdMs){
-  const el = chipGazeEl();
-  if(!el || eyeMotionOff()) return;
-  el.style.setProperty('--eye-gaze-ms', (ms || 240) + 'ms');
-  el.style.setProperty('--eye-gaze-x', (x || 0) + 'px');
-  el.style.setProperty('--eye-gaze-y', (y || 0) + 'px');
-  if(holdMs != null) setTimeout(()=>{
-    const back = chipGazeEl();
-    if(back){ back.style.setProperty('--eye-gaze-ms', Math.round((ms || 240) * 1.6) + 'ms');
-              back.style.setProperty('--eye-gaze-x', '0px'); back.style.setProperty('--eye-gaze-y', '0px'); }
-  }, holdMs);
-}
 function scheduleChipIdle(delay){
   clearTimeout(chipTimer);
   if(eyeMotionOff() || !chipEyes()) return;
@@ -22480,13 +22462,6 @@ async function computeTissueReadiness(asOfDate){
    readiness output already was. */
 
 /* The sentence no competitor can produce, because none of them know when you woke up. */
-function cnsWindowLine(cr){
-  const c = cr && cr.circadian;
-  if(!c || !c.available || c.hoursToPeak == null) return null;
-  if(c.hoursToPeak >= 1.5) return `Your strongest window is about ${Math.round(c.hoursToPeak)}h away, if the session can wait.`;
-  if(c.hoursToPeak <= -3) return 'You are past your strongest window for today by a few hours.';
-  return 'You are in your strongest window now.';
-}
 
 /* ================= SCORE 1 — SYSTEMIC READINESS =================
    What the incumbents call "readiness": how much total systemic stress can you absorb today.
@@ -23550,14 +23525,6 @@ async function pillarSettings(){
   try{ const s = JSON.parse((await window.storage.get('settings:fuelTarget')).value); if(s){ if(s.cal > 0) o.cal = +s.cal; if(s.protein > 0) o.protein = +s.protein; if(s.waterL > 0) o.waterL = +s.waterL; } } catch(e){}
   try{ const g = JSON.parse((await window.storage.get('settings:bodyGoal')).value); if(g && ['lose', 'maintain', 'gain'].includes(g.dir)) o.goal = g.dir; } catch(e){}
   return o;
-}
-async function pillarBodyRows(){
-  const rows = [];
-  try{
-    const br = await window.storage.list('bodymetrics:'); const ds = ((br && br.keys) || []).map(k=> k.replace('bodymetrics:', '')).sort();
-    for(const d of ds){ try{ const b = JSON.parse((await window.storage.get('bodymetrics:' + d)).value); rows.push({ d, w: b && b.weight > 0 ? +b.weight : null, bf: b && b.bodyFat > 0 ? +b.bodyFat : null }); } catch(e){} }
-  } catch(e){}
-  return rows;
 }
 /* ONE WEIGHT TREND. The least-squares slope of weigh-ins, with its standard error, used by the
    Fuel body trend, the weekly check and the block's weight guidance (weightTrend), so the app
@@ -34120,31 +34087,6 @@ const BAND_SAY = {
 };
 /* THE OTHER FACTORS, KEPT SHORT. The band sets the headline; one short fragment from the numbers on the
    same tab follows it, so the advice moves when they do. */
-function bandFactors(kind, c){
-  const pc = v=> Math.round(Math.max(0, v) * 100) + '%';
-  try{
-    if(kind === 'charge'){
-      const sr = c.sr; if(!sr || !sr.available) return '';
-      const d = srDriversToday(sr), low = d[0], high = d[d.length - 1];
-      if(c.ch < 56 && low && low.pts <= -1.5) return ` Holding it back: ${String(low.label).replace(/^[A-Z](?=[a-z])/, c=> c.toLowerCase())} (${fmtPts(low.pts)}).`;
-      if(c.ch >= 56 && high && high.pts >= 1.5) return ` Helping: ${String(high.label).replace(/^[A-Z](?=[a-z])/, c=> c.toLowerCase())} (${fmtPts(high.pts)}).`;
-      return '';
-    }
-    if(kind === 'sleep'){
-      if(c.hrs == null) return '';
-      return ` ${c.hrs.toFixed(1)} h` + (c.B && c.B.sleepAvg != null ? `, average ${c.B.sleepAvg.toFixed(1)} h.` : '.');
-    }
-    if(kind === 'fuel'){
-      const P = c.P; if(!P || P.calR == null) return '';
-      return ` Calories ${pc(P.calR)}` + (P.hasProtein && P.proteinR != null ? `, protein ${pc(P.proteinR)}.` : '.');
-    }
-    if(kind === 'hydration'){
-      const P = c.P; if(!P || P.water == null) return '';
-      return ` ${(P.water / 1000).toFixed(1)} of ${(P.t.water / 1000).toFixed(1)} L.`;
-    }
-  }catch(e){}
-  return '';
-}
 function bandSay(kind, v, early){
   const b = scoreBand(v, early, kind === 'charge' ? null : 'target');
   if(!b || b.k === 'early') return null;
@@ -34155,10 +34097,6 @@ function pmBandApply(el, hero){
   if(!el || !hero) return;
   if(hero.dataset.bk){ el.dataset.band = hero.dataset.bl; el.dataset.bk = hero.dataset.bk; }
   else { delete el.dataset.band; delete el.dataset.bk; }
-}
-function bandChipHtml(v, early){
-  const b = scoreBand(v, early);
-  return b ? `<span class="band-chip band-${b.k}"${b.k === 'early' ? '' : ' style="color:#fff!important"'}>${b.label}</span>` : '';
 }
 function setScoreBand(v, early, band){
   const el = document.getElementById('scoreBand'); if(!el) return;
@@ -34780,9 +34718,6 @@ function playGlitch(el, key, px, bleed){
 }
 
 const SCORE_FADE_STEP = 0.065;   // per day back, over six days
-function scoredIndices(){
-  return scoreDays.map((d, i)=> d.score != null ? i : -1).filter(i=>i >= 0);
-}
 /* THE DAY BEFORE WHICHEVER DAY IS ON THE BAND.
 
    scoreDays is the one place a past score exists on the SAME SCALE as the number on screen,
@@ -42600,18 +42535,6 @@ async function getWeekBulletproofingCoverage(){
 // Reads the warmupLog records now written each time generateWarmup runs. Same
 // area-to-domain mapping as bulletproofing coverage, since warm-up areas use the same
 // naming as exercise-tagging areas, not the assessment's domain keys directly.
-async function getWeekWarmupCoverage(){
-  const covered = new Set();
-  const dates = getWeekDates();
-  for(const date of dates){
-    try{
-      const r = await window.storage.get(`warmupLog:${date}`);
-      const log = JSON.parse(r.value);
-      (log.areas||[]).forEach(a=> mobilityDomainsForArea(a).forEach(d => covered.add(d)));
-    } catch(e){}
-  }
-  return covered;
-}
 
 // Third and final coverage source — a person's own LOGGED dedicated mobility sessions
 // (not just bulletproofing/warm-up). Reuses getMobilityCoverage's existing
@@ -47057,10 +46980,6 @@ function mainSportOf(sports){
 }
 // The golf settings when golf is switched on, otherwise null — kept for the callers that only
 // ever asked about golf.
-async function golfSettings(){
-  const g = sportEntryFrom('golf', (await getSportSettings()).golf);
-  return g ? { season: g.season, roundDays: g.gameDays } : null;
-}
 // The sport a planned block is a day of, or null.
 const sportOfBlock = block => (block && block.details && block.details.sport && SPORTS[block.details.sport]) ? block.details.sport : null;
 /* Which days this week are sport days, from today on: one entry per sport and day, game
