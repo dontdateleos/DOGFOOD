@@ -3,8 +3,8 @@ import Foundation
 /* Charge (computeCharge): the morning's readiness, then what the day has spent of it. Each lift
    or run costs points sized against your typical session of that kind over the last 60 days,
    easing to 60% over eight hours; a long day and steps well past your usual cost a little more.
-   The fuel and water drains (pillarDrains) and logged conditioning are handed in as extra parts
-   until they are ported. */
+   A logged finisher or metcon costs by how hard it is on recovery. The fuel and water drains
+   (pillarDrains) are handed in as extra parts until they are ported. */
 public enum Charge {
     public static let sessionTypical = 13.0, sessionMin = 4.0, sessionMax = 30.0
     public static let stepsPerPoint = 2000.0, activityMax = 8.0
@@ -29,6 +29,29 @@ public enum Charge {
     public struct Entry { public var wakeClock: String?; public var steps: Double?; public var appleRuns: [HealthRun]?
         public init(wakeClock: String? = nil, steps: Double? = nil, appleRuns: [HealthRun]? = nil) { self.wakeClock = wakeClock; self.steps = steps; self.appleRuns = appleRuns } }
 
+    public static let condChargeCostTable: [String: Double] = ["l": 2, "m": 4, "h": 6]   // COND_CHARGE_COST
+    /// A logged finisher or metcon result (condresult:<date>:<key>).
+    public struct CondResult: Decodable { public var date: String; public var key: String; public var rpe: Double?; public var at: Double?
+        public init(date: String, key: String, rpe: Double?, at: Double?) { self.date = date; self.key = key; self.rpe = rpe; self.at = at }
+        enum K: String, CodingKey { case date, key, rpe, at }
+        public init(from d: Decoder) throws { let c = try d.container(keyedBy: K.self); date = c.str(.date) ?? ""; key = c.str(.key) ?? ""; rpe = c.num(.rpe); at = c.num(.at) }
+        /// listCondResults: those with a key and a date, by date then time logged.
+        public static func ordered(_ list: [CondResult]) -> [CondResult] {
+            list.filter { !$0.key.isEmpty && !$0.date.isEmpty }.enumerated()
+                .sorted { ($0.element.date, $0.element.at ?? 0, $0.offset) < ($1.element.date, $1.element.at ?? 0, $1.offset) }.map(\.element)
+        }
+    }
+    /// The catalogue entry a result points at (COND_BY_KEY): the effort it is written for (r) and its recovery cost (c).
+    public struct CondItem: Decodable { public var r: Double?; public var c: String?
+        public init(r: Double?, c: String?) { self.r = r; self.c = c } }
+    /// condChargeCost: the item's recovery cost, scaled by your RPE against the one it is written for (0.6-1.4).
+    public static func condChargeCost(_ rec: CondResult, _ items: [String: CondItem]) -> Double {
+        guard let it = items[rec.key] else { return 0 }
+        let base = condChargeCostTable[it.c ?? ""] ?? 4
+        let k: Double = ((rec.rpe ?? 0) > 0 && (it.r ?? 0) > 0) ? max(0.6, min(1.4, rec.rpe! / it.r!)) : 1
+        return JS.round(base * k)
+    }
+
     /// hrEffort: effort from average heart rate, against resting and maximum.
     public static func hrEffort(_ avgHR: Double?, rest: Double?, max mx: Double?) -> Double? {
         guard let hr = avgHR, let r = rest, let m = mx, hr > r else { return nil }
@@ -48,9 +71,10 @@ public enum Charge {
     public static func compute(day: String, start: Double, drainFactor k: Double, sessions: [Session],
                                bodyweight: (String) -> Double?, entry: Entry?, usualSteps: [Double],
                                nowMs: Double, nowHour: Double, before: Double? = nil,
-                               extraParts: [Part] = [], hrRefs: (rest: Double, max: Double)? = nil, library L: ExerciseLibrary) -> Result {
+                               extraParts: [Part] = [], condResults: [CondResult] = [], condItems: [String: CondItem] = [:],
+                               hrRefs: (rest: Double, max: Double)? = nil, library L: ExerciseLibrary, guessId: ((String) -> String?)? = nil) -> Result {
         func loadOf(_ s: Session) -> Double {
-            s.type == "strength" ? Load.sessionLoad(s, bodyweight: bodyweight(s.date), L)
+            s.type == "strength" ? Load.sessionLoad(s, bodyweight: bodyweight(s.date), L, guessId: guessId)
                 : s.type == "run" ? runLoad(durationMin: s.durationMin, distanceKm: s.distanceKm, runType: s.runType, avgHR: s.avgHR, hrRefs: hrRefs) : 0
         }
         var typical: [String: Double] = [:]
@@ -90,7 +114,12 @@ public enum Charge {
             let longPts = JS.round(min(longDayMax, max(0, awakeH - longDayH)))
             if longPts > 0 { parts.append(Part(label: "long day", pts: longPts)) }
         }
-        if before == nil { parts += extraParts }
+        if before == nil {
+            parts += extraParts
+            for x in CondResult.ordered(condResults) where x.date == day && condItems[x.key] != nil {
+                parts.append(Part(label: "conditioning", pts: condChargeCost(x, condItems), at: (x.at ?? 0) != 0 ? x.at : nil))
+            }
+        }
         let ref = before ?? nowMs
         for i in parts.indices {
             guard let at = parts[i].at, at != 0, ["lift", "run", "conditioning"].contains(parts[i].label) else { continue }

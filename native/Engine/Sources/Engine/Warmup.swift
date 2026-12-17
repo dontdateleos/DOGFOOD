@@ -12,16 +12,16 @@ public enum Warmup {
     /// A planned exercise from planned_session:<today>, as the warm-up reads it.
     public struct Exercise: Decodable, Equatable {
         public var exerciseId: String?, name: String?, area: String?, secondaryArea: String?, movement: String?
-        public var repLow: Double?
+        public var repLow: Double?, repHigh: Double?
         public var isSkillWork = false
         public init(exerciseId: String? = nil, name: String? = nil, area: String? = nil, secondaryArea: String? = nil, movement: String? = nil) {
             self.exerciseId = exerciseId; self.name = name; self.area = area; self.secondaryArea = secondaryArea; self.movement = movement
         }
-        enum K: String, CodingKey { case exerciseId, name, area, secondaryArea, movement, repLow, isSkillWork }
+        enum K: String, CodingKey { case exerciseId, name, area, secondaryArea, movement, repLow, repHigh, isSkillWork }
         public init(from d: Decoder) throws {
             let c = try d.container(keyedBy: K.self)
             exerciseId = c.str(.exerciseId); name = c.str(.name); area = c.str(.area); secondaryArea = c.str(.secondaryArea)
-            movement = c.str(.movement); repLow = c.num(.repLow); isSkillWork = c.truthy(.isSkillWork)
+            movement = c.str(.movement); repLow = c.num(.repLow); repHigh = c.num(.repHigh); isSkillWork = c.truthy(.isSkillWork)
         }
         var asPlanned: PlannedExercise { PlannedExercise(exerciseId: exerciseId, name: name, area: area) }
     }
@@ -39,6 +39,8 @@ public enum Warmup {
             rangeNote = c.str(.rangeNote); cycles = c.num(.cycles)
         }
     }
+
+    struct PlannedStretchItem: Decodable { var p: PlannedStretch?; init(from d: Decoder) { p = try? PlannedStretch(from: d) } }
 
     /// A weekplan:<today>:<slot> block, the parts read here.
     public struct DayBlock: Decodable {
@@ -62,14 +64,18 @@ public enum Warmup {
         public var distanceKm: Double?
         public var exercises: [Ex]?
         public var stretchAreas: [String?]?
+        /// The logged stretches of a mobility session (for the week's stretch ledger).
+        public var stretches: [PlannedStretch]?
         public struct Ex: Decodable {
             public var exerciseId: String?, name: String?, area: String?, secondaryArea: String?
             public var volume: Double?, primaryVolume: Double?, secondaryVolume: Double?
-            enum K: String, CodingKey { case exerciseId, name, area, secondaryArea, volume, primaryVolume, secondaryVolume }
+            public var repsPerSet: [Double]?, sets: String?
+            enum K: String, CodingKey { case exerciseId, name, area, secondaryArea, volume, primaryVolume, secondaryVolume, repsPerSet, sets }
             public init(from d: Decoder) throws {
                 let c = try d.container(keyedBy: K.self)
                 exerciseId = c.str(.exerciseId); name = c.str(.name); area = c.str(.area); secondaryArea = c.str(.secondaryArea)
                 volume = c.num(.volume); primaryVolume = c.num(.primaryVolume); secondaryVolume = c.num(.secondaryVolume)
+                repsPerSet = c.numList(.repsPerSet); sets = c.str(.sets)
             }
         }
         struct St: Decodable { var area: String?
@@ -81,6 +87,7 @@ public enum Warmup {
             distanceKm = c.num(.distanceKm)
             exercises = try? c.decodeIfPresent([Ex].self, forKey: .exercises)
             stretchAreas = (try? c.decodeIfPresent([St].self, forKey: .stretches))?.map(\.area)
+            stretches = (try? c.decodeIfPresent([PlannedStretchItem].self, forKey: .stretches))?.compactMap(\.p)
         }
         /// trainingSortedRaw: by date, then slot, then time logged; ties keep their order.
         public static func chronological(_ list: [LoggedSession]) -> [LoggedSession] {
@@ -120,10 +127,12 @@ public enum Warmup {
         /// Ids of library exercises with stretchingSuitable === false.
         public var stretchingUnsuitable: Set<String>
         public var library: ExerciseLibrary
+        /// guessTagsFromLibrary, for a lift typed in by name with no id.
+        public var guess: LibraryGuess?
         public init(warmupLibrary: [String: [String]], mobilityLibrary: [String: MobilityEntry], libraryDrills: [LibraryDrill],
-                    stretchingUnsuitable: Set<String>, library: ExerciseLibrary) {
+                    stretchingUnsuitable: Set<String>, library: ExerciseLibrary, guess: LibraryGuess? = nil) {
             self.warmupLibrary = warmupLibrary; self.mobilityLibrary = mobilityLibrary; self.libraryDrills = libraryDrills
-            self.stretchingUnsuitable = stretchingUnsuitable; self.library = library
+            self.stretchingUnsuitable = stretchingUnsuitable; self.library = library; self.guess = guess
         }
     }
 
@@ -142,14 +151,13 @@ public enum Warmup {
         public var sessionLength: String?
         /// Every logged session, in trainingSortedRaw order.
         public var sessions: [LoggedSession]
-        /// getActiveInjuries(), already filtered and sorted. Not ported here: injSeverityNow.
+        /// getActiveInjuries(), already filtered and sorted (InjuryRecord.active).
         public var injuries: [Injury] = []
         /// mobilityPin:<today>.areas.
         public var pins: [String] = []
         /// selectedPlanTypes, in insertion order.
         public var selectedPlanTypes: [String] = []
-        /// loadWeekStretchLedger() for this week. Not ported here: the caller adds liftRomCredit,
-        /// logged mobility and the warmupLog/postMobilityLog records.
+        /// loadWeekStretchLedger() for this week (Warmup.weekStretchLedger).
         public var weekStretchLedger: [String: Double] = [:]
         /// Mobility assessment scores on the current scale (empty when none or an older scale).
         public var mobilityScores: [String: Double] = [:]
@@ -160,7 +168,7 @@ public enum Warmup {
         /// Daily practices switched off ("squat", "hang").
         public var practiceOff: Set<String> = []
         /// The opener's suggested working weight (suggestProgression, then applyInjuryLighter),
-        /// for the ramp-up row. Not ported here: the progression call itself.
+        /// for the ramp-up row (Warmup.openerWorkingKg).
         public var openerWorkingKg: Double? = nil
         /// Twice the smallest plate (lfPlateJump): 2.5 in a gym, 5 at home.
         public var plateJump = 2.5
@@ -644,7 +652,7 @@ public enum Warmup {
             if let op = A.opener, !A.openerIsPower, !op.isSkillWork, let w = d.openerWorkingKg, w > 20 {
                 ramp = rampUpSets(w, op.repLow, plateJump: d.plateJump).filter { $0.kg < w }.map { "\(JS.str($0.kg))kg×\(JS.str($0.reps))" }.joined(separator: ", ")
             }
-            prime = primeForOpener(A.opener, A.openerIsPower, ramp, C.library)
+            prime = primeForOpener(A.opener, A.openerIsPower, ramp, C.library, guess: C.guess)
         }
         let raise = runKey.map { runRaiseByType[$0] ?? runRaiseByType["easy"]! }
 
@@ -673,14 +681,15 @@ public enum Warmup {
         return plan.map { (Swift.max(20, JS.round(workKg * $0[0] / plateJump) * plateJump), $0[1]) }
     }
     /// primeForOpener: the ramp names the lift, and knows whether it has a weight.
-    static func primeForOpener(_ opener: Exercise?, _ isPower: Bool, _ ramp: String?, _ L: ExerciseLibrary) -> String {
+    static func primeForOpener(_ opener: Exercise?, _ isPower: Bool, _ ramp: String?, _ L: ExerciseLibrary, guess: LibraryGuess? = nil) -> String {
         guard let op = opener, let name = op.name, !name.isEmpty else { return "Ramp up on the first lift, to your working weight — 3 min" }
         if !isPower {
             if let ramp, !ramp.isEmpty { return "Ramp up on \(name): \(ramp) — 3 min" }
             return "Ramp up on \(name), to your working weight — 3 min"
         }
-        // not ported: guessTagsFromLibrary for a typed-in power lift with no id (reads as unloaded).
-        let lib = L[op.exerciseId]
+        // A typed-in lift carries a name and no id: the library guess by name stands in.
+        let id = (op.exerciseId?.isEmpty == false ? op.exerciseId : nil) ?? guess?(name)?.exerciseId
+        let lib = L[id]
         let loaded = lib?.equipment.contains { loadedPowerImplements.contains($0) } ?? false
         return loaded
             ? "Ramp up on \(name) — singles and doubles to your opening weight, full intent on every rep. Stop the ramp when the speed drops — 4 min"
@@ -793,5 +802,185 @@ public enum Warmup {
             items.insert(Item(group: "Mobility", html: "\(st.stretch.name ?? "undefined") \(doseLabel(st.stretch))\(range)", area: area), at: 0)
         }
         return capDrillList(items).map(render)
+    }
+}
+
+// MARK: - the week's stretch ledger, and the opener's working weight
+
+extension Warmup {
+    public static let liftRomSecondsPerSet: [String: Double] = ["lengthened": 40, "lengthenedSecondary": 20, "fullRange": 15]
+    public static let mobilitySessionCapSeconds = 240.0
+
+    /// A warmupLog:<date> or postMobilityLog:<date> record: seconds of range work by area.
+    public struct AreaLog { public var date: String; public var secondsByArea: [(area: String, seconds: Double)]
+        public init(date: String, secondsByArea: [(area: String, seconds: Double)]) { self.date = date; self.secondsByArea = secondsByArea } }
+
+    /// liftRomCredit: a logged set of lifting that trains range earns time toward the weekly
+    /// target (40 s a set lengthened, 20 s to its secondary area, 15 s full range), capped per area.
+    /// - longLengthBias: ids of library exercises marked longLengthBias.
+    static func liftRomCredit(_ s: LoggedSession, library L: ExerciseLibrary, longLengthBias: Set<String>, guess: LibraryGuess?) -> [(String, Double)] {
+        var out: [(String, Double)] = []
+        guard s.type == "strength", let exs = s.exercises else { return out }
+        func add(_ area: String?, _ secs: Double) {
+            guard let area, !area.isEmpty else { return }
+            if let k = out.firstIndex(where: { $0.0 == area }) { out[k].1 = min(mobilitySessionCapSeconds, out[k].1 + secs) }
+            else { out.append((area, min(mobilitySessionCapSeconds, secs))) }
+        }
+        for e in exs {
+            let id = (e.exerciseId.flatMap { L[$0] } != nil) ? e.exerciseId : guess?(e.name ?? "")?.exerciseId
+            guard let id, let lib = L[id] else { continue }
+            let sets = (e.repsPerSet?.isEmpty == false) ? Double(e.repsPerSet!.count) : Double(parseInt(e.sets).flatMap { $0 != 0 ? $0 : nil } ?? 3)
+            let bodyweightOnly = lib.equipment.allSatisfy { ["bodyweight", "partner", "bench", "box"].contains($0) }
+            func pick(_ a: String?, _ b: String?) -> String? { (a?.isEmpty == false) ? a : b }
+            if longLengthBias.contains(id) {
+                add(pick(e.area, lib.area), sets * liftRomSecondsPerSet["lengthened"]!)
+                add(pick(e.secondaryArea, lib.secondaryArea), sets * liftRomSecondsPerSet["lengthenedSecondary"]!)
+            } else if !bodyweightOnly && (lib.category == "main_strength" || lib.category == "secondary_strength")
+                        && ["squat", "lunge", "hinge", "push", "pull"].contains(lib.movement ?? "") {
+                add(pick(e.area, lib.area), sets * liftRomSecondsPerSet["fullRange"]!)
+            }
+        }
+        return out
+    }
+
+    /// loadWeekStretchLedger(dates): what was done this week, per area: logged lifting (liftRomCredit),
+    /// logged mobility sessions and the warm-up and cool-down logs.
+    /// - sessions: every logged session, in the app's order.
+    /// - logs: warmupLog records then postMobilityLog records, each in key order.
+    public static func weekStretchLedger(dates: [String], sessions: [LoggedSession], logs: [AreaLog], library L: ExerciseLibrary,
+                                         longLengthBias: Set<String>, guess: LibraryGuess?) -> [String: Double] {
+        var ledger: [String: Double] = [:]
+        func add(_ a: String?, _ secs: Double) { guard let a, !a.isEmpty, secs > 0 else { return }; ledger[a] = (ledger[a] ?? 0) + secs }
+        let week = Set(dates)
+        for sn in sessions where week.contains(sn.date) {
+            if sn.type == "strength" {
+                for (a, secs) in liftRomCredit(sn, library: L, longLengthBias: longLengthBias, guess: guess) { add(a, secs) }
+            } else if sn.type == "mobility", let sts = sn.stretches {
+                for st in sts {
+                    let secs = romSeconds(st)
+                    if secs == 0 || secs.isNaN { continue }
+                    add(st.area, secs)
+                    for a in mobilitySkillTargetAreas[st.skill ?? ""] ?? [] { add(a, secs) }
+                }
+            }
+        }
+        for l in logs where week.contains(l.date) { for (a, secs) in l.secondsByArea { add(a, secs) } }
+        return ledger
+    }
+
+    // MARK: injury flags (getInjuryMovementFlags) and the lighter band
+
+    public static let injuryPainBands = (lighterFrom: 3.0, swapFrom: 6.0)
+    public static let injuryIrritabilityShift: [String: Double] = ["low": -1, "moderate": 0, "high": 1]
+    public static let injuryLighterLoad = 0.8
+    static let injuryPartMovement: [(Rx, String)] = [(Rx("knee|patell|quad", true), "squat"), (Rx("shoulder|rotator|delt|pec", true), "push"),
+                                                       (Rx("back|spine|lumbar|sacro|hamstring", true), "hinge"), (Rx("hip|groin|adductor|glute", true), "squat"),
+                                                       (Rx("elbow|bicep", true), "pull")]
+    static let injuryPartIsoAreas: [(Rx, [String])] = [
+        (Rx("shoulder|rotator|delt"), ["shoulders", "side_delts", "rear_delts", "chest", "triceps"]),
+        (Rx("elbow|bicep|tricep|forearm|wrist"), ["biceps", "triceps", "forearms"]), (Rx("knee|patell|quad"), ["quads_knees"]),
+        (Rx("hamstring"), ["hamstrings"]), (Rx("calf|achilles|ankle"), ["calves", "ankles"]),
+        (Rx("hip|groin|adductor|glute"), ["hips", "glutes", "adductors"]), (Rx("back|spine|lumbar"), ["lower_back"]), (Rx("neck"), ["neck"])]
+
+    /// One movement's flag: the worst active injury that loads it.
+    public struct InjuryFlag: Equatable { public var irritability: String; public var part: String; public var currentSeverity: Double; public var score: Double
+        public var band: String { score >= injuryPainBands.swapFrom ? "swap" : score >= injuryPainBands.lighterFrom ? "lighter" : "planned" }
+        var strength: Double { Double(["planned": 0, "lighter": 1, "swap": 2][band]!) * 100 + score }
+    }
+    /// getInjuryMovementFlags: by movement, in first-seen order.
+    public static func injuryMovementFlags(_ active: [(injury: InjuryRecord, currentSeverity: Double)]) -> [(movement: String, flag: InjuryFlag)] {
+        var flags: [(String, InjuryFlag)] = []
+        for (inj, sev) in active {
+            let movement = (inj.movement?.isEmpty == false) ? inj.movement! : (injuryPartMovement.first { $0.0.test(inj.part) }?.1 ?? "")
+            if movement.isEmpty { continue }
+            let irr = (inj.irritability?.isEmpty == false) ? inj.irritability! : "low"
+            let score = JS.round(sev) + (injuryIrritabilityShift[irr] ?? 0)
+            let f = InjuryFlag(irritability: irr, part: inj.part, currentSeverity: sev, score: score)
+            if let k = flags.firstIndex(where: { $0.0 == movement }) { if score > flags[k].1.score { flags[k].1 = f } }
+            else { flags.append((movement, f)) }
+        }
+        return flags
+    }
+    /// injuryLighterFor: the part whose flag puts this lift in the lighter band, if any.
+    static func injuryLighterFor(_ ex: Exercise, _ flags: [(movement: String, flag: InjuryFlag)], library L: ExerciseLibrary, guess: LibraryGuess?) -> String? {
+        if ex.isSkillWork || flags.isEmpty { return nil }
+        let lib = L[ex.exerciseId]
+        var movement = (ex.movement?.isEmpty == false) ? ex.movement! : (lib?.movement ?? "")
+        if movement.isEmpty { movement = movementOfName(ex.name ?? "", guess) }
+        let area = (ex.area?.isEmpty == false) ? ex.area : lib?.area
+        if movement.isEmpty { return nil }
+        func strongest(_ fs: [InjuryFlag]) -> InjuryFlag? { stableSort(fs) { $0.strength > $1.strength }.first }
+        let family = ["squat": ["squat", "lunge"], "lunge": ["lunge", "squat"]][movement] ?? [movement]
+        var flag = strongest(family.compactMap { m in flags.first { $0.movement == m }?.flag })
+        if flag == nil && movement == "isolation" {
+            flag = strongest(flags.map(\.flag).filter { f in injuryPartIsoAreas.contains { $0.0.test(f.part.lowercased()) && $0.1.contains(area ?? "") } })
+        }
+        guard let f = flag, f.band == "lighter" else { return nil }
+        return f.part
+    }
+    static func movementOfName(_ name: String, _ guess: LibraryGuess?) -> String {
+        if let m = guess?(name)?.movement, !m.isEmpty { return m }
+        let n = name.lowercased()
+        if Rx("lunge|split squat|step-up|step up").test(n) { return "lunge" }
+        if Rx("squat|wall sit|pistol").test(n) { return "squat" }
+        if Rx("swing|deadlift|rdl|hinge|good morning|hip thrust").test(n) { return "hinge" }
+        if Rx("push-up|push up|press|dip").test(n) { return "push" }
+        if Rx("pull-up|pull up|row\\b|chin-up").test(n) { return "pull" }
+        return ""
+    }
+    /// injuryLighterKg: 20% off, to the plate.
+    public static func injuryLighterKg(_ kg: Double) -> Double {
+        let w = kg * injuryLighterLoad
+        return w >= 20 ? JS.round(w / 2.5) * 2.5 : JS.round(w * 2) / 2
+    }
+
+    /// A lift as logged in a session, for its history (getLoggedHistoryForExercise).
+    public struct LoggedLift: Decodable {
+        public var exerciseId: String?, name: String?
+        public var logged: Progression.Logged
+        enum K: String, CodingKey { case exerciseId, name }
+        public init(from d: Decoder) throws {
+            let c = try d.container(keyedBy: K.self)
+            exerciseId = c.str(.exerciseId); name = c.str(.name); logged = try Progression.Logged(from: d)
+        }
+    }
+    /// A strength session's lifts, with what the history reads from the session itself.
+    public struct LiftSession: Decodable {
+        public var date: String, type: String, slot: String?, timestamp: Double?, morningScore: Double?
+        public var lifts: [LoggedLift]
+        enum K: String, CodingKey { case date, type, slot, timestamp, morningScore, exercises }
+        public init(from d: Decoder) throws {
+            let c = try d.container(keyedBy: K.self)
+            date = c.str(.date) ?? ""; type = c.str(.type) ?? ""; slot = c.str(.slot); timestamp = c.num(.timestamp); morningScore = c.num(.morningScore)
+            lifts = (try? c.decodeIfPresent([LoggedLift].self, forKey: .exercises)) ?? []
+        }
+    }
+    /// getLoggedHistoryForExercise: the lift in its most recently trained sessions, newest first.
+    public static func loggedHistory(exerciseId: String?, name: String?, sessions: [LiftSession], limit: Int = 3) -> [Progression.Logged] {
+        let sorted = stableSort(sessions.filter { $0.type == "strength" }) { a, b in
+            if a.date != b.date { return a.date > b.date }
+            let ap = a.slot == "pm" ? 1 : 0, bp = b.slot == "pm" ? 1 : 0
+            if ap != bp { return ap > bp }
+            return (a.timestamp ?? 0) > (b.timestamp ?? 0)
+        }
+        var out: [Progression.Logged] = []
+        for s in sorted where out.count < limit {
+            let id = exerciseId?.isEmpty == false ? exerciseId : nil
+            guard let m = s.lifts.first(where: { (id != nil && $0.exerciseId == id) || (id == nil && $0.name == name) }) else { continue }
+            var l = m.logged; l.date = s.date; l.morningScore = s.morningScore
+            out.append(l)
+        }
+        return out
+    }
+    /// The opener's working weight for the ramp: suggestProgression(opener, no focus), then
+    /// applyInjuryLighter with today's flags.
+    public static func openerWorkingKg(_ opener: Exercise, sessions: [LiftSession], context: Progression.Context,
+                                       flags: [(movement: String, flag: InjuryFlag)], library L: ExerciseLibrary, guess: LibraryGuess?) -> Double? {
+        let pe = PlannedExercise(exerciseId: opener.exerciseId, name: opener.name, area: opener.area, repLow: opener.repLow, repHigh: opener.repHigh)
+        let hist = loggedHistory(exerciseId: opener.exerciseId, name: opener.name, sessions: sessions)
+        let pg = Progression.suggest(pe, focusKey: nil, history: hist, context: context, library: L)
+        guard injuryLighterFor(opener, flags, library: L, guess: guess) != nil else { return pg.weight }
+        guard let base = pg.fromWeight ?? pg.weight else { return nil }
+        return injuryLighterKg(base)
     }
 }

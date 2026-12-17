@@ -150,7 +150,7 @@ public enum Readiness {
         let sessions = inp.sessions
         let win = Signal.build(asOf: date, span: 365, inp)
         var idxOf: [String: Int] = [:]; for (i, d) in win.dates.enumerated() { idxOf[d] = i }
-        let raw = Signal.performanceOutcomes(sessions, dates: win.dates, present: { win.entries[$0] != nil }, idxOf: idxOf,
+        let raw = Signal.performanceOutcomes(sessions, dates: win.dates, entry: { win.entries[$0] }, idxOf: idxOf,
                                              skipWeeks: Signal.skipWeeks(sessions, inp), inp)
         if raw.count < learnMinSessions { return nil }
         var outcomes: [(i: Int, kind: String, r: Double, y: Double)] = []
@@ -318,5 +318,50 @@ public enum Readiness {
                       maturity: maturity, completeness: win.completeness, weightPresent: t.present, weightBudget: t.budget,
                       inForm: (formToday ?? -.infinity) >= formInThresh, formZ: formToday, formDays: formDays, formDaysCapped: formDays >= n,
                       shownSeries: shownSeries, parts: partsToday, std: std, kind: kind, win: win)
+    }
+}
+
+/* An injury as stored under injury:<id>, and how bad it is now (injSeverityNow): the rating
+   halving every halfLife days from the onset (or the last re-rating), never under the check-in
+   gate the rating last crossed (5, then 3). */
+public struct InjuryRecord: Decodable {
+    public var id: String?
+    public var part: String
+    public var type: String?
+    public var date: String?
+    public var decayFrom: String?
+    public var initialSeverity: Double
+    public var movement: String?
+    public var irritability: String?
+    public var halfLife: Double?
+    public var resolved = false
+    public init(part: String, date: String?, initialSeverity: Double, halfLife: Double?, movement: String? = nil, irritability: String? = nil) {
+        self.part = part; self.date = date; self.initialSeverity = initialSeverity; self.halfLife = halfLife; self.movement = movement; self.irritability = irritability
+    }
+    enum K: String, CodingKey { case id, part, type, date, decayFrom, initialSeverity, movement, irritability, halfLife, resolved }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        id = c.str(.id); part = c.str(.part) ?? ""; type = c.str(.type); date = c.str(.date); decayFrom = c.str(.decayFrom)
+        initialSeverity = c.num(.initialSeverity) ?? .nan; movement = c.str(.movement); irritability = c.str(.irritability)
+        halfLife = c.num(.halfLife); resolved = c.truthy(.resolved)
+    }
+    public static let checkinGates = [5.0, 3.0]
+    public static let severityFlag = 3.0
+    static func gateFloor(_ rated: Double) -> Double { checkinGates.first { rated >= $0 } ?? 0 }
+    /// injSeverityNow, read at `nowMs` (epoch ms) on the phone's clock.
+    public func severityNow(today: String, nowMs: Double, timeZone: TimeZone) -> Double {
+        if resolved { return 0 }
+        let onset = (decayFrom?.isEmpty == false ? decayFrom : nil) ?? (date?.isEmpty == false ? date : nil) ?? today
+        let utcMidnight = Double(Day.number(onset)!) * 86_400_000
+        let localMidnight = utcMidnight - Double(timeZone.secondsFromGMT(for: Date(timeIntervalSince1970: utcMidnight / 1000))) * 1000
+        let days = max(0, (nowMs - localMidnight) / 86_400_000)
+        let current = initialSeverity * pow(0.5, days / (halfLife ?? .nan))
+        return Swift.max(Swift.max(0, current), Self.gateFloor(initialSeverity))
+    }
+    /// getActiveInjuries: unresolved, at 3 or more now, worst first (ties keep storage order).
+    /// - records: injury:<id> records in storage (key) order.
+    public static func active(_ records: [InjuryRecord], today: String, nowMs: Double, timeZone: TimeZone) -> [(injury: InjuryRecord, currentSeverity: Double)] {
+        let list = records.filter { !$0.resolved }.map { ($0, $0.severityNow(today: today, nowMs: nowMs, timeZone: timeZone)) }.filter { $0.1 >= severityFlag }
+        return list.enumerated().sorted { ($1.element.1, $0.offset) < ($0.element.1, $1.offset) }.map { (injury: $0.element.0, currentSeverity: $0.element.1) }
     }
 }

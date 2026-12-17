@@ -10,6 +10,8 @@ public struct Session: Decodable {
     public var durationMin: Double?
     public var totalVolume: Double?
     public var timestamp: Double?
+    /// When the session started (epoch ms), where the app recorded it.
+    public var startedAt: Double?
     public var workoutTag: String?
     public var slot: String?
     public var avgHR: Double?
@@ -32,13 +34,18 @@ public struct Session: Decodable {
         }
         var asPlanned: PlannedExercise { PlannedExercise(exerciseId: exerciseId, name: name, area: area) }
     }
-    enum K: String, CodingKey { case date, type, runType, distanceKm, durationMin, totalVolume, timestamp, workoutTag, slot, avgHR, exercises }
+    enum K: String, CodingKey { case date, type, runType, distanceKm, durationMin, totalVolume, timestamp, startedAt, workoutTag, slot, avgHR, exercises }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: K.self)
         date = c.str(.date) ?? ""; type = c.str(.type) ?? ""
         runType = c.str(.runType); distanceKm = c.num(.distanceKm); durationMin = c.num(.durationMin)
-        totalVolume = c.num(.totalVolume); timestamp = c.num(.timestamp); workoutTag = c.str(.workoutTag); slot = c.str(.slot); avgHR = c.num(.avgHR)
+        totalVolume = c.num(.totalVolume); timestamp = c.num(.timestamp); startedAt = c.num(.startedAt); workoutTag = c.str(.workoutTag); slot = c.str(.slot); avgHR = c.num(.avgHR)
         exercises = try? c.decodeIfPresent([LoggedExercise].self, forKey: .exercises)
+    }
+
+    /// A run Apple Health recorded that was not logged in the app (the window's healthRuns).
+    public init(healthRun date: String, durationMin: Double, distanceKm: Double) {
+        self.date = date; type = "run"; self.durationMin = durationMin; self.distanceKm = distanceKm
     }
 
     /// trainingSortedRaw: by date, then slot (am before pm), then time logged; ties keep their order.
