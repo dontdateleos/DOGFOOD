@@ -422,7 +422,7 @@ struct SettingsView: View {
         let moves = ScoreReadouts.moves(app.scoreLog, timeZone: app.day.timeZone)
         return page("Score changes", theme) {
             VStack(alignment: .leading, spacing: 0) {
-                Rule(theme: theme).padding(.bottom, moves.isEmpty ? 20 : 12)
+                Rule(theme: theme).padding(.bottom, moves.isEmpty ? 12 : 4)
                 if moves.isEmpty {
                     Text("The score has not changed today.").studio(14, 500).lineSpacing(2.6)
                 } else {
@@ -436,7 +436,7 @@ struct SettingsView: View {
                     }
                 }
             }
-            .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 81)
+            .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 96.5)
         }
     }
 
@@ -445,7 +445,7 @@ struct SettingsView: View {
         let w = weightsReadout
         return page("The score", theme) {
             VStack(alignment: .leading, spacing: 0) {
-                Rule(theme: theme).padding(.bottom, 22)
+                Rule(theme: theme).padding(.bottom, 13)
                 ForEach(w.rows ?? [], id: \.key) { r in
                     HStack(spacing: 8) {
                         Text(r.label).studio(13, 500).opacity(0.75)
@@ -465,7 +465,7 @@ struct SettingsView: View {
                 Text(w.note).studio(14, 500).lineSpacing(2.6).fixedSize(horizontal: false, vertical: true)
                     .padding(.top, w.rows == nil ? 0 : 8)
             }
-            .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 74)
+            .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 83)
         }
     }
 
