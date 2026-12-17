@@ -160,3 +160,26 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
     name sits about 8 pt higher (SwiftUI can't tighten line height). Not done: Charge Week recap ("Helped
     most / Cost most"), the learned drain factor (always 1 here), the lift summary after a lift's last
     set, Apple Health rows, the macro ring, See why / Log meal / Check in actions, picking a rest length.
+- 2026-12-17: step 3 finishes its screens: Build, Track, Settings and the first run.
+  - Build: Body guide, sessions in the last 4 weeks against the 4 before, 8 weeks as bars, the rows. Block
+    (weeks, focus), Plan the week (days, length, two a day, more options, split, deload, Generate 1/4/8
+    weeks through the Engine's planner, the week as planned, a toast), Goals (up to 3, edit, add, Save
+    writes `goals:<today>`), Body (levels, daily practice, injuries). Writes `settings:blockConfig` as the
+    web does. Engine gained `PlanPublic.swift` (position, block type, goals, split label for AppCore).
+  - Track: Trends (the figure with dots and swipe, 28 days as bars, Recovery / Body rows with sparklines
+    and week deltas, Performance, goal lines). History and Muscles say they are not built.
+  - Settings (the gear, over the open tab): the list and its pages; Backup & data exports through the
+    share sheet (`StoreExporter.backupFile`), restores from a file (`StoreImporter`), Start fresh, Report a
+    problem. Personal sync (5 taps on the Backup title): AppCore `PersonalSync` checks a coach plan,
+    shows it, Accept writes the week (`weekplan:`), and builds the summary (schema 1, the web's ids).
+    `SyncClient` reads plan.json / writes export.json in a Files folder, or uses your own cloud account
+    (tokens in the Keychain; address and public key from Info.plist `PMSyncURL`/`PMSyncKey`, left empty,
+    so the cloud part says "not set up"). Coach keys not ported. Paste/copy boxes cut (#15).
+  - First run on Train when nothing is set up: the questions, the days it picks, weight, Build my first
+    week (writes the setup, goal, body weight, two weeks of plan).
+  - Shots `build track settings backup program block onboarding` in both runs (onboarding: nothing stored;
+    `-PMInMemory` without `-PMSample` on the phone). 146 tests green on Linux.
+  - Differs or stubbed: no contour lines on the first run; sync bookkeeping and last export are device
+    state (the import drops `sync:*` and `settings:lastExport`, so the Sync row is hidden and Backup says
+    "never exported"); the Charge row's delta shows its words (the web's pill is blank); Body guide,
+    Account & backup, Apple Health, Body metrics editing and the score readouts are placeholder pages.
