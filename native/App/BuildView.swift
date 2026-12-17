@@ -22,6 +22,7 @@ struct BuildView: View {
             case .block: BlockPageView(topInset: topInset)
             case .body: BodyPageView(topInset: topInset)
             case .weight: WeightSheetView()
+            case .skills(let c): SkillPageView(category: c, topInset: topInset)
             default: main(s, theme)
             }
         }
@@ -125,7 +126,7 @@ struct BuildView: View {
     }
 }
 
-enum BuildPage: Equatable { case block, program, goals, body, guide, weight }
+enum BuildPage: Equatable { case block, program, goals, body, guide, weight, skills(String) }
 
 // MARK: - Block
 
@@ -362,6 +363,7 @@ struct BodyPageView: View {
         BigPage(theme: theme, band: Tab.build.band, title: "Body", subtitle: "Levels, injuries\nand tests.", topInset: topInset, back: { app.buildPage = nil }) {
             VStack(spacing: 0) {
                 ForEach(bigs, id: \.title) { b in
+                    Button { app.buildPage = .skills(b.title == "Strength" ? "exercise" : "mobility") } label: {
                     VStack(spacing: 0) {
                         Rule(theme: theme)
                         HStack {
@@ -382,6 +384,10 @@ struct BodyPageView: View {
                         }
                         .foregroundStyle(theme.ink).frame(height: 80)
                     }
+                    .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.studio)
+                    .accessibilityLabel("\(b.title), \(b.level). Open")
                 }
                 ChevronRow(theme: theme, title: "Daily practice", sub: "A few minutes a day", subOpacity: 0.85)
                 ChevronRow(theme: theme, title: "Injuries", sub: active == 0 ? "Nothing logged" : "\(active) active", subOpacity: 0.85)

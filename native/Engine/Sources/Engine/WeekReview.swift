@@ -95,7 +95,14 @@ public enum WeekReview {
             isMaintenance = c.truthy(.isMaintenance); advancedOn = c.str(.advancedOn)
         }
     }
-    public struct SkillAdvice: Equatable { public var label: String; public var action: String; public var note: String }
+    public struct SkillAdvice: Equatable {
+        public var label: String; public var action: String; public var note: String
+        /// The progress box's extras (skillProgressHtml): the rung an advance goes to, the days on
+        /// target at this level (strength), the weekly stretch seconds and weeks at the dose (mobility).
+        public var nextLevel: String? = nil, atLevel: Int? = nil, weeklySeconds: Double? = nil, weeksAtDose: Int? = nil
+        /// The review compares what it prints: the label, the action and the note.
+        public static func == (a: SkillAdvice, b: SkillAdvice) -> Bool { a.label == b.label && a.action == b.action && a.note == b.note }
+    }
 
     /// A logged session, the parts the skill progress reads.
     public struct SkillSession: Decodable {
@@ -179,9 +186,10 @@ public enum WeekReview {
             return SkillAdvice(label: tree.label, action: "hold", note: !loggedDays.isEmpty ? "Not on target yet\(tgt.isEmpty ? "" : " — aim for \(tgt)")" : "Not logged yet — placed up to 3\u{00d7} a week")
         }
         if atLevel < exerciseSkillSessionsToAdvance {
-            return SkillAdvice(label: tree.label, action: "hold", note: "\(atLevel) of \(exerciseSkillSessionsToAdvance) sessions on target at level \(lvl)")
+            return SkillAdvice(label: tree.label, action: "hold", note: "\(atLevel) of \(exerciseSkillSessionsToAdvance) sessions on target at level \(lvl)", atLevel: atLevel)
         }
-        return SkillAdvice(label: tree.label, action: "advance", note: "\(atLevel) sessions on target at level \(lvl). Ready for \(tree.levels[sg.levelIndex + 1]).")
+        return SkillAdvice(label: tree.label, action: "advance", note: "\(atLevel) sessions on target at level \(lvl). Ready for \(tree.levels[sg.levelIndex + 1]).",
+                           nextLevel: tree.levels[sg.levelIndex + 1], atLevel: atLevel)
     }
     /// suggestMobilityAdvance, from getMobilitySkillProgress over the last three weeks of mobility sessions.
     public static func mobilityAdvance(_ sg: SkillGoal, trees: [(key: String, tree: SkillTree)], sessions: [SkillSession], today: String) -> SkillAdvice? {
@@ -222,15 +230,19 @@ public enum WeekReview {
             weeklySeconds = JS.round(total / spanned)
         }
         let productiveMin = JS.str(JS.round(mobilityWeeklyProductiveSeconds / 60))
+        func out(_ action: String, _ note: String) -> SkillAdvice {
+            SkillAdvice(label: tree.label, action: action, note: note, nextLevel: action == "advance" ? tree.levels[sg.levelIndex + 1] : nil,
+                        weeklySeconds: weeklySeconds, weeksAtDose: weeksAtDose)
+        }
         if weeklySeconds < mobilityWeeklyProductiveSeconds {
-            return SkillAdvice(label: tree.label, action: "hold", note: "\(JS.str(JS.round(weeklySeconds / 60))) of ~\(productiveMin) min/week — under the useful dose")
+            return out("hold", "\(JS.str(JS.round(weeklySeconds / 60))) of ~\(productiveMin) min/week — under the useful dose")
         }
         if weeksAtDose < mobilityMinWeeksAtDose {
-            return SkillAdvice(label: tree.label, action: "hold", note: "~\(productiveMin) min/week for \(weeksAtDose)wk — \(mobilityMinWeeksAtDose) before moving up")
+            return out("hold", "~\(productiveMin) min/week for \(weeksAtDose)wk — \(mobilityMinWeeksAtDose) before moving up")
         }
-        if testsPassed >= 2 { return SkillAdvice(label: tree.label, action: "advance", note: "\(sessionsN) sessions, \(testsPassed) tests held — ready for the next level") }
-        if tests == 0 { return SkillAdvice(label: tree.label, action: "test", note: "\(sessionsN) sessions in — log the readiness test when it appears") }
-        return SkillAdvice(label: tree.label, action: "hold", note: "\(sessionsN) sessions logged, next level held \(testsPassed) time\(testsPassed == 1 ? "" : "s"). Two clean holds moves you up.")
+        if testsPassed >= 2 { return out("advance", "\(sessionsN) sessions, \(testsPassed) tests held — ready for the next level") }
+        if tests == 0 { return out("test", "\(sessionsN) sessions in — log the readiness test when it appears") }
+        return out("hold", "\(sessionsN) sessions logged, next level held \(testsPassed) time\(testsPassed == 1 ? "" : "s"). Two clean holds moves you up.")
     }
     /// The skills section: each skill goal not on maintenance, in the order saved.
     public static func skills(_ goals: [SkillGoal], exerciseTrees: [(key: String, tree: SkillTree)], mobilityTrees: [(key: String, tree: SkillTree)],

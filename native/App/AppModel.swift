@@ -144,6 +144,9 @@ final class AppModel {
             case "blockweek": tab = .build; buildPage = .block
             case "goaledit": tab = .build; buildPage = .goals
             case "runstart": tab = .build; buildPage = .goals
+            // Body's skill boards (SkillViews.swift): Strength, Mobility, and Deep Squat's sheet.
+            case "strength": tab = .build; buildPage = .skills("exercise")
+            case "mobility", "skillsheet": tab = .build; buildPage = .skills("mobility")
             case "review": tab = .train; trainWeek = true; reviewOpen = true
             case "allworkouts": tab = .track; trackView = "history"; trackPage = "all"
             // Track's pages (TrackPages.swift): Charge's, the 15 Jun workout and its edit form, Back Squat, Lifts, Blocks.
