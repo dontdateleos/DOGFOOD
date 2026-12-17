@@ -263,3 +263,18 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
     `PROFILE_TAG=Swift` for its profile names. Not run. `native.yml` release builds with and without the widget.
   - Not done: the bedtime note and its "Remind me" button (no native screen yet; `Reminders.turnOnBedtime`
     is ready), the week in review (taps land on Train's Week), the Settings connection check.
+- **2026-12-17, screen and motion parity sweep.** `docs/swift/PARITY.md` lists every Studio tab, page,
+  sheet, row, toggle, gesture and state as built, part, missing or cut (CUTS item named for each cut).
+  - Built: How to sheet; Session done page; Settings › Display › Appearance (theme, contour lines, haptics
+    switch); contour draw-in, breath and Charge amplitude; launch curtain and launch-in; toasts from the tap
+    point; tap haptic only on a completed press; the log sheet on the sheet spring; swipe between tabs;
+    figures animate only the three nearest the middle; Plan the week's Weeks select and Unavailable dates;
+    Goals editor; Settings row sizes, Devices connected state; spark draws, collapsibles, rest tick fade,
+    goal-reached celebration; log sheet Add set, Same as set 1, swipe to delete with Undo, Felt easy;
+    Train's bedtime note with Remind me at hh:mm (`Reminders.turnOnBedtime`); Week in review (Train ›
+    Week's count and dogfood://review open it); Track › History's All workouts and PRs pages.
+  - New screens in `tools/screens-web.mjs` and `native.yml`: howto, appearance, goaledit, review,
+    allworkouts. MOTION.md statuses brought up to date.
+  - Still missing: see PARITY.md (change today's plan sheet, day options, log sheet lift menu beyond How
+    to, metric detail page, workout and lift pages, weight sheet, skill advance, mood marks, hold gestures).
+  - Note: CUTS.md #14 lists the bedtime reminder as cut; the note and its button were built on request.
