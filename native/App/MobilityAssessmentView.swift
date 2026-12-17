@@ -64,7 +64,7 @@ struct MobilityAssessmentView: View {
         Button { Haptics.play(.tick); tap() } label: {
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
-                    Text(l.name.uppercased()).studio(12, 500, tracking: 1.08).lineLimit(1).frame(width: 93, alignment: .leading)
+                    Text(l.name.uppercased()).studio(12, 500).lineLimit(1).frame(width: 93, alignment: .leading)
                     HStack(spacing: 9) {
                         ForEach(0..<l.cells, id: \.self) { j in
                             let on = (l.score ?? 0) > j
@@ -72,7 +72,7 @@ struct MobilityAssessmentView: View {
                         }
                     }
                     .frame(width: 55, alignment: .leading)
-                    Text(l.at.uppercased()).studio(12, 500, tracking: 1.08).lineLimit(1).truncationMode(.tail)
+                    Text(l.at.uppercased()).studio(12, 500).lineLimit(1).truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .foregroundStyle(theme.ink).frame(height: 44)
