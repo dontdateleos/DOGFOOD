@@ -30,6 +30,9 @@ extension Plan.Planner {
     /// BLOCK_TYPES[type].
     public func blockTypeDef(_ type: String) -> Plan.V { c("BLOCK_TYPES")[type] }
 
+    /// The block length the settings give (getBlockConfig().length), for blocks before the anchor.
+    public var blockLength: Int { getBlockConfig().length }
+
     /// The blocks so far, oldest first, as the timeline the generator uses (planBlockList's spans).
     public func blockSpans(_ date: String? = nil) -> [(start: String, weeks: Int, type: String?)] {
         blockTimeline(date).spans.map { ($0.start, $0.weeks, $0.type) }

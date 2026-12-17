@@ -169,7 +169,7 @@ public struct MealSheet {
 
 public struct ChargeWhy {
     public struct Row: Equatable { public var icon: String, label: String, value: String }
-    public struct Driver: Equatable { public var k: String, label: String, pts: Double }
+    public struct Driver: Equatable { public var k: String, label: String, pts: Double; public var days = 0 }
     /// The number in the ring (what is left), its band, and the ring's share.
     public let value: Double?
     public let band: Band.Mark?
@@ -245,7 +245,7 @@ public struct ChargeWhy {
         avg.sort { a, b in a.p != b.p ? a.p < b.p : a.i < b.i }
         return avg.map { a in
             let label: String = (a.p < 0 ? labelDown[a.k] : labelUp[a.k]) ?? a.k
-            return Driver(k: a.k, label: label, pts: a.p)
+            return Driver(k: a.k, label: label, pts: a.p, days: cnt[a.k]!)
         }
     }
 
