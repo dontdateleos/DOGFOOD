@@ -521,9 +521,13 @@ struct LogSheetView: View {
     // MARK: changes
 
     private func isPrepDone(_ list: String) -> Bool { app.records.object("prepDone:\(app.day.today):\(list)")?.bool("done") == true }
+    /// Mark done toggles: done again takes it back (wirePrepChecks).
     private func markPrepDone(_ list: String) {
-        app.write([("prepDone:\(app.day.today):\(list)", .object(JSONObject([("done", .bool(true)), ("at", .number((app.clock.now.timeIntervalSince1970 * 1000).rounded()))])))])
-        if list == "warmup" { app.logStage = .lifts }
+        let done = isPrepDone(list)
+        let key = "prepDone:\(app.day.today):\(list)"
+        app.write([(key, done ? nil : .object(JSONObject([("done", .bool(true)), ("at", .number((app.clock.now.timeIntervalSince1970 * 1000).rounded()))])))])
+        let word = list == "warmup" ? "Warm-up" : "Cooldown"
+        app.showToast(done ? "\(word) marked not done" : "\(word) complete")
     }
     private func doneIds(_ list: String) -> [String] {
         guard let o = app.records.object("drills:\(list)"), o.string("date") == app.day.today else { return [] }

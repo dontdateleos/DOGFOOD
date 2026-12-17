@@ -38,6 +38,15 @@ public struct LogSheet {
         public var reps: Double?
         public var weight: Double?
         public var done: Bool
+        /// A warm-up set (Add warm-up sets, or the set type menu): not a work set, not saved.
+        public var warm = false
+        /// The set type: nil normal, "d" drop set, "f" to failure.
+        public var type: String? = nil
+        public init(reps: Double?, weight: Double?, done: Bool, warm: Bool = false, type: String? = nil) {
+            self.reps = reps; self.weight = weight; self.done = done; self.warm = warm; self.type = type
+        }
+        /// What the set number shows: W, D, F, or the work set's number.
+        public func badge(_ workIndex: Int) -> String { warm ? "W" : type == "d" ? "D" : type == "f" ? "F" : String(workIndex + 1) }
     }
     public struct Lift: Equatable {
         public var name: String
@@ -186,6 +195,156 @@ public struct LogSheet {
             lifts[li].sets[j].reps = first.reps; lifts[li].sets[j].weight = first.weight
         }
     }
+    // MARK: the lift's ⋯ menu
+
+    /// RAMP_UP_SETS by the work they lead into, lightest first (rampUpSets).
+    public static func rampUpSets(_ workKg: Double, reps: Double?, jump: Double) -> [(kg: Double, reps: Double)] {
+        let r = (reps ?? 0) > 0 ? reps! : 8
+        let plan: [(Double, Double)] = r >= 8 ? [(0.5, 8), (0.75, 4)] : r <= 5 ? [(0.4, 5), (0.6, 3), (0.8, 2), (0.9, 1)] : [(0.4, 8), (0.6, 5), (0.8, 3)]
+        return plan.map { (max(20, JS.round(workKg * $0.0 / jump) * jump), $0.1) }
+    }
+    /// Add warm-up sets is offered on the first lift, before any set is done, with a set at 40 kg or more.
+    public func canWarm(lift li: Int) -> Bool {
+        guard li == 0, lifts.indices.contains(li) else { return false }
+        let s = lifts[li].sets
+        return !s.contains { $0.warm } && !s.contains { $0.done } && s.contains { ($0.weight ?? 0) >= 40 }
+    }
+    public mutating func addWarmupSets(lift li: Int) {
+        guard canWarm(lift: li), let first = lifts[li].sets.first(where: { !$0.warm }), let w = first.weight else { return }
+        let ramp = Self.rampUpSets(w, reps: first.reps, jump: plateJump).map { SetRow(reps: $0.reps, weight: $0.kg, done: false, warm: true) }
+        lifts[li].sets.insert(contentsOf: ramp, at: 0)
+    }
+    /// The set type menu: n Normal, w Warm-up, d Drop set, f Failure.
+    public mutating func setType(lift li: Int, set si: Int, _ t: String) {
+        guard lifts.indices.contains(li), lifts[li].sets.indices.contains(si) else { return }
+        lifts[li].sets[si].warm = t == "w"
+        lifts[li].sets[si].type = t == "d" || t == "f" ? t : nil
+    }
+    /// The work-set number of each row (-1 for a warm-up set).
+    public func workIndex(lift li: Int) -> [Int] {
+        var n = 0
+        return lifts[li].sets.map { $0.warm ? -1 : { defer { n += 1 }; return n }() }
+    }
+    /// Superset with next / Unpair superset (lfPairs): after a set of the first, the next set is
+    /// the second's; the rest comes after the second.
+    public var pairs: [String: (to: String, role: String)] = [:]
+    public func pairOf(lift li: Int) -> String? { lifts.indices.contains(li) ? pairs[lifts[li].name]?.to : nil }
+    public func canPair(lift li: Int) -> Bool { li + 1 < lifts.count }
+    /// Gives the toast, when there is one.
+    public mutating func toggleSuperset(lift li: Int) -> String? {
+        guard lifts.indices.contains(li) else { return nil }
+        let me = lifts[li].name
+        if let o = pairs[me]?.to { pairs[me] = nil; pairs[o] = nil; return nil }
+        guard canPair(lift: li) else { return nil }
+        let nx = lifts[li + 1].name
+        pairs[me] = (nx, "a"); pairs[nx] = (me, "b")
+        return "Paired with \(nx)"
+    }
+    /// After a set of lift `li`: where the next set is, by the superset pairing.
+    public func nextAfter(lift li: Int) -> (lift: Int, set: Int)? {
+        if let p = pairs[lifts[li].name], let j = lifts.firstIndex(where: { $0.name == p.to }),
+           let s = lifts[j].sets.firstIndex(where: { !$0.done }) { return (j, s) }
+        return next
+    }
+    /// Rest after a set of `li`: none between the two halves of a superset (after the first).
+    public func restsAfter(lift li: Int) -> Bool { pairs[lifts[li].name]?.role != "a" }
+    /// Remove lift. Gives back the lift and where it was, for Undo.
+    public mutating func removeLift(_ li: Int) -> Lift? {
+        guard lifts.indices.contains(li) else { return nil }
+        let l = lifts.remove(at: li)
+        if let o = pairs[l.name]?.to { pairs[l.name] = nil; pairs[o] = nil }
+        return l
+    }
+    public mutating func insertLift(_ l: Lift, at i: Int) { lifts.insert(l, at: min(i, lifts.count)) }
+    /// A lift by name, the way a new row opens: last time's sets, else the bare bar at the plan's reps.
+    public func newLift(_ name: String, like old: Lift? = nil) -> Lift {
+        let id = today.content.guess(name)?.exerciseId
+        let lib = today.content.library[id]
+        var e = JSONObject([("name", .string(name))])
+        if let id { e["exerciseId"] = .string(id) }
+        if let a = lib?.area { e["area"] = .string(a) }
+        if let a = lib?.secondaryArea { e["secondaryArea"] = .string(a) }
+        if let m = lib?.movement { e["movement"] = .string(m) }
+        let n = old.map { max(1, $0.sets.filter { !$0.warm }.count) } ?? 3
+        let lo = old?.repLow ?? 8, hi = old?.repHigh ?? 12
+        e["sets"] = .number(Double(n)); e["repLow"] = .number(lo); e["repHigh"] = .number(hi)
+        let h = Self.history(name, today)
+        let sets: [SetRow] = (0..<n).map { i in
+            if let h { return SetRow(reps: h.reps[min(i, h.reps.count - 1)], weight: h.weight.isEmpty ? nil : h.weight[min(i, h.weight.count - 1)], done: false) }
+            return SetRow(reps: lo, weight: Self.startingLoad(name, content: today.content), done: false)
+        }
+        let eq = lib?.equipment ?? []
+        return Lift(name: name, exercise: e, repLow: lo, repHigh: hi, sets: sets, lastReps: h?.reps ?? [], lastWeight: h?.weight ?? [], rir: nil,
+                    isBarbell: eq.isEmpty || eq.contains("barbell"))
+    }
+    /// Last time's sets of a lift by name, from the logged sessions.
+    static func history(_ name: String, _ t: Today) -> (reps: [Double], weight: [Double])? {
+        let key = name.trimmingCharacters(in: .whitespaces).lowercased()
+        let list = t.records.keys(prefix: "training:").compactMap { t.records.object($0) }
+            .filter { $0.string("type") == "strength" && ($0.string("date") ?? "") < t.day.today }
+            .sorted { ($0.string("date") ?? "", $0.number("timestamp") ?? 0) > ($1.string("date") ?? "", $1.number("timestamp") ?? 0) }
+        for s in list {
+            guard let e = s.objects("exercises")?.first(where: { ($0.string("name") ?? "").trimmingCharacters(in: .whitespaces).lowercased() == key }) else { continue }
+            let n = max(1, Int(e.number("sets") ?? 1))
+            let reps = e["repsPerSet"]?.array?.compactMap(\.lenientNumber) ?? Array(repeating: e.number("reps") ?? 0, count: n)
+            let w = e["weightPerSet"]?.array?.compactMap(\.lenientNumber) ?? (e.number("weight").map { Array(repeating: $0, count: n) } ?? [])
+            return (reps.isEmpty ? [0] : reps, w)
+        }
+        return nil
+    }
+    /// Swap lift's list (__s3swap): up to eight library exercises for the same area, main lifts for
+    /// a main lift, otherwise anything but the main, power, drill and progression kinds; the same
+    /// movement, a higher hypertrophy tier and a pin rank first.
+    public struct Alternative: Equatable { public var id: String, name: String, sub: String }
+    public func alternatives(lift li: Int) -> (lead: String, list: [Alternative]) {
+        guard lifts.indices.contains(li) else { return ("", []) }
+        let C = today.content
+        let lib = C.planLibraries["EXERCISE_LIBRARY"]
+        let name = lifts[li].name
+        let cur = C.guess(name)?.exerciseId
+        let ce = cur.map { lib[$0] }
+        let area = lifts[li].exercise.string("area") ?? ce?["area"].str ?? ""
+        let excl = ["main_strength", "power", "running_drill"]
+        let mainLike = ce.map { excl.contains($0["category"].text) } ?? false
+        let pinned = Set(today.records["settings:pinnedExercises"]?.array?.compactMap(\.string) ?? [])
+        let rank = ["S": 4, "A": 3, "B": 2, "C": 1]
+        func score(_ id: String) -> Int {
+            let e = lib[id]
+            return (ce != nil && e["movement"].text == ce!["movement"].text ? 2 : 0) + (rank[e["hypertrophyTier"].text] ?? 0) + (pinned.contains(id) ? 5 : 0)
+        }
+        var ids = C.libraryOrder.filter { id in
+            let e = lib[id]
+            if id == cur || e["area"].text != area { return false }
+            return mainLike ? e["category"].text == ce!["category"].text : (!excl.contains(e["category"].text) && e["category"].text != "calisthenics_progression")
+        }
+        ids = stableSortDesc(ids, score)
+        let areaName = C.planConstants["BODY_AREAS"][area].str ?? C.planLibraries["BODY_AREAS"][area].str ?? area
+        let lead = ce != nil ? "Instead of \(ce!["name"].text) (\(areaName))." : "Pick another exercise for this slot."
+        return (lead, ids.prefix(8).map { id in
+            let e = lib[id]
+            let eq = e["equipment"].arr.map { $0.text }.joined(separator: ", ").replacingOccurrences(of: "_", with: " ")
+            let sg = e["subGroups"].arr.map { $0.text }
+            return Alternative(id: id, name: e["name"].text, sub: eq + (sg.isEmpty ? "" : " \u{00B7} " + sg.joined(separator: ", ")))
+        })
+    }
+    func stableSortDesc(_ a: [String], _ f: (String) -> Int) -> [String] {
+        a.enumerated().sorted { let x = f($0.element), y = f($1.element); return x != y ? x > y : $0.offset < $1.offset }.map(\.element)
+    }
+    /// Add a lift's list: every library lift, by name.
+    public var liftNames: [String] {
+        let lib = today.content.planLibraries["EXERCISE_LIBRARY"]
+        return today.content.libraryOrder.map { lib[$0]["name"].text }.filter { !$0.isEmpty }
+    }
+    public mutating func addLift(_ name: String) { lifts.append(newLift(name)) }
+
+    /// Swap lift: the new lift takes the old one's place and its number of sets.
+    public mutating func swapLift(_ li: Int, to name: String) {
+        guard lifts.indices.contains(li) else { return }
+        let old = lifts[li]
+        lifts[li] = newLift(name, like: old)
+        if let o = pairs[old.name] { pairs[old.name] = nil; pairs[name] = o; pairs[o.to] = (name, o.role == "a" ? "b" : "a") }
+    }
+
     /// A row swiped away (never the last set). Gives back the set, for Undo.
     public mutating func deleteSet(lift li: Int, set si: Int) -> SetRow? {
         guard lifts.indices.contains(li), lifts[li].sets.count > 1, lifts[li].sets.indices.contains(si) else { return nil }
@@ -205,8 +364,8 @@ public struct LogSheet {
         return (key, .object(JSONObject([("kg", .number(JSONNumber(kg))), ("date", .string(today))])), kg)
     }
 
-    public var totalSets: Int { lifts.reduce(0) { $0 + $1.sets.count } }
-    public var doneSets: Int { lifts.reduce(0) { $0 + $1.sets.filter(\.done).count } }
+    public var totalSets: Int { lifts.reduce(0) { $0 + $1.sets.filter { !$0.warm }.count } }
+    public var doneSets: Int { lifts.reduce(0) { $0 + $1.sets.filter { $0.done && !$0.warm }.count } }
     /// The next set to log: the first lift with a set not done.
     public var next: (lift: Int, set: Int)? {
         for (i, l) in lifts.enumerated() { if let s = l.sets.firstIndex(where: { !$0.done }) { return (i, s) } }
@@ -225,7 +384,7 @@ public struct LogSheet {
         var out: [(String, JSONValue?)] = []
         if today.startedAtMs == nil { out.append(("logging:\(t)", .object(JSONObject([("at", .number(nowMs))])))) }
         let rows: [JSONValue] = lifts.compactMap { l in
-            let done = l.sets.filter(\.done)
+            let done = l.sets.filter { $0.done && !$0.warm }
             guard !done.isEmpty else { return nil }
             let reps = done.map { JS.str($0.reps ?? 0) }.joined(separator: ",")
             let w = done.allSatisfy { $0.weight == nil } ? "" : done.map { JS.str($0.weight ?? 0) }.joined(separator: ",")
@@ -274,8 +433,9 @@ public struct LogSheet {
         var total = 0.0
         let split = (primary: 1.0, secondary: 0.5)   // VOLUME_SPLIT
         for l in lifts {
-            let done = l.sets.filter(\.done)
+            let done = l.sets.filter { $0.done && !$0.warm }
             guard !done.isEmpty else { continue }
+            let types = done.map { $0.type ?? "n" }
             let reps = done.map { $0.reps ?? 0 }, ws = done.compactMap(\.weight)
             let repsPerSet: [Double]? = reps.count > 1 ? reps : nil
             let repsAvg = reps.count > 1 ? JS.round(reps.reduce(0, +) / Double(reps.count) * 10) / 10 : reps[0]
@@ -314,6 +474,7 @@ public struct LogSheet {
                 ("secondaryVolume", .number(secondary.isEmpty ? 0 : volume * split.secondary)),
                 ("exerciseId", e.string("exerciseId").map(JSONValue.string) ?? .null), ("toFailure", .bool(false)), ("wasReintroSet", .bool(false)),
             ]
+            if types.contains(where: { $0 == "d" || $0 == "f" }) { pairs.insert(("setTypes", .string(types.joined(separator: ","))), at: 0) }
             if let u = resultUnit { pairs.append(("result", weight > 0 ? .number(weight) : .null)); pairs.append(("resultUnit", .string(u))) }
             exercises.append(.object(JSONObject(pairs)))
             total += volume

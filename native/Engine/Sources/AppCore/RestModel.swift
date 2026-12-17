@@ -70,11 +70,11 @@ public struct RestTimer: Equatable {
 
 extension LogSheet {
     /// The rest after ticking set `set` of lift `lift`: the set's own rest, or the one you picked.
-    public func restSeconds(lift: Int, picked: Double?) -> Double {
+    public func restSeconds(lift: Int, picked: Double?, warm: Bool = false) -> Double {
         if let p = picked { return p }
         let l = lifts[lift]
         let smart = today.records.string("settings:smartRest") != "off"
-        return RestTimer.seconds(name: l.name, rir: l.rir, focus: today.details.string("plannedFocus"),
+        return RestTimer.seconds(name: l.name, rir: l.rir, warm: warm, focus: today.details.string("plannedFocus"),
                                  main: l.exercise.bool("isMainLift") ?? false, smartRest: smart, content: today.content)
     }
     /// The countdown's Next: the lift and set after the ones done.
