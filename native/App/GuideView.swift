@@ -60,9 +60,9 @@ struct GuideView: View {
                     .font(.custom("Inter", size: 16).weight(.medium)).foregroundStyle(theme.ink)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
             }
-            .padding(.leading, 20).padding(.trailing, 16).frame(height: 56)
+            .padding(.leading, 20).padding(.trailing, 16).frame(height: 46)
             .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
-            .padding(.horizontal, 16).padding(.top, 12)
+            .padding(.horizontal, 16).padding(.top, 8)
             if !query.trimmingCharacters(in: .whitespaces).isEmpty {
                 results(g, theme)
             } else {
@@ -83,18 +83,18 @@ struct GuideView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 30).padding(.top, 18).padding(.bottom, 24)
+                .padding(.horizontal, 30).padding(.top, 11).padding(.bottom, 24)
                 Rectangle().fill(theme.line).frame(height: 1).padding(.horizontal, 16)
                 ForEach(Array(g.areas.enumerated()), id: \.element.area) { i, r in
                     Button { area = r.area; open = [] } label: {
                         HStack(spacing: 12) {
-                            VStack(alignment: .leading, spacing: 2) {
+                            VStack(alignment: .leading, spacing: 0) {
                                 Text(r.name).studio(16, 500, tracking: -0.3)
                                 Text(r.sub).studio(14, 500).fixedSize(horizontal: false, vertical: true)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 18, height: 18)
-                                .padding(.trailing, 10)
+                                .padding(.trailing, 18)
                         }
                         .padding(.leading, 16).padding(.vertical, 13).frame(minHeight: 63)
                         .contentShape(Rectangle())

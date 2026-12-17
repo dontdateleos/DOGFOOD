@@ -127,13 +127,13 @@ struct TrainView: View {
                 }
             }
             .foregroundStyle(theme.ink)
-            .padding(.horizontal, gutter).padding(.top, 33)
+            .padding(.horizontal, gutter).padding(.top, 25)
 
             Text("Tap a day to change it").studio(16, 500, tracking: -0.3).foregroundStyle(theme.ink)
                 .padding(.horizontal, gutter).padding(.top, 58)
             HStack(spacing: 0) {
                 ForEach(w.days, id: \.date) { d in
-                    VStack(spacing: 14) {
+                    VStack(spacing: 10) {
                         Text(d.name).studio(10, 500, tracking: 1.0).foregroundStyle(theme.ink.opacity(d.today ? 1 : 0.7))
                         ZStack {
                             if d.today { Circle().stroke(theme.ink, lineWidth: 1).frame(width: 30, height: 30) }

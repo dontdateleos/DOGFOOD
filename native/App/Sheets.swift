@@ -344,7 +344,7 @@ struct MealSheetView: View {
             Text(title).studio(13, 500).foregroundStyle(theme.ink)
             TextField("", text: text, prompt: Text(placeholder).foregroundColor(theme.ink.opacity(0.32)))
                 .font(Inter.font(17, 400)).foregroundStyle(theme.ink).keyboardType(kb)
-                .padding(.horizontal, 14).frame(height: 50)
+                .padding(.horizontal, 14).frame(height: 45)
             Rectangle().fill(theme.line).frame(height: 1)
         }
     }

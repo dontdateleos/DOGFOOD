@@ -20,7 +20,6 @@ struct BuildView: View {
             switch app.buildPage {
             case .block: BlockPageView(topInset: topInset)
             case .body: BodyPageView(topInset: topInset)
-            case .guide: GuideView(topInset: topInset)
             default: main(s, theme)
             }
         }
@@ -34,6 +33,10 @@ struct BuildView: View {
         }
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .goals }, set: { if !$0 { app.buildPage = nil } })) {
             GoalsView().environment(app)
+        }
+        // The guide covers the tab bar, as the old app's #s3guide does.
+        .fullScreenCover(isPresented: Binding(get: { app.buildPage == .guide }, set: { if !$0 { app.buildPage = nil } })) {
+            GuideView(topInset: 0).environment(app)
         }
     }
 

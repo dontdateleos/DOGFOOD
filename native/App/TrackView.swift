@@ -226,10 +226,10 @@ struct TrackHistoryView: View {
             HStack(alignment: .bottom, spacing: 4.5) {
                 ForEach(Array(h.bars.enumerated()), id: \.offset) { _, b in
                     Rectangle().fill(b.current ? theme.ink : theme.line)
-                        .frame(height: b.empty ? 2 : 82 * b.height / 100)
+                        .frame(height: b.empty ? 2 : 90 * b.height / 100)
                 }
             }
-            .frame(height: 82, alignment: .bottom).padding(.top, 9)
+            .frame(height: 90, alignment: .bottom).padding(.top, 10)
             HStack(alignment: .top, spacing: 0) {
                 stat("\(h.workouts)", "Workouts", theme).frame(width: 107, alignment: .leading)
                 stat(h.totalTime, "Total time", theme).frame(width: 107, alignment: .leading)
@@ -240,7 +240,7 @@ struct TrackHistoryView: View {
                 HStack {
                     Text("RECENT WORKOUTS").studio(11, 500, tracking: 1.1)
                     Spacer()
-                    Text("SEE ALL \u{203A}").studio(11, 500, tracking: 1.1)
+                    Text("SEE ALL \u{203A}").studio(12.5, 500, tracking: 1.25)
                 }
                 .foregroundStyle(theme.ink).padding(.top, 34)
                 VStack(spacing: 0) {
@@ -271,7 +271,7 @@ struct TrackHistoryView: View {
                 Spacer()
                 ChevronRight().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14)
             }
-            .foregroundStyle(theme.ink).frame(height: sub == nil ? 40 : 55)
+            .foregroundStyle(theme.ink).frame(height: sub == nil ? 49 : 60)
             Rule(theme: theme)
         }
     }
@@ -302,16 +302,16 @@ struct MusclesView: View {
                         GeometryReader { g in
                             ZStack(alignment: .leading) {
                                 Rectangle().fill(theme.line).frame(height: 1)
-                                Capsule().fill(theme.ink.opacity(0.18)).frame(width: g.size.width * (b.upperBound - b.lowerBound), height: 4)
+                                Capsule().fill(theme.ink.opacity(0.18)).frame(width: g.size.width * (b.upperBound - b.lowerBound), height: 7)
                                     .offset(x: g.size.width * b.lowerBound)
-                                Rectangle().fill(theme.ink).frame(width: 2, height: 14).offset(x: g.size.width * r.mark)
+                                Capsule().fill(theme.ink).frame(width: 3, height: 14).offset(x: g.size.width * r.mark)
                             }
                             .frame(height: 14)
                         }
-                        .frame(height: 14).padding(.top, 9)
+                        .frame(height: 14).padding(.top, 8)
                     }
                 }
-                .padding(.vertical, 14)
+                .padding(.top, 13).padding(.bottom, 12)
                 Rule(theme: theme)
             }
             if !m.idle.isEmpty {
