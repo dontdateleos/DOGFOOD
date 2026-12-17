@@ -179,7 +179,7 @@ struct BodyPageView: View {
     let topInset: CGFloat
     var body: some View {
         let theme = app.theme
-        let bigs = Body.page(day: app.day, records: app.records, content: app.content)
+        let bigs = AppCore.Body.page(day: app.day, records: app.records, content: app.content)
         let active = app.records.keys(prefix: "injury:").compactMap { app.records.object($0) }.filter { $0.bool("resolved") != true && $0.string("status") != "resolved" }.count
         BigPage(theme: theme, band: Tab.build.band, title: "Body", subtitle: "Levels, injuries\nand tests.", topInset: topInset, back: { app.buildPage = nil }) {
             VStack(spacing: 0) {
