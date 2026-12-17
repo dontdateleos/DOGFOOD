@@ -282,8 +282,7 @@ extension Plan.Planner {
     }
     /// getActiveInjuries -> getInjuryMovementFlags. Injuries are not ported: no case logs one.
     func injuryMovementFlags() -> PV { [:] }
-    /// applyInjurySafety with no flags is the exercise itself.
-    func applyInjurySafety(_ ex: PV, _ flags: PV) -> PV? { ex }
+    // applyInjurySafety lives in Injury.swift.
 
     func isDayOff(_ d: String) -> Bool { sexists(cn_str("DAY_OFF_PREFIX") + d) }
     func hasBlock(_ d: String) -> Bool { sexists("weekplan:\(d):am") || sexists("weekplan:\(d):pm") }

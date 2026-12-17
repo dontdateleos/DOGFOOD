@@ -98,9 +98,10 @@ extension Plan.Planner {
         }
         return out
     }
-    func prioritizedMobilityDomains(_ skills: [String]) -> [String] {
+    /// `scores` overrides the assessment read (Mobility.swift passes a real assessment's scores).
+    func prioritizedMobilityDomains(_ skills: [String], scores scoresIn: PV? = nil) -> [String] {
         let covered = weekBulletproofingCoverage().union(weekMobilityLogCoverage())
-        let scores = mobilityScores
+        let scores = scoresIn ?? mobilityScores
         var goalDomains = Set<String>()
         for s in skills { for d in domainsForMobilitySkill(s) { goalDomains.insert(d) } }
         let top = mobilityLadderTop

@@ -449,7 +449,8 @@ extension Plan.Planner {
             fatalError("a goal-named lift is not ported (no answer-file case names one)")
         }
         let skillGoals = goals?["skillGoals"].arr ?? []
-        if skillGoals.contains(where: { $0["category"] == "exercise" && !$0["isMaintenance"].truthy }) { fatalError("exercise skill goals are not ported") }
+        // Only skills ticked "Working on"; an unticked one keeps its level on file but is not programmed.
+        let exerciseGoals = skillGoals.filter { $0["category"] == "exercise" && !$0["isMaintenance"].truthy }
         let mobilityGoals = skillGoals.filter { $0["category"] == "mobility" && !$0["isMaintenance"].truthy }
         var sessionLength = 45.0, multiSessionOk = false, finishersPref = true, growthPref = false
         if let s = setup() {
@@ -523,6 +524,7 @@ extension Plan.Planner {
         let bpf = step < 1 ? step : pow(step, Double(max(0, blocksCompleted)))
         var dayStates: [DayState] = []
         let SF = c("SESSION_FOCUS_INFO")
+        var skillPlacementsThisWeek: [String: Int] = [:]
 
         for i in placedDates.indices {
             let date = placedDates[i], tag = dayTags[i]
@@ -586,6 +588,7 @@ extension Plan.Planner {
                 exercises.append(safeSecondary)
                 usedMovements[other, default: []].append(safeSecondary["name"].text)
             }
+            placeSkillWork(exerciseGoals, tag, &exercises, &skillPlacementsThisWeek)
             let compArea = (movement == "squat" || movement == "hinge") ? "upper" : "lower"
             if includeBulletproofing {
                 let hasRunningGoal = goalList.contains { $0["type"] == "running" && !$0["isMaintenance"].truthy }
@@ -944,6 +947,41 @@ extension Plan.Planner {
             sset("weekplan:\(mobDate):pm", ["type": "mobility", "details": ["stretches": .arr(existing + stretches), "notes": "Includes skill goal progressions"]])
         }
         return (placedDates.count, splitLabel(splitType))
+    }
+
+    func movementFitsTag(_ movement: String?, _ tag: String) -> Bool {
+        let fits = ["pull": ["pull", "upper", "full_body"], "push": ["push", "upper", "full_body"], "squat": ["legs", "lower", "full_body"]]
+        return fits[movement ?? ""]?.contains(tag) ?? false
+    }
+    func skillGateLevels(_ tree: PV) -> Double { tree.truthy && tree["prereq"].truthy && tree["prereq"]["levels"].truthy ? tree["prereq"]["levels"].number : 0 }
+    /// The skill rows of one day (the exerciseGoals pass of generateStrengthProgram): the current rung,
+    /// or at the gate the prerequisites from their own trees, past it the prerequisites kept at a
+    /// maintenance dose; at most three days a week per skill, and only on a day whose tag fits.
+    func placeSkillWork(_ exerciseGoals: [PV], _ tag: String, _ exercises: inout [PV], _ placements: inout [String: Int]) {
+        let trees = L["PROGRESSION_TREES"]["exercise"]
+        for sg in exerciseGoals {
+            let tree = trees[sg["skill"].text]
+            if !tree.truthy { continue }
+            let gate = skillGateLevels(tree)
+            let atGate = sg["levelIndex"].isNullish || sg["levelIndex"].number < gate
+            struct Pick { var t: PV; var idx: Double; var toward: PV; var maintain: Bool }
+            let needs = tree["prereq"]["needs"].arr.map { n in Pick(t: trees[n["skill"].text], idx: n["minLevel"].number, toward: tree["label"], maintain: false) }.filter { $0.t.truthy }
+            let picks: [Pick] = !atGate ? [Pick(t: tree, idx: sg["levelIndex"].number, toward: .null, maintain: false)] + needs.map { var n = $0; n.maintain = true; return n }
+                : !needs.isEmpty ? needs : [Pick(t: tree, idx: max(0, gate - 1), toward: .null, maintain: false)]
+            let fitting = picks.filter { movementFitsTag($0.t["movement"].str, tag) }
+            if fitting.isEmpty { continue }
+            let placed = placements[sg["skill"].text] ?? 0
+            if placed >= 3 { continue }   // SKILL_MAX_SESSIONS_PER_WEEK
+            placements[sg["skill"].text] = placed + 1
+            for x in fitting {
+                exercises.append(["name": .str("\(x.t["label"].text): \(x.t["levels"][Int(x.idx)].text)"),
+                                  "area": x.t["area"].or(""), "secondaryArea": x.t["secondaryArea"].or(""),
+                                  "movement": x.t["movement"], "isSkillWork": true,
+                                  "towardSkill": x.maintain ? .null : x.toward, "maintainingFor": x.maintain ? tree["label"] : .null,
+                                  "sets": x.maintain ? 1 : 2, "repLow": .null, "repHigh": .null,
+                                  "prescription": c(x.maintain ? "SKILL_MAINTENANCE_PRESCRIPTION" : "SKILL_WORK_PRESCRIPTION")])
+            }
+        }
     }
 
     struct Ranked { var entry: PV; var need: Double; var isInjury: Bool }

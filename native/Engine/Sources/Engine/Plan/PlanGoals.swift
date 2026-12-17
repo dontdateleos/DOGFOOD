@@ -348,9 +348,17 @@ extension Plan.Planner {
         for (i, g) in liftGoals.enumerated() { for _ in 0..<max(0, Int(counts[i])) { seq.append(focusOf(g, i)) } }
         let top = liftGoals[0]
         if !top["isMaintenance"].truthy && topFocus != "strength" {
-            // computeStrengthDemandPressure needs a goal with a target lift, weight and date.
-            if top["targetExercise"].truthy && top["targetWeight"].truthy && top["targetDate"].truthy {
-                fatalError("strength demand pressure is not ported (no answer-file case sets a target lift)")
+            // A tight timeline biases the top goal's last session to strength, unless the target area's load is already up.
+            if let demand = computeStrengthDemandPressure(top), demand.pressure > 1.5 {
+                var loadSafe = true
+                if top["targetExercise"].truthy {
+                    let tags = guessTags(top["targetExercise"].text)
+                    if tags.truthy && tags["primary"].truthy, let ratio = areaLoadRatio(tags["primary"].text), ratio > 1.3 { loadSafe = false }
+                }
+                if loadSafe && !seq.isEmpty {
+                    let last = Int(counts[0]) - 1
+                    if last >= 0 && last < seq.count { seq[last] = "strength" }
+                }
             }
         }
         if blockPhase == "intensification" {
