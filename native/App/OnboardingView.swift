@@ -15,7 +15,7 @@ struct OnboardingPanel: View {
         let theme = app.theme
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(o.progress.uppercased()).studio(12.5, 500).foregroundStyle(theme.ink)
+                Text(o.progress.uppercased()).studio(13, 500).foregroundStyle(theme.ink)
                 Spacer()
                 if o.step != .goal {
                     Button { o.back() } label: { Text("Back").studio(12.5, 500).underline().foregroundStyle(theme.ink) }.buttonStyle(.plain)
@@ -23,20 +23,20 @@ struct OnboardingPanel: View {
             }
             if o.step == .done { done(theme) } else { question(theme) }
         }
-        .padding(.horizontal, gutter).padding(.top, 21)
+        .padding(.horizontal, gutter).padding(.top, 17)
     }
 
     private func question(_ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(Onboarding.questions[o.step] ?? "").studio(25, 500, tracking: -0.4).foregroundStyle(theme.ink)
-                .fixedSize(horizontal: false, vertical: true).padding(.top, 34)
+            Text(Onboarding.questions[o.step] ?? "").studio(27, 500, tracking: -0.4).foregroundStyle(theme.ink)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 23)
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(Onboarding.answers[o.step] ?? [], id: \.value) { a in
                     let on = o.picked[o.step] == a.value
                     Button { o.pick(a.value, today: app.day.today) } label: {
-                        HStack(spacing: 22) {
-                            Image(systemName: "arrow.right").font(.system(size: 20, weight: .medium))
-                            Text(a.label).studio(25, 500, tracking: -0.4)
+                        HStack(spacing: 11) {
+                            Image(systemName: "arrow.right").font(.system(size: 22, weight: .medium))
+                            Text(a.label).studio(27, 500, tracking: -0.4)
                         }
                         .foregroundStyle(theme.ink).opacity(o.picked[o.step] == nil || on ? 1 : 0.45)
                         .frame(height: 33.5)
@@ -44,7 +44,7 @@ struct OnboardingPanel: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.top, 30).padding(.leading, 2)
+            .padding(.top, 22).padding(.leading, 2)
             if o.step == .muscles {
                 Text("Pick single muscles any time in Settings, under Training setup.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 18)
             }
@@ -76,7 +76,7 @@ struct OnboardingPanel: View {
 
     private func done(_ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("That is everything.").studio(25, 500, tracking: -0.4).foregroundStyle(theme.ink).padding(.top, 34)
+            Text("That is everything.").studio(27, 500, tracking: -0.4).foregroundStyle(theme.ink).padding(.top, 34)
             Text("And roughly what do you weigh?").studio(15, 500).foregroundStyle(theme.ink).padding(.top, 26)
             HStack(spacing: 12) {
                 TextField("kg", text: $weight).keyboardType(.decimalPad).font(Inter.font(16, 500)).frame(width: 90)

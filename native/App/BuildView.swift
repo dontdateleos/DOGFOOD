@@ -65,7 +65,7 @@ struct BuildView: View {
                         }
                         Rule(theme: theme)
                     }
-                    .padding(.horizontal, gutter).padding(.top, s.isEmpty ? 40 : 42)
+                    .padding(.horizontal, gutter).padding(.top, s.isEmpty ? 40 : 43)
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 80)
                 }
@@ -86,16 +86,16 @@ struct BuildView: View {
             Text("\(s.lastFour)").studio(132, 200, tracking: -7.9).fixedSize().frame(height: 106)
                 .foregroundStyle(theme.mode == .black ? theme.accent(.build) : theme.ink)
                 .padding(.leading, -6).padding(.top, 8)
-            Text(s.insight).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 20)
-            Text("SESSIONS \u{00B7} LAST 8 WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 34)
-            bars(s.weeks, theme).padding(.top, 16)
+            Text(s.insight).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 13)
+            Text("SESSIONS \u{00B7} LAST 8 WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 29)
+            bars(s.weeks, theme).padding(.top, 11)
         }
-        .padding(.horizontal, gutter).padding(.top, 86)
+        .padding(.horizontal, gutter).padding(.top, 95)
     }
 
     /// stBars: a bar a week, the last in the band's colour, at least 3 tall.
     private func bars(_ v: [Int], _ theme: Theme) -> some View {
-        let hi = max(1, v.max() ?? 1), H: CGFloat = 112
+        let hi = max(1, v.max() ?? 1), H: CGFloat = 118
         return HStack(alignment: .bottom, spacing: 3.2) {
             ForEach(v.indices, id: \.self) { i in
                 Rectangle().fill(i == v.count - 1 ? Tab.build.band : theme.ink)
@@ -167,7 +167,7 @@ struct BlockPageView: View {
                 .padding(.top, 24)
                 Rectangle().fill(theme.ink.opacity(0.1)).frame(height: 1).padding(.top, 16)
             }
-            .padding(.horizontal, gutter).padding(.top, 122)
+            .padding(.horizontal, gutter).padding(.top, 104)
         }
     }
 }
@@ -208,7 +208,7 @@ struct BodyPageView: View {
                 ChevronRow(theme: theme, title: "Daily practice", sub: "A few minutes a day", subOpacity: 0.85)
                 ChevronRow(theme: theme, title: "Injuries", sub: active == 0 ? "Nothing logged" : "\(active) active", subOpacity: 0.85)
             }
-            .padding(.horizontal, gutter).padding(.top, 61)
+            .padding(.horizontal, gutter).padding(.top, 46)
         }
     }
 }
@@ -255,18 +255,18 @@ struct ProgramView: View {
                         selectBox(ProgramSetup.lengths.first { $0.value == setup.sessionLength }?.label ?? "~\(setup.sessionLength) min", width: 180, theme)
                     }
                 }
-                .padding(.leading, 18).padding(.top, 44)
+                .padding(.leading, 18).padding(.top, 36)
                 Button { edit { $0.multiSessionOk.toggle() } } label: {
                     HStack(spacing: 20) {
                         TickCircle(on: setup.multiSessionOk, theme: theme)
                         Text("TWO SESSIONS ON ONE DAY IS FINE").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
                     }
                 }
-                .buttonStyle(.plain).padding(.leading, 22).padding(.top, 46)
+                .buttonStyle(.plain).padding(.leading, 22).padding(.top, 43)
                 Button { more.toggle() } label: {
                     Text("MORE OPTIONS " + (more ? "\u{25B4}" : "\u{25BE}")).studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain).padding(.top, 52)
+                .buttonStyle(.plain).padding(.top, 57)
                 if more {
                     VStack(alignment: .leading, spacing: 16) {
                         ForEach(ProgramSetup.options, id: \.key) { o in
@@ -281,7 +281,7 @@ struct ProgramView: View {
                     }
                     .padding(.leading, 22).padding(.top, 20)
                 }
-                Rule(theme: theme).padding(.top, 34)
+                Rule(theme: theme).padding(.top, 31)
                 VStack(spacing: 2) {
                     pillRow("Goals", setup.goalsSummary, theme) { app.buildPage = .goals }
                     pillRow("Sport", setup.sportSummary, theme) {}
@@ -312,7 +312,7 @@ struct ProgramView: View {
                 }
                 .padding(.horizontal, 18)
                 PillButton(title: "Generate", theme: theme, height: 48, tracking: 1.65, fullWidth: true) { generate(setup) }
-                    .padding(.top, 52)
+                    .padding(.top, 35)
                 Button { moreWeeks.toggle() } label: {
                     Text("MORE " + (moreWeeks ? "\u{25B4}" : "\u{25BE}")).studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink).frame(maxWidth: .infinity)
                 }

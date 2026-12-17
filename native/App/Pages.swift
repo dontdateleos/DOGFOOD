@@ -36,11 +36,14 @@ struct BigPage<Content: View>: View {
                         LogoMark().fill(theme.ink).frame(width: 46, height: 28).offset(x: 324, y: 9)
                     }
                     .frame(width: 390, height: 58, alignment: .topLeading)
-                    Text(title).studio(60, 300, tracking: -2.4).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
-                        .padding(.leading, gutter - 1).padding(.top, 6)
+                    // Short titles big; longer ones smaller, two lines when they must (as the old app fits them).
+                    let size: CGFloat = title.count <= 9 ? 56 : title.count <= 14 ? 45 : 40
+                    Text(title).studio(size, 300, tracking: -size * 0.04).foregroundStyle(theme.ink).lineLimit(2).minimumScaleFactor(0.7)
+                        .lineSpacing(-size * 0.2).frame(width: 340, alignment: .leading)
+                        .padding(.leading, gutter - 1).padding(.top, 3)
                     if let s = subtitle {
-                        Text(s.uppercased()).studio(11, 500, tracking: 1.65).lineSpacing(4).foregroundStyle(theme.ink)
-                            .padding(.leading, gutter).padding(.top, 2)
+                        Text(s.uppercased()).studio(11, 500, tracking: 1.0).lineSpacing(2).foregroundStyle(theme.ink)
+                            .padding(.leading, gutter).padding(.top, -3)
                     }
                     content()
                     Spacer(minLength: 28)
@@ -116,18 +119,22 @@ struct ChevronRow: View {
     let title: String
     let sub: String?
     var height: CGFloat = 55
-    var subSize: CGFloat = 13
+    var subSize: CGFloat = 12
+    var subWeight: Int = 400
     var subOpacity: Double = 1
+    /// Moves the words up from the middle of the row (the old app's tall rows sit them high).
+    var lift: CGFloat = 0
     var action: () -> Void = {}
     var body: some View {
         Button(action: action) {
             VStack(spacing: 0) {
                 Rule(theme: theme)
                 HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(title.uppercased()).studio(11, 500, tracking: 1.32)
-                        if let s = sub, !s.isEmpty { Text(s).studio(subSize, 400).opacity(subOpacity).lineLimit(1).minimumScaleFactor(0.8) }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title.uppercased()).studio(11, 500, tracking: 1.0)
+                        if let s = sub, !s.isEmpty { Text(s).studio(subSize, subWeight).opacity(subOpacity).lineLimit(1).minimumScaleFactor(0.8) }
                     }
+                    .offset(y: -lift)
                     Spacer(minLength: 0)
                     ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                         .frame(width: 22, height: 22).padding(.trailing, 2)

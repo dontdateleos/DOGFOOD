@@ -75,25 +75,25 @@ struct TrackView: View {
         return VStack(alignment: .leading, spacing: 0) {
             Text(h.kicker.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(h.figure).studio(h.large ? 100 : 110, 200, tracking: h.large ? -5 : -6).fixedSize()
+                Text(h.figure).studio(h.large ? 97 : 106, 200, tracking: h.large ? -6.5 : -6).fixedSize()
                 if let u = h.unit { Text(u).studio(24, 400) }
             }
             .frame(height: 80)
             .foregroundStyle(theme.mode == .black ? theme.accent(.track) : theme.ink)
             .padding(.leading, -5).padding(.top, 10)
-            Text(h.caption).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).fixedSize(horizontal: false, vertical: true).padding(.top, 20)
+            Text(h.caption).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
             if h.dots > 1 {
                 HStack(spacing: 7) {
                     ForEach(0..<h.dots, id: \.self) { i in
                         Circle().fill(theme.ink).frame(width: 6.5, height: 6.5).opacity(i == h.dot ? 1 : 0.3)
                     }
                 }
-                .frame(maxWidth: .infinity).padding(.top, 21)
+                .frame(maxWidth: .infinity).padding(.top, 15)
             }
-            Text(h.label.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 30)
-            bars(h.bars, theme).padding(.top, 18)
+            Text(h.label.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 27)
+            bars(h.bars, theme).padding(.top, 15.5)
         }
-        .padding(.horizontal, gutter).padding(.top, 50)
+        .padding(.horizontal, gutter).padding(.top, 54)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 30).onEnded { g in
             let all = s.withData
@@ -150,7 +150,7 @@ struct TrackView: View {
                 }
             }
         }
-        .padding(.horizontal, gutter).padding(.top, 22)
+        .padding(.horizontal, gutter).padding(.top, 16.5)
     }
 
     private func row(_ r: TrackScreen.Row, selected: Bool, _ theme: Theme, tap: @escaping () -> Void) -> some View {

@@ -82,10 +82,10 @@ struct SettingsView: View {
         page("Settings", subtitle: "Your setup,\nyour way.", theme) {
             VStack(spacing: 0) {
                 ForEach(SettingsScreen.main) { r in
-                    ChevronRow(theme: theme, title: r.title, sub: r.sub, height: 64) { open(r.id) }
+                    ChevronRow(theme: theme, title: r.title, sub: r.sub, height: 64, subWeight: 500, lift: 4) { open(r.id) }
                 }
             }
-            .padding(.horizontal, gutter).padding(.top, 61)
+            .padding(.horizontal, gutter).padding(.top, 46)
         }
     }
 
@@ -96,7 +96,7 @@ struct SettingsView: View {
                     ChevronRow(theme: theme, title: r.title, sub: r.sub, height: 73, subOpacity: 0.8) { open(r.id) }
                 }
             }
-            .padding(.horizontal, gutter).padding(.top, id == "devices" ? 72 : 110)
+            .padding(.horizontal, gutter).padding(.top, id == "devices" ? 56 : 85)
         }
     }
 
@@ -109,7 +109,7 @@ struct SettingsView: View {
                 toggle("Smart rest", "Rest time set by the lift.", s.smartRest, theme) {
                     app.write([("settings:smartRest", .string(s.smartRest ? "off" : "on"))]) }
             }
-            .padding(.horizontal, gutter).padding(.top, 117)
+            .padding(.horizontal, gutter).padding(.top, 98)
         }
     }
 
@@ -133,25 +133,25 @@ struct SettingsView: View {
                 }
                 .padding(.top, 16)
                 Text(SettingsScreen.lastExport(app.lastExportMs, nowMs: app.day.nowMs)).studio(13, 400).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 30)
-                ChevronRow(theme: theme, title: "Restore", sub: "Choose a backup file", height: 73, subSize: 14.5, subOpacity: 0.8) { importing = true }
+                ChevronRow(theme: theme, title: "Restore", sub: "Choose a backup file", height: 73, subSize: 13.5, subOpacity: 0.8) { importing = true }
                     .padding(.top, 4)
-                ChevronRow(theme: theme, title: "Account & backup", sub: "Optional \u{00B7} not signed in", height: 73, subSize: 14.5, subOpacity: 0.8) { open("account") }
-                ChevronRow(theme: theme, title: "Report a problem", sub: "Copy diagnostics \u{00B7} nothing is sent", height: 73, subSize: 14.5, subOpacity: 0.8) {
+                ChevronRow(theme: theme, title: "Account & backup", sub: "Optional \u{00B7} not signed in", height: 73, subSize: 13.5, subOpacity: 0.8) { open("account") }
+                ChevronRow(theme: theme, title: "Report a problem", sub: "Copy diagnostics \u{00B7} nothing is sent", height: 73, subSize: 13.5, subOpacity: 0.8) {
                     UIPasteboard.general.string = s.diagnostics(version: app.version, day: app.day); show("Diagnostics copied")
                 }
                 if sync.state.enabled {
                     ChevronRow(theme: theme, title: "Sync (personal)", sub: "On \u{00B7} " + (sync.session?.email.map { "signed in as " + $0 } ?? "not signed in"),
-                               height: 73, subSize: 14.5, subOpacity: 0.8) { open("sync") }
+                               height: 73, subSize: 13.5, subOpacity: 0.8) { open("sync") }
                 }
                 Rule(theme: theme)
                 HStack(spacing: 10) {
                     Button { confirmFresh = true } label: { Text("Start fresh\u{2026}").studio(13.5, 500).underline().foregroundStyle(Color(hex: 0xD4301C)) }
                         .buttonStyle(.plain)
-                    Text(s.counts).studio(13.5, 400).foregroundStyle(theme.ink.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(s.counts).studio(13.5, 400).foregroundStyle(theme.ink.opacity(0.7)).fixedSize()
                 }
                 .padding(.top, 14)
             }
-            .padding(.horizontal, gutter).padding(.top, 117)
+            .padding(.horizontal, gutter).padding(.top, 101)
         }
         .overlay(alignment: .topLeading) {
             // The hidden switch: five taps on the title turn personal sync on (and off).
@@ -178,7 +178,7 @@ struct SettingsView: View {
                     pickRow(u.1, s.units.d == u.0, theme) { setUnits(w: s.units.w, d: u.0) }
                 }
             }
-            .padding(.horizontal, gutter).padding(.top, 117)
+            .padding(.horizontal, gutter).padding(.top, 98)
         }
     }
     private func setUnits(w: String, d: String) {
@@ -193,7 +193,7 @@ struct SettingsView: View {
                 Rule(theme: theme)
                 ForEach(opts, id: \.0) { o in pickRow(o.1, now == o.0, theme) { set(o.0) } }
             }
-            .padding(.horizontal, gutter).padding(.top, 117)
+            .padding(.horizontal, gutter).padding(.top, 98)
         }
     }
 
@@ -281,7 +281,7 @@ struct SettingsView: View {
                     small("Turn off", theme) { var s = c.state; s.enabled = false; c.state = s; app.settingsPath.removeLast(); show("Sync (personal) off") }
                 }
             }
-            .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 117)
+            .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 98)
         }
     }
 
