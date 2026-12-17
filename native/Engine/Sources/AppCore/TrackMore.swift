@@ -221,3 +221,34 @@ public struct MusclesScreen {
     }
     static func mins(_ s: Double) -> String { let m = s / 60; return JS.str(m >= 10 ? JS.round(m) : JS.round(m * 10) / 10) + " min" }
 }
+
+/* Track › History's own pages (__s2allWorkouts, __s2prs): every workout by month, newest first,
+   and the PRs of the twelve weeks History counts. */
+extension TrackHistory {
+    public struct MonthGroup: Equatable { public var label: String; public var list: [Workout] }
+
+    /// "Jun", or "Dec 2025" for another year.
+    public func months(today: String) -> [MonthGroup] {
+        var out: [MonthGroup] = [], cur = ""
+        for w in all {
+            let m = String(w.date.prefix(7))
+            if m != cur {
+                cur = m
+                let p = m.split(separator: "-").compactMap { Int($0) }
+                let y = String(m.prefix(4))
+                out.append(MonthGroup(label: Self.months[p[1] - 1] + (y != String(today.prefix(4)) ? " \(y)" : ""), list: []))
+            }
+            out[out.count - 1].list.append(w)
+        }
+        return out
+    }
+
+    /// "Back Squat 105 × 5" over "4 Jun · heaviest", newest first.
+    public var prRows: [(title: String, sub: String)] {
+        let word = ["weight": "heaviest", "reps": "most reps", "e1rm": "best est. max"]
+        return prs.map { p in
+            let d = p.date.split(separator: "-").compactMap { Int($0) }
+            return ("\(p.name) \(JS.str(p.w)) \u{00D7} \(JS.str(p.n))", "\(d[2]) \(Self.months[d[1] - 1]) \u{00B7} \(word[p.kind] ?? "PR")")
+        }
+    }
+}

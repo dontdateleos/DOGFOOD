@@ -65,6 +65,8 @@ final class AppModel {
     var sessionDone: SessionDone? = nil
     /// Week in review, over everything.
     var reviewOpen = false
+    /// Track › History's All workouts ("all") or PRs ("prs") page.
+    var trackPage: String? = nil
     /// stAmp: how far the contour lines' main hill swells with today's Charge (worked out off the main thread).
     var contourAmp = 1.0
     /// Tonight's bedtime advice (bedtimeAdvice), for the note on Train.
@@ -122,6 +124,7 @@ final class AppModel {
             case "block": tab = .build; buildPage = .block
             case "goaledit": tab = .build; buildPage = .goals
             case "review": tab = .train; trainWeek = true; reviewOpen = true
+            case "allworkouts": tab = .track; trackView = "history"; trackPage = "all"
             case "onboarding": tab = .train
             case "meal": tab = .fuel; sheet = .meal
             case "water": tab = .fuel; fuelChip = 1; sheet = .water
@@ -175,7 +178,7 @@ final class AppModel {
     /// Picks a tab: the colour sweeps in from its side, the rows rise and the hero plays.
     func switchTab(_ t: Tab) {
         let from: String = settingsOpen ? "settings" : tab.rawValue, prev = tab
-        settingsOpen = false; settingsPath = []; buildPage = nil
+        settingsOpen = false; settingsPath = []; buildPage = nil; trackPage = nil; reviewOpen = false
         guard from != t.rawValue else { return }
         sweep = BandSweep(from: prev, to: t, dir: Motion.sweepDirection(from: from, to: t.rawValue), start: Date())
         riseUntil = Date().addingTimeInterval(0.5)

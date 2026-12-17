@@ -23,3 +23,15 @@ final class ReviewPageTests: XCTestCase {
         XCTAssertEqual(w.next?.planned, 0)
     }
 }
+
+/// History's All workouts and PRs pages on the sample (read off the old app).
+final class HistoryPagesTests: XCTestCase {
+    func testAllWorkoutsAndPRs() {
+        let h = TrackHistory(day: TrainTests.day, records: TrainTests.records, content: RecoverFuelTests.content)
+        let m = h.months(today: "2026-06-17")
+        XCTAssertEqual(m.first?.label, "Jun"); XCTAssertEqual(m.first?.list.count, 6); XCTAssertEqual(m.dropFirst().first?.list.count, 14)
+        XCTAssertEqual(m.first?.list.first?.name, "Lower"); XCTAssertEqual(h.all.count, 24)
+        XCTAssertEqual(h.prRows.first?.title, "Overhead Press 43.75 \u{00D7} 8"); XCTAssertEqual(h.prRows.first?.sub, "6 Jun \u{00B7} heaviest")
+        XCTAssertEqual(h.prRows.count, 18)
+    }
+}

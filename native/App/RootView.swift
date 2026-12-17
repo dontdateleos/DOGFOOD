@@ -57,6 +57,12 @@ struct RootView: View {
                                                                     removal: AnyTransition.move(edge: .trailing).animation(Motion.sheetOut.animation)))
                         .zIndex(2.6)
                 }
+                if let p = app.trackPage {
+                    TrackListPage(page: p, topInset: geo.safeAreaInsets.top)
+                        .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .trailing).animation(Motion.doneSlide.animation),
+                                                                    removal: AnyTransition.move(edge: .trailing).animation(Motion.sheetOut.animation)))
+                        .zIndex(2.6)
+                }
                 if let t = app.toast {
                     ToastPill(text: t, theme: theme) {
                         if let u = app.toastUndo {
@@ -107,7 +113,7 @@ extension RootView {
     private func tabSwipe(width W: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 10, coordinateSpace: .global)
             .onChanged { v in
-                guard !swipeBusy, !app.settingsOpen, app.sheet == nil, !app.logOpen, app.sessionDone == nil, !app.reviewOpen, app.buildPage == nil,
+                guard !swipeBusy, !app.settingsOpen, app.sheet == nil, !app.logOpen, app.sessionDone == nil, !app.reviewOpen, app.trackPage == nil, app.buildPage == nil,
                       !(app.ownSwipe?.contains(v.startLocation) ?? false) else { return }
                 let dx = Double(v.translation.width), dy = Double(v.translation.height)
                 if swipeLock == nil { swipeLock = TabSwipe.lock(dx: dx, dy: dy) }

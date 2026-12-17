@@ -244,13 +244,16 @@ struct TrackHistoryView: View {
                 stat("\(h.workouts)", "Workouts", theme).frame(width: 107, alignment: .leading)
                 stat(h.totalTime, "Total time", theme).frame(width: 107, alignment: .leading)
                 stat("\(h.prs.count)", "PRs set" + (h.prs.isEmpty ? "" : " \u{203A}"), theme)
+                    .contentShape(Rectangle())
+                    .onTapGesture { if !h.prs.isEmpty { Haptics.play(.tap); app.trackPage = "prs" } }
             }
             .padding(.top, 34)
             if !h.recent.isEmpty {
                 HStack {
                     Text("RECENT WORKOUTS").studio(11, 500, tracking: 1.1)
                     Spacer()
-                    Text("SEE ALL \u{203A}").studio(12.5, 500, tracking: 1.25)
+                    Button { app.trackPage = "all" } label: { Text("SEE ALL \u{203A}").studio(12.5, 500, tracking: 1.25) }
+                        .buttonStyle(.studio)
                 }
                 .foregroundStyle(theme.ink).padding(.top, 34)
                 VStack(spacing: 0) {

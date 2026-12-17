@@ -80,6 +80,8 @@ const SCREENS = {
   goaledit: async pg => { await tab('plan')(pg); await pg.evaluate(() => document.querySelectorAll('#panel-plan .s2-menu .row')[2].click()); await pg.waitForTimeout(1200); await pg.evaluate(() => document.querySelector('#goalListRows .goal-lane').click()); await pg.waitForTimeout(800); },
   /* Week in review (the Week tab's count opens it), its figures counted up. */
   review:   async pg => { await SCREENS.trainweek(pg); await pg.evaluate(() => document.querySelector('.s2-wkstats').click()); await pg.waitForTimeout(2500); },
+  /* Track › History › See all: every workout by month. */
+  allworkouts: async pg => { await SCREENS.history(pg); await pg.evaluate(() => window.__s2allWorkouts()); await pg.waitForTimeout(1200); },
   devices:  async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[0].click()); await pg.waitForTimeout(1200); },
   /* Settings › About's score readouts, and Program's More opened, scrolled to the end of the sheet. */
   about:    async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[4].click()); await pg.waitForTimeout(1200); },

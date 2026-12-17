@@ -132,7 +132,11 @@ Counts are at the end (`python3` one-liner there recounts them).
 |---|---|---|
 | Hero, metric rows, sparks that draw | built | |
 | Metric detail page (Daily / Weekly trend, chart draw) | missing | |
-| History: bars, workouts, PRs, recent | part | "See all" missing |
+| History: bars, workouts, PRs, recent | part | rows do not open their pages (below) |
+| History: All workouts page (See all) | part | its rows do not open a workout yet |
+| History: a workout's page, its edit form and Delete | missing | |
+| History: PRs set feed | part | its rows do not open the lift yet |
+| History: Lifts and Blocks pages, a lift's page | missing | |
 | Muscles | built | |
 | Show idle collapsible | built | |
 
@@ -165,6 +169,6 @@ Counts are at the end (`python3` one-liner there recounts them).
 
 ## Counts
 
-Built 55, part 13, missing 20, cut 17 (rows; some cut rows cover several CUTS items).
+Built 55, part 15, missing 22, cut 17 (rows; some cut rows cover several CUTS items).
 
 Recount: `python3 -c "import re;t=open('docs/swift/PARITY.md').read();print({k:len(re.findall(r'^\|[^|]+\| '+k+r' \|',t,re.M)) for k in ['built','part','missing','cut']})"`
