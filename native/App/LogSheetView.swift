@@ -823,7 +823,7 @@ struct LogSheetView: View {
 
     private func save() {
         guard let s = sheet else { return }
-        let sr = Readings(day: app.day, records: app.records, content: app.content).sr
+        let sr = app.readings.sr
         app.write(s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: sr.available ? sr.shown : nil))
         app.logOpen = false
         LiveSession.end()

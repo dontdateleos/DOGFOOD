@@ -36,7 +36,7 @@ struct TrainView: View {
                 if !Onboarding.isSetUp(app.records) {
                     OnboardingPanel()
                 } else if app.trainWeek {
-                    weekView(TrainWeek(day: app.day, records: app.records, content: app.content), theme)
+                    weekView(app.trainWeekModel, theme)
                 } else {
                 hero(s, theme).rise(1)
                 typePills(s, theme).padding(.top, 40).rise(2)
@@ -157,7 +157,7 @@ struct TrainView: View {
     /// (Save logs an untouched lift as planned).
     private func logAsPlanned() {
         let s = LogSheet(app.today)
-        let sr = Readings(day: app.day, records: app.records, content: app.content).sr
+        let sr = app.readings.sr
         app.write(s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: sr.available ? sr.shown : nil))
         app.showToast("Logged as planned")
     }
