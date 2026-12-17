@@ -23,7 +23,9 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 const { ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, BUNDLE_ID = "com.touringgroup.dogfood", GITHUB_ENV, GITHUB_RUN_NUMBER = "local" } = process.env;
-const APP_NAME = "Dogfood";
+const APP_NAME = process.env.APP_NAME || "Dogfood";
+// NO_WIDGET=1: an app with no widget (the Swift app); no widget id, profile or App Group.
+const NO_WIDGET = process.env.NO_WIDGET === "1";
 /* THE WIDGET. A second bundle inside the app (ios/App/DogfoodWidget), signed with its own
    profile, sharing data with the app through an App Group. Apple's API can switch the App Groups
    capability on for an id but cannot create a group or attach one to an id, so that is done once
@@ -82,7 +84,7 @@ async function makeProfile(bundle, name, certId) {
 
 async function make() {
   const bundle = await ensureBundleId();
-  const widget = await ensureBundleId(WIDGET_ID, `${APP_NAME} Widget`, ["APP_GROUPS"]);
+  const widget = NO_WIDGET ? null : await ensureBundleId(WIDGET_ID, `${APP_NAME} Widget`, ["APP_GROUPS"]);
   /* The upload needs the app to exist in App Store Connect, and that one step can't be done
      through the API. The id is registered above, so it is there to pick when you make it. */
   const app = (await api("GET", `/v1/apps?filter[bundleId]=${encodeURIComponent(BUNDLE_ID)}`)).data?.[0];
@@ -108,9 +110,10 @@ async function make() {
   env("DOGFOOD_KEYCHAIN", kc);
   /* an App Store profile for the app, signed by that certificate; made after the capability,
      so it carries the HealthKit entitlement */
-  const name = `Dogfood TestFlight ${GITHUB_RUN_NUMBER}`;
+  const name = `${APP_NAME} TestFlight ${GITHUB_RUN_NUMBER}`;
   const appProf = await makeProfile(bundle, name, cert.data.id);
   env("ASC_PROFILE_ID", appProf.id); env("ASC_PROFILE_NAME", name); env("ASC_PROFILE_UUID", appProf.uuid);
+  if (NO_WIDGET) { env("DOGFOOD_WIDGET", "0"); return; }
   const wname = `Dogfood Widget TestFlight ${GITHUB_RUN_NUMBER}`;
   const wid = await makeProfile(widget, wname, cert.data.id);
   env("ASC_WIDGET_PROFILE_NAME", wname);

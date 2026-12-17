@@ -1,0 +1,111 @@
+# Signs the Swift app ("Pacemade β", native/) and sends it to TestFlight, on one of GitHub's Macs.
+# It installs beside the current app under its own id, com.touringgroup.dogfood.native.
+# Run it by hand only: Actions → "Send the Swift app to TestFlight" → Run workflow.
+#
+# Uses the same three repo secrets as testflight.yml (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8).
+# Once, in App Store Connect → Apps → + → New App: iOS, name "Pacemade β", bundle ID
+# com.touringgroup.dogfood.native, SKU pacemade-native. The first run registers that bundle ID
+# (with HealthKit) and stops to say so if the app isn't there yet.
+name: Send the Swift app to TestFlight
+on:
+  workflow_dispatch:
+concurrency: testflight
+env:
+  BUNDLE_ID: com.touringgroup.dogfood.native
+  APP_NAME: Pacemade Beta
+  NO_WIDGET: "1"
+jobs:
+  upload:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the Apple secrets are set
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          miss=""; for v in KEY_ID:ASC_KEY_ID ISSUER:ASC_ISSUER_ID P8:ASC_KEY_P8; do
+            n=${v%%:*}; [ -z "${!n}" ] && miss="$miss ${v#*:}"; done
+          if [ -n "$miss" ]; then echo "::error::Missing repo secrets:$miss (see the top of .github/workflows/testflight.yml)"; exit 1; fi
+      - name: Use the newest Xcode on the runner
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$X"; xcodebuild -version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Make the Xcode project
+        working-directory: native
+        run: brew install xcodegen && xcodegen generate
+      - name: Make this run's signing certificate and profile
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: node tools/asc-sign.mjs make
+      - name: Archive, signed for the App Store
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID || 'M6AXSFYX2W' }}
+        working-directory: native
+        run: |
+          set -o pipefail
+          BUILD=$((100 + ${{ github.run_number }}))
+          echo "build $BUILD"
+          # Manual signing set on the app target's Release settings in the project file: on the
+          # command line it would reach the Engine package's targets too and stop the build.
+          python3 - <<'PY'
+          import os, re
+          p = "Pacemade.xcodeproj/project.pbxproj"; s = open(p).read()
+          blocks = [m.group(0) for m in re.finditer(r"\t\t[0-9A-F]{24} /\* Release \*/ = \{\n\t\t\tisa = XCBuildConfiguration;.*?\n\t\t\};", s, re.S)
+                    if "PRODUCT_BUNDLE_IDENTIFIER = com.touringgroup.dogfood.native;" in m.group(0)]
+          assert len(blocks) == 1, len(blocks)
+          b = blocks[0]
+          s = s.replace(b, b.replace("buildSettings = {", 'buildSettings = {\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n'
+              '\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n'
+              f'\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "{os.environ["ASC_PROFILE_NAME"]}";', 1))
+          open(p, "w").write(s)
+          PY
+          xcodebuild archive -project Pacemade.xcodeproj -scheme Pacemade -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Pacemade.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$BUILD" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $DOGFOOD_KEYCHAIN" | tail -60
+      - name: Upload to App Store Connect
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID || 'M6AXSFYX2W' }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -o pipefail
+          printf '%s\n' "$P8" > "$RUNNER_TEMP/AuthKey.p8"
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>$BUNDLE_ID</key><string>$ASC_PROFILE_NAME</string></dict>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Pacemade.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" | tail -40
+          echo "::notice::Uploaded. It appears in TestFlight once Apple has processed it, usually 10-20 minutes."
+      - name: Remove the temporary keychain
+        if: always()
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node tools/asc-sign.mjs cleanup
+      - name: Forget the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
