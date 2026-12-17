@@ -132,7 +132,9 @@ public struct LogSheet {
         func list(_ s: String?) -> [Double] {
             (s ?? "").split(whereSeparator: { ",/ \u{2013}\u{2014}-".contains($0) }).compactMap { Double($0) }.filter { $0.isFinite }
         }
-        lifts = t.plannedExercises.map { e in
+        // Only a lift is logged here: a run or a stretch session has its own form in the old app
+        // (distance and time, guided stretching), not ported yet, so it gets no lift rows.
+        lifts = (t.sessionType != "strength" ? [] : t.plannedExercises).map { e in
             let name = e.string("name") ?? ""
             let s = t.suggestion(e, focusKey: focus)
             let h = s.history.first

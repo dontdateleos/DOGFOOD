@@ -278,3 +278,24 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   - Still missing: see PARITY.md (change today's plan sheet, day options, log sheet lift menu beyond How
     to, metric detail page, workout and lift pages, weight sheet, skill advance, mood marks, hold gestures).
   - Note: CUTS.md #14 lists the bedtime reminder as cut; the note and its button were built on request.
+- **Train and the log sheet, parity rows closed**
+  - Session done tonnage: the native 2,150 against the web's 2,510 was native logic. A lift with no
+    history (Barbell Row) opens at the bare bar (startingLoadFor, 20 kg), a lift with history at last
+    time's weights, and a result lift (the throw) moves no tonnage. Now 2,510 as the web.
+  - Engine `PlanDayOps.swift`: move a day, clear, not training / can train, skip today, trim to the main
+    lifts, lift first, swap a day for the best session (chooseBestSessionFor). Each checked against
+    the old app's own functions on the sample (records written and toast words).
+  - AppCore `TrainMore.swift`: the rows under the session (the change made to today with Back to as
+    planned, Warm-up, Cooldown), the card stack's daily injury check and Modify around, the injury check
+    sheet's model (applyInjuryCheckin, injuryRedFlag), the day options sheet, chargeAdjustFor and the
+    bedtime note's "tomorrow's weights go up x%" line, the floating button's word, hold to log and the
+    strip. `Today.charge` sets the ground work's band (groundChargeBand): the sample's Charge 12 is
+    "vlow", which drops the squat rest and gives the cool-down the web's 90/90 hip switches (~9 min).
+  - Log sheet: Add warm-up sets (rampUpSets, warm sets not saved), set type menu (W / D / F, setTypes
+    saved), Superset with next, Swap lift (the old app's list), Edit tags, Add a lift, Remove lift with
+    Undo, Mark done toggles with its toast. A run or stretch session gets no lift rows (its form is not
+    ported).
+  - SwiftUI: TrainView rows, card, Change today's plan, type pills switch today, the floating button
+    with hold to log, the strip, the sticky bar, the week's day sheet and drag; `TrainSheets.swift`.
+  - Screens trainrows, dayopts, injurycheck, logmenu in both runs. Still open: the readiness cards,
+    the Flow bar (stretch session form), Edit from day options goes to Build, skill advance (Build).

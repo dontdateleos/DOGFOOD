@@ -23,7 +23,7 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Sheets: scrim, spring in, quick out, title rise | built | |
 | Confetti rain and celebrateOnce rules | part | skill-level rule missing (no native skill advance) |
 | Pull to sync | built | system refresh control |
-| Mood marks on caps (stblink, stbob, stpop, stsleep) | missing | |
+| Mood marks on caps (stblink, stbob, stpop, stsleep) | cut | dead in Studio: its CSS retires the eyes on every cap (CUTS, Dead code) |
 | Bar tap label (tooltip with tick) | missing | |
 | Deep links today / session / review / recover | built | review opens Week in review |
 | Account backup | built | stays behind the PMBackupOn gate |
@@ -37,24 +37,24 @@ Counts are at the end (`python3` one-liner there recounts them).
 |---|---|---|
 | Today / Week segment | built | |
 | Session hero: label, title, minutes count-up, tick line, caption, Start | built | |
-| Session-type pills (show the type) | part | tapping a pill does not switch today's type |
+| Session-type pills (switch today's type) | built | a run or stretch session opens the log sheet without lift rows (its own form is not ported) |
 | Planned lifts with weights; a lift opens How to | built | |
 | How to sheet with the moving figure | built | |
-| Bedtime note (from 19:00 before a hard day) with Remind me at hh:mm | part | no "tomorrow's weights go up x%" line (chargeAdjustFor not ported); CUTS 14 lists the reminder as cut, built on request |
-| Injury recommendation card and the card stack | missing | |
-| "−1 rep" note on a lift | missing | |
-| Warm-up and Cooldown rows on the plan | missing | |
-| Change today's plan sheet (Trim, Move, Swap, Edit, Skip, Add second session, Not training this day) | missing | |
-| Resume button and "Swipe down to resume logging" | missing | |
-| Sticky Train bar | missing | |
-| Hold to log | missing | |
+| Bedtime note (from 19:00 before a hard day) with Remind me at hh:mm | built | with the "tomorrow's weights go up x%" line (chargeAdjustFor); CUTS 14 lists the reminder as cut, built on request |
+| Injury recommendation card and the card stack | part | the daily injury check (with its sheet) and Modify around are built, with Accept / Dismiss kept for the day; the readiness cards (Take today down, heavy leg day near a hard run, deload, holds) are not ported |
+| "−1 rep" note on a lift | built | the row under the session; a tap puts it back as planned (the Studio row has no link) |
+| Warm-up and Cooldown rows on the plan | built | |
+| Change today's plan sheet (Trim, Move, Swap, Edit, Skip, Add second session, Not training this day) | part | Edit and Add open Build's plan for the week (no block editor on Train); the recovery-time reason for Trim is not ported |
+| Resume button and "Swipe down to resume logging" | built | |
+| Sticky Train bar | built | |
+| Hold to log | built | |
 | First run: onboarding panel, band at full strength, colophon | built | |
 | Week: sets figure, insight, 14-day bars | built | |
 | Week: the count opens Week in review | built | |
 | Week: day strip with glyphs, ticks and scores | built | |
-| Week: day options sheet (tap a day) | missing | |
+| Week: day options sheet (tap a day) | built | the same sheet as Change today's plan |
 | Week: Weekly focus opens Build | built | opens the Block page |
-| Week: board hold and drag | missing | |
+| Week: board hold and drag | built | hold a day on the strip and drag it onto another (system drag and drop) |
 | Week in review page (verdict strip, figures, bests, next week, Done / Plan next week, Share) | part | Share sends text, not the contour share card; does not open itself on Sunday (the reminder links to it) |
 | Training load chart | cut | CUTS 8 |
 | Recommendation history | cut | CUTS 9 |
@@ -70,15 +70,15 @@ Counts are at the end (`python3` one-liner there recounts them).
 | ⋯ menu: How to | built | |
 | Felt easy: Yes sets next time's weight | built | |
 | Lift summary, bars, auto bar | built | |
-| Drill rows pop and strike | part | strike line width not animated |
+| Drill rows pop and strike | built | the Studio log sheet hides the strike line (index.html css: `#logSheet .s2-phase .drill .drill-strike{ display:none }`) |
 | Rest overlay, ring ticks fade | built | |
 | Log timer dot | built | |
 | Finish workout → Session done | built | |
-| Add warm-up sets | missing | needs the warm set flag and rampUpSets |
-| Superset, Swap lift, Edit tags, Add a lift, Remove lift | missing | |
-| Mark warm-up done | missing | |
-| Set type menu (W / D / F) | missing | |
-| Flow bar | missing | |
+| Add warm-up sets | built | |
+| Superset, Swap lift, Edit tags, Add a lift, Remove lift | part | a superset skips the rest after its first lift but the next set does not jump to the second; Swap has no Pin; Add a lift picks from the library (no free name) |
+| Mark warm-up done | built | |
+| Set type menu (W / D / F) | built | a done set's inline edit strip is the boxes |
+| Flow bar | missing | guided stretching for a stretch session's log; the native log sheet has no stretch or run session form yet |
 
 ## Session done
 
@@ -120,7 +120,7 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Goal editor: running start panel | missing | |
 | Goal reached celebration | built | |
 | Body: skills, injuries, tests; Body guide | built | |
-| Skill level advance and its celebration | missing | |
+| Skill level advance and its celebration | missing | Build's Body skills (Advance to …); nothing on Train or the log sheet triggers it |
 | Weight row and weight sheet | missing | |
 | Plan check | cut | CUTS 12 |
 | Export calendar | cut | CUTS 13 |
@@ -169,6 +169,6 @@ Counts are at the end (`python3` one-liner there recounts them).
 
 ## Counts
 
-Built 55, part 15, missing 22, cut 17 (rows; some cut rows cover several CUTS items).
+Built 68, part 15, missing 8, cut 18 (rows; some cut rows cover several CUTS items).
 
 Recount: `python3 -c "import re;t=open('docs/swift/PARITY.md').read();print({k:len(re.findall(r'^\|[^|]+\| '+k+r' \|',t,re.M)) for k in ['built','part','missing','cut']})"`
