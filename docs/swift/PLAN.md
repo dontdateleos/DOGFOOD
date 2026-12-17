@@ -184,3 +184,22 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
     state (the import drops `sync:*` and `settings:lastExport`, so the Sync row is hidden and Backup says
     "never exported"); the Charge row's delta shows its words (the web's pill is blank); Body guide,
     Account & backup, Apple Health, Body metrics editing and the score readouts are placeholder pages.
+- 2026-12-17: step 3 gaps closed (screens now do what the web does, except CUTS.md).
+  - Buttons: See why, Log meal, Check in, Add water open their sheets and write as the web does.
+  - Train: Week view (AppCore `TrainWeek`: 14-day bars, the day strip, stats, Weekly focus). The log
+    sheet keeps the morning score with a saved session, warm-up and cool-down ticks write `drills:`,
+    `warmupLog:` and `postMobilityLog:` (the web's drill keys and seconds), rest length presets (1M 90S
+    2M 3M), and the summary card after a lift's last set (`LiftSummary`).
+  - Recover: week recap (`RecoverModel.recap`: helped most, cost most, a tip, nights under 7 h); Mind's
+    Start opens a 3/10/20 min timer (`MindTimer`, logs `mind:<date>`, resumes after a relaunch).
+  - Fuel: the Apple Health row and the macro ring (`FuelModel.macros`). Track: History and Muscles.
+  - Build: Body guide (`BodyGuide`: areas, rotation, pins, goal cards graded as the web, search), full
+    screen over the tab bar. Settings: Account & backup (sign in / create / sign out / delete only),
+    Devices (Apple Health connect and read), Body metrics editing.
+  - First run: contour lines (marching squares ported, `Contours.swift`) and the full pink band in Black.
+  - Shots added: `mind` (and the screens above in both runs). 161 tests green on Linux, 1 skipped.
+  - Still differs: the learned drain factor is 1 (needs the web's per-session calibration); Train week's
+    "done" is planned + logged, not the web's performance score; the account does not back up or
+    restore (kept off to protect real data); VO2 max and the weight-seen flag are not imported; the
+    first run's date and tab label are light on pink in Black (dark on the web); the score readouts stay
+    placeholders (CUTS #23 says cut, the list says Keep: owner to say).
