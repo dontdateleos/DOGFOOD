@@ -115,6 +115,15 @@ final class MotionTests: XCTestCase {
         XCTAssertEqual(Confetti.lastMs(r), r.map { $0.durationMs + $0.delayMs }.max()! + 120)
     }
 
+    func testSessionDoneMotion() {
+        XCTAssertEqual(Motion.doneHopFrame(0).dy, 0); XCTAssertEqual(Motion.doneHopFrame(1).sy, 1)
+        let lows = stride(from: 0.0, through: 1.0, by: 0.0005).map { Motion.doneHopFrame($0).dy }.min()!
+        XCTAssertEqual(lows, -14, accuracy: 0.05)
+        XCTAssertEqual(Motion.doneShakeFrame(0.2).dx, -8); XCTAssertEqual(Motion.doneShakeFrame(0.4).rotation, 1.5)
+        XCTAssertEqual(Motion.doneShakeFrame(0.5).dx, 2, accuracy: 1e-9)
+        XCTAssertEqual(Motion.doneShake.delayMs, Motion.doneRowsMs + 700)
+    }
+
     func testBannerConfetti() {
         let b = Confetti.bannerPieces()
         XCTAssertEqual(b.count, 18)

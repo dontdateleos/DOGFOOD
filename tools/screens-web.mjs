@@ -82,6 +82,12 @@ const SCREENS = {
      -PMScreen confetti. 600 ms in (confetti) and 1,300 ms in (confettilate). */
   confetti: async pg => { await tab('insights')(pg); await holdRain(pg, 600); },
   confettilate: async pg => { await tab('insights')(pg); await holdRain(pg, 1300); },
+  /* Session done: every set of the session ticked by the log sheet's Finish workout (on the
+     Cooldown stage it saves the whole session), the page up and its motion over, the banner's
+     endless candy held 2 s into its fall (as the Swift app holds it for -PMScreen done). */
+  done:     async pg => { await SCREENS.log(pg); await pg.evaluate(() => [...document.querySelectorAll('#logSheet button')].find(b => b.textContent.trim() === 'Cooldown').click()); await pg.waitForTimeout(900);
+    await pg.evaluate(() => document.querySelector('#logSheet .s2-logset').click()); await pg.waitForTimeout(4000);
+    await pg.evaluate(() => document.querySelectorAll('#s2done .bn .cf').forEach(e => e.getAnimations().forEach(a => { a.pause(); a.currentTime = 2000; }))); await pg.waitForTimeout(300); },
   scorelog: async pg => { await SCREENS.about(pg); await clickText(pg, '#panel-settings .group-head', 'Why the score moved'); },
   weights:  async pg => { await SCREENS.about(pg); await clickText(pg, '#panel-settings .group-head', 'What the score is made of'); },
   programmore: async pg => { await SCREENS.program(pg); await pg.evaluate(() => { const d = document.querySelector('details.week-more'); d.open = true; }); await pg.waitForTimeout(500);
@@ -103,7 +109,7 @@ async function holdRain(pg, ms) {
   await pg.waitForTimeout(300);
 }
 /* Shots of motion held part way: no fast-forwarding of running animations for these. */
-const HELD = new Set(['confetti', 'confettilate']);
+const HELD = new Set(['confetti', 'confettilate', 'done']);
 /* Screens shot with nothing stored (only the theme and text size), not the sample. */
 const EMPTY = new Set(['onboarding']);
 

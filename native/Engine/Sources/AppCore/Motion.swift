@@ -331,4 +331,47 @@ public enum Motion {
     public static let streakNumber = MotionTiming(520, delay: 200, .calm)
     public static let streakSwapMs: Double = 250
     public static let streakSaveMs: Double = 950
+
+    // MARK: Session done (#s2done, MOTION "6 + 10" and the title hop)
+
+    /// The page slides in from the right edge (400 ms) as the log sheet goes.
+    public static let doneSlide = MotionTiming(400, .studio)
+    /// The page comes up 500 ms after the save (setTimeout(show, 500)).
+    public static let doneShowMs: Double = 500
+    /// The title hops four times over 1.7 s, 350 ms in (ease-out over the whole run).
+    public static let doneHop = MotionTiming(1700, delay: 350, .easeOut)
+    /// The hop at linear progress k: a squash (1.04, .95) at each quarter's 2 %, up 14 pt and
+    /// stretched (.98, 1.04) at 13 %, back at 24 %.
+    public static func doneHopFrame(_ k: Double) -> (dy: Double, sx: Double, sy: Double) {
+        var keys: [(Double, Double, Double, Double)] = [(0, 0, 1, 1)]
+        for i in 0..<4 {
+            let o = Double(i) / 4
+            keys.append((o + 0.02, 0, 1.04, 0.95)); keys.append((o + 0.13, -14, 0.98, 1.04)); keys.append((o + 0.24, 0, 1, 1))
+        }
+        keys.append((1, 0, 1, 1))
+        let p = doneHop.curve(min(1, max(0, k)))
+        var j = 0
+        while j < keys.count - 2 && p > keys[j + 1].0 { j += 1 }
+        let a = keys[j], b = keys[j + 1]
+        let f = b.0 > a.0 ? min(1, max(0, (p - a.0) / (b.0 - a.0))) : 1
+        return (a.1 + (b.1 - a.1) * f, a.2 + (b.2 - a.2) * f, a.3 + (b.3 - a.3) * f)
+    }
+    /// The rows under the figures rise (the page rise: 480 ms, 40 ms apart, from 14 pt), 380 ms in.
+    public static let doneRowsMs: Double = 380
+    /// The new best's row shakes 700 ms after the rows start (520 ms, linear keyframes).
+    public static let doneShake = MotionTiming(520, delay: 1080, .linear)
+    public static func doneShakeFrame(_ k: Double) -> (dx: Double, rotation: Double) {
+        let keys: [(Double, Double, Double)] = [(0, 0, 0), (0.2, -8, -1.5), (0.4, 8, 1.5), (0.6, -4, 0), (0.8, 3, 0), (1, 0, 0)]
+        let p = min(1, max(0, k))
+        var j = 0
+        while j < keys.count - 2 && p > keys[j + 1].0 { j += 1 }
+        let a = keys[j], b = keys[j + 1], f = (p - a.0) / (b.0 - a.0)
+        return (a.1 + (b.1 - a.1) * f, a.2 + (b.2 - a.2) * f)
+    }
+    /// The part of a bar past the old best grows from its left (psGrow, 700 ms).
+    public static let doneBarGrow = MotionTiming(700, CubicBezier(0.22, 0.9, 0.24, 1))
+    /// The figures count up 300 ms after the page opens.
+    public static let doneCountDelayMs: Double = 300
+    /// Screenshots hold the banner's endless fall this far in, on both sides.
+    public static let doneBannerHoldS: Double = 2
 }

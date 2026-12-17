@@ -61,6 +61,8 @@ final class AppModel {
     var sweep: BandSweep? = nil
     /// The confetti falling, if any (CELEBRATE). One at a time.
     var rain: ConfettiRain.Run? = nil
+    /// The Session done page, after a session is saved.
+    var sessionDone: SessionDone? = nil
 
     enum LogStage: String { case warmup, lifts, cooldown }
 
@@ -125,6 +127,15 @@ final class AppModel {
             case "confetti", "confettilate":
                 tab = .train
                 rain = ConfettiRain.Run(seed: launch.clock.now.timeIntervalSince1970 * 1000, theme: theme, frozenMs: s == "confetti" ? 600 : 1300)
+            // The Session done page: every set of today's session ticked and saved, as the web shot
+            // does with Finish workout.
+            case "done":
+                tab = .train
+                var l = LogSheet(today)
+                for i in l.lifts.indices { for j in l.lifts[i].sets.indices { l.lifts[i].sets[j].done = true } }
+                let sr = Readings(day: day, records: records, content: content).sr
+                write(l.saveRecords(nowMs: day.nowMs, morningScore: sr.available ? sr.shown : nil))
+                sessionDone = SessionDone(day: day, records: records, content: content)
             default: tab = Tab(rawValue: s) ?? .train
             }
         }
@@ -162,6 +173,14 @@ final class AppModel {
             if self.sweep?.start == started { self.sweep = nil }
         }
     }
+    /// Session done comes up half a second after a save (the web's setTimeout(show, 500)).
+    func showSessionDone() {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(Int(Motion.doneShowMs)))
+            self.sessionDone = SessionDone(day: self.day, records: self.records, content: self.content)
+        }
+    }
+    func closeSessionDone() { sessionDone = nil }
     /// A chip, segment or view picked inside a tab: its hero plays again.
     func markFresh() { freshUntil = Date().addingTimeInterval(1.8); freshToken += 1 }
 

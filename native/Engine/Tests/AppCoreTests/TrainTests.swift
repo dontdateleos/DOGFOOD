@@ -120,3 +120,32 @@ final class LiftSummaryTests: XCTestCase {
         XCTAssertEqual(s.bars.first?.last, 525)
     }
 }
+
+/* The Session done page after the sample's session is saved, against what the current app's page
+   says for the same save (docs/swift/screens/web/done-*.png). */
+final class SessionDoneTests: XCTestCase {
+    func testAfterSave() throws {
+        var l = LogSheet(TrainTests.today)
+        for i in l.lifts.indices { for j in l.lifts[i].sets.indices { l.lifts[i].sets[j].done = true } }
+        let out = l.saveRecords(nowMs: TrainTests.day.nowMs, morningScore: 41.5)
+        var pairs = TrainTests.records.keys.map { (key: $0, value: TrainTests.records[$0]!) }
+        for w in out { pairs.removeAll { $0.key == w.key }; if let v = w.value { pairs.append((w.key, v)) } }
+        let d = try XCTUnwrap(SessionDone(day: TrainTests.day, records: RecordBag(pairs), content: TrainTests.content))
+        XCTAssertEqual(d.headline, "New\nbest")
+        XCTAssertEqual(d.figs.map(\.label), ["Sets", "kg moved", "min"])
+        XCTAssertEqual(d.figs.last?.value, "30")
+        let best = try XCTUnwrap(d.rows.first { $0.kind == .best })
+        XCTAssertEqual(best.text, "Back Squat \u{00B7} 107.5 kg \u{00D7} 5")
+        XCTAssertEqual(best.tag, "PR")
+        let m = try XCTUnwrap(d.moved.first)
+        XCTAssertEqual(m.name, "Back Squat")
+        XCTAssertEqual(m.sub, "125.5 kg est. max")
+        XCTAssertEqual(m.delta, "+3 kg")
+        XCTAssertEqual(d.rows.last?.text, "89 \u{00B7} +3.6% on your trend (early: few sessions to compare)")
+        XCTAssertEqual(d.rows.last?.band, "Settling in")
+        XCTAssertEqual(d.week.map(\.letter).joined(), "MTWTFSS")
+        XCTAssertEqual(d.week.map(\.done), [true, false, true, false, false, false, false])
+        XCTAssertEqual(d.week.map(\.today), [false, false, true, false, false, false, false])
+        XCTAssertNil(SessionDone(day: TrainTests.day, records: TrainTests.records, content: TrainTests.content))
+    }
+}

@@ -118,6 +118,9 @@ public enum Confetti {
         return Frame(x: p.dx * 0.5 + p.dx * 0.5 * f, y: 130 + 160 * f, rotation: p.rotation * 0.5 * (1 + f), opacity: 1)
     }
 
+    /// With Reduce Motion the banner's pieces stand still where their fall starts (translate(0, y0)).
+    public static func bannerRest(_ p: BannerPiece) -> Frame { Frame(x: 0, y: p.y0, rotation: 0, opacity: 1) }
+
     /// JavaScript's Math.round: halves go up (toward +∞).
     static func jsRound(_ v: Double) -> Double { (v + 0.5).rounded(.down) }
 }

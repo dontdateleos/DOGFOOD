@@ -32,6 +32,12 @@ struct RootView: View {
                     SheetScrim { app.sheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
                     SheetHost(sheet: s).transition(.sheet(reduce: reduce)).zIndex(2)
                 }
+                if let d = app.sessionDone {
+                    SessionDoneView(done: d, topInset: geo.safeAreaInsets.top)
+                        .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .trailing).animation(Motion.doneSlide.animation),
+                                                                    removal: AnyTransition.opacity.animation(Motion.sheetOut.animation)))
+                        .zIndex(2.5)
+                }
                 if let t = app.toast {
                     ToastPill(text: t, theme: theme) {
                         if let u = app.toastUndo {

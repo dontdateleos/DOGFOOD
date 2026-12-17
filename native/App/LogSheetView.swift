@@ -508,6 +508,7 @@ struct LogSheetView: View {
         app.write(s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: sr.available ? sr.shown : nil))
         app.logOpen = false
         LiveSession.end()
+        app.showSessionDone()
         // CELEBRATE: the last planned session of the week, once a week.
         if let monday = TrainWeek.weekDone(day: app.day, records: app.records) {
             app.celebrateOnce(Celebration.weekKey(monday: monday), say: "Every planned session done this week")
