@@ -324,15 +324,15 @@ struct SettingsView: View {
         return page("Devices", theme) {
             VStack(alignment: .leading, spacing: 12) {
                 Rule(theme: theme).padding(.bottom, 10)
-                Image(systemName: "apple.logo").font(.system(size: 24)).foregroundStyle(theme.ink)
+                Image(systemName: "apple.logo").font(.system(size: 24)).foregroundStyle(theme.ink).padding(.leading, 15)
                     .overlay(alignment: .topTrailing) { Circle().fill(connected ? Color(hex: 0x2F9A62) : theme.line).frame(width: 7, height: 7).offset(x: 6, y: -4) }
                 if connected {
                     // As the old app's #deviceDetails: the icon row is the normal view; what was last
                     // read and the buttons sit behind "Connection details & troubleshooting".
                     Button { withAnimation(Motion.collapse.animation) { healthDetails.toggle() } } label: {
                         HStack(spacing: 10) {
-                            Image(systemName: "triangle.fill").font(.system(size: 8)).rotationEffect(.degrees(healthDetails ? 180 : 90))
-                            Text("Connection details & troubleshooting").studio(14.5, 500)
+                            Image(systemName: "triangle.fill").font(.system(size: 7)).opacity(0.65).rotationEffect(.degrees(healthDetails ? 180 : 90))
+                            Text("Connection details & troubleshooting").studio(13, 500)
                         }
                         .foregroundStyle(theme.ink).contentShape(Rectangle())
                     }

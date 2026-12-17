@@ -44,12 +44,14 @@ struct TrackListPage: View {
             .padding(.top, topInset)
         }
         .scrollIndicators(.hidden)
+        .ignoresSafeArea(edges: .top)
         .background(alignment: .top) {
             let band = theme.band(.track), top = theme.mode == .white ? 0.62 : 1.0
             LinearGradient(colors: [band.opacity(top), band.opacity(0)], startPoint: .top, endPoint: .bottom)
                 .frame(height: 280 + topInset)
+                .ignoresSafeArea(edges: .top)
         }
-        .background(theme.paper)
+        .background(theme.paper.ignoresSafeArea())
     }
 
     private func header(_ title: String, _ sub: String, _ theme: Theme) -> some View {
@@ -72,7 +74,7 @@ struct TrackListPage: View {
     }
 
     private func row(_ title: String, _ sub: String, _ theme: Theme) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 2.5) {
             Text(title).studio(15, 500).lineLimit(1)
             Text(sub).studio(13, 500)
         }

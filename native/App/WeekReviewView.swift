@@ -37,7 +37,7 @@ struct WeekReviewView: View {
                     tiles(m, theme).padding(.top, 10).rise(2)
                     section("Bests", theme) {
                         if m.bests.isEmpty {
-                            Text(m.noBests).studio(15, 400).foregroundStyle(theme.ink.opacity(0.6)).padding(.top, 6)
+                            Text(m.noBests).studio(15, 400).foregroundStyle(theme.ink).padding(.top, 6)
                         } else {
                             ForEach(Array(m.bests.enumerated()), id: \.offset) { i, b in
                                 VStack(alignment: .leading, spacing: 3) {
@@ -46,14 +46,14 @@ struct WeekReviewView: View {
                                         Spacer(minLength: 0)
                                         Text(b.weight).monospacedDigit().studio(17, 400, tracking: -0.17)
                                     }
-                                    Text(b.kind.uppercased()).studio(10, 500, tracking: 0.9).foregroundStyle(theme.ink.opacity(0.6))
+                                    Text(b.kind.uppercased()).studio(10, 500, tracking: 0.9).foregroundStyle(theme.ink)
                                 }
                                 .foregroundStyle(theme.ink)
                                 .padding(.vertical, 12)
                                 .overlay(alignment: .top) { if i > 0 { Rule(theme: theme) } }
                             }
                             if m.moreBests > 0 {
-                                Text("+\(m.moreBests) more").studio(15, 400).foregroundStyle(theme.ink.opacity(0.6))
+                                Text("+\(m.moreBests) more").studio(15, 400).foregroundStyle(theme.ink)
                             }
                         }
                     }
@@ -63,7 +63,7 @@ struct WeekReviewView: View {
                     section(n.label, theme) {
                         if !n.title.isEmpty { Text(n.title).studio(28, 300, tracking: -0.84).foregroundStyle(theme.ink).padding(.top, 8) }
                         if !n.sub.isEmpty { Text(n.sub).studio(15, 400).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 6) }
-                        if n.planned > 0 { Text("\(n.planned) session\(n.planned == 1 ? "" : "s") planned").studio(15, 400).foregroundStyle(theme.ink.opacity(0.6)).padding(.top, 6) }
+                        if n.planned > 0 { Text("\(n.planned) session\(n.planned == 1 ? "" : "s") planned").studio(15, 400).foregroundStyle(theme.ink).padding(.top, 6) }
                     }
                     .rise(4)
                 }
@@ -73,11 +73,13 @@ struct WeekReviewView: View {
             .padding(.top, topInset)
         }
         .scrollIndicators(.hidden)
+        .ignoresSafeArea(edges: .top)
         .background(alignment: .top) {
             // --tb at 62% in White; Black's darkened band at full.
             let band = theme.band(.train), top = theme.mode == .white ? 0.62 : 1.0
             LinearGradient(colors: [band.opacity(top), band.opacity(0)], startPoint: .top, endPoint: .bottom)
                 .frame(height: 280 + topInset)
+                .ignoresSafeArea(edges: .top)
         }
         .background(theme.paper)
         .onAppear {
@@ -121,7 +123,7 @@ struct WeekReviewView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .lastTextBaseline, spacing: 3) {
                         CountUp(text: t[i].big) { Text($0).studio(40, 200, tracking: -2) }
-                        if !t[i].unit.isEmpty { Text(t[i].unit).studio(13, 400).foregroundStyle(theme.ink.opacity(0.6)) }
+                        if !t[i].unit.isEmpty { Text(t[i].unit).studio(13, 400).foregroundStyle(theme.ink) }
                     }
                     .frame(height: 40)
                     Text(t[i].label.uppercased()).studio(10, 500, tracking: 0.9).padding(.top, 7)

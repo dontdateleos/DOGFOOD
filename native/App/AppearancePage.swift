@@ -32,7 +32,7 @@ struct AppearancePage: View {
                 } label: {
                     HStack(spacing: 18) {
                         TickCircle(on: s.haptics, theme: theme)
-                        Text("Haptics \u{2014} feel taps, swipes and wheel rows").studio(15, 500, tracking: -0.3).foregroundStyle(theme.ink)
+                        Text("Haptics \u{2014} feel taps, swipes and wheel rows").studio(15, 500, tracking: -0.3).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(theme.ink)
                         Spacer(minLength: 0)
                     }
                     .frame(height: 44).contentShape(Rectangle())

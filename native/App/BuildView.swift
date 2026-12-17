@@ -373,7 +373,7 @@ struct ProgramView: View {
                     // The system's date picker, nearly invisible over the field: a tap opens its calendar.
                     DatePicker("Date you are unavailable", selection: Binding(get: { offPick ?? Date(timeIntervalSince1970: app.day.nowMs / 1000) }, set: { offPick = $0 }),
                                displayedComponents: .date)
-                        .labelsHidden().environment(\.timeZone, app.day.timeZone).opacity(0.02)
+                        .labelsHidden().environment(\.timeZone, app.day.timeZone).colorMultiply(.clear).opacity(0.02)
                 }
                 .frame(maxWidth: .infinity)
                 Button {
