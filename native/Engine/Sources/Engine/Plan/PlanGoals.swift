@@ -1,0 +1,412 @@
+import Foundation
+
+/* generateMultiWeekProgram and generateProgramFromGoals: how many lifts and runs the week gets,
+   which split, where each goes, then the mobility day and the week's checks. */
+extension Plan {
+    public struct Week: Equatable {
+        public var weekNum: Int
+        public var isDeload: Bool
+        public var blockPhase: String?
+        public var weekStart: String
+        public var result: Plan.V
+    }
+}
+
+extension Plan.Planner {
+    public struct Options { public var includeStrength = true, includeMobility = true, includeRunning = true; public init() {} }
+
+    /// generateMultiWeekProgram(numWeeks, splitOverride, options).
+    public func generateMultiWeekProgram(_ numWeeks: Int, _ splitOverride: String = "auto", _ options: Options = .init()) -> [Plan.Week] {
+        var out: [Plan.Week] = []
+        for w in 0..<numWeeks {
+            let dates = weekDatesForOffset(w)
+            let pos = getBlockPosition(dates[0])
+            let weekNum = pos.weekInBlock
+            let isDeload = isDeloadPosition(weekNum, pos.length)
+            if isDeload {
+                sset("weekmeta:\(dates[0])", ["deload": true, "auto": true])
+            } else if let m = sget("weekmeta:\(dates[0])") {
+                let ahead = dates[0] > weekStartFor(today)
+                if m["deload"].truthy && !m["manual"].truthy && !m["pulled"].truthy && (m["auto"].truthy || ahead) {
+                    sset("weekmeta:\(dates[0])", m.with(["deload": false]))
+                }
+            }
+            let note = volumeWaveNote(weekNum, isDeload, pos.length)
+            let phase = blockPhaseFor(weekNum, isDeload, pos.length)
+            let r = generateProgramFromGoals(dates, note, phase, splitOverride, options)
+            out.append(Plan.Week(weekNum: weekNum, isDeload: isDeload, blockPhase: phase, weekStart: dates[0], result: r))
+            if r["error"].truthy { break }
+        }
+        return out
+    }
+
+    func generateProgramFromGoals(_ week: [String], _ volumeWaveNote: String?, _ blockPhaseIn: String?, _ splitOverride: String?, _ options: Options) -> PV {
+        // warmMobilityTargets: the assessment scores (none stored in what the port supports).
+        let blockPhase = blockPhaseIn   // generateMultiWeekProgram always passes it (null on a deload)
+        let includeStrength = options.includeStrength, includeMobility = options.includeMobility, includeRunning = options.includeRunning
+        guard let setup = setup(), setup["availableDays"].count > 0 else { return ["error": "no-setup"] }
+        guard let goals = currentGoals(), goals["list"].count > 0 else { return ["error": "no-goals"] }
+        let goalList = goals["list"].arr
+        // Sports: none on (see activeSportsCount); no game days, no eves.
+        let bt = getBlockTypeFor(week[0], goalList)
+        let blockType: String? = blockPhase == "deload" ? nil : bt
+        let daysLeft = max(0, availableDaysRemaining(week))
+        if daysLeft == 0 { return ["weekPassed": true, "goalsUsed": .arr(goalList.map { $0["type"] })] }
+        let athlete = getAthleteState(goalList)
+        currentExperience = athlete.experience
+        var plan = determineHybridPlan(goalList, daysLeft, setup["sessionLength"], athlete.capacityExperience)
+        if plan != nil, plan!["runnerLift"].truthy, setup["runnerLift"] == .bool(false) { plan = plan!.with(["strengthSessions": 0, "runnerLift": false]) }
+        let BT = c("BLOCK_TYPES")
+        let liftCap: Double? = blockType.flatMap { BT[$0]["maxLiftDays"].truthy ? BT[$0]["maxLiftDays"].number : nil }
+        if plan != nil, let cap = liftCap, plan!["strengthSessions"].number > cap { plan = plan!.with(["strengthSessions": PV(cap)]) }
+        // Sport cardio trim: no sport load.
+        let metconWanted = blockType.map { BT[$0]["metconDays"].n0 } ?? 0
+        var metconDays = 0.0
+        if plan != nil, metconWanted > 0, plan!["strengthSessions"].number >= 3 {
+            metconDays = min(metconWanted, plan!["strengthSessions"].number - 2)
+            plan = plan!.with(["strengthSessions": PV(plan!["strengthSessions"].number - metconDays)])
+        }
+        let hasMobilityGoal = goalList.contains { $0["type"] == "mobility" }
+        if plan != nil {
+            if !includeStrength { plan = plan!.with(["strengthSessions": 0]) }
+            if !includeRunning { plan = plan!.with(["runningSessions": 0]) }
+        }
+        let weekDaysLeft = week.filter { $0 >= today }.count
+        var mobilityDayWanted = 0
+        if includeMobility && !setup["multiSessionOk"].truthy, let p = plan, p["strengthSessions"].number + p["runningSessions"].number > 0 {
+            let training = (p["runnerLift"].truthy ? 0 : p["strengthSessions"].number) + p["runningSessions"].number
+            if Double(weekDaysLeft) - training - 1 >= 1 {
+                mobilityDayWanted = 1
+            } else if training >= 4 {
+                mobilityDayWanted = 1
+                plan = p["strengthSessions"].number >= p["runningSessions"].number
+                    ? p.with(["strengthSessions": PV(p["strengthSessions"].number - 1)])
+                    : p.with(["runningSessions": PV(p["runningSessions"].number - 1)])
+            }
+        }
+        let noStrengthOrRunning = plan == nil || (plan!["strengthSessions"].number == 0 && plan!["runningSessions"].number == 0)
+        if noStrengthOrRunning {
+            if hasMobilityGoal && includeMobility {
+                let top = goalList[0]
+                let mobilityIsTop = top["type"] == "mobility" && !top["isMaintenance"].truthy
+                let empty = getAvailableEmptyDates(week)
+                let n = min(empty.count, Int(cn("MOBILITY_ONLY_MAX_SESSIONS")))
+                let placed = generateMobilityProgram(n, Array(empty.prefix(n)), mobilityIsTop ? "goalpursuit" : "development")
+                return ["plan": ["emphasis": "mobility-only"], "goalsUsed": .arr(goalList.map { $0["type"] }), "mobilityPlaced": PV(placed), "mobilityHandled": true]
+            }
+            if plan == nil { return ["error": "no-lift-or-run-goal"] }
+            return ["error": "nothing-selected"]
+        }
+        var p = plan!
+        var result: PV = ["plan": p, "goalsUsed": .arr(goalList.map { $0["type"] })]
+        result["blockType"] = PV(bt)
+        let topGoalTypeForSplit = goalList.first?["type"].str
+        let emptyDates = getAvailableEmptyDates(week)
+        var splitType = splitOverride ?? "auto"
+        let sessionLength: Double = { let v = parseIntJS(setup["sessionLength"]); return v.isNaN || v == 0 ? 45 : v }()
+        let splitAuto = splitOverride == nil || splitOverride == "auto"
+        result["splitAuto"] = .bool(splitAuto)
+        if splitAuto {
+            var basis = p["strengthSessions"].number
+            let fullDays = setup["availableDays"].count
+            if fullDays > 0 && p["runningSessions"].number == 0,
+               let full = determineHybridPlan(goalList, fullDays, setup["sessionLength"], athlete.capacityExperience),
+               full["strengthSessions"].number > basis {
+                basis = min(full["strengthSessions"].number, liftCap ?? full["strengthSessions"].number)
+            }
+            let rec = recommendedSplit(basis, topGoalTypeForSplit, habitualSplit())
+            splitType = rec.split
+            result["splitWhy"] = p["runnerLift"].truthy ? .null : .str(rec.why)
+        }
+        var strengthDates = emptyDates, runDates = emptyDates
+        var runSlotByDate: PV = .null, runSlotOverride: PV = .null
+        var comboDates = Set<String>(), strengthDateTags: [String]? = nil
+        let runTierForSlots = suggestRunTier() ?? "base"
+        let flipUL = p["strengthSessions"].number > 0 && !p["runnerLift"].truthy && splitType == "upper_lower"
+            && Int(p["strengthSessions"].number) % 2 == 1 && weekIndexLocal(week[0]) % 2 == 1
+        func flipTag(_ t: String) -> String { t == "upper" ? "lower" : (t == "lower" ? "upper" : t) }
+        if p["strengthSessions"].number > 0 && p["runningSessions"].number > 0 && !p["runnerLift"].truthy {
+            let te = timeEfficiencyPrefs()
+            let density = (te.supersets ? cn("SUPERSET_STRESS_MULTIPLIER") : 1) * (te.dropSets ? cn("DROPSET_STRESS_MULTIPLIER") : 1)
+            var strengthSlots = buildStrengthSlots(Int(p["strengthSessions"].number), splitType, sessionLength, density)
+            if flipUL {
+                for i in strengthSlots.indices {
+                    let tag = flipTag(strengthSlots[i]["tag"].text)
+                    strengthSlots[i]["tag"] = .str(tag)
+                    strengthSlots[i]["stressType"] = .str(stressTypeForSlot(tag, Int(p["strengthSessions"].number), i))
+                    strengthSlots[i]["stressWeight"] = PV(planR10(estimateSessionStressWeight(tag, Int(p["strengthSessions"].number), i, sessionLength) * density))
+                }
+            }
+            let rs = buildRunSlots(runTierForSlots, Int(p["runningSessions"].number), blockType)
+            let placement = assignSlotsWithAdjacency(emptyDates, strengthSlots, rs.slots, setup["multiSessionOk"].truthy)
+            strengthDates = placement.strengthDates
+            strengthDateTags = placement.strengthDateTags
+            runDates = placement.runDates
+            runSlotByDate = placement.runSlotByDate
+            runSlotOverride = placement.runSlotOverride
+            comboDates = placement.comboDates
+            result["spacingApplied"] = true
+            result["combinedSessionDays"] = PV(placement.combinedCount)
+            result["droppedSessions"] = PV(placement.droppedCount)
+            result["runGoalNote"] = PV(rs.goalNote)
+        }
+        if flipUL && strengthDateTags == nil { strengthDateTags = splitTags("upper_lower", Int(p["strengthSessions"].number)).map(flipTag) }
+        if p["strengthSessions"].number > 0 && !p["runnerLift"].truthy {
+            let focusSequence = distributeSessionFocuses(goalList, Int(p["strengthSessions"].number), blockPhase, blockType)
+            let gen = generateStrengthProgram(Int(p["strengthSessions"].number), splitType, includeMobility, strengthDates, volumeWaveNote,
+                                              focusSequence, comboDates, strengthDateTags, blockPhase, blockType)
+            result["liftPlaced"] = PV(gen.placed)
+            result["splitLabel"] = PV(gen.splitLabel)
+            result["splitType"] = .str(splitType)
+            result["focusSequence"] = PV(focusSequence)
+        }
+        var runCount = Int(p["runningSessions"].number)
+        if p["runnerLift"].truthy && p["strengthSessions"].number > 0 && !setup["multiSessionOk"].truthy {
+            let tplR = L["RUN_PLAN_TEMPLATES"][runTierForSlots]
+            let runs = min(tplR.truthy ? Int(tplR["runsPerWeek"].number) : runCount, runCount, emptyDates.count)
+            let spare = min(runCount, emptyDates.count) - runs
+            let need = Int(p["strengthSessions"].number) - max(0, spare)
+            if need > 0 && runs >= 4 { runCount = runs - 1 }
+        }
+        if p["runningSessions"].number > 0 {
+            let gen = generateRunPlan(runTierForSlots, runCount, runDates, runSlotByDate, runSlotOverride, blockType)
+            result["runPlaced"] = PV(gen.placed)
+            result["runGoalNote"] = result["runGoalNote"].or(PV(gen.goalNote))
+        }
+        if p["runnerLift"].truthy && p["strengthSessions"].number > 0 {
+            result["runnerLiftPlaced"] = PV(placeRunnerLifts(Int(p["strengthSessions"].number), week, setup["multiSessionOk"].truthy))
+        }
+        if metconDays > 0 {
+            fatalError("metcon days are not ported (no answer-file case reaches them)")
+        } else if p["strengthSessions"].number >= 2 && !p["runnerLift"].truthy {
+            let freeB = getAvailableEmptyDates(week).filter { $0 >= today }
+            if freeB.count >= 1 && blockPhase != "deload" {
+                let date = freeB.last!
+                if let bm = benchmarkDueOn(date), freeB.count >= 2 || bm.overdue {
+                    _ = bm
+                    fatalError("benchmark metcons are not ported (no answer-file case reaches them)")
+                }
+            }
+        }
+        let skillMobility = goals["skillGoals"].arr.contains { $0["category"] == "mobility" }
+        result["mobilityHandled"] = .bool((p["strengthSessions"].number > 0 && !p["runnerLift"].truthy && includeMobility) || skillMobility)
+        if includeMobility && (mobilityDayWanted > 0 || !result["mobilityHandled"].truthy) {
+            let remaining = getAvailableEmptyDates(week)
+            var clearDays = 0
+            for d in week where d >= today { if !hasBlock(d) { clearDays += 1 } }
+            let cap = result["mobilityHandled"].truthy ? mobilityDayWanted : 2
+            let slots = min(max(0, min(remaining.count, clearDays - 1)), cap)
+            if slots > 0 {
+                let placed = generateMobilityProgram(slots, Array(remaining.prefix(slots)), "development")
+                result["mobilityPlaced"] = PV(result["mobilityPlaced"].n0 + Double(placed))
+                if placed > 0 { result["mobilityHandled"] = true }
+            }
+        }
+        result["condEased"] = PV(tuneConditioningForRecovery(week))
+        result["validator"] = validateWeekPlan(week)
+        p = result["plan"]
+        return result
+    }
+
+    // MARK: who you are and what the week can hold
+    struct Athlete { var experience: String; var capacityExperience: String }
+    func experienceFromWeeks(_ w: Int) -> String {
+        Double(w) < cn("ATHLETE_BEGINNER_WEEKS") ? "beginner" : Double(w) < cn("ATHLETE_INTERMEDIATE_WEEKS") ? "intermediate" : "advanced"
+    }
+    func capacityDaysFor(_ exp: String?, _ days: Int) -> Int {
+        guard let exp, c("ATHLETE_MAX_DAYS_BY_EXPERIENCE")[exp].num != nil else { return days }
+        return min(days, Int(c("ATHLETE_MAX_DAYS_BY_EXPERIENCE")[exp].number))
+    }
+    func getAthleteState(_ goalList: [PV]) -> Athlete {
+        let since = shift(today, -Int(cn("ATHLETE_HISTORY_DAYS")))
+        let sessions = allSessions()
+        let weeks = Set(sessions.filter { $0["type"] == "strength" && $0["date"].text >= since }.map { weekStartFor($0["date"].text) }).count
+        let experience = experienceFromWeeks(weeks)
+        let runWeeks = Set(sessions.filter { $0["type"] == "run" && $0["date"].text >= since }.map { weekStartFor($0["date"].text) }).count
+        let runTier = suggestRunTier()
+        let rank = ["beginner": 0, "intermediate": 1, "advanced": 2]
+        let fromTier = runTier == "advanced" ? "advanced" : (runTier == "intermediate" || runTier == "base") ? "intermediate" : "beginner"
+        let runExp = [experienceFromWeeks(runWeeks), fromTier].planSorted { Double(rank[$1]! - rank[$0]!) }[0]
+        let cap = rank[runExp]! > rank[experience]! ? runExp : experience
+        return Athlete(experience: experience, capacityExperience: cap)
+    }
+
+    func determineHybridPlan(_ goalList: [PV], _ totalDaysRawIn: Int, _ sessionLength: PV, _ experience: String?) -> PV? {
+        if totalDaysRawIn == 0 { return nil }
+        var totalDaysRaw = totalDaysRawIn
+        if experience != nil { totalDaysRaw = capacityDaysFor(experience, totalDaysRaw) }
+        let totalDays = totalDaysRaw >= 7 ? totalDaysRaw - 1 : totalDaysRaw
+        let D = c("GOAL_DOMAIN")
+        let hyrox = goalList.first { $0["type"] == "hyrox" }
+        var liftGoal = goalList.first { D[$0["type"].text] == "lift" }
+        var runGoal = goalList.first { D[$0["type"].text] == "run" }
+        if let h = hyrox { if liftGoal == nil { liftGoal = h }; if runGoal == nil { runGoal = h } }
+        let liftIdx = liftGoal.flatMap { g in goalList.firstIndex(of: g) }
+        let runIdx = runGoal.flatMap { g in goalList.firstIndex(of: g) }
+        if let l = liftGoal, liftIdx == runIdx {
+            let s: Double = hyrox != nil && liftIdx == goalList.firstIndex(of: hyrox!)
+                ? max(1, min(cn("HYBRID_HYROX_MAX_STRENGTH_DAYS"), jsRoundD(Double(totalDays) * cn("HYBRID_HYROX_STRENGTH_SHARE"))))
+                : jsRoundD(Double(totalDays) / 2)
+            return ["emphasis": "balanced", "strengthSessions": PV(s), "runningSessions": PV(Double(totalDays) - s), "liftGoal": l, "runGoal": runGoal!, "secondaryLevel": "modest_progress"]
+        }
+        if let l = liftGoal, runGoal == nil { return ["emphasis": "strength-only", "strengthSessions": PV(totalDays), "runningSessions": 0, "liftGoal": l] }
+        if let r = runGoal, liftGoal == nil {
+            let lifts = Double(totalDays) >= cn("RUNNER_LIFT_TWO_FROM_DAYS") ? 2 : Double(totalDays) >= cn("RUNNER_LIFT_FROM_DAYS") ? 1 : 0
+            return ["emphasis": "running-only", "strengthSessions": PV(lifts), "runningSessions": PV(totalDays), "runGoal": r, "runnerLift": .bool(lifts > 0)]
+        }
+        guard let l = liftGoal, let r = runGoal else { return nil }
+        let emphasis = liftIdx! < runIdx! ? "strength" : "running"
+        let secondary = emphasis == "strength" ? r : l
+        let secondaryLevel = secondary["isMaintenance"].truthy ? "maintenance" : "modest_progress"
+        let td = Double(totalDays)
+        var s: Double, rn: Double
+        if emphasis == "strength" {
+            rn = secondaryLevel == "maintenance" ? min(2, jsRoundD(td / 3)) : min(3, jsRoundD(td * 0.35))
+            if secondaryLevel != "maintenance" && td >= 4 { rn = max(rn, 2) }
+            s = td - rn
+            let floor = (td * 0.5).rounded(.up)
+            if s < floor { s = floor; rn = td - s }
+        } else {
+            s = td <= 3 ? 1 : 2
+            if secondaryLevel == "modest_progress" && td >= 6 { s = 3 }
+            rn = td - s
+        }
+        var squeezed: PV = .null
+        if rn == 0 && s > 0 { squeezed = ["type": "running", "to": l["type"]] }
+        else if s == 0 && rn > 0 { squeezed = ["type": "strength", "to": r["type"]] }
+        return ["emphasis": .str(emphasis), "strengthSessions": PV(s), "runningSessions": PV(rn), "liftGoal": l, "runGoal": r, "secondaryLevel": .str(secondaryLevel), "squeezedOut": squeezed]
+    }
+
+    func habitualSplit() -> String? {
+        let since = shift(today, -56)
+        let ss = allSessions().filter { $0["type"] == "strength" && $0["date"].text >= since && $0["date"].text < today && $0["workoutTag"].truthy }
+        if ss.count < 6 { return nil }
+        func of(_ t: String) -> String? {
+            (t == "upper" || t == "lower") ? "upper_lower" : (t == "push" || t == "pull" || t == "legs") ? "ppl" : (t == "full_body" || t == "full") ? "full_body" : nil
+        }
+        var count: [String: Int] = [:], order: [String] = [], weeks: [String: [String: Int]] = [:], wOrder: [String: [String]] = [:]
+        for s in ss {
+            guard let k = of(s["workoutTag"].text) else { continue }
+            if count[k] == nil { order.append(k) }
+            count[k, default: 0] += 1
+            let ws = weekStartFor(s["date"].text)
+            if weeks[k]?[ws] == nil { wOrder[k, default: []].append(ws) }
+            weeks[k, default: [:]][ws, default: 0] += 1
+        }
+        guard let top = order.planSorted({ Double(count[$1]! - count[$0]!) }).first, Double(count[top]!) >= 0.7 * Double(ss.count) else { return nil }
+        let solid = weeks[top]!.values.filter { $0 >= 2 }.count
+        return solid >= 3 ? top : nil
+    }
+
+    func recommendedSplit(_ strengthSessions: Double, _ goalType: String?, _ habit: String?) -> (split: String, why: String) {
+        let n = Int(max(0, strengthSessions))
+        let habitMin = habit == "full_body" ? 1 : habit == "upper_lower" ? Int(cn("HABIT_UPPER_LOWER_MIN_DAYS")) : 3
+        if let h = habit, ["full_body", "upper_lower", "ppl"].contains(h), n >= habitMin, !(h == "ppl" && goalType == "strength") {
+            return (h, "it is the split you have been training, and it fits \(n) lifting days")
+        }
+        if n <= 3 {
+            return ("full_body", n <= 2 ? "at \(n) lifting day\(n == 1 ? "" : "s") it is the only way to train each muscle more than once a week"
+                    : "three lifting days trains everything three times; a split over three days trains half the body once")
+        }
+        if n <= 5 { return ("upper_lower", "\(n) lifting days gives each half \(n == 4 ? "two sessions" : "two or three sessions") with a day's volume behind each") }
+        if goalType == "strength" {
+            return ("upper_lower", "a strength block keeps the main lifts frequent; push/pull/legs would put the squat and the deadlift on one day and leave five before either came round again")
+        }
+        return ("ppl", "\(n) lifting days is enough to train each muscle twice with a full session behind it")
+    }
+
+    func splitTags(_ split: String, _ n: Int) -> [String] {
+        switch split {
+        case "upper_lower": return (0..<n).map { $0 % 2 == 0 ? "upper" : "lower" }
+        case "ppl": return (0..<n).map { ["push", "pull", "legs"][$0 % 3] }
+        default: return Array(repeating: "full_body", count: n)
+        }
+    }
+    func splitLabel(_ split: String) -> String { L["SPLIT_TEMPLATES"][split]["label"].text }
+
+    func liftGoalToFocus(_ t: String) -> String {
+        t == "strength" ? "strength" : t == "hypertrophy" ? "hypertrophy" : "general"
+    }
+
+    func distributeSessionFocuses(_ goalList: [PV], _ count: Int, _ blockPhase: String?, _ blockType: String?) -> [String] {
+        let D = c("GOAL_DOMAIN"), BT = c("BLOCK_TYPES")
+        let liftGoals = goalList.filter { D[$0["type"].text] == "lift" }
+        if liftGoals.isEmpty || count == 0 { return [] }
+        let blockFocus = blockType.flatMap { BT[$0]["liftFocus"].str }
+        func focusOf(_ g: PV, _ i: Int) -> String { (i == 0 && blockFocus != nil && !g["isMaintenance"].truthy) ? blockFocus! : liftGoalToFocus(g["type"].text) }
+        let topFocus = focusOf(liftGoals[0], 0)
+        let maxRank = Double(goalList.count)
+        let weights = liftGoals.map { g -> Double in
+            var w = maxRank - Double(goalList.firstIndex(of: g)!)
+            if g["isMaintenance"].truthy { w = max(0.5, w * 0.5) }
+            return w
+        }
+        let total = weights.reduce(0, +)
+        var counts = liftGoals.indices.map { max(0, jsRoundD(Double(count) * weights[$0] / total)) }
+        counts[0] += Double(count) - counts.reduce(0, +)
+        var seq: [String] = []
+        for (i, g) in liftGoals.enumerated() { for _ in 0..<max(0, Int(counts[i])) { seq.append(focusOf(g, i)) } }
+        let top = liftGoals[0]
+        if !top["isMaintenance"].truthy && topFocus != "strength" {
+            // computeStrengthDemandPressure needs a goal with a target lift, weight and date.
+            if top["targetExercise"].truthy && top["targetWeight"].truthy && top["targetDate"].truthy {
+                fatalError("strength demand pressure is not ported (no answer-file case sets a target lift)")
+            }
+        }
+        if blockPhase == "intensification" {
+            seq = seq.map { _ in topFocus }
+        } else if blockPhase == "accumulation" && count > 1 && topFocus != "hypertrophy" && !(blockType.map { BT[$0]["powerLead"].truthy } ?? false) {
+            seq[seq.count - 1] = "hypertrophy"
+        }
+        return seq
+    }
+
+    // MARK: strength and run slots for the hybrid week
+    func isHeavyStrengthTag(_ tag: String) -> Bool { ["lower", "legs", "full_body"].contains(tag) }
+    struct DayPlan { var primary: String; var secondaries: [String] }
+    func fullBodyDayPlan(_ n: Int, _ idx: Int, _ goalType: String?) -> DayPlan {
+        if n <= 2 { return idx % 2 == 0 ? DayPlan(primary: "squat", secondaries: ["push", "pull"]) : DayPlan(primary: "hinge", secondaries: ["pull", "push"]) }
+        if n == 3 {
+            if goalType == "strength" && idx % 3 == 2 { return DayPlan(primary: "push", secondaries: ["squat", "pull"]) }
+            return DayPlan(primary: c("FULL_BODY_3_PRIMARY")[idx % 3].text, secondaries: idx % 2 == 1 ? ["pull", "push"] : ["push", "pull"])
+        }
+        if n <= 4 { return DayPlan(primary: ["squat", "hinge", "push", "pull"][idx % 4], secondaries: []) }
+        let cyc = c("FULL_BODY_CYCLE_5PLUS")
+        return DayPlan(primary: cyc[idx % cyc.count].text, secondaries: [])
+    }
+    func estimateSessionStressWeight(_ tag: String, _ n: Int, _ idx: Int, _ len: Double) -> Double {
+        let m = len >= 75 ? 1.15 : (len != 0 && len <= 40 ? 0.85 : 1.0)
+        if tag == "full_body" {
+            let p = fullBodyDayPlan(n, idx, nil)
+            return planR10((1.5 + Double(1 + p.secondaries.count) * 0.75) * m)
+        }
+        return planR10((isHeavyStrengthTag(tag) ? 3 : 1) * m)
+    }
+    func stressTypeForSlot(_ tag: String, _ n: Int, _ idx: Int) -> String {
+        if tag == "full_body" {
+            let p = fullBodyDayPlan(n, idx, nil).primary
+            return (p == "squat" || p == "hinge") ? "heavy_lower" : "upper"
+        }
+        return isHeavyStrengthTag(tag) ? "heavy_lower" : "upper"
+    }
+    func buildStrengthSlots(_ n: Int, _ split: String, _ len: Double, _ density: Double) -> [PV] {
+        splitTags(split, n).enumerated().map { idx, tag in
+            ["kind": "strength", "tag": .str(tag), "stressType": .str(stressTypeForSlot(tag, n, idx)),
+             "stressWeight": PV(planR10(estimateSessionStressWeight(tag, n, idx, len) * density))]
+        }
+    }
+}
+
+func jsRoundD(_ x: Double) -> Double { JS.round(x) }
+/// parseInt(x, 10) for a setting stored as "60" or 60.
+func parseIntJS(_ v: PV) -> Double {
+    switch v {
+    case .num(let d): return d.rounded(.towardZero)
+    case .str(let s):
+        let t = s.trimmingCharacters(in: .whitespaces)
+        var digits = ""
+        for (i, ch) in t.enumerated() { if ch.isNumber || (i == 0 && (ch == "-" || ch == "+")) { digits.append(ch) } else { break } }
+        return Double(digits) ?? .nan
+    default: return .nan
+    }
+}

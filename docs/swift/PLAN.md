@@ -80,3 +80,17 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
     1e-12 for now. Worth a look when the spec cases are next touched (state carried between cases).
   - Next in step 1: Systemic Readiness and the full illness window, bodyweight trend, warm-up and cool-down
     drill choice, the review's stretch/skills/deload parts, plan generation, then the 26 scenarios.
+- 2026-12-17: step 1, second pass. Ported and matching every golden case: Systemic Readiness and its
+  signal window (golden-load readiness, golden-illness gate), warm-up and cool-down drills (all 10), plan
+  generation (all 9 `golden-plan` cases, two weeks each). 34 tests; green on Linux and macOS CI.
+  - Apple's exp/log round a last unit differently from V8, so long raw doubles (readiness raw, Charge size)
+    are held to 1e-12 relative; anything shown on screen is compared exactly.
+  - Plan branches no case reaches stop with `fatalError("not ported")` rather than guess: injuries, sports,
+    metcons and benchmarks, finishers/supersets, splits other than full body, goal-named lifts and skills,
+    priority muscles, mobility assessments, races and taper, power blocks, learned swaps. Readiness and
+    warm-up take injuries, Health runs/workouts, the stretch ledger and the bodyweight trend as inputs
+    (empty in every case). Each needs answer cases before it can be ported: add them to `spec-cases.js`.
+  - Spec gaps found: JS Sets dump as `{}` and Infinity as a string in `constants.json`; libraries must be
+    loaded with key order kept (the daily drill rotation walks it).
+  - Next: answer cases for the branches above, the review's stretch/skills/deload parts, then the 26
+    scenarios.
