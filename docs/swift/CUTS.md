@@ -1,9 +1,12 @@
 # Cut list (step 0)
 
-Things in the current app not to port to Swift. Nothing has been removed yet: the owner approves line by line first.
+Things in the current app not to port to Swift.
+
+**Approved by the owner 2026-12-17: cut 1–20, keep 21–24.** The current app gets bug fixes only, so nothing is removed from it;
+these are simply not built in Swift.
 Checked against index.html at v.341 (2026-12-17), by grep and by running the app in White and Black.
 
-## Cut
+## Cut (approved)
 
 1. **Banner setting** (Settings › Display) — no visible effect in White or Black; 3 of 4 options look the same, the 4th recolours a hidden button only.
 2. **The mark: piñata mascot and its eye animations** — lives in the old header, which Studio hides; not seen on any screen. ~80 functions, ~3,000 lines.
@@ -26,7 +29,7 @@ Checked against index.html at v.341 (2026-12-17), by grep and by running the app
 19. **In-app changelog** (Settings › Version) — 832 entries for the web app; the Swift app starts its own short one.
 20. **Reading old save formats** (stretches without a category, blocks without a stored plan, runs without a slot, etc.) — only port the ones a real phone export still contains; check in step 2.
 
-## Ask first (might be in use)
+## Keep (owner's answer: port these)
 
 21. **Personal sync** (coach plan in, summary out) — turned on by 5 taps on the Backup heading. Used for coach plan changes? If yes keep; if no, cut.
 22. **Personal sync through a Files folder** — the cloud sign-in does the same job; keep one way, not two.

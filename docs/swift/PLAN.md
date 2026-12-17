@@ -64,8 +64,9 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
     colours, type ramp, radii, padding, pills, tab bands, gutters.
   - `docs/swift/STORAGE.md`: 29 data kinds (34 with caches), 46 settings (26 chosen, 20 app-kept), 52 other.
     Key names double as the cloud backup's wire format. `sync:cloud:session` holds login tokens: never migrate.
-  - `docs/swift/CUTS.md`: 20 cuts + 4 to ask about. **Waiting on the owner's approval.** Nothing removed.
+  - `docs/swift/CUTS.md`: approved by the owner: cut 1–20 (not ported), keep 21–24 (personal sync, Files
+    sync, the score readouts, Rebalance and Top up). Nothing removed from the current app.
   - Not done yet: `spec/README.md` still describes the old four files (it is not generated, so left alone);
     HRV is off in the app (`HRV_ENABLED = false`), so no answer file exercises it.
-  - Next: owner approves the cut list, then step 1 (`Engine` Swift package).
+  - Step 0 is done. Next: step 1 (`Engine` Swift package).
 
