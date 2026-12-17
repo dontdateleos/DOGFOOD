@@ -179,7 +179,8 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
     week (writes the setup, goal, body weight, two weeks of plan).
   - Shots `build track settings backup program block onboarding` in both runs (onboarding: nothing stored;
     `-PMInMemory` without `-PMSample` on the phone). 146 tests green on Linux.
-  - Differs or stubbed: no contour lines on the first run; sync bookkeeping and last export are device
+  - Differs or stubbed: no contour lines on the first run, and in Black the web's first run shows the
+    pink band at full strength (native dims it as on every tab; cause not found); sync bookkeeping and last export are device
     state (the import drops `sync:*` and `settings:lastExport`, so the Sync row is hidden and Backup says
     "never exported"); the Charge row's delta shows its words (the web's pill is blank); Body guide,
     Account & backup, Apple Health, Body metrics editing and the score readouts are placeholder pages.
