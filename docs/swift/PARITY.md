@@ -17,7 +17,7 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Contour lines: draw-in, breath, Charge amplitude, seed per tab, redraw tick | built | the lines follow a tab's scroll at half speed, a flick pushing them up to 60 pt (iOS 18 and later; iOS 17 keeps them still) |
 | Launch curtain (lockup, slabs split, letters) and launch-in (wash, rows, nav, lines) | built | launch ground is light in Black |
 | Rows rise on tab change and first show | built | |
-| Swipe between tabs, its ticks | part | the next tab peeks in beside the dragged page and the lines drift at 0.22; each page brings its own band, so the band slides with it instead of blending between the two colours |
+| Swipe between tabs, its ticks | built | the next tab peeks in beside the dragged page and the lines drift at 0.22; the band blends between the two tabs' colours with the finger, and no sweep or rise follows a landed swipe |
 | Toasts rising from the tap point, Undo toasts | built | |
 | Press feedback (rows .97, pills .95, nav .92), tap haptic on a completed press | built | |
 | Sheets: scrim, spring in, quick out, title rise | built | |
@@ -116,11 +116,15 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Plan the week: setup, Generate, the week as planned | built | |
 | More: Weeks select, Unavailable dates row and list | built | placeholder dd/mm/yyyy |
 | More: Rebalance week, Top up, Clear everything, Undo | built | CUTS 24 kept |
-| Goals list and editor (type, running fields, power, how much it matters, remove, save) | built | |
+| Goals list and editor (type, running fields, power, how much it matters, remove, save) | built | Save sets first targets, timelines and plans the days ahead again (saveGoalsFromForm); the week undo offered after that is not ported |
 | Goal editor: running start panel | built | |
 | Goal reached celebration | built | |
 | Body: skills, injuries, tests; Body guide | built | |
-| Skill level advance and its celebration | built | Body › Strength / Mobility boards and the skill sheet, with Advance; the sheet's ticks, Working on and Save skill goals are read-only, the Mobility assessment section and the strength forecast line are not ported |
+| Skill level advance and its celebration | built | Body › Strength / Mobility boards and the skill sheet, with Advance |
+| Skill sheet: ticks, Working on, Save skill goals & assessment; blur behind | built | the draft also follows an Advance (the web's keeps the old level until reopened) |
+| Mobility assessment / Retest | built | lanes, None of these yet, knee-to-wall, hold to confirm a jump; the knee-to-wall fields show the saved values (the web's show empty) |
+| Strength forecast | built | |
+| Block week: kettlebell on the Lift line | built | |
 | Weight row and weight sheet | built | |
 | Plan check | cut | CUTS 12 |
 | Export calendar | cut | CUTS 13 |

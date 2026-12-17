@@ -316,3 +316,15 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   - Still open: the skill sheet's ticks, Working on and Save skill goals (read-only here), the Mobility
     assessment section, the strength forecast line; the band blends between colours during a swipe on
     the web, natively each page brings its own band; parallax needs iOS 18; Train's hero bar labels.
+- **Build's last part rows closed**
+  - AppCore: the skill sheet edits a draft (tick, Working on, two at most) and `GoalSave.swift` saves
+    it as saveGoalsFromForm does (first targets, timelines, the days ahead planned again); the Goals
+    sheet saves through it too. `MobilityAssessment.swift` (lanes, knee-to-wall, the two-rung jump,
+    its four records). `WeekReview.skillForecast` for the strength progress box.
+  - `toFixed` in AppCore now rounds the exact value as Number#toFixed does (65.55 gives 65.5, not
+    65.6); shown values that used printf rounding go through it. Tests from node.
+  - SwiftUI: `MobilityAssessmentView.swift`; the skill sheet blurs the page and hides the bar; the
+    band blends between two tabs' colours during a swipe with no sweep after; the Studio kettlebell on
+    Block week's Lift line; the running start question balanced on two lines.
+  - Screen assessment in both runs. Still open: parallax needs iOS 18; Train's hero bar labels; the
+    week undo after a goals save.
