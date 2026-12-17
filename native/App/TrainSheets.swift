@@ -184,7 +184,7 @@ struct FlowChips: View {
     let theme: Theme
     let tap: (String) -> Void
     var body: some View {
-        FlowLayout(spacing: 8) {
+        TrainChipLayout(spacing: 8) {
             ForEach(chips, id: \.self) { c in
                 let sel = on.contains(c)
                 Button { tap(c) } label: {
@@ -199,7 +199,7 @@ struct FlowChips: View {
     }
 }
 
-struct FlowLayout: Layout {
+struct TrainChipLayout: Layout {
     var spacing: CGFloat = 8
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let w = proposal.width ?? 360
