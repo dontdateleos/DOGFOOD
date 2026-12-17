@@ -38,23 +38,29 @@ struct FormBar: View {
     }
 }
 
-/// A number box: the figure over a hairline, its unit as a small label above.
-private struct UnderlineField: View {
+/// A number box: the figure over a hairline, its unit as a small label above; a tap opens its wheel.
+private struct WheelField: View {
     let theme: Theme
     let label: String
-    @Binding var text: String
+    let text: String
     var width: CGFloat = 64
     var size: CGFloat = 25
+    let tap: () -> Void
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if !label.isEmpty { Text(label.uppercased()).studio(11, 500, tracking: 1.1).foregroundStyle(theme.dim) }
-            TextField("0", text: $text)
-                .font(Inter.font(size, 300)).foregroundStyle(theme.ink)
-                .keyboardType(.decimalPad)
-                .padding(.bottom, 8)
-                .frame(width: width, alignment: .leading)
-                .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
+        Button(action: tap) {
+            VStack(alignment: .leading, spacing: 10) {
+                if !label.isEmpty { Text(label.uppercased()).studio(11, 500, tracking: 1.1).foregroundStyle(theme.dim) }
+                Text(text.isEmpty ? "0" : text)
+                    .font(Inter.font(size, 300)).foregroundStyle(text.isEmpty ? theme.dim : theme.ink)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .padding(.bottom, 8)
+                    .frame(width: width, alignment: .leading)
+                    .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
+            }
         }
+        .buttonStyle(.studio)
+        .accessibilityLabel(label)
+        .accessibilityValue(text.isEmpty ? "empty" : text)
     }
 }
 
@@ -63,6 +69,7 @@ private struct UnderlineField: View {
 struct RunLogPanel: View {
     let theme: Theme
     @Binding var log: RunLog
+    @State private var wheel: WheelRequest? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let p = log.plan {
@@ -101,8 +108,9 @@ struct RunLogPanel: View {
                 Rule(theme: theme).padding(.top, 14)
             }
             HStack(alignment: .top, spacing: 56) {
-                UnderlineField(theme: theme, label: "km", text: $log.distance)
-                UnderlineField(theme: theme, label: "min", text: $log.minutes)
+                // Dialed, not typed (wireWheelField): Distance 0–60 km by 0.1, Duration 0–240 min.
+                WheelField(theme: theme, label: "km", text: log.distance) { wheel = WheelRequest(wheel: .distance, field: log.distance) { [b = $log] t in b.wrappedValue.distance = t } }
+                WheelField(theme: theme, label: "min", text: log.minutes) { wheel = WheelRequest(wheel: .duration, field: log.minutes) { [b = $log] t in b.wrappedValue.minutes = t } }
             }
             .padding(.top, log.pace == nil ? 40 : 26)
             Rule(theme: theme).padding(.top, 18)
@@ -115,6 +123,7 @@ struct RunLogPanel: View {
             }
         }
         .padding(.horizontal, gutter)
+        .wheelPicker($wheel)
     }
 }
 
@@ -125,9 +134,8 @@ struct StretchLogPanel: View {
     @Binding var log: StretchLog
     @Binding var flow: StretchFlow
     let nowMs: () -> Double
-    /// Which box is being typed into: the row, and "sets" or "value".
-    @State private var editing: (row: Int, field: String)? = nil
-    @State private var editText = ""
+    /// The wheel open on a row's sets or its hold / reps (wireWheelField).
+    @State private var wheel: WheelRequest? = nil
     @State private var areaFor: Int? = nil
 
     var body: some View {
@@ -155,16 +163,7 @@ struct StretchLogPanel: View {
                 if flow.step(&log, nowMs: nowMs()) { Haptics.play(.success) }
             }
         }
-        .alert(editTitle, isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
-            TextField("", text: $editText).keyboardType(.numberPad)
-            Button("Done") {
-                if let e = editing, let v = Int(editText.trimmingCharacters(in: .whitespaces)), v >= 0 {
-                    if e.field == "sets" { log.setSets(e.row, min(8, v)) } else if log.rows.indices.contains(e.row) { log.rows[e.row].value = min(180, v) }
-                }
-                editing = nil
-            }
-            Button("Cancel", role: .cancel) { editing = nil }
-        }
+        .wheelPicker($wheel)
         .confirmationDialog("Area", isPresented: Binding(get: { areaFor != nil }, set: { if !$0 { areaFor = nil } }), titleVisibility: .visible) {
             if let i = areaFor {
                 ForEach(log.areaLabels, id: \.key) { a in Button(a.label) { if log.rows.indices.contains(i) { log.rows[i].area = a.key }; areaFor = nil } }
@@ -228,11 +227,6 @@ struct StretchLogPanel: View {
         }
     }
 
-    private var editTitle: String {
-        guard let e = editing else { return "" }
-        if e.field == "sets" { return "Sets" }
-        return log.rows[safe: e.row]?.isReps == true ? "Reps" : "Hold (s)"
-    }
 
     private func act(_ a: String) {
         if flow.act(a, &log, nowMs: nowMs()) { Haptics.play(.success) }
@@ -265,8 +259,8 @@ struct StretchLogPanel: View {
                 }
             } else {
                 HStack(alignment: .lastTextBaseline, spacing: 12) {
-                    box("\(r.sets)", unit: "sets") { editText = "\(r.sets)"; editing = (i, "sets") }
-                    box("\(r.value)", unit: r.isReps ? "reps" : "secs") { editText = "\(r.value)"; editing = (i, "value") }
+                    box("\(r.sets)", unit: "sets") { dial(i, "sets") }
+                    box("\(r.value)", unit: r.isReps ? "reps" : "secs") { dial(i, "value") }
                     Spacer()
                     Button { areaFor = i } label: {
                         HStack(spacing: 8) {
@@ -297,6 +291,16 @@ struct StretchLogPanel: View {
             .padding(.top, 6)
         }
         .padding(.vertical, 16)
+    }
+
+    /// Dialed, not typed: Sets 0–8; Hold 5–180 s by 5, or Reps 1–50.
+    private func dial(_ i: Int, _ field: String) {
+        guard let r = log.rows[safe: i] else { return }
+        let w: Wheel = field == "sets" ? .sets : (r.isReps ? .reps : .hold)
+        wheel = WheelRequest(wheel: w, field: field == "sets" ? "\(r.sets)" : "\(r.value)") { [b = $log] t in
+            guard let v = Int(t), b.wrappedValue.rows.indices.contains(i) else { return }
+            if field == "sets" { b.wrappedValue.setSets(i, v) } else { b.wrappedValue.rows[i].value = v }
+        }
     }
 
     private func passButton(_ i: Int, _ sk: JSONObject, _ p: Bool, _ label: String) -> some View {

@@ -209,10 +209,11 @@ struct LogSheetView: View {
             // A typed change to a row (not a tick, an added or a removed row).
             if let old, let new, old.count == new.count, old != new, let st = stretchLog { app.write(st.draftRecords()) }
         }
+        .onDisappear { app.logDate = nil; app.logType = nil }
         .onAppear {
             if sheet == nil {
-                let t = app.today
-                sheet = LogSheet(t); openedAt = app.clock.now; drillFigs = Self.figures(sheet!)
+                let t = app.logToday
+                sheet = makeSheet(); openedAt = app.clock.now; drillFigs = Self.figures(sheet!)
                 if t.sessionType == "run" { runLog = RunLog(t) } else if t.sessionType == "mobility" { stretchLog = StretchLog(t) }
                 #if DEBUG
                 // -PMScreen logrun / logstretch: the run typed in, the first stretch done.
@@ -250,8 +251,19 @@ struct LogSheetView: View {
                 .buttonStyle(.studio)
                 .padding(.leading, 16).padding(.top, 14)
                 Spacer()
-                Text("Hurt something".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
-                    .padding(.top, 22).padding(.trailing, gutter)
+                // #pickInjury: the sheet goes down (the session stays on the bar, its draft kept), then Log an injury comes up.
+                Button {
+                    app.logOpen = false
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 300_000_000)
+                        app.trainSheet = .injuryLog
+                    }
+                } label: {
+                    Text("Hurt something".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                        .padding(.top, 22).padding(.trailing, gutter).padding(.leading, 12).padding(.bottom, 10)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.studio)
             }
             .frame(height: 54, alignment: .top)
             Text(s.title).studio(46, 300, tracking: -0.92).foregroundStyle(theme.ink).padding(.leading, gutter)
@@ -259,6 +271,10 @@ struct LogSheetView: View {
                 BreathingDot(color: theme.ink)
                 TimelineView(.periodic(from: openedAt, by: 1)) { _ in
                     Text(elapsed()).studio(14, 500, tracking: 0.56).foregroundStyle(theme.dim)
+                }
+                // Another day's session says which day (the old app's date row).
+                if let d = app.logDate, d != app.day.today {
+                    Text("\u{00B7} " + ProgramMore.dateWords(d, today: app.day.today)).studio(14, 500, tracking: 0.56).foregroundStyle(theme.dim)
                 }
             }
             .padding(.leading, gutter).padding(.top, 0)
@@ -692,7 +708,13 @@ struct LogSheetView: View {
     private func toggleDrill(_ d: LogSheet.Drill, list: String) {
         guard let st = list == "cooldown" ? sheet?.cooldown : sheet?.warmup else { return }
         app.write(LogSheet.toggleDrill(d, list: list, stage: st, records: app.records, today: app.day.today))
-        sheet = LogSheet(app.today)
+        sheet = makeSheet()
+    }
+    /// The sheet on its day; on another day the warm-up and cooldown stay today's, as the old app's.
+    private func makeSheet() -> LogSheet {
+        var s = LogSheet(app.logToday)
+        if app.logDate != nil, app.logDate != app.day.today { let t = LogSheet(app.today); s.warmup = t.warmup; s.cooldown = t.cooldown }
+        return s
     }
     /// The rest row under the lifts (#restTimer): Rest or Stop, the clock, and the four lengths.
     private func restRow(_ theme: Theme) -> some View {
@@ -780,7 +802,7 @@ struct LogSheetView: View {
     }
     /// The draft as it stands; logging:<date> only the first time (it is when the session started).
     private func writeDraft(_ s: LogSheet) {
-        let started = app.records["logging:\(app.day.today)"] != nil
+        let started = app.records["logging:\(s.today.day.today)"] != nil
         app.write(s.draftRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded()).filter { !(started && $0.key.hasPrefix("logging:")) })
     }
     /// A run's or a stretch session's Save: an error keeps the sheet open with its note; else the

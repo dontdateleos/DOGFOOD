@@ -472,3 +472,40 @@ public struct StretchFlow: Equatable {
         return false
     }
 }
+
+/// The old app's wheel picker (openWheelPicker / wireWheelField): a column of values from min to
+/// max by step, opened on the field's value (else halfway), and what the field reads after.
+public struct Wheel: Equatable {
+    public var title: String
+    public var min: Double, max: Double, step: Double
+    public var decimals = 0
+    public var unit: String
+    public init(title: String, min: Double, max: Double, step: Double, decimals: Int = 0, unit: String) {
+        self.title = title; self.min = min; self.max = max; self.step = step; self.decimals = decimals; self.unit = unit
+    }
+    public var count: Int { Int(((max - min) / step).rounded()) + 1 }
+    public func value(_ i: Int) -> Double { min + Double(i) * step }
+    /// wheelRowLabel: 7 reads "7", 7.5 keeps its decimal.
+    public func label(_ i: Int) -> String { Self.text(value(i), decimals) }
+    /// Where it opens: the field's number, else the middle.
+    public func start(_ field: String) -> Int {
+        let v = Double(field.trimmingCharacters(in: .whitespaces)).flatMap { $0.isFinite ? $0 : nil }
+        let at = v.map { Swift.min(Swift.max($0, min), max) } ?? (min + max) / 2
+        return Swift.max(0, Swift.min(count - 1, Int(((at - min) / step).rounded())))
+    }
+    static func text(_ v: Double, _ decimals: Int) -> String {
+        if decimals == 0 { return JS.str(v.rounded()) }
+        var s = String(format: "%.\(decimals)f", v)
+        while s.hasSuffix("0") { s.removeLast() }
+        if s.hasSuffix(".") { s.removeLast() }
+        return s
+    }
+    /// What the field holds after the wheel commits on row i.
+    public func fieldText(_ i: Int) -> String { decimals > 0 ? Self.text(value(i), decimals) : JS.str(value(i)) }
+
+    public static let distance = Wheel(title: "Distance", min: 0, max: 60, step: 0.1, decimals: 2, unit: "km")
+    public static let duration = Wheel(title: "Duration", min: 0, max: 240, step: 1, unit: "min")
+    public static let sets = Wheel(title: "Sets", min: 0, max: 8, step: 1, unit: "sets")
+    public static let reps = Wheel(title: "Reps", min: 1, max: 50, step: 1, unit: "reps")
+    public static let hold = Wheel(title: "Hold", min: 5, max: 180, step: 5, unit: "secs")
+}

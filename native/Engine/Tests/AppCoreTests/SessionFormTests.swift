@@ -120,6 +120,23 @@ final class SessionFormTests: XCTestCase {
         XCTAssertTrue(Self.value(s.writes, "weekplan:2026-06-17:pm")!.contains(#""isReadinessTest":true,"passed":true,"nextLevelLabel""#))
     }
 
+    /// The wheels as the web's wireWheelField sets them up.
+    func testWheels() {
+        let d = Wheel.distance
+        XCTAssertEqual(d.count, 601)
+        XCTAssertEqual(d.start(""), 300)          // empty: halfway, 30 km
+        XCTAssertEqual(d.start("5"), 50)
+        XCTAssertEqual(d.label(73), "7.3")
+        XCTAssertEqual(d.fieldText(50), "5")
+        XCTAssertEqual(d.fieldText(73), "7.3")
+        XCTAssertEqual(Wheel.duration.start("27.5"), 28)
+        XCTAssertEqual(Wheel.duration.fieldText(28), "28")
+        XCTAssertEqual(Wheel.hold.count, 36)
+        XCTAssertEqual(Wheel.hold.start("30"), 5)
+        XCTAssertEqual(Wheel.hold.start("2"), 0)
+        XCTAssertEqual(Wheel.reps.start("99"), 49)
+    }
+
     /// A hold counts down, ticks its set and, with Auto-start next, gets ready 5 s before the next hold.
     func testHoldFlow() {
         var log = StretchLog(Self.today("mobility"))

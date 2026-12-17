@@ -202,6 +202,12 @@ extension LogSheet {
         return writes + dates.map { mirror($0, records: records, after: writes) }
     }
 
+    /// restoreWeekUndo: each entry put back, then each touched day's mirror worked out again
+    /// from the restored blocks (not the mirror as it was).
+    public static func restoreWeek(_ undo: [RecordWrite], records: RecordBag) -> [RecordWrite] {
+        withMirrors(undo.filter { !$0.key.hasPrefix("planned_session:") }, records: records)
+    }
+
     /// The session's lifts as the web's Save reads them, the areas you entered, and whether
     /// anything was entered at all.
     func sessionExercises() -> (exercises: [JSONValue], total: Double, doneAreas: [String], any: Bool) {

@@ -378,8 +378,20 @@ final class AppModel {
 
     var day: AppDay { clock.day }
     var today: Today { var t = Today(day: day, records: records, content: content, sessionType: trainType); t.charge = chargeNow; t.readiness = srNow; t.learned = learned; return t }
+    /// The day the log sheet is on (nil: today) and the kind of session there. Edit on another
+    /// day opens the sheet on that day's session, as the old app's openBlockEditor(date, slot, block).
+    var logDate: String? = nil
+    var logType: String? = nil
+    /// The log sheet's day: today's, or the other day's with no charge or readiness (those are today's).
+    var logToday: Today {
+        guard let d = logDate, d != day.today else { return today }
+        var t = Today(day: AppDay(today: d, nowMs: day.nowMs, timeZone: day.timeZone), records: records, content: content, sessionType: logType ?? trainType)
+        t.learned = learned
+        return t
+    }
     /// Start, Resume, Edit: the log sheet from the warm-up.
-    func openLog() { logStage = .warmup; logOpen = true }
+    func openLog() { logStage = .warmup; logDate = nil; logType = nil; logOpen = true }
+    func openLog(date: String, type: String) { logStage = .warmup; logDate = date; logType = type; logOpen = true }
     /// Edit or add a session on a day: Build's plan for the week.
     func openBuildDay(_ date: String) { tab = .build; buildPage = .program }
 

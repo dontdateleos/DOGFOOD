@@ -15,6 +15,8 @@ struct StudioSheetFrame<Content: View>: View {
     var gap: CGFloat = 0
     /// A day's options: the date sits small, on the close button's line.
     var compact = false
+    /// The title's size: 40, or 30 for a .lift-sheet-head title (Injury check), which sits right under the close button.
+    var titleSize: CGFloat = 40
     let close: () -> Void
     @ViewBuilder var content: () -> Content
 
@@ -32,10 +34,10 @@ struct StudioSheetFrame<Content: View>: View {
                 // Full height, the button clears the status bar.
                 .padding(.top, gap > 0 ? 22 : max(geo.safeAreaInsets.top, 50) + 8)
                 if !compact {
-                    Text(title).studio(40, 300, tracking: -1.2).foregroundStyle(theme.ink).lineLimit(2).minimumScaleFactor(0.7)
-                        .sheetTitleRise().padding(.top, gap > 0 ? -38 : 0)
+                    Text(title).studio(titleSize, 300, tracking: titleSize < 40 ? -1.5 : -1.2).foregroundStyle(theme.ink).lineLimit(2).minimumScaleFactor(0.7)
+                        .sheetTitleRise().padding(.top, gap > 0 ? -38 : (titleSize < 40 ? 2 : 0))
                 }
-                Rule(theme: theme).padding(.top, 14).padding(.bottom, 10)
+                Rule(theme: theme).padding(.top, titleSize < 40 ? 11 : 14).padding(.bottom, 10)
                 content()
                 Spacer(minLength: 0)
             }
@@ -181,9 +183,9 @@ struct InjuryCheckSheet: View {
 
     var body: some View {
         let theme = app.theme
-        StudioSheetFrame(title: "Injury check", close: close) {
+        StudioSheetFrame(title: "Injury check", titleSize: 30, close: close) {
             ForEach(Array(items.enumerated()), id: \.offset) { i, it in
-                Text(it.question.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).padding(.top, i == 0 ? 14 : 26)
+                Text(it.question.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).padding(.top, i == 0 ? 16 : 26)
                 HStack(spacing: 5) {
                     ForEach(0...10, id: \.self) { v in
                         let on = picks.indices.contains(i) && picks[i] == v
@@ -417,7 +419,8 @@ struct DayOptionsSheet: View {
         app.showToast("\(type) scheduled")
         Haptics.play(.tick)
         close()
-        if date == app.day.today { app.trainType = type; app.openLog(); if type == "strength" { app.logStage = .lifts } } else { app.openBuildDay(date) }
+        if date == app.day.today { app.trainType = type; app.openLog() } else { app.openLog(date: date, type: type) }
+        if type == "strength" { app.logStage = .lifts }
     }
 
     private func tapRow(_ r: TrainMore.DayOptions.OptRow, _ o: TrainMore.DayOptions) {
@@ -431,8 +434,9 @@ struct DayOptionsSheet: View {
         if s.act == .edit {
             close()
             // The log sheet logs today, so today's sessions open there, on the picked session.
-            if date == app.day.today, let slot = s.slot, let type = app.records.object("weekplan:\(date):\(slot)")?.string("type") {
-                app.trainType = type; app.openLog()
+            // Another day opens there too, on that day's session (openBlockEditor(date, slot, block)).
+            if let slot = s.slot, let type = app.records.object("weekplan:\(date):\(slot)")?.string("type") {
+                if date == app.day.today { app.trainType = type; app.openLog() } else { app.openLog(date: date, type: type) }
             } else { app.openBuildDay(date) }
             return
         }
@@ -449,7 +453,7 @@ struct DayOptionsSheet: View {
         if out.isError { if !out.message.isEmpty { app.showToast(out.message) }; return }
         app.write(out.writes)
         let undo = out.undo
-        app.showToast(out.message, undo: { app.write(undo) })
+        app.showToast(out.message, undo: { app.write(LogSheet.restoreWeek(undo, records: app.records)) })
     }
 }
 
@@ -458,7 +462,7 @@ enum WeekGlyphText {
     static func mark(_ kind: String) -> String { ["strength": "\u{25A0}", "run": "\u{25B2}", "mobility": "\u{25CF}"][kind] ?? "\u{25CB}" }
 }
 
-enum TrainSheet: Equatable { case dayOptions(String), injuryCheck }
+enum TrainSheet: Equatable { case dayOptions(String), injuryCheck, injuryLog, injuryPlan(InjuryLog.Offer) }
 
 struct TrainSheetHost: View {
     @Environment(AppModel.self) private var app
@@ -467,6 +471,202 @@ struct TrainSheetHost: View {
         switch sheet {
         case .dayOptions(let d): DayOptionsSheet(date: d) { app.trainSheet = nil }
         case .injuryCheck: InjuryCheckSheet(items: TrainMore.injuryItems(app.records)) { app.trainSheet = nil }
+        case .injuryLog: InjuryLogSheet { app.trainSheet = nil }
+        case .injuryPlan(let o): InjuryPlanSheet(offer: o) { app.trainSheet = nil }
+        }
+    }
+}
+
+/// Log an injury (#injurySheet): where, when, how bad, then three short lists; Add injury saves it
+/// and the plan from today on is checked against it (offerInjuryPlanUpdate).
+struct InjuryLogSheet: View {
+    @Environment(AppModel.self) private var app
+    let close: () -> Void
+    @State private var form = InjuryLog.Form(today: "")
+    @State private var wheel: WheelRequest? = nil
+
+    var body: some View {
+        let theme = app.theme
+        StudioSheetFrame(title: "Log an injury", gap: 100, titleSize: 30, close: close) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ask("Where does it hurt?", theme)
+                    TextField("e.g. left calf", text: $form.part)
+                        .font(Inter.font(26, 500)).foregroundStyle(theme.ink)
+                        .padding(.bottom, 8)
+                        .overlay(alignment: .bottom) { Rule(theme: theme) }
+                        .padding(.leading, 22).padding(.top, 22)
+                    // Tap to fill: the words the app knows.
+                    TrainChipLayout(spacing: 6) {
+                        ForEach(InjuryLog.areas, id: \.self) { a in
+                            let on = form.part.trimmingCharacters(in: .whitespaces) == a
+                            Button { form.part = a } label: {
+                                Text(a.uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(on ? theme.paper : theme.dim)
+                                    .padding(.horizontal, 12).frame(height: 32)
+                                    .background(Capsule().fill(on ? theme.ink : .clear))
+                                    .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
+                            }
+                            .buttonStyle(.studio)
+                        }
+                    }
+                    .padding(.leading, 22).padding(.top, 18)
+                    ask("When did it start?", theme)
+                    DatePicker("", selection: Binding(get: { Self.date(form.date) }, set: { form.date = AppDay.dayString($0, app.day.timeZone) }),
+                               in: ...Self.date(app.day.today), displayedComponents: .date)
+                        .labelsHidden().datePickerStyle(.compact).tint(theme.ink)
+                        .padding(.leading, 22).padding(.top, 18)
+                    ask("How bad is it, one to ten?", theme)
+                    Button { wheel = WheelRequest(wheel: Wheel(title: "How bad is it", min: 1, max: 10, step: 1, unit: "/10"), field: form.severity) { t in form.severity = t } } label: {
+                        Text(form.severity.isEmpty ? " " : form.severity).studio(26, 500).foregroundStyle(theme.ink)
+                            .frame(width: 112, height: 43, alignment: .leading)
+                            .overlay(alignment: .bottom) { Rule(theme: theme) }
+                    }
+                    .buttonStyle(.studio)
+                    .padding(.leading, 22).padding(.top, 18)
+                    .accessibilityLabel("How bad is it, one to ten")
+                    .accessibilityValue(form.severity.isEmpty ? "not set" : form.severity)
+                    ask("What kind of injury is it?", theme)
+                    answers(InjuryLog.types, $form.type, theme)
+                    ask("Which movement hurts?", theme)
+                    answers(InjuryLog.movements, $form.movement, theme)
+                    ask("How easily does it flare up?", theme)
+                    answers(InjuryLog.irritabilities, $form.irritability, theme)
+                    // What each answer does, said under the question it shapes.
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(InjuryLog.bands, id: \.key) { b in
+                            HStack(spacing: 8) {
+                                Text(b.key).studio(11, 500, tracking: 0.44).foregroundStyle(theme.paper)
+                                    .padding(.horizontal, 8).frame(height: 18).background(Capsule().fill(theme.ink))
+                                Text(b.what).studio(15, 500, tracking: -0.6).foregroundStyle(theme.ink)
+                            }
+                        }
+                        Text("Flares easily? Each line moves down one.").studio(13, 500).foregroundStyle(theme.dim)
+                    }
+                    .padding(.top, 34)
+                    Button(action: add) {
+                        Text("Add injury".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                            .frame(maxWidth: .infinity).frame(height: 44)
+                            .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
+                    }
+                    .buttonStyle(.studioPill)
+                    .padding(.top, 18).padding(.bottom, 40)
+                }
+            }
+            .scrollIndicators(.hidden)
+        }
+        .onAppear { if form.date.isEmpty { form.date = app.day.today } }
+        .wheelPicker($wheel)
+    }
+
+    private func ask(_ q: String, _ theme: Theme) -> some View {
+        Text(q).studio(26, 500).foregroundStyle(theme.ink).padding(.top, 42)
+    }
+    private func answers(_ list: [(v: String, label: String)], _ sel: Binding<String>, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(list, id: \.v) { a in
+                let on = sel.wrappedValue == a.v
+                Button { sel.wrappedValue = a.v } label: {
+                    Text(a.label.uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(on ? theme.paper : theme.ink)
+                        .padding(.horizontal, 19).frame(height: 44)
+                        .background(Capsule().fill(on ? theme.ink : .clear))
+                        .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
+                }
+                .buttonStyle(.studio)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(.top, 22)
+    }
+    static func date(_ s: String) -> Date {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = .current
+        let p = s.split(separator: "-").compactMap { Int($0) }
+        guard p.count == 3 else { return Date() }
+        return cal.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: 12)) ?? Date()
+    }
+
+    private func add() {
+        let r = InjuryLog.save(form, today: app.day.today, nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded())
+        if let e = r.error { app.showToast(e); Haptics.play(.warning); return }
+        app.write(r.writes)
+        Haptics.play(.success)
+        close()
+        let part = form.part.trimmingCharacters(in: .whitespaces)
+        // The plan from today on, checked against it, once this sheet is down.
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 320_000_000)
+            if let o = InjuryLog.offer(part: part, records: app.records, content: app.content, today: app.day.today) {
+                app.trainSheet = .injuryPlan(o)
+            } else { app.showToast(InjuryLog.nothingToast) }
+        }
+    }
+}
+
+/// Update your plan? (offerInjuryPlanUpdate's sheet): what loads the injury, each swap or lighter
+/// lift with its day, then Update N lifts / Not now, or Got it when the lifts only go lighter.
+struct InjuryPlanSheet: View {
+    @Environment(AppModel.self) private var app
+    let offer: InjuryLog.Offer
+    let close: () -> Void
+
+    var body: some View {
+        let theme = app.theme
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Text("Update your plan?".uppercased()).studio(11, 500).foregroundStyle(theme.ink)
+                    Spacer()
+                    Button { close() } label: { Text("Close".uppercased()).studio(11, 500).foregroundStyle(theme.ink) }.buttonStyle(.studio)
+                }
+                .padding(.top, 17)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(offer.text).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 8).padding(.bottom, 12)
+                        ForEach(Array(offer.lines.enumerated()), id: \.offset) { _, l in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(l.what).studio(16, 500).foregroundStyle(theme.ink)
+                                Text(l.day).studio(12, 500).foregroundStyle(theme.ink)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 13)
+                            .overlay(alignment: .top) { Rule(theme: theme) }
+                        }
+                        if let m = offer.more { Text(m).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 8) }
+                    }
+                }
+                .frame(maxHeight: 420)
+                .scrollBounceBehavior(.basedOnSize)
+                PillButton(title: offer.button, theme: theme, height: 45, size: 12, tracking: 0, fullWidth: true) { finish(offer.swaps > 0 ? "apply" : "ok") }
+                    .padding(.top, 26)
+                Button { finish("no") } label: {
+                    Text("Not now".uppercased()).studio(10, 500).foregroundStyle(theme.ink)
+                        .frame(maxWidth: .infinity).frame(height: 42)
+                        .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
+                }
+                .buttonStyle(.studioPill)
+                .padding(.top, 16).padding(.bottom, 22)
+                .opacity(offer.swaps > 0 ? 1 : 0).frame(height: offer.swaps > 0 ? nil : 0)
+            }
+            .padding(.horizontal, gutter)
+            .background(alignment: .top) {
+                VStack(spacing: 0) {
+                    theme.band(.train).frame(height: 36)
+                    LinearGradient(colors: [theme.band(.train), theme.band(.train).opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 30)
+                    Spacer(minLength: 0)
+                }
+            }
+            .background(theme.paper)
+            .overlay(alignment: .top) { Rectangle().fill(theme.ink).frame(height: 1) }
+        }
+    }
+
+    /// apply: the swaps go in; ok: the lifts only go lighter; no: unchanged (Close says nothing).
+    private func finish(_ a: String) {
+        close()
+        switch a {
+        case "apply": app.write(offer.writes); app.showToast(offer.appliedToast)
+        case "ok": app.showToast(InjuryLog.Offer.gotItToast)
+        default: app.showToast(InjuryLog.Offer.notNowToast)
         }
     }
 }

@@ -118,8 +118,9 @@ struct TrainView: View {
             Spacer()
             if show {
                 let armed = TrainMore.holdArmed(t)
-                Text(TrainMore.fabWord(t).uppercased()).studio(13, 500, tracking: 1.56).foregroundStyle(theme.paper)
-                    .padding(.horizontal, 40).frame(height: 54)
+                // .log-fab: 44 high, 20 each side, 12 pt spaced 1.2.
+                Text(TrainMore.fabWord(t).uppercased()).studio(12, 500, tracking: 1.2).foregroundStyle(theme.paper)
+                    .padding(.horizontal, 20).frame(height: 44)
                     .background(Capsule().fill(theme.ink))
                     .scaleEffect(holding ? 0.94 : 1)
                     .animation(.easeOut(duration: 0.65), value: holding)
@@ -135,25 +136,26 @@ struct TrainView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
         }
-        .padding(.leading, gutter).padding(.trailing, 20)
+        .padding(.leading, gutter).padding(.trailing, 16)
         .animation(Motion.collapse.animation, value: show)
     }
 
     /// The strip past the end of Today: a tap or a drag either way opens the log sheet.
     @ViewBuilder private func logStrip(_ theme: Theme) -> some View {
         if let strip = TrainMore.strip(app.today) {
-            Text(strip.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.dim)
-                .frame(maxWidth: .infinity, minHeight: 64).contentShape(Rectangle())
+            // On the left, clear of the floating button on the same line (.log-strip-word).
+            Text(strip.uppercased()).studio(12, 500).foregroundStyle(theme.ink)
+                .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading).contentShape(Rectangle())
                 .onTapGesture { app.openLog() }
                 .gesture(DragGesture(minimumDistance: 10).onEnded { g in if abs(g.translation.height) > 46 { Haptics.play(.thud); app.openLog() } })
                 .padding(.horizontal, gutter).padding(.top, 40)
         }
     }
 
-    /// logTodayAsPlanned: today's lifts saved as they stand, every set done.
+    /// logTodayAsPlanned: the sheet opened silently on today's session and saved as it stands
+    /// (Save logs an untouched lift as planned).
     private func logAsPlanned() {
-        var s = LogSheet(app.today)
-        s.allDone()
+        let s = LogSheet(app.today)
         let sr = Readings(day: app.day, records: app.records, content: app.content).sr
         app.write(s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: sr.available ? sr.shown : nil))
         app.showToast("Logged as planned")
@@ -471,7 +473,7 @@ struct TrainView: View {
                         app.write(out.writes)
                         let undo = out.undo
                         Haptics.play(.thud)
-                        app.showToast(out.message, undo: { app.write(undo) })
+                        app.showToast(out.message, undo: { app.write(LogSheet.restoreWeek(undo, records: app.records)) })
                         return true
                     } isTargeted: { on in if on { dragDay = d.date } else if dragDay == d.date { dragDay = nil } }
                 }
