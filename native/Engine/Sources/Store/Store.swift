@@ -124,21 +124,43 @@ public struct StoreImporter {
     }
 
     /// The final build's first launch: imports the old app's storage once. nil when it has
-    /// already been done, when this app already holds records of its own (they are never
-    /// written over), or when there is nothing to import. `carry` is handed the old storage
-    /// before it is imported, for the device state the import leaves out (OldAppDevice).
-    /// The old app's files are only ever copied and read: going back to an older build finds
-    /// them as they were.
+    /// already been done, after Start fresh, or when there is nothing to import. `carry` is
+    /// handed the old storage before it is imported, for the device state the import leaves
+    /// out (OldAppDevice). The old app's files are only ever copied and read: going back to an
+    /// older build finds them as they were.
+    ///
+    /// If this app already holds records of its own (an earlier launch found nothing or could
+    /// not read the files, and the first run was answered), only the keys it does not have are
+    /// added: what is here is never written over, and the history is not lost for good.
     @discardableResult
     public func importFromOldAppOnFirstLaunch(library: URL? = nil, carry: ((BackupFile) -> Void)? = nil) throws -> ImportReport? {
-        let done = try context.fetch(FetchDescriptor<ImportRun>()).contains { $0.source == "webkit" }
+        let done = try context.fetch(FetchDescriptor<ImportRun>()).contains { $0.source == "webkit" || $0.source == Self.freshSource }
         guard !done else { return nil }
-        guard try context.fetchCount(FetchDescriptor<StoredRecord>()) == 0 else { return nil }
         guard let lib = library ?? FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first,
               let url = WebKitLocalStorage.candidates(library: lib).first else { return nil }
         let file = try WebKitLocalStorage.backupFile(at: url)
-        carry?(file)
-        return try importBackup(file, source: "webkit")
+        let existing = try context.fetch(FetchDescriptor<StoredRecord>())
+        if existing.isEmpty {
+            carry?(file)
+            return try importBackup(file, source: "webkit")
+        }
+        let (records, report) = Migration.records(from: file, notIn: Set(existing.map(\.key)))
+        let base = (existing.map(\.position).max() ?? -1) + 1
+        for rec in records {
+            context.insert(StoredRecord(key: rec.key, family: rec.family, date: rec.date, legacyId: rec.legacyId,
+                                        position: base + rec.position, payload: rec.payload))
+        }
+        context.insert(ImportRun(at: Date(), source: "webkit", report: report))
+        try context.save()
+        return report
+    }
+
+    /// The ImportRun source Start fresh leaves, so the old app's data is not brought back.
+    public static let freshSource = "fresh"
+    /// Start fresh: notes that the old app's data is not wanted any more.
+    public func noteStartFresh() throws {
+        context.insert(ImportRun(at: Date(), source: Self.freshSource, report: ImportReport()))
+        try context.save()
     }
 }
 

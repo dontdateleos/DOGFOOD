@@ -313,6 +313,8 @@ final class AppModel {
         let before = records
         try? ctx.delete(model: StoredRecord.self)
         try? ctx.save()
+        // The first-launch import never brings the old app's data back after this.
+        try? StoreImporter(context: ctx).noteStartFresh()
         reload()
         noteBackup(before.keys, before: before)
         // The old app's Clear all data deletes the login with everything else.
@@ -395,7 +397,7 @@ final class AppModel {
         for r in all { byKey[r.key] = r }
         var next = (all.map(\.position).max() ?? -1) + 1
         for (key, value) in changes {
-            var v = value
+            var v = value.map(RecordBag.storedForm)
             // A training record goes through its typed view, as every screen's writes do.
             if key.hasPrefix("training:"), let val = value, let tv = TrainingView(val) { v = tv.value }
             if let v {
