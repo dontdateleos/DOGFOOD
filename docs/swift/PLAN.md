@@ -70,3 +70,13 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
     HRV is off in the app (`HRV_ENABLED = false`), so no answer file exercises it.
   - Step 0 is done. Next: step 1 (`Engine` Swift package).
 
+- 2026-12-17: step 1 started. `native/Engine` (Swift package, iOS 17 / macOS 14) with 16 tests that read
+  `spec/` directly. Ported and passing against the answer files: daily scorer, time estimates and
+  allowances, illness CUSUM and radar gate, progression (all 15 cases), weekly review (core), load
+  (EWMA channels, hard sets) and Charge. Every ported file also checks its constants against
+  `spec/constants.json`. CI: `.github/workflows/native.yml` runs `swift test` on macOS for pushes touching
+  `native/` or `spec/`. Swift 6.1 also runs in the cloud container (`/opt/swift`).
+  - Charge's `size` in one load case is one unit in the last place off what a clean page gives; compared to
+    1e-12 for now. Worth a look when the spec cases are next touched (state carried between cases).
+  - Next in step 1: Systemic Readiness and the full illness window, bodyweight trend, warm-up and cool-down
+    drill choice, the review's stretch/skills/deload parts, plan generation, then the 26 scenarios.

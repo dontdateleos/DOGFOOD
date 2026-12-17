@@ -13,3 +13,4 @@ _proof.html
 
 # The web bundle Capacitor copies into the iPhone app; rebuilt by tools/build-web.mjs.
 www
+native/Engine/.build/
