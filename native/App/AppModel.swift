@@ -40,6 +40,12 @@ final class AppModel {
     var toast: String? = nil
     var toastUndo: (() -> Void)? = nil
     var clock: Launch.Clock
+    /// Account backup: a pass running, what went wrong last, and the first-link question when
+    /// both this phone and the account have days (days and sessions on each side).
+    var backupBusy = false
+    var backupMessage = ""
+    var cloudAsk: (phone: Int, account: Int)? = nil
+    @ObservationIgnored var backupTask: Task<Void, Never>? = nil
 
     enum LogStage: String { case warmup, lifts, cooldown }
 
@@ -130,8 +136,10 @@ final class AppModel {
         defer { if ok { url.stopAccessingSecurityScopedResource() } }
         do {
             let file = try BackupFile(contentsOf: url)
+            let before = records
             let r = try StoreImporter(context: container.mainContext).importBackup(file, source: "file")
             reload()
+            noteBackup(Array(Set(before.keys).union(records.keys)), before: before)
             return "Restored \(r.imported) item\(r.imported == 1 ? "" : "s")"
         } catch { return "That file is not a backup" }
     }
@@ -139,9 +147,13 @@ final class AppModel {
     /// Start fresh: every record deleted.
     func startFresh() {
         let ctx = container.mainContext
+        let before = records
         try? ctx.delete(model: StoredRecord.self)
         try? ctx.save()
         reload()
+        noteBackup(before.keys, before: before)
+        // The old app's Clear all data deletes the login with everything else.
+        SyncClient.shared.signOut()
     }
 
     func reload() {
@@ -194,8 +206,10 @@ final class AppModel {
         Theme(mode: themeOverride ?? (records.string("studio:mode") == "black" ? .black : .white))
     }
 
-    /// Writes records (nil deletes), then reads the store back.
-    func write(_ changes: [(key: String, value: JSONValue?)]) {
+    /// Writes records (nil deletes), then reads the store back. Changes are noted for the account
+    /// backup unless they came from the account.
+    func write(_ changes: [(key: String, value: JSONValue?)], fromAccount: Bool = false) {
+        let before = records
         let ctx = container.mainContext
         let all = (try? ctx.fetch(FetchDescriptor<StoredRecord>())) ?? []
         var byKey: [String: StoredRecord] = [:]
@@ -216,5 +230,6 @@ final class AppModel {
         }
         try? ctx.save()
         reload()
+        if !fromAccount { noteBackup(changes.map(\.key), before: before) }
     }
 }

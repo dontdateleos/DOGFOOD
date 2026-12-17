@@ -348,10 +348,11 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 if let s = c.session {
                     line("Signed in", s.email ?? "", theme)
-                    line("Last backed up", "not from this app yet", theme)
-                    Text("Backing up to the account is not in the Swift app yet. Export all data keeps a copy in the meantime.").studio(12, 400).foregroundStyle(theme.dim).padding(.top, 8)
+                    line("Last backed up", app.backupBusy ? "Syncing\u{2026}" : (c.backup.at.map { Date(timeIntervalSince1970: $0 / 1000).formatted(.dateTime.day().month(.abbreviated).hour().minute()) } ?? "not yet"), theme)
+                    if !app.backupMessage.isEmpty { Text(app.backupMessage).studio(13, 500).foregroundStyle(Color(hex: 0xC0392B)).padding(.top, 8) }
                     HStack(spacing: 8) {
-                        small("Sign out", theme) { c.signOut(); accountMsg = ""; show("Signed out. Your data stays on this phone.") }
+                        small("Back up now", theme) { Task { await app.backupRun(); show(app.backupMessage.isEmpty ? "Backed up" : "Could not back up") } }
+                        small("Sign out", theme) { c.signOut(); app.backupMessage = ""; accountMsg = ""; show("Signed out. Your data stays on this phone.") }
                         small("Delete account", theme) { confirmDelete = true }
                     }
                     .padding(.top, 14)
@@ -391,6 +392,7 @@ struct SettingsView: View {
         guard !e.isEmpty, password.count >= 8 else { accountMsg = "Enter your email and a password of 8+ characters"; return }
         if let m = await SyncClient.shared.signIn(email: e, password: password, create: create) { accountMsg = m; return }
         password = ""; accountMsg = ""; show("Signed in")
+        await app.backupRun()
     }
 
     /// Pages that are words: where your data goes, legal, the version; and what is not ported.
@@ -475,7 +477,7 @@ struct SettingsView: View {
             case "datagoes": return ("Where your data goes", SettingsScreen.dataGoes.map { (String?.none, $0) })
             case "legal": return ("Legal", legal())
             case "version": return ("Version", [(nil, "Pacemade \u{03B2} \(app.version)"), (nil, "The Swift app, built beside the current one.")])
-            case "account": return ("Account & backup", [(nil, "The cloud backup account is not in the Swift app yet. Export all data keeps a copy in the meantime.")])
+            case "account": return ("Account & backup", [(nil, "Optional. Keeps a copy for a new phone.")])
             case "health": return ("Connect devices", [(nil, "Apple Health is not connected in the Swift app yet. Your mornings come from what you log.")])
             case "bodymetrics": return ("Body metrics", [(nil, "Height, year born and body fat are kept from your backup. Editing them is not in the Swift app yet.")])
             default: return (id, [])

@@ -15,7 +15,10 @@ import StoreCore
 
    The on/off switch and the bookkeeping (PersonalSync.State) are device state in UserDefaults;
    the old app's sync:* keys are not carried over by the import. Coach keys (agent tokens) are
-   not ported. */
+   not ported.
+
+   The same account also backs up every record key by key (user_data), as the old app's cloud
+   backup does: CloudBackup in AppCore keeps the books, CloudBackupRun runs the passes. */
 @MainActor
 final class SyncClient {
     static let shared = SyncClient()
@@ -97,7 +100,7 @@ final class SyncClient {
             return nil
         } catch { return (error as? SyncError)?.text ?? error.localizedDescription }
     }
-    func signOut() { Keychain.delete("cloud-session") }
+    func signOut() { Keychain.delete("cloud-session"); var b = backup; b.forgetAccount(); backup = b }
 
     /// Account & backup's Delete account: the account and every backup of it on the server
     /// (rpc delete_my_account), then signed out. The data on this phone is not touched.
@@ -126,6 +129,52 @@ final class SyncClient {
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else { throw SyncError.message("Cloud \(code) " + String(decoding: data.prefix(160), as: UTF8.self)) }
         return data
+    }
+
+    // MARK: account backup (AppCore's CloudBackup keeps the books)
+
+    /// The change list and the account's bookmarks, device state in a file (it holds a line per key).
+    private var backupFile: URL {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("cloud-backup.json")
+    }
+    private var backupCache: CloudBackup.State?
+    var backup: CloudBackup.State {
+        get {
+            if let b = backupCache { return b }
+            let b = (try? Data(contentsOf: backupFile)).flatMap { try? JSONDecoder().decode(CloudBackup.State.self, from: $0) } ?? .init()
+            backupCache = b; return b
+        }
+        set { backupCache = newValue; try? JSONEncoder().encode(newValue).write(to: backupFile, options: .atomic) }
+    }
+
+    /// fetchRemote: user_data rows synced after `since` (all when nil), a thousand at a time.
+    func fetchRemote(since: String?) async throws -> [CloudBackup.Row] {
+        var rows: [CloudBackup.Row] = []
+        let from = since.flatMap { $0.isEmpty ? nil : "&synced_at=gt." + ($0.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? $0) } ?? ""
+        for page in 0..<200 {
+            let data = try await rest("/rest/v1/user_data?select=k,v,deleted,updated_at,synced_at&order=synced_at.asc,k.asc&limit=1000&offset=\(page * 1000)" + from)
+            let got = (try? JSONParser.parse(bytes: Array(data)))?.array?.compactMap(\.object) ?? []
+            rows += got.compactMap(CloudBackup.Row.init)
+            if got.count < 1000 { break }
+        }
+        return rows
+    }
+
+    /// Upserts rows, 200 at a time.
+    func pushRows(_ rows: [JSONObject]) async throws {
+        var i = 0
+        while i < rows.count {
+            let body = Data(JSONWriter.compact(.array(rows[i..<min(i + 200, rows.count)].map { .object($0) })).utf8)
+            _ = try await rest("/rest/v1/user_data?on_conflict=user_id,k", method: "POST", body: body, prefer: "resolution=merge-duplicates,return=minimal")
+            i += 200
+        }
+    }
+
+    /// Every row of this account (Replace my account with this phone).
+    func clearAccount(_ uid: String) async throws {
+        _ = try await rest("/rest/v1/user_data?user_id=eq." + (uid.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? uid), method: "DELETE", prefer: "return=minimal")
     }
 
     // MARK: plan in, summary out

@@ -1,0 +1,196 @@
+import Foundation
+import StoreCore
+
+/* Account backup, as the old app's PACEMADE CLOUD BACKUP does it (index.html ~60785). Optional:
+   signed out, nothing here runs. Signed in, every saved key is copied to the account's user_data
+   table key by key, and keys changed on another phone are copied back. The phone's own records
+   are still the ones the app reads. The newest edit to a key wins; a delete leaves a marker so it
+   syncs instead of being undone.
+
+   This is the part with no network: which keys go, the change list (`ts`: key -> when it last
+   changed here and whether that was a delete), the rows a push sends, what a pulled row does to
+   the records, and the first link on a phone that already has data. The app's SyncClient does the
+   requests; the login lives only in the Keychain, and sync:cloud:session never goes anywhere.
+
+   A row's value is the stored string, as the old app's localStorage holds it: JSON as
+   JSON.stringify writes it, a bare string as it is. So both apps can share one account. */
+public enum CloudBackup {
+    /// Device-only keys never leave the phone (the old app's DEVICE pattern).
+    static let device = try! NSRegularExpression(pattern:
+        "^(sync|bk|studio|eyes|testdata|ui|debug|tmp|snapshot):|^settings:(disclaimer|haptics|nativeHealth|nativeHealthLastSync|nativeHealthAuth|appleHealthSync|healthWeightSeen|workoutReminders|bedtimeReminder|lastExport|hrvSource|textSize)$")
+
+    /// synced(k): a "family:" key that is not device-only. Keys this app's store does not keep
+    /// (KeyCatalog's drop and skip) are left alone too.
+    public static func synced(_ k: String) -> Bool {
+        guard let i = k.firstIndex(of: ":"), i > k.startIndex else { return false }
+        if device.firstMatch(in: k, range: NSRange(k.startIndex..., in: k)) != nil { return false }
+        return KeyCatalog.family(of: k).disposition.imported
+    }
+
+    /// A row of user_data.
+    public struct Row: Equatable, Sendable {
+        public var k: String
+        public var v: String?
+        public var deleted: Bool
+        public var updatedAt: String
+        public var syncedAt: String?
+        public init(k: String, v: String?, deleted: Bool, updatedAt: String, syncedAt: String? = nil) {
+            self.k = k; self.v = v; self.deleted = deleted; self.updatedAt = updatedAt; self.syncedAt = syncedAt
+        }
+        public init?(_ o: JSONObject) {
+            guard let k = o.string("k") else { return nil }
+            self.init(k: k, v: o.string("v"), deleted: o["deleted"] == .bool(true), updatedAt: o.string("updated_at") ?? "", syncedAt: o.string("synced_at"))
+        }
+    }
+
+    /// When a key last changed here (epoch ms) and whether that was a delete: the old app's [ms, 0|1].
+    public struct Stamp: Codable, Equatable, Sendable {
+        public var ms: Double
+        public var deleted: Bool
+        public init(_ ms: Double, _ deleted: Bool) { self.ms = ms; self.deleted = deleted }
+    }
+
+    /// The bookkeeping, device state (the old app's bk:ts and bk:meta).
+    public struct State: Codable, Equatable, Sendable {
+        public var ts: [String: Stamp] = [:]
+        /// The account this phone is linked to; another account means a first link again.
+        public var uid: String?
+        /// The newest synced_at pulled, and when the last push started (ms).
+        public var pulledAt: String?
+        public var pushedAt: Double?
+        /// When the last pass finished (ms): "Last backed up".
+        public var at: Double?
+        public init() {}
+
+        /// Signing out forgets the account, keeps the change list.
+        public mutating func forgetAccount() { uid = nil; pulledAt = nil; pushedAt = nil; at = nil }
+
+        /// Notes the keys whose stored string changed between two sets of records (setItem and
+        /// removeItem, when the value is not the same).
+        public mutating func note(_ keys: [String], before: RecordBag, after: RecordBag, nowMs: Double) {
+            for k in keys where CloudBackup.synced(k) {
+                let a = before[k].map(BackupFile.storageString), b = after[k].map(BackupFile.storageString)
+                if a == b { continue }
+                if b != nil { ts[k] = Stamp(nowMs, false) } else if a != nil { ts[k] = Stamp(nowMs, true) }
+            }
+        }
+
+        /// pushDirty, without the request: the rows changed since the last push. `startMs` becomes
+        /// pushedAt once the rows are sent.
+        public mutating func dirtyRows(_ records: RecordBag, uid: String, nowMs: Double) -> [JSONObject] {
+            let since = pushedAt ?? 0
+            var out: [JSONObject] = []
+            for k in ts.keys.sorted() where CloudBackup.synced(k) && ts[k]!.ms >= since {
+                var d = ts[k]!.deleted
+                let v = d ? nil : records[k].map(BackupFile.storageString)
+                if !d && v == nil { ts[k] = Stamp(nowMs, true); d = true }
+                out.append(JSONObject([("user_id", .string(uid)), ("k", .string(k)), ("v", v.map { .string($0) } ?? .null),
+                                       ("deleted", .bool(d)), ("updated_at", .string(CloudBackup.iso(ts[k]!.ms)))]))
+            }
+            return out
+        }
+
+        /// applyRow: what a pulled row does to the records (nil: nothing). `force` takes the
+        /// account's copy whatever the dates say.
+        public mutating func apply(_ row: Row, to records: inout RecordBag, force: Bool = false) -> RecordWrite? {
+            let k = row.k
+            guard CloudBackup.synced(k) else { return nil }
+            let rms = CloudBackup.parseISO(row.updatedAt) ?? 0
+            if !force, let mine = ts[k], mine.ms >= rms { return nil }
+            if row.deleted {
+                ts[k] = Stamp(rms, true)
+                guard records[k] != nil else { return nil }
+                records.set(k, nil)
+                return (key: k, value: nil)
+            }
+            ts[k] = Stamp(rms, false)
+            guard let v = row.v else { return nil }
+            if records[k].map(BackupFile.storageString) == v { return nil }
+            let value = BackupFile.backupValue(fromStorage: v)
+            records.set(k, value)
+            return (key: k, value: value)
+        }
+
+        /// pullNew, given the rows: the writes, and the newest synced_at kept.
+        public mutating func pull(_ rows: [Row], records: RecordBag) -> [RecordWrite] {
+            var bag = records, writes: [RecordWrite] = []
+            for r in rows {
+                if let w = apply(r, to: &bag) { writes.append(w) }
+                if let s = r.syncedAt, pulledAt == nil || s > pulledAt! { pulledAt = s }
+            }
+            return writes
+        }
+    }
+
+    /// What to do on the first link when both the phone and the account have data.
+    public enum LinkMode: String, Sendable { case merge, account, device }
+
+    /// The first time on this phone: whether to ask (both sides have days or sessions).
+    public static func needsAsking(remote: [Row], records: RecordBag) -> (phone: Int, account: Int)? {
+        let live = remote.filter { !$0.deleted && synced($0.k) }
+        let mine = records.keys.filter(synced)
+        guard !live.isEmpty, dayCount(mine) > 0 else { return nil }
+        return (dayCount(mine), dayCount(live.map(\.k)))
+    }
+
+    /// link(mode, remote): the writes to the records, and whether every row on the account is
+    /// deleted first ("Replace my account with this phone"). The rows to push then come from
+    /// `dirtyRows`.
+    public static func link(_ mode: LinkMode, remote: [Row], records: RecordBag, state: inout State, uid: String, nowMs: Double)
+        -> (writes: [RecordWrite], clearAccount: Bool, changed: Int) {
+        var bag = records, writes: [RecordWrite] = [], n = 0
+        var remote = remote
+        switch mode {
+        case .account:
+            for k in records.keys where synced(k) { bag.set(k, nil); writes.append((key: k, value: nil)); state.ts[k] = nil }
+            for r in remote where !r.deleted { if let w = state.apply(r, to: &bag, force: true) { writes.append(w); n += 1 } }
+        case .device:
+            remote = []
+            for k in records.keys where synced(k) { state.ts[k] = Stamp(nowMs, false) }
+        case .merge:
+            let have = Set(remote.map(\.k))
+            for r in remote { if let w = state.apply(r, to: &bag) { writes.append(w); n += 1 } }
+            for k in records.keys where synced(k) && state.ts[k] == nil { state.ts[k] = Stamp(have.contains(k) ? 0 : nowMs, false) }
+        }
+        state.uid = uid
+        state.pulledAt = remote.compactMap(\.syncedAt).max()
+        state.pushedAt = mode == .account ? nowMs : 0
+        // An account row deleted then written again leaves the merged write list with both: keep the last.
+        var last: [String: Int] = [:]
+        for (i, w) in writes.enumerated() { last[w.key] = i }
+        let kept = writes.enumerated().filter { last[$0.element.key] == $0.offset }.map(\.element)
+        return (kept, mode == .device, n)
+    }
+
+    /// Days and sessions among the keys (entry: and training:).
+    public static func dayCount<S: Sequence>(_ keys: S) -> Int where S.Element == String {
+        keys.filter { $0.hasPrefix("entry:") || $0.hasPrefix("training:") }.count
+    }
+
+    /// new Date(ms).toISOString().
+    public static func iso(_ ms: Double) -> String {
+        let sec = (ms / 1000).rounded(.down), milli = Int((ms - sec * 1000).rounded(.down))
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
+        let c = cal.dateComponents([.year, .month, .day, .hour, .minute, .second], from: Date(timeIntervalSince1970: sec))
+        return String(format: "%04d-%02d-%02dT%02d:%02d:%02d.%03dZ", c.year!, c.month!, c.day!, c.hour!, c.minute!, c.second!, milli)
+    }
+
+    /// Date.parse for the server's timestamps ("2026-06-17T07:30:00.123456+00:00", "…Z"): epoch ms.
+    public static func parseISO(_ s: String) -> Double? {
+        let re = try! NSRegularExpression(pattern: #"^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(Z|[+-]\d{2}:?\d{2})?$"#)
+        guard let m = re.firstMatch(in: s, range: NSRange(s.startIndex..., in: s)) else { return nil }
+        func g(_ i: Int) -> String? { Range(m.range(at: i), in: s).map { String(s[$0]) } }
+        var c = DateComponents()
+        c.year = Int(g(1)!); c.month = Int(g(2)!); c.day = Int(g(3)!); c.hour = Int(g(4)!); c.minute = Int(g(5)!); c.second = Int(g(6) ?? "0")
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
+        guard let base = cal.date(from: c) else { return nil }
+        var ms = (base.timeIntervalSince1970 * 1000).rounded()
+        if let f = g(7) { ms += Double(String((f + "000").prefix(3)))! }
+        if let z = g(8), z != "Z" {
+            let digits = z.dropFirst().replacingOccurrences(of: ":", with: "")
+            let mins = Double(Int(digits.prefix(2))! * 60 + Int(digits.suffix(2))!)
+            ms -= (z.hasPrefix("+") ? 1 : -1) * mins * 60000
+        }
+        return ms
+    }
+}

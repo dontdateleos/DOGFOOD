@@ -1,4 +1,5 @@
 import SwiftUI
+import AppCore
 
 /* The frame every tab shares: the tab's band at the top (under the status bar too), the header
    (mark, date, tab number, settings), the screen, and the Studio tab bar: five words, the open
@@ -46,6 +47,18 @@ struct RootView: View {
         .task {
             // Apple Health, once connected: read again each time the app opens.
             if let say = await HealthReader.shared.sync(app) { app.showToast(say) }
+            // Account backup, when signed in: a pass each time the app opens.
+            await app.backupRun()
+        }
+        .confirmationDialog("Back up to your account", isPresented: Binding(get: { app.cloudAsk != nil }, set: { if !$0 && app.cloudAsk != nil { app.cloudAsk = nil } }),
+                            titleVisibility: .visible) {
+            Button("Keep both (newest edit wins)") { Task { await app.answerCloudAsk(.merge) } }
+            Button("Replace this phone with my account", role: .destructive) { Task { await app.answerCloudAsk(.account) } }
+            Button("Replace my account with this phone", role: .destructive) { Task { await app.answerCloudAsk(.device) } }
+            Button("Not now", role: .cancel) { Task { await app.answerCloudAsk(nil) } }
+        } message: {
+            let a = app.cloudAsk
+            Text("Both this phone and your account already have data. This phone: \(a?.phone ?? 0) days and sessions. Your account: \(a?.account ?? 0) days and sessions. Settings \u{2192} Backup can export a file first.")
         }
         .fullScreenCover(isPresented: Binding(get: { app.logOpen }, set: { app.logOpen = $0 })) {
             LogSheetView().environment(app)
