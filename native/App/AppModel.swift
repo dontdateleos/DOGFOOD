@@ -15,6 +15,8 @@ final class AppModel {
     let container: ModelContainer
     let content: EngineContent
     private(set) var records = RecordBag()
+    /// Counts reloads of the records, so a screen can keep work keyed on them (Train's card stack).
+    @ObservationIgnored private(set) var recordsRevision = 0
     var tab: Tab = .train
     var logOpen = false
     var logStage: LogStage = .warmup
@@ -322,6 +324,7 @@ final class AppModel {
     func reload() {
         let recs = (try? StoreExporter(context: container.mainContext).records()) ?? []
         records = RecordBag(recs.map { ($0.key, $0.value) })
+        recordsRevision += 1
         Haptics.enabled = records.string("settings:haptics") != "off"
         recordScoreSample()
     }

@@ -1,0 +1,522 @@
+{
+ "queue": [
+  {
+   "type": "injury_check",
+   "title": "How is the left knee today?",
+   "signals": [
+    "left knee: last rated 4 out of 10, 30 days ago.",
+    "Check opens on that number. If nothing changed it is one tap."
+   ],
+   "meta": {
+    "parts": [
+     "left knee"
+    ]
+   }
+  },
+  {
+   "type": "prescription_reduce",
+   "title": "Take today down",
+   "signals": [
+    "Aerobic work or rest. Nothing novel, nothing maximal.",
+    "Lifting: technique work only, four or more reps in reserve.",
+    "These limits are yours. Your effort setting is <b>Balanced</b>. <button type=\"button\" class=\"rec-profile-link\">Change it</button>"
+   ],
+   "meta": {
+    "taxonomy": "Reduce",
+    "signalCount": 4
+   }
+  },
+  {
+   "type": "modify",
+   "title": "Modify around: left knee",
+   "signals": [
+    "Current severity 3.0 (onset 2026-05-08)",
+    "Avoid movements loading this area directly today",
+    "Planned exercises affected: Back Squat — consider reducing load/volume or substituting",
+    "Tendinopathy protocol (patellar): Progressive loading: heavy-slow-resistance (3-4s tempo up/down), 3x/week, 3-4 sets of 6-15 reps — or an eccentric heel-drop program, 3×15 reps, 2×/day. HSR and eccentric show comparable long-term efficacy; HSR is often better tolerated (less session pain)."
+   ],
+   "meta": {
+    "injuryId": "1778189400000",
+    "part": "left knee"
+   }
+  },
+  {
+   "type": "modify",
+   "title": "A heavy leg day is close to a hard run",
+   "signals": [
+    "interval run on 2026-06-14 and lower-body strength on 2026-06-15 — 24h apart",
+    "Heavy squat/deadlift/lunge work and hard running compete for the same recovery budget (quads/hamstrings/glutes/calves) — ≥48h spacing where the schedule allows is standard practice, extrapolated from muscle-damage/glycogen recovery timelines rather than a directly-tested weekly cadence"
+   ],
+   "meta": {}
+  },
+  {
+   "type": "modify",
+   "title": "Consider rotating: Back Squat",
+   "signals": [
+    "Used 9+ consecutive weeks as your main squat lift",
+    "Suggested variation: Front Squat",
+    "Design choice, not a validated protocol — real rationale (joint-path variety, bilateral-asymmetry correction) but no cited rotation cadence behind the 6-week threshold"
+   ],
+   "meta": {}
+  }
+ ],
+ "writes": {
+  "autoAdjust:deload:2026-06-01": {
+   "date": "deload:2026-06-01",
+   "applied": {
+    "deload": {
+     "at": 1781645400000,
+     "changes": [
+      {
+       "k": "week",
+       "entries": [
+        {
+         "key": "settings:blockConfig",
+         "value": "{\"length\":4,\"anchor\":\"2026-04-20\",\"blockIndex\":0,\"auto\":true,\"lengths\":[6],\"early\":{}}"
+        },
+        {
+         "key": "settings:earlyDeloads",
+         "value": "{\"2026-05-18\":{\"week\":4,\"was\":6,\"on\":\"2026-06-08\",\"manual\":true}}"
+        },
+        {
+         "key": "weekmeta:2026-06-22",
+         "value": "{\"validatorNotes\":[]}"
+        },
+        {
+         "key": "weekmeta:2026-06-29",
+         "value": null
+        },
+        {
+         "key": "weekplan:2026-06-22:am",
+         "value": "{\"type\":\"strength\",\"details\":{\"exercises\":[{\"name\":\"Back Squat\",\"area\":\"quads_knees\",\"secondaryArea\":\"hips\",\"movement\":\"squat\",\"exerciseId\":\"back_squat\",\"goalNamed\":true,\"injuryFlagged\":true,\"injuryLighter\":{\"part\":\"left knee\"},\"isMainLift\":true,\"sets\":5,\"repLow\":3,\"repHigh\":6,\"weekSetBump\":true},{\"name\":\"Medicine Ball Rotational Throw\",\"area\":\"core\",\"secondaryArea\":\"hips\",\"movement\":\"core\",\"exerciseId\":\"med_ball_rotational_throw\",\"sportWork\":\"tennis\",\"sportPrehab\":false,\"sportTrunk\":false,\"sets\":3,\"repLow\":1,\"repHigh\":5},{\"name\":\"Barbell Row\",\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"plannedPattern\":true,\"sets\":3,\"repLow\":6,\"repHigh\":10},{\"name\":\"90/90 External Rotation\",\"area\":\"shoulders\",\"secondaryArea\":\"rear_delts\",\"movement\":\"isolation\",\"exerciseId\":\"ninety_ninety_external_rotation\",\"sportWork\":\"tennis\",\"sportPrehab\":true,\"sportTrunk\":false,\"sets\":3,\"repLow\":8,\"repHigh\":12}],\"workoutTag\":\"full_body\",\"plannedFocus\":\"strength\",\"deloadApplied\":false,\"supersetPairs\":0,\"dropSetCount\":0,\"densityMultiplier\":1,\"blockType\":\"strength\",\"finisher\":null,\"notes\":\"Auto-generated — adjust weights/reps freely, this is a starting structure — Week 4 of 5 — highest planned volume before deload. Back off if Today flags poor recovery. — planned focus: Strength (3-6 reps) — trimmed Squat Jump, Band External Rotation, Ab Wheel Rollout, Reverse Hyperextension, Preacher Curl, Cable Lateral Raise, Dumbbell Row, Dumbbell Bench Press to fit your 60min session length\",\"cooldown\":[{\"name\":\"Unassisted deep squat\",\"area\":\"\",\"skill\":\"deepsquat\",\"skillLabel\":\"Deep Squat\",\"levelIndex\":2,\"levelCount\":5,\"sets\":4,\"holdSeconds\":45,\"reps\":null,\"perSide\":false,\"isReadinessTest\":false,\"evidence\":\"coaching_consensus\",\"reducedNote\":null,\"category\":\"goal\"},{\"name\":\"Deep squat to overhead reach\",\"area\":\"\",\"category\":\"integrate\",\"sets\":1,\"holdSeconds\":null,\"reps\":8,\"prescriptionType\":\"reps\"}],\"cooldownNote\":\"Complementary mobility — today's strength focus is full body, so mobility targets upper body\"}}",
+         "date": "2026-06-22"
+        },
+        {
+         "key": "weekplan:2026-06-24:am",
+         "value": "{\"type\":\"run\",\"details\":{\"runType\":\"easy\",\"distanceKm\":9,\"warmup\":\"Walk, then ease into the first kilometre slower than target pace. The run is the warm-up.\",\"targetPace\":6.18859649122807,\"notes\":\"Auto-generated — part of a 9 km week (building about 6% a week), adjust freely\",\"weekKm\":9}}",
+         "date": "2026-06-24"
+        },
+        {
+         "key": "weekplan:2026-06-26:am",
+         "value": "{\"type\":\"strength\",\"details\":{\"exercises\":[{\"name\":\"Deadlift\",\"area\":\"hamstrings\",\"secondaryArea\":\"lower_back\",\"movement\":\"hinge\",\"isMainLift\":true,\"sets\":5,\"repLow\":3,\"repHigh\":6,\"weekSetBump\":true},{\"name\":\"Back Squat\",\"area\":\"quads_knees\",\"secondaryArea\":\"hips\",\"movement\":\"squat\",\"exerciseId\":\"back_squat\",\"category\":\"main_strength\",\"goalNamed\":true,\"injuryFlagged\":true,\"injuryLighter\":{\"part\":\"left knee\"},\"sets\":4,\"repLow\":3,\"repHigh\":6},{\"name\":\"Lateral Bound\",\"area\":\"hips\",\"secondaryArea\":\"adductors\",\"movement\":\"squat\",\"exerciseId\":\"lateral_bound\",\"sportWork\":\"tennis\",\"sportPrehab\":false,\"sportTrunk\":false,\"injuryFlagged\":true,\"injuryLighter\":{\"part\":\"left knee\"},\"sets\":3,\"repLow\":1,\"repHigh\":5},{\"name\":\"Eccentric Wrist Extension\",\"area\":\"forearms\",\"secondaryArea\":\"\",\"movement\":\"isolation\",\"exerciseId\":\"eccentric_wrist_extension\",\"sportWork\":\"tennis\",\"sportPrehab\":true,\"sportTrunk\":false,\"sets\":3,\"repLow\":8,\"repHigh\":12}],\"workoutTag\":\"full_body\",\"plannedFocus\":\"strength\",\"deloadApplied\":false,\"supersetPairs\":0,\"dropSetCount\":0,\"densityMultiplier\":1,\"blockType\":\"strength\",\"finisher\":null,\"notes\":\"Auto-generated — adjust weights/reps freely, this is a starting structure — Week 4 of 5 — highest planned volume before deload. Back off if Today flags poor recovery. — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Lateral Raise, Single-Leg Calf Raise, Step-Up, Bicep Curl, Dip, Hip Thrust, Barbell Row, Incline Bench Press to fit your 60min session length — added to guarantee weekly hamstring/calf coverage\",\"cooldown\":[{\"name\":\"Unassisted deep squat\",\"area\":\"\",\"skill\":\"deepsquat\",\"skillLabel\":\"Deep Squat\",\"levelIndex\":2,\"levelCount\":5,\"sets\":4,\"holdSeconds\":45,\"reps\":null,\"perSide\":false,\"isReadinessTest\":false,\"evidence\":\"coaching_consensus\",\"reducedNote\":null,\"category\":\"goal\"},{\"name\":\"Deep squat to overhead reach\",\"area\":\"\",\"category\":\"integrate\",\"sets\":1,\"holdSeconds\":null,\"reps\":8,\"prescriptionType\":\"reps\"}],\"cooldownNote\":\"Complementary mobility — today's strength focus is full body, so mobility targets upper body\"}}",
+         "date": "2026-06-26"
+        },
+        {
+         "key": "weekplan:2026-06-27:am",
+         "value": "{\"type\":\"mobility\",\"details\":{\"sport\":\"tennis\",\"kind\":\"game\",\"title\":\"Tennis match\",\"stretches\":[{\"name\":\"Easy jog and skipping with arm circles\",\"area\":\"\",\"sets\":1,\"reps\":4,\"doseText\":\"4 court widths\",\"category\":\"before match\"},{\"name\":\"Leg swings, front-to-back and side-to-side\",\"area\":\"hamstrings\",\"sets\":1,\"reps\":10,\"doseText\":\"10 each way, each leg\",\"category\":\"before match\"},{\"name\":\"Lateral shuffle and carioca\",\"area\":\"hips\",\"sets\":1,\"reps\":4,\"doseText\":\"2 court widths each way\",\"category\":\"before match\"},{\"name\":\"Walking lunge with rotation\",\"area\":\"hips\",\"sets\":1,\"reps\":6,\"doseText\":\"6 each side\",\"category\":\"before match\"},{\"name\":\"Band pull-aparts and external rotations\",\"area\":\"shoulders\",\"sets\":1,\"reps\":15,\"category\":\"before match\"},{\"name\":\"Trunk rotations, arms loose, building speed\",\"area\":\"thoracic\",\"sets\":1,\"reps\":10,\"doseText\":\"10 each way\",\"category\":\"before match\"},{\"name\":\"Wrist circles and forearm turns\",\"area\":\"forearms\",\"sets\":1,\"reps\":10,\"doseText\":\"10 each way\",\"category\":\"before match\"},{\"name\":\"Split-step into first-step sprint\",\"area\":\"ankles\",\"sets\":1,\"reps\":6,\"doseText\":\"6 reps, alternating sides\",\"category\":\"before match\"},{\"name\":\"Cross-body shoulder stretch\",\"area\":\"shoulders\",\"sets\":2,\"holdSeconds\":30,\"doseText\":\"each side, longer on the hitting arm\",\"category\":\"after match\"},{\"name\":\"Sleeper stretch, gentle\",\"area\":\"shoulders\",\"sets\":2,\"holdSeconds\":30,\"doseText\":\"hitting arm; ease off if the front of the shoulder pinches\",\"category\":\"after match\"},{\"name\":\"Wrist extensor stretch\",\"area\":\"forearms\",\"sets\":2,\"holdSeconds\":30,\"doseText\":\"each side\",\"category\":\"after match\"},{\"name\":\"Couch stretch\",\"area\":\"quads_knees\",\"sets\":2,\"holdSeconds\":45,\"doseText\":\"each side\",\"category\":\"after match\"},{\"name\":\"Wall calf stretch, knee straight then bent\",\"area\":\"calves\",\"sets\":2,\"holdSeconds\":30,\"doseText\":\"30 s each position, each leg\",\"category\":\"after match\"},{\"name\":\"Adductor rock-back\",\"area\":\"adductors\",\"sets\":1,\"reps\":10,\"category\":\"after match\"},{\"name\":\"Open-book thoracic rotation\",\"area\":\"thoracic\",\"sets\":1,\"reps\":8,\"doseText\":\"8 each side\",\"category\":\"after match\"},{\"name\":\"Figure-four glute stretch\",\"area\":\"glutes\",\"sets\":2,\"holdSeconds\":45,\"doseText\":\"each side\",\"category\":\"after match\"}],\"notes\":\"Warm up moving, not holding — long held stretches straight before you play cost speed and power. The held stretches are for after.\"}}",
+         "date": "2026-06-27"
+        }
+       ]
+      }
+     ],
+     "notice": "Next week is a deload: 6 weeks without a lighter one",
+     "line": "Deload next week: 6 weeks without a lighter one",
+     "on": null
+    }
+   },
+   "undone": {}
+  },
+  "planned_session:2026-06-22": {
+   "date": "2026-06-22",
+   "exercises": [
+    {
+     "name": "Back Squat",
+     "area": "quads_knees",
+     "secondaryArea": "hips",
+     "movement": "squat",
+     "exerciseId": "back_squat",
+     "goalNamed": true,
+     "injuryFlagged": true,
+     "injuryLighter": {
+      "part": "left knee"
+     },
+     "isMainLift": true,
+     "sets": 3,
+     "repLow": 3,
+     "repHigh": 6
+    },
+    {
+     "name": "Medicine Ball Rotational Throw",
+     "area": "core",
+     "secondaryArea": "hips",
+     "movement": "core",
+     "exerciseId": "med_ball_rotational_throw",
+     "sportWork": "tennis",
+     "sportPrehab": false,
+     "sportTrunk": false,
+     "sets": 2,
+     "repLow": 1,
+     "repHigh": 5
+    },
+    {
+     "name": "Dumbbell Bench Press",
+     "area": "chest",
+     "secondaryArea": "triceps",
+     "movement": "push",
+     "plannedPattern": true,
+     "sets": 1,
+     "repLow": 6,
+     "repHigh": 10
+    },
+    {
+     "name": "Seated Cable Row",
+     "area": "thoracic",
+     "secondaryArea": "biceps",
+     "movement": "pull",
+     "plannedPattern": true,
+     "sets": 1,
+     "repLow": 6,
+     "repHigh": 10,
+     "swappedFrom": "Barbell Row",
+     "exerciseId": "seated_cable_row"
+    },
+    {
+     "name": "90/90 External Rotation",
+     "area": "shoulders",
+     "secondaryArea": "rear_delts",
+     "movement": "isolation",
+     "exerciseId": "ninety_ninety_external_rotation",
+     "sportWork": "tennis",
+     "sportPrehab": true,
+     "sportTrunk": false,
+     "sets": 1,
+     "repLow": 8,
+     "repHigh": 12
+    }
+   ],
+   "workoutTag": "full_body"
+  },
+  "planned_session:2026-06-26": {
+   "date": "2026-06-26",
+   "exercises": [
+    {
+     "name": "Deadlift",
+     "area": "hamstrings",
+     "secondaryArea": "lower_back",
+     "movement": "hinge",
+     "isMainLift": true,
+     "sets": 3,
+     "repLow": 3,
+     "repHigh": 6
+    },
+    {
+     "name": "Back Squat",
+     "area": "quads_knees",
+     "secondaryArea": "hips",
+     "movement": "squat",
+     "exerciseId": "back_squat",
+     "category": "main_strength",
+     "goalNamed": true,
+     "injuryFlagged": true,
+     "injuryLighter": {
+      "part": "left knee"
+     },
+     "sets": 2,
+     "repLow": 3,
+     "repHigh": 6
+    },
+    {
+     "name": "Lateral Bound",
+     "area": "hips",
+     "secondaryArea": "adductors",
+     "movement": "squat",
+     "exerciseId": "lateral_bound",
+     "sportWork": "tennis",
+     "sportPrehab": false,
+     "sportTrunk": false,
+     "injuryFlagged": true,
+     "injuryLighter": {
+      "part": "left knee"
+     },
+     "sets": 1,
+     "repLow": 1,
+     "repHigh": 5
+    },
+    {
+     "name": "Calf Raise",
+     "area": "calves",
+     "secondaryArea": "",
+     "movement": "isolation",
+     "exerciseId": "calf_raise",
+     "sets": 1,
+     "repLow": 12,
+     "repHigh": 20
+    },
+    {
+     "name": "Eccentric Wrist Extension",
+     "area": "forearms",
+     "secondaryArea": "",
+     "movement": "isolation",
+     "exerciseId": "eccentric_wrist_extension",
+     "sportWork": "tennis",
+     "sportPrehab": true,
+     "sportTrunk": false,
+     "sets": 1,
+     "repLow": 8,
+     "repHigh": 12
+    }
+   ],
+   "workoutTag": "full_body"
+  },
+  "settings:blockConfig": {
+   "length": 4,
+   "anchor": "2026-04-20",
+   "blockIndex": 0,
+   "auto": true,
+   "lengths": [
+    6
+   ],
+   "early": {
+    "2026-06-01": 4
+   }
+  },
+  "settings:earlyDeloads": {
+   "2026-05-18": {
+    "week": 4,
+    "was": 6,
+    "on": "2026-06-08",
+    "manual": true
+   },
+   "2026-06-01": {
+    "week": 4,
+    "was": 5,
+    "on": "2026-06-17",
+    "auto": true
+   }
+  },
+  "weekmeta:2026-06-22": {
+   "deload": true,
+   "auto": true,
+   "validatorNotes": []
+  },
+  "weekplan:2026-06-22:am": {
+   "type": "strength",
+   "details": {
+    "exercises": [
+     {
+      "name": "Back Squat",
+      "area": "quads_knees",
+      "secondaryArea": "hips",
+      "movement": "squat",
+      "exerciseId": "back_squat",
+      "goalNamed": true,
+      "injuryFlagged": true,
+      "injuryLighter": {
+       "part": "left knee"
+      },
+      "isMainLift": true,
+      "sets": 3,
+      "repLow": 3,
+      "repHigh": 6
+     },
+     {
+      "name": "Medicine Ball Rotational Throw",
+      "area": "core",
+      "secondaryArea": "hips",
+      "movement": "core",
+      "exerciseId": "med_ball_rotational_throw",
+      "sportWork": "tennis",
+      "sportPrehab": false,
+      "sportTrunk": false,
+      "sets": 2,
+      "repLow": 1,
+      "repHigh": 5
+     },
+     {
+      "name": "Dumbbell Bench Press",
+      "area": "chest",
+      "secondaryArea": "triceps",
+      "movement": "push",
+      "plannedPattern": true,
+      "sets": 1,
+      "repLow": 6,
+      "repHigh": 10
+     },
+     {
+      "name": "Seated Cable Row",
+      "area": "thoracic",
+      "secondaryArea": "biceps",
+      "movement": "pull",
+      "plannedPattern": true,
+      "sets": 1,
+      "repLow": 6,
+      "repHigh": 10,
+      "swappedFrom": "Barbell Row",
+      "exerciseId": "seated_cable_row"
+     },
+     {
+      "name": "90/90 External Rotation",
+      "area": "shoulders",
+      "secondaryArea": "rear_delts",
+      "movement": "isolation",
+      "exerciseId": "ninety_ninety_external_rotation",
+      "sportWork": "tennis",
+      "sportPrehab": true,
+      "sportTrunk": false,
+      "sets": 1,
+      "repLow": 8,
+      "repHigh": 12
+     }
+    ],
+    "workoutTag": "full_body",
+    "plannedFocus": "strength",
+    "deloadApplied": true,
+    "supersetPairs": 0,
+    "dropSetCount": 0,
+    "densityMultiplier": 1,
+    "blockType": null,
+    "finisher": null,
+    "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — planned focus: Strength (3-6 reps) — trimmed Squat Jump, Band External Rotation, Lateral Raise, Step-Up, Cable Lateral Raise, Dip, Hip Thrust to fit your 60min session length",
+    "cooldown": [
+     {
+      "name": "Unassisted deep squat",
+      "area": "",
+      "skill": "deepsquat",
+      "skillLabel": "Deep Squat",
+      "levelIndex": 2,
+      "levelCount": 5,
+      "sets": 4,
+      "holdSeconds": 45,
+      "reps": null,
+      "perSide": false,
+      "isReadinessTest": false,
+      "evidence": "coaching_consensus",
+      "reducedNote": null,
+      "category": "goal"
+     },
+     {
+      "name": "Deep squat to overhead reach",
+      "area": "",
+      "category": "integrate",
+      "sets": 1,
+      "holdSeconds": null,
+      "reps": 8,
+      "prescriptionType": "reps"
+     }
+    ],
+    "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+   }
+  },
+  "weekplan:2026-06-24:am": {
+   "type": "run",
+   "details": {
+    "runType": "easy",
+    "distanceKm": 6.5,
+    "warmup": "Walk, then ease into the first kilometre slower than target pace. The run is the warm-up.",
+    "targetPace": 6.18859649122807,
+    "notes": "Auto-generated — part of a 6.5 km week (cutback week), adjust freely",
+    "weekKm": 6.5
+   }
+  },
+  "weekplan:2026-06-26:am": {
+   "type": "strength",
+   "details": {
+    "exercises": [
+     {
+      "name": "Deadlift",
+      "area": "hamstrings",
+      "secondaryArea": "lower_back",
+      "movement": "hinge",
+      "isMainLift": true,
+      "sets": 3,
+      "repLow": 3,
+      "repHigh": 6
+     },
+     {
+      "name": "Back Squat",
+      "area": "quads_knees",
+      "secondaryArea": "hips",
+      "movement": "squat",
+      "exerciseId": "back_squat",
+      "category": "main_strength",
+      "goalNamed": true,
+      "injuryFlagged": true,
+      "injuryLighter": {
+       "part": "left knee"
+      },
+      "sets": 2,
+      "repLow": 3,
+      "repHigh": 6
+     },
+     {
+      "name": "Lateral Bound",
+      "area": "hips",
+      "secondaryArea": "adductors",
+      "movement": "squat",
+      "exerciseId": "lateral_bound",
+      "sportWork": "tennis",
+      "sportPrehab": false,
+      "sportTrunk": false,
+      "injuryFlagged": true,
+      "injuryLighter": {
+       "part": "left knee"
+      },
+      "sets": 1,
+      "repLow": 1,
+      "repHigh": 5
+     },
+     {
+      "name": "Calf Raise",
+      "area": "calves",
+      "secondaryArea": "",
+      "movement": "isolation",
+      "exerciseId": "calf_raise",
+      "sets": 1,
+      "repLow": 12,
+      "repHigh": 20
+     },
+     {
+      "name": "Eccentric Wrist Extension",
+      "area": "forearms",
+      "secondaryArea": "",
+      "movement": "isolation",
+      "exerciseId": "eccentric_wrist_extension",
+      "sportWork": "tennis",
+      "sportPrehab": true,
+      "sportTrunk": false,
+      "sets": 1,
+      "repLow": 8,
+      "repHigh": 12
+     }
+    ],
+    "workoutTag": "full_body",
+    "plannedFocus": "strength",
+    "deloadApplied": true,
+    "supersetPairs": 0,
+    "dropSetCount": 0,
+    "densityMultiplier": 1,
+    "blockType": null,
+    "finisher": null,
+    "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Ab Wheel Rollout, Bicep Curl, Reverse Hyperextension, Preacher Curl, Dumbbell Row, Barbell Row, Incline Bench Press to fit your 60min session length — added to guarantee weekly hamstring/calf coverage",
+    "cooldown": [
+     {
+      "name": "Unassisted deep squat",
+      "area": "",
+      "skill": "deepsquat",
+      "skillLabel": "Deep Squat",
+      "levelIndex": 2,
+      "levelCount": 5,
+      "sets": 4,
+      "holdSeconds": 45,
+      "reps": null,
+      "perSide": false,
+      "isReadinessTest": false,
+      "evidence": "coaching_consensus",
+      "reducedNote": null,
+      "category": "goal"
+     },
+     {
+      "name": "Deep squat to overhead reach",
+      "area": "",
+      "category": "integrate",
+      "sets": 1,
+      "holdSeconds": null,
+      "reps": 8,
+      "prescriptionType": "reps"
+     }
+    ],
+    "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+   }
+  }
+ }
+}

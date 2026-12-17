@@ -1,0 +1,63 @@
+{
+ "queue": [
+  {
+   "type": "injury_check",
+   "title": "How is the left knee today?",
+   "signals": [
+    "left knee: last rated 4 out of 10, 30 days ago.",
+    "Check opens on that number. If nothing changed it is one tap."
+   ],
+   "meta": {
+    "parts": [
+     "left knee"
+    ]
+   }
+  },
+  {
+   "type": "prescription_reduce",
+   "title": "Take today down",
+   "signals": [
+    "Aerobic work or rest. Nothing novel, nothing maximal.",
+    "Lifting: technique work only, four or more reps in reserve.",
+    "These limits are yours. Your effort setting is <b>Balanced</b>. <button type=\"button\" class=\"rec-profile-link\">Change it</button>"
+   ],
+   "meta": {
+    "taxonomy": "Reduce",
+    "signalCount": 4
+   }
+  },
+  {
+   "type": "modify",
+   "title": "Modify around: left knee",
+   "signals": [
+    "Current severity 3.0 (onset 2026-05-08)",
+    "Avoid movements loading this area directly today",
+    "Planned exercises affected: Back Squat — consider reducing load/volume or substituting",
+    "Tendinopathy protocol (patellar): Progressive loading: heavy-slow-resistance (3-4s tempo up/down), 3x/week, 3-4 sets of 6-15 reps — or an eccentric heel-drop program, 3×15 reps, 2×/day. HSR and eccentric show comparable long-term efficacy; HSR is often better tolerated (less session pain)."
+   ],
+   "meta": {
+    "injuryId": "1778189400000",
+    "part": "left knee"
+   }
+  },
+  {
+   "type": "modify",
+   "title": "Your running is rising quickly",
+   "signals": [
+    "This week: 11.2km vs last week: 9.5km (+18%)",
+    "10% functions as a soft reference rather than a hard rule (Nielsen et al.) — worth noting, not urgent on its own"
+   ],
+   "meta": {}
+  },
+  {
+   "type": "modify",
+   "title": "A heavy leg day is close to a hard run",
+   "signals": [
+    "interval run on 2026-06-14 and lower-body strength on 2026-06-15 — 24h apart",
+    "Heavy squat/deadlift/lunge work and hard running compete for the same recovery budget (quads/hamstrings/glutes/calves) — ≥48h spacing where the schedule allows is standard practice, extrapolated from muscle-damage/glycogen recovery timelines rather than a directly-tested weekly cadence"
+   ],
+   "meta": {}
+  }
+ ],
+ "writes": {}
+}

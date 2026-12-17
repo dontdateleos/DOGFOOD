@@ -25,6 +25,8 @@ extension Plan {
         var spineAltRotation = 0
         /// _localDeloadCheck: today's localised-deload map, checked once a day.
         var localDeloadCheck: (day: String, map: PV)? = nil
+        /// lastWeekUndo (offerWeekUndo): what the last week change replaced, { key, value (raw text or null), date? }.
+        public internal(set) var lastWeekUndo: [(key: String, value: String?, date: String?)] = []
 
         public init(constants: Plan.V, libraries: Plan.V, stored: [String: Plan.V], today: String) {
             K = constants; L = libraries

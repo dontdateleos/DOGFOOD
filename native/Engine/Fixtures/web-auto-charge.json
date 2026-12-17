@@ -1,0 +1,244 @@
+{
+ "queue": [
+  {
+   "type": "injury_check",
+   "title": "How is the left knee today?",
+   "signals": [
+    "left knee: last rated 4 out of 10, 30 days ago.",
+    "Check opens on that number. If nothing changed it is one tap."
+   ],
+   "meta": {
+    "parts": [
+     "left knee"
+    ]
+   }
+  },
+  {
+   "type": "modify",
+   "title": "Modify around: left knee",
+   "signals": [
+    "Current severity 3.0 (onset 2026-05-08)",
+    "Avoid movements loading this area directly today",
+    "Planned exercises affected: Back Squat — consider reducing load/volume or substituting",
+    "Tendinopathy protocol (patellar): Progressive loading: heavy-slow-resistance (3-4s tempo up/down), 3x/week, 3-4 sets of 6-15 reps — or an eccentric heel-drop program, 3×15 reps, 2×/day. HSR and eccentric show comparable long-term efficacy; HSR is often better tolerated (less session pain)."
+   ],
+   "meta": {
+    "injuryId": "1778189400000",
+    "part": "left knee"
+   }
+  },
+  {
+   "type": "modify",
+   "title": "A heavy leg day is close to a hard run",
+   "signals": [
+    "interval run on 2026-06-14 and lower-body strength on 2026-06-15 — 24h apart",
+    "Heavy squat/deadlift/lunge work and hard running compete for the same recovery budget (quads/hamstrings/glutes/calves) — ≥48h spacing where the schedule allows is standard practice, extrapolated from muscle-damage/glycogen recovery timelines rather than a directly-tested weekly cadence"
+   ],
+   "meta": {}
+  }
+ ],
+ "writes": {
+  "autoAdjust:2026-06-17": {
+   "date": "2026-06-17",
+   "applied": {
+    "charge": {
+     "at": 1781645400000,
+     "changes": [
+      {
+       "k": "field",
+       "key": "weekplan:2026-06-17:am",
+       "path": "details.exercises.0.sets",
+       "from": 5,
+       "absent": false,
+       "to": 3
+      },
+      {
+       "k": "field",
+       "key": "weekplan:2026-06-17:am",
+       "path": "details.exercises.1.sets",
+       "from": 3,
+       "absent": false,
+       "to": 1
+      },
+      {
+       "k": "field",
+       "key": "weekplan:2026-06-17:am",
+       "path": "details.exercises.2.sets",
+       "from": 3,
+       "absent": false,
+       "to": 1
+      },
+      {
+       "k": "field",
+       "key": "weekplan:2026-06-17:am",
+       "path": "details.exercises.3.sets",
+       "from": 3,
+       "absent": false,
+       "to": 1
+      }
+     ],
+     "notice": "Two sets fewer per lift: Charge is low",
+     "line": "Trimmed: Charge low",
+     "on": "strength"
+    }
+   },
+   "undone": {}
+  },
+  "planned_session:2026-06-17": {
+   "date": "2026-06-17",
+   "exercises": [
+    {
+     "name": "Back Squat",
+     "area": "quads_knees",
+     "secondaryArea": "hips",
+     "movement": "squat",
+     "exerciseId": "back_squat",
+     "goalNamed": true,
+     "injuryFlagged": true,
+     "injuryLighter": {
+      "part": "left knee"
+     },
+     "isMainLift": true,
+     "sets": 3,
+     "repLow": 3,
+     "repHigh": 6,
+     "weekSetBump": true
+    },
+    {
+     "name": "Medicine Ball Rotational Throw",
+     "area": "core",
+     "secondaryArea": "hips",
+     "movement": "core",
+     "exerciseId": "med_ball_rotational_throw",
+     "sportWork": "tennis",
+     "sportPrehab": false,
+     "sportTrunk": false,
+     "sets": 1,
+     "repLow": 1,
+     "repHigh": 5
+    },
+    {
+     "name": "Barbell Row",
+     "area": "thoracic",
+     "secondaryArea": "biceps",
+     "movement": "pull",
+     "plannedPattern": true,
+     "sets": 1,
+     "repLow": 6,
+     "repHigh": 10
+    },
+    {
+     "name": "90/90 External Rotation",
+     "area": "shoulders",
+     "secondaryArea": "rear_delts",
+     "movement": "isolation",
+     "exerciseId": "ninety_ninety_external_rotation",
+     "sportWork": "tennis",
+     "sportPrehab": true,
+     "sportTrunk": false,
+     "sets": 1,
+     "repLow": 8,
+     "repHigh": 12
+    }
+   ],
+   "workoutTag": "full_body"
+  },
+  "weekplan:2026-06-17:am": {
+   "type": "strength",
+   "details": {
+    "exercises": [
+     {
+      "name": "Back Squat",
+      "area": "quads_knees",
+      "secondaryArea": "hips",
+      "movement": "squat",
+      "exerciseId": "back_squat",
+      "goalNamed": true,
+      "injuryFlagged": true,
+      "injuryLighter": {
+       "part": "left knee"
+      },
+      "isMainLift": true,
+      "sets": 3,
+      "repLow": 3,
+      "repHigh": 6,
+      "weekSetBump": true
+     },
+     {
+      "name": "Medicine Ball Rotational Throw",
+      "area": "core",
+      "secondaryArea": "hips",
+      "movement": "core",
+      "exerciseId": "med_ball_rotational_throw",
+      "sportWork": "tennis",
+      "sportPrehab": false,
+      "sportTrunk": false,
+      "sets": 1,
+      "repLow": 1,
+      "repHigh": 5
+     },
+     {
+      "name": "Barbell Row",
+      "area": "thoracic",
+      "secondaryArea": "biceps",
+      "movement": "pull",
+      "plannedPattern": true,
+      "sets": 1,
+      "repLow": 6,
+      "repHigh": 10
+     },
+     {
+      "name": "90/90 External Rotation",
+      "area": "shoulders",
+      "secondaryArea": "rear_delts",
+      "movement": "isolation",
+      "exerciseId": "ninety_ninety_external_rotation",
+      "sportWork": "tennis",
+      "sportPrehab": true,
+      "sportTrunk": false,
+      "sets": 1,
+      "repLow": 8,
+      "repHigh": 12
+     }
+    ],
+    "workoutTag": "full_body",
+    "plannedFocus": "strength",
+    "deloadApplied": false,
+    "supersetPairs": 0,
+    "dropSetCount": 0,
+    "densityMultiplier": 1,
+    "blockType": "strength",
+    "finisher": null,
+    "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 3 of 5 — one more set on your main lift. — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Bicep Curl, Lateral Raise, Preacher Curl, Cable Lateral Raise, Dumbbell Row, Incline Bench Press, Squat Jump, Dip, Lat Pulldown, Sliding Leg Curl, Romanian Deadlift, Dumbbell Bench Press to fit your 60min session length — added to guarantee weekly hamstring/calf coverage",
+    "cooldown": [
+     {
+      "name": "Unassisted deep squat",
+      "area": "",
+      "skill": "deepsquat",
+      "skillLabel": "Deep Squat",
+      "levelIndex": 2,
+      "levelCount": 5,
+      "sets": 4,
+      "holdSeconds": 45,
+      "reps": null,
+      "perSide": false,
+      "isReadinessTest": false,
+      "evidence": "coaching_consensus",
+      "reducedNote": null,
+      "category": "goal"
+     },
+     {
+      "name": "Deep squat to overhead reach",
+      "area": "",
+      "category": "integrate",
+      "sets": 1,
+      "holdSeconds": null,
+      "reps": 8,
+      "prescriptionType": "reps"
+     }
+    ],
+    "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+   }
+  }
+ }
+}

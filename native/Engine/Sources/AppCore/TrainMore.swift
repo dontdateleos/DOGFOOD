@@ -10,6 +10,8 @@ import StoreCore
 public enum TrainMore {
     public struct Row: Equatable {
         public var title: String, sub: String, meta: String
+        /// A change the app made itself (autoAdjust): its rule, for the row's Undo.
+        public var undoRule: String? = nil
     }
 
     // MARK: rows
@@ -31,6 +33,8 @@ public enum TrainMore {
     /// a card ("-1 rep", From an accepted recommendation today · Back to as planned).
     public static func alertRow(_ t: Today) -> Row? {
         guard let b = t.block, ["strength", "run"].contains(b.string("type") ?? "") else { return nil }
+        // A change the app made itself comes first, with its own Undo.
+        if let n = AutoAdjust.note(t) { return Row(title: n.title, sub: n.sub, meta: "", undoRule: n.rule) }
         if b.string("type") == "strength", PlanBridge.planner(t.records, content: t.content, today: t.day.today).deloadWeek(t.day.today) {
             return Row(title: "~50% volume", sub: "Deload week \u{00B7} stop 4-5 reps short of failure", meta: "")
         }
@@ -107,6 +111,8 @@ public enum TrainMore {
         public init(type: String, title: String, signals: [String], meta: JSONObject = JSONObject(), profileLink: Bool = false) {
             self.type = type; self.title = title; self.signals = signals; self.meta = meta; self.profileLink = profileLink
         }
+        /// The week and block reviews report rather than advise: one Done button, nothing kept.
+        public var isReview: Bool { type == "week_review" || type == "block_review" }
     }
 
     static let hardRunTypes = ["tempo", "interval", "fartlek", "hills", "sprint", "race"]
@@ -123,8 +129,7 @@ public enum TrainMore {
     }
 
     /// buildPrescription: the readiness card (Take today down, Trim today rather than skip it,
-    /// Room to push today), or nil on an ordinary day. The tissue gate on Room to push (a muscle
-    /// group still down) is not ported.
+    /// Room to push today), or nil on an ordinary day. Room to push waits while a muscle group is down.
     public static func prescription(_ t: Today, sr: Readiness.Result?) -> Card? {
         let g = goalThresholds(t.records)
         let p = (sr?.available == true) ? sr?.percentile : nil
@@ -140,10 +145,14 @@ public enum TrainMore {
             title = "Trim today rather than skip it"
             lines = ["One fewer hard set per muscle group, and drop the last accessory.", "Lifting: add one rep in reserve to every working set.",
                      "Running: hold threshold work a little easier than planned."]
-        } else if let p, p >= g.rankHigh, strengthToday {
-            kind = "add"
-            title = "Room to push today"
-            lines = ["+1 hard set per muscle on your lifts."]
+        } else if let p, p >= g.rankHigh, strengthToday, let sr {
+            // A muscle group still down (local readiness under 40) withholds it.
+            let sessions = TrainingRecord.chronological(t.records.keys(prefix: "training:").compactMap { t.records.decode($0) })
+            if Signal.tissueReadiness(sessions, asOf: t.day.today, hrRefs: sr.win.hrRefs).limited.isEmpty {
+                kind = "add"
+                title = "Room to push today"
+                lines = ["+1 hard set per muscle on your lifts."]
+            }
         }
         guard let kind else { return nil }
         let deep = gated || (p.map { $0 < g.rankDeep } ?? false)
@@ -194,14 +203,30 @@ public enum TrainMore {
         return out
     }
 
-    /// The cards this port builds, in the old app's order: the daily injury check
-    /// (buildInjuryCheckCard) and one "Modify around" per live injury. A card answered today
-    /// stays answered (dropDecidedCards).
-    public static func cards(_ t: Today) -> [Card] {
+    /// The cards, in the old app's order (generateRecommendations): the prescription, back after
+    /// a break, the readiness verdict, deload, Modify around, the running flags, the spacing
+    /// cards, a hard run on a low morning, the deload that is due, lifts due a rotation; what the
+    /// app applies itself leaves the stack (autoApplyAdvice), then holds and, on a rest day, the
+    /// cards that change today's session; the block, week, retest and injury cards go in front.
+    /// A card answered today stays answered (dropDecidedCards).
+    public static func cards(_ t: Today) -> [Card] { stack(t).cards }
+
+    /// What autoApplyAdvice changes in today's plan, and the toast's notices.
+    public static func autoApply(_ t: Today) -> (writes: [RecordWrite], fresh: [AutoAdjust.Fresh]) {
+        let a = stack(t).auto
+        return (a?.writes ?? [], a?.fresh ?? [])
+    }
+    /// Both at once (the stack is built once): the cards, and what the app applies itself.
+    public static func stackAndAuto(_ t: Today) -> (cards: [Card], writes: [RecordWrite], fresh: [AutoAdjust.Fresh]) {
+        let s = stack(t)
+        return (s.cards, s.auto?.writes ?? [], s.auto?.fresh ?? [])
+    }
+
+    static func stack(_ t: Today) -> (cards: [Card], auto: AutoAdjust.Result?) {
         var out: [Card] = []
         let today = t.day.today
         // No check-in this morning: the old app's stack has nothing to say yet.
-        guard let entry = t.records.object("entry:\(today)") else { return [] }
+        guard let entry = t.records.object("entry:\(today)") else { return ([], nil) }
         let sr = t.readiness
         var stale: [(part: String, days: Int, said: Double)] = []
         for k in t.records.keys(prefix: "injury:") {
@@ -219,10 +244,11 @@ public enum TrainMore {
             injuryCard = Card(type: "injury_check", title: stale.count == 1 ? "How is the \(stale[0].part) today?" : "How are your \(stale.count) injuries today?", signals: s,
                               meta: JSONObject([("parts", .array(stale.map { .string($0.part) }))]))
         }
+        let planner = PlanBridge.planner(t.records, content: t.content, today: today)
+        let facts = planner.cardFacts(entry: PlanBridge.value(.object(entry)), fmt: { toFixed($0, $1) })
 
-        // The readiness cards (generateRecommendations): the prescription, then what the signals
-        // corroborate. The old scores' fallback (no Charge yet) and the back-after-a-break question
-        // are not ported.
+        // The readiness cards: the prescription, then what the signals corroborate. The old
+        // scores' fallback (no Charge yet) is not ported.
         let g = goalThresholds(t.records)
         var reduce: [String] = [], add: [String] = []
         var profileFired = false
@@ -241,6 +267,12 @@ public enum TrainMore {
         if let st = entry.string("trainingStatus"), ["productive", "maintaining"].contains(st) { add.append("Your training is \(st)") }
         let rx = prescription(t, sr: sr)
         if let rx { out.append(rx) }
+        if let br = facts.returnBreak {
+            out.append(Card(type: "return_break", title: "Back after \(br.days) days \u{2014} were you ill?", signals: [
+                "Yes if illness kept you out: your first lifts back start a little lighter than after a plain break.",
+                "No if it was just time away or something else. If something hurts, use Hurt something."],
+                meta: JSONObject([("since", .string(br.since))])))
+        }
         let blockOn = { (d: String) in ["am", "pm"].contains { t.records.object("weekplan:\(d):\($0)") != nil } }
         let strengthToday = ["am", "pm"].contains { t.records.object("weekplan:\(today):\($0)")?.string("type") == "strength" }
         let severe = t.activeInjuries.contains { $0.currentSeverity >= Readiness.injurySevereBlock }
@@ -272,6 +304,10 @@ public enum TrainMore {
             out[0].signals.append("These limits are yours. Your effort setting is \(g.label).")
             out[0].profileLink = true
         } else if !out.isEmpty, out[0].type.hasPrefix("prescription_") { out[0].profileLink = false }
+        let deloadTitle = "Consider a deload week"
+        if let d = facts.deloadSignal { out.append(Card(type: "deload_suggest", title: deloadTitle, signals: [d.reason])) }
+        // The completion pattern and what the week still needs are holds, which the stack drops.
+
         var areas: [String: [String]] = [:]
         for e in t.plannedExercises { if let a = e.string("area") { areas[a, default: []].append(e.string("name") ?? "") } }
         let lib = t.content.planLibraries["INJURY_PROTOCOLS"], tendon = t.content.planConstants["TENDINOPATHY_PROTOCOL"]
@@ -295,30 +331,77 @@ public enum TrainMore {
             c.meta = JSONObject([("injuryId", .string(inj.id ?? "")), ("part", .string(inj.part))])
             out.append(c)
         }
-        out += spacingCards(t)
-
-        // autoApplyAdvice, for the Charge cards: a reduce or add the old app makes itself (a set
-        // off or on the main lifts, a shorter run) leaves the stack; so does one already made or
-        // undone today, or any on a deload week. A change you made yourself today keeps the card.
-        if let sr, sr.available, !sr.refused {
-            let auto = t.records.object("autoAdjust:\(today)")
-            let applied = auto?.object("applied") ?? JSONObject(), undone = auto?.object("undone") ?? JSONObject()
-            let isCharge = { (c: Card) in (rx != nil && c == rx!) || (c.type == "reduce" && c.title == "Take it easier: do fewer sets") || (c.type == "add" && c.title == "Good day to push a little harder") }
-            let dir: String? = rx?.type == "prescription_reduce" ? "reduce" : rx?.type == "prescription_add" ? "add" : out.contains { $0.type == "reduce" && $0.title == "Take it easier: do fewer sets" } ? "reduce" : nil
-            let busy = t.startedAtMs != nil || sessions.contains { $0.string("date") == today }
-            let runs = ["am", "pm"].filter { t.records.object("weekplan:\(today):\($0)")?.string("type") == "run" }
-            let deload = PlanBridge.planner(t.records, content: t.content, today: today).deloadWeek(today)
-            let manual = t.records.object("todayAdjustment:\(today)")?.string("lever").map { !$0.isEmpty } ?? false
-            let runTouched = ["spacing", "readiness", "runload"].contains { applied[$0] != nil }
-            let runSettled = undone.contains { $0.value.lenientString == "run" } || applied.object("charge")?.string("on") == "run"
-            let wouldApply = dir != nil && !deload && !manual && !busy && (strengthToday || (!runs.isEmpty && dir == "reduce" && !(runTouched || runSettled)))
-            let runDone = !strengthToday && dir == "reduce" && (runTouched || runSettled)
-            if applied["charge"] != nil || undone["charge"] != nil || deload || dir == nil || wouldApply || runDone { out.removeAll(where: isCharge) }
+        let jumpTitle = "Your running jumped too much"
+        if let f = facts.runFlag {
+            if f.mode == "restart" {
+                out.append(Card(type: "modify", title: "First run back after a break", signals: [
+                    "This run: \(toFixed(f.distanceKm, 2))km (above the \(JS.str(f.capKm))km provisional cap)",
+                    "Cap sourced from Brigham & Women's Hospital return-to-running protocol \u{2014} one clinic's upper bound, not a personalized threshold"]))
+            } else if f.severity == "hard" {
+                out.append(Card(type: "reduce", title: jumpTitle, signals: [
+                    "This week: \(toFixed(f.thisWeek, 1))km vs last week: \(toFixed(f.lastWeek, 1))km (+\(JS.str(f.increasePct))%)",
+                    "Nielsen et al. 2014: increases above 30% week-over-week showed the clearest injury association \u{2014} this is the ceiling to actively avoid, not just a soft target"],
+                    meta: JSONObject([("noAdjust", .bool(true))])))
+            } else if f.severity == "soft" {
+                out.append(Card(type: "modify", title: "Your running is rising quickly", signals: [
+                    "This week: \(toFixed(f.thisWeek, 1))km vs last week: \(toFixed(f.lastWeek, 1))km (+\(JS.str(f.increasePct))%)",
+                    "10% functions as a soft reference rather than a hard rule (Nielsen et al.) \u{2014} worth noting, not urgent on its own"]))
+            }
         }
+        if let j = facts.jump {
+            out.append(Card(type: "modify", title: "That run was longer than your recent longest", signals: [
+                "\(toFixed(j.distanceKm, 1))km on \(j.date) vs \(toFixed(j.longest, 1))km longest in the month before (+\(JS.str(j.overPct))%)",
+                "A warning, not a block: adding more than about 10% to your longest run at once is where a lot of running niggles start"]))
+        }
+        if let sh = facts.share {
+            out.append(Card(type: "modify", title: "Most of your running is hard", signals: [
+                "\(JS.str(sh))% of your running time over the last two weeks was tempo, intervals or other hard work",
+                "Most of your running time, around 80%, is meant to be easy, so the hard sessions can be hard. Keep one or two quality runs and ease the rest"]))
+        }
+        out += spacingCards(t)
+        var readinessCard: Card? = nil
+        if let r = facts.readiness {
+            let c = Card(type: "modify", title: "Consider downgrading today's \(r.runType) run",
+                         signals: r.reasons + ["Downgrade rather than cancel \u{2014} shorten tempo duration, cut interval reps, or convert to easy"])
+            out.append(c); readinessCard = c
+        }
+        if let wk = facts.deloadDue, facts.deloadSignal == nil {
+            out.append(Card(type: "deload_suggest", title: deloadTitle, signals: [
+                "No deload-sized volume drop (\u{2265}30% week-over-week) detected in the past 6 weeks",
+                "Last week's strength volume: \(groupedNumber(JS.round(wk)))kg, at or above your 8-week average",
+                "Evidence-consistent approach: ~40-60% volume cut for 5-7 days at maintained-to-slightly-reduced intensity"]))
+        }
+        for r in facts.rotations {
+            out.append(Card(type: "modify", title: "Consider rotating: \(r.name)", signals: [
+                "Used \(r.streak)+ consecutive weeks as your main \(r.movement) lift",
+                "Suggested variation: \(r.variation)",
+                "Design choice, not a validated protocol \u{2014} real rationale (joint-path variety, bilateral-asymmetry correction) but no cited rotation cadence behind the 6-week threshold"]))
+        }
+        let weekCard = facts.week.map { Card(type: "week_review", title: $0.title, signals: $0.signals) }
+        let blockCard = facts.block.map { Card(type: "block_review", title: $0.title, signals: $0.signals) }
+        let retestCard = facts.retest.map { Card(type: "mobility_retest", title: "Good day to re-run the mobility screen", signals: $0.signals,
+                                                 meta: JSONObject([("retestAge", .number($0.age))])) }
+
+        // autoApplyAdvice: what the app does itself leaves the stack.
+        var ctx = AutoAdjust.Ctx()
+        ctx.chargeReal = sr.map { $0.available && !$0.refused } ?? false
+        ctx.rxType = rx?.type
+        ctx.rxDeep = (rx?.meta.number("signalCount") ?? 0) >= 4
+        ctx.hasReduce = out.contains { $0.type == "reduce" && $0.title == "Take it easier: do fewer sets" }
+        ctx.readinessSlot = facts.readiness?.slot
+        ctx.deloadSignal = facts.deloadSignal != nil
+        ctx.deloadLifts = facts.deloadSignal?.lifts ?? false
+        ctx.deloadInfo = facts.deloadDue != nil
+        let auto = AutoAdjust.run(t, ctx)
+        let isCharge = { (c: Card) in (rx != nil && c.type == rx!.type && c.title == rx!.title) || (c.type == "reduce" && c.title == "Take it easier: do fewer sets") || (c.type == "add" && c.title == "Good day to push a little harder") }
+        if auto.dropReadiness, let rc = readinessCard { out.removeAll { $0 == rc } }
+        if auto.dropRunJump { out.removeAll { $0.title == jumpTitle } }
+        if auto.dropCharge { out.removeAll(where: isCharge) }
+        if auto.dropDeload { out.removeAll { $0.type == "deload_suggest" || $0.title == deloadTitle } }
         out.removeAll { $0.type == "hold" }
         // A rest day has no session for these to change.
         if !blockOn(today) { out.removeAll { ["add", "reduce", "modify", "prescription_add", "prescription_reduce", "prescription_modify"].contains($0.type) } }
-        if let injuryCard { out.insert(injuryCard, at: 0) }
+        for c in [injuryCard, retestCard, weekCard, blockCard] { if let c { out.insert(c, at: 0) } }
 
         // dropDecidedCards
         var byTitle = Set<String>(), byType = Set<String>()
@@ -326,17 +409,31 @@ public enum TrainMore {
             guard let r = t.records.object(k), let ty = r.string("type") else { continue }
             if let ti = r.string("title") { byTitle.insert(ty + "|" + ti) } else { byType.insert(ty) }
         }
-        return out.filter { !byTitle.contains($0.type + "|" + $0.title) && !byType.contains($0.type) }
+        return (out.filter { !byTitle.contains($0.type + "|" + $0.title) && !byType.contains($0.type) }, auto)
     }
 
     /// logRecDecision: the answer, kept for today. The toast says Accepted or Dismissed.
     /// Accepting a reduce or an add (or the prescription's) moves one lever today (applyTodayAdjustment):
     /// reps, sets or weight by how many signals agreed, distance or pace on a run day.
-    public static func decide(_ c: Card, accepted: Bool, today: String, nowMs: Double, sessionType: String = "strength") -> [RecordWrite] {
+    /// Back after a break: Yes or No is kept as the return reason (settings:returnReason), which
+    /// sets how light the first lifts back start. Accepting a deload marks this week and ends the
+    /// block on it (endBlockAtThisWeek), which needs `records` and `content`.
+    public static func decide(_ c: Card, accepted: Bool, today: String, nowMs: Double, sessionType: String = "strength",
+                              records: RecordBag? = nil, content: EngineContent? = nil) -> [RecordWrite] {
         let id = JS.str(nowMs.rounded())
         var out: [RecordWrite] = [("rec:\(today):\(id)", .object(JSONObject([
             ("date", .string(today)), ("type", .string(c.type)), ("title", .string(c.title)), ("meta", .object(c.meta)),
             ("decision", .string(accepted ? "accepted" : "dismissed")), ("timestamp", .number(JSONNumber(nowMs.rounded())))])))]
+        if c.type == "return_break", let since = c.meta["since"], since != .null {
+            out.append(("settings:returnReason", .object(JSONObject([("since", since), ("reason", .string(accepted ? "ill" : "none")), ("date", .string(today))]))))
+        }
+        if c.type == "deload_suggest", accepted, let records, let content {
+            var bag = records
+            bag.set("weekmeta:\(Day.weekStart(today))", .object(JSONObject([("deload", .bool(true)), ("manual", .bool(true))])))
+            let p = PlanBridge.planner(bag, content: content, today: today)
+            out.append(("weekmeta:\(Day.weekStart(today))", bag["weekmeta:\(Day.weekStart(today))"]))
+            if p.endBlockNow() { out += PlanBridge.changes(from: bag, p).map { (key: $0.key, value: $0.value) } }
+        }
         let dir: String? = c.type == "reduce" || c.type == "prescription_reduce" ? "reduce" : c.type == "add" || c.type == "prescription_add" ? "add" : nil
         if accepted, let dir, c.meta.bool("noAdjust") != true {
             let n = c.meta.number("signalCount") ?? c.meta["signals"]?.array.map { Double($0.count) } ?? 2

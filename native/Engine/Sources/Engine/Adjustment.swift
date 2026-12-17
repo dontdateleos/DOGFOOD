@@ -55,6 +55,8 @@ extension Plan.Planner {
         let cfg = getBlockConfig()
         let newDeload = shift(pos.start, (newLength - 1) * 7)
         let oldDeload = shift(pos.start, (pos.length - 1) * 7)
+        var undo: [(key: String, value: String?, date: String?)] = []
+        for key in ["settings:blockConfig", cn_str("EARLY_DELOAD_KEY"), "weekmeta:\(newDeload)", "weekmeta:\(oldDeload)"] { undo.append((key, sget(key)?.json, nil)) }
         saveBlockConfigEarly((cfg.early.isObj ? cfg.early : [:]).with([pos.start: PV(newLength)]))
         sset("weekmeta:\(newDeload)", ["deload": true, "pulled": true])
         if let m = sget("weekmeta:\(oldDeload)"), m.truthy, m["deload"].truthy { sset("weekmeta:\(oldDeload)", m.with(["deload": false])) }
@@ -63,10 +65,47 @@ extension Plan.Planner {
         let entry: PV = ["week": PV(newLength), "was": PV(pos.length), "on": .str(today)]
         log[pos.start] = entry.merged(why)
         sset(cn_str("EARLY_DELOAD_KEY"), log)
-        // Only weeks after this one are rebuilt. From endBlockAtThisWeek the new deload is this week, so there
-        // are none. not ported: rebuildPlannedWeeksFrom(offset) for offset >= 1 (maybePullDeloadForward's case).
-        _ = weeksBetween(weekStartFor(today), newDeload)
+        // Only weeks after this one are rebuilt: this week is under way.
+        let offset = weeksBetween(weekStartFor(today), newDeload)
+        if offset >= 1 { undo += rebuildPlannedWeeksFrom(offset) }
+        lastWeekUndo = undo
         return true
+    }
+    /// rebuildPlannedWeeksFrom(offset): every planned day from that week on (not a logged day, not
+    /// one under way) cleared and generated again; the undo entries, null for a day newly filled.
+    func rebuildPlannedWeeksFrom(_ offset: Int) -> [(key: String, value: String?, date: String?)] {
+        let logged = Set(allSessions().map { $0["date"].text })
+        var undo: [(key: String, value: String?, date: String?)] = []
+        var before = Set<String>()
+        var lastWeek = -1
+        let maxW = Int(cn("PROGRAM_WEEKS_MAX") > 0 ? cn("PROGRAM_WEEKS_MAX") : 8)
+        if offset < maxW {
+            for w in offset..<maxW {
+                for date in weekDatesForOffset(w) {
+                    if date < today || logged.contains(date) { continue }
+                    if let l = sget("logging:\(date)"), l["at"].truthy { continue }
+                    for slot in ["am", "pm"] {
+                        let key = "weekplan:\(date):\(slot)"
+                        guard let v = sget(key) else { continue }
+                        undo.append((key, v.json, date)); before.insert(key)
+                        sdel(key); lastWeek = w
+                    }
+                    syncPlannedSessionMirror(date)
+                }
+            }
+        }
+        if lastWeek < 0 { return undo }
+        var opt = Options(); opt.fromWeek = offset
+        _ = generateMultiWeekProgram(lastWeek + 1, "auto", opt)
+        for w in offset...lastWeek {
+            for date in weekDatesForOffset(w) {
+                for slot in ["am", "pm"] {
+                    let key = "weekplan:\(date):\(slot)"
+                    if !before.contains(key) && sget(key) != nil { undo.append((key, nil, date)) }
+                }
+            }
+        }
+        return undo
     }
     func applyTodayAdjustment(_ lever: String, _ delta: Double) {
         sset("todayAdjustment:\(today)", ["date": .str(today), "lever": .str(lever), "delta": PV(delta)])

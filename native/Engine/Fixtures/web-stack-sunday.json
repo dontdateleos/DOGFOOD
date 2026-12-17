@@ -1,0 +1,28 @@
+{
+ "queue": [
+  {
+   "type": "week_review",
+   "title": "Week 3 of 5 closed · block 2",
+   "signals": [
+    "<b>0 of 2</b> planned sessions logged and <b>1</b> more, across <b>1 day</b>.",
+    "<b>7 sets</b> against 14 planned · <b>4k kg</b> moved.",
+    "Missed: <b>WED, FRI</b>. Not carried forward — next week is planned from what is still necessary, not from what was skipped."
+   ],
+   "meta": {}
+  },
+  {
+   "type": "injury_check",
+   "title": "How is the left knee today?",
+   "signals": [
+    "left knee: last rated 4 out of 10, 34 days ago.",
+    "Check opens on that number. If nothing changed it is one tap."
+   ],
+   "meta": {
+    "parts": [
+     "left knee"
+    ]
+   }
+  }
+ ],
+ "writes": {}
+}

@@ -1,0 +1,67 @@
+{
+ "queue": [
+  {
+   "type": "mobility_retest",
+   "title": "Good day to re-run the mobility screen",
+   "signals": [
+    "Deep Squat moved a level — the joints behind it have changed since the last reading.",
+    "Last rated 08 MAY, 40 days ago. Test at the same time of day as last time, and not within two hours of waking if you are rating your spine — a reading taken under different conditions is a different reading."
+   ],
+   "meta": {
+    "retestAge": 40
+   }
+  },
+  {
+   "type": "injury_check",
+   "title": "How is the left knee today?",
+   "signals": [
+    "left knee: last rated 4 out of 10, 30 days ago.",
+    "Check opens on that number. If nothing changed it is one tap."
+   ],
+   "meta": {
+    "parts": [
+     "left knee"
+    ]
+   }
+  },
+  {
+   "type": "prescription_reduce",
+   "title": "Take today down",
+   "signals": [
+    "Aerobic work or rest. Nothing novel, nothing maximal.",
+    "Lifting: technique work only, four or more reps in reserve.",
+    "These limits are yours. Your effort setting is <b>Balanced</b>. <button type=\"button\" class=\"rec-profile-link\">Change it</button>"
+   ],
+   "meta": {
+    "taxonomy": "Reduce",
+    "signalCount": 4
+   }
+  },
+  {
+   "type": "return_break",
+   "title": "Back after 11 days — were you ill?",
+   "signals": [
+    "Yes if illness kept you out: your first lifts back start a little lighter than after a plain break.",
+    "No if it was just time away or something else. If something hurts, use Hurt something."
+   ],
+   "meta": {
+    "since": "2026-06-06"
+   }
+  },
+  {
+   "type": "modify",
+   "title": "Modify around: left knee",
+   "signals": [
+    "Current severity 3.0 (onset 2026-05-08)",
+    "Avoid movements loading this area directly today",
+    "Planned exercises affected: Back Squat — consider reducing load/volume or substituting",
+    "Tendinopathy protocol (patellar): Progressive loading: heavy-slow-resistance (3-4s tempo up/down), 3x/week, 3-4 sets of 6-15 reps — or an eccentric heel-drop program, 3×15 reps, 2×/day. HSR and eccentric show comparable long-term efficacy; HSR is often better tolerated (less session pain)."
+   ],
+   "meta": {
+    "injuryId": "1778189400000",
+    "part": "left knee"
+   }
+  }
+ ],
+ "writes": {}
+}

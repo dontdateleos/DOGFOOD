@@ -13,7 +13,8 @@ public enum JS {
     public static func str(_ x: Double) -> String {
         if x.isNaN { return "NaN" }
         if x.isInfinite { return x > 0 ? "Infinity" : "-Infinity" }
-        if x == x.rounded(), Swift.abs(x) < 1e21 { return String(Int64(x)) }
+        if x == x.rounded(), Swift.abs(x) < 9e18 { return String(Int64(x)) }
+        if x == x.rounded(), Swift.abs(x) < 1e21 { return String(format: "%.0f", x) }
         return "\(x)"
     }
 

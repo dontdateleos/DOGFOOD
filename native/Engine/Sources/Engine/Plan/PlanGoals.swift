@@ -13,12 +13,17 @@ extension Plan {
 }
 
 extension Plan.Planner {
-    public struct Options { public var includeStrength = true, includeMobility = true, includeRunning = true; public init() {} }
+    public struct Options {
+        public var includeStrength = true, includeMobility = true, includeRunning = true
+        /// Start this many weeks ahead, for a rebuild that leaves the weeks before it alone.
+        public var fromWeek = 0
+        public init() {}
+    }
 
     /// generateMultiWeekProgram(numWeeks, splitOverride, options).
     public func generateMultiWeekProgram(_ numWeeks: Int, _ splitOverride: String = "auto", _ options: Options = .init()) -> [Plan.Week] {
         var out: [Plan.Week] = []
-        for w in 0..<numWeeks {
+        for w in stride(from: options.fromWeek, to: numWeeks, by: 1) {
             let dates = weekDatesForOffset(w)
             let pos = getBlockPosition(dates[0])
             let weekNum = pos.weekInBlock

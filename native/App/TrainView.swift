@@ -17,6 +17,11 @@ struct TrainView: View {
     @State private var sc = TrainScrollState()
     @State private var holding = false
     @State private var dragDay: String? = nil
+    /// Week and block reviews closed with Done (the web's queue index: they come back on the next build).
+    @State private var doneReviews: Set<String> = []
+    @State private var retesting = false
+    /// The card stack, built off the main thread once per change to the records (it reads the whole history).
+    @State private var stackCards: [TrainMore.Card] = []
 
     private var firstRun: Bool { !Onboarding.isSetUp(app.records) }
 
@@ -68,6 +73,8 @@ struct TrainView: View {
                 BandBackground(color: firstRun ? Tab.train.band : theme.band(.train), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
             }
         }
+        .task(id: stackKey) { await buildStack() }
+        .fullScreenCover(isPresented: $retesting) { MobilityAssessmentView { retesting = false }.environment(app) }
         .task {
             #if DEBUG
             // -PMScreen trainrows: the card on top of the stack near the top of the screen.
@@ -160,10 +167,12 @@ struct TrainView: View {
         let t = app.today
         let l = LogSheet(t)
         VStack(alignment: .leading, spacing: 0) {
-            if let c = TrainMore.cards(t).first { card(c, theme).padding(.bottom, 30) }
+            if let c = stackCards.first(where: { !($0.isReview && doneReviews.contains($0.title)) }) { card(c, theme).padding(.bottom, 30) }
             if let a = TrainMore.alertRow(t) {
                 Button {
-                    app.write(TrainMore.revertAdjustment(today: app.day.today)); app.showToast("Back to as planned")
+                    if let r = a.undoRule { app.write(AutoAdjust.undo(r, date: app.day.today, records: app.records)) }
+                    else { app.write(TrainMore.revertAdjustment(today: app.day.today)) }
+                    app.showToast("Back to as planned")
                 } label: {
                     // .s2-alert: a pale pink (#FFF0F6) in White, a faint lift with a top rule in Black.
                     HStack(spacing: 14) {
@@ -228,7 +237,7 @@ struct TrainView: View {
             Rule(theme: theme)
             Text(c.title).studio(30, 300, tracking: -1.2).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 18)
             ForEach(Array(c.signals.enumerated()), id: \.offset) { _, sg in
-                Text(sg).studio(17, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+                Text(Self.bolded(sg)).studio(17, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
             }
             if c.profileLink {
                 // "These limits are yours": Change it opens the effort setting.
@@ -238,13 +247,18 @@ struct TrainView: View {
                 .buttonStyle(.studio).padding(.top, 6)
             }
             HStack(spacing: 10) {
-                PillButton(title: "Accept", theme: theme, height: 38, padding: 22) { decide(c, accepted: true) }
+                if c.isReview {
+                    // A report is not a recommendation: Done closes it and keeps nothing.
+                    PillButton(title: "Done", theme: theme, height: 38, padding: 22) { withAnimation(Motion.sheetOut.animation) { _ = doneReviews.insert(c.title) } }
+                } else {
+                PillButton(title: c.type == "return_break" ? "Yes, I was ill" : "Accept", theme: theme, height: 38, padding: 22) { decide(c, accepted: true) }
                 Button { decide(c, accepted: false) } label: {
-                    Text("DISMISS").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
+                    Text(c.type == "return_break" ? "NO" : "DISMISS").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
                         .padding(.horizontal, 22).frame(height: 38)
                         .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).contentShape(Capsule())
                 }
                 .buttonStyle(.studio)
+                }
             }
             .padding(.top, 16)
         }
@@ -253,12 +267,49 @@ struct TrainView: View {
     /// logRecDecision: the answer kept for today, with Undo; accepting the injury check opens it.
     private func decide(_ c: TrainMore.Card, accepted: Bool) {
         let w = TrainMore.decide(c, accepted: accepted, today: app.day.today, nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(),
-                                 sessionType: app.today.sessionType)
-        // Undo puts back what each key held (a change made earlier today stays).
-        let before: [RecordWrite] = w.map { (key: $0.key, value: app.records[$0.key]) }
+                                 sessionType: app.today.sessionType, records: app.records, content: app.content)
+        // Undo takes back the answer and the day's adjustment, as the web's does; a return reason
+        // or a deload it marked stays.
+        let before: [RecordWrite] = w.filter { $0.key.hasPrefix("rec:") || $0.key.hasPrefix("todayAdjustment:") }.map { (key: $0.key, value: app.records[$0.key]) }
         app.write(w)
         app.showToast(accepted ? "Accepted" : "Dismissed", undo: { app.write(before) })
         if accepted && c.type == "injury_check" { app.trainSheet = .injuryCheck }
+        if accepted && c.type == "mobility_retest" { retesting = true }
+    }
+
+    /// The card's <b> runs, bold.
+    static func bolded(_ s: String) -> AttributedString {
+        guard s.contains("<b>") else { return AttributedString(s) }
+        var out = AttributedString()
+        for (i, part) in s.components(separatedBy: "<b>").enumerated() {
+            if i == 0 { out += AttributedString(part); continue }
+            let bits = part.components(separatedBy: "</b>")
+            var b = AttributedString(bits[0]); b.inlinePresentationIntent = .stronglyEmphasized
+            out += b
+            out += AttributedString(bits.dropFirst().joined(separator: "</b>"))
+        }
+        return out
+    }
+
+    /// The stack, and autoApplyAdvice: once today's check-in is in, the app makes the changes it
+    /// can make itself and says so in the toast with Undo.
+    private func buildStack() async {
+        guard Onboarding.isSetUp(app.records) else { stackCards = []; return }
+        let t = app.today
+        let r = await Task.detached(priority: .userInitiated) { TrainMore.stackAndAuto(t) }.value
+        if Task.isCancelled { return }
+        stackCards = r.cards
+        guard !r.writes.isEmpty else { return }
+        app.write(r.writes)
+        guard let first = r.fresh.first else { return }
+        let fresh = r.fresh
+        app.showToast(first.notice + (fresh.count > 1 ? " +\(fresh.count - 1)" : ""), undo: {
+            for f in fresh { app.write(AutoAdjust.undo(f.rule, date: f.date, records: app.records)) }
+            app.showToast("Back to as planned")
+        }, long: true)
+    }
+    private var stackKey: String {
+        "\(app.recordsRevision)|\(app.day.today)|\(app.srNow?.shown ?? -1)|\(app.chargeNow ?? -1)|\(app.trainType ?? "")"
     }
 
     private func segment(_ theme: Theme) -> some View {
