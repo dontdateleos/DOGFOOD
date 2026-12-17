@@ -198,6 +198,17 @@ struct LogSheetView: View {
             if !Task.isCancelled, rest == r { rest = nil; restClosed = false }
         }
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
+        // The form's draft, as the web's input events write it (saveLogDraftSoon).
+        .onChange(of: runLog?.minutes) { old, _ in
+            if old != nil, let r = runLog { app.write(r.draftRecords(nowMs: nowMs, records: app.records, minutesTyped: true)) }
+        }
+        .onChange(of: runLog.map { [$0.distance, $0.runType, $0.notes] }) { old, _ in
+            if old != nil, let r = runLog { app.write(r.draftRecords(nowMs: nowMs, records: app.records, minutesTyped: false)) }
+        }
+        .onChange(of: stretchLog.map { $0.rows.map { "\($0.name)|\($0.area)|\($0.sets)|\($0.value)" } }) { old, new in
+            // A typed change to a row (not a tick, an added or a removed row).
+            if let old, let new, old.count == new.count, old != new, let st = stretchLog { app.write(st.draftRecords()) }
+        }
         .onAppear {
             if sheet == nil {
                 let t = app.today

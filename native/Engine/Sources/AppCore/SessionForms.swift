@@ -47,6 +47,17 @@ public struct RunLog {
             if let v = s.number("durationMin") { minutes = JS.str(v) }
             if let n = s.string("notes") { notes = n }
         }
+        // Then the draft (applyLogDraft): the run's draft keeps its minutes only.
+        if let m = t.records.object("logdraft:\(t.day.today):\(t.slot)")?.string("runMin"), !m.isEmpty { minutes = m }
+    }
+
+    /// saveLogDraftSoon on any change to the form: logdraft keeps the minutes (collectLogDraft has
+    /// no rows for a run); typing the minutes starts the session's clock (markLoggingStarted).
+    public func draftRecords(nowMs: Double, records: RecordBag, minutesTyped: Bool) -> [RecordWrite] {
+        let t = today.day.today
+        var out: [RecordWrite] = [("logdraft:\(t):\(today.slot)", .object(JSONObject([("rows", .array([])), ("runMin", .string(minutes))])))]
+        if minutesTyped && records["logging:\(t)"] == nil { out.append(("logging:\(t)", .object(JSONObject([("at", .number(nowMs))])))) }
+        return out
     }
 
     /// isGeneratedRunNote: a note the planner wrote, not you.
@@ -132,7 +143,7 @@ public struct RunLog {
         let plan: RecordWrite = ("weekplan:\(t):\(slot)", .object(JSONObject([("type", .string("run")), ("details", .object(details))])))
         let walkRun = prev.bool("walkRun") == true
         if !(min > 0) || (!(km > 0) && !walkRun) {
-            return FormSave(writes: [plan], toast: today.loggedKey != nil
+            return FormSave(writes: LogSheet.withMirrors([plan], records: today.records), toast: today.loggedKey != nil
                             ? "Plan saved \u{2014} the logged run is unchanged while a number is missing"
                             : "Saved \u{2014} add distance and duration to also log it to history", isError: false, logged: false)
         }
@@ -146,7 +157,8 @@ public struct RunLog {
         s["notes"] = .string(notes)
         s["pace"] = .string(Self.paceLabel(km, min) ?? "")
         let key = today.loggedKey ?? "training:\(t):\(JS.str(ts))"
-        return FormSave(writes: [plan, (key, .object(s)), ("logging:\(t)", nil), ("logdraft:\(t):\(slot)", nil)],
+        // showSessionComplete keeps the session as the day's summary.
+        return FormSave(writes: LogSheet.withMirrors([plan], records: today.records) + [(key, .object(s)), ("sessionSummary:\(t)", .object(s)), ("logging:\(t)", nil), ("logdraft:\(t):\(slot)", nil)],
                         toast: today.loggedKey != nil ? "Run updated" : "Saved & logged", isError: false, logged: true)
     }
 }
@@ -309,13 +321,19 @@ public struct StretchLog {
             }
         }
         let planW: RecordWrite = ("weekplan:\(t):\(slot)", .object(JSONObject([("type", .string("mobility")), ("details", .object(JSONObject([("stretches", .array(plan))])))])))
-        guard any else { return FormSave(writes: [planW], toast: "Saved \u{2014} add sets/hold time to also log it to history", isError: false, logged: false) }
+        guard any else { return FormSave(writes: LogSheet.withMirrors([planW], records: today.records), toast: "Saved \u{2014} add sets/hold time to also log it to history", isError: false, logged: false) }
         let old = today.loggedKey.flatMap { today.records.object($0) }
         let ts = old?.number("timestamp") ?? nowMs
         let s = JSONObject([("date", .string(t)), ("slot", .string(slot)), ("type", .string("mobility")), ("timestamp", .number(ts)),
                             ("stretches", .array(logged)), ("totalHoldSeconds", .number(totalHold))])
         let key = today.loggedKey ?? "training:\(t):\(JS.str(ts))"
-        return FormSave(writes: [planW, (key, .object(s))], toast: today.loggedKey != nil ? "Session updated" : "Session logged", isError: false, logged: true)
+        return FormSave(writes: LogSheet.withMirrors([planW], records: today.records) + [(key, .object(s)), ("sessionSummary:\(t)", .object(s))], toast: today.loggedKey != nil ? "Session updated" : "Session logged", isError: false, logged: true)
+    }
+
+    /// A change typed into a stretch row (an input event in the old sheet) writes the draft,
+    /// which for a stretch session holds nothing but the empty minutes. Ticks write nothing.
+    public func draftRecords() -> [RecordWrite] {
+        [("logdraft:\(today.day.today):\(today.slot)", .object(JSONObject([("rows", .array([])), ("runMin", .string(""))])))]
     }
 }
 

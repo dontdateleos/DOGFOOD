@@ -40,7 +40,23 @@ final class SessionFormTests: XCTestCase {
         // Distance with no time: the plan only.
         var r2 = RunLog(t); r2.distance = "5"
         XCTAssertEqual(r2.save(nowMs: Self.now).toast, "Saved \u{2014} add distance and duration to also log it to history")
-        XCTAssertEqual(r2.save(nowMs: Self.now).writes.map(\.key), ["weekplan:2026-06-17:pm"])
+        XCTAssertEqual(r2.save(nowMs: Self.now).writes.map(\.key), ["weekplan:2026-06-17:pm", "planned_session:2026-06-17"])
+        XCTAssertEqual(Self.value(s.writes, "sessionSummary:2026-06-17"), Self.value(s.writes, "training:2026-06-17:1781645400000"))
+        // The mirror the web rewrites after the plan changes: the same as it stood (the lift is untouched).
+        XCTAssertEqual(Self.value(s.writes, "planned_session:2026-06-17"), t.records["planned_session:2026-06-17"]?.description)
+    }
+
+    /// The web's draft after typing the run's form: the minutes only (rows empty), then read back.
+    func testRunDraft() {
+        let t = Self.today("run")
+        var r = RunLog(t); r.pick("tempo"); r.distance = "5"; r.minutes = "27.5"
+        let d = r.draftRecords(nowMs: Self.now, records: t.records, minutesTyped: true)
+        XCTAssertEqual(Self.value(d, "logdraft:2026-06-17:pm"), #"{"rows":[],"runMin":"27.5"}"#)
+        XCTAssertFalse(d.contains { $0.key == "logging:2026-06-17" })   // the sample's session is already under way
+        var pairs = t.records.keys.map { (key: $0, value: t.records[$0]!) }
+        pairs.append((d[0].key, d[0].value!))
+        let back = RunLog(Today(day: t.day, records: RecordBag(pairs), content: t.content, sessionType: "run"))
+        XCTAssertEqual([back.minutes, back.distance, back.runType], ["27.5", "", ""])
     }
 
     func testRunPlanText() {

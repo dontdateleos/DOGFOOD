@@ -91,25 +91,29 @@ final class TrainTests: XCTestCase {
         var l = LogSheet(Self.today)
         l.lifts[1].sets[0].done = true
         let out = l.saveRecords(nowMs: Self.day.nowMs, morningScore: 41.5)
-        XCTAssertEqual(out[0].value?.object?.number("morningScore"), 41.5)
-        XCTAssertEqual(out.map(\.key), ["training:2026-06-17:1781645400000", "logging:2026-06-17", "logdraft:2026-06-17:am"])
-        let s = try! XCTUnwrap(out[0].value?.object)
+        let tr = out.first { $0.key.hasPrefix("training:") }!
+        XCTAssertEqual(tr.value?.object?.number("morningScore"), 41.5)
+        XCTAssertEqual(out.map(\.key), ["weekplan:2026-06-17:am", "planned_session:2026-06-17", "training:2026-06-17:1781645400000",
+                                        "sessionSummary:2026-06-17", "logging:2026-06-17", "logdraft:2026-06-17:am"])
+        let s = try! XCTUnwrap(tr.value?.object)
         XCTAssertEqual(s.string("type"), "strength"); XCTAssertEqual(s.string("workoutTag"), "full_body")
         XCTAssertEqual(s.number("durationMin"), 30); XCTAssertEqual(s.number("startedAt"), 1_781_643_600_000)
         let ex = s.objects("exercises")!
-        XCTAssertEqual(ex.map { $0.string("name") }, ["Back Squat", "Medicine Ball Rotational Throw"])
+        // The lifts not touched go in as the plan reads (repsPrefilled), as the web's Save does.
+        XCTAssertEqual(ex.map { $0.string("name") }, ["Back Squat", "Medicine Ball Rotational Throw", "Barbell Row", "90/90 External Rotation"])
+        XCTAssertEqual(ex.map { $0.bool("repsPrefilled") ?? false }, [false, false, true, true])
         XCTAssertEqual(ex[0].number("sets"), 4); XCTAssertEqual(ex[0].number("weight"), 107.5); XCTAssertEqual(ex[0].number("volume"), 2150)
         XCTAssertEqual(ex[0].object("effort")?.number("rir"), 2)
         // Read back through the typed view the Store's screens use.
-        let v = try! XCTUnwrap(TrainingView(out[0].value!))
-        XCTAssertEqual(v.exercises.count, 2)
+        let v = try! XCTUnwrap(TrainingView(tr.value!))
+        XCTAssertEqual(v.exercises.count, 4)
         XCTAssertTrue(v.issues().isEmpty, "\(v.issues())")
         // Every set ticked (the web's Finish workout): 2,510 kg moved, as the web saves it. Barbell
         // Row has no history, so it opens at the bare bar (startingLoadFor), 3 × 6 × 20 = 360;
         // the throw keeps its number as a result and moves nothing.
         var all = LogSheet(Self.today)
         for i in all.lifts.indices { for j in all.lifts[i].sets.indices { all.lifts[i].sets[j].done = true } }
-        let sv = try! XCTUnwrap(all.saveRecords(nowMs: Self.day.nowMs)[0].value?.object)
+        let sv = try! XCTUnwrap(all.saveRecords(nowMs: Self.day.nowMs).first { $0.key.hasPrefix("training:") }!.value?.object)
         XCTAssertEqual(sv.number("totalVolume"), 2510)
         let ex2 = sv.objects("exercises")!
         XCTAssertEqual(ex2.map { $0.number("volume") }, [2150, 0, 360, 0])

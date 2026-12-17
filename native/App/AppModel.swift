@@ -374,7 +374,7 @@ final class AppModel {
     }
 
     var day: AppDay { clock.day }
-    var today: Today { var t = Today(day: day, records: records, content: content, sessionType: trainType); t.charge = chargeNow; t.readiness = srNow; return t }
+    var today: Today { var t = Today(day: day, records: records, content: content, sessionType: trainType); t.charge = chargeNow; t.readiness = srNow; t.learned = learned; return t }
     /// Start, Resume, Edit: the log sheet from the warm-up.
     func openLog() { logStage = .warmup; logOpen = true }
     /// Edit or add a session on a day: Build's plan for the week.

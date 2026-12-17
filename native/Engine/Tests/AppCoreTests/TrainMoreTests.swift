@@ -187,7 +187,7 @@ final class LogMenuTests: XCTestCase {
         XCTAssertFalse(s.canWarm(lift: 0))
         // Warm-up sets are not saved.
         for j in s.lifts[0].sets.indices { s.lifts[0].sets[j].done = true }
-        let ex = s.saveRecords(nowMs: 1).first!.value!.object!.objects("exercises")!
+        let ex = s.saveRecords(nowMs: 1).first { $0.key.hasPrefix("training:") }!.value!.object!.objects("exercises")!
         XCTAssertEqual(ex[0].number("sets"), Double(before))
     }
 
@@ -198,7 +198,7 @@ final class LogMenuTests: XCTestCase {
         XCTAssertEqual(s.lifts[0].sets[1].badge(1), "D")
         XCTAssertEqual(s.lifts[0].sets[2].badge(2), "F")
         for j in s.lifts[0].sets.indices { s.lifts[0].sets[j].done = true }
-        let ex = s.saveRecords(nowMs: 1).first!.value!.object!.objects("exercises")!
+        let ex = s.saveRecords(nowMs: 1).first { $0.key.hasPrefix("training:") }!.value!.object!.objects("exercises")!
         XCTAssertEqual(ex[0].string("setTypes"), "n,d,f,n,n")
         s.setType(lift: 0, set: 0, "w")
         XCTAssertEqual(s.lifts[0].sets[0].badge(-1), "W")

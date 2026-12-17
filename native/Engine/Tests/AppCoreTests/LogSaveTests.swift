@@ -1,0 +1,42 @@
+import XCTest
+import Foundation
+@testable import AppCore
+import Engine
+import StoreCore
+
+/* The records the old app's Save writes, run in the old app on the made-up sample at the frozen
+   moment and kept in native/Engine/Fixtures (made by the web probe, never by hand). */
+final class LogSaveTests: XCTestCase {
+    static func fixture(_ name: String) -> [String: JSONValue?] {
+        let url = TrainTests.root.appendingPathComponent("native/Engine/Fixtures/\(name).json")
+        let o = try! JSONParser.parse(String(contentsOf: url, encoding: .utf8)).object!
+        var out: [String: JSONValue?] = [:]
+        for k in o.keys { let v = o[k]!; out[k] = v == .null ? .some(nil) : .some(v.string.flatMap { try? JSONParser.parse($0) } ?? v) }
+        return out
+    }
+    static func check(_ writes: [RecordWrite], _ want: [String: JSONValue?], file: StaticString = #filePath, line: UInt = #line) {
+        var got: [String: JSONValue?] = [:]
+        for w in writes { got[w.key] = w.value }
+        XCTAssertEqual(Set(got.keys), Set(want.keys), file: file, line: line)
+        for (k, v) in want {
+            XCTAssertEqual(got[k]??.description, v?.description, k, file: file, line: line)
+        }
+    }
+
+    /// The draft's Back Squat read back (4 × 5 at 107.5), two sets of the throw ticked, then Save:
+    /// the untouched lifts go in as planned (repsPrefilled), the week's block takes the lifts.
+    func testStrengthSave() {
+        let t = TrainMoreTests.today
+        var l = LogSheet(t)
+        let throwIdx = l.lifts.firstIndex { $0.name == "Medicine Ball Rotational Throw" }!
+        l.lifts[throwIdx].sets[0].done = true
+        l.lifts[throwIdx].sets[1].done = true
+        let w = l.saveRecords(nowMs: t.day.nowMs, morningScore: 12)
+        XCTAssertTrue(w.first { $0.key.hasPrefix("training:") }?.value?.description.contains("\"repsPrefilled\":true,\"name\":\"Barbell Row\"") == true)
+        Self.check(w, Self.fixture("web-strength-save"))
+        // The draft as the web wrote it after those two ticks: every lift, the plan's boxes empty.
+        let d = l.draftRecords(nowMs: t.day.nowMs)
+        XCTAssertEqual(d.map(\.key), ["logdraft:2026-06-17:am"])
+        XCTAssertEqual(d.last?.value?.description, #"{"rows":[{"name":"Back Squat","sets":"4","reps":"5","weight":"107.5","fail":false,"rir":"2"},{"name":"Medicine Ball Rotational Throw","sets":"2","reps":"1,1","weight":"","fail":false,"rir":""},{"name":"Barbell Row","sets":"","reps":"","weight":"","fail":false,"rir":""},{"name":"90/90 External Rotation","sets":"","reps":"","weight":"","fail":false,"rir":""}],"runMin":""}"#)
+    }
+}

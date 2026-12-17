@@ -27,6 +27,8 @@ public struct Today {
     public var charge: Double? = nil
     /// This morning's readiness (the score's result), for the readiness cards. nil: none yet.
     public var readiness: Readiness.Result? = nil
+    /// What the score has learned (chargeCalib), for the weights Charge moves.
+    public var learned: Readiness.Learned? = nil
 
     public init(day: AppDay, records: RecordBag, content: EngineContent, sessionType: String? = nil) {
         self.day = day; self.records = records; self.content = content
