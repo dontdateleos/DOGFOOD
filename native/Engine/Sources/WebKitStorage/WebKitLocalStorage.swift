@@ -145,6 +145,20 @@ public enum WebKitLocalStorage {
         BackupFile.fromStorage(try readItems(at: url))
     }
 
+    /// The old app's storage under a Library folder, as an export file: the best candidate that
+    /// holds at least one key the import keeps. An empty or foreign file (WebKit can leave a
+    /// fresh, empty database in the newer layout beside the older one) is passed over rather
+    /// than imported as "nothing", which would end the first-launch import for good. A file
+    /// that cannot be read throws, so the import is tried again at the next launch instead of
+    /// falling back to a staler copy. nil when no file holds the app's data.
+    public static func oldAppFile(library: URL) throws -> BackupFile? {
+        for url in candidates(library: library) {
+            let file = try backupFile(at: url)
+            if !Migration.records(from: file).records.isEmpty { return file }
+        }
+        return nil
+    }
+
     /// TEXT reads as UTF-8; a BLOB as UTF-16 little-endian (how WebKit stores values, and keys
     /// in some versions).
     static func column(_ stmt: OpaquePointer?, _ i: Int32) -> String {

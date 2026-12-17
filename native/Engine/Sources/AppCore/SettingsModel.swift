@@ -42,7 +42,8 @@ public struct SettingsScreen {
     public var tabColour: Bool { records.string("studio:tabcolour") == "on" }
     public var haptics: Bool { records.string("settings:haptics") != "off" }
     public var workoutReminders: Bool { records["settings:workoutReminders"]?.lenientBool ?? (records.string("settings:workoutReminders") == "on") }
-    public var smartRest: Bool { records.string("settings:smartRest") == "on" }
+    /// On unless set off (smartRestOn: the web reads anything but `off` as on).
+    public var smartRest: Bool { records.string("settings:smartRest") != "off" }
 
     /// The rows of each page and what they say.
     public func rows(_ page: String) -> [Row] {

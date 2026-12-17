@@ -117,7 +117,8 @@ final class StoreTests: XCTestCase {
     }
 
     /// The first launch hands the old storage to `carry` before importing it, and never imports
-    /// over records this app already holds (a store that has been used, or that a restore filled).
+    /// over records this app already holds (a store that has been used, or that a restore filled):
+    /// it only adds the keys the store lacks, once. After Start fresh it adds nothing.
     func testFirstLaunchCarriesDeviceStateAndNeverWritesOverRecords() throws {
         let library = FileManager.default.temporaryDirectory.appendingPathComponent("lib-\(UUID().uuidString)/Library")
         defer { try? FileManager.default.removeItem(at: library.deletingLastPathComponent()) }
@@ -125,8 +126,18 @@ final class StoreTests: XCTestCase {
 
         let used = try freshContext()
         try StoreImporter(context: used).importBackup(BackupFile(entries: JSONObject([("entry:2026-06-16", .object(JSONObject([("durationHrs", .number(8))])))])))
-        XCTAssertNil(try StoreImporter(context: used).importFromOldAppOnFirstLaunch(library: library, carry: { _ in XCTFail("carried") }))
-        XCTAssertEqual(try StoreExporter(context: used).records().first?.payload, #"{"durationHrs":8}"#)
+        let merged = try StoreImporter(context: used).importFromOldAppOnFirstLaunch(library: library, carry: { _ in XCTFail("carried") })
+        XCTAssertEqual(merged?.alreadyHere, ["entry:2026-06-16"])
+        XCTAssertEqual(merged?.imported, 1)
+        let recs = try StoreExporter(context: used).records()
+        XCTAssertEqual(recs.first { $0.key == "entry:2026-06-16" }?.payload, #"{"durationHrs":8}"#)
+        XCTAssertEqual(Set(recs.map(\.key)), ["settings:nativeHealth", "entry:2026-06-16"])
+        XCTAssertNil(try StoreImporter(context: used).importFromOldAppOnFirstLaunch(library: library), "imported twice")
+
+        let erased = try freshContext()
+        try StoreImporter(context: erased).noteStartFresh()
+        XCTAssertNil(try StoreImporter(context: erased).importFromOldAppOnFirstLaunch(library: library))
+        XCTAssertEqual(try StoreExporter(context: erased).records().count, 0)
 
         let fresh = try freshContext()
         var carried: BackupFile? = nil

@@ -39,6 +39,16 @@ public struct RecordBag {
     public func decode<T: Decodable>(_ key: String, as: T.Type = T.self) -> T? {
         values[key].flatMap { Self.decode($0, as: T.self) }
     }
+    /// A value as the old app would hold it after localStorage.setItem(key, value): a bare string
+    /// at the top (the web stores `off`, `balanced`, `2026-06-17` unquoted) becomes what its export
+    /// file holds for that text ({"__raw": "off"}, or the number for "1" and "1990"), so a
+    /// Restore into the old app, and the account backup, carry the same bytes the web writes.
+    /// Anything else is left as it is.
+    public static func storedForm(_ v: JSONValue) -> JSONValue {
+        if case .string(let s) = v { return BackupFile.backupValue(fromStorage: s) }
+        return v
+    }
+
     public static func decode<T: Decodable>(_ v: JSONValue, as: T.Type = T.self) -> T? {
         try? JSONDecoder().decode(T.self, from: Data(JSONWriter.compact(v).utf8))
     }

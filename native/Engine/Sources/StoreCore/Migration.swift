@@ -49,6 +49,9 @@ public struct ImportReport: Equatable, Sendable {
     public var skipped: [String] = []
     /// Keys in no known family (imported and carried, but worth a look).
     public var unknown: [String] = []
+    /// Keys the file had that the store already held, left as the store had them (the first
+    /// launch's import into a store that is not empty).
+    public var alreadyHere: [String] = []
     public var imported: Int { importedByFamily.values.reduce(0, +) }
     public var leftOut: [String] { dropped + skipped }
     public init() {}
@@ -71,6 +74,18 @@ public enum Migration {
             }
         }
         return (out, report)
+    }
+
+    /// The first launch's import when this app already holds records of its own (an earlier
+    /// launch found nothing to import, or could not read it, and the first run was answered):
+    /// only the keys the store does not have. What is here is never written over.
+    public static func records(from file: BackupFile, notIn existing: Set<String>) -> (records: [LegacyRecord], report: ImportReport) {
+        var (recs, report) = records(from: file)
+        report.alreadyHere = recs.filter { existing.contains($0.key) }.map(\.key)
+        recs.removeAll { existing.contains($0.key) }
+        report.importedByFamily = [:]
+        for r in recs { report.importedByFamily[r.family, default: 0] += 1 }
+        return (recs, report)
     }
 
     /// Records back into an export file, in their original order (ties by key).

@@ -346,3 +346,8 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
     Block week's Lift line; the running start question balanced on two lines.
   - Screen assessment in both runs. Still open: parallax needs iOS 18; Train's hero bar labels; the
     week undo after a goals save.
+- **Pre-release audit** (`docs/swift/AUDIT.md`): no blockers outside Train and the log sheet. Fixed:
+  the first-launch import now still runs (missing keys only) if the store got records first, and
+  skips an empty WebKit file; Start fresh blocks it; bare-string settings stored as the web stores
+  them; workout reminders 1/0; smart rest on by default in Settings. Should-fix list there (Delete
+  account while backup is off, Restore undo, speed on a long history, the store's `try!`).

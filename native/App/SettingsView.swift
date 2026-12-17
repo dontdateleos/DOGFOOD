@@ -32,6 +32,8 @@ struct SettingsView: View {
     @State private var bmNote: String? = nil
     @State private var accountMsg = ""
     @State private var confirmDelete = false
+    /// A backup file picked for Restore, waiting for the confirmation.
+    @State private var restoreURL: URL? = nil
     /// Legal's open folds ("Terms", "Privacy policy") and the notes opened past "Read more".
     @State private var folds: Set<String> = []
 
@@ -79,8 +81,12 @@ struct SettingsView: View {
             guard case .success(let url) = r else { return }
             if folder {
                 do { try SyncClient.shared.setFolder(url); syncMsg = ""; show("Folder chosen") } catch { syncMsg = error.localizedDescription }
-            } else { show(app.importBackup(url)) }
+            } else { restoreURL = url }
         }
+        .confirmationDialog(RestoreUndo.title, isPresented: Binding(get: { restoreURL != nil }, set: { if !$0 { restoreURL = nil } }), titleVisibility: .visible) {
+            Button("Restore") { if let u = restoreURL { restoreURL = nil; show(app.importBackup(u)) } }
+            Button("Cancel", role: .cancel) { restoreURL = nil }
+        } message: { Text(RestoreUndo.message) }
         .confirmationDialog("Start fresh?", isPresented: $confirmFresh, titleVisibility: .visible) {
             Button("Erase everything", role: .destructive) { app.startFresh(); app.settingsPath = []; show("Started fresh") }
         } message: { Text("This deletes everything on this phone for good. Export a backup first.") }
@@ -146,7 +152,15 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Rule(theme: theme)
                 toggle("Workout reminders", "A nudge on days with a session.", s.workoutReminders, theme) {
-                    app.write([("settings:workoutReminders", .string(s.workoutReminders ? "off" : "on"))]) }
+                    // As the web's toggle: turning it on asks for notifications, and it stays on
+                    // only if they are allowed. The web schedules nothing from it either.
+                    let want = !s.workoutReminders
+                    Task {
+                        let on = want ? await Reminders.shared.permission(ask: true).granted : false
+                        app.write([("settings:workoutReminders", .string(on ? "1" : "0"))])
+                        show(on ? "Workout reminders enabled" : "Workout reminders are off")
+                    }
+                }
                 toggle("Smart rest", "Rest time set by the lift.", s.smartRest, theme) {
                     app.write([("settings:smartRest", .string(s.smartRest ? "off" : "on"))]) }
             }
@@ -182,6 +196,11 @@ struct SettingsView: View {
                 Text(SettingsScreen.lastExport(app.lastExportMs, nowMs: app.day.nowMs)).studio(13, 400).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 30)
                 ChevronRow(theme: theme, title: "Restore", sub: "Choose a backup file", height: 73, subSize: 13.5, subOpacity: 0.8) { importing = true }
                     .padding(.top, 4)
+                if app.canUndoRestore {
+                    ChevronRow(theme: theme, title: "Undo last restore", sub: "Put back what was here before it", height: 73, subSize: 13.5, subOpacity: 0.8) {
+                        show(app.undoRestore())
+                    }
+                }
                 ChevronRow(theme: theme, title: "Account & backup", sub: "Optional \u{00B7} not signed in", height: 73, subSize: 13.5, subOpacity: 0.8) { open("account") }
                 ChevronRow(theme: theme, title: "Report a problem", sub: "Copy diagnostics \u{00B7} nothing is sent", height: 73, subSize: 13.5, subOpacity: 0.8) {
                     UIPasteboard.general.string = s.diagnostics(version: app.version, day: app.day); show("Diagnostics copied")
@@ -406,7 +425,9 @@ struct SettingsView: View {
                     HStack(spacing: 8) {
                         small("Back up now", theme) { Task { await app.backupRun(); show(app.backupMessage.isEmpty ? "Backed up" : "Could not back up") } }
                         small("Sign out", theme) { c.signOut(); app.backupMessage = ""; accountMsg = ""; show("Signed out. Your data stays on this phone.") }
-                        small("Delete account", theme) { confirmDelete = true }
+                        // Hidden while account backup is off: the account holds the old app's
+                        // backup, the only copy of the data off this phone (AUDIT should-fix 1).
+                        if AppModel.backupOn { small("Delete account", theme) { confirmDelete = true } }
                     }
                     .padding(.top, 14)
                 } else {

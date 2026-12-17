@@ -16,7 +16,7 @@ struct TrackView: View {
 
     var body: some View {
         let theme = app.theme
-        let s = TrackScreen(day: app.day, records: app.records, content: app.content)
+        let s = app.model("track") { TrackScreen(day: app.day, records: app.records, content: app.content) }
         let chip = ["trends", "history", "muscles"].firstIndex(of: app.trackView) ?? 0
         GeometryReader { geo in
             ScrollView {
@@ -38,7 +38,7 @@ struct TrackView: View {
                     } else if chip == 1 {
                         TrackHistoryView(h: TrackHistory(day: app.day, records: app.records, content: app.content)).rise(1)
                     } else {
-                        MusclesView(m: MusclesScreen(day: app.day, records: app.records, content: app.content)).rise(1)
+                        MusclesView(m: app.model("muscles") { MusclesScreen(day: app.day, records: app.records, content: app.content) }).rise(1)
                     }
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 80)

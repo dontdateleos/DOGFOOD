@@ -13,7 +13,7 @@ struct FuelView: View {
 
     var body: some View {
         let theme = app.theme
-        let s = FuelScreen(day: app.day, records: app.records, content: app.content)
+        let s = app.model("fuel") { FuelScreen(day: app.day, records: app.records, content: app.content) }
         let hydra = app.fuelChip == 1
         let chip = Binding(get: { app.fuelChip }, set: { app.fuelChip = $0 })
         ScrollView {

@@ -388,3 +388,20 @@ final class MigrationTests: XCTestCase {
         XCTAssertEqual(misses, [], "documented fields that did not read as their type")
     }
 }
+
+/* The first launch into a store that already holds records (an earlier launch could not read
+   the old app's files and the first run was answered): only missing keys are added. */
+final class FirstLaunchMergeTests: XCTestCase {
+    func testOnlyMissingKeysAreAdded() {
+        let file = Fixtures.sample
+        let all = Migration.records(from: file)
+        let mine: Set<String> = ["settings:trainingSetup", "entry:2026-06-16", "goals:2026-06-17"]
+        let (recs, report) = Migration.records(from: file, notIn: mine)
+        XCTAssertEqual(Set(report.alreadyHere), mine.intersection(all.records.map(\.key)))
+        XCTAssertFalse(recs.contains { mine.contains($0.key) })
+        XCTAssertEqual(recs.count, all.records.count - report.alreadyHere.count)
+        XCTAssertEqual(report.imported, recs.count)
+        XCTAssertEqual(report.dropped, all.report.dropped)
+        XCTAssertFalse(recs.contains { $0.key == KeyCatalog.loginKey })
+    }
+}

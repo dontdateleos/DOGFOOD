@@ -10,6 +10,9 @@ import StoreCore
    Back up now. The bookkeeping is read and written between awaits, never held across one, so a
    change made while a pass is out is not lost. */
 extension AppModel {
+    /// Info.plist's PMBackupOn: account backup (and Delete account) only when it is true.
+    static var backupOn: Bool { (Bundle.main.object(forInfoDictionaryKey: "PMBackupOn") as? Bool) == true }
+
     private var nowMs: Double { (Date().timeIntervalSince1970 * 1000).rounded() }
 
     /// Notes changed keys for the next push, and schedules one when signed in.
@@ -33,7 +36,7 @@ extension AppModel {
         let c = SyncClient.shared
         // Off in test builds until the side-by-side test (PLAN step 5): the account is shared with
         // the current app, so nothing is pulled or pushed unless Info.plist's PMBackupOn is true.
-        guard (Bundle.main.object(forInfoDictionaryKey: "PMBackupOn") as? Bool) == true else {
+        guard Self.backupOn else {
             backupMessage = "Account backup is off in this test build"; return
         }
         guard let s = c.session, let uid = s.user_id, !backupBusy, cloudAsk == nil else { return }

@@ -311,7 +311,7 @@ struct TrainView: View {
         }, long: true)
     }
     private var stackKey: String {
-        "\(app.recordsRevision)|\(app.day.today)|\(app.srNow?.shown ?? -1)|\(app.chargeNow ?? -1)|\(app.trainType ?? "")"
+        "\(app.recordsVersion)|\(app.day.today)|\(app.srNow?.shown ?? -1)|\(app.chargeNow ?? -1)|\(app.trainType ?? "")"
     }
 
     private func segment(_ theme: Theme) -> some View {
