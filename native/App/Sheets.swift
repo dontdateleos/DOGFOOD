@@ -412,7 +412,7 @@ struct ChargeWhyView: View {
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 4) {
                 Text(w.value.map(JS.str) ?? "\u{2013}").studio(56, 500, tracking: -1).foregroundStyle(theme.ink)
-                if let b = w.band { BandPill(mark: b, filled: true) }
+                if let b = w.band { SheetBandPill(mark: b, filled: true) }
             }
             .offset(y: 8)
         }
@@ -443,7 +443,7 @@ struct ChargeWhyView: View {
 }
 
 /// The band's pill: a dot and the word, white on the band's colour (or outlined in its colour).
-struct BandPill: View {
+struct SheetBandPill: View {
     let mark: Band.Mark
     var filled = true
     static func color(_ k: String) -> Color {
@@ -564,7 +564,7 @@ struct CheckInView: View {
             if let c = s.charge {
                 HStack(alignment: .lastTextBaseline, spacing: 12) {
                     Text(JS.str(c)).studio(76, 400, tracking: -1).foregroundStyle(theme.ink).frame(height: 70)
-                    if let b = s.band { BandPill(mark: b, filled: false).foregroundStyle(theme.ink) }
+                    if let b = s.band { SheetBandPill(mark: b, filled: false).foregroundStyle(theme.ink) }
                 }
                 .padding(.top, 8)
                 if let say = s.say { Text(say).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 12) }
