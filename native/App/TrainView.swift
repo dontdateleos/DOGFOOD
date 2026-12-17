@@ -12,8 +12,9 @@ struct TrainView: View {
     let topInset: CGFloat
     /// How far the page has scrolled, and where the hero's button is: the sticky bar and the
     /// floating button read them.
-    @State private var scrolled: CGFloat = 0
-    @State private var heroButtonY: CGFloat = 1000
+    /// Kept in an object read only by the bar and the button, so scrolling redraws those two and
+    /// not the page (which builds the log sheet and the cards).
+    @State private var sc = TrainScrollState()
     @State private var holding = false
     @State private var dragDay: String? = nil
 
@@ -60,7 +61,8 @@ struct TrainView: View {
                 Spacer(minLength: 120)
             }
             .padding(.top, topInset)
-            .background(GeometryReader { g in Color.clear.preference(key: TrainScrollKey.self, value: -g.frame(in: .named("trainScroll")).minY) })
+            // The page's place in the scroll, on every change (scrollTo included), for the sticky bar.
+            .onGeometryChange(for: CGFloat.self) { -$0.frame(in: .named("trainScroll")).minY } action: { sc.y = $0 }
             .background(alignment: .top) {
                 // First run keeps the band at full strength in Black too, as the old app's setup screen does.
                 BandBackground(color: firstRun ? Tab.train.band : theme.band(.train), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
@@ -76,19 +78,19 @@ struct TrainView: View {
         }
         }
         .coordinateSpace(name: "trainScroll")
-        .onPreferenceChange(TrainScrollKey.self) { scrolled = $0 }
-        .onPreferenceChange(HeroButtonKey.self) { heroButtonY = $0 }
+        .trainScrollOffset { sc.y = $0 }
+        .onPreferenceChange(HeroButtonKey.self) { sc.heroY = $0 }
         .scrollIndicators(.hidden).contourScroll()
         .background(theme.paper)
         .overlay(alignment: .bottom) { if firstRun { Colophon(theme: theme).padding(.bottom, 81) } }
-        .overlay(alignment: .top) { if !firstRun { stickyBar(theme) } }
-        .overlay(alignment: .bottom) { if !firstRun && !app.trainWeek { fab(TrainScreen(app.today), theme).padding(.bottom, 96) } }
+        .overlay(alignment: .top) { if !firstRun { ScrollGated(sc: sc) { stickyBar(theme, scrolled: $0.y) } } }
+        .overlay(alignment: .bottom) { if !firstRun && !app.trainWeek { ScrollGated(sc: sc) { fab(theme, heroButtonY: $0.heroY).padding(.bottom, 96) } } }
     }
 
     // MARK: the sticky bar, the floating button and the strip
 
     /// Scrolled past the header, the tab's band stays as a compact bar with its name.
-    @ViewBuilder private func stickyBar(_ theme: Theme) -> some View {
+    @ViewBuilder private func stickyBar(_ theme: Theme, scrolled: CGFloat) -> some View {
         if scrolled > 90 {
             HStack { Text("Train").studio(17, 500).foregroundStyle(theme.ink); Spacer() }
                 .padding(.horizontal, gutter).padding(.top, topInset).frame(height: topInset + 44, alignment: .bottom).padding(.bottom, 0)
@@ -102,7 +104,7 @@ struct TrainView: View {
     /// logFab: once the hero's button has gone under the top, the button floats bottom right
     /// (Start, Resume, Edit, Log). Held on a planned lift not yet started, it logs the session as
     /// planned.
-    @ViewBuilder private func fab(_ s: TrainScreen, _ theme: Theme) -> some View {
+    @ViewBuilder private func fab(_ theme: Theme, heroButtonY: CGFloat) -> some View {
         let t = app.today
         let show = heroButtonY < topInset + 60
         HStack(alignment: .bottom) {
@@ -163,17 +165,19 @@ struct TrainView: View {
                 Button {
                     app.write(TrainMore.revertAdjustment(today: app.day.today)); app.showToast("Back to as planned")
                 } label: {
-                    HStack(spacing: 22) {
-                        Image(systemName: "bolt.fill").font(.system(size: 20)).frame(width: 26)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(a.title).studio(20, 400)
-                            Text(a.sub).studio(15, 500).fixedSize(horizontal: false, vertical: true)
+                    // .s2-alert: a pale pink (#FFF0F6) in White, a faint lift with a top rule in Black.
+                    HStack(spacing: 14) {
+                        Image(systemName: "bolt.fill").font(.system(size: 18)).frame(width: 22)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(a.title).studio(16, 500)
+                            Text(a.sub).studio(13, 500).fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 0)
                     }
                     .foregroundStyle(theme.ink)
-                    .padding(.vertical, 16).padding(.horizontal, 18)
-                    .background(theme.band(.train).opacity(0.12))
+                    .padding(.vertical, 11).padding(.horizontal, 14).frame(minHeight: 44)
+                    .background(theme.mode == .black ? Color.white.opacity(0.06) : Color(hex: 0xFFF0F6))
+                    .overlay(alignment: .top) { if theme.mode == .black { Rectangle().fill(Color.white.opacity(0.14)).frame(height: 1) } }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.studio)
@@ -184,12 +188,12 @@ struct TrainView: View {
             Rule(theme: theme)
             Button { app.trainSheet = .dayOptions(app.day.today) } label: {
                 HStack(spacing: 22) {
-                    Image(systemName: "slider.horizontal.3").font(.system(size: 20, weight: .semibold)).frame(width: 26)
-                    Text("Change today\u{2019}s plan").studio(20, 400)
+                    Image(systemName: "slider.horizontal.3").font(.system(size: 18, weight: .semibold)).frame(width: 26)
+                    Text("Change today\u{2019}s plan").studio(16, 500)
                     Spacer()
                     ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 16, height: 16)
                 }
-                .foregroundStyle(theme.ink).frame(height: 64).contentShape(Rectangle())
+                .foregroundStyle(theme.ink).frame(height: 60).contentShape(Rectangle())
             }
             .buttonStyle(.studio)
         }
@@ -201,19 +205,19 @@ struct TrainView: View {
     private func stageRow(_ r: TrainMore.Row, icon: String, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             HStack(spacing: 22) {
-                Image(systemName: icon).font(.system(size: 20)).frame(width: 26)
+                Image(systemName: icon).font(.system(size: 18)).frame(width: 26)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(r.title).studio(20, 400)
-                    Text(r.sub).studio(15, 500)
+                    Text(r.title).studio(16, 500)
+                    Text(r.sub).studio(13, 500)
                 }
                 Spacer()
                 if !r.meta.isEmpty {
-                    Text(r.meta).studio(15, 500).padding(.horizontal, 16).frame(height: 36)
+                    Text(r.meta).studio(13, 500).padding(.horizontal, 12).frame(height: 28)
                         .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1))
                 }
                 ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 16, height: 16)
             }
-            .foregroundStyle(theme.ink).frame(height: 76).contentShape(Rectangle())
+            .foregroundStyle(theme.ink).frame(height: 60).contentShape(Rectangle())
         }
         .buttonStyle(.studio)
     }
@@ -222,7 +226,7 @@ struct TrainView: View {
     private func card(_ c: TrainMore.Card, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Rule(theme: theme)
-            Text(c.title).studio(34, 300, tracking: -0.9).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 18)
+            Text(c.title).studio(30, 300, tracking: -0.6).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 18)
             ForEach(Array(c.signals.enumerated()), id: \.offset) { _, sg in
                 Text(sg).studio(17, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
             }
@@ -566,9 +570,28 @@ struct WeekGlyph: View {
     }
 }
 
-struct TrainScrollKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+@Observable final class TrainScrollState {
+    var y: CGFloat = 0
+    var heroY: CGFloat = 1000
+}
+/// Reads the scroll state in its own body, so only it redraws as the page scrolls.
+private struct ScrollGated<C: View>: View {
+    let sc: TrainScrollState
+    @ViewBuilder let content: (TrainScrollState) -> C
+    var body: some View { content(sc) }
+}
+
+/// The scroll view's own offset where the system gives it (iOS 18); iOS 17 has the content's frame above.
+private struct TrainScrollOffset: ViewModifier {
+    let set: (CGFloat) -> Void
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in set(y) }
+        } else { content }
+    }
+}
+extension View {
+    fileprivate func trainScrollOffset(_ set: @escaping (CGFloat) -> Void) -> some View { modifier(TrainScrollOffset(set: set)) }
 }
 struct HeroButtonKey: PreferenceKey {
     static var defaultValue: CGFloat = 1000

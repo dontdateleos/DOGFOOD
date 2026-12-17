@@ -112,6 +112,12 @@ final class TrainMoreTests: XCTestCase {
 
     /// Each option as the old app wrote it on the sample (moveDayPlan, the day menu's acts,
     /// swapDayForBest, chargeTrimBtn, skipTodayWorkoutBtn).
+    func testPlaceBlock() {
+        XCTAssertEqual(TrainMore.placeBlock(date: "2026-06-18", slot: "pm", type: "run").value?.description, #"{"type":"run","details":{"distanceKm":null,"notes":""}}"#)
+        XCTAssertEqual(TrainMore.placeBlock(date: "2026-06-18", slot: "pm", type: "strength").key, "weekplan:2026-06-18:pm")
+        XCTAssertEqual(TrainMore.placeBlock(date: "2026-06-18", slot: "am", type: "mobility").value?.description, #"{"type":"mobility","details":{"stretches":[]}}"#)
+    }
+
     func testDayActions() {
         func keys(_ o: ProgramMore.Outcome) -> [String: String?] {
             var out: [String: String?] = [:]

@@ -544,6 +544,17 @@ public enum TrainMore {
         }
         return ProgramMore.outcome(records, p, r.message, error: !r.ok)
     }
+    /// placeBlock: "Add a session" puts an empty block of the picked type in the slot.
+    public static func placeBlock(date: String, slot: String, type: String) -> RecordWrite {
+        var details = JSONObject()
+        switch type {
+        case "strength": details["exercises"] = .array([])
+        case "run": details["distanceKm"] = .null; details["notes"] = .string("")
+        default: details["stretches"] = .array([])
+        }
+        var b = JSONObject(); b["type"] = .string(type); b["details"] = .object(details)
+        return (key: "weekplan:\(date):\(slot)", value: .object(b))
+    }
     /// moveDayPlan: the two days trade everything.
     public static func moveDay(_ from: String, to: String, day: AppDay, records: RecordBag, content: EngineContent) -> ProgramMore.Outcome {
         let p = PlanBridge.planner(records, content: content, today: day.today)

@@ -65,7 +65,17 @@ struct PickListSheet: View {
     let search: Bool
     let pick: (Item) -> Void
     let close: () -> Void
+    /// Swap lift: each row has Pin beside Use, as the web's s3-pinb (settings:pinnedExercises).
+    var pinnable = false
     @State private var q = ""
+
+    private var pinned: [String] { app.records["settings:pinnedExercises"]?.array?.compactMap(\.string) ?? [] }
+    private func togglePin(_ id: String) {
+        var list = pinned
+        if let i = list.firstIndex(of: id) { list.remove(at: i) } else { list.append(id) }
+        app.write([(key: "settings:pinnedExercises", value: .array(list.map { .string($0) }))])
+        Haptics.play(.tick)
+    }
 
     var body: some View {
         let theme = app.theme
@@ -80,7 +90,19 @@ struct PickListSheet: View {
                     .padding(.vertical, 8)
             }
             let shown = q.isEmpty ? items : items.filter { $0.title.localizedCaseInsensitiveContains(q) }
-            if shown.isEmpty {
+            let typed = q.trimmingCharacters(in: .whitespaces)
+            // Add a lift takes any name, as the web's free-typed row: one not in the library goes in as typed.
+            if search, !typed.isEmpty, !items.contains(where: { $0.title.caseInsensitiveCompare(typed) == .orderedSame }) {
+                Button { pick(Item(id: typed, title: typed, sub: "")) } label: {
+                    HStack {
+                        Text("Add \u{201C}\(typed)\u{201D}").studio(16, 500).foregroundStyle(theme.ink)
+                        Spacer()
+                        Text("ADD").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
+                    }
+                    .frame(minHeight: 56).contentShape(Rectangle())
+                }
+                .buttonStyle(.studio)
+            } else if shown.isEmpty {
                 Text(search ? "No lift by that name." : "No other exercises for this area.").studio(15, 400).foregroundStyle(theme.dim).padding(.vertical, 12)
             }
             ScrollView {
@@ -94,10 +116,24 @@ struct PickListSheet: View {
                                 }
                                 Spacer()
                                 Text(search ? "ADD" : "USE").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
+                                if pinnable { Spacer().frame(width: 64) }
                             }
                             .frame(minHeight: 56).contentShape(Rectangle())
                         }
                         .buttonStyle(.studio)
+                        .overlay(alignment: .trailing) {
+                            if pinnable {
+                                let on = pinned.contains(it.id)
+                                Button { togglePin(it.id) } label: {
+                                    Text(on ? "PINNED" : "PIN").studio(10, 500, tracking: 0.8).foregroundStyle(on ? theme.paper : theme.ink)
+                                        .padding(.horizontal, 8).frame(height: 26)
+                                        .background(Capsule().fill(on ? theme.ink : .clear))
+                                        .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
+                                }
+                                .buttonStyle(.studio)
+                                .accessibilityAddTraits(on ? .isSelected : [])
+                            }
+                        }
                         Rule(theme: theme)
                     }
                 }
@@ -147,12 +183,12 @@ struct InjuryCheckSheet: View {
         let theme = app.theme
         StudioSheetFrame(title: "Injury check", close: close) {
             ForEach(Array(items.enumerated()), id: \.offset) { i, it in
-                Text(it.question.uppercased()).studio(12, 500, tracking: 1.2).foregroundStyle(theme.ink).padding(.top, i == 0 ? 14 : 26)
+                Text(it.question.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).padding(.top, i == 0 ? 14 : 26)
                 HStack(spacing: 5) {
                     ForEach(0...10, id: \.self) { v in
                         let on = picks.indices.contains(i) && picks[i] == v
                         Button { if picks.indices.contains(i) { picks[i] = v } } label: {
-                            Text("\(v)").studio(14, 500).foregroundStyle(on ? theme.paper : theme.ink)
+                            Text("\(v)").studio(12, 500).foregroundStyle(on ? theme.paper : theme.ink)
                                 .frame(maxWidth: .infinity).frame(height: 44)
                                 .background(RoundedRectangle(cornerRadius: 8).fill(on ? theme.ink : .clear))
                                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(v == it.last ? theme.ink : theme.line, lineWidth: v == it.last ? 1.5 : 1))
@@ -162,7 +198,7 @@ struct InjuryCheckSheet: View {
                     }
                 }
                 .padding(.top, 12)
-                Text(it.hint).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 8)
+                Text(it.hint).studio(11, 500).foregroundStyle(theme.ink).padding(.top, 8)
                 FlowChips(chips: it.chips.map(\.label), on: Set(flags.indices.contains(i) ? it.chips.filter { flags[i].contains($0.key) }.map(\.label) : []), theme: theme) { label in
                     guard flags.indices.contains(i), let c = it.chips.first(where: { $0.label == label }) else { return }
                     if let k = flags[i].firstIndex(of: c.key) { flags[i].remove(at: k) } else { flags[i].append(c.key) }
@@ -170,7 +206,7 @@ struct InjuryCheckSheet: View {
                 .padding(.top, 12)
             }
             PillButton(title: TrainMore.injuryButton(items, picks: picks.isEmpty ? items.map(\.last) : picks), theme: theme,
-                       height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) {
+                       height: 40, padding: 0, size: 12, tracking: 1.44, fullWidth: true) {
                 let r = TrainMore.saveInjuryCheck(items, picks: picks, flags: flags, records: app.records, day: app.day)
                 app.write(r.writes)
                 close()
@@ -192,12 +228,13 @@ struct FlowChips: View {
     let theme: Theme
     let tap: (String) -> Void
     var body: some View {
-        TrainChipLayout(spacing: 8) {
+        // .ic-flag: 11 pt, 40 high, and each row's chips grow to fill it (flex: 1 0 auto).
+        TrainChipLayout(spacing: 6, fill: true) {
             ForEach(chips, id: \.self) { c in
                 let sel = on.contains(c)
                 Button { tap(c) } label: {
-                    Text(c).studio(13, 500).foregroundStyle(sel ? theme.paper : theme.ink)
-                        .padding(.horizontal, 14).frame(height: 36)
+                    Text(c).studio(11, 500).foregroundStyle(sel ? theme.paper : theme.ink)
+                        .padding(.horizontal, 12).frame(maxWidth: .infinity).frame(height: 40)
                         .background(Capsule().fill(sel ? theme.ink : .clear))
                         .overlay(Capsule().strokeBorder(sel ? theme.ink : theme.line, lineWidth: 1))
                 }
@@ -209,6 +246,8 @@ struct FlowChips: View {
 
 struct TrainChipLayout: Layout {
     var spacing: CGFloat = 8
+    /// Share each row's spare width among its chips, as flex-grow.
+    var fill = false
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let w = proposal.width ?? 360
         var x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0
@@ -220,12 +259,25 @@ struct TrainChipLayout: Layout {
         return CGSize(width: w, height: y + row)
     }
     func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = b.minX, y = b.minY, row: CGFloat = 0
+        // Break into rows first, then place each row, its spare width shared when filling.
+        var rows: [[(LayoutSubview, CGSize)]] = [[]]
+        var x: CGFloat = 0
         for s in subviews {
             let z = s.sizeThatFits(.unspecified)
-            if x > b.minX && x + z.width > b.maxX { x = b.minX; y += row + spacing; row = 0 }
-            s.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(z))
-            x += z.width + spacing; row = max(row, z.height)
+            if x > 0 && x + z.width > b.width { rows.append([]); x = 0 }
+            rows[rows.count - 1].append((s, z)); x += z.width + spacing
+        }
+        var y = b.minY
+        for r in rows where !r.isEmpty {
+            let used = r.reduce(0) { $0 + $1.1.width } + spacing * CGFloat(r.count - 1)
+            let extra = fill ? max(0, b.width - used) / CGFloat(r.count) : 0
+            var px = b.minX, h: CGFloat = 0
+            for (s, z) in r {
+                let w = z.width + extra
+                s.place(at: CGPoint(x: px, y: y), proposal: ProposedViewSize(width: w, height: z.height))
+                px += w + spacing; h = max(h, z.height)
+            }
+            y += h + spacing
         }
     }
 }
@@ -237,6 +289,8 @@ struct DayOptionsSheet: View {
     let date: String
     let close: () -> Void
     @State private var open: String? = nil
+    /// "Add a session": the slot waiting for a type, picked in place as the web's "What did you do?".
+    @State private var addSlot: String? = nil
 
     var body: some View {
         let theme = app.theme
@@ -284,7 +338,7 @@ struct DayOptionsSheet: View {
                         }
                         .buttonStyle(.studio)
                         if open == r.key {
-                            if r.key == "move" { moveStrip(o, theme) } else {
+                            if r.key == "move" { moveStrip(o, theme) } else if r.key == "edit", addSlot != nil { typePick(theme) } else {
                                 VStack(alignment: .leading, spacing: 0) {
                                     ForEach(Array(r.subs.enumerated()), id: \.offset) { _, s in
                                         Button { act(s) } label: {
@@ -338,14 +392,50 @@ struct DayOptionsSheet: View {
         .padding(.bottom, 12)
     }
 
+    private func typePick(_ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("WHAT DID YOU DO?").studio11dim(theme)
+            HStack(spacing: 8) {
+                ForEach([("strength", "Lifted"), ("run", "Ran"), ("mobility", "Stretched")], id: \.0) { t in
+                    Button { place(t.0) } label: {
+                        Text(t.1).studio(15, 500).foregroundStyle(theme.ink)
+                            .frame(maxWidth: .infinity).frame(height: 48)
+                            .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.studio)
+                }
+            }
+        }
+        .padding(.leading, 42).padding(.bottom, 14)
+    }
+
+    /// placeBlock, then the editor: today opens the log sheet on the new session.
+    private func place(_ type: String) {
+        guard let slot = addSlot else { return }
+        app.write([TrainMore.placeBlock(date: date, slot: slot, type: type)])
+        app.showToast("\(type) scheduled")
+        Haptics.play(.tick)
+        close()
+        if date == app.day.today { app.trainType = type; app.openLog(); if type == "strength" { app.logStage = .lifts } } else { app.openBuildDay(date) }
+    }
+
     private func tapRow(_ r: TrainMore.DayOptions.OptRow, _ o: TrainMore.DayOptions) {
         if r.key == "trim", let s = r.subs.first { act(s); return }
         if r.key != "move", r.subs.count == 1 { act(r.subs[0]); return }
-        withAnimation(Motion.collapse.animation) { open = open == r.key ? nil : r.key }
+        withAnimation(Motion.collapse.animation) { addSlot = nil; open = open == r.key ? nil : r.key }
     }
 
     private func act(_ s: TrainMore.DayOptions.Sub) {
-        if s.act == .edit || s.act == .add { close(); app.openBuildDay(date); return }
+        if s.act == .add { withAnimation(Motion.collapse.animation) { open = "edit"; addSlot = s.slot ?? "am" }; return }
+        if s.act == .edit {
+            close()
+            // The log sheet logs today, so today's sessions open there, on the picked session.
+            if date == app.day.today, let slot = s.slot, let type = app.records.object("weekplan:\(date):\(slot)")?.string("type") {
+                app.trainType = type; app.openLog()
+            } else { app.openBuildDay(date) }
+            return
+        }
         guard let out = TrainMore.dayAction(s.act, date: date, slot: s.slot, day: app.day, records: app.records, content: app.content, charge: app.chargeNow) else { return }
         close()
         apply(out)

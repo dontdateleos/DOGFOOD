@@ -22,6 +22,9 @@ struct LogSheetView: View {
     @State private var restPicked: Double? = nil
     /// The card after a lift's last set; it goes by itself or on a tap.
     @State private var summary: LiftSummary? = nil
+    /// Superset: after a set of one half, the sheet jumps to the other half (__s2pickByName), and the
+    /// log bar logs that lift's next set until it is done.
+    @State private var jump: (lift: Int, set: Int)? = nil
     /// Each warm-up and cool-down row's exercise figure, by the row's key (FigureView.swift).
     @State private var drillFigs: [String: String] = [:]
     /// The lift whose ⋯ menu is open; the set row swiped open to Delete; How-to over the sheet;
@@ -74,6 +77,10 @@ struct LogSheetView: View {
                     }
                     .scrollIndicators(.hidden)
                     .ignoresSafeArea(edges: .top)
+                    .onChange(of: jump?.lift) { _, li in
+                        guard let li else { return }
+                        withAnimation(reduce ? nil : Motion.collapse.animation) { proxy.scrollTo("lift-\(li)", anchor: .top) }
+                    }
                     #if DEBUG
                     .task {
                         // -PMScreen loghero: the lift being logged, its figure in the middle of the screen.
@@ -103,7 +110,7 @@ struct LogSheetView: View {
                             }
                         }
                         .padding(.bottom, 22).padding(.horizontal, gutter)
-                    } else if app.logStage == .lifts, let n = s.next { logBar(s, n, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
+                    } else if app.logStage == .lifts, let n = barSet(s) { logBar(s, n, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
                 }
             }
             .ignoresSafeArea(edges: .bottom)
@@ -382,7 +389,21 @@ struct LogSheetView: View {
             .padding(.top, 16)
             Text(s.progressLine.uppercased()).studio(10.5, 500, tracking: 1.05).foregroundStyle(theme.ink).lineLimit(1).padding(.top, 9)
             ForEach(Array(s.lifts.enumerated()), id: \.offset) { li, l in
-                liftCard(li, l, s, theme).padding(.top, li == 0 ? 30.3 : 24)
+                liftCard(li, l, s, theme).id("lift-\(li)").padding(.top, li == 0 ? 30.3 : 24)
+            }
+            if s.lifts.isEmpty {
+                // A session added from Day options starts empty: the web's add-row.
+                Button { withAnimation { pick = .add } } label: {
+                    HStack {
+                        Text("Add a lift").studio(17, 500)
+                        Spacer()
+                        Image(systemName: "plus").font(.system(size: 15, weight: .semibold))
+                    }
+                    .foregroundStyle(theme.ink).frame(minHeight: 56).contentShape(Rectangle())
+                }
+                .buttonStyle(.studio)
+                .overlay(alignment: .bottom) { Rule(theme: theme) }
+                .padding(.top, 30)
             }
             restRow(theme).padding(.top, 24)
             PillButton(title: "Save", theme: theme, height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) { save() }
@@ -519,7 +540,7 @@ struct LogSheetView: View {
             let a = s.alternatives(lift: li)
             PickListSheet(title: "Swap exercise", lead: a.lead, items: a.list.map { .init(id: $0.id, title: $0.name, sub: $0.sub) }, search: false,
                           pick: { it in change { $0.swapLift(li, to: it.title) }; pick = nil; app.showToast("Swapped to \(it.title).") },
-                          close: { pick = nil })
+                          close: { pick = nil }, pinnable: true)
         case .add:
             PickListSheet(title: "Add a lift", lead: nil, items: s.liftNames.map { .init(id: $0, title: $0, sub: "") }, search: true,
                           pick: { it in change { $0.addLift(it.title) }; pick = nil },
@@ -713,10 +734,19 @@ struct LogSheetView: View {
             if let lines = LiveSessionText.set(name: l.name, index: si, sets: l.sets.map { ($0.reps, $0.weight, $0.done) }) {
                 LiveSession.set(lines, title: s.title, restEndsMs: rest?.endsAtMs, charge: NativeBridge.lastCharge)
             }
+            // A superset: on to the other half, 350 ms on, as the web (the first half rests no time).
+            if let o = s.pairOf(lift: li), let to = s.nextAfter(lift: li), s.lifts[to.lift].name == o {
+                Task { try? await Task.sleep(for: .milliseconds(350)); jump = to }
+            } else { jump = nil }
             if let sm = LiftSummary(s, lift: li) {
                 Task { try? await Task.sleep(for: .milliseconds(350)); withAnimation(Motion.liftSummaryIn.animation) { summary = sm } }
             }
         }
+    }
+    /// The set the log bar logs: the superset's other half when the sheet jumped there, else the next.
+    private func barSet(_ s: LogSheet) -> (lift: Int, set: Int)? {
+        if let j = jump, s.lifts.indices.contains(j.lift), s.lifts[j.lift].sets.indices.contains(j.set), !s.lifts[j.lift].sets[j.set].done { return j }
+        return s.next
     }
     private var nowMs: Double { app.clock.now.timeIntervalSince1970 * 1000 }
     private func setRir(_ li: Int, _ r: Int) {

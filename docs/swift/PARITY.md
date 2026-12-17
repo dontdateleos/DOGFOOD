@@ -37,14 +37,14 @@ Counts are at the end (`python3` one-liner there recounts them).
 |---|---|---|
 | Today / Week segment | built | |
 | Session hero: label, title, minutes count-up, tick line, caption, Start | built | |
-| Session-type pills (switch today's type) | built | a run or stretch session opens the log sheet without lift rows (its own form is not ported) |
+| Session-type pills (switch today's type) | built | a run or stretch session opens its own form in the log sheet |
 | Planned lifts with weights; a lift opens How to | built | |
 | How to sheet with the moving figure | built | |
 | Bedtime note (from 19:00 before a hard day) with Remind me at hh:mm | built | with the "tomorrow's weights go up x%" line (chargeAdjustFor); CUTS 14 lists the reminder as cut, built on request |
-| Injury recommendation card and the card stack | part | the daily injury check (with its sheet) and Modify around are built, with Accept / Dismiss kept for the day; the readiness cards (Take today down, heavy leg day near a hard run, deload, holds) are not ported |
+| Injury recommendation card and the card stack | part | built: the injury check, Take today down / Room to push / Hold, devices disagree, the effort-setting line (Change it), Modify around, the spacing cards (hard runs, heavy legs near a hard run), the Charge auto-apply drop; Accept writes the day's adjustment. Not ported: return from a break, deload, completion pattern, remaining demand, run flags, readiness test, variation rotation, week and block review, retest |
 | "−1 rep" note on a lift | built | the row under the session; a tap puts it back as planned (the Studio row has no link) |
 | Warm-up and Cooldown rows on the plan | built | |
-| Change today's plan sheet (Trim, Move, Swap, Edit, Skip, Add second session, Not training this day) | part | Edit and Add open Build's plan for the week (no block editor on Train); the recovery-time reason for Trim is not ported |
+| Change today's plan sheet (Trim, Move, Swap, Edit, Skip, Add second session, Not training this day) | part | Edit opens today's session in the log sheet; Add asks Lifted / Ran / Stretched in place, schedules it and opens it. On another day Edit opens Build's plan (the log sheet logs today only); the recovery-time reason for Trim is not ported |
 | Resume button and "Swipe down to resume logging" | built | |
 | Sticky Train bar | built | |
 | Hold to log | built | |
@@ -75,10 +75,11 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Log timer dot | built | |
 | Finish workout → Session done | built | |
 | Add warm-up sets | built | |
-| Superset, Swap lift, Edit tags, Add a lift, Remove lift | part | a superset skips the rest after its first lift but the next set does not jump to the second; Swap has no Pin; Add a lift picks from the library (no free name) |
+| Superset, Swap lift, Edit tags, Add a lift, Remove lift | built | after a set of one half the sheet scrolls to the other and the log bar logs it; Swap has Pin; Add a lift takes a typed name too |
 | Mark warm-up done | built | |
 | Set type menu (W / D / F) | built | a done set's inline edit strip is the boxes |
-| Flow bar | missing | guided stretching for a stretch session's log; the native log sheet has no stretch or run session form yet |
+| Flow bar | built | the hold card (Start, Now, Pause, Skip, Done; auto rest of 5 s) and the bottom bar |
+| Run and stretch session forms (Ran / Stretched) | part | the same records as the web; distance, time and holds are typed in boxes (no wheels); the half-typed form is not kept as a draft; a stretch save closes the sheet and shows Session done, where the web stays open |
 
 ## Session done
 
