@@ -51,6 +51,7 @@ struct TrackView: View {
             .scrollIndicators(.hidden)
         }
         .background(theme.paper)
+        .onAppear { if !MotionShots.still { app.checkGoals() } }
     }
 
     private func chips(_ chip: Int, _ theme: Theme) -> some View {
@@ -172,7 +173,13 @@ struct TrackView: View {
                     }
                     .foregroundStyle(theme.ink)
                     Spacer(minLength: 6)
-                    if !r.spark.isEmpty { Spark(values: r.spark).stroke(theme.ink.opacity(0.7), lineWidth: 1).frame(width: 62, height: 24).padding(.trailing, 12) }
+                    if !r.spark.isEmpty {
+                        // The line draws itself in as the tab opens (700 ms).
+                        FreshTimeline(ms: Motion.sparkDraw.ms) { k in
+                            Spark(values: r.spark).trim(from: 0, to: Motion.sparkDraw.curve(k)).stroke(theme.ink.opacity(0.7), lineWidth: 1)
+                        }
+                        .frame(width: 62, height: 24).padding(.trailing, 12)
+                    }
                     if let d = r.delta {
                         Text(d.text).studio(12, 500)
                             .foregroundStyle(d.good ? theme.paper : theme.ink)
@@ -316,7 +323,7 @@ struct MusclesView: View {
                 Rule(theme: theme)
             }
             if !m.idle.isEmpty {
-                Button { showIdle.toggle() } label: {
+                Button { withAnimation(Motion.collapse.animation) { showIdle.toggle() } } label: {
                     Text("NOT TRAINED \u{00B7} \(m.idle.count)").studio(11, 500, tracking: 1.1).underline().foregroundStyle(theme.ink)
                 }
                 .buttonStyle(.studio).padding(.leading, 18).padding(.top, 24)

@@ -71,7 +71,9 @@ struct RestView: View {
             HStack(alignment: .bottom, spacing: 0) {
                 ForEach(0..<50, id: \.self) { i in
                     if i > 0 { Spacer(minLength: 0) }
+                    // A tick that runs out fades over 250 ms (the web's opacity .25s), not at once.
                     Rectangle().fill(theme.ink).frame(width: 1.5, height: (i + 1) % 5 == 0 ? 22 : 12).opacity(i < on ? 1 : 0.22)
+                        .animation(MotionShots.still ? nil : .easeInOut(duration: 0.25), value: i < on)
                 }
             }
             .frame(height: 22)

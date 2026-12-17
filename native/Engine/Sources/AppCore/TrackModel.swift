@@ -230,9 +230,19 @@ public struct TrackScreen {
 
     /// The goals card: a line per goal with a lift target ("Squat 120", "Reached" or what is left).
     static func goalLines(day: AppDay, records: RecordBag) -> [(String, String)] {
+        goalStates(day: day, records: records).map { ($0.label, $0.line) }
+    }
+
+    /// celebrateGoals: each lift goal's id (goal:<label>:<target>), its label and whether it is
+    /// reached. The app keeps celebrate-state:<id> and celebrates a goal going from open to done.
+    public static func goalChecks(day: AppDay, records: RecordBag) -> [(id: String, label: String, done: Bool)] {
+        goalStates(day: day, records: records).map { ("goal:" + $0.label.trimmingCharacters(in: .whitespaces).lowercased() + ":" + JS.str($0.target), $0.label, $0.done) }
+    }
+
+    static func goalStates(day: AppDay, records: RecordBag) -> [(label: String, line: String, target: Double, done: Bool)] {
         let dates = records.keys(prefix: "goals:").map { String($0.dropFirst(6)) }.filter { $0 <= day.today }.sorted()
         let list = dates.last.flatMap { records.object("goals:\($0)")?.objects("list") } ?? []
-        var out: [(String, String)] = []
+        var out: [(label: String, line: String, target: Double, done: Bool)] = []
         for g in list.prefix(3) {
             guard let ex = g.string("targetExercise"), !ex.isEmpty, let target = g.number("targetWeight"), target > 0 else { continue }
             let key = ex.lowercased()
@@ -253,7 +263,7 @@ public struct TrackScreen {
             let name = ex.replacingOccurrences(of: "^(barbell|back|dumbbell)\\s+", with: "", options: [.regularExpression, .caseInsensitive])
             let label = name.prefix(1).uppercased() + name.dropFirst() + " " + JS.str(target)
             let toGo = target - now
-            out.append((label, toGo <= 0 ? "Reached" : "Now \(one(now)) kg \u{00B7} \(one(toGo)) kg to go"))
+            out.append((label, toGo <= 0 ? "Reached" : "Now \(one(now)) kg \u{00B7} \(one(toGo)) kg to go", target, toGo <= 0))
         }
         return out
     }

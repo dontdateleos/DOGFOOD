@@ -270,7 +270,7 @@ struct ProgramView: View {
                     }
                 }
                 .buttonStyle(.studio).padding(.leading, 22).padding(.top, 43)
-                Button { more.toggle() } label: {
+                Button { withAnimation(Motion.collapse.animation) { more.toggle() } } label: {
                     Text("MORE OPTIONS " + (more ? "\u{25B4}" : "\u{25BE}")).studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.studio).padding(.top, 57)
@@ -320,7 +320,7 @@ struct ProgramView: View {
                 .padding(.horizontal, 18)
                 PillButton(title: "Generate", theme: theme, height: 48, tracking: 1.65, fullWidth: true) { generate(setup) }
                     .padding(.top, 35)
-                Button { moreWeeks.toggle() } label: {
+                Button { withAnimation(Motion.collapse.animation) { moreWeeks.toggle() } } label: {
                     Text("MORE " + (moreWeeks ? "\u{25B4}" : "\u{25BE}")).studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.studio).padding(.top, 30)

@@ -208,6 +208,17 @@ final class AppModel {
         celebrate(say: say)
     }
 
+    /// celebrateGoals (Track): a lift goal reached since it was last seen gets the rain and
+    /// "Goal reached · Squat 120"; one already reached when first seen is only noted.
+    func checkGoals() {
+        for g in TrackScreen.goalChecks(day: day, records: records) {
+            let sk = "celebrate-state:" + g.id, prev = records.string(sk)
+            let st = Celebration.goalStep(prev: prev, done: g.done)
+            if st.next != prev { write([(key: sk, value: .string(st.next))]) }
+            if st.celebrate { celebrateOnce(g.id, say: "Goal reached \u{00B7} " + g.label) }
+        }
+    }
+
     func showToast(_ t: String, undo: (() -> Void)? = nil, long: Bool = false) {
         toast = t; toastUndo = undo
         Task { @MainActor in

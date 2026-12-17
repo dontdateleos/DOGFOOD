@@ -43,7 +43,7 @@ struct FuelView: View {
                         ForEach(s.rows(hydration: hydra, more: more, health: HealthReader.shared.connected), id: \.key) { r in
                             PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value) {
                                 switch r.key {
-                                case "more": more.toggle()
+                                case "more": withAnimation(Motion.collapse.animation) { more.toggle() }
                                 case "meal": app.sheet = .meal
                                 case "water": app.sheet = .water
                                 case "health": app.settingsPath = ["devices", "health"]; app.settingsOpen = true

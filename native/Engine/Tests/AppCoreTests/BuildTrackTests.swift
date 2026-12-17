@@ -107,6 +107,12 @@ final class BuildTrackTests: XCTestCase {
         XCTAssertEqual(t.performance[2].delta?.text, "\u{2193} 2.3")
         XCTAssertEqual(t.goals.map(\.label), ["Squat 120"])
         XCTAssertEqual(t.goals.map(\.line), ["Reached"])
+        let c = TrackScreen.goalChecks(day: Self.day, records: Self.records)
+        XCTAssertEqual(c.map(\.id), ["goal:squat 120:120"])
+        XCTAssertEqual(c.map(\.done), [true])
+        // Seen reached the first time: noted, not celebrated; reached after being seen open: celebrated.
+        XCTAssertEqual(Celebration.goalStep(prev: nil, done: true).celebrate, false)
+        XCTAssertEqual(Celebration.goalStep(prev: "open", done: true).celebrate, true)
     }
 
     func testSettings() {
