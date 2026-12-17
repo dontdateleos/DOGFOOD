@@ -532,16 +532,22 @@ struct GoalsView: View {
     @Environment(AppModel.self) private var app
     @State private var goals: [Goals.Goal]? = nil
     @State private var editing: UUID? = nil
+    /// What is typed in a field, as typed, until the goal is left (the number is kept as well).
+    @State private var drafts: [String: String] = [:]
 
     var body: some View {
         let theme = app.theme
         let list = goals ?? Goals.board(day: app.day, records: app.records)
         SheetPage(theme: theme, band: Tab.build.band, title: "Goals", back: { app.buildPage = nil }) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("Up to 3. The main one shapes your week.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 2)
-                ForEach(list) { g in
-                    VStack(alignment: .leading, spacing: 0) {
-                        Button { editing = editing == g.id ? nil : g.id } label: {
+                // Two panes, one sheet (the old app's goal list and goal editor): opening a lane
+                // swaps the list for that goal's own fields and an "All goals" back control.
+                if let id = editing, let g = list.first(where: { $0.id == id }) {
+                    editor(g, list, theme).transition(.opacity)
+                } else {
+                    Text("Up to 3. The main one shapes your week.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 2)
+                    ForEach(Goals.sorted(list)) { g in
+                        Button { open(g.id) } label: {
                             HStack(spacing: 0) {
                                 Text(g.roleLabel).studio(15, 500).frame(width: 70, alignment: .leading)
                                 Text(Goals.short(g.type)).studio(15, 500)
@@ -550,30 +556,43 @@ struct GoalsView: View {
                             }
                             .foregroundStyle(theme.ink).padding(.leading, 19).padding(.trailing, 18).frame(height: 47)
                             .overlay(Capsule().strokeBorder(theme.ink.opacity(0.4), lineWidth: 1))
+                            .contentShape(Capsule())
                         }
                         .buttonStyle(.studio)
-                        if editing == g.id { editor(g, list, theme).padding(.top, 10) }
+                        .accessibilityLabel("\(Goals.types.first { $0.key == g.type }?.label ?? g.type), \(g.roleLabel.lowercased()), \(g.lane.isEmpty ? "no target set" : g.lane)")
                     }
-                }
-                if list.count < 3 {
-                    Button {
-                        var l = list; l.append(Goals.Goal(type: "running", role: "also")); goals = l; editing = l.last?.id
-                    } label: {
-                        Text("+ add goal").studio(12, 500).foregroundStyle(theme.ink).frame(maxWidth: .infinity).frame(height: 48)
-                            .overlay(Capsule().strokeBorder(theme.ink.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
+                    if list.count < 3 {
+                        Button {
+                            let l = Goals.adding(list); goals = l; if let last = l.last { open(last.id) }
+                        } label: {
+                            Text("+ add goal").studio(12, 500).foregroundStyle(theme.ink).frame(maxWidth: .infinity).frame(height: 48)
+                                .overlay(Capsule().strokeBorder(theme.ink.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
+                        }
+                        .buttonStyle(.studio).padding(.top, 8)
                     }
-                    .buttonStyle(.studio).padding(.top, 8)
                 }
                 PillButton(title: "Save goals", theme: theme, height: 48, tracking: 1.65, fullWidth: true) {
                     let r = Goals.record(list, day: app.day, records: app.records)
                     app.write([(r.key, r.value)])
                     app.buildPage = nil
                 }
-                .padding(.top, 14)
+                .padding(.top, editing == nil ? 14 : 40)
             }
             .padding(.horizontal, gutter + 10).padding(.top, 12)
+            .animation(Motion.sectionSlide.animation, value: editing)
         }
+        #if DEBUG
+        .onAppear {
+            // -PMScreen goaledit: the main goal open in the editor.
+            if UserDefaults.standard.string(forKey: "PMScreen") == "goaledit", editing == nil {
+                let l = Goals.board(day: app.day, records: app.records); goals = l; editing = l.first?.id
+            }
+        }
+        #endif
     }
+
+    private func open(_ id: UUID?) { editing = id; drafts = [:] }
+    private func draft(_ g: Goals.Goal, _ k: String, _ shown: String) -> String { drafts["\(g.id)\(k)"] ?? shown }
 
     private func update(_ id: UUID, _ list: [Goals.Goal], _ f: (inout Goals.Goal) -> Void) {
         var l = list
@@ -581,36 +600,102 @@ struct GoalsView: View {
         goals = l
     }
 
+    /// One goal's form: Type, then what that type asks (power for strength; distance, time and
+    /// race day for running), how much it matters, and Remove.
     private func editor(_ g: Goals.Goal, _ list: [Goals.Goal], _ theme: Theme) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Picker("Goal", selection: Binding(get: { g.type }, set: { v in update(g.id, list) { $0.type = v } })) {
-                ForEach(Goals.types, id: \.key) { Text($0.label).tag($0.key) }
+        let fields = Goals.fields(g.type)
+        return VStack(alignment: .leading, spacing: 0) {
+            Button { open(nil) } label: {
+                Text("\u{2039} ALL GOALS").studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink)
+                    .padding(.horizontal, 18).frame(height: 39)
+                    .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).contentShape(Capsule())
             }
-            .pickerStyle(.menu).tint(theme.ink)
-            if g.type == "running" {
-                field("Distance (km)", g.targetDistance) { v in update(g.id, list) { $0.targetDistance = v } }
-                field("Time (min)", g.targetTime) { v in update(g.id, list) { $0.targetTime = v } }
-            } else {
-                TextField("Lift (e.g. Back Squat)", text: Binding(get: { g.targetExercise }, set: { v in update(g.id, list) { $0.targetExercise = v } }))
-                    .font(Inter.font(14, 500)).foregroundStyle(theme.ink)
-                field("Target (kg)", g.targetWeight) { v in update(g.id, list) { $0.targetWeight = v } }
-            }
-            HStack(spacing: 18) {
-                if g.role != "main" {
-                    Button("Make main") { var l = list.map { x -> Goals.Goal in var y = x; y.role = x.id == g.id ? "main" : "also"; return y }
-                        l.sort { ($0.role == "main" ? 0 : 1) < ($1.role == "main" ? 0 : 1) }; goals = l }
+            .buttonStyle(.studio)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 0) {
+                    Text("Type").studio(11.5, 500).frame(width: 122, alignment: .leading)
+                    Menu {
+                        ForEach(Goals.formTypes, id: \.key) { t in Button(t.label) { Haptics.play(.tick); update(g.id, list) { $0.type = t.key } } }
+                    } label: {
+                        HStack {
+                            Text(Goals.types.first { $0.key == g.type }?.label ?? g.type).studio(16, 500).lineLimit(1).minimumScaleFactor(0.7)
+                            Spacer(minLength: 4)
+                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
+                        }
+                        .foregroundStyle(theme.ink).padding(.horizontal, 14).frame(height: 27)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(theme.mode == .black ? Color.white.opacity(0.06) : Color.white))
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0xDED6C6), lineWidth: 1.5))
+                    }
+                    .accessibilityLabel("Type")
                 }
+                .padding(.top, 30)
+                if fields.contains("distance") {
+                    textRow("Target distance (km)", "or leave blank", draft(g, "km", g.targetDistance.map { JS.str($0) } ?? ""), decimal: true) { v in
+                        drafts["\(g.id)km"] = v; update(g.id, list) { $0.targetDistance = Double(v.replacingOccurrences(of: ",", with: ".")) }
+                    }
+                    .padding(.top, 14)
+                }
+                if fields.contains("time") {
+                    textRow("Target time", "h:mm:ss", draft(g, "time", g.targetTime.map(Goals.timeText) ?? "")) { v in
+                        drafts["\(g.id)time"] = v; update(g.id, list) { $0.targetTime = Goals.minutes(v) }
+                    }
+                    .padding(.top, 6)
+                }
+                if fields.contains("date") {
+                    textRow("Race day", "yyyy-mm-dd", draft(g, "date", g.targetDate ?? "")) { v in
+                        drafts["\(g.id)date"] = v; update(g.id, list) { $0.targetDate = v.isEmpty ? nil : v }
+                    }
+                    .padding(.top, 6)
+                }
+                if fields.contains("power") {
+                    Button { update(g.id, list) { $0.power.toggle() } } label: {
+                        HStack(spacing: 20) {
+                            TickCircle(on: g.power, theme: theme)
+                            Text("Train it explosively \u{2014} start sessions with power work").studio(13, 500).multilineTextAlignment(.leading)
+                        }
+                        .foregroundStyle(theme.ink).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.studioTick).padding(.top, 28)
+                }
+                Text("How much does this one matter?").studio(16, 500).foregroundStyle(theme.ink).padding(.top, 32)
+                VStack(spacing: 8) {
+                    ForEach(Goals.roles, id: \.key) { r in
+                        let on = g.role == r.key
+                        Button { goals = Goals.setRole(list, g.id, r.key) } label: {
+                            Text(r.ask.uppercased()).studio(12, 500, tracking: 1.6).multilineTextAlignment(.center)
+                                .foregroundStyle(on ? theme.paper : theme.ink).padding(.horizontal, 20)
+                                .frame(maxWidth: .infinity).frame(minHeight: 48)
+                                .background(Capsule().fill(on ? theme.ink : .clear))
+                                .overlay(Capsule().strokeBorder(theme.ink.opacity(on ? 0 : 0.35), lineWidth: 1))
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.studioTick)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                    }
+                }
+                .padding(.top, 14)
                 if list.count > 1 {
-                    Button("Remove") { var l = list.filter { $0.id != g.id }; if !l.contains(where: { $0.role == "main" }) { l[0].role = "main" }; goals = l; editing = nil }
+                    Button { goals = Goals.removing(list, g.id); open(nil) } label: {
+                        Text("REMOVE THIS GOAL").studio(12, 500, tracking: 1.6).foregroundStyle(theme.ink)
+                            .frame(maxWidth: .infinity).frame(height: 48)
+                            .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).contentShape(Capsule())
+                    }
+                    .buttonStyle(.studio).padding(.top, 25)
                 }
             }
-            .font(Inter.font(13, 500)).foregroundStyle(theme.ink)
+            .padding(.horizontal, 22)
         }
-        .padding(.horizontal, 19)
     }
 
-    private func field(_ label: String, _ v: Double?, _ set: @escaping (Double?) -> Void) -> some View {
-        TextField(label, text: Binding(get: { v.map { JS.str($0) } ?? "" }, set: { set(Double($0.replacingOccurrences(of: ",", with: "."))) }))
-            .keyboardType(.decimalPad).font(Inter.font(14, 500))
+    private func textRow(_ label: String, _ placeholder: String, _ v: String, decimal: Bool = false, _ set: @escaping (String) -> Void) -> some View {
+        HStack(spacing: 0) {
+            Text(label).studio(11.5, 500).frame(width: 122, alignment: .leading)
+            VStack(spacing: 0) {
+                TextField(placeholder, text: Binding(get: { v }, set: set)).font(Inter.font(16, 400)).frame(height: 38)
+                    .keyboardType(decimal ? .decimalPad : .numbersAndPunctuation)
+                Rectangle().fill(app.theme.ink.opacity(0.3)).frame(height: 1)
+            }
+        }
+        .foregroundStyle(app.theme.ink)
     }
 }

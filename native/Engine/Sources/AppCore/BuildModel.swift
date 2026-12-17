@@ -326,10 +326,32 @@ public enum Goals {
         }
         return [g["targetExercise"].str ?? "", g["targetWeight"].num.flatMap { $0 != 0 ? JS.str($0) + "kg" : nil } ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
     }
+    /// parseRaceTime: "h:mm:ss", "m:ss" or minutes, to minutes (to the thousandth); nil if not a time.
+    public static func minutes(_ v: String) -> Double? {
+        let t = v.trimmingCharacters(in: .whitespaces)
+        let p = t.split(whereSeparator: { $0 == ":" || $0 == "." }).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard !p.isEmpty, p.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isASCII) && $0.allSatisfy(\.isNumber) }) else { return nil }
+        let n = p.compactMap { Double($0) }
+        let m = n.count >= 3 ? n[0] * 60 + n[1] + n[2] / 60 : n.count == 2 ? n[0] + n[1] / 60 : n[0]
+        return m > 0 ? JS.round(m * 1000) / 1000 : nil
+    }
     /// goalTimeText: minutes as m:ss or h:mm:ss.
     public static func timeText(_ min: Double) -> String {
         let s = Int(JS.round(min * 60)), h = s / 3600, m = (s % 3600) / 60, ss = s % 60
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, ss) : String(format: "%d:%02d", m, ss)
+    }
+
+    /// GOAL_ROLES and GOAL_ROLE_LABEL: the main one, also training it, or just keeping it.
+    public static let roles: [(key: String, label: String, ask: String)] = [
+        ("main", "Main", "The main thing \u{2014} build the week round it"),
+        ("also", "Also", "Also training it"),
+        ("maintenance", "Keeping", "Just keeping it \u{2014} don\u{2019}t let it compete")]
+    /// The Type select's choices (the old app's form offers these three).
+    public static var formTypes: [(key: String, label: String)] { Array(types.prefix(3)) }
+    /// GOAL_TYPE_FIELDS: what the form shows for each type (exercise and weight stay hidden in the
+    /// Studio form, kept as they were; a race has a day).
+    public static func fields(_ type: String) -> [String] {
+        ["strength": ["power"], "hypertrophy": [], "running": ["distance", "time", "date"]][type] ?? []
     }
 
     public struct Goal: Equatable, Identifiable {
@@ -341,10 +363,12 @@ public enum Goals {
         public var targetDistance: Double? = nil
         public var targetTime: Double? = nil
         public var targetDate: String? = nil
+        /// Train it explosively (a strength goal only).
+        public var power = false
         /// Fields the form does not show, kept as they were.
         public var rest = JSONObject()
         public init(type: String, role: String) { self.type = type; self.role = role }
-        public var roleLabel: String { role == "main" ? "Main" : "Also" }
+        public var roleLabel: String { Goals.roles.first { $0.key == role }?.label ?? "Also" }
         public var lane: String { Goals.laneText(PlanBridge.value(json)) }
         public var json: JSONValue {
             var o = rest
@@ -355,7 +379,9 @@ public enum Goals {
             o["targetDistance"] = targetDistance.map { .number($0) } ?? .null
             o["targetTime"] = targetTime.map { .number($0) } ?? .null
             o["targetDate"] = targetDate.map { .string($0) } ?? .null
-            o["isMaintenance"] = o["isMaintenance"] ?? .bool(false)
+            // isMaintenance is written from the role (goalDraftList); power only on a strength goal.
+            o["isMaintenance"] = .bool(role == "maintenance")
+            o["power"] = .bool(type == "strength" && power)
             return .object(o)
         }
     }
@@ -366,7 +392,10 @@ public enum Goals {
         let dates = records.keys(prefix: "goals:").map { String($0.dropFirst(6)) }.filter { $0 <= day.today }.sorted()
         let list = dates.last.flatMap { records.object("goals:\($0)")?.objects("list") } ?? []
         var out = list.enumerated().map { i, o -> Goal in
-            var g = Goal(type: o.string("type") ?? "strength", role: o.string("role") ?? (i == 0 ? "main" : "also"))
+            // goalRoleOf: a saved role, else maintenance if flagged, else main for the first.
+            let saved = o.string("role").flatMap { r in roles.contains { $0.key == r } ? r : nil }
+            var g = Goal(type: o.string("type") ?? "strength", role: saved ?? ((o.bool("isMaintenance") ?? false) ? "maintenance" : (i == 0 ? "main" : "also")))
+            g.power = o.bool("power") ?? false
             g.targetExercise = o.string("targetExercise") ?? ""
             g.targetWeight = o.number("targetWeight"); g.targetDistance = o.number("targetDistance")
             g.targetTime = o.number("targetTime"); g.targetDate = o.string("targetDate")
@@ -374,8 +403,39 @@ public enum Goals {
             return g
         }
         if out.isEmpty { out = [Goal(type: "strength", role: "main")] }
-        if !out.contains(where: { $0.role == "main" }) { out[0].role = "main" }
-        return out.sorted { ($0.role == "main" ? 0 : 1) < ($1.role == "main" ? 0 : 1) }
+        return sorted(normalised(out))
+    }
+
+    /// goalDraftSorted: main, also, keeping; same-role goals in the order they were added.
+    public static func sorted(_ goals: [Goal]) -> [Goal] {
+        let rank = ["main": 0, "also": 1, "maintenance": 2]
+        return goals.enumerated().sorted { a, b in
+            let d = (rank[a.element.role] ?? 1) - (rank[b.element.role] ?? 1)
+            return d != 0 ? d < 0 : a.offset < b.offset
+        }.map(\.element)
+    }
+    /// normaliseGoalRoles: a main whenever there is anything that can be one.
+    public static func normalised(_ goals: [Goal]) -> [Goal] {
+        var l = goals
+        if l.contains(where: { $0.role == "main" }) { return l }
+        if let i = l.firstIndex(where: { $0.role != "maintenance" }) { l[i].role = "main" }
+        return l
+    }
+    /// setGoalRole: picking main demotes the one that was main.
+    public static func setRole(_ goals: [Goal], _ id: UUID, _ role: String) -> [Goal] {
+        var l = goals.map { g -> Goal in var g = g; if role == "main", g.id != id, g.role == "main" { g.role = "also" }; return g }
+        if let i = l.firstIndex(where: { $0.id == id }) { l[i].role = role }
+        return normalised(l)
+    }
+    /// addGoalRow: a Strength goal, "also" unless it is the first.
+    public static func adding(_ goals: [Goal]) -> [Goal] {
+        guard goals.count < 3 else { return goals }
+        return normalised(goals + [Goal(type: "strength", role: goals.isEmpty ? "main" : "also")])
+    }
+    /// The Remove button: never the last goal.
+    public static func removing(_ goals: [Goal], _ id: UUID) -> [Goal] {
+        guard goals.count > 1 else { return goals }
+        return normalised(goals.filter { $0.id != id })
     }
 
     /// goals:<today> after Save: the list, and the skill goals of the record standing today.
@@ -384,7 +444,7 @@ public enum Goals {
         let dates = records.keys(prefix: "goals:").map { String($0.dropFirst(6)) }.filter { $0 <= day.today }.sorted()
         var o = records.object(key) ?? JSONObject()
         o.setString("date", day.today)
-        o["list"] = .array(goals.prefix(3).map(\.json))
+        o["list"] = .array(sorted(normalised(goals)).prefix(3).map(\.json))
         if o["skillGoals"] == nil { o["skillGoals"] = dates.last.flatMap { records.object("goals:\($0)")?["skillGoals"] } ?? .array([]) }
         return (key, .object(o))
     }

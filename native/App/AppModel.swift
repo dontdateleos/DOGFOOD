@@ -114,6 +114,7 @@ final class AppModel {
             case "weights": tab = .build; settingsOpen = true; settingsPath = ["about", "weights"]
             case "appearance": tab = .build; settingsOpen = true; settingsPath = ["display", "appearance"]
             case "block": tab = .build; buildPage = .block
+            case "goaledit": tab = .build; buildPage = .goals
             case "onboarding": tab = .train
             case "meal": tab = .fuel; sheet = .meal
             case "water": tab = .fuel; fuelChip = 1; sheet = .water

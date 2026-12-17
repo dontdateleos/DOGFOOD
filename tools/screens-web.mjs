@@ -76,6 +76,8 @@ const SCREENS = {
   account:  async pg => { await SCREENS.backup(pg); await clickText(pg, '#panel-settings .group-head', 'Account & backup'); },
   /* Settings › Display › Appearance, as the iPhone app shows it (the native-only Haptics row). */
   appearance: async pg => { await pg.evaluate(() => document.documentElement.classList.add('native-app')); await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[1].click()); await pg.waitForTimeout(1200); await clickText(pg, '#panel-settings .group-head', 'Appearance'); },
+  /* Build › Goals with the main goal open in its editor (Type, power, how much it matters, Remove). */
+  goaledit: async pg => { await tab('plan')(pg); await pg.evaluate(() => document.querySelectorAll('#panel-plan .s2-menu .row')[2].click()); await pg.waitForTimeout(1200); await pg.evaluate(() => document.querySelector('#goalListRows .goal-lane').click()); await pg.waitForTimeout(800); },
   devices:  async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[0].click()); await pg.waitForTimeout(1200); },
   /* Settings › About's score readouts, and Program's More opened, scrolled to the end of the sheet. */
   about:    async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[4].click()); await pg.waitForTimeout(1200); },

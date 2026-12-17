@@ -49,6 +49,24 @@ final class BuildTrackTests: XCTestCase {
         let r = Goals.record(g, day: Self.day, records: Self.records)
         XCTAssertEqual(r.key, "goals:2026-06-17")
         XCTAssertEqual(r.value.object?.objects("skillGoals")?.count, 1)
+        // The roles, as the old app's goal editor sets them.
+        var e = Goals.setRole(g, g[1].id, "main")
+        XCTAssertEqual(Goals.sorted(e).map(\.roleLabel), ["Main", "Also"])
+        XCTAssertEqual(Goals.sorted(e).map { Goals.short($0.type) }, ["Running", "Strength"])
+        e = Goals.setRole(e, g[1].id, "maintenance")
+        XCTAssertEqual(Goals.sorted(e).map(\.roleLabel), ["Main", "Keeping"])   // a main again: the strength one
+        e = Goals.adding(e)
+        XCTAssertEqual(Goals.sorted(e).map(\.roleLabel), ["Main", "Also", "Keeping"])
+        XCTAssertEqual(Goals.adding(e).count, 3)
+        let kept = Goals.record(e, day: Self.day, records: Self.records).value.object?.objects("list") ?? []
+        XCTAssertEqual(kept.map { $0.bool("isMaintenance") }, [false, false, true])
+        XCTAssertEqual(Goals.removing([g[0]], g[0].id).count, 1)
+        XCTAssertEqual(Goals.fields("running"), ["distance", "time", "date"])
+        XCTAssertEqual(Goals.minutes("1:45:30"), 105.5)
+        XCTAssertEqual(Goals.minutes("25:20"), 25.333)
+        XCTAssertEqual(Goals.minutes("50"), 50)
+        XCTAssertNil(Goals.minutes("1:x"))
+        XCTAssertNil(Goals.minutes(""))
     }
 
     /// Generate on a week with nothing planned places sessions on the chosen days, and the
