@@ -71,6 +71,17 @@ final class AppModel {
     var contourAmp = 1.0
     /// Tonight's bedtime advice (bedtimeAdvice), for the note on Train.
     var bedtime: BedtimeAdvice?
+    /// Today's Charge and what the score has learned (worked out with the bedtime): the ground
+    /// work's band, the day options' note and the bedtime note's last line read them.
+    var chargeNow: Double?
+    @ObservationIgnored var learned: Readiness.Learned?
+    /// Train's session-type pills: the type picked today (nil: the plan's).
+    var trainType: String? = nil
+    /// Train's own sheets (day options, injury check), over the tab bar.
+    var trainSheet: TrainSheet? = nil
+    /// Screenshots: Train scrolled to the rows under the session; the log sheet's first ⋯ open.
+    var trainScrollDemo = false
+    var logMenuDemo = false
     /// Ticks when the launch curtain splits: the launch-in (band, lines, rows, tab bar) plays on it.
     var launchToken = 0
     /// Where a view swipes sideways itself (Track's hero), so the tab swipe leaves it alone.
@@ -111,6 +122,10 @@ final class AppModel {
             switch s {
             case "log": logOpen = true; logStage = .warmup
             case "loglifts": logOpen = true; logStage = .lifts
+            case "trainrows": trainScrollDemo = true
+            case "dayopts": trainSheet = .dayOptions(launch.clock.day.today)
+            case "injurycheck": trainSheet = .injuryCheck
+            case "logmenu": logOpen = true; logStage = .lifts; logMenuDemo = true
             case "logcooldown": logOpen = true; logStage = .cooldown
             case "rest": logOpen = true; logStage = .lifts; restDemo = true
             case "settings": tab = .build; settingsOpen = true
@@ -328,8 +343,12 @@ final class AppModel {
             let rd = Readings(day: d, records: recs, content: content)
             let amp = ContourRules.amp(charge: rd.charge?.charge)
             let bed = BedtimeAdvice(day: d, records: recs, sr: rd.sr)
+            let ch = rd.sr.available ? (rd.charge?.charge ?? rd.sr.shown) : nil
+            let learned = rd.sr.learned
             await MainActor.run {
                 guard self.day.today == d.today else { return }
+                self.learned = learned
+                if self.chargeNow != ch { self.chargeNow = ch }
                 if self.contourAmp != amp { self.contourAmp = amp }
                 if self.bedtime != bed { self.bedtime = bed }
                 if let next = ScoreReadouts.record(self.loadScoreLog(), s, atMs: d.nowMs, load: Self.scoreLoadId) { self.saveScoreLog(next) }
@@ -339,7 +358,11 @@ final class AppModel {
     }
 
     var day: AppDay { clock.day }
-    var today: Today { Today(day: day, records: records, content: content) }
+    var today: Today { var t = Today(day: day, records: records, content: content, sessionType: trainType); t.charge = chargeNow; return t }
+    /// Start, Resume, Edit: the log sheet from the warm-up.
+    func openLog() { logStage = .warmup; logOpen = true }
+    /// Edit or add a session on a day: Build's plan for the week.
+    func openBuildDay(_ date: String) { tab = .build; buildPage = .program }
 
     /// studio:mode as the old app stored it, unless a launch argument says otherwise.
     var theme: Theme {

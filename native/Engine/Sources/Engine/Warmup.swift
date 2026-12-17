@@ -762,6 +762,11 @@ public enum Warmup {
     }
 
     public static func cooldown(_ d: Day, content C: Content) -> [Drill] { cooldownItems(d, content: C).map(render) }
+    /// The cool-down's "~N min" (#cooldownEstimate): drillMinutes over its rows, the note left out. 0 when empty.
+    public static func cooldownMinutes(_ d: Day, content C: Content) -> Double {
+        let items = cooldownItems(d, content: C).filter { !$0.prose }
+        return items.isEmpty ? 0 : drillMinutes(items.map(\.html))
+    }
     /// The cool-down's rows with what a tick credits: the key it is ticked by, its area and the
     /// seconds under stretch its dose prints (drillStaticSeconds).
     public static func cooldownKeyed(_ d: Day, content C: Content) -> [(drill: Drill, key: String, area: String?, seconds: Double)] {
