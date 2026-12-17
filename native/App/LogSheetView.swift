@@ -90,6 +90,7 @@ struct LogSheetView: View {
             try? await Task.sleep(for: .milliseconds(4500))
             if !Task.isCancelled { withAnimation(Motion.liftSummaryIn.animation) { summary = nil } }
         }
+        .onChange(of: rest?.endsAtMs) { _, ends in LiveSession.push(restEndsMs: ends, charge: NativeBridge.lastCharge) }
         .task(id: rest?.endsAtMs) {
             // The rest ends on its own when the time is up.
             guard let r = rest else { return }
@@ -468,6 +469,10 @@ struct LogSheetView: View {
             }
             rest = RestTimer(seconds: s.restSeconds(lift: li, picked: restPicked), nowMs: nowMs)
             restClosed = false
+            // The lock screen and the Dynamic Island: this set, the next, the rest (LiveSession).
+            if let lines = LiveSessionText.set(name: l.name, index: si, sets: l.sets.map { ($0.reps, $0.weight, $0.done) }) {
+                LiveSession.set(lines, title: s.title, restEndsMs: rest?.endsAtMs, charge: NativeBridge.lastCharge)
+            }
             if let sm = LiftSummary(s, lift: li) {
                 Task { try? await Task.sleep(for: .milliseconds(350)); withAnimation(Motion.liftSummaryIn.animation) { summary = sm } }
             }
@@ -502,6 +507,7 @@ struct LogSheetView: View {
         let sr = Readings(day: app.day, records: app.records, content: app.content).sr
         app.write(s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: sr.available ? sr.shown : nil))
         app.logOpen = false
+        LiveSession.end()
         // CELEBRATE: the last planned session of the week, once a week.
         if let monday = TrainWeek.weekDone(day: app.day, records: app.records) {
             app.celebrateOnce(Celebration.weekKey(monday: monday), say: "Every planned session done this week")

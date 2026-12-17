@@ -72,6 +72,9 @@ final class AppModel {
         content = try! EngineContent(librariesJSON: Data(contentsOf: libURL), constantsJSON: constURL.flatMap { try? Data(contentsOf: $0) })
         container = try! DataStore.container(inMemory: launch.inMemory)
         let ctx = container.mainContext
+        // The switch: the first launch under com.touringgroup.dogfood brings the old app's data
+        // over from WebKit's files (read from a copy, never changed), once.
+        if !launch.inMemory && !launch.sample { Self.importOldApp(ctx, today: launch.clock.day.today) }
         #if DEBUG
         if launch.sample, let url = Bundle.main.url(forResource: "backup-sample", withExtension: "json"),
            let file = try? BackupFile(contentsOf: url) {
@@ -88,6 +91,8 @@ final class AppModel {
         }
         #endif
         reload()
+        // What the first launch carried over from the old app (read before the import ran).
+        lastExportMs = UserDefaults.standard.object(forKey: "pm.lastExport") as? Double
         if let s = launch.screen {
             switch s {
             case "log": logOpen = true; logStage = .warmup
@@ -123,6 +128,23 @@ final class AppModel {
             default: tab = Tab(rawValue: s) ?? .train
             }
         }
+    }
+
+    /// The old app's localStorage into the store, and the device state the import leaves out
+    /// into this app's own (OldAppDevice). A failure is tried again at the next launch.
+    private static func importOldApp(_ ctx: ModelContext, today: String) {
+        let d = UserDefaults.standard
+        _ = try? StoreImporter(context: ctx).importFromOldAppOnFirstLaunch(carry: { file in
+            for (k, v) in OldAppDevice.carry(file, today: today) {
+                switch v {
+                case .bool(let b): d.set(b, forKey: k)
+                case .double(let n): d.set(n, forKey: k)
+                case .string(let t): d.set(t, forKey: k)
+                }
+            }
+            // Personal sync's Files folder, as the old plugin kept it (its key is left in place).
+            if d.data(forKey: "pm.sync.folder") == nil, let b = d.data(forKey: "dogfood.sync.folderBookmark") { d.set(b, forKey: "pm.sync.folder") }
+        })
     }
 
     /// Picks a tab: the colour sweeps in from its side, the rows rise and the hero plays.
@@ -287,5 +309,8 @@ final class AppModel {
         try? ctx.save()
         reload()
         if !fromAccount { noteBackup(changes.map(\.key), before: before) }
+        // Saved sessions to Apple Health; the widget and tonight's reminder from the new records.
+        HealthWriter.shared.noteWrites(changes, app: self)
+        NativeBridge.refresh(self)
     }
 }

@@ -181,6 +181,7 @@ struct MindTimerView: View {
                 PillButton(title: "Start", theme: theme, height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) {
                     started = nowMs; endAt = started + Double(dur) * 60000
                     UserDefaults.standard.set(["endAt": endAt!, "dur": dur], forKey: "pm.mindRun")
+                    Reminders.shared.mindBell(atMs: endAt!, minutes: dur)
                     UIApplication.shared.isIdleTimerDisabled = true
                 }
                 .padding(.top, 14)
@@ -205,6 +206,8 @@ struct MindTimerView: View {
     private func finish(_ min: Double, auto: Bool) {
         guard ended == nil else { return }
         UserDefaults.standard.removeObject(forKey: "pm.mindRun")
+        // Stopped early the bell is not wanted; ended on its own it has rung or is about to.
+        if !auto { Reminders.shared.mindUnbell() }
         UIApplication.shared.isIdleTimerDisabled = false
         if min >= 1, let w = MindTimer.log(min, src: "timer", records: app.records, today: app.day.today, nowMs: nowMs) { app.write([w]); if auto { Haptics.play(.thud) } }
         ended = MindTimer.ended(min)

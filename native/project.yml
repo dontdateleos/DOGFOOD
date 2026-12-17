@@ -1,6 +1,21 @@
-# The Swift app, "Pacemade β". XcodeGen makes Pacemade.xcodeproj from this file, so the project
-# file is generated, never hand-merged:  cd native && xcodegen generate
-# It installs beside the current app (com.touringgroup.dogfood) under its own id.
+# Pacemade, the Swift app. XcodeGen makes Pacemade.xcodeproj from this file, so the project file
+# is generated, never hand-merged:  cd native && xcodegen generate
+#
+# It REPLACES the current Capacitor app (ios/App) on TestFlight, under the same id,
+# com.touringgroup.dogfood, and on its first launch imports that app's data from WebKit's files
+# (AppModel.init; the old files are only read, so an older build still finds them).
+#
+# Two targets:
+#   Pacemade        the app (App/, Shared/, Support/; the icon and launch image are the current
+#                   app's, from ../ios/App/App/Assets.xcassets)
+#   PacemadeWidget  the widget extension, com.touringgroup.dogfood.widget: the Charge on the lock
+#                   and home screens, and the session's Live Activity (lock screen and Dynamic
+#                   Island). It reads what the app writes through the App Group
+#                   group.com.touringgroup.dogfood.
+# The lines between "widget:begin" and "widget:end" are the widget's: testflight-native.yml
+# deletes them before generating the project when the App Group is not set up on both ids yet
+# (DOGFOOD_WIDGET=0), so the app builds alone, without the group entitlement, as testflight.yml
+# does for the current app.
 name: Pacemade
 options:
   bundleIdPrefix: com.touringgroup
@@ -13,7 +28,8 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1"
+    MARKETING_VERSION: "2.0"
+    # The TestFlight workflow sets the build number (1000 + its run number).
     CURRENT_PROJECT_VERSION: "1"
 targets:
   Pacemade:
@@ -22,6 +38,13 @@ targets:
     scheme: {}
     sources:
       - path: App
+      # SessionActivityAttributes, compiled into the app and the widget alike.
+      - path: Shared
+      # The launch screen and the privacy manifest, carried over from the current app.
+      - path: Support
+      # The app icon (light, dark, tinted) and the launch image: the current app's own catalog,
+      # which tools/build-icon.mjs writes.
+      - path: ../ios/App/App/Assets.xcassets
       # The Engine's content (exercise, warm-up and mobility libraries), read at launch.
       - path: ../spec/libraries.json
         buildPhase: resources
@@ -38,26 +61,44 @@ targets:
         product: Store
       - package: Engine
         product: AppCore
+      # widget:begin
+      - target: PacemadeWidget
+      # widget:end
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.touringgroup.dogfood.native
+        PRODUCT_BUNDLE_IDENTIFIER: com.touringgroup.dogfood
         PRODUCT_NAME: Pacemade
         TARGETED_DEVICE_FAMILY: "1"
         ENABLE_PREVIEWS: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: Pacemade-Info.plist
       properties:
-        CFBundleDisplayName: "Pacemade β"
+        CFBundleDisplayName: "Pacemade"
+        CFBundleDevelopmentRegion: en
+        LSRequiresIPhoneOS: true
         UIAppFonts:
           - Inter-ExtraLight.ttf
           - Inter-Light.ttf
           - Inter-Regular.ttf
           - Inter-Medium.ttf
-        UILaunchScreen: {}
+        # The current app's launch screen: its Splash image on the paper colour.
+        UILaunchStoryboardName: LaunchScreen
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
-        # Apple Health, read as the current app's HealthBridge reads it (Settings > Connect devices).
+        # dogfood://today, session, review, recover: taps on the widget, the Live Activity and
+        # reminders (the same scheme as the current app).
+        CFBundleURLTypes:
+          - CFBundleURLName: com.touringgroup.dogfood
+            CFBundleURLSchemes:
+              - dogfood
+        # The rest timer and the session on the lock screen and in the Dynamic Island.
+        NSSupportsLiveActivities: true
+        # Apple Health, read as the current app's HealthBridge reads it, and the workouts logged
+        # here written back (HealthWriter.swift). The same words as the current app.
         NSHealthShareUsageDescription: "Pacemade reads your sleep, heart rate, resting heart rate, breathing rate, wrist temperature, weight, body fat, VO2 max, steps, runs, mindful minutes from meditation apps, and the calories, protein, carbs, fat and water you log in food apps from Apple Health to work out how ready you are to train and to plan your training. It writes only the workouts you log in Pacemade, and your health data stays on this iPhone."
         NSHealthUpdateUsageDescription: "Pacemade saves the workouts you log in it (lifts, runs, mobility, conditioning) to Apple Health, with an estimate of the calories burned, so they count toward your Activity rings. You can turn this off in Pacemade's Settings."
         # Personal sync's cloud: its address and publishable (public) key, the same as the web
@@ -65,19 +106,52 @@ targets:
         # Keychain, never here.
         PMSyncURL: "https://ytrrtjujfcxrvrjnhrpw.supabase.co"
         PMSyncKey: "sb_publishable_PZahMMg-ZT2Ii36FYeZRVg_hAQdZUIU"
-        # Account backup shares the current app's account: off until the side-by-side test.
+        # Account backup shares the current app's account: off for the first TestFlight build;
+        # the owner is asked before it is switched on.
         PMBackupOn: false
     entitlements:
       path: Pacemade.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
+        # widget:begin
+        com.apple.security.application-groups:
+          - group.com.touringgroup.dogfood
+        # widget:end
     postBuildScripts:
       # Debug builds only: the made-up sample history, so screens can be shown and screenshotted
-      # with data (launch argument -PMSample YES). Release builds never carry it.
+      # with data (launch argument -PMSample YES). Release builds never carry it, and every
+      # launch argument (Launch.swift) is read in Debug builds only.
       - name: Bundle the made-up sample (Debug only)
         basedOnDependencyAnalysis: false
         script: |
           if [ "$CONFIGURATION" = "Debug" ]; then
             cp "$SRCROOT/../spec/backup-sample.json" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/backup-sample.json"
           fi
+  # widget:begin
+  PacemadeWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widget
+      - path: Shared
+      - path: Support/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.touringgroup.dogfood.widget
+        PRODUCT_NAME: PacemadeWidget
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+    info:
+      path: PacemadeWidget-Info.plist
+      properties:
+        CFBundleDisplayName: "Pacemade"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: PacemadeWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.touringgroup.dogfood
+  # widget:end

@@ -1,7 +1,7 @@
 # The Swift app (native/) on GitHub's Macs. Two jobs:
 #  - engine: builds the Engine package and runs its tests, which check every answer against the
 #    files in spec/.
-#  - screens: generates the Xcode project (XcodeGen), builds "Pacemade β" for the simulator,
+#  - screens: generates the Xcode project (XcodeGen), builds Pacemade (with its widget) for the simulator,
 #    opens each screen on an iPhone 14 (390 x 844 points, the web reference shots' size) with the
 #    made-up sample on 2026-06-17 07:30 Brisbane, in White and Studio Black, and keeps the
 #    screenshots as an artifact (native-screens). Copies at 780 wide are printed into the log too.
@@ -70,14 +70,14 @@ jobs:
           xcrun simctl status_bar "$DEV" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl install "$DEV" "$APP"
           # A first launch on a fresh simulator can take longer than the 6 s below: warm it up once.
-          xcrun simctl launch "$DEV" com.touringgroup.dogfood.native -PMSample YES -PMScreen train > /dev/null; sleep 12
+          xcrun simctl launch "$DEV" com.touringgroup.dogfood -PMSample YES -PMScreen train > /dev/null; sleep 12
           mkdir -p native-screens
           for THEME in white black; do
             for SCREEN in train log loglifts loghero rest fuel recover build track settings backup program block onboarding meal water why checkin trainweek history muscles bodyguide bodymetrics health account mind about scorelog weights programmore confetti confettilate; do
-              xcrun simctl terminate "$DEV" com.touringgroup.dogfood.native 2>/dev/null || true
+              xcrun simctl terminate "$DEV" com.touringgroup.dogfood 2>/dev/null || true
               # onboarding: no sample and a store that is not kept, so the first run shows.
               if [ "$SCREEN" = onboarding ]; then DATA="-PMInMemory YES"; else DATA="-PMSample YES"; fi
-              xcrun simctl launch "$DEV" com.touringgroup.dogfood.native $DATA -PMNow 2026-06-17T07:30:00+10:00 \
+              xcrun simctl launch "$DEV" com.touringgroup.dogfood $DATA -PMNow 2026-06-17T07:30:00+10:00 \
                 -PMTimeZone Australia/Brisbane -PMTheme $THEME -PMScreen $SCREEN > /dev/null
               sleep 6
               xcrun simctl io "$DEV" screenshot "native-screens/$SCREEN-$THEME.png"
@@ -98,9 +98,9 @@ jobs:
           DEV=$(xcrun simctl list devices | grep "Screens iPhone 14" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}')
           mkdir -p native-screens/figures
           for THEME in white black; do
-            xcrun simctl terminate "$DEV" com.touringgroup.dogfood.native 2>/dev/null || true
-            xcrun simctl launch "$DEV" com.touringgroup.dogfood.native -PMInMemory YES -PMTheme $THEME -PMScreen figures > /dev/null
-            DATA=$(xcrun simctl get_app_container "$DEV" com.touringgroup.dogfood.native data)
+            xcrun simctl terminate "$DEV" com.touringgroup.dogfood 2>/dev/null || true
+            xcrun simctl launch "$DEV" com.touringgroup.dogfood -PMInMemory YES -PMTheme $THEME -PMScreen figures > /dev/null
+            DATA=$(xcrun simctl get_app_container "$DEV" com.touringgroup.dogfood data)
             for i in $(seq 1 90); do [ "$(ls "$DATA"/Documents/figures/native-*-$THEME.png 2>/dev/null | wc -l)" -ge 6 ] && break; sleep 2; done
             sleep 2
             ls -la "$DATA/Documents/figures" || true
@@ -120,7 +120,9 @@ jobs:
             native-build.log
   release:
     # The Release build for a real iPhone, unsigned: catches what only breaks outside Debug
-    # before testflight-native.yml signs and uploads it.
+    # before testflight-native.yml signs and uploads it. Built twice, as that workflow can build
+    # it: with the widget extension (the App Group set up), and without it (the widget's lines in
+    # project.yml deleted, DOGFOOD_WIDGET=0).
     runs-on: macos-15
     timeout-minutes: 40
     steps:
@@ -132,9 +134,32 @@ jobs:
       - name: Generate the project
         working-directory: native
         run: brew install xcodegen && xcodegen generate
-      - name: Build Release for iPhone (unsigned)
+      - name: Build Release for iPhone with the widget (unsigned)
         working-directory: native
         run: |
           set -o pipefail
           xcodebuild build -project Pacemade.xcodeproj -scheme Pacemade -configuration Release \
-            -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO 2>&1 | tail -40
+            -destination 'generic/platform=iOS' -derivedDataPath build-release CODE_SIGNING_ALLOWED=NO 2>&1 | tail -40
+          APP=$(find build-release/Build/Products/Release-iphoneos -maxdepth 1 -name "Pacemade.app" | head -1)
+          test -d "$APP/PlugIns/PacemadeWidget.appex" || { echo "::error::the widget is not embedded in the app"; exit 1; }
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/PlugIns/PacemadeWidget.appex/Info.plist"
+          test -f "$APP/AppIcon60x60@2x.png" || ls "$APP" | head -40
+          if [ -f "$APP/backup-sample.json" ]; then echo "::error::the made-up sample is in a Release build"; exit 1; fi
+      - name: Build Release for iPhone without the widget (unsigned)
+        working-directory: native
+        run: |
+          set -o pipefail
+          python3 - <<'PY'
+          import re
+          s = open("project.yml").read()
+          s, n = re.subn(r"\n[ \t]*# widget:begin\n.*?\n[ \t]*# widget:end", "", s, flags=re.S)
+          assert n == 3, n
+          assert "target: PacemadeWidget" not in s and "PacemadeWidget:" not in s and "application-groups" not in s
+          open("project.yml", "w").write(s)
+          PY
+          xcodegen generate
+          xcodebuild build -project Pacemade.xcodeproj -scheme Pacemade -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build-alone CODE_SIGNING_ALLOWED=NO 2>&1 | tail -20
+          APP=$(find build-alone/Build/Products/Release-iphoneos -maxdepth 1 -name "Pacemade.app" | head -1)
+          if [ -d "$APP/PlugIns" ]; then echo "::error::a widget is embedded"; exit 1; fi

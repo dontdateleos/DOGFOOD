@@ -24,8 +24,13 @@ import { join } from "node:path";
 
 const { ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, BUNDLE_ID = "com.touringgroup.dogfood", GITHUB_ENV, GITHUB_RUN_NUMBER = "local" } = process.env;
 const APP_NAME = process.env.APP_NAME || "Dogfood";
-// NO_WIDGET=1: an app with no widget (the Swift app); no widget id, profile or App Group.
+// NO_WIDGET=1: an app with no widget; no widget id, profile or App Group.
 const NO_WIDGET = process.env.NO_WIDGET === "1";
+// PROFILE_TAG: a word in this run's profile names ("Dogfood TestFlight Swift 12"), so two
+// workflows that sign the same id (testflight.yml and testflight-native.yml) never make two
+// profiles with one name. Unset, the names are exactly as they always were.
+const TAG = (process.env.PROFILE_TAG || "").trim();
+const runName = what => `${what} TestFlight ${TAG ? TAG + " " : ""}${GITHUB_RUN_NUMBER}`;
 /* THE WIDGET. A second bundle inside the app (ios/App/DogfoodWidget), signed with its own
    profile, sharing data with the app through an App Group. Apple's API can switch the App Groups
    capability on for an id but cannot create a group or attach one to an id, so that is done once
@@ -110,11 +115,11 @@ async function make() {
   env("DOGFOOD_KEYCHAIN", kc);
   /* an App Store profile for the app, signed by that certificate; made after the capability,
      so it carries the HealthKit entitlement */
-  const name = `${APP_NAME} TestFlight ${GITHUB_RUN_NUMBER}`;
+  const name = runName(APP_NAME);
   const appProf = await makeProfile(bundle, name, cert.data.id);
   env("ASC_PROFILE_ID", appProf.id); env("ASC_PROFILE_NAME", name); env("ASC_PROFILE_UUID", appProf.uuid);
   if (NO_WIDGET) { env("DOGFOOD_WIDGET", "0"); return; }
-  const wname = `Dogfood Widget TestFlight ${GITHUB_RUN_NUMBER}`;
+  const wname = runName("Dogfood Widget");
   const wid = await makeProfile(widget, wname, cert.data.id);
   env("ASC_WIDGET_PROFILE_NAME", wname);
   const on = appProf.hasGroup && wid.hasGroup;

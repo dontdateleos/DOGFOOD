@@ -1,19 +1,28 @@
-# Signs the Swift app ("Pacemade β", native/) and sends it to TestFlight, on one of GitHub's Macs.
-# It installs beside the current app under its own id, com.touringgroup.dogfood.native.
-# Run it by hand only: Actions → "Send the Swift app to TestFlight" → Run workflow.
+# Signs the Swift app (native/) and sends it to TestFlight, on one of GitHub's Macs, as the NEXT
+# BUILD OF THE CURRENT APP: same id (com.touringgroup.dogfood), same App Store Connect app
+# ("Dogfood"), version 2.0. It replaces the Capacitor app on the phones it is installed on and
+# imports that app's data on its first launch (the old app's files are left as they were).
+# Run it by hand only, once the owner has said to: Actions → "Send the Swift app to TestFlight"
+# → Run workflow. It shares testflight.yml's concurrency group, so the two never run at once.
 #
-# Uses the same three repo secrets as testflight.yml (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8).
-# Once, in App Store Connect → Apps → + → New App: iOS, name "Pacemade β", bundle ID
-# com.touringgroup.dogfood.native, SKU pacemade-native. The first run registers that bundle ID
-# (with HealthKit) and stops to say so if the app isn't there yet.
+# Uses the same three repo secrets as testflight.yml (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8) and
+# the same signing tool (tools/asc-sign.mjs), with PROFILE_TAG=Swift so this workflow's profiles
+# are named apart from testflight.yml's. Build numbers are 1000 + this workflow's run number, so
+# they stay above every build the current app has uploaded (100 + its run number).
+#
+# The widget goes in as testflight.yml puts it in: only when asc-sign finds the App Group
+# (group.com.touringgroup.dogfood) on both the app's id and the widget's
+# (com.touringgroup.dogfood.widget), DOGFOOD_WIDGET=1. Otherwise the lines between
+# "widget:begin" and "widget:end" in native/project.yml are deleted before the project is
+# generated, and the app builds alone, without the group entitlement.
 name: Send the Swift app to TestFlight
 on:
   workflow_dispatch:
 concurrency: testflight
 env:
-  BUNDLE_ID: com.touringgroup.dogfood.native
-  APP_NAME: Pacemade Beta
-  NO_WIDGET: "1"
+  BUNDLE_ID: com.touringgroup.dogfood
+  APP_NAME: Dogfood
+  PROFILE_TAG: Swift
 jobs:
   upload:
     runs-on: macos-15
@@ -36,36 +45,56 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Make the Xcode project
-        working-directory: native
-        run: brew install xcodegen && xcodegen generate
-      - name: Make this run's signing certificate and profile
+      - name: Make this run's signing certificate and profiles
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           GITHUB_RUN_NUMBER: ${{ github.run_number }}
         run: node tools/asc-sign.mjs make
+      - name: Make the Xcode project, with or without the widget
+        working-directory: native
+        run: |
+          brew install xcodegen
+          if [ "$DOGFOOD_WIDGET" = "1" ]; then
+            echo "building with the widget"
+          else
+            python3 - <<'PY'
+          import re
+          s = open("project.yml").read()
+          s, n = re.subn(r"\n[ \t]*# widget:begin\n.*?\n[ \t]*# widget:end", "", s, flags=re.S)
+          assert n == 3, n
+          assert "target: PacemadeWidget" not in s and "PacemadeWidget:" not in s and "application-groups" not in s
+          open("project.yml", "w").write(s)
+          PY
+            echo "building without the widget (App Group not set up yet)"
+          fi
+          xcodegen generate
       - name: Archive, signed for the App Store
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID || 'M6AXSFYX2W' }}
         working-directory: native
         run: |
           set -o pipefail
-          BUILD=$((100 + ${{ github.run_number }}))
+          BUILD=$((1000 + ${{ github.run_number }}))
           echo "build $BUILD"
-          # Manual signing set on the app target's Release settings in the project file: on the
+          # Manual signing set on each target's Release settings in the project file: on the
           # command line it would reach the Engine package's targets too and stop the build.
           python3 - <<'PY'
           import os, re
           p = "Pacemade.xcodeproj/project.pbxproj"; s = open(p).read()
-          blocks = [m.group(0) for m in re.finditer(r"\t\t[0-9A-F]{24} /\* Release \*/ = \{\n\t\t\tisa = XCBuildConfiguration;.*?\n\t\t\};", s, re.S)
-                    if "PRODUCT_BUNDLE_IDENTIFIER = com.touringgroup.dogfood.native;" in m.group(0)]
-          assert len(blocks) == 1, len(blocks)
-          b = blocks[0]
-          s = s.replace(b, b.replace("buildSettings = {", 'buildSettings = {\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n'
-              '\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n'
-              f'\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "{os.environ["ASC_PROFILE_NAME"]}";', 1))
+          def manual(bundle_id, profile):
+              global s
+              blocks = [m.group(0) for m in re.finditer(r"\t\t[0-9A-F]{24} /\* Release \*/ = \{\n\t\t\tisa = XCBuildConfiguration;.*?\n\t\t\};", s, re.S)
+                        if f"PRODUCT_BUNDLE_IDENTIFIER = {bundle_id};" in m.group(0)]
+              assert len(blocks) == 1, (bundle_id, len(blocks))
+              b = blocks[0]
+              s = s.replace(b, b.replace("buildSettings = {", 'buildSettings = {\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n'
+                  '\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n'
+                  f'\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "{profile}";', 1))
+          manual(os.environ["BUNDLE_ID"], os.environ["ASC_PROFILE_NAME"])
+          if os.environ.get("DOGFOOD_WIDGET") == "1":
+              manual(os.environ["BUNDLE_ID"] + ".widget", os.environ["ASC_WIDGET_PROFILE_NAME"])
           open(p, "w").write(s)
           PY
           xcodebuild archive -project Pacemade.xcodeproj -scheme Pacemade -configuration Release \
@@ -81,6 +110,8 @@ jobs:
         run: |
           set -o pipefail
           printf '%s\n' "$P8" > "$RUNNER_TEMP/AuthKey.p8"
+          WIDGET_PROFILE=""
+          if [ "$DOGFOOD_WIDGET" = "1" ]; then WIDGET_PROFILE="<key>$BUNDLE_ID.widget</key><string>$ASC_WIDGET_PROFILE_NAME</string>"; fi
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -90,7 +121,7 @@ jobs:
             <key>teamID</key><string>$TEAM</string>
             <key>signingStyle</key><string>manual</string>
             <key>signingCertificate</key><string>Apple Distribution</string>
-            <key>provisioningProfiles</key><dict><key>$BUNDLE_ID</key><string>$ASC_PROFILE_NAME</string></dict>
+            <key>provisioningProfiles</key><dict><key>$BUNDLE_ID</key><string>$ASC_PROFILE_NAME</string>$WIDGET_PROFILE</dict>
             <key>uploadSymbols</key><true/>
           </dict></plist>
           PLIST

@@ -8,8 +8,8 @@ import StoreCore
    HealthBridgePlugin.swift: the same types, the same per-day fields, the same queries, copied
    from it), then merged into the records by AppCore's HealthMerge as syncNativeHealthOnce does.
    Settings > Connect devices > Apple Health connects it; it reads again each time the app opens.
-   HealthKit never says whether reading was allowed: a refused type reads back empty. Only
-   reading is asked for; saving logged workouts back to Health is not built yet. */
+   HealthKit never says whether reading was allowed: a refused type reads back empty. Connecting
+   also asks to save the workouts logged here (HealthWriter.swift), as the old app's does. */
 @MainActor @Observable
 final class HealthReader {
     static let shared = HealthReader()
@@ -36,9 +36,18 @@ final class HealthReader {
         guard available else { message = "Apple Health is not available on this device."; return }
         let reader = Reader()
         do {
-            try await reader.store.requestAuthorization(toShare: [], read: reader.readTypes)
+            try await reader.store.requestAuthorization(toShare: HealthWriter.shareTypes, read: reader.readTypes)
             connected = true; message = nil
+            UserDefaults.standard.set(Self.authVersion, forKey: "pm.healthAuth")
         } catch { message = error.localizedDescription }
+    }
+
+    /// Bumped when a new type is read or written (the old app's NATIVE_HEALTH_AUTH_V, 8: writes
+    /// workouts): a connected phone is asked again once, so the new type is offered.
+    static let authVersion = "8"
+    func askAgainIfNeeded() async {
+        guard available, connected, UserDefaults.standard.string(forKey: "pm.healthAuth") != Self.authVersion else { return }
+        await connect()
     }
 
     /// Reads the last `days` days and merges them in. What to say, if anything.
@@ -62,6 +71,8 @@ final class HealthReader {
         if let seen = r.weightSeen { weightSeen = seen }
         if !writes.isEmpty { app.write(writes) }
         lastSync = Date().timeIntervalSince1970 * 1000
+        // Heart rate for sessions logged here, from whatever was on the wrist.
+        await HealthWriter.shared.fillSessionHR(app)
         return r.freshRun
     }
 

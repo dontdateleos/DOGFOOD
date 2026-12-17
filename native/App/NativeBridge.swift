@@ -1,0 +1,205 @@
+import Foundation
+import UIKit
+import UserNotifications
+import WidgetKit
+import AppCore
+import Engine
+import StoreCore
+
+/* THE PHONE AROUND THE APP: what the current app's AppDelegate, SceneDelegate, WidgetBridgePlugin
+   and RemindersPlugin did, ported.
+
+   - The widget (native/Widget, the same one as the current app's): today's Charge, what the next
+     session will cost, the last session's score and tonight's bedtime, written to the App Group
+     (group.com.touringgroup.dogfood, key chargeSnapshot, the same bytes the old plugin wrote)
+     whenever the records change or the app comes back, and WidgetKit asked to redraw. A build
+     without the App Group writes to the app's own defaults, which no widget reads.
+   - Reminders (local notifications only, nothing through a server): the bedtime nudge half an
+     hour before tonight's bedtime once you have said yes to it, the Sunday 19:00 week recap, and
+     the meditation timer's bell. Nothing is scheduled before notifications are allowed.
+   - Taps: dogfood://today, session, review and recover, from the widget, the Live Activity or a
+     reminder, land where the web's handleWidgetLink sent them. */
+@MainActor
+enum NativeBridge {
+    // MARK: launch and coming back
+
+    /// Each time the app opens or comes back to the front.
+    static func becameActive(_ app: AppModel) {
+        LiveSession.endStale(minutes: 90)
+        refresh(app, now: true)
+        Reminders.shared.scheduleWeekRecap(app.records)
+        HealthWriter.shared.watchChanges(app)
+        Task { await HealthReader.shared.askAgainIfNeeded() }
+    }
+
+    // MARK: the widget and the bedtime reminder
+
+    private static var pending: Task<Void, Never>? = nil
+    /// Today's Charge as last worked out here, for the Live Activity.
+    static var lastCharge: Double? = nil
+
+    /// refreshCharge's native half: works out today's Charge and tonight's bedtime off the main
+    /// thread (it reads a year of days), writes the widget's snapshot and reschedules the bedtime
+    /// reminder. Records changing call it with now = false, so a burst of writes runs it once.
+    static func refresh(_ app: AppModel, now: Bool = false) {
+        pending?.cancel()
+        pending = Task { @MainActor [weak app] in
+            if !now { try? await Task.sleep(for: .seconds(2)) }
+            guard !Task.isCancelled, let app else { return }
+            let d = app.day, recs = app.records, content = app.content
+            let (snap, bed) = await Task.detached(priority: .utility) { () -> (JSONObject, BedtimeAdvice?) in
+                let r = Readings(day: d, records: recs, content: content)
+                let a = BedtimeAdvice(day: d, records: recs, sr: r.sr)
+                return (WidgetSnapshot.build(r, bedtime: a), a)
+            }.value
+            guard !Task.isCancelled else { return }
+            lastCharge = snap["charge"]?.lenientNumber
+            writeWidget(snap)
+            await Reminders.shared.scheduleBedtime(bed, records: recs, day: d)
+        }
+    }
+
+    static var sharedDefaults: UserDefaults { UserDefaults(suiteName: WidgetSnapshot.group) ?? .standard }
+    /// Whether the App Group is really in this build's signature.
+    static var widgetShared: Bool { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: WidgetSnapshot.group) != nil }
+
+    static func writeWidget(_ snap: JSONObject) {
+        var o = snap
+        o["updatedAt"] = .number((Date().timeIntervalSince1970 * 1000).rounded())
+        sharedDefaults.set(Data(JSONWriter.compact(.object(o)).utf8), forKey: WidgetSnapshot.key)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    // MARK: taps
+
+    /// A dogfood:// link from the widget, the Live Activity or a reminder.
+    static func open(_ url: URL, app: AppModel) {
+        guard let link = DeepLink(scheme: url.scheme, host: url.host) else { return }
+        open(link, app: app)
+    }
+
+    static func open(_ link: DeepLink, app: AppModel) {
+        app.sheet = nil
+        switch link {
+        case .recover:
+            app.switchTab(.recover)
+        case .today, .session, .review:
+            app.switchTab(.train)
+            if link == .review { app.trainWeek = true; app.markFresh() }
+            if link == .session {
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(450))
+                    app.logOpen = true
+                }
+            }
+        }
+    }
+}
+
+/* LOCAL NOTIFICATIONS (RemindersPlugin): permission, schedule and cancel by id, and the tap. */
+@MainActor
+final class Reminders: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = Reminders()
+    private let center = UNUserNotificationCenter.current()
+    /// A tap that came in before the app's model was there (a cold start from a reminder).
+    var pendingLink: DeepLink? = nil
+    weak var app: AppModel? {
+        didSet { if let app, let l = pendingLink { pendingLink = nil; NativeBridge.open(l, app: app) } }
+    }
+
+    /// permission({ ask }): asks only when `ask` is true and the question has not been answered.
+    func permission(ask: Bool) async -> (granted: Bool, denied: Bool) {
+        let s = await center.notificationSettings()
+        switch s.authorizationStatus {
+        case .authorized, .provisional, .ephemeral: return (true, false)
+        case .denied: return (false, true)
+        default:
+            guard ask else { return (false, false) }
+            let ok = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+            return (ok, false)
+        }
+    }
+
+    /// schedule({ id, title, body, at, link }): replaces any pending one with the same id.
+    /// Only once notifications are allowed; a time less than a second away is not scheduled.
+    @discardableResult
+    func schedule(id: String, title: String, body: String, atMs: Double, link: String?) async -> Bool {
+        guard await permission(ask: false).granted else { return false }
+        let interval = Date(timeIntervalSince1970: atMs / 1000).timeIntervalSinceNow
+        guard interval > 1 else { return false }
+        let content = UNMutableNotificationContent()
+        content.title = title.isEmpty ? "Pacemade" : title
+        content.body = body
+        content.sound = .default
+        if let link { content.userInfo = ["link": link] }
+        let req = UNNotificationRequest(identifier: id, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false))
+        return (try? await center.add(req)) != nil
+    }
+
+    func cancel(_ id: String) { center.removePendingNotificationRequests(withIdentifiers: [id]) }
+
+    /// scheduleWeekRecap: Sunday 19:00, opening the week; off with settings:weekRecap = "off".
+    func scheduleWeekRecap(_ records: RecordBag) {
+        guard ReminderTimes.weekRecapOn(records) else { return }
+        let at = ReminderTimes.weekRecap(nowMs: Date().timeIntervalSince1970 * 1000, timeZone: .current)
+        Task {
+            cancel("weekRecap")
+            await schedule(id: "weekRecap", title: ReminderTimes.weekRecapText.title, body: ReminderTimes.weekRecapText.body, atMs: at, link: "review")
+        }
+    }
+
+    /// scheduleBedtimeReminder: once switched on, half an hour before tonight's bedtime before a
+    /// hard day, replacing the last; cancelled on a night with no hard session tomorrow.
+    func scheduleBedtime(_ a: BedtimeAdvice?, records: RecordBag, day: AppDay) async {
+        guard ReminderTimes.bedtimeOn(records) else { return }
+        cancel("bedtime")
+        guard let a else { return }
+        let at = ReminderTimes.bedtime(a, day: day)
+        guard at > Date().timeIntervalSince1970 * 1000 else { return }
+        let t = ReminderTimes.bedtimeText(a)
+        await schedule(id: "bedtime", title: t.title, body: t.body, atMs: at, link: "today")
+    }
+
+    /// The "Remind me at hh:mm" offer: asks, and on yes switches the bedtime reminder on and
+    /// schedules tonight's. What to say.
+    func turnOnBedtime(_ app: AppModel) async -> String {
+        let r = await permission(ask: true)
+        guard r.granted else { return r.denied ? "Notifications are off for Pacemade: turn them on in the iPhone\u{2019}s Settings" : "No reminder set" }
+        app.write([(key: ReminderTimes.bedtimeKey, value: .object(JSONObject([("on", .bool(true)), ("at", .number((Date().timeIntervalSince1970 * 1000).rounded()))])))])
+        NativeBridge.refresh(app, now: true)
+        return "Reminder set, and before each hard day from now on"
+    }
+
+    /// The meditation timer's bell when it ends (the app may be closed by then).
+    func mindBell(atMs: Double, minutes: Int) {
+        Task {
+            guard await permission(ask: true).granted else { return }
+            let t = ReminderTimes.mindText(minutes: minutes)
+            await schedule(id: "mind", title: t.title, body: t.body, atMs: atMs, link: "recover")
+        }
+    }
+    func mindUnbell() { cancel("mind") }
+
+    // MARK: UNUserNotificationCenterDelegate
+
+    /// While the app is open, a reminder is not shown (the old plugin's willPresent).
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [] }
+
+    /// A tap on a reminder: its link goes the way a widget tap does.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        guard let s = response.notification.request.content.userInfo["link"] as? String,
+              let link = DeepLink(scheme: DeepLink.scheme, host: s) else { return }
+        await MainActor.run {
+            if let app = self.app { NativeBridge.open(link, app: app) } else { self.pendingLink = link }
+        }
+    }
+}
+
+/* The app delegate: the notification delegate has to be in place before launch finishes, so a
+   tap on a reminder that starts the app is not lost. */
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = Reminders.shared
+        return true
+    }
+}

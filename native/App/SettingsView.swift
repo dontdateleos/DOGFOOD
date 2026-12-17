@@ -313,12 +313,27 @@ struct SettingsView: View {
                     Text("Read every time you open the app. To change what Pacemade can see, go to the Health app \u{2192} your profile \u{2192} Apps \u{2192} Pacemade.").studio(13.5, 400)
                     if let src = healthSources() { Text(src).studio(13.5, 400) }
                     if let scale = HealthMerge.scaleNote(app.records, seen: h.weightSeen, day: app.day) { Text(scale).studio(13.5, 400) }
+                    // healthWriteToggle: settings:healthWrite, "on" or "off" (HealthWriter.swift).
+                    let writeOn = HealthWorkout.on(app.records)
+                    Button {
+                        app.write([(key: HealthWorkout.settingKey, value: .object(JSONObject([("__raw", .string(writeOn ? "off" : "on"))])))])
+                    } label: {
+                        HStack(alignment: .top, spacing: 8) {
+                            Image(systemName: writeOn ? "checkmark.square.fill" : "square").font(.system(size: 16, weight: .light))
+                            Text("Send my workouts to Apple Health (counts toward Activity rings)").studio(13.5, 400).multilineTextAlignment(.leading)
+                        }
+                        .foregroundStyle(theme.ink).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.studio)
+                    if HealthWriter.shared.denied {
+                        Text("Health is not letting Pacemade save workouts. Turn on Workouts and Active Energy in the Health app \u{2192} your profile \u{2192} Apps \u{2192} Pacemade.").studio(13.5, 400)
+                    }
                     PillButton(title: h.busy ? "Reading\u{2026}" : "Read Apple Health now", theme: theme, height: 40, padding: 18) {
                         Task { let say = await h.sync(app, days: 14); show(say ?? "Read Apple Health") }
                     }
                 } else {
                     Text("Apple Health").studio(13.5, 500)
-                    Text("Let Pacemade read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your Oura and Garmin apps put there. It fills days you have not logged yourself.").studio(13.5, 400)
+                    Text("Let Pacemade read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your Oura and Garmin apps put there. It fills days you have not logged yourself, and saves the workouts you log here to Health so they count toward your rings.").studio(13.5, 400)
                     PillButton(title: "Connect Apple Health", theme: theme, height: 40, padding: 18) {
                         Task { await h.connect(); if h.connected { await h.sync(app, days: 30) } }
                     }

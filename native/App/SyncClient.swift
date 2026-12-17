@@ -35,15 +35,29 @@ final class SyncClient {
         guard let url = folderURL() else { return nil }
         return url.lastPathComponent
     }
+    /// A folder picked in Files. iCloud Drive is refused on purpose, as in the old app's plugin.
     func setFolder(_ url: URL) throws {
         let ok = url.startAccessingSecurityScopedResource()
         defer { if ok { url.stopAccessingSecurityScopedResource() } }
+        if Self.isICloud(url) { throw SyncError.message("iCloud Drive isn't used for this. Pick a OneDrive folder instead.") }
         d.set(try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil), forKey: "pm.sync.folder")
     }
+    static func isICloud(_ url: URL) -> Bool {
+        let p = url.path
+        if p.contains("com~apple~CloudDocs") || p.contains("Mobile Documents") { return true }
+        return (try? url.resourceValues(forKeys: [.isUbiquitousItemKey]))?.isUbiquitousItem == true
+    }
+    /// The saved folder; a stale bookmark is refreshed.
     private func folderURL() -> URL? {
         guard let b = d.data(forKey: "pm.sync.folder") else { return nil }
         var stale = false
-        return try? URL(resolvingBookmarkData: b, options: [], relativeTo: nil, bookmarkDataIsStale: &stale)
+        guard let url = try? URL(resolvingBookmarkData: b, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
+        if stale {
+            let ok = url.startAccessingSecurityScopedResource()
+            defer { if ok { url.stopAccessingSecurityScopedResource() } }
+            if let fresh = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) { d.set(fresh, forKey: "pm.sync.folder") }
+        }
+        return url
     }
     private func inFolder<T>(_ f: (URL) throws -> T) throws -> T {
         guard let url = folderURL() else { throw SyncError.message("No folder chosen") }
@@ -54,6 +68,24 @@ final class SyncClient {
         NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &err) { u in out = Result { try f(u) } }
         if let err { throw err }
         return try out.get()
+    }
+
+    /// Writes a file beside the old one, then swaps it in, under a writing coordinator, so a
+    /// reader on the other side never sees half a file (the old plugin's writeExport).
+    private func writeInFolder(_ name: String, _ data: Data) throws {
+        guard let folder = folderURL() else { throw SyncError.message("No folder chosen") }
+        let ok = folder.startAccessingSecurityScopedResource()
+        defer { if ok { folder.stopAccessingSecurityScopedResource() } }
+        let dest = folder.appendingPathComponent(name), tmp = folder.appendingPathComponent(".\(name).\(UUID().uuidString).tmp")
+        var coordError: NSError?, failure: Error?
+        NSFileCoordinator().coordinate(writingItemAt: dest, options: .forReplacing, error: &coordError) { url in
+            do {
+                try data.write(to: tmp, options: .atomic)
+                if FileManager.default.fileExists(atPath: url.path) { _ = try FileManager.default.replaceItemAt(url, withItemAt: tmp) }
+                else { try FileManager.default.moveItem(at: tmp, to: url) }
+            } catch { failure = error; try? FileManager.default.removeItem(at: tmp) }
+        }
+        if coordError != nil || failure != nil { throw SyncError.message("Could not write \(name)") }
     }
 
     // MARK: cloud
@@ -188,6 +220,8 @@ final class SyncClient {
         }
         return try inFolder { u in
             let f = u.appendingPathComponent("plan.json")
+            // A OneDrive file may be a placeholder: ask for it to be downloaded first.
+            try? FileManager.default.startDownloadingUbiquitousItem(at: f)
             return FileManager.default.fileExists(atPath: f.path) ? try String(contentsOf: f, encoding: .utf8) : nil
         }
     }
@@ -200,15 +234,16 @@ final class SyncClient {
             _ = try await rest("/rest/v1/exports?on_conflict=user_id", method: "POST", body: try JSONSerialization.data(withJSONObject: row),
                                prefer: "resolution=merge-duplicates,return=minimal")
         } else {
-            try inFolder { u in try Data(text.utf8).write(to: u.appendingPathComponent("export.json"), options: .atomic) }
+            try writeInFolder("export.json", Data(text.utf8))
         }
         var st = state; st.lastExportAt = Date().timeIntervalSince1970 * 1000; state = st
     }
 }
 
-enum SyncError: Error {
+enum SyncError: LocalizedError {
     case message(String)
     var text: String { if case .message(let s) = self { return s }; return "" }
+    var errorDescription: String? { text }
 }
 
 /// The Keychain, for the cloud session's tokens (this device only, after first unlock).

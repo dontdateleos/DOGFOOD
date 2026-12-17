@@ -1,20 +1,31 @@
 import SwiftUI
 
-/* Pacemade β: the Swift app, built beside the current one (docs/swift/PLAN.md). */
+/* Pacemade: the Swift app (docs/swift/PLAN.md). It replaces the Capacitor app under the same id,
+   com.touringgroup.dogfood, and on its first launch imports that app's data from WebKit's files
+   (AppModel.init). NativeBridge.swift has the phone around it: the widget, the Live Activity,
+   reminders and the dogfood:// links. */
 @main
 struct PacemadeApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @Environment(\.scenePhase) private var phase
     @State private var app = AppModel(launch: Launch.read())
     var body: some Scene {
         WindowGroup {
-            #if DEBUG
-            // -PMScreen figures: the figure contact sheets (FigureSheet.swift).
-            if FigureSheet.requested { FigureSheetScreen() } else {
+            Group {
+                #if DEBUG
+                // -PMScreen figures: the figure contact sheets (FigureSheet.swift).
+                if FigureSheet.requested { FigureSheetScreen() } else {
+                    RootView().environment(app)
+                        .onAppear { if FigureSheet.heroShot { app.logStage = .lifts; app.logOpen = true } }
+                }
+                #else
                 RootView().environment(app)
-                    .onAppear { if FigureSheet.heroShot { app.logStage = .lifts; app.logOpen = true } }
+                #endif
             }
-            #else
-            RootView().environment(app)
-            #endif
+            .onAppear { Reminders.shared.app = app }
+            // dogfood://today, session, review, recover (the widget and the Live Activity).
+            .onOpenURL { NativeBridge.open($0, app: app) }
         }
+        .onChange(of: phase) { _, p in if p == .active { NativeBridge.becameActive(app) } }
     }
 }
