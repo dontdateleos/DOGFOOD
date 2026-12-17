@@ -63,7 +63,8 @@ struct TrainView: View {
                 trainRows(theme).rise(4)
                 logStrip(theme)
                 }
-                Spacer(minLength: 120)
+                // The strip sits on the floating button's line once the page is at its end (.log-strip runs to the foot).
+                Spacer(minLength: TrainMore.strip(app.today) != nil ? 68 : 120)
             }
             .padding(.top, topInset)
             // The page's place in the scroll, on every change (scrollTo included), for the sticky bar.
@@ -91,7 +92,7 @@ struct TrainView: View {
         .background(theme.paper)
         .overlay(alignment: .bottom) { if firstRun { Colophon(theme: theme).padding(.bottom, 81) } }
         .overlay(alignment: .top) { if !firstRun { ScrollGated(sc: sc) { stickyBar(theme, scrolled: $0.y) } } }
-        .overlay(alignment: .bottom) { if !firstRun && !app.trainWeek { ScrollGated(sc: sc) { fab(theme, heroButtonY: $0.heroY).padding(.bottom, 96) } } }
+        .overlay(alignment: .bottom) { if !firstRun && !app.trainWeek { ScrollGated(sc: sc) { fab(theme, heroButtonY: $0.heroY).padding(.bottom, 80) } } }
     }
 
     // MARK: the sticky bar, the floating button and the strip

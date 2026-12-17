@@ -145,6 +145,8 @@ final class AppModel {
             case "trainrows": trainScrollDemo = true
             case "dayopts": trainSheet = .dayOptions(launch.clock.day.today)
             case "injurycheck": trainSheet = .injuryCheck
+            case "injurylog": trainSheet = .injuryLog
+            case "logother": logDate = Day.shift(launch.clock.day.today, 2); logType = "run"; logOpen = true; logStage = .lifts
             case "logmenu": logOpen = true; logStage = .lifts; logMenuDemo = true
             case "logrun": trainType = "run"; logOpen = true; formDemo = true
             case "logstretch": trainType = "mobility"; logOpen = true; formDemo = true

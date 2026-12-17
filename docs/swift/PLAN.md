@@ -351,3 +351,24 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   skips an empty WebKit file; Start fresh blocks it; bare-string settings stored as the web stores
   them; workout reminders 1/0; smart rest on by default in Settings. Should-fix list there (Delete
   account while backup is off, Restore undo, speed on a long history, the store's `try!`).
+- **Train and the log sheet, round three**
+  - Engine: `TissueReadiness.swift` (computeTissueReadiness, the gate on Room to push);
+    `Plan/PlanCards.swift` (currentBreak, checkDeloadDue, the run flags, longest-run jump, intensity
+    share, hard-session readiness, rotation, week, block and retest cards, the deload step);
+    `Plan/PlanInjury.swift` (injuryPlanChanges); pullDeloadForward rebuilds the weeks after it
+    (rebuildPlannedWeeksFrom, `Options.fromWeek` in the generator) and keeps the week undo; JS.str no
+    longer traps on numbers past Int64.
+  - AppCore: `AutoAdjust.swift` (autoApplyAdvice's five rules, their note on the session and Undo, each
+    changed day's planned_session); TrainMore builds the whole queue in the web's order, off the main
+    thread; `InjuryLog.swift` (Log an injury and Update your plan?); the stretch log's readiness test
+    answer; `Wheel` (the web's wheel ranges); `LogSheet.restoreWeek` (Undo re-mirrors each day).
+  - SwiftUI: the card buttons (Yes, I was ill / No, Done, Retest), `WheelPicker.swift` for run and
+    stretch numbers and the injury's severity, Hurt something, Edit on another day opens the log
+    sheet on that day, the strip clear of the floating button, Injury check's title at 30 pt under
+    the close button. Screens injurylog and logother added.
+  - Checked against the web on sample variants: StackTests (10), InjuryLogTests, LogAsPlannedTests
+    (hold Start now saves the untouched sheet, as the web, not every set ticked), SessionFormTests.
+  - PARITY.md lists every record Train and the log sheet write and where each stands.
+  - Still open: the generator's "trimmed …" note on a rebuilt week differs (Build's planner); Trim's
+    recovery-time reason; a stretch save closes the sheet where the web stays open; the web rewrites
+    drills:warmup as it draws the warm-up.

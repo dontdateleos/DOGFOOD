@@ -41,11 +41,11 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Planned lifts with weights; a lift opens How to | built | |
 | How to sheet with the moving figure | built | |
 | Bedtime note (from 19:00 before a hard day) with Remind me at hh:mm | built | with the "tomorrow's weights go up x%" line (chargeAdjustFor); CUTS 14 lists the reminder as cut, built on request |
-| Injury recommendation card and the card stack | part | built: the injury check, Take today down / Room to push / Hold, devices disagree, the effort-setting line (Change it), Modify around, the spacing cards (hard runs, heavy legs near a hard run), the Charge auto-apply drop; Accept writes the day's adjustment. Not ported: return from a break, deload, completion pattern, remaining demand, run flags, readiness test, variation rotation, week and block review, retest |
+| Injury recommendation card and the card stack | built | the whole queue in the web's order: the injury check, Take today down / Room to push / Hold (with the tissue gate), devices disagree, the effort-setting line, return from a break (Yes, I was ill / No), deload (signal and due), Modify around, run flags, longest-run jump, intensity share, the spacing cards, the hard-session readiness card, variation rotation, retest, week and block review (Done); the rules the web applies itself (spacing, readiness, run load, Charge, deload) with their note and Undo. Completion pattern and remaining demand are Hold cards, which the web filters out before showing, so neither shows in either app. Checked against the web's queue and writes on ten sample variants (StackTests) |
 | "−1 rep" note on a lift | built | the row under the session; a tap puts it back as planned (the Studio row has no link) |
 | Warm-up and Cooldown rows on the plan | built | |
-| Change today's plan sheet (Trim, Move, Swap, Edit, Skip, Add second session, Not training this day) | part | Edit opens today's session in the log sheet; Add asks Lifted / Ran / Stretched in place, schedules it and opens it. On another day Edit opens Build's plan (the log sheet logs today only); the recovery-time reason for Trim is not ported |
-| Resume button and "Swipe down to resume logging" | built | |
+| Change today's plan sheet (Trim, Move, Swap, Edit, Skip, Add second session, Not training this day) | part | Edit opens the day's session in the log sheet, today or another day (the sheet then saves to that day; its warm-up and cooldown stay today's, as the web's); Add asks Lifted / Ran / Stretched in place, schedules it and opens it. Undo puts the blocks back and works each day's planned_session out again, as restoreWeekUndo. The recovery-time reason for Trim is not ported |
+| Resume button and "Swipe down to resume logging" | built | the strip on the left, on the floating button's line (.log-strip-word, .log-fab 44 high) |
 | Sticky Train bar | built | |
 | Hold to log | built | |
 | First run: onboarding panel, band at full strength, colophon | built | |
@@ -79,7 +79,8 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Mark warm-up done | built | |
 | Set type menu (W / D / F) | built | a done set's inline edit strip is the boxes |
 | Flow bar | built | the hold card (Start, Now, Pause, Skip, Done; auto rest of 5 s) and the bottom bar |
-| Run and stretch session forms (Ran / Stretched) | part | the same records as the web; distance, time and holds are typed in boxes (no wheels); the half-typed form is not kept as a draft; a stretch save closes the sheet and shows Session done, where the web stays open |
+| Run and stretch session forms (Ran / Stretched) | part | the same records as the web; distance, time, sets and holds on the web's wheels (same ranges and steps); the half-typed form kept as a draft; a readiness test row has Held it / Not yet, saved as passed. A stretch save closes the sheet and shows Session done, where the web stays open |
+| Hurt something: Log an injury, then Update your plan? | built | the sheet goes down with the session kept, Log an injury comes up (where, when, how bad on a wheel, kind, movement, how easily it flares); Add injury writes injury:<id> as addInjury; the plan from today on is checked (injuryPlanChanges) and the swaps offered, Update writing each day's block and its planned_session. Checked against the web's record, sheet text and writes (InjuryLogTests) |
 
 ## Session done
 
@@ -176,8 +177,25 @@ Counts are at the end (`python3` one-liner there recounts them).
 - The skill sheet's draft follows an Advance; the web's keeps the old level until the sheet reopens.
 - Session done's share card puts a space between a lift and its figure ("Back Squat 125.5 kg est. max"); the web's textContent runs them together.
 
+## Records written from Train and the log sheet (round three check)
+
+Every place in index.html that writes from Train or the log sheet, against the native app. Each is
+checked by a test against what the web wrote on the sample (made-up data), unless the note says not.
+
+| Write | Status | Note |
+|---|---|---|
+| planned_session:<date> after every change to a day's blocks (syncPlannedSessionMirror) | built | day options (move, clear, not training, swap for best, skip, trim, lift first, top up), placing a session, the log sheet's Save and the run and stretch forms, the auto-adjust rules and their Undo, the deload rebuild, the injury swaps, and Undo of a day change. The other callers are Build's (rebalance, clear, goal rebuild, studio restore) or run once on load (purgeStalePlans) |
+| autoAdjust:<date> and the blocks it changes (autoApplyAdvice, its Undo) | built | |
+| settings:returnReason (return from a break) | built | |
+| weekmeta, blockConfig and the early-deload key on an accepted or automatic deload | built | the rebuilt weeks match the web's but for the generator's "trimmed …" note text, which is Build's planner |
+| rec:<date> and todayAdjustment on Accept / Dismiss | built | |
+| injury:<id> and the swapped blocks (Hurt something) | built | |
+| A readiness test's passed (Held it / Not yet) | built | |
+| Hold Start: today's session logged as it stands (logTodayAsPlanned) | built | was saving every set ticked; now Save on the untouched sheet, as the web |
+| drills:warmup areas and seconds rewritten when the warm-up is drawn | part | the web rewrites them as it renders; native writes them when a drill is ticked |
+
 ## Counts
 
-Built 92, part 4, missing 0, cut 18 (rows; some cut rows cover several CUTS items).
+Built 102, part 4, missing 0, cut 18 (rows; some cut rows cover several CUTS items).
 
 Recount: `python3 -c "import re;t=open('docs/swift/PARITY.md').read();print({k:len(re.findall(r'^\|[^|]+\| '+k+r' \|',t,re.M)) for k in ['built','part','missing','cut']})"`
