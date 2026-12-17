@@ -275,9 +275,10 @@ struct StretchLogPanel: View {
                 ForEach(Array(r.ticks.enumerated()), id: \.offset) { j, on in
                     Button { log.toggleTick(i, j) } label: {
                         ZStack {
-                            Circle().fill(on ? theme.ink : Color.clear)
-                            Circle().strokeBorder(theme.ink.opacity(on ? 1 : 0.35), lineWidth: 1.2)
-                            TickMark().stroke(on ? theme.paper : theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 16, height: 16)
+                            // .s2-mt: a faint ring; the tick is ink when the set is done, faint when not.
+                            Circle().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1.2)
+                            TickMark().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 16, height: 16)
+                                .opacity(on ? 1 : 0.35)
                         }
                         .frame(width: 44, height: 44)
                     }

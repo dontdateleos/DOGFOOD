@@ -94,7 +94,7 @@ struct TrainView: View {
         if scrolled > 90 {
             HStack { Text("Train").studio(17, 500).foregroundStyle(theme.ink); Spacer() }
                 .padding(.horizontal, gutter).padding(.top, topInset).frame(height: topInset + 44, alignment: .bottom).padding(.bottom, 0)
-                .background(theme.band(.train).ignoresSafeArea(edges: .top))
+                .background((theme.mode == .black ? theme.paper : theme.band(.train)).ignoresSafeArea(edges: .top))  // the web keeps the bar black in Black
                 .overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.12)).frame(height: 1) }
                 .ignoresSafeArea(edges: .top)
                 .transition(.opacity)
@@ -226,7 +226,7 @@ struct TrainView: View {
     private func card(_ c: TrainMore.Card, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Rule(theme: theme)
-            Text(c.title).studio(30, 300, tracking: -0.6).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 18)
+            Text(c.title).studio(30, 300, tracking: -1.2).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 18)
             ForEach(Array(c.signals.enumerated()), id: \.offset) { _, sg in
                 Text(sg).studio(17, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
             }
