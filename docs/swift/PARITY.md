@@ -172,6 +172,6 @@ Counts are at the end (`python3` one-liner there recounts them).
 
 ## Counts
 
-Built 85, part 5, missing 1, cut 18 (rows; some cut rows cover several CUTS items).
+Built 87, part 5, missing 0, cut 18 (rows; some cut rows cover several CUTS items).
 
 Recount: `python3 -c "import re;t=open('docs/swift/PARITY.md').read();print({k:len(re.findall(r'^\|[^|]+\| '+k+r' \|',t,re.M)) for k in ['built','part','missing','cut']})"`
