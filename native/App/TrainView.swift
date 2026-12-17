@@ -32,7 +32,10 @@ struct TrainView: View {
                         VStack(spacing: 0) {
                             ForEach(Array(s.rows.enumerated()), id: \.offset) { i, r in
                                 if i > 0 { Rule(theme: theme) }
-                                row(r, theme)
+                                // A lift's row opens How to (li[data-howto]).
+                                Button { app.sheet = .howTo(r.name) } label: { row(r, theme).contentShape(Rectangle()) }
+                                    .buttonStyle(.studio)
+                                    .accessibilityLabel("How to do \(r.name)")
                             }
                         }
                         .padding(.top, 3.5)

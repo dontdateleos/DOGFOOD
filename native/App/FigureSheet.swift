@@ -13,6 +13,8 @@ enum FigureSheet {
     static var requested: Bool { UserDefaults.standard.string(forKey: "PMScreen") == "figures" }
     /// -PMScreen loghero: the log sheet on Lifts, scrolled to the lift being logged (its figure).
     static var heroShot: Bool { UserDefaults.standard.string(forKey: "PMScreen") == "loghero" }
+    /// Shots whose figures stand at the end of their move (k = 1), as the web shots repaint them.
+    static var figuresHeld: Bool { ["loghero", "howto"].contains(UserDefaults.standard.string(forKey: "PMScreen") ?? "") }
     static let cols = 9, rows = 9, cell: CGFloat = 120, label: CGFloat = 16
     static let detail = ["back_squat", "deadlift", "kettlebell_swing", "lateral_raise", "pull_up", "sprint_acceleration", "landmine_rotation", "d_cat_cow", "d_jrope"]
 }

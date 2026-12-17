@@ -149,3 +149,20 @@ final class SessionDoneTests: XCTestCase {
         XCTAssertNil(SessionDone(day: TrainTests.day, records: TrainTests.records, content: TrainTests.content))
     }
 }
+
+/* How to: the cues, the mistake and the library's note, as the current app's lfTipsFor gives them. */
+final class HowToTests: XCTestCase {
+    func testTips() {
+        let c = TrainTests.content
+        let sq = HowTo(name: "Back Squat", content: c)
+        XCTAssertEqual(sq.title, "How to \u{00B7} Back Squat")
+        XCTAssertEqual(sq.cues.first, "Feet about shoulder width, toes slightly out.")
+        XCTAssertNil(sq.why)
+        XCTAssertEqual(HowTo(name: "Barbell Row", content: c).bad, "Swinging the body to move the weight.")
+        let mb = HowTo(name: "Medicine Ball Rotational Throw", content: c)
+        XCTAssertEqual(mb.cues.first, "Ribs down, pelvis tucked.")
+        XCTAssertTrue(mb.why?.hasPrefix("The only rotational power movement in th") ?? false)
+        XCTAssertEqual(HowTo(name: "90/90 External Rotation", content: c).cues.first, "Light enough to control the whole range.")
+        XCTAssertTrue(HowTo(name: "Goblet Squat", content: c).why?.hasPrefix("Front-loaded squat pattern") ?? false)
+    }
+}

@@ -88,6 +88,9 @@ const SCREENS = {
   done:     async pg => { await SCREENS.log(pg); await pg.evaluate(() => [...document.querySelectorAll('#logSheet button')].find(b => b.textContent.trim() === 'Cooldown').click()); await pg.waitForTimeout(900);
     await pg.evaluate(() => document.querySelector('#logSheet .s2-logset').click()); await pg.waitForTimeout(4000);
     await pg.evaluate(() => document.querySelectorAll('#s2done .bn .cf').forEach(e => e.getAnimations().forEach(a => { a.pause(); a.currentTime = 2000; }))); await pg.waitForTimeout(300); },
+  /* How to: Train's first lift row (Back Squat), its figure held at the end of its move (k = 1). */
+  howto:    async pg => { await tab('insights')(pg); await pg.evaluate(() => document.querySelector('#panel-insights li[data-howto]').click()); await pg.waitForTimeout(1200);
+    await pg.evaluate(() => document.querySelectorAll('.lf-sheet .pmfig').forEach(e => { e.dataset.anim = '0'; e.__pmLast = null; e.innerHTML = PM.svg(e.dataset.pm, 1, { sm: false, lite: false, uid: 'h' }); })); await pg.waitForTimeout(400); },
   scorelog: async pg => { await SCREENS.about(pg); await clickText(pg, '#panel-settings .group-head', 'Why the score moved'); },
   weights:  async pg => { await SCREENS.about(pg); await clickText(pg, '#panel-settings .group-head', 'What the score is made of'); },
   programmore: async pg => { await SCREENS.program(pg); await pg.evaluate(() => { const d = document.querySelector('details.week-more'); d.open = true; }); await pg.waitForTimeout(500);

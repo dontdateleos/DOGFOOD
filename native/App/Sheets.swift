@@ -8,7 +8,7 @@ import StoreCore
    button), and the taller ones in Recover's colour (See why: the charge sheet; This morning: the
    check-in). What they show and write comes from AppCore (WaterSheet, MealSheet, ChargeWhy,
    MorningCheckIn). */
-enum AppSheet: Equatable { case meal, water, why, checkin(editNight: Bool), mind }
+enum AppSheet: Equatable { case meal, water, why, checkin(editNight: Bool), mind, howTo(String) }
 
 struct SheetHost: View {
     @Environment(AppModel.self) private var app
@@ -26,6 +26,7 @@ struct SheetHost: View {
             case .why: ChargeWhyView()
             case .checkin(let edit): CheckInView(editNight: edit)
             case .mind: BottomSheet(title: "Meditate", theme: theme, bottom: 22) { MindTimerView() }
+            case .howTo(let name): HowToSheet(name: name) { app.sheet = nil }
             }
         }
         // Paper under the panel, so the spring's overshoot never lifts it clear of the bottom edge.

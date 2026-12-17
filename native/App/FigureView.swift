@@ -26,7 +26,7 @@ struct FigureView: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     /// Screenshots hold figures still at the end of the move, as the web shots do.
     #if DEBUG
-    static let heldForShots = FigureSheet.heroShot
+    static let heldForShots = FigureSheet.figuresHeld
     #else
     static let heldForShots = false
     #endif

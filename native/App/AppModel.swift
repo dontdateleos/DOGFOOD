@@ -115,6 +115,7 @@ final class AppModel {
             case "why": tab = .recover; sheet = .why
             case "checkin": tab = .recover; sheet = .checkin(editNight: false)
             case "mind": tab = .recover; sheet = .mind
+            case "howto": tab = .train; sheet = .howTo("Back Squat")
             case "trainweek": tab = .train; trainWeek = true
             case "history": tab = .track; trackView = "history"
             case "muscles": tab = .track; trackView = "muscles"
