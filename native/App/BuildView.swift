@@ -973,10 +973,12 @@ struct RunStartPanel: View {
     static func balanced(_ t: String) -> String {
         let w = t.split(separator: " ").map(String.init)
         guard w.count > 1 else { return t }
-        let best = (1..<w.count).min { a, b in
-            abs(w[..<a].joined(separator: " ").count - w[a...].joined(separator: " ").count)
-                < abs(w[..<b].joined(separator: " ").count - w[b...].joined(separator: " ").count)
-        }!
+        func gap(_ i: Int) -> Int {
+            let left: Int = w[0..<i].joined(separator: " ").count
+            let right: Int = w[i..<w.count].joined(separator: " ").count
+            return abs(left - right)
+        }
+        let best: Int = (1..<w.count).min { gap($0) < gap($1) } ?? 1
         return w[..<best].joined(separator: " ") + "\n" + w[best...].joined(separator: " ")
     }
 
