@@ -1,0 +1,1958 @@
+{
+ "generatedFrom": "2026.11.30.341",
+ "generatedBy": "tools/spec-dump.mjs",
+ "frozenAt": "2026-06-17T07:30:00+10:00",
+ "description": "Top up (topUpSmallMuscleWork) and Rebalance week (its button, confirmed), on hand-made weeks: what each returns or says and every key it changed",
+ "cases": [
+  {
+   "name": "strength, no arm work",
+   "description": "Mon/Wed/Fri at 60 minutes, strength goal; this week and next planned as squat, bench and row. Reached: biceps and triceps added where they fit, nothing before today",
+   "action": "topup",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-15:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 6
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 6
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-19:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 2,
+        "reps": 6
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-22:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 4,
+        "reps": 6
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-24:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 2,
+        "reps": 6
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-26:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 6
+       }
+      ]
+     }
+    }
+   },
+   "result": {
+    "added": [
+     {
+      "date": "2026-06-19",
+      "name": "Preacher Curl"
+     },
+     {
+      "date": "2026-06-17",
+      "name": "Close-Grip Bench Press"
+     },
+     {
+      "date": "2026-06-19",
+      "name": "Cable Lateral Raise"
+     },
+     {
+      "date": "2026-06-19",
+      "name": "Step-Up"
+     },
+     {
+      "date": "2026-06-24",
+      "name": "Preacher Curl"
+     },
+     {
+      "date": "2026-06-26",
+      "name": "Close-Grip Bench Press"
+     },
+     {
+      "date": "2026-06-24",
+      "name": "Cable Lateral Raise"
+     },
+     {
+      "date": "2026-06-22",
+      "name": "Step-Up"
+     }
+    ],
+    "missed": []
+   },
+   "writes": {
+    "planned_session:2026-06-17": {
+     "date": "2026-06-17",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 3,
+       "reps": 5
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 3,
+       "reps": 6
+      },
+      {
+       "name": "Close-Grip Bench Press",
+       "area": "triceps",
+       "secondaryArea": "chest",
+       "movement": "push",
+       "exerciseId": "close_grip_bench_press",
+       "_gapArea": "triceps",
+       "_gapSize": 8,
+       "sets": 3,
+       "repLow": 6,
+       "repHigh": 10,
+       "armFloor": true
+      }
+     ],
+     "workoutTag": "full_body"
+    },
+    "planned_session:2026-06-19": {
+     "date": "2026-06-19",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 3,
+       "reps": 5
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 2,
+       "reps": 6
+      },
+      {
+       "name": "Preacher Curl",
+       "area": "biceps",
+       "secondaryArea": "",
+       "movement": "isolation",
+       "exerciseId": "preacher_curl",
+       "_gapArea": "biceps",
+       "_gapSize": 10,
+       "sets": 3,
+       "repLow": 12,
+       "repHigh": 20,
+       "armFloor": true
+      },
+      {
+       "name": "Cable Lateral Raise",
+       "area": "side_delts",
+       "secondaryArea": "",
+       "movement": "isolation",
+       "exerciseId": "cable_lateral_raise",
+       "_gapArea": "side_delts",
+       "_gapSize": 6,
+       "sets": 3,
+       "repLow": 12,
+       "repHigh": 20,
+       "armFloor": true
+      },
+      {
+       "name": "Step-Up",
+       "area": "glutes",
+       "secondaryArea": "quads_knees",
+       "movement": "lunge",
+       "exerciseId": "step_up",
+       "_gapArea": "glutes",
+       "_gapSize": 8,
+       "sets": 3,
+       "repLow": 6,
+       "repHigh": 10,
+       "armFloor": true
+      }
+     ],
+     "workoutTag": "full_body"
+    },
+    "planned_session:2026-06-22": {
+     "date": "2026-06-22",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 3,
+       "reps": 5
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 4,
+       "reps": 6
+      },
+      {
+       "name": "Step-Up",
+       "area": "glutes",
+       "secondaryArea": "quads_knees",
+       "movement": "lunge",
+       "exerciseId": "step_up",
+       "_gapArea": "glutes",
+       "_gapSize": 8,
+       "sets": 3,
+       "repLow": 6,
+       "repHigh": 10,
+       "armFloor": true
+      }
+     ],
+     "workoutTag": "full_body"
+    },
+    "planned_session:2026-06-24": {
+     "date": "2026-06-24",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 3,
+       "reps": 5
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 2,
+       "reps": 6
+      },
+      {
+       "name": "Preacher Curl",
+       "area": "biceps",
+       "secondaryArea": "",
+       "movement": "isolation",
+       "exerciseId": "preacher_curl",
+       "_gapArea": "biceps",
+       "_gapSize": 10,
+       "sets": 3,
+       "repLow": 12,
+       "repHigh": 20,
+       "armFloor": true
+      },
+      {
+       "name": "Cable Lateral Raise",
+       "area": "side_delts",
+       "secondaryArea": "",
+       "movement": "isolation",
+       "exerciseId": "cable_lateral_raise",
+       "_gapArea": "side_delts",
+       "_gapSize": 6,
+       "sets": 3,
+       "repLow": 12,
+       "repHigh": 20,
+       "armFloor": true
+      }
+     ],
+     "workoutTag": "full_body"
+    },
+    "planned_session:2026-06-26": {
+     "date": "2026-06-26",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 3,
+       "reps": 5
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 3,
+       "reps": 6
+      },
+      {
+       "name": "Close-Grip Bench Press",
+       "area": "triceps",
+       "secondaryArea": "chest",
+       "movement": "push",
+       "exerciseId": "close_grip_bench_press",
+       "_gapArea": "triceps",
+       "_gapSize": 8,
+       "sets": 3,
+       "repLow": 6,
+       "repHigh": 10,
+       "armFloor": true
+      }
+     ],
+     "workoutTag": "full_body"
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 6
+       },
+       {
+        "name": "Close-Grip Bench Press",
+        "area": "triceps",
+        "secondaryArea": "chest",
+        "movement": "push",
+        "exerciseId": "close_grip_bench_press",
+        "_gapArea": "triceps",
+        "_gapSize": 8,
+        "sets": 3,
+        "repLow": 6,
+        "repHigh": 10,
+        "armFloor": true
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-19:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 2,
+        "reps": 6
+       },
+       {
+        "name": "Preacher Curl",
+        "area": "biceps",
+        "secondaryArea": "",
+        "movement": "isolation",
+        "exerciseId": "preacher_curl",
+        "_gapArea": "biceps",
+        "_gapSize": 10,
+        "sets": 3,
+        "repLow": 12,
+        "repHigh": 20,
+        "armFloor": true
+       },
+       {
+        "name": "Cable Lateral Raise",
+        "area": "side_delts",
+        "secondaryArea": "",
+        "movement": "isolation",
+        "exerciseId": "cable_lateral_raise",
+        "_gapArea": "side_delts",
+        "_gapSize": 6,
+        "sets": 3,
+        "repLow": 12,
+        "repHigh": 20,
+        "armFloor": true
+       },
+       {
+        "name": "Step-Up",
+        "area": "glutes",
+        "secondaryArea": "quads_knees",
+        "movement": "lunge",
+        "exerciseId": "step_up",
+        "_gapArea": "glutes",
+        "_gapSize": 8,
+        "sets": 3,
+        "repLow": 6,
+        "repHigh": 10,
+        "armFloor": true
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-22:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 4,
+        "reps": 6
+       },
+       {
+        "name": "Step-Up",
+        "area": "glutes",
+        "secondaryArea": "quads_knees",
+        "movement": "lunge",
+        "exerciseId": "step_up",
+        "_gapArea": "glutes",
+        "_gapSize": 8,
+        "sets": 3,
+        "repLow": 6,
+        "repHigh": 10,
+        "armFloor": true
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-24:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 2,
+        "reps": 6
+       },
+       {
+        "name": "Preacher Curl",
+        "area": "biceps",
+        "secondaryArea": "",
+        "movement": "isolation",
+        "exerciseId": "preacher_curl",
+        "_gapArea": "biceps",
+        "_gapSize": 10,
+        "sets": 3,
+        "repLow": 12,
+        "repHigh": 20,
+        "armFloor": true
+       },
+       {
+        "name": "Cable Lateral Raise",
+        "area": "side_delts",
+        "secondaryArea": "",
+        "movement": "isolation",
+        "exerciseId": "cable_lateral_raise",
+        "_gapArea": "side_delts",
+        "_gapSize": 6,
+        "sets": 3,
+        "repLow": 12,
+        "repHigh": 20,
+        "armFloor": true
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-26:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 6
+       },
+       {
+        "name": "Close-Grip Bench Press",
+        "area": "triceps",
+        "secondaryArea": "chest",
+        "movement": "push",
+        "exerciseId": "close_grip_bench_press",
+        "_gapArea": "triceps",
+        "_gapSize": 8,
+        "sets": 3,
+        "repLow": 6,
+        "repHigh": 10,
+        "armFloor": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "priority muscles, 45 minutes",
+   "description": "Four 45-minute days, upper and lower, hypertrophy goal, priorities glutes, calves and side delts. Reached: the priority floor replaces the arm floor; a day with no room is skipped",
+   "action": "topup",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "hypertrophy",
+       "detail": "Bigger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:priorityMuscles": [
+     "glutes",
+     "calves",
+     "side_delts"
+    ],
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Tue",
+      "Thu",
+      "Sat"
+     ],
+     "sessionLength": "45",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-18:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "hypertrophy",
+      "exercises": [
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "exerciseId": "barbell_row",
+        "name": "Barbell Row",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "sets": 3,
+        "reps": 8
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-20:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "lower",
+      "plannedFocus": "hypertrophy",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 4,
+        "reps": 8
+       },
+       {
+        "exerciseId": "rdl",
+        "name": "Romanian Deadlift",
+        "area": "hamstrings",
+        "secondaryArea": "lower_back",
+        "movement": "hinge",
+        "sets": 3,
+        "reps": 10
+       },
+       {
+        "exerciseId": "walking_lunge",
+        "name": "Walking Lunge",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "lunge",
+        "sets": 3,
+        "reps": 12
+       },
+       {
+        "exerciseId": "leg_curl",
+        "name": "Leg Curl",
+        "area": "hamstrings",
+        "secondaryArea": null,
+        "movement": "isolation",
+        "sets": 3,
+        "reps": 12
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-22:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "hypertrophy",
+      "exercises": [
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "exerciseId": "barbell_row",
+        "name": "Barbell Row",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "sets": 3,
+        "reps": 8
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-23:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "lower",
+      "plannedFocus": "hypertrophy",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "exerciseId": "rdl",
+        "name": "Romanian Deadlift",
+        "area": "hamstrings",
+        "secondaryArea": "lower_back",
+        "movement": "hinge",
+        "sets": 3,
+        "reps": 10
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-25:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "hypertrophy",
+      "exercises": [
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 4,
+        "reps": 8
+       },
+       {
+        "exerciseId": "barbell_row",
+        "name": "Barbell Row",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "sets": 3,
+        "reps": 8
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-27:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "lower",
+      "plannedFocus": "hypertrophy",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 4,
+        "reps": 8
+       },
+       {
+        "exerciseId": "rdl",
+        "name": "Romanian Deadlift",
+        "area": "hamstrings",
+        "secondaryArea": "lower_back",
+        "movement": "hinge",
+        "sets": 3,
+        "reps": 10
+       },
+       {
+        "exerciseId": "walking_lunge",
+        "name": "Walking Lunge",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "lunge",
+        "sets": 3,
+        "reps": 12
+       },
+       {
+        "exerciseId": "leg_curl",
+        "name": "Leg Curl",
+        "area": "hamstrings",
+        "secondaryArea": null,
+        "movement": "isolation",
+        "sets": 3,
+        "reps": 12
+       }
+      ]
+     }
+    }
+   },
+   "result": {
+    "added": [
+     {
+      "date": "2026-06-18",
+      "name": "Cable Lateral Raise"
+     },
+     {
+      "date": "2026-06-23",
+      "name": "Step-Up"
+     },
+     {
+      "date": "2026-06-23",
+      "name": "Single-Leg Glute Bridge"
+     },
+     {
+      "date": "2026-06-22",
+      "name": "Cable Lateral Raise"
+     }
+    ],
+    "missed": [
+     "Glutes",
+     "Calves"
+    ]
+   },
+   "writes": {
+    "planned_session:2026-06-18": {
+     "date": "2026-06-18",
+     "exercises": [
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "barbell_row",
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "secondaryArea": "biceps",
+       "movement": "pull",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "name": "Cable Lateral Raise",
+       "area": "side_delts",
+       "secondaryArea": "",
+       "movement": "isolation",
+       "exerciseId": "cable_lateral_raise",
+       "_gapArea": "side_delts",
+       "_gapSize": 6,
+       "sets": 3,
+       "repLow": 12,
+       "repHigh": 20,
+       "armFloor": true
+      }
+     ],
+     "workoutTag": "upper"
+    },
+    "planned_session:2026-06-22": {
+     "date": "2026-06-22",
+     "exercises": [
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "barbell_row",
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "secondaryArea": "biceps",
+       "movement": "pull",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "name": "Cable Lateral Raise",
+       "area": "side_delts",
+       "secondaryArea": "",
+       "movement": "isolation",
+       "exerciseId": "cable_lateral_raise",
+       "_gapArea": "side_delts",
+       "_gapSize": 6,
+       "sets": 3,
+       "repLow": 12,
+       "repHigh": 20,
+       "armFloor": true
+      }
+     ],
+     "workoutTag": "upper"
+    },
+    "planned_session:2026-06-23": {
+     "date": "2026-06-23",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 10
+      },
+      {
+       "name": "Step-Up",
+       "area": "glutes",
+       "secondaryArea": "quads_knees",
+       "movement": "lunge",
+       "exerciseId": "step_up",
+       "_gapArea": "glutes",
+       "_gapSize": 8,
+       "sets": 3,
+       "repLow": 8,
+       "repHigh": 12,
+       "armFloor": true
+      },
+      {
+       "name": "Single-Leg Glute Bridge",
+       "area": "glutes",
+       "secondaryArea": "hamstrings",
+       "movement": "hinge",
+       "exerciseId": "single_leg_glute_bridge_bw",
+       "_gapArea": "glutes",
+       "_gapSize": 8,
+       "sets": 3,
+       "repLow": 8,
+       "repHigh": 12,
+       "armFloor": true
+      }
+     ],
+     "workoutTag": "lower"
+    },
+    "weekplan:2026-06-18:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "hypertrophy",
+      "exercises": [
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "exerciseId": "barbell_row",
+        "name": "Barbell Row",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "name": "Cable Lateral Raise",
+        "area": "side_delts",
+        "secondaryArea": "",
+        "movement": "isolation",
+        "exerciseId": "cable_lateral_raise",
+        "_gapArea": "side_delts",
+        "_gapSize": 6,
+        "sets": 3,
+        "repLow": 12,
+        "repHigh": 20,
+        "armFloor": true
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-22:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "hypertrophy",
+      "exercises": [
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "exerciseId": "barbell_row",
+        "name": "Barbell Row",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "name": "Cable Lateral Raise",
+        "area": "side_delts",
+        "secondaryArea": "",
+        "movement": "isolation",
+        "exerciseId": "cable_lateral_raise",
+        "_gapArea": "side_delts",
+        "_gapSize": 6,
+        "sets": 3,
+        "repLow": 12,
+        "repHigh": 20,
+        "armFloor": true
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-23:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "lower",
+      "plannedFocus": "hypertrophy",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 8
+       },
+       {
+        "exerciseId": "rdl",
+        "name": "Romanian Deadlift",
+        "area": "hamstrings",
+        "secondaryArea": "lower_back",
+        "movement": "hinge",
+        "sets": 3,
+        "reps": 10
+       },
+       {
+        "name": "Step-Up",
+        "area": "glutes",
+        "secondaryArea": "quads_knees",
+        "movement": "lunge",
+        "exerciseId": "step_up",
+        "_gapArea": "glutes",
+        "_gapSize": 8,
+        "sets": 3,
+        "repLow": 8,
+        "repHigh": 12,
+        "armFloor": true
+       },
+       {
+        "name": "Single-Leg Glute Bridge",
+        "area": "glutes",
+        "secondaryArea": "hamstrings",
+        "movement": "hinge",
+        "exerciseId": "single_leg_glute_bridge_bw",
+        "_gapArea": "glutes",
+        "_gapSize": 8,
+        "sets": 3,
+        "repLow": 8,
+        "repHigh": 12,
+        "armFloor": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "deload, today logged",
+   "description": "A deload week with today already lifted. Reached: deload sets, today skipped",
+   "action": "topup",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "training:2026-06-17:today0": {
+     "date": "2026-06-17",
+     "type": "strength",
+     "timestamp": 1781645400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      }
+     ],
+     "totalVolume": 2000
+    },
+    "weekmeta:2026-06-15": {
+     "deload": true
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 6
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-19:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 6
+       }
+      ]
+     }
+    }
+   },
+   "result": {
+    "added": [
+     {
+      "date": "2026-06-19",
+      "name": "Preacher Curl"
+     },
+     {
+      "date": "2026-06-19",
+      "name": "Bicep Curl"
+     },
+     {
+      "date": "2026-06-19",
+      "name": "Close-Grip Bench Press"
+     }
+    ],
+    "missed": [
+     "Triceps"
+    ]
+   },
+   "writes": {
+    "planned_session:2026-06-19": {
+     "date": "2026-06-19",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 3,
+       "reps": 5
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 3,
+       "reps": 6
+      },
+      {
+       "name": "Preacher Curl",
+       "area": "biceps",
+       "secondaryArea": "",
+       "movement": "isolation",
+       "exerciseId": "preacher_curl",
+       "_gapArea": "biceps",
+       "_gapSize": 10,
+       "sets": 2,
+       "repLow": 12,
+       "repHigh": 20,
+       "armFloor": true
+      },
+      {
+       "name": "Bicep Curl",
+       "area": "biceps",
+       "secondaryArea": "",
+       "movement": "isolation",
+       "exerciseId": "bicep_curl",
+       "_gapArea": "biceps",
+       "_gapSize": 10,
+       "sets": 2,
+       "repLow": 12,
+       "repHigh": 20,
+       "armFloor": true
+      },
+      {
+       "name": "Close-Grip Bench Press",
+       "area": "triceps",
+       "secondaryArea": "chest",
+       "movement": "push",
+       "exerciseId": "close_grip_bench_press",
+       "_gapArea": "triceps",
+       "_gapSize": 8,
+       "sets": 2,
+       "repLow": 6,
+       "repHigh": 10,
+       "armFloor": true
+      }
+     ],
+     "workoutTag": "full_body"
+    },
+    "settings:blockConfig": {
+     "length": 4,
+     "anchor": "2026-06-15",
+     "blockIndex": 0,
+     "auto": true,
+     "lengths": [],
+     "early": {}
+    },
+    "weekplan:2026-06-19:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 6
+       },
+       {
+        "name": "Preacher Curl",
+        "area": "biceps",
+        "secondaryArea": "",
+        "movement": "isolation",
+        "exerciseId": "preacher_curl",
+        "_gapArea": "biceps",
+        "_gapSize": 10,
+        "sets": 2,
+        "repLow": 12,
+        "repHigh": 20,
+        "armFloor": true
+       },
+       {
+        "name": "Bicep Curl",
+        "area": "biceps",
+        "secondaryArea": "",
+        "movement": "isolation",
+        "exerciseId": "bicep_curl",
+        "_gapArea": "biceps",
+        "_gapSize": 10,
+        "sets": 2,
+        "repLow": 12,
+        "repHigh": 20,
+        "armFloor": true
+       },
+       {
+        "name": "Close-Grip Bench Press",
+        "area": "triceps",
+        "secondaryArea": "chest",
+        "movement": "push",
+        "exerciseId": "close_grip_bench_press",
+        "_gapArea": "triceps",
+        "_gapSize": 8,
+        "sets": 2,
+        "repLow": 6,
+        "repHigh": 10,
+        "armFloor": true
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "nothing short",
+   "description": "A week that already has its arm work. Reached: nothing added",
+   "action": "topup",
+   "stored": {
+    "goals:2026-06-17": {
+     "date": "2026-06-17",
+     "list": [
+      {
+       "type": "strength",
+       "detail": "Stronger"
+      }
+     ],
+     "skillGoals": []
+    },
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Mon",
+      "Wed",
+      "Fri"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 4,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bicep_curl",
+        "name": "Bicep Curl",
+        "area": "biceps",
+        "secondaryArea": null,
+        "movement": "isolation",
+        "sets": 3,
+        "reps": 10
+       },
+       {
+        "exerciseId": "tricep_pushdown",
+        "name": "Tricep Pushdown",
+        "area": "triceps",
+        "secondaryArea": null,
+        "movement": "isolation",
+        "sets": 3,
+        "reps": 12
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-19:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 4,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bicep_curl",
+        "name": "Bicep Curl",
+        "area": "biceps",
+        "secondaryArea": null,
+        "movement": "isolation",
+        "sets": 3,
+        "reps": 10
+       },
+       {
+        "exerciseId": "tricep_pushdown",
+        "name": "Tricep Pushdown",
+        "area": "triceps",
+        "secondaryArea": null,
+        "movement": "isolation",
+        "sets": 3,
+        "reps": 12
+       }
+      ]
+     }
+    }
+   },
+   "result": {
+    "added": [],
+    "missed": []
+   },
+   "writes": {}
+  },
+  {
+   "name": "crowded",
+   "description": "Wed to Sun available, one a day; three sessions on Wednesday and Thursday. Reached: spread to Wednesday, Friday and Sunday",
+   "action": "rebalance",
+   "stored": {
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 6
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-17:pm": {
+     "type": "run",
+     "details": {
+      "runType": "easy",
+      "distanceKm": 5
+     }
+    },
+    "weekplan:2026-06-18:am": {
+     "type": "mobility",
+     "details": {
+      "stretches": []
+     }
+    }
+   },
+   "toast": "Upcoming sessions rebalanced",
+   "writes": {
+    "planned_session:2026-06-17": {
+     "date": "2026-06-17",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 3,
+       "reps": 5
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 3,
+       "reps": 6
+      }
+     ],
+     "workoutTag": "full_body"
+    },
+    "weekplan:2026-06-17:pm": null,
+    "weekplan:2026-06-18:am": null,
+    "weekplan:2026-06-19:am": {
+     "type": "run",
+     "details": {
+      "runType": "easy",
+      "distanceKm": 5
+     }
+    },
+    "weekplan:2026-06-21:am": {
+     "type": "mobility",
+     "details": {
+      "stretches": []
+     }
+    }
+   }
+  },
+  {
+   "name": "two a day",
+   "description": "Two a day allowed, Thu and Sat available, three sessions. Reached: morning and evening seats",
+   "action": "rebalance",
+   "stored": {
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Thu",
+      "Sat"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": true,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 6
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-18:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 6
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-19:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 6
+       }
+      ]
+     }
+    }
+   },
+   "toast": "Upcoming sessions rebalanced",
+   "writes": {
+    "planned_session:2026-06-18": {
+     "date": "2026-06-18",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 3,
+       "reps": 5
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 3,
+       "reps": 6
+      }
+     ],
+     "workoutTag": "full_body"
+    },
+    "planned_session:2026-06-20": {
+     "date": "2026-06-20",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 3,
+       "reps": 5
+      },
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 3,
+       "reps": 6
+      }
+     ],
+     "workoutTag": "full_body"
+    },
+    "weekplan:2026-06-17:am": null,
+    "weekplan:2026-06-19:am": null,
+    "weekplan:2026-06-20:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 6
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-20:pm": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 6
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "name": "no room",
+   "description": "Only Thursday available and two sessions: not enough open days",
+   "action": "rebalance",
+   "stored": {
+    "settings:trainingSetup": {
+     "availableDays": [
+      "Thu"
+     ],
+     "sessionLength": "60",
+     "multiSessionOk": false,
+     "finishers": false
+    },
+    "weekplan:2026-06-17:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 6
+       }
+      ]
+     }
+    },
+    "weekplan:2026-06-19:am": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "full_body",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "exerciseId": "back_squat",
+        "name": "Back Squat",
+        "area": "quads_knees",
+        "secondaryArea": "hips",
+        "movement": "squat",
+        "sets": 3,
+        "reps": 5
+       },
+       {
+        "exerciseId": "bench_press",
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "sets": 3,
+        "reps": 6
+       }
+      ]
+     }
+    }
+   },
+   "toast": "Not enough open days to rebalance",
+   "writes": {}
+  }
+ ]
+}

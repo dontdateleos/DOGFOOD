@@ -4,11 +4,15 @@ import StoreCore
 
 /* Train › Week (the old app's Studio Week view): this calendar week's sets against the same days
    last week (stTrainHero), sets a day for 14 days, the seven-day strip from the week board, one
-   line of totals (s2-wkstats) and the Weekly focus row with done out of planned. */
+   line of totals (s2-wkstats) and the Weekly focus row with done out of planned. A day is done
+   when a session on it has a Performance score (performanceForDates), as the old app's week board
+   marks it; a session that could not be scored leaves the day as planned or rest. */
 public struct TrainWeek: Equatable {
     public enum State: String, Equatable { case done, now, plan, rest }
     public struct Day: Equatable {
         public var date: String, name: String, state: State, kinds: [String], today: Bool
+        /// The day's Performance score (the later session's, with two), when it was scored.
+        public var score: Int? = nil
     }
     public var sets: Int
     public var lastWeek: Int
@@ -49,11 +53,13 @@ public struct TrainWeek: Equatable {
         let names = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
         var pl = 0, dn = 0
         var out: [Day] = []
+        let inp = Readings.inputs(day: day, records: records, content: content)
+        let perf = Performance.forDates(dates, inp, plan: Readings.planLookup(records))
         for (i, d) in dates.enumerated() {
             let b = blocks[i]
-            let logged = all.contains { $0.string("date") == d && ["strength", "run"].contains($0.string("type") ?? "") }
-            let none = b.isEmpty
-            let isDone = !none && logged
+            let score = perf[d]?.last?.score
+            let isDone = score != nil
+            let none = b.isEmpty && !isDone
             if !none || isDone { pl += 1 }
             if isDone { dn += 1 }
             let kinds = b.map { blk -> String in
@@ -64,7 +70,7 @@ public struct TrainWeek: Equatable {
                 }
             }
             let state: State = isDone ? .done : (d == t ? .now : (none ? .rest : .plan))
-            out.append(Day(date: d, name: names[i], state: state, kinds: programmed || !none ? kinds : [], today: d == t))
+            out.append(Day(date: d, name: names[i], state: state, kinds: programmed || !b.isEmpty ? kinds : [], today: d == t, score: score))
         }
         days = out; planned = pl; done = dn
 

@@ -16,6 +16,8 @@ public struct Readings {
     /// What chargeWoke:<today> should hold after this read (the app keeps it while nothing is
     /// logged today), when that differs from what is stored.
     public let chargeWokeWrite: Double?
+    /// learnedDrainFactor: how much a session really takes out of you (1 until learned).
+    public private(set) var drainFactor: Double = 1
 
     public init(day: AppDay, records: RecordBag, content: EngineContent) {
         self.day = day; self.records = records; self.content = content
@@ -41,7 +43,9 @@ public struct Readings {
         let conds = records.keys(prefix: "condresult:").compactMap { records.decode($0, as: Charge.CondResult.self) }
         let pillars = Pillars(day: day, records: records, content: content)
         let g = content.guess
-        charge = Charge.compute(day: t, start: start, drainFactor: Readings.drainFactor(sr, sessions: sessions, today: t),
+        let k = Readings.drainFactor(sr, inputs: inp, sessions: sessions, records: records, content: content)
+        drainFactor = k
+        charge = Charge.compute(day: t, start: start, drainFactor: k,
                                 sessions: sessions, bodyweight: inp.bodyweight, entry: entry, usualSteps: usual,
                                 nowMs: day.nowMs, nowHour: day.hour, extraParts: pillars.drains(),
                                 condResults: conds, condItems: content.condItems, hrRefs: sr.win.hrRefs,
@@ -84,11 +88,62 @@ public struct Readings {
         Session.chronological(records.keys(prefix: "training:").compactMap { records.decode($0, as: Session.self) })
     }
 
-    /// learnedDrainFactor: learned only from past days with two sessions (lift or run), and only
-    /// once four or more of them qualify; until then 1, as the app gives.
-    /// Not ported: the cost implied by the second session's performance (sessionPerformance),
-    /// which only counts from the fourth such day. drainDays says how close a history is.
-    static func drainFactor(_ sr: Readiness.Result, sessions: [Session], today: String) -> Double { 1 }
+    /// learnedDrainFactor: the second session of a day measures the first one's cost. The morning
+    /// said X, the first session drained D, and the second came out at r against your trend; with
+    /// the score's calibration (r per ten points), the charge it must have been on is
+    /// 50 + 10 r / per10, so the first cost (X - that) / D times the starting figure. Averaged over
+    /// four or more such days, shrunk toward 1 by four days' worth of prior, held to 0.4-2.
+    static func drainFactor(_ sr: Readiness.Result, inputs inp: SignalInputs, sessions all: [Session], records: RecordBag, content: EngineContent) -> Double {
+        guard let L = sr.learned, sr.available else { return 1 }
+        let series = sr.shownSeries
+        let sessions = all.filter { $0.type == "strength" || $0.type == "run" }
+        var byDate: [String: [Session]] = [:]
+        for s in sessions { byDate[s.date, default: []].append(s) }
+        let plan = Readings.planLookup(records)
+        let g = content.guess
+        var ratios: [Double] = []
+        for date in byDate.keys.sorted() {
+            guard date < inp.today, let list = byDate[date], list.count >= 2, let x = series[date] else { continue }
+            let day = list.enumerated().sorted { ($0.element.timestamp ?? 0, $0.offset) < ($1.element.timestamp ?? 0, $1.offset) }.map(\.element)
+            let second = day[1]
+            let kind = second.type == "run" ? "run" : "lift"
+            guard let c = L.calib[kind], c.per10 > 0, c.r > 0.15,
+                  let p = Performance.session(date, inp, plan: plan).filter({ $0.kind == kind }).last else { continue }
+            let before = Charge.compute(day: date, start: x, drainFactor: 1, sessions: all, bodyweight: inp.bodyweight, entry: nil, usualSteps: [],
+                                        nowMs: 0, nowHour: 0, before: second.timestamp ?? 0, hrRefs: sr.win.hrRefs,
+                                        library: content.library, guessId: { g($0)?.exerciseId })
+            guard before.spent > 0 else { continue }
+            let implied = max(0, min(100, 50 + 10 * p.pct / c.per10))
+            ratios.append(max(0, min(3, (x - implied) / before.spent)))
+        }
+        guard ratios.count >= 4 else { return 1 }
+        let mean = ratios.reduce(0, +) / Double(ratios.count)
+        return max(0.4, min(2, (Double(ratios.count) * mean + 4) / Double(ratios.count + 4)))
+    }
+
+    /// The plan for a day and slot as planPerformance reads it (weekplan:<date>:<slot>): each
+    /// lift's first planned weight and reps.
+    public static func planLookup(_ records: RecordBag) -> Performance.PlanLookup {
+        { date, slot in
+            guard let b = records.object("weekplan:\(date):\(slot)") else { return nil }
+            func first(_ v: JSONValue?) -> Double {
+                guard let v else { return .nan }
+                if let a = v.array { return a.first.map { $0.lenientNumber ?? .nan } ?? .nan }
+                if let s = v.string {
+                    let t = (s.split(separator: ",", omittingEmptySubsequences: false).first.map(String.init) ?? "").trimmingCharacters(in: .whitespaces)
+                    return t.isEmpty ? 0 : Double(t) ?? .nan
+                }
+                return v.lenientNumber ?? .nan
+            }
+            let lifts = (b.object("details")?.objects("exercises") ?? []).map { e -> Performance.PlannedLift in
+                let wps = e["weightPerSet"]?.array, rps = e["repsPerSet"]?.array
+                return Performance.PlannedLift(name: e.string("name") ?? "",
+                                               weight: first((wps?.isEmpty == false) ? e["weightPerSet"] : e["weight"]),
+                                               reps: first((rps?.isEmpty == false) ? e["repsPerSet"] : e["reps"]))
+            }
+            return (b.string("type") ?? "", lifts)
+        }
+    }
     /// Past days with two lifts or runs and a morning score: the days learnedDrainFactor learns from.
     public static func drainDays(_ sr: Readiness.Result, sessions: [Session], today: String) -> Int {
         var byDate: [String: Int] = [:]

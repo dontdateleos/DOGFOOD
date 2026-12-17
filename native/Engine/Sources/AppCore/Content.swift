@@ -19,6 +19,12 @@ public struct EngineContent {
     /// ("libraries"), key order kept. Constants are .undef without the constants file.
     public let planConstants: Plan.V
     public let planLibraries: Plan.V
+    /// SR_COMPONENT_LABELS: what each part of the score is called (empty without the constants).
+    public var componentLabels: [String: String] {
+        var out: [String: String] = [:]
+        for (k, v) in planConstants["SR_COMPONENT_LABELS"].entries { if let s = v.str { out[k] = s } }
+        return out
+    }
 
     public init(librariesJSON data: Data, constantsJSON: Data? = nil) throws {
         if let c = constantsJSON, let root = try? JSONParser.parse(bytes: Array(c)),

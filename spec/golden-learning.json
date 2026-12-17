@@ -1,0 +1,3601 @@
+{
+ "generatedFrom": "2026.11.30.341",
+ "generatedBy": "tools/spec-dump.mjs",
+ "frozenAt": "2026-06-17T07:30:00+10:00",
+ "description": "computeSystemicReadiness(today) and learnWeights(today) with the calibration per10; learnedDrainFactor and computeCharge; sessionPerformance on each day with two sessions; performanceForDates(this week); the last score sample (minus at and load) and the \"What the score is made of\" text",
+ "cases": [
+  {
+   "name": "learner",
+   "description": "Twelve weeks of mornings and lifts that follow sleep, six days with a worse second session, and a lift this morning. Reached: learned weights and calibration, a drain factor other than 1, scored sessions",
+   "stored": {
+    "entry:2026-03-26": {
+     "date": "2026-03-26",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 22,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-03-27": {
+     "date": "2026-03-27",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 24,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-03-28": {
+     "date": "2026-03-28",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 15,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-03-29": {
+     "date": "2026-03-29",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 22,
+     "hrvOura": 55,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-03-30": {
+     "date": "2026-03-30",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-03-31": {
+     "date": "2026-03-31",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 14,
+     "hrvOura": 62,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-04-01": {
+     "date": "2026-04-01",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 13,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-02": {
+     "date": "2026-04-02",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 24,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-03": {
+     "date": "2026-04-03",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 15,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-04": {
+     "date": "2026-04-04",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 12,
+     "hrvOura": 54,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-05": {
+     "date": "2026-04-05",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 21,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-04-06": {
+     "date": "2026-04-06",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 24,
+     "hrvOura": 60,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-04-07": {
+     "date": "2026-04-07",
+     "durationHrs": 7,
+     "wakeTimeOura": 15,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-04-08": {
+     "date": "2026-04-08",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 17,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-04-09": {
+     "date": "2026-04-09",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-04-10": {
+     "date": "2026-04-10",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 12,
+     "hrvOura": 57,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-11": {
+     "date": "2026-04-11",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 12,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-04-12": {
+     "date": "2026-04-12",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 20,
+     "hrvOura": 56,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-13": {
+     "date": "2026-04-13",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 17,
+     "hrvOura": 60,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-04-14": {
+     "date": "2026-04-14",
+     "durationHrs": 7,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-04-15": {
+     "date": "2026-04-15",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 15,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-16": {
+     "date": "2026-04-16",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 12,
+     "hrvOura": 61,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-04-17": {
+     "date": "2026-04-17",
+     "durationHrs": 8,
+     "wakeTimeOura": 14,
+     "hrvOura": 56,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-04-18": {
+     "date": "2026-04-18",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 20,
+     "hrvOura": 58,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-04-19": {
+     "date": "2026-04-19",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 19,
+     "hrvOura": 60,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-04-20": {
+     "date": "2026-04-20",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 18,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-04-21": {
+     "date": "2026-04-21",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-04-22": {
+     "date": "2026-04-22",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 22,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-04-23": {
+     "date": "2026-04-23",
+     "durationHrs": 8,
+     "wakeTimeOura": 12,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-04-24": {
+     "date": "2026-04-24",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 11,
+     "hrvOura": 59,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-04-25": {
+     "date": "2026-04-25",
+     "durationHrs": 7,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-04-26": {
+     "date": "2026-04-26",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 13,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-04-27": {
+     "date": "2026-04-27",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 14,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-04-28": {
+     "date": "2026-04-28",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 11,
+     "hrvOura": 61,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-04-29": {
+     "date": "2026-04-29",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 23,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-04-30": {
+     "date": "2026-04-30",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-01": {
+     "date": "2026-05-01",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 18,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-02": {
+     "date": "2026-05-02",
+     "durationHrs": 8,
+     "wakeTimeOura": 12,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-03": {
+     "date": "2026-05-03",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 11,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-04": {
+     "date": "2026-05-04",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 23,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-05": {
+     "date": "2026-05-05",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 14,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-06": {
+     "date": "2026-05-06",
+     "durationHrs": 7,
+     "wakeTimeOura": 16,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-07": {
+     "date": "2026-05-07",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 14,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-08": {
+     "date": "2026-05-08",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 19,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-09": {
+     "date": "2026-05-09",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 16,
+     "hrvOura": 62,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-10": {
+     "date": "2026-05-10",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 22,
+     "hrvOura": 57,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-11": {
+     "date": "2026-05-11",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 19,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-12": {
+     "date": "2026-05-12",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-13": {
+     "date": "2026-05-13",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 20,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-14": {
+     "date": "2026-05-14",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 11,
+     "hrvOura": 53,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-15": {
+     "date": "2026-05-15",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 14,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-16": {
+     "date": "2026-05-16",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 25,
+     "hrvOura": 60,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-05-17": {
+     "date": "2026-05-17",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 16,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-18": {
+     "date": "2026-05-18",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 13,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-05-19": {
+     "date": "2026-05-19",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 19,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-20": {
+     "date": "2026-05-20",
+     "durationHrs": 7,
+     "wakeTimeOura": 20,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-21": {
+     "date": "2026-05-21",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 15,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-05-22": {
+     "date": "2026-05-22",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 23,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-23": {
+     "date": "2026-05-23",
+     "durationHrs": 7,
+     "wakeTimeOura": 11,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-24": {
+     "date": "2026-05-24",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 16,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-25": {
+     "date": "2026-05-25",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 17,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-26": {
+     "date": "2026-05-26",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 23,
+     "hrvOura": 62,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-27": {
+     "date": "2026-05-27",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 25,
+     "hrvOura": 55,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-28": {
+     "date": "2026-05-28",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 19,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-29": {
+     "date": "2026-05-29",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 21,
+     "hrvOura": 60,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-30": {
+     "date": "2026-05-30",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 15,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-31": {
+     "date": "2026-05-31",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 17,
+     "hrvOura": 57,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-06-01": {
+     "date": "2026-06-01",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 16,
+     "hrvOura": 57,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-06-02": {
+     "date": "2026-06-02",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 23,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-06-03": {
+     "date": "2026-06-03",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 18,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-04": {
+     "date": "2026-06-04",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 18,
+     "hrvOura": 59,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-05": {
+     "date": "2026-06-05",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 25,
+     "hrvOura": 60,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-06": {
+     "date": "2026-06-06",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 12,
+     "hrvOura": 63,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-06-07": {
+     "date": "2026-06-07",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 12,
+     "hrvOura": 54,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-08": {
+     "date": "2026-06-08",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 18,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-06-09": {
+     "date": "2026-06-09",
+     "durationHrs": 7,
+     "wakeTimeOura": 21,
+     "hrvOura": 60,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-06-10": {
+     "date": "2026-06-10",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 16,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-11": {
+     "date": "2026-06-11",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 14,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-06-12": {
+     "date": "2026-06-12",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 17,
+     "hrvOura": 61,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-13": {
+     "date": "2026-06-13",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 18,
+     "hrvOura": 54,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-06-14": {
+     "date": "2026-06-14",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 24,
+     "hrvOura": 54,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-06-15": {
+     "date": "2026-06-15",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 18,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-16": {
+     "date": "2026-06-16",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 20,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-06-17": {
+     "date": "2026-06-17",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 25,
+     "hrvOura": 56,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "training:2026-03-27:s82": {
+     "date": "2026-03-27",
+     "type": "strength",
+     "timestamp": 1774560600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 88,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1760
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 68.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1644
+      }
+     ],
+     "totalVolume": 3404
+    },
+    "training:2026-03-29:s80": {
+     "date": "2026-03-29",
+     "type": "strength",
+     "timestamp": 1774733400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 89,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1780
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 69,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1656
+      }
+     ],
+     "totalVolume": 3436
+    },
+    "training:2026-03-31:s78": {
+     "date": "2026-03-31",
+     "type": "strength",
+     "timestamp": 1774906200000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 90,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1800
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 70,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1680
+      }
+     ],
+     "totalVolume": 3480
+    },
+    "training:2026-04-03:s75": {
+     "date": "2026-04-03",
+     "type": "strength",
+     "timestamp": 1775165400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 95,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1900
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 74,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1776
+      }
+     ],
+     "totalVolume": 3676
+    },
+    "training:2026-04-05:b73": {
+     "date": "2026-04-05",
+     "type": "strength",
+     "timestamp": 1775359800000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 38,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 912
+      },
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 8,
+       "weight": 58.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1404
+      }
+     ],
+     "totalVolume": 1
+    },
+    "training:2026-04-05:s73": {
+     "date": "2026-04-05",
+     "type": "strength",
+     "timestamp": 1775338200000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 91.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1830
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 71,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1704
+      }
+     ],
+     "totalVolume": 3534
+    },
+    "training:2026-04-07:b71": {
+     "date": "2026-04-07",
+     "type": "strength",
+     "timestamp": 1775532600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 38,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 912
+      },
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 8,
+       "weight": 58.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1404
+      }
+     ],
+     "totalVolume": 1
+    },
+    "training:2026-04-07:s71": {
+     "date": "2026-04-07",
+     "type": "strength",
+     "timestamp": 1775511000000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 91.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1830
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 71,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1704
+      }
+     ],
+     "totalVolume": 3534
+    },
+    "training:2026-04-10:s68": {
+     "date": "2026-04-10",
+     "type": "strength",
+     "timestamp": 1775770200000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 92,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1840
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 71.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1716
+      }
+     ],
+     "totalVolume": 3556
+    },
+    "training:2026-04-12:s66": {
+     "date": "2026-04-12",
+     "type": "strength",
+     "timestamp": 1775943000000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 92,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1840
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 71.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1716
+      }
+     ],
+     "totalVolume": 3556
+    },
+    "training:2026-04-14:s64": {
+     "date": "2026-04-14",
+     "type": "strength",
+     "timestamp": 1776115800000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 92.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1850
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 71.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1716
+      }
+     ],
+     "totalVolume": 3566
+    },
+    "training:2026-04-17:s61": {
+     "date": "2026-04-17",
+     "type": "strength",
+     "timestamp": 1776375000000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 96,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1920
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 74,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1776
+      }
+     ],
+     "totalVolume": 3696
+    },
+    "training:2026-04-19:b59": {
+     "date": "2026-04-19",
+     "type": "strength",
+     "timestamp": 1776569400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 40,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 960
+      },
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 8,
+       "weight": 61.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1476
+      }
+     ],
+     "totalVolume": 1
+    },
+    "training:2026-04-19:s59": {
+     "date": "2026-04-19",
+     "type": "strength",
+     "timestamp": 1776547800000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 96.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1930
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 74.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1788
+      }
+     ],
+     "totalVolume": 3718
+    },
+    "training:2026-04-21:b57": {
+     "date": "2026-04-21",
+     "type": "strength",
+     "timestamp": 1776742200000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 39.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 948
+      },
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 8,
+       "weight": 61,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1464
+      }
+     ],
+     "totalVolume": 1
+    },
+    "training:2026-04-21:s57": {
+     "date": "2026-04-21",
+     "type": "strength",
+     "timestamp": 1776720600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 95.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1910
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 73.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1764
+      }
+     ],
+     "totalVolume": 3674
+    },
+    "training:2026-04-24:s54": {
+     "date": "2026-04-24",
+     "type": "strength",
+     "timestamp": 1776979800000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 94.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1890
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 73,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1752
+      }
+     ],
+     "totalVolume": 3642
+    },
+    "training:2026-04-26:s52": {
+     "date": "2026-04-26",
+     "type": "strength",
+     "timestamp": 1777152600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 94,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1880
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 72.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1740
+      }
+     ],
+     "totalVolume": 3620
+    },
+    "training:2026-04-28:s50": {
+     "date": "2026-04-28",
+     "type": "strength",
+     "timestamp": 1777325400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 77,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1848
+      }
+     ],
+     "totalVolume": 3848
+    },
+    "training:2026-05-01:s47": {
+     "date": "2026-05-01",
+     "type": "strength",
+     "timestamp": 1777584600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 98.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1970
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 76,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1824
+      }
+     ],
+     "totalVolume": 3794
+    },
+    "training:2026-05-03:b45": {
+     "date": "2026-05-03",
+     "type": "strength",
+     "timestamp": 1777779000000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 41,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 984
+      },
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 8,
+       "weight": 64.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1548
+      }
+     ],
+     "totalVolume": 1
+    },
+    "training:2026-05-03:s45": {
+     "date": "2026-05-03",
+     "type": "strength",
+     "timestamp": 1777757400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 77,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1848
+      }
+     ],
+     "totalVolume": 3848
+    },
+    "training:2026-05-05:b43": {
+     "date": "2026-05-05",
+     "type": "strength",
+     "timestamp": 1777951800000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 41.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 996
+      },
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 8,
+       "weight": 65,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1560
+      }
+     ],
+     "totalVolume": 1
+    },
+    "training:2026-05-05:s43": {
+     "date": "2026-05-05",
+     "type": "strength",
+     "timestamp": 1777930200000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 101,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2020
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 77.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1860
+      }
+     ],
+     "totalVolume": 3880
+    },
+    "training:2026-05-08:s40": {
+     "date": "2026-05-08",
+     "type": "strength",
+     "timestamp": 1778189400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 99,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1980
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 76,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1824
+      }
+     ],
+     "totalVolume": 3804
+    },
+    "training:2026-05-10:s38": {
+     "date": "2026-05-10",
+     "type": "strength",
+     "timestamp": 1778362200000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 99,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1980
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 76,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1824
+      }
+     ],
+     "totalVolume": 3804
+    },
+    "training:2026-05-12:s36": {
+     "date": "2026-05-12",
+     "type": "strength",
+     "timestamp": 1778535000000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 102.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2050
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 78.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1884
+      }
+     ],
+     "totalVolume": 3934
+    },
+    "training:2026-05-15:s33": {
+     "date": "2026-05-15",
+     "type": "strength",
+     "timestamp": 1778794200000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 103,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2060
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 79,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1896
+      }
+     ],
+     "totalVolume": 3956
+    },
+    "training:2026-05-17:b31": {
+     "date": "2026-05-17",
+     "type": "strength",
+     "timestamp": 1778988600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 40,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 960
+      },
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 8,
+       "weight": 62.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1500
+      }
+     ],
+     "totalVolume": 1
+    },
+    "training:2026-05-17:s31": {
+     "date": "2026-05-17",
+     "type": "strength",
+     "timestamp": 1778967000000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 98,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1960
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 75,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1800
+      }
+     ],
+     "totalVolume": 3760
+    },
+    "training:2026-05-19:b29": {
+     "date": "2026-05-19",
+     "type": "strength",
+     "timestamp": 1779161400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 42,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1008
+      },
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 8,
+       "weight": 66,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1584
+      }
+     ],
+     "totalVolume": 1
+    },
+    "training:2026-05-19:s29": {
+     "date": "2026-05-19",
+     "type": "strength",
+     "timestamp": 1779139800000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 102.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2050
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 78.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1884
+      }
+     ],
+     "totalVolume": 3934
+    },
+    "training:2026-05-22:s26": {
+     "date": "2026-05-22",
+     "type": "strength",
+     "timestamp": 1779399000000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 98.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 1970
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 75.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1812
+      }
+     ],
+     "totalVolume": 3782
+    },
+    "training:2026-05-24:s24": {
+     "date": "2026-05-24",
+     "type": "strength",
+     "timestamp": 1779571800000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 102.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2050
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 78.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1884
+      }
+     ],
+     "totalVolume": 3934
+    },
+    "training:2026-05-26:s22": {
+     "date": "2026-05-26",
+     "type": "strength",
+     "timestamp": 1779744600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 105,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2100
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 80,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1920
+      }
+     ],
+     "totalVolume": 4020
+    },
+    "training:2026-05-29:s19": {
+     "date": "2026-05-29",
+     "type": "strength",
+     "timestamp": 1780003800000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 103.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2070
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 79,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1896
+      }
+     ],
+     "totalVolume": 3966
+    },
+    "training:2026-05-31:b17": {
+     "date": "2026-05-31",
+     "type": "strength",
+     "timestamp": 1780198200000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 42.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1020
+      },
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 8,
+       "weight": 67.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1620
+      }
+     ],
+     "totalVolume": 1
+    },
+    "training:2026-05-31:s17": {
+     "date": "2026-05-31",
+     "type": "strength",
+     "timestamp": 1780176600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 105,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2100
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 80,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1920
+      }
+     ],
+     "totalVolume": 4020
+    },
+    "training:2026-06-02:b15": {
+     "date": "2026-06-02",
+     "type": "strength",
+     "timestamp": 1780371000000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 41.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 996
+      },
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 8,
+       "weight": 66,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1584
+      }
+     ],
+     "totalVolume": 1
+    },
+    "training:2026-06-02:s15": {
+     "date": "2026-06-02",
+     "type": "strength",
+     "timestamp": 1780349400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 102.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2050
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 78.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1884
+      }
+     ],
+     "totalVolume": 3934
+    },
+    "training:2026-06-05:s12": {
+     "date": "2026-06-05",
+     "type": "strength",
+     "timestamp": 1780608600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 104,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2080
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 79.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1908
+      }
+     ],
+     "totalVolume": 3988
+    },
+    "training:2026-06-07:s10": {
+     "date": "2026-06-07",
+     "type": "strength",
+     "timestamp": 1780781400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 101.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2030
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 77,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1848
+      }
+     ],
+     "totalVolume": 3878
+    },
+    "training:2026-06-09:s8": {
+     "date": "2026-06-09",
+     "type": "strength",
+     "timestamp": 1780954200000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 103,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2060
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 78.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1884
+      }
+     ],
+     "totalVolume": 3944
+    },
+    "training:2026-06-12:s5": {
+     "date": "2026-06-12",
+     "type": "strength",
+     "timestamp": 1781213400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 107,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2140
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 81,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1944
+      }
+     ],
+     "totalVolume": 4084
+    },
+    "training:2026-06-14:b3": {
+     "date": "2026-06-14",
+     "type": "strength",
+     "timestamp": 1781407800000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 41.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 996
+      },
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 8,
+       "weight": 66.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1596
+      }
+     ],
+     "totalVolume": 1
+    },
+    "training:2026-06-14:s3": {
+     "date": "2026-06-14",
+     "type": "strength",
+     "timestamp": 1781386200000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 103.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2070
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 78.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1884
+      }
+     ],
+     "totalVolume": 3954
+    },
+    "training:2026-06-16:b1": {
+     "date": "2026-06-16",
+     "type": "strength",
+     "timestamp": 1781580600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Overhead Press",
+       "area": "front_delts",
+       "sets": 3,
+       "reps": 8,
+       "weight": 41,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 984
+      },
+      {
+       "name": "Barbell Row",
+       "area": "thoracic",
+       "sets": 3,
+       "reps": 8,
+       "weight": 65.5,
+       "repsPerSet": [
+        8,
+        8,
+        8
+       ],
+       "volume": 1572
+      }
+     ],
+     "totalVolume": 1
+    },
+    "training:2026-06-16:s1": {
+     "date": "2026-06-16",
+     "type": "strength",
+     "timestamp": 1781559000000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 102.5,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2050
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 77.5,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1860
+      }
+     ],
+     "totalVolume": 3910
+    },
+    "training:2026-06-17:today0": {
+     "date": "2026-06-17",
+     "type": "strength",
+     "timestamp": 1781645400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 108,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2160
+      },
+      {
+       "name": "Bench Press",
+       "area": "chest",
+       "sets": 4,
+       "reps": 6,
+       "weight": 82,
+       "repsPerSet": [
+        6,
+        6,
+        6,
+        6
+       ],
+       "volume": 1968
+      }
+     ],
+     "totalVolume": 4128
+    }
+   },
+   "readiness": {
+    "available": true,
+    "shown": 24,
+    "percentile": 0,
+    "learnedCalib": {
+     "lift": {
+      "per10": 0.0136,
+      "r": 0.45,
+      "n": 38,
+      "mx": 49.949781546279894,
+      "mz": -0.24789620587688085,
+      "zSlope": 0.07425037927149923
+     }
+    }
+   },
+   "learned": {
+    "n": 38,
+    "weights": {
+     "form": 0.20590490414939203,
+     "fitFatigue": 0.1618346242015248,
+     "hrvTrend": 0.14318247245033278,
+     "rhrTrend": 0.0781537662124733,
+     "rhrAcute": 0.03152283951766055,
+     "sleepDebt": 0.11663613259506252,
+     "sleep": 0.11024149189976541,
+     "illnessCh": 0.058845188677626954,
+     "hrvAcute": 0.05895748865601938,
+     "regularity": 0.0421124918971567,
+     "activity": 0.0421124918971567,
+     "circadian": 0.052640614871445876,
+     "localFatigue": 0.06098989430862371,
+     "nadir": 0.03158436892286752,
+     "bedtime": 0.03158436892286752,
+     "jetLag": 0.0421124918971567,
+     "hydration": 0.03158436892286752
+    },
+    "calib": {
+     "lift": {
+      "per10": 0.0195,
+      "r": 0.45,
+      "n": 38,
+      "mx": 40.31,
+      "mz": -0.24789620587688085,
+      "zSlope": 0.07425037927149923
+     }
+    }
+   },
+   "drainFactor": 0.7578035198379195,
+   "charge": {
+    "charge": 13,
+    "start": 24,
+    "spent": 11,
+    "parts": [
+     {
+      "label": "lift",
+      "pts": 11,
+      "at": 1781645400000,
+      "size": 1.085173501577287,
+      "full": 11
+     }
+    ],
+    "drainFactor": 0.7578035198379195
+   },
+   "performance": {
+    "2026-04-05": [
+     {
+      "kind": "lift",
+      "score": 43,
+      "pct": -0.005136683636976558,
+      "early": true
+     },
+     {
+      "kind": "lift",
+      "score": 27,
+      "pct": -0.01800042959865772,
+      "early": true
+     }
+    ],
+    "2026-04-07": [
+     {
+      "kind": "lift",
+      "score": 36,
+      "pct": -0.010763135139181312,
+      "early": true
+     },
+     {
+      "kind": "lift",
+      "score": 22,
+      "pct": -0.022851863431333663,
+      "early": true
+     }
+    ],
+    "2026-04-19": [
+     {
+      "kind": "lift",
+      "score": 77,
+      "pct": 0.01503124747480089,
+      "early": false
+     },
+     {
+      "kind": "lift",
+      "score": 75,
+      "pct": 0.013391741816561109,
+      "early": false
+     }
+    ],
+    "2026-04-21": [],
+    "2026-05-03": [
+     {
+      "kind": "lift",
+      "score": 79,
+      "pct": 0.02285208615608758,
+      "early": false
+     },
+     {
+      "kind": "lift",
+      "score": 83,
+      "pct": 0.027701382148616838,
+      "early": false
+     }
+    ],
+    "2026-05-05": [
+     {
+      "kind": "lift",
+      "score": 80,
+      "pct": 0.027581203039666602,
+      "early": false
+     },
+     {
+      "kind": "lift",
+      "score": 87,
+      "pct": 0.0353997806434857,
+      "early": false
+     }
+    ],
+    "2026-05-17": [
+     {
+      "kind": "lift",
+      "score": 12,
+      "pct": -0.02826229311939993,
+      "early": false
+     },
+     {
+      "kind": "lift",
+      "score": 11,
+      "pct": -0.029649989005966826,
+      "early": false
+     }
+    ],
+    "2026-05-19": [],
+    "2026-05-31": [
+     {
+      "kind": "lift",
+      "score": 66,
+      "pct": 0.01697862878132983,
+      "early": false
+     },
+     {
+      "kind": "lift",
+      "score": 77,
+      "pct": 0.026556312831940487,
+      "early": false
+     }
+    ],
+    "2026-06-02": [
+     {
+      "kind": "lift",
+      "score": 30,
+      "pct": -0.009889616701328652,
+      "early": false
+     },
+     {
+      "kind": "lift",
+      "score": 33,
+      "pct": -0.007322466553351004,
+      "early": false
+     }
+    ],
+    "2026-06-14": [
+     {
+      "kind": "lift",
+      "score": 24,
+      "pct": -0.018316265060150105,
+      "early": false
+     },
+     {
+      "kind": "lift",
+      "score": 25,
+      "pct": -0.016869159378347043,
+      "early": false
+     }
+    ],
+    "2026-06-16": []
+   },
+   "weekPerformance": {
+    "2026-06-16": [],
+    "2026-06-17": []
+   },
+   "sample": {
+    "for": "2026-06-17",
+    "shown": 0,
+    "raw": 24.0566,
+    "pct": 0,
+    "gate": 1,
+    "gated": null,
+    "present": 0.848,
+    "complete": 1,
+    "mature": 1,
+    "avail": true,
+    "learnedN": 38,
+    "wsum": 1.3
+   },
+   "weightsText": "Recent form 21% – Training load 16% – Resting HR level 8% ↓ Resting HR last night 3% ↓ Sleep debt 12% – Sleep 11% ↑ Breathing & temp 6% ↓ Sleep regularity 4% ↑ Activity outside training 4% ↑ Hours since waking 5% ↑ Muscles for today 6% ↓ Overnight low, timing 3% ↑ Bedtime 3% ↑ Jet lag 4% ↑ Morning weight vs trend 3% ↑ Tuned to you from 38 sessions. Each part moves slowly."
+  },
+  {
+   "name": "too few sessions",
+   "description": "Eight weeks of mornings and six lifts: starting weights, drain factor 1",
+   "stored": {
+    "entry:2026-04-23": {
+     "date": "2026-04-23",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 12,
+     "hrvOura": 58,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-04-24": {
+     "date": "2026-04-24",
+     "durationHrs": 7,
+     "wakeTimeOura": 15,
+     "hrvOura": 59,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-04-25": {
+     "date": "2026-04-25",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 23,
+     "hrvOura": 56,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-04-26": {
+     "date": "2026-04-26",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 19,
+     "hrvOura": 53,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-04-27": {
+     "date": "2026-04-27",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 21,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-04-28": {
+     "date": "2026-04-28",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 23,
+     "hrvOura": 59,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-04-29": {
+     "date": "2026-04-29",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 16,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-04-30": {
+     "date": "2026-04-30",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 22,
+     "hrvOura": 62,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-01": {
+     "date": "2026-05-01",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 25,
+     "hrvOura": 62,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-02": {
+     "date": "2026-05-02",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 12,
+     "hrvOura": 58,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-03": {
+     "date": "2026-05-03",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 19,
+     "hrvOura": 59,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-04": {
+     "date": "2026-05-04",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 22,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-05": {
+     "date": "2026-05-05",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 20,
+     "hrvOura": 63,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-06": {
+     "date": "2026-05-06",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 22,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-07": {
+     "date": "2026-05-07",
+     "durationHrs": 7,
+     "wakeTimeOura": 20,
+     "hrvOura": 58,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-08": {
+     "date": "2026-05-08",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 17,
+     "hrvOura": 62,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-09": {
+     "date": "2026-05-09",
+     "durationHrs": 8,
+     "wakeTimeOura": 18,
+     "hrvOura": 55,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-10": {
+     "date": "2026-05-10",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 21,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-11": {
+     "date": "2026-05-11",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 19,
+     "hrvOura": 60,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-12": {
+     "date": "2026-05-12",
+     "durationHrs": 7,
+     "wakeTimeOura": 16,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-05-13": {
+     "date": "2026-05-13",
+     "durationHrs": 6.8,
+     "wakeTimeOura": 17,
+     "hrvOura": 61,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-14": {
+     "date": "2026-05-14",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 12,
+     "hrvOura": 55,
+     "restingHR": 51,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-15": {
+     "date": "2026-05-15",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 12,
+     "hrvOura": 56,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-16": {
+     "date": "2026-05-16",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 11,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-17": {
+     "date": "2026-05-17",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 15,
+     "hrvOura": 56,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-05-18": {
+     "date": "2026-05-18",
+     "durationHrs": 7,
+     "wakeTimeOura": 16,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-19": {
+     "date": "2026-05-19",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 11,
+     "hrvOura": 63,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-05-20": {
+     "date": "2026-05-20",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 23,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-21": {
+     "date": "2026-05-21",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 19,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-05-22": {
+     "date": "2026-05-22",
+     "durationHrs": 7,
+     "wakeTimeOura": 19,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-05-23": {
+     "date": "2026-05-23",
+     "durationHrs": 7.6,
+     "wakeTimeOura": 15,
+     "hrvOura": 55,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-24": {
+     "date": "2026-05-24",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 22,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-25": {
+     "date": "2026-05-25",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 22,
+     "hrvOura": 57,
+     "restingHR": 53,
+     "respiratoryRate": 14.4,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-26": {
+     "date": "2026-05-26",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 14,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-27": {
+     "date": "2026-05-27",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 21,
+     "hrvOura": 56,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0,
+     "spo2": 97
+    },
+    "entry:2026-05-28": {
+     "date": "2026-05-28",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 22,
+     "hrvOura": 54,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.06,
+     "spo2": 97
+    },
+    "entry:2026-05-29": {
+     "date": "2026-05-29",
+     "durationHrs": 7.7,
+     "wakeTimeOura": 21,
+     "hrvOura": 57,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.01,
+     "spo2": 97
+    },
+    "entry:2026-05-30": {
+     "date": "2026-05-30",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 20,
+     "hrvOura": 54,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-05-31": {
+     "date": "2026-05-31",
+     "durationHrs": 7.9,
+     "wakeTimeOura": 25,
+     "hrvOura": 63,
+     "restingHR": 53,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.01,
+     "spo2": 97
+    },
+    "entry:2026-06-01": {
+     "date": "2026-06-01",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 19,
+     "hrvOura": 59,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.04,
+     "spo2": 97
+    },
+    "entry:2026-06-02": {
+     "date": "2026-06-02",
+     "durationHrs": 7.4,
+     "wakeTimeOura": 13,
+     "hrvOura": 54,
+     "restingHR": 52,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-03": {
+     "date": "2026-06-03",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 18,
+     "hrvOura": 55,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-06-04": {
+     "date": "2026-06-04",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 16,
+     "hrvOura": 57,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-05": {
+     "date": "2026-06-05",
+     "durationHrs": 8,
+     "wakeTimeOura": 24,
+     "hrvOura": 60,
+     "restingHR": 53,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-06": {
+     "date": "2026-06-06",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 25,
+     "hrvOura": 56,
+     "restingHR": 52,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-07": {
+     "date": "2026-06-07",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 17,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.07,
+     "spo2": 97
+    },
+    "entry:2026-06-08": {
+     "date": "2026-06-08",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 22,
+     "hrvOura": 60,
+     "restingHR": 53,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-09": {
+     "date": "2026-06-09",
+     "durationHrs": 7,
+     "wakeTimeOura": 18,
+     "hrvOura": 58,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.02,
+     "spo2": 97
+    },
+    "entry:2026-06-10": {
+     "date": "2026-06-10",
+     "durationHrs": 7.8,
+     "wakeTimeOura": 16,
+     "hrvOura": 56,
+     "restingHR": 53,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.03,
+     "spo2": 97
+    },
+    "entry:2026-06-11": {
+     "date": "2026-06-11",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 23,
+     "hrvOura": 57,
+     "restingHR": 52,
+     "respiratoryRate": 14,
+     "temperatureDeviation": -0.06,
+     "spo2": 97
+    },
+    "entry:2026-06-12": {
+     "date": "2026-06-12",
+     "durationHrs": 7.3,
+     "wakeTimeOura": 21,
+     "hrvOura": 53,
+     "restingHR": 51,
+     "respiratoryRate": 14.3,
+     "temperatureDeviation": 0.04,
+     "spo2": 97
+    },
+    "entry:2026-06-13": {
+     "date": "2026-06-13",
+     "durationHrs": 7.1,
+     "wakeTimeOura": 15,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.07,
+     "spo2": 97
+    },
+    "entry:2026-06-14": {
+     "date": "2026-06-14",
+     "durationHrs": 6.9,
+     "wakeTimeOura": 13,
+     "hrvOura": 55,
+     "restingHR": 52,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": -0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-15": {
+     "date": "2026-06-15",
+     "durationHrs": 7,
+     "wakeTimeOura": 12,
+     "hrvOura": 54,
+     "restingHR": 51,
+     "respiratoryRate": 14.2,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-16": {
+     "date": "2026-06-16",
+     "durationHrs": 7.5,
+     "wakeTimeOura": 13,
+     "hrvOura": 61,
+     "restingHR": 51,
+     "respiratoryRate": 14,
+     "temperatureDeviation": 0.05,
+     "spo2": 97
+    },
+    "entry:2026-06-17": {
+     "date": "2026-06-17",
+     "durationHrs": 7.2,
+     "wakeTimeOura": 23,
+     "hrvOura": 61,
+     "restingHR": 53,
+     "respiratoryRate": 14.1,
+     "temperatureDeviation": 0.03,
+     "spo2": 97
+    },
+    "training:2026-05-29:s19": {
+     "date": "2026-05-29",
+     "type": "strength",
+     "timestamp": 1780003800000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 101,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2020
+      }
+     ],
+     "totalVolume": 2020
+    },
+    "training:2026-06-01:s16": {
+     "date": "2026-06-01",
+     "type": "strength",
+     "timestamp": 1780263000000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 101,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2020
+      }
+     ],
+     "totalVolume": 2020
+    },
+    "training:2026-06-05:s12": {
+     "date": "2026-06-05",
+     "type": "strength",
+     "timestamp": 1780608600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      }
+     ],
+     "totalVolume": 2000
+    },
+    "training:2026-06-08:s9": {
+     "date": "2026-06-08",
+     "type": "strength",
+     "timestamp": 1780867800000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 100,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2000
+      }
+     ],
+     "totalVolume": 2000
+    },
+    "training:2026-06-12:s5": {
+     "date": "2026-06-12",
+     "type": "strength",
+     "timestamp": 1781213400000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 102,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2040
+      }
+     ],
+     "totalVolume": 2040
+    },
+    "training:2026-06-15:s2": {
+     "date": "2026-06-15",
+     "type": "strength",
+     "timestamp": 1781472600000,
+     "workoutTag": "full_body",
+     "exercises": [
+      {
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "sets": 4,
+       "reps": 5,
+       "weight": 102,
+       "repsPerSet": [
+        5,
+        5,
+        5,
+        5
+       ],
+       "volume": 2040
+      }
+     ],
+     "totalVolume": 2040
+    }
+   },
+   "readiness": {
+    "available": true,
+    "shown": 88,
+    "percentile": 91,
+    "learnedCalib": null
+   },
+   "learned": {
+    "n": 6
+   },
+   "drainFactor": 1,
+   "charge": {
+    "charge": 88,
+    "start": 88,
+    "spent": 0,
+    "parts": [],
+    "drainFactor": 1
+   },
+   "performance": {},
+   "weekPerformance": {
+    "2026-06-15": [
+     {
+      "kind": "lift",
+      "score": 63
+     }
+    ]
+   },
+   "sample": {
+    "for": "2026-06-17",
+    "shown": 91,
+    "raw": 88.0797,
+    "pct": 91,
+    "gate": 1,
+    "gated": null,
+    "present": 0.608,
+    "complete": 1,
+    "mature": 0.825,
+    "avail": true,
+    "learnedN": null,
+    "wsum": null
+   },
+   "weightsText": "Starting weights. They tune to you after about a dozen sessions (6 so far)."
+  }
+ ]
+}

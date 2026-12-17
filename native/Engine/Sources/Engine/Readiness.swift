@@ -139,7 +139,10 @@ public enum Readiness {
 
     // MARK: learning
 
-    public struct Calib { public var r: Double; public var n: Int; public var mx: Double?; public var mz: Double; public var zSlope: Double? }
+    public struct Calib { public var r: Double; public var n: Int; public var mx: Double?; public var mz: Double; public var zSlope: Double?
+        /// How much better or worse than your normal sessions go per ten points of score (restated on
+        /// the score's own scale by compute).
+        public var per10: Double = 0 }
     public struct Learned {
         public var weights: [String: Double]
         public var byKind: [String: [String: Double]]
@@ -148,13 +151,16 @@ public enum Readiness {
     }
     /// learnWeights: each session's outcome against the components that morning, moving each
     /// weight a little way from its prior. Nil (use the priors) when there is too little.
-    public static func learnWeights(asOf date: String, _ inp: SignalInputs) -> Learned? {
+    public static func learnWeights(asOf date: String, _ inp: SignalInputs) -> Learned? { learnState(asOf: date, inp).learned }
+    /// learnWeights and, when it gives nil, how many sessions it had (the "6 so far" the
+    /// settings readout shows: _learnedCache.n; 0 where the app leaves it unset).
+    public static func learnState(asOf date: String, _ inp: SignalInputs) -> (learned: Learned?, n: Int) {
         let sessions = inp.sessions
         let win = Signal.build(asOf: date, span: 365, inp)
         var idxOf: [String: Int] = [:]; for (i, d) in win.dates.enumerated() { idxOf[d] = i }
         let raw = Signal.performanceOutcomes(sessions, dates: win.dates, entry: { win.entries[$0] }, idxOf: idxOf,
                                              skipWeeks: Signal.skipWeeks(sessions, inp), inp)
-        if raw.count < learnMinSessions { return nil }
+        if raw.count < learnMinSessions { return (nil, raw.count) }
         var outcomes: [(i: Int, kind: String, r: Double, y: Double)] = []
         for kind in ["lift", "run"] {
             let these = raw.filter { $0.kind == kind }
@@ -165,7 +171,7 @@ public enum Readiness {
             guard sd != 0, !sd.isNaN else { continue }
             for o in these { outcomes.append((o.i, kind, o.r, max(-3, min(3, (o.r - m) / sd)))) }
         }
-        if outcomes.count < learnMinSessions { return nil }
+        if outcomes.count < learnMinSessions { return (nil, outcomes.count) }
         let paired = outcomes.map { o in (y: o.y, r: o.r, kind: o.kind, parts: components(win, o.i, debt: sleepDebtZ(win, o.i))) }
 
         func learnFrom(_ pairs: [(y: Double, r: Double, kind: String, parts: Parts)], _ base: [String: Double]) -> [String: Double] {
@@ -204,16 +210,18 @@ public enum Readiness {
             let zs = these.map { rawFrom($0.parts, maturity: 1, W, budget: budget).z }
             let ys = these.map(\.r)
             let mx = Signal.sum(xs) / Double(xs.count), my = Signal.sum(ys) / Double(ys.count)
-            var sxx = 0.0
-            for x in xs { sxx += (x - mx) * (x - mx) }
+            var sxx = 0.0, sxy = 0.0
+            for (k, x) in xs.enumerated() { sxx += (x - mx) * (x - mx); sxy += (x - mx) * (ys[k] - my) }
             if sxx == 0 { continue }
             let r = pearson(xs, ys)
             let mz = Signal.sum(zs) / Double(zs.count)
             var szy = 0.0, szz = 0.0
             for (k, z) in zs.enumerated() { szy += (z - mz) * (ys[k] - my); szz += (z - mz) * (z - mz) }
-            calib[kind] = Calib(r: JS.round(r * 100) / 100, n: these.count, mx: JS.round(mx * 100) / 100, mz: mz, zSlope: szz != 0 ? szy / szz : nil)
+            calib[kind] = Calib(r: JS.round(r * 100) / 100, n: these.count, mx: JS.round(mx * 100) / 100, mz: mz, zSlope: szz != 0 ? szy / szz : nil,
+                                per10: JS.round(sxy / sxx * 10 * 10000) / 10000)
         }
-        return Learned(weights: all, byKind: byKind, calib: calib, n: paired.count)
+        let l = Learned(weights: all, byKind: byKind, calib: calib, n: paired.count)
+        return (l, l.n)
     }
 
     // MARK: the score
@@ -295,7 +303,11 @@ public enum Readiness {
         }
         // The calibration's centre, restated on the scale being shown (srStdRaw of its mean z).
         if let s = std, var l = learned {
-            for (k, c) in l.calib where c.zSlope != nil { var c2 = c; c2.mx = stdRaw(c.mz, s); l.calib[k] = c2 }
+            for (k, c) in l.calib where c.zSlope != nil {
+                var c2 = c; c2.mx = stdRaw(c.mz, s)
+                c2.per10 = JS.round(c.zSlope! * s.sig / (50 * stdK) * 10 * 10000) / 10000
+                l.calib[k] = c2
+            }
             learned = l
         }
         let formZs = win.channels["form"]?.zSeries ?? []

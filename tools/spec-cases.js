@@ -649,6 +649,134 @@
     out.reviewBranches = { description: 'As `review`: buildWeekReview(last week\'s dates), on histories that fill its stretch ledger, skills and deload signal; blockPosition is getBlockPosition(today)', cases };
   }
 
+  /* =============== THE SCORE'S LEARNING: WEIGHTS, CALIBRATION, DRAIN, PERFORMANCE =============== */
+  {
+    const cases = [];
+    /* Twelve weeks of mornings; lifts three days a week whose weights follow that morning's sleep and
+       resting HR, so the score learns its weights and a calibration (per10, r). Six of those days had a
+       second session six hours later that went worse: learnedDrainFactor learns from those. */
+    const seedLearner = async (seed) => {
+      await seedMornings(84, seed);
+      const R = rng(seed + 100);
+      for (let d = 83; d >= 1; d--) {
+        if (![1, 3, 5].includes(d % 7)) continue;
+        const e = JSON.parse((await window.storage.get(`entry:${ago(d)}`)).value);
+        const f = 1 + 0.05 * (e.durationHrs - 7.4) - 0.04 * (e.restingHR - 52) / 3 + (R() - 0.5) * 0.02;
+        const k = (83 - d) / 7;
+        const w = x => Math.round(x * f * 2) / 2;
+        await logStrength(d, 'full_body', [strengthEx('Back Squat', 'quads_knees', 4, 5, w(90 + 1.5 * k)), strengthEx('Bench Press', 'chest', 4, 6, w(70 + k))]);
+        if (d % 14 === 1 || d % 14 === 3) {
+          await put(`training:${ago(d)}:b${d}`, { date: ago(d), type: 'strength', timestamp: Date.now() - d * 864e5 + 6 * 36e5, workoutTag: 'full_body',
+            exercises: [strengthEx('Overhead Press', 'front_delts', 3, 8, w(40 + 0.5 * k) - 2.5), strengthEx('Barbell Row', 'thoracic', 3, 8, w(60 + k) - 2.5)], totalVolume: 1 });
+        }
+      }
+    };
+    const one = async (name, desc, seed) => {
+      await wipe(); await seed();
+      const stored = await snapshot();
+      const sr = await safe(() => computeSystemicReadiness(todayStr));
+      const live = await computeSystemicReadiness(todayStr);
+      const L = await learnWeights(todayStr);
+      const drainFactor = await safe(() => learnedDrainFactor(live));
+      const charge = await safe(() => live && live.available ? computeCharge(live) : null);
+      const sessions = (await getAllTrainingSessions()).filter(sn => sn.type === 'strength' || sn.type === 'run');
+      const twoDays = [...new Set(sessions.map(sn => sn.date))].filter(d => sessions.filter(sn => sn.date === d).length >= 2).sort();
+      const performance = {};
+      for (const d of twoDays) performance[d] = await safe(() => sessionPerformance(d));
+      const weekPerformance = await safe(() => performanceForDates(getWeekDates()));
+      await renderLearnedWeights();
+      const sample = SCORE_SAMPLES.length ? clean(SCORE_SAMPLES[SCORE_SAMPLES.length - 1]) : null;
+      if (sample) { delete sample.at; delete sample.load; }
+      const c = _learnedCache && _learnedCache.date === todayStr ? _learnedCache : null;
+      cases.push({ name, description: desc, stored,
+        readiness: sr && !sr.threw ? { available: sr.available, shown: sr.shown, percentile: sr.percentile, learnedCalib: sr.learned ? sr.learned.calib : null } : sr,
+        learned: L ? { n: L.n, weights: L.weights, calib: L.calib } : { n: c && c.n != null ? c.n : 0 },
+        drainFactor, charge, performance, weekPerformance, sample,
+        weightsText: (document.getElementById('learnedWeights') || {}).textContent.replace(/\s+/g, ' ').trim() });
+    };
+    await one('learner', 'Twelve weeks of mornings and lifts that follow sleep, six days with a worse second session, and a lift this morning. Reached: learned weights and calibration, a drain factor other than 1, scored sessions', async () => {
+      await seedLearner(5);
+      await logStrength(0, 'full_body', [strengthEx('Back Squat', 'quads_knees', 4, 5, 108), strengthEx('Bench Press', 'chest', 4, 6, 82)], 'today');
+    });
+    await one('too few sessions', 'Eight weeks of mornings and six lifts: starting weights, drain factor 1', async () => {
+      await seedMornings(56, 3);
+      for (const d of [2, 5, 9, 12, 16, 19]) await logStrength(d, 'full_body', [strengthEx('Back Squat', 'quads_knees', 4, 5, 100 + d % 3)]);
+    });
+    out.learning = { description: 'computeSystemicReadiness(today) and learnWeights(today) with the calibration per10; learnedDrainFactor and computeCharge; sessionPerformance on each day with two sessions; performanceForDates(this week); the last score sample (minus at and load) and the "What the score is made of" text', cases };
+  }
+
+  /* =============== TOP UP AND REBALANCE (Build > Program > More) =============== */
+  {
+    const lib = (name, sets, reps) => {
+      const id = Object.keys(EXERCISE_LIBRARY).sort().find(i => EXERCISE_LIBRARY[i].name === name);
+      const e = id ? EXERCISE_LIBRARY[id] : {};
+      return { exerciseId: id || null, name, area: e.area || null, secondaryArea: e.secondaryArea || null, movement: e.movement || null, sets, reps };
+    };
+    const block = (tag, focus, exercises) => ({ type: 'strength', details: { workoutTag: tag, plannedFocus: focus, exercises } });
+    const fullBody = () => block('full_body', 'strength', [lib('Back Squat', 3, 5), lib('Bench Press', 3, 6)]);
+    const week = getWeekDatesForOffset(0), next = getWeekDatesForOffset(1);
+    const diffOf = (a, b) => { const o = {}; for (const k of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) if (!/^bk:|^firstLightSeen$/.test(k) && JSON.stringify(a[k]) !== JSON.stringify(b[k])) o[k] = b[k] === undefined ? null : b[k]; return o; };
+    const cases = [];
+    const top = async (name, desc, seed) => {
+      /* The experience the last Generate set is module state; a fresh launch has none. */
+      await wipe(); CURRENT_ATHLETE_EXPERIENCE = null; await seed();
+      const stored = await snapshot();
+      const result = await safe(() => topUpSmallMuscleWork());
+      cases.push({ name, description: desc, action: 'topup', stored, result, writes: diffOf(stored, await snapshot()) });
+    };
+    const reb = async (name, desc, seed) => {
+      await wipe(); await seed();
+      const stored = await snapshot();
+      const orig = window.confirmInPlace; window.confirmInPlace = async () => true;
+      let toast = null; const origToast = window.showToast; window.showToast = (m) => { toast = m; };
+      document.getElementById('rebalanceWeekBtn').click();
+      await new Promise(r => setTimeout(r, 1500));
+      window.confirmInPlace = orig; window.showToast = origToast;
+      cases.push({ name, description: desc, action: 'rebalance', stored, toast, writes: diffOf(stored, await snapshot()) });
+    };
+    await top('strength, no arm work', 'Mon/Wed/Fri at 60 minutes, strength goal; this week and next planned as squat, bench and row. Reached: biceps and triceps added where they fit, nothing before today', async () => {
+      await setup({}); await goals([{ type: 'strength', detail: 'Stronger' }]);
+      /* Each day a different length, so which day has the most time to spare never ties (the app
+         breaks a tie by the order its storage lists keys in, which is not the same everywhere). */
+      for (const [d, n] of [[week[0], 3], [week[2], 3], [week[4], 2], [next[0], 4], [next[2], 2], [next[4], 3]])
+        await put(`weekplan:${d}:am`, block('full_body', 'strength', [lib('Back Squat', 3, 5), lib('Bench Press', n, 6)]));
+    });
+    await top('priority muscles, 45 minutes', 'Four 45-minute days, upper and lower, hypertrophy goal, priorities glutes, calves and side delts. Reached: the priority floor replaces the arm floor; a day with no room is skipped', async () => {
+      await setup({ availableDays: ['Mon', 'Tue', 'Thu', 'Sat'], sessionLength: '45' }); await goals([{ type: 'hypertrophy', detail: 'Bigger' }]);
+      await put('settings:priorityMuscles', ['glutes', 'calves', 'side_delts']);
+      const upper = () => block('upper', 'hypertrophy', [lib('Bench Press', 3, 8), lib('Barbell Row', 3, 8)]);
+      const lower = () => block('lower', 'hypertrophy', [lib('Back Squat', 3, 8), lib('Romanian Deadlift', 3, 10)]);
+      const fullLower = () => block('lower', 'hypertrophy', [lib('Back Squat', 4, 8), lib('Romanian Deadlift', 3, 10), lib('Walking Lunge', 3, 12), lib('Leg Curl', 3, 12)]);
+      const upper2 = () => block('upper', 'hypertrophy', [lib('Bench Press', 4, 8), lib('Barbell Row', 3, 8)]);
+      for (const [d, b] of [[week[3], upper()], [week[5], fullLower()], [next[0], upper()], [next[1], lower()], [next[3], upper2()], [next[5], fullLower()]]) await put(`weekplan:${d}:am`, b);
+    });
+    await top('deload, today logged', 'A deload week with today already lifted. Reached: deload sets, today skipped', async () => {
+      await setup({}); await goals([{ type: 'strength', detail: 'Stronger' }]);
+      await put(`weekmeta:${week[0]}`, { deload: true });
+      for (const d of [week[2], week[4]]) await put(`weekplan:${d}:am`, fullBody());
+      await logStrength(0, 'full_body', [strengthEx('Back Squat', 'quads_knees', 4, 5, 100)], 'today');
+    });
+    await top('nothing short', 'A week that already has its arm work. Reached: nothing added', async () => {
+      await setup({}); await goals([{ type: 'strength', detail: 'Stronger' }]);
+      const b = () => block('full_body', 'strength', [lib('Back Squat', 4, 5), lib('Bicep Curl', 3, 10), lib('Tricep Pushdown', 3, 12)]);
+      for (const d of [week[2], week[4]]) await put(`weekplan:${d}:am`, b());
+    });
+    await reb('crowded', 'Wed to Sun available, one a day; three sessions on Wednesday and Thursday. Reached: spread to Wednesday, Friday and Sunday', async () => {
+      await setup({ availableDays: ['Wed', 'Thu', 'Fri', 'Sat', 'Sun'] });
+      await put(`weekplan:${week[2]}:am`, fullBody()); await put(`weekplan:${week[2]}:pm`, { type: 'run', details: { runType: 'easy', distanceKm: 5 } });
+      await put(`weekplan:${week[3]}:am`, { type: 'mobility', details: { stretches: [] } });
+    });
+    await reb('two a day', 'Two a day allowed, Thu and Sat available, three sessions. Reached: morning and evening seats', async () => {
+      await setup({ availableDays: ['Thu', 'Sat'], multiSessionOk: true });
+      for (const d of [week[2], week[3], week[4]]) await put(`weekplan:${d}:am`, fullBody());
+    });
+    await reb('no room', 'Only Thursday available and two sessions: not enough open days', async () => {
+      await setup({ availableDays: ['Thu'] });
+      for (const d of [week[2], week[4]]) await put(`weekplan:${d}:am`, fullBody());
+    });
+    out.topup = { description: 'Top up (topUpSmallMuscleWork) and Rebalance week (its button, confirmed), on hand-made weeks: what each returns or says and every key it changed', cases };
+  }
+
   await wipe();
   return out;
 })()

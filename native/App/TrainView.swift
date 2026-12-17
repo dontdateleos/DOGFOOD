@@ -150,6 +150,11 @@ struct TrainView: View {
                             }
                         }
                         .frame(height: 30)
+                        // The day's Performance score, once a session on it is scored (laid over
+                        // the space below, so the strip keeps its height).
+                        .overlay(alignment: .bottom) {
+                            if let sc = d.score { Text("\(sc)").studio(12, 500).foregroundStyle(theme.ink).fixedSize().offset(y: 22) }
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
