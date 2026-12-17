@@ -25,7 +25,7 @@ struct SheetHost: View {
             case .meal: BottomSheet(title: "Log a meal", theme: theme, tall: true) { MealSheetView(toast: $toast) }
             case .why: ChargeWhyView()
             case .checkin(let edit): CheckInView(editNight: edit)
-            case .mind: BottomSheet(title: "Meditate", theme: theme) { MindTimerView() }
+            case .mind: BottomSheet(title: "Meditate", theme: theme, bottom: 22) { MindTimerView() }
             }
         }
         .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
@@ -38,6 +38,8 @@ struct BottomSheet<Content: View>: View {
     let title: String
     let theme: Theme
     var tall = false
+    /// Space under the content (the web's Meditate sheet sits 22 pt off the bottom edge).
+    var bottom: CGFloat = 37
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -51,7 +53,7 @@ struct BottomSheet<Content: View>: View {
             if tall {
                 ScrollView { content().padding(.horizontal, 18).padding(.bottom, 40) }.scrollIndicators(.hidden)
             } else {
-                content().padding(.horizontal, 18).padding(.bottom, 37)
+                content().padding(.horizontal, 18).padding(.bottom, bottom)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: tall ? 704.5 : nil, alignment: .top)
@@ -179,7 +181,7 @@ struct MindTimerView: View {
                     UserDefaults.standard.set(["endAt": endAt!, "dur": dur], forKey: "pm.mindRun")
                     UIApplication.shared.isIdleTimerDisabled = true
                 }
-                .padding(.top, 18)
+                .padding(.top, 14)
             }
         }
         .foregroundStyle(theme.ink)
