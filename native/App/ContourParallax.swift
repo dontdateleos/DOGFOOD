@@ -11,8 +11,10 @@ final class ContourScroll {
     static let shared = ContourScroll()
     /// The landscape's offset: -(scroll x 0.5 + extra).
     private(set) var y: CGFloat = 0
-    @ObservationIgnored private var offset: CGFloat = 0, extra: CGFloat = 0
-    @ObservationIgnored private var lastY: CGFloat = 0, lastT = Date.distantPast
+    @ObservationIgnored private var offset: CGFloat = 0
+    @ObservationIgnored private var extra: CGFloat = 0
+    @ObservationIgnored private var lastY: CGFloat = 0
+    @ObservationIgnored private var lastT = Date.distantPast
     @ObservationIgnored private var relaxing = false
 
     func update(_ off: CGFloat, flick: Bool) {
