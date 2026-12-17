@@ -20,6 +20,13 @@ struct RootView: View {
         GeometryReader { geo in
             ZStack(alignment: .bottom) {
                 theme.paper.ignoresSafeArea()
+                // While a page is dragged the band stays where it is and turns from this tab's colour
+                // to the next one's with the finger (tabFx.drag's --tb mix), under both pages and the gap.
+                let blend = bandBlend(width: geo.size.width + 28)
+                if let blend {
+                    BandBackground(color: blend, paper: theme.paper, solidEnd: geo.safeAreaInsets.top + 192, fadeEnd: geo.safeAreaInsets.top + 377)
+                        .ignoresSafeArea(edges: .top).allowsHitTesting(false)
+                }
                 Group {
                     if app.settingsOpen {
                         SettingsView(topInset: geo.safeAreaInsets.top)
@@ -28,6 +35,7 @@ struct RootView: View {
                     }
                 }
                 .ignoresSafeArea(edges: .top)
+                .environment(\.bandOverride, blend)
                 .offset(x: swipeX)
                 .simultaneousGesture(tabSwipe(width: geo.size.width + 28))
                 // The next tab, peeking in beside this one while the page is dragged (.tab-peek):
@@ -35,6 +43,7 @@ struct RootView: View {
                 if swipeX != 0, !app.settingsOpen, let n = peekTab {
                     tabPage(n, top: geo.safeAreaInsets.top)
                         .ignoresSafeArea(edges: .top)
+                        .environment(\.bandOverride, blend)
                         .offset(x: swipeX + (swipeX < 0 ? 1 : -1) * (geo.size.width + 28))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
@@ -48,6 +57,7 @@ struct RootView: View {
                         .launchIn(.lines)
                 }
                 TabBar(theme: theme, tab: app.tab) { app.switchTab($0) }.launchIn(.nav)
+                    .opacity(app.barCovered ? 0 : 1).allowsHitTesting(!app.barCovered)
                 if let s = app.sheet {
                     SheetScrim { app.sheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
                     SheetHost(sheet: s).transition(.sheet(reduce: reduce)).zIndex(2)
@@ -131,6 +141,13 @@ extension RootView {
         }
     }
 
+    /// The band's colour while a page is dragged: this tab's and the next one's mixed by how far
+    /// the page has gone (color-mix in sRGB, to the whole percent). Nil when nothing is dragged.
+    func bandBlend(width W: CGFloat) -> Color? {
+        guard swipeX != 0, !app.settingsOpen, let n = peekTab, W > 0 else { return nil }
+        return Color.mixed(app.theme.band(app.tab), app.theme.band(n), Double(min(1, abs(swipeX) / W)))
+    }
+
     /// The tab the drag is heading for, if there is one that way.
     var peekTab: Tab? {
         let order = Tab.allCases, at = order.firstIndex(of: app.tab) ?? 0, n = at + (swipeX < 0 ? 1 : -1)
@@ -174,10 +191,36 @@ extension RootView {
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(Int(ms)))
                     var t = Transaction(); t.disablesAnimations = true
-                    withTransaction(t) { swipeX = 0; app.switchTab(order[to]) }
+                    // The page has already slid in under the finger: no colour sweep or rise on top of it
+                    // (the web holds both off with __noIntroUntil after a swipe lands).
+                    withTransaction(t) { swipeX = 0; app.switchTab(order[to]); app.sweep = nil; app.riseUntil = .distantPast }
                     swipeBusy = false
                 }
             }
+    }
+}
+
+private struct BandOverrideKey: EnvironmentKey { static let defaultValue: Color? = nil }
+extension EnvironmentValues {
+    /// The band's colour while the tabs are swiped (RootView.bandBlend); nil the rest of the time.
+    var bandOverride: Color? {
+        get { self[BandOverrideKey.self] }
+        set { self[BandOverrideKey.self] = newValue }
+    }
+}
+
+extension Color {
+    /// color-mix(in srgb, b f%, a): f rounded to the whole percent, a at 0 and b at 1.
+    static func mixed(_ a: Color, _ b: Color, _ f: Double) -> Color {
+        if f <= 0.001 { return a }
+        if f >= 0.999 { return b }
+        let p = CGFloat((f * 100).rounded() / 100)
+        var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
+        var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
+        UIColor(a).getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
+        UIColor(b).getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
+        return Color(.sRGB, red: Double(r1 + (r2 - r1) * p), green: Double(g1 + (g2 - g1) * p), blue: Double(b1 + (b2 - b1) * p),
+                     opacity: Double(a1 + (a2 - a1) * p))
     }
 }
 
@@ -185,11 +228,16 @@ extension RootView {
 struct BandBackground: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
-    let color: Color
+    @Environment(\.bandOverride) private var bandOverride
+    private let own: Color
+    private var color: Color { bandOverride ?? own }
     let paper: Color
     /// Solid down to here, paper from `fadeEnd` on.
     let solidEnd: CGFloat
     let fadeEnd: CGFloat
+    init(color: Color, paper: Color, solidEnd: CGFloat, fadeEnd: CGFloat) {
+        own = color; self.paper = paper; self.solidEnd = solidEnd; self.fadeEnd = fadeEnd
+    }
     var body: some View {
         VStack(spacing: 0) {
             color.frame(height: solidEnd)

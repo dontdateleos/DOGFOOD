@@ -427,9 +427,24 @@ public func groupedNumber(_ v: Double) -> String {
     return (n < 0 ? "-" : "") + String(out.reversed())
 }
 
-/// Number.prototype.toFixed: halves round away from zero ("0.25" to one place is "0.3").
+/// Number.prototype.toFixed to the letter: rounds the double's exact binary value, and a true
+/// half goes up in size. 65.55 is 65.549999… so it is "65.5"; 2.25 is exact, so "2.3". (Rounding
+/// v × 10ⁿ first, as this did before, said "65.6", "1.5" for 1.45 and "1.01" for 1.005.)
 public func toFixed(_ v: Double, _ digits: Int) -> String {
-    let p = pow(10.0, Double(digits))
-    let r = (v * p).rounded(.toNearestOrAwayFromZero) / p
-    return String(format: "%.\(digits)f", r)
+    let full = String(format: "%.60f", abs(v))
+    guard let dot = full.firstIndex(of: ".") else { return full }
+    var ip = Array(full[..<dot]), fp = Array(full[full.index(after: dot)...])
+    let up = fp.count > digits && fp[digits] >= "5"
+    var keep = Array(fp.prefix(digits))
+    if up {
+        var i = keep.count - 1, carry = true
+        while carry && i >= 0 { if keep[i] == "9" { keep[i] = "0"; i -= 1 } else { keep[i] = Character(String(keep[i].wholeNumberValue! + 1)); carry = false } }
+        if carry {
+            var j = ip.count - 1
+            while carry && j >= 0 { if ip[j] == "9" { ip[j] = "0"; j -= 1 } else { ip[j] = Character(String(ip[j].wholeNumberValue! + 1)); carry = false } }
+            if carry { ip.insert("1", at: 0) }
+        }
+    }
+    let body = String(ip) + (digits > 0 ? "." + String(keep) : "")
+    return (v < 0 ? "-" : "") + body
 }

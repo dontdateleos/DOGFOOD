@@ -65,6 +65,8 @@ final class AppModel {
     var sessionDone: SessionDone? = nil
     /// Week in review, over everything.
     var reviewOpen = false
+    /// A sheet drawn inside a tab that covers the tab bar too (Body's skill sheet).
+    var barCovered = false
     /// Track's pages, joined by ">" (TrackPages.swift): "all", "prs", "metric:charge", "workout:<date>:<ts>" …
     var trackPage: String? = nil
     /// stAmp: how far the contour lines' main hill swells with today's Charge (worked out off the main thread).
@@ -146,7 +148,7 @@ final class AppModel {
             case "runstart": tab = .build; buildPage = .goals
             // Body's skill boards (SkillViews.swift): Strength, Mobility, and Deep Squat's sheet.
             case "strength": tab = .build; buildPage = .skills("exercise")
-            case "mobility", "skillsheet": tab = .build; buildPage = .skills("mobility")
+            case "mobility", "skillsheet", "assessment": tab = .build; buildPage = .skills("mobility")
             case "review", "sharecard": tab = .train; trainWeek = true; reviewOpen = true
             case "allworkouts": tab = .track; trackView = "history"; trackPage = "all"
             // Track's pages (TrackPages.swift): Charge's, the 15 Jun workout and its edit form, Back Squat, Lifts, Blocks.

@@ -84,26 +84,8 @@ public struct BlockWeek: Equatable {
     }
 }
 
-/// Number.prototype.toFixed to the letter: rounds the double's exact binary value, a true half
-/// upwards in size (65.55 is 65.549999… so it is "65.5"; AppCore's toFixed says "65.6").
-func exactFixed(_ v: Double, _ digits: Int) -> String {
-    let full = String(format: "%.60f", abs(v))
-    guard let dot = full.firstIndex(of: ".") else { return full }
-    var ip = Array(full[..<dot]), fp = Array(full[full.index(after: dot)...])
-    let up = fp.count > digits && fp[digits] >= "5"
-    var keep = Array(fp.prefix(digits))
-    if up {
-        var i = keep.count - 1, carry = true
-        while carry && i >= 0 { if keep[i] == "9" { keep[i] = "0"; i -= 1 } else { keep[i] = Character(String(keep[i].wholeNumberValue! + 1)); carry = false } }
-        if carry {
-            var j = ip.count - 1
-            while carry && j >= 0 { if ip[j] == "9" { ip[j] = "0"; j -= 1 } else { ip[j] = Character(String(ip[j].wholeNumberValue! + 1)); carry = false } }
-            if carry { ip.insert("1", at: 0) }
-        }
-    }
-    let body = String(ip) + (digits > 0 ? "." + String(keep) : "")
-    return (v < 0 ? "-" : "") + body
-}
+/// The weight lines' toFixed (AppCore's toFixed is the exact one now).
+func exactFixed(_ v: Double, _ digits: Int) -> String { toFixed(v, digits) }
 
 // MARK: - Weight: where it is heading (weightGuidance) and its sheet (paintPlanWeightSheet)
 

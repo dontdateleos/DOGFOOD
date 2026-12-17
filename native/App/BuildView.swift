@@ -240,7 +240,8 @@ struct BlockWeekSheet: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 ForEach(Array(r.bits.enumerated()), id: \.offset) { _, bt in
                                     HStack(spacing: 8) {
-                                        TypeIcon(type: bt.kind).frame(width: 16, height: 16)
+                                        // The Studio kettlebell for a lift, as the old app draws it here.
+                                        TypeIcon(type: bt.kind == "strength" ? "kettlebell" : bt.kind).frame(width: 16, height: 16)
                                         Text(bt.text).studio(13, 500)
                                         Spacer(minLength: 6)
                                         if let sc = bt.score { score(sc, 11, theme).frame(height: 19) }
@@ -306,7 +307,7 @@ struct WeightSheetView: View {
                         Button {
                             Haptics.play(.tick)
                             let base = (v ?? 0) > 0 ? v! : 75
-                            kg = String(format: "%.1f", ((base + d) * 10).rounded() / 10)
+                            kg = toFixed(JS.round((base + d) * 10) / 10, 1)
                         } label: {
                             Text((d > 0 ? "+" : "\u{2212}") + String(format: "%.1f", abs(d))).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
                                 .frame(maxWidth: .infinity).frame(height: 44)
@@ -318,7 +319,7 @@ struct WeightSheetView: View {
                 }
                 .padding(.top, 16)
                 Button { save(v) } label: {
-                    Text(((v ?? 0) > 0 ? "Save \(String(format: "%.1f", v!)) kg" : "Log weight").uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                    Text(((v ?? 0) > 0 ? "Save \(toFixed(v!, 1)) kg" : "Log weight").uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
                         .frame(maxWidth: .infinity).frame(height: 44)
                         .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
                         .contentShape(Capsule())
@@ -759,8 +760,16 @@ struct GoalsView: View {
                     }
                 }
                 PillButton(title: "Save goals", theme: theme, height: 48, tracking: 1.65, fullWidth: true) {
-                    let r = Goals.record(list, day: app.day, records: app.records)
-                    app.write([(r.key, r.value)])
+                    // saveGoalsFromForm: the goals with the skill goals standing today, first targets
+                    // for goals without one, timelines, then the days ahead planned again.
+                    let r = GoalSave.save(list, day: app.day, records: app.records, content: app.content)
+                    if r.refused { Haptics.play(.error); app.showToast(r.toasts.first ?? ""); return }
+                    app.write(r.writes)
+                    app.showToast(r.toasts[0])
+                    if r.toasts.count > 1 {
+                        let t = r.toasts[1]
+                        Task { @MainActor in try? await Task.sleep(for: .milliseconds(900)); app.showToast(t, long: true) }
+                    }
                     app.buildPage = nil
                 }
                 .padding(.top, editing == nil ? 14 : 40)
@@ -955,8 +964,20 @@ struct RunStartPanel: View {
     }
 
     private func question(_ t: String) -> some View {
-        Text(t).studio(26, 500).foregroundStyle(app.theme.ink).frame(maxWidth: 260, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+        // text-wrap: balance — the two lines as even as the words allow.
+        Text(Self.balanced(t)).studio(26, 500).foregroundStyle(app.theme.ink).frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true).accessibilityLabel(t).accessibilityAddTraits(.isHeader)
+    }
+
+    /// Two lines split at the word that leaves them nearest in length.
+    static func balanced(_ t: String) -> String {
+        let w = t.split(separator: " ").map(String.init)
+        guard w.count > 1 else { return t }
+        let best = (1..<w.count).min { a, b in
+            abs(w[..<a].joined(separator: " ").count - w[a...].joined(separator: " ").count)
+                < abs(w[..<b].joined(separator: " ").count - w[b...].joined(separator: " ").count)
+        }!
+        return w[..<best].joined(separator: " ") + "\n" + w[best...].joined(separator: " ")
     }
 
     private func options(_ opts: [(v: Double, label: String)], _ on: Double?, _ theme: Theme, _ pick: @escaping (Double) -> Void) -> some View {
