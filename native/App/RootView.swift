@@ -31,8 +31,9 @@ struct RootView: View {
                 let lines = ContourRules.mode(app.records.string("studio:contours"))
                 if lines != "off" {
                     ContourLayer(theme: theme, seed: ContourRules.seed(app.settingsOpen ? "settings" : app.tab.rawValue), amp: app.contourAmp, mode: lines)
+                        .launchIn(.lines)
                 }
-                TabBar(theme: theme, tab: app.tab) { app.switchTab($0) }
+                TabBar(theme: theme, tab: app.tab) { app.switchTab($0) }.launchIn(.nav)
                 if let s = app.sheet {
                     SheetScrim { app.sheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
                     SheetHost(sheet: s).transition(.sheet(reduce: reduce)).zIndex(2)
@@ -65,6 +66,7 @@ struct RootView: View {
             }
         }
         .celebrationLayer(app)
+        .overlay { LaunchCurtain() }
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
         .task {
             TapTracker.install()
@@ -101,6 +103,7 @@ struct BandBackground: View {
             LinearGradient(colors: [color, paper], startPoint: .top, endPoint: .bottom).frame(height: fadeEnd - solidEnd)
             Spacer(minLength: 0)
         }
+        .launchIn(.wash)
         .overlay(alignment: .top) {
             if let sw = app.sweep, !reduce { BandSweepLayer(sweep: sw, theme: app.theme, height: fadeEnd) }
         }

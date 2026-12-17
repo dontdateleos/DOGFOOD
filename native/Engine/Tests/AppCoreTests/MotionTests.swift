@@ -205,3 +205,18 @@ final class FigureStageTests: XCTestCase {
         XCTAssertEqual(FigureStage.live([1: (10, 50)], screenHeight: 844), [1: 0])
     }
 }
+
+final class LaunchMotionTests: XCTestCase {
+    func testCurtain() {
+        XCTAssertEqual(LaunchMotion.ground(atMs: 1500), 1)
+        XCTAssertEqual(LaunchMotion.ground(atMs: 1420 + 372), 1, accuracy: 1e-9)
+        XCTAssertEqual(LaunchMotion.ground(atMs: 2020), 0)
+        XCTAssertLessThan(LaunchMotion.ground(atMs: 1900), 1)
+        XCTAssertEqual(LaunchMotion.far(screenW: 390, lockup: 202.56), 495.06, accuracy: 1e-9)
+        XCTAssertEqual(LaunchMotion.rowDelayMs(0), 240)
+        XCTAssertEqual(LaunchMotion.rowDelayMs(3), 420)
+        XCTAssertEqual(LaunchMotion.rowDelayMs(9), 480)
+        XCTAssertEqual(LaunchMotion.push.progress(atMs: 900), 0)
+        XCTAssertEqual(LaunchMotion.split.progress(atMs: 1880), 1)
+    }
+}

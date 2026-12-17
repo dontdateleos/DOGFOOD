@@ -53,6 +53,7 @@ private struct Rise: ViewModifier {
                 }
             }
             .onAppear { if !reduce, index < Motion.riseRows, app.rising { trigger += 1 } }
+            .launchIn(.row(index))
     }
 }
 

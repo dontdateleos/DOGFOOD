@@ -65,6 +65,8 @@ final class AppModel {
     var sessionDone: SessionDone? = nil
     /// stAmp: how far the contour lines' main hill swells with today's Charge (worked out off the main thread).
     var contourAmp = 1.0
+    /// Ticks when the launch curtain splits: the launch-in (band, lines, rows, tab bar) plays on it.
+    var launchToken = 0
 
     enum LogStage: String { case warmup, lifts, cooldown }
 
