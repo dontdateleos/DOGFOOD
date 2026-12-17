@@ -1,0 +1,61 @@
+import Foundation
+
+/* What the screens read from the planner without generating anything: the block position and
+   type (blockInfo, getBlockTypeFor), the current goals, the recommended split
+   (paintSplitRecommendation), the main sport, and the block timeline (planBlockList). A planner
+   built for a read may write settings:blockConfig the way the app's getBlockConfig does; the
+   caller decides whether to keep that write. */
+extension Plan.Planner {
+    public struct Position: Equatable {
+        public let weekInBlock: Int, length: Int, blocksCompleted: Int
+        public let start: String
+        public let isDeload: Bool
+    }
+
+    /// getBlockPosition(date), with isDeloadPosition.
+    public func position(_ date: String) -> Position {
+        let p = getBlockPosition(date)
+        return Position(weekInBlock: p.weekInBlock, length: p.length, blocksCompleted: p.blocksCompleted, start: p.start,
+                        isDeload: isDeloadPosition(p.weekInBlock, p.length))
+    }
+
+    /// The goal list of the goals record standing on `date` (getCurrentGoals).
+    public func goalList(_ date: String? = nil) -> [Plan.V] { currentGoals(date)?["list"].arr ?? [] }
+    /// The whole goals record standing on `date`.
+    public func goalsRecord(_ date: String? = nil) -> Plan.V? { currentGoals(date) }
+
+    /// getBlockTypeFor(date).type: the block's type from the goal (or sport) sequence.
+    public func blockType(_ date: String) -> String? { getBlockTypeFor(date, goalList(date)) }
+
+    /// BLOCK_TYPES[type].
+    public func blockTypeDef(_ type: String) -> Plan.V { c("BLOCK_TYPES")[type] }
+
+    /// The blocks so far, oldest first, as the timeline the generator uses (planBlockList's spans).
+    public func blockSpans(_ date: String? = nil) -> [(start: String, weeks: Int, type: String?)] {
+        blockTimeline(date).spans.map { ($0.start, $0.weeks, $0.type) }
+    }
+
+    /// paintSplitRecommendation: "Full Body" (shown as "Full Body (auto)"), or "" when nothing
+    /// can be recommended (no setup, no goals, a runner's short lift).
+    public func recommendedSplitLabel() -> String {
+        guard let setup = setup() else { return "" }
+        let gl = goalList()
+        guard !gl.isEmpty else { return "" }
+        let st = getAthleteState(gl)
+        guard let plan = determineHybridPlan(gl, setup["availableDays"].count, setup["sessionLength"], st.capacityExperience),
+              plan["strengthSessions"].number > 0, !plan["runnerLift"].truthy else { return "" }
+        var n = plan["strengthSessions"].number
+        if let bt = getBlockTypeFor(today, gl), let cap = c("BLOCK_TYPES")[bt]["maxLiftDays"].num, cap > 0, n > cap { n = cap }
+        let rec = recommendedSplit(n, gl.first?["type"].str, habitualSplit())
+        return L["SPLIT_TEMPLATES"][rec.split]["label"].str ?? ""
+    }
+
+    /// paintWeekSportSummary: "Tennis · off-season", or "None".
+    public func sportSummary() -> String {
+        guard let main = mainSportOf(activeSports()) else { return "None" }
+        return "\(main.def["label"].text) · \(main.season == "in" ? "in-season" : "off-season")"
+    }
+
+    /// Every stored value after whatever this planner wrote.
+    public var stored: [String: Plan.V] { store }
+}

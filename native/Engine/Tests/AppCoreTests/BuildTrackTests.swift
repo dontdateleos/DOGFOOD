@@ -1,0 +1,131 @@
+import XCTest
+import Foundation
+@testable import AppCore
+import Engine
+import StoreCore
+
+/* Build, Track, Settings and the first run on the made-up sample at the frozen moment of the web
+   reference shots (2026-06-17 07:30 Brisbane). Expected strings are what the current app shows
+   (docs/swift/screens/web/build-*, track-*, settings-*, onboarding-*), or reads off the running
+   app's pages behind the rows. */
+final class BuildTrackTests: XCTestCase {
+    static let content = RecoverFuelTests.content
+    static let records = RecoverFuelTests.records
+    static let day = TrainTests.day
+
+    func testBuildScreen() {
+        let s = BuildScreen(day: Self.day, records: Self.records, content: Self.content)
+        XCTAssertEqual(s.lastFour, 12)
+        XCTAssertEqual(s.insight, "The same as the 4 weeks before.")
+        XCTAssertEqual(s.weeks.count, 8)
+        XCTAssertFalse(s.isEmpty)
+        XCTAssertEqual(s.rows.map(\.title), ["Block", "Program", "Goals", "Body"])
+        XCTAssertEqual(s.rows.map(\.sub), ["Strength \u{00B7} Week 3 of 5", "4 days \u{00B7} ~60 min \u{00B7} Full Body",
+                                           "Strength Back Squat 120kg \u{00B7} Running", "Deep Squat L3 \u{00B7} 1 injury"])
+    }
+
+    func testBlockAndBody() {
+        let b = BlockPage(day: Self.day, records: Self.records, content: Self.content)
+        XCTAssertEqual(b.heading, "Strength \u{00B7} 5 weeks")
+        XCTAssertEqual(b.weeks.map(\.label), ["\u{2713} W1", "\u{2713} W2", "W3", "W4", "W5"])
+        XCTAssertEqual(b.weeks.map(\.easy), [false, false, false, false, true])
+        XCTAssertEqual(b.focus, "Main lifts heavy at 3\u{2013}6 reps; accessories stay 8\u{2013}12.")
+        let body = Body.page(day: Self.day, records: Self.records, content: Self.content)
+        XCTAssertEqual(body.map(\.level), ["None set", "L3/5"])
+    }
+
+    func testProgramAndGoals() {
+        let p = ProgramSetup(day: Self.day, records: Self.records, content: Self.content)
+        XCTAssertEqual(p.days, ["Mon", "Wed", "Fri", "Sat"])
+        XCTAssertEqual(p.summary, "4 days \u{00B7} ~60 min")
+        XCTAssertEqual(p.splitLabel, "Full Body (auto)")
+        XCTAssertEqual(p.goalsSummary, "Strength \u{00B7} Running")
+        XCTAssertEqual(p.sportSummary, "Tennis \u{00B7} off-season")
+        let g = Goals.board(day: Self.day, records: Self.records)
+        XCTAssertEqual(g.map(\.roleLabel), ["Main", "Also"])
+        XCTAssertEqual(g.map { Goals.short($0.type) }, ["Strength", "Running"])
+        XCTAssertEqual(g.map(\.lane), ["Back Squat 120kg", ""])
+        // Saving writes the same list back, keeping the skill goals.
+        let r = Goals.record(g, day: Self.day, records: Self.records)
+        XCTAssertEqual(r.key, "goals:2026-06-17")
+        XCTAssertEqual(r.value.object?.objects("skillGoals")?.count, 1)
+    }
+
+    /// Generate on a week with nothing planned places sessions on the chosen days, and the
+    /// writes are only weekplan, weekmeta and setup records.
+    func testGenerate() {
+        var recs = Self.records
+        for k in recs.keys(prefix: "weekplan:") { recs.set(k, nil) }
+        var p = ProgramSetup(day: Self.day, records: recs, content: Self.content)
+        p.weeks = 1
+        let g = p.generate(day: Self.day, records: recs, content: Self.content)
+        XCTAssertFalse(g.failed, g.message)
+        XCTAssertEqual(g.message, "1 week planned")
+        XCTAssertTrue(g.writes.contains { $0.key.hasPrefix("weekplan:2026-06-") })
+        for w in g.writes { XCTAssertTrue(["weekplan:", "weekmeta:", "settings:", "planned_session:"].contains { w.key.hasPrefix($0) }, w.key) }
+        var after = recs
+        for w in g.writes { after.set(w.key, w.value) }
+        let week = PlannedWeek(day: Self.day, records: after)
+        XCTAssertEqual(week.days.map(\.name), ProgramSetup.weekdays)
+        XCTAssertFalse(week.days[2].sessions.isEmpty)   // Wednesday, today
+    }
+
+    func testTrackTrends() {
+        let t = TrackScreen(day: Self.day, records: Self.records, content: Self.content)
+        let h = t.hero(.charge)
+        XCTAssertEqual(h.kicker, "Charge \u{00B7} latest")
+        XCTAssertEqual(h.figure, "12 / 100")
+        XCTAssertEqual(h.caption, "Charge is up 1 on last week.")
+        XCTAssertEqual(h.label, "Charge \u{00B7} last 28 days")
+        XCTAssertEqual(h.dots, 6); XCTAssertEqual(h.dot, 0)
+        XCTAssertEqual(h.bars.last, 12)
+        let rows = t.rows
+        XCTAssertEqual(rows.map(\.title), ["Charge", "Resting HR", "Sleep", "Sleep debt \u{00B7} 14 days", "Weight", "Body fat"])
+        XCTAssertEqual(rows.map(\.value), ["12", "53", "7", "6.8", "65.6", "23.8"])
+        XCTAssertEqual(rows.map { $0.delta?.text }, ["\u{2191} 1.3", "\u{2191} 0.4", "\u{2013}", "\u{2191} 0.1", nil, nil])
+        XCTAssertEqual(rows.map { $0.delta?.good }, [true, false, false, false, nil, nil])
+        XCTAssertEqual(t.performance.map(\.title), ["Strength score", "VO2 max", "Running", "Deep Squat", "Mobility test"])
+        XCTAssertEqual(t.performance.map(\.value), ["91", "44.6", "7.2", "L3 / 5", "14 of 55"])
+        XCTAssertEqual(t.performance[2].delta?.text, "\u{2193} 2.3")
+        XCTAssertEqual(t.goals.map(\.label), ["Squat 120"])
+        XCTAssertEqual(t.goals.map(\.line), ["Reached"])
+    }
+
+    func testSettings() {
+        let s = SettingsScreen(records: Self.records)
+        XCTAssertEqual(SettingsScreen.main.map(\.title), ["Devices & recovery", "Display", "Notifications", "Backup & data", "About"])
+        XCTAssertEqual(s.rows("devices").map(\.sub), ["Apple Health connected", "Balanced", "Height \u{00B7} year born \u{00B7} body fat"])
+        XCTAssertEqual(s.rows("display").map(\.sub), ["white", "kg \u{00B7} km"])
+        XCTAssertTrue(s.workoutReminders); XCTAssertFalse(s.smartRest)
+        XCTAssertEqual(s.counts, "28 mornings \u{00B7} 24 sessions \u{00B7} 2 injuries")
+        XCTAssertEqual(SettingsScreen.lastExport(Self.day.nowMs - 1000, nowMs: Self.day.nowMs), "last export today")
+    }
+
+    func testOnboarding() {
+        XCTAssertTrue(Onboarding.isSetUp(Self.records))
+        XCTAssertFalse(Onboarding.isSetUp(RecordBag()))
+        var o = Onboarding()
+        XCTAssertEqual(o.progress, "Step 1 of 4 \u{00B7} your goal")
+        o.pick("strength", today: Self.day.today)
+        XCTAssertEqual(o.progress, "Step 2 of 4 \u{00B7} muscle focus")
+        o.pick("none", today: Self.day.today)
+        XCTAssertEqual(o.step, .often)
+        o.pick("3", today: Self.day.today)
+        XCTAssertEqual(o.days, ["Wed", "Fri", "Sun"])   // spread from Wednesday, a day apart
+        XCTAssertEqual(o.daysSaid, "Wed \u{00B7} Fri \u{00B7} Sun")
+        o.next()
+        o.pick("45", today: Self.day.today)
+        XCTAssertEqual(o.step, .done)
+        XCTAssertEqual(o.progress, "Last step \u{00B7} build your week")
+        let b = o.build(day: Self.day, records: RecordBag(), content: Self.content)
+        XCTAssertFalse(b.failed, b.message)
+        XCTAssertTrue(b.writes.contains { $0.key == "settings:trainingSetup" })
+        XCTAssertTrue(b.writes.contains { $0.key.hasPrefix("weekplan:") })
+        var after = RecordBag()
+        for w in b.writes { after.set(w.key, w.value) }
+        XCTAssertTrue(Onboarding.isSetUp(after))
+        var r = Onboarding(); r.pick("running", today: Self.day.today)
+        XCTAssertEqual(r.step, .runfar)
+        XCTAssertEqual(r.progress, "Step 2 of 4 \u{00B7} your running")
+    }
+}

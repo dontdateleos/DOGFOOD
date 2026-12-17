@@ -15,6 +15,10 @@ public struct EngineContent {
     /// COND_BY_KEY from spec/constants.json: each finisher and metcon's effort and recovery cost
     /// (what a logged result costs Charge). Empty without the constants.
     public let condItems: [String: Charge.CondItem]
+    /// The planner's view of spec/constants.json ("constants") and spec/libraries.json
+    /// ("libraries"), key order kept. Constants are .undef without the constants file.
+    public let planConstants: Plan.V
+    public let planLibraries: Plan.V
 
     public init(librariesJSON data: Data, constantsJSON: Data? = nil) throws {
         if let c = constantsJSON, let root = try? JSONParser.parse(bytes: Array(c)),
@@ -23,6 +27,8 @@ public struct EngineContent {
             for m in cond.members { if let it = RecordBag.decode(m.value, as: Charge.CondItem.self) { items[m.key] = it } }
             condItems = items
         } else { condItems = [:] }
+        planConstants = (constantsJSON.flatMap { try? Plan.V.parse(data: $0) } ?? .undef)["constants"]
+        planLibraries = (try Plan.V.parse(data: data))["libraries"]
         let root = try JSONParser.parse(bytes: Array(data))
         guard let libs = root["libraries"]?.object, let ex = libs["EXERCISE_LIBRARY"]?.object else {
             throw CocoaError(.fileReadCorruptFile)

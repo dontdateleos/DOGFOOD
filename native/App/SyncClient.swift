@@ -1,0 +1,174 @@
+import Foundation
+import Security
+import AppCore
+import StoreCore
+
+/* Personal sync's reading and writing (AppCore's PersonalSync does the checking and the blocks).
+
+   Two places a plan can come from and the summary can go to, as in the old app:
+   - a folder you pick in Files (OneDrive or any other): plan.json is read, export.json written.
+     The folder is kept as a security-scoped bookmark.
+   - your own cloud account (Supabase): sign in with email and password; the session tokens are
+     kept in the Keychain and nowhere else. The project's address and its public (publishable)
+     key are read from the app's Info.plist (PMSyncURL, PMSyncKey); with either empty the cloud
+     part says it is not set up and stays off. Nothing is hard-coded here.
+
+   The on/off switch and the bookkeeping (PersonalSync.State) are device state in UserDefaults;
+   the old app's sync:* keys are not carried over by the import. Coach keys (agent tokens) are
+   not ported. */
+@MainActor
+final class SyncClient {
+    static let shared = SyncClient()
+    private let d = UserDefaults.standard
+
+    var state: PersonalSync.State {
+        get { d.data(forKey: "pm.sync.state").flatMap { try? JSONDecoder().decode(PersonalSync.State.self, from: $0) } ?? .init() }
+        set { d.set(try? JSONEncoder().encode(newValue), forKey: "pm.sync.state") }
+    }
+
+    // MARK: folder
+
+    var folderName: String? {
+        guard let url = folderURL() else { return nil }
+        return url.lastPathComponent
+    }
+    func setFolder(_ url: URL) throws {
+        let ok = url.startAccessingSecurityScopedResource()
+        defer { if ok { url.stopAccessingSecurityScopedResource() } }
+        d.set(try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil), forKey: "pm.sync.folder")
+    }
+    private func folderURL() -> URL? {
+        guard let b = d.data(forKey: "pm.sync.folder") else { return nil }
+        var stale = false
+        return try? URL(resolvingBookmarkData: b, options: [], relativeTo: nil, bookmarkDataIsStale: &stale)
+    }
+    private func inFolder<T>(_ f: (URL) throws -> T) throws -> T {
+        guard let url = folderURL() else { throw SyncError.message("No folder chosen") }
+        let ok = url.startAccessingSecurityScopedResource()
+        defer { if ok { url.stopAccessingSecurityScopedResource() } }
+        var out: Result<T, Error> = .failure(SyncError.message("Folder unavailable \u{2014} pick it again"))
+        var err: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &err) { u in out = Result { try f(u) } }
+        if let err { throw err }
+        return try out.get()
+    }
+
+    // MARK: cloud
+
+    struct Session: Codable { var access_token: String; var refresh_token: String; var expires_at: Double; var user_id: String?; var email: String? }
+    var cloudConfigured: Bool { base != nil && key != nil }
+    private var base: URL? { (Bundle.main.object(forInfoDictionaryKey: "PMSyncURL") as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) } }
+    private var key: String? { (Bundle.main.object(forInfoDictionaryKey: "PMSyncKey") as? String).flatMap { $0.isEmpty ? nil : $0 } }
+    var session: Session? { Keychain.read("cloud-session").flatMap { try? JSONDecoder().decode(Session.self, from: $0) } }
+
+    private func keep(_ j: [String: Any], email: String?) -> Session? {
+        guard let at = j["access_token"] as? String, let rt = j["refresh_token"] as? String else { return nil }
+        let user = j["user"] as? [String: Any]
+        let exp = (j["expires_at"] as? Double) ?? Date().timeIntervalSince1970 + ((j["expires_in"] as? Double) ?? 3600)
+        let s = Session(access_token: at, refresh_token: rt, expires_at: exp, user_id: (user?["id"] as? String) ?? session?.user_id,
+                        email: (user?["email"] as? String) ?? email ?? session?.email)
+        Keychain.write("cloud-session", (try? JSONEncoder().encode(s)) ?? Data())
+        return s
+    }
+
+    private func auth(_ path: String, _ body: [String: String]) async throws -> [String: Any] {
+        guard let base, let key else { throw SyncError.message("Cloud sync is not set up in this build") }
+        guard let url = URL(string: base.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/auth/v1/" + path) else {
+            throw SyncError.message("Cloud sync is not set up in this build")
+        }
+        var r = URLRequest(url: url)
+        r.httpMethod = "POST"
+        r.setValue(key, forHTTPHeaderField: "apikey"); r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let (data, resp) = try await URLSession.shared.data(for: r)
+        let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        guard (resp as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false else {
+            throw SyncError.message((j["msg"] ?? j["error_description"] ?? j["message"]) as? String ?? "Sign-in failed (\((resp as? HTTPURLResponse)?.statusCode ?? 0))")
+        }
+        return j
+    }
+
+    /// Sign in or create the account. nil when it worked; else what to say.
+    func signIn(email: String, password: String, create: Bool) async -> String? {
+        guard !email.isEmpty, password.count >= 8 else { return "Enter your email and a password of 8+ characters" }
+        do {
+            let j = try await auth(create ? "signup" : "token?grant_type=password", ["email": email, "password": password])
+            if keep(j, email: email) == nil { return "Account created. Confirm it from the email, then sign in." }
+            return nil
+        } catch { return (error as? SyncError)?.text ?? error.localizedDescription }
+    }
+    func signOut() { Keychain.delete("cloud-session") }
+
+    private func fresh() async throws -> Session {
+        guard let s = session else { throw SyncError.message("Signed out") }
+        if s.expires_at > Date().timeIntervalSince1970 + 60 { return s }
+        do { if let n = keep(try await auth("token?grant_type=refresh_token", ["refresh_token": s.refresh_token]), email: nil) { return n } }
+        catch { signOut() }
+        throw SyncError.message("Signed out")
+    }
+
+    private func rest(_ path: String, method: String = "GET", body: Data? = nil, prefer: String? = nil) async throws -> Data {
+        guard let base, let key else { throw SyncError.message("Cloud sync is not set up in this build") }
+        let s = try await fresh()
+        var r = URLRequest(url: URL(string: base.absoluteString + path)!)
+        r.httpMethod = method; r.httpBody = body
+        r.setValue(key, forHTTPHeaderField: "apikey"); r.setValue("Bearer " + s.access_token, forHTTPHeaderField: "Authorization")
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let prefer { r.setValue(prefer, forHTTPHeaderField: "Prefer") }
+        let (data, resp) = try await URLSession.shared.data(for: r)
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(code) else { throw SyncError.message("Cloud \(code) " + String(decoding: data.prefix(160), as: UTF8.self)) }
+        return data
+    }
+
+    // MARK: plan in, summary out
+
+    /// The newest plan text, from the cloud when signed in, else the folder. nil when there is none.
+    func readPlan() async throws -> String? {
+        if session != nil {
+            let rows = try JSONSerialization.jsonObject(with: try await rest("/rest/v1/plans?select=plan&order=received_at.desc&limit=1")) as? [[String: Any]] ?? []
+            guard let p = rows.first?["plan"] else { return nil }
+            return String(decoding: try JSONSerialization.data(withJSONObject: p), as: UTF8.self)
+        }
+        return try inFolder { u in
+            let f = u.appendingPathComponent("plan.json")
+            return FileManager.default.fileExists(atPath: f.path) ? try String(contentsOf: f, encoding: .utf8) : nil
+        }
+    }
+
+    func writeExport(_ value: JSONValue) async throws {
+        let text = JSONWriter.pretty(value)
+        if let s = session {
+            let row: [String: Any] = ["user_id": s.user_id ?? "", "exported_at": ISO8601DateFormatter().string(from: Date()),
+                                      "data": try JSONSerialization.jsonObject(with: Data(text.utf8))]
+            _ = try await rest("/rest/v1/exports?on_conflict=user_id", method: "POST", body: try JSONSerialization.data(withJSONObject: row),
+                               prefer: "resolution=merge-duplicates,return=minimal")
+        } else {
+            try inFolder { u in try Data(text.utf8).write(to: u.appendingPathComponent("export.json"), options: .atomic) }
+        }
+        var st = state; st.lastExportAt = Date().timeIntervalSince1970 * 1000; state = st
+    }
+}
+
+enum SyncError: Error {
+    case message(String)
+    var text: String { if case .message(let s) = self { return s }; return "" }
+}
+
+/// The Keychain, for the cloud session's tokens (this device only, after first unlock).
+enum Keychain {
+    private static func q(_ k: String) -> [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "com.touringgroup.dogfood.native.sync", kSecAttrAccount as String: k]
+    }
+    static func read(_ k: String) -> Data? {
+        var q = q(k); q[kSecReturnData as String] = true; q[kSecMatchLimit as String] = kSecMatchLimitOne
+        var out: CFTypeRef?
+        return SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess ? out as? Data : nil
+    }
+    static func write(_ k: String, _ v: Data) {
+        delete(k)
+        var q = q(k); q[kSecValueData as String] = v; q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        SecItemAdd(q as CFDictionary, nil)
+    }
+    static func delete(_ k: String) { SecItemDelete(q(k) as CFDictionary) }
+}

@@ -21,6 +21,11 @@ final class AppModel {
     /// Screenshots of the rest countdown: the log sheet logs the next set as it opens.
     var restDemo = false
     var themeOverride: StudioMode? = nil
+    /// Settings over the open tab, and the page stack inside it.
+    var settingsOpen = false
+    var settingsPath: [String] = []
+    /// The Build page open, if any.
+    var buildPage: BuildPage? = nil
     var clock: Launch.Clock
 
     enum LogStage: String { case warmup, lifts, cooldown }
@@ -49,9 +54,51 @@ final class AppModel {
             case "loglifts": logOpen = true; logStage = .lifts
             case "logcooldown": logOpen = true; logStage = .cooldown
             case "rest": logOpen = true; logStage = .lifts; restDemo = true
+            case "settings": tab = .build; settingsOpen = true
+            case "backup": tab = .build; settingsOpen = true; settingsPath = ["backup"]
+            case "program": tab = .build; buildPage = .program
+            case "block": tab = .build; buildPage = .block
+            case "onboarding": tab = .train
             default: tab = Tab(rawValue: s) ?? .train
             }
         }
+    }
+
+    /// CFBundleShortVersionString (build).
+    var version: String {
+        let i = Bundle.main.infoDictionary
+        return "\(i?["CFBundleShortVersionString"] as? String ?? "0") (\(i?["CFBundleVersion"] as? String ?? "0"))"
+    }
+
+    /// When this phone last exported a backup (epoch ms). Device state: the import drops
+    /// settings:lastExport, so it is kept here.
+    var lastExportMs: Double? = UserDefaults.standard.object(forKey: "pm.lastExport") as? Double {
+        didSet { UserDefaults.standard.set(lastExportMs, forKey: "pm.lastExport") }
+    }
+
+    /// The whole store as an export file the old app (and this one) can import.
+    func exportData() -> Data? {
+        try? StoreExporter(context: container.mainContext).backupFile(exportedAt: day.nowMs).data()
+    }
+
+    /// Restore: imports a backup file over what is here (keys in the file win). What to say.
+    func importBackup(_ url: URL) -> String {
+        let ok = url.startAccessingSecurityScopedResource()
+        defer { if ok { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let file = try BackupFile(contentsOf: url)
+            let r = try StoreImporter(context: container.mainContext).importBackup(file, source: "file")
+            reload()
+            return "Restored \(r.imported) item\(r.imported == 1 ? "" : "s")"
+        } catch { return "That file is not a backup" }
+    }
+
+    /// Start fresh: every record deleted.
+    func startFresh() {
+        let ctx = container.mainContext
+        try? ctx.delete(model: StoredRecord.self)
+        try? ctx.save()
+        reload()
     }
 
     func reload() {

@@ -1,0 +1,101 @@
+import SwiftUI
+import AppCore
+
+/* The first run (the old app's fr-steps), on Train while nothing is set up: what you train for,
+   how far you can run or which muscles to bring up, how often (the days it picks, which you can
+   change, and two a day), how long, then your weight (optional) and Build my first week. The
+   steps and the records they write are AppCore's Onboarding; the week comes from the planner. */
+struct OnboardingPanel: View {
+    @Environment(AppModel.self) private var app
+    @State private var o = Onboarding()
+    @State private var weight = ""
+    @State private var result: String? = nil
+
+    var body: some View {
+        let theme = app.theme
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(o.progress.uppercased()).studio(12.5, 500).foregroundStyle(theme.ink)
+                Spacer()
+                if o.step != .goal {
+                    Button { o.back() } label: { Text("Back").studio(12.5, 500).underline().foregroundStyle(theme.ink) }.buttonStyle(.plain)
+                }
+            }
+            if o.step == .done { done(theme) } else { question(theme) }
+        }
+        .padding(.horizontal, gutter).padding(.top, 21)
+    }
+
+    private func question(_ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(Onboarding.questions[o.step] ?? "").studio(25, 500, tracking: -0.4).foregroundStyle(theme.ink)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 34)
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(Onboarding.answers[o.step] ?? [], id: \.value) { a in
+                    let on = o.picked[o.step] == a.value
+                    Button { o.pick(a.value, today: app.day.today) } label: {
+                        HStack(spacing: 22) {
+                            Image(systemName: "arrow.right").font(.system(size: 20, weight: .medium))
+                            Text(a.label).studio(25, 500, tracking: -0.4)
+                        }
+                        .foregroundStyle(theme.ink).opacity(o.picked[o.step] == nil || on ? 1 : 0.45)
+                        .frame(height: 33.5)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.top, 30).padding(.leading, 2)
+            if o.step == .muscles {
+                Text("Pick single muscles any time in Settings, under Training setup.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 18)
+            }
+            if o.step == .often, o.picked[.often] != nil { daysAside(theme).padding(.top, 26) }
+        }
+    }
+
+    private func daysAside(_ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            (Text(o.daysSaid).bold() + Text(". Tap to change.")).font(Inter.font(14, 500)).foregroundStyle(theme.ink)
+            HStack(spacing: 6) {
+                ForEach(ProgramSetup.weekdays, id: \.self) { d in
+                    let on = o.days.contains(d)
+                    Button { o.toggle(d) } label: {
+                        Text(d).studio(12, 500).foregroundStyle(on ? theme.paper : theme.ink)
+                            .frame(width: 43, height: 34).background(Capsule().fill(on ? theme.ink : .clear))
+                            .overlay(Capsule().strokeBorder(theme.ink.opacity(on ? 1 : 0.4), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            Button { o.twoSessionOk.toggle() } label: {
+                HStack(spacing: 12) { TickCircle(on: o.twoSessionOk, theme: theme); Text("Two sessions in one day is fine").studio(14, 500).foregroundStyle(theme.ink) }
+            }
+            .buttonStyle(.plain)
+            PillButton(title: "Continue", theme: theme) { o.next() }
+        }
+    }
+
+    private func done(_ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("That is everything.").studio(25, 500, tracking: -0.4).foregroundStyle(theme.ink).padding(.top, 34)
+            Text("And roughly what do you weigh?").studio(15, 500).foregroundStyle(theme.ink).padding(.top, 26)
+            HStack(spacing: 12) {
+                TextField("kg", text: $weight).keyboardType(.decimalPad).font(Inter.font(16, 500)).frame(width: 90)
+                    .padding(.horizontal, 12).frame(height: 40).overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.line))
+                Text("optional, for strength standards").studio(12.5, 500).foregroundStyle(theme.ink.opacity(0.7))
+            }
+            .padding(.top, 10)
+            PillButton(title: "Build my first week", theme: theme, height: 46) { build() }.padding(.top, 26)
+            Text("You can change this plan later further down this screen, or in Settings.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 14)
+            if let r = result { Text(r).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 10) }
+            Text("All of it changeable afterwards.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.6)).padding(.top, 16)
+        }
+    }
+
+    private func build() {
+        var x = o
+        x.weight = Double(weight.replacingOccurrences(of: ",", with: "."))
+        let b = x.build(day: app.day, records: app.records, content: app.content)
+        result = b.message
+        if !b.writes.isEmpty { app.write(b.writes) }
+    }
+}

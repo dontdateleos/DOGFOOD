@@ -17,6 +17,9 @@ struct TrainView: View {
             VStack(alignment: .leading, spacing: 0) {
                 TabHeader(theme: theme, tab: .train, dateLine: s.dateLine)
                 segment(theme).padding(.top, 13)
+                if !Onboarding.isSetUp(app.records) {
+                    OnboardingPanel()
+                } else {
                 hero(s, theme)
                 typePills(s, theme).padding(.top, 40)
                 if let h = s.heading {
@@ -33,6 +36,7 @@ struct TrainView: View {
                     }
                     .padding(.horizontal, gutter)
                     .padding(.top, 14)
+                }
                 }
                 Spacer(minLength: 120)
             }

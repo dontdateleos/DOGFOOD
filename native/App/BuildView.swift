@@ -1,0 +1,503 @@
+import SwiftUI
+import AppCore
+import Engine
+import StoreCore
+
+/* Build: the old app's Plan tab in its Studio look (stBuildHero). Body guide at the top, the
+   sessions of the last four weeks against the four before, eight weeks as bars (this week in the
+   band's colour), and the rows: Block, Program, Goals, Body. Each row opens its page: Block (the
+   block's weeks and focus), Plan the week (the setup and Generate, then the week as planned),
+   Goals (up to three, the main one first), Body (levels and injuries). Numbers and words come
+   from AppCore's BuildScreen and its pages (the Engine's planner underneath). */
+struct BuildView: View {
+    @Environment(AppModel.self) private var app
+    let topInset: CGFloat
+
+    var body: some View {
+        let theme = app.theme
+        let s = BuildScreen(day: app.day, records: app.records, content: app.content)
+        Group {
+            switch app.buildPage {
+            case .block: BlockPageView(topInset: topInset)
+            case .body: BodyPageView(topInset: topInset)
+            case .guide:
+                BigPage(theme: theme, band: Tab.build.band, title: "Body guide", subtitle: "Every muscle, what the research says.", topInset: topInset, back: { app.buildPage = nil }) {
+                    Text("The guide is not in the Swift app yet.").studio(14, 500).foregroundStyle(theme.ink)
+                        .padding(.horizontal, gutter).padding(.top, 120)
+                }
+            default: main(s, theme)
+            }
+        }
+        .task(id: app.day.today) {
+            // What the tab keeps as it is drawn: the block it is on (blockConfig).
+            let w = s.writes.filter { app.records[$0.key] != $0.value }
+            if !w.isEmpty { app.write(w) }
+        }
+        .fullScreenCover(isPresented: Binding(get: { app.buildPage == .program }, set: { if !$0 { app.buildPage = nil } })) {
+            ProgramView().environment(app)
+        }
+        .fullScreenCover(isPresented: Binding(get: { app.buildPage == .goals }, set: { if !$0 { app.buildPage = nil } })) {
+            GoalsView().environment(app)
+        }
+    }
+
+    private func main(_ s: BuildScreen, _ theme: Theme) -> some View {
+        GeometryReader { geo in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    TabHeader(theme: theme, tab: .build, dateLine: "")
+                    Button { app.buildPage = .guide } label: {
+                        HStack(spacing: 12) {
+                            RoundedRectangle(cornerRadius: 2.5).fill(theme.paper).frame(width: 12.5, height: 12.5)
+                                .overlay(Rectangle().fill(theme.ink).frame(width: 5, height: 1.6).offset(y: -1.5))
+                            Text("Body guide").studio(14, 500).foregroundStyle(theme.paper)
+                        }
+                        .padding(.leading, 16).padding(.trailing, 14).frame(height: 40)
+                        .background(Capsule().fill(theme.ink))
+                    }
+                    .buttonStyle(.plain).padding(.leading, 20).padding(.top, -6)
+                    if s.isEmpty { empty(s, theme) } else { hero(s, theme) }
+                    VStack(spacing: 0) {
+                        ForEach(Array(s.rows.enumerated()), id: \.offset) { i, r in
+                            ChevronRow(theme: theme, title: r.title, sub: r.sub) {
+                                app.buildPage = [BuildPage.block, .program, .goals, .body][i]
+                            }
+                        }
+                        Rule(theme: theme)
+                    }
+                    .padding(.horizontal, gutter).padding(.top, s.isEmpty ? 40 : 42)
+                    Spacer(minLength: 28)
+                    Colophon(theme: theme).padding(.bottom, 80)
+                }
+                .frame(minHeight: geo.size.height - topInset, alignment: .top)
+                .padding(.top, topInset)
+                .background(alignment: .top) {
+                    BandBackground(color: theme.band(.build), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
+                }
+            }
+            .scrollIndicators(.hidden)
+        }
+        .background(theme.paper)
+    }
+
+    private func hero(_ s: BuildScreen, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("SESSIONS \u{00B7} LAST 4 WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
+            Text("\(s.lastFour)").studio(132, 200, tracking: -7.9).fixedSize().frame(height: 106)
+                .foregroundStyle(theme.mode == .black ? theme.accent(.build) : theme.ink)
+                .padding(.leading, -6).padding(.top, 8)
+            Text(s.insight).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 20)
+            Text("SESSIONS \u{00B7} LAST 8 WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 34)
+            bars(s.weeks, theme).padding(.top, 16)
+        }
+        .padding(.horizontal, gutter).padding(.top, 86)
+    }
+
+    /// stBars: a bar a week, the last in the band's colour, at least 3 tall.
+    private func bars(_ v: [Int], _ theme: Theme) -> some View {
+        let hi = max(1, v.max() ?? 1), H: CGFloat = 112
+        return HStack(alignment: .bottom, spacing: 3.2) {
+            ForEach(v.indices, id: \.self) { i in
+                Rectangle().fill(i == v.count - 1 ? Tab.build.band : theme.ink)
+                    .frame(height: max(3, CGFloat(v[i]) / CGFloat(hi) * (H - 6)))
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(height: H, alignment: .bottom)
+    }
+
+    /// stEmp: no sessions in eight weeks.
+    private func empty(_ s: BuildScreen, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("SESSIONS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
+            Text("No sessions yet.").studio(40, 300, tracking: -1.2).foregroundStyle(theme.ink).padding(.top, 10)
+            Text(s.emptyCaption).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 12)
+            PillButton(title: "Go to Train", theme: theme, padding: 18) { app.tab = .train }.padding(.top, 18)
+        }
+        .padding(.horizontal, gutter).padding(.top, 86)
+    }
+}
+
+enum BuildPage: Equatable { case block, program, goals, body, guide }
+
+// MARK: - Block
+
+struct BlockPageView: View {
+    @Environment(AppModel.self) private var app
+    let topInset: CGFloat
+    var body: some View {
+        let theme = app.theme
+        let b = BlockPage(day: app.day, records: app.records, content: app.content)
+        BigPage(theme: theme, band: Tab.build.band, title: "Block", topInset: topInset, back: { app.buildPage = nil }) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(b.heading).studio(16, 500, tracking: -0.3)
+                    Spacer()
+                    Text("All blocks").studio(14, 500).underline()
+                }
+                .foregroundStyle(theme.ink)
+                HStack(spacing: 6) {
+                    ForEach(b.weeks, id: \.label) { w in
+                        VStack(spacing: 1) {
+                            Text(w.label).studio(15, 500)
+                            if let sm = w.small { Text(sm.uppercased()).studio(8.5, 500, tracking: 0.85) }
+                        }
+                        .foregroundStyle(theme.ink)
+                        .frame(maxWidth: .infinity).frame(height: 40)
+                        .background {
+                            if w.now { RoundedRectangle(cornerRadius: 9).strokeBorder(theme.ink.opacity(0.4), lineWidth: 1) }
+                            else if w.easy { Rectangle().strokeBorder(theme.ink.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3, 3])) }
+                            else { Rectangle().strokeBorder(theme.ink.opacity(0.4), lineWidth: 1) }
+                        }
+                    }
+                }
+                .padding(.top, 13)
+                HStack(alignment: .top, spacing: 22) {
+                    ZStack {
+                        Circle().strokeBorder(theme.ink, lineWidth: 3.5).frame(width: 25, height: 25)
+                        Circle().fill(theme.ink).frame(width: 9, height: 9)
+                    }
+                    .padding(.leading, 4).padding(.top, 15)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Focus").studio(16, 500)
+                        Text(b.focus).studio(15, 500).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .foregroundStyle(theme.ink)
+                }
+                .padding(.top, 24)
+                Rectangle().fill(theme.ink.opacity(0.1)).frame(height: 1).padding(.top, 16)
+            }
+            .padding(.horizontal, gutter).padding(.top, 122)
+        }
+    }
+}
+
+// MARK: - Body
+
+struct BodyPageView: View {
+    @Environment(AppModel.self) private var app
+    let topInset: CGFloat
+    var body: some View {
+        let theme = app.theme
+        let bigs = Body.page(day: app.day, records: app.records, content: app.content)
+        let active = app.records.keys(prefix: "injury:").compactMap { app.records.object($0) }.filter { $0.bool("resolved") != true && $0.string("status") != "resolved" }.count
+        BigPage(theme: theme, band: Tab.build.band, title: "Body", subtitle: "Levels, injuries\nand tests.", topInset: topInset, back: { app.buildPage = nil }) {
+            VStack(spacing: 0) {
+                ForEach(bigs, id: \.title) { b in
+                    VStack(spacing: 0) {
+                        Rule(theme: theme)
+                        HStack {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(b.title).studio(16, 500, tracking: -0.5)
+                                HStack(spacing: 10) {
+                                    Text(b.level).studio(16, 500, tracking: -0.5)
+                                    if let f = b.fill {
+                                        ZStack(alignment: .leading) {
+                                            Capsule().fill(theme.ink.opacity(0.2)).frame(width: 120, height: 7)
+                                            Capsule().fill(theme.ink).frame(width: 120 * f, height: 7)
+                                        }
+                                    }
+                                }
+                            }
+                            Spacer()
+                            ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 22, height: 22).padding(.trailing, 2)
+                        }
+                        .foregroundStyle(theme.ink).frame(height: 80)
+                    }
+                }
+                ChevronRow(theme: theme, title: "Daily practice", sub: "A few minutes a day", subOpacity: 0.85)
+                ChevronRow(theme: theme, title: "Injuries", sub: active == 0 ? "Nothing logged" : "\(active) active", subOpacity: 0.85)
+            }
+            .padding(.horizontal, gutter).padding(.top, 61)
+        }
+    }
+}
+
+// MARK: - Plan the week
+
+struct ProgramView: View {
+    @Environment(AppModel.self) private var app
+    @State private var p: ProgramSetup? = nil
+    @State private var more = false
+    @State private var moreWeeks = false
+    @State private var toast: String? = nil
+
+    var body: some View {
+        let theme = app.theme
+        let setup = p ?? ProgramSetup(day: app.day, records: app.records, content: app.content)
+        SheetPage(theme: theme, band: Tab.build.band, title: "Plan the week", back: { app.buildPage = nil }) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Text("YOUR WEEK").studio(11, 500, tracking: 1.32)
+                    Spacer()
+                    Text(setup.summary.uppercased()).studio(11, 500)
+                }
+                .foregroundStyle(theme.ink).padding(.horizontal, 15).padding(.top, 16)
+                Rule(theme: theme).padding(.top, 12)
+                Text("Which days can you train?").studio(13, 500).foregroundStyle(theme.ink).padding(.leading, 6).padding(.top, 6)
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(84), spacing: 0, alignment: .leading), count: 4), alignment: .leading, spacing: 24) {
+                    ForEach(ProgramSetup.weekdays, id: \.self) { d in
+                        Button { edit { s in if s.days.contains(d) { s.days.removeAll { $0 == d } } else { s.days = ProgramSetup.weekdays.filter { s.days.contains($0) || $0 == d } } } } label: {
+                            HStack(spacing: 14) {
+                                TickCircle(on: setup.days.contains(d), theme: theme)
+                                Text(d.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.leading, 6).padding(.top, 30)
+                HStack(spacing: 18) {
+                    Text("SESSION LENGTH").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink)
+                    Menu {
+                        ForEach(ProgramSetup.lengths, id: \.value) { l in Button(l.label) { edit { $0.sessionLength = l.value } } }
+                    } label: {
+                        selectBox(ProgramSetup.lengths.first { $0.value == setup.sessionLength }?.label ?? "~\(setup.sessionLength) min", width: 180, theme)
+                    }
+                }
+                .padding(.leading, 18).padding(.top, 44)
+                Button { edit { $0.multiSessionOk.toggle() } } label: {
+                    HStack(spacing: 20) {
+                        TickCircle(on: setup.multiSessionOk, theme: theme)
+                        Text("TWO SESSIONS ON ONE DAY IS FINE").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
+                    }
+                }
+                .buttonStyle(.plain).padding(.leading, 22).padding(.top, 46)
+                Button { more.toggle() } label: {
+                    Text("MORE OPTIONS " + (more ? "\u{25B4}" : "\u{25BE}")).studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain).padding(.top, 52)
+                if more {
+                    VStack(alignment: .leading, spacing: 16) {
+                        ForEach(ProgramSetup.options, id: \.key) { o in
+                            Button { edit { $0.flags[o.key] = !($0.flags[o.key] ?? o.def) } } label: {
+                                HStack(spacing: 14) {
+                                    TickCircle(on: setup.flags[o.key] ?? o.def, theme: theme)
+                                    Text(o.label).studio(13, 500).foregroundStyle(theme.ink)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.leading, 22).padding(.top, 20)
+                }
+                Rule(theme: theme).padding(.top, 34)
+                VStack(spacing: 2) {
+                    pillRow("Goals", setup.goalsSummary, theme) { app.buildPage = .goals }
+                    pillRow("Sport", setup.sportSummary, theme) {}
+                }
+                .padding(.horizontal, 14).padding(.top, 10)
+                VStack(spacing: 0) {
+                    Rule(theme: theme)
+                    HStack {
+                        Text("SPLIT").studio(11, 500).frame(width: 98, alignment: .leading)
+                        Menu {
+                            Button(setup.recommended.isEmpty ? "Auto" : "\(setup.recommended) (auto)") { edit { $0.split = "auto" } }
+                            ForEach(ProgramSetup.splits, id: \.value) { s in Button(s.label) { edit { $0.split = s.value } } }
+                        } label: { selectBox(setup.splitLabel, width: 164, theme) }
+                        Spacer()
+                    }
+                    .foregroundStyle(theme.ink).frame(height: 43)
+                    Rule(theme: theme)
+                    Button { edit { $0.deload.toggle() } } label: {
+                        HStack {
+                            Text("DELOAD").studio(11, 500).frame(width: 98, alignment: .leading)
+                            Text("~50% VOLUME").studio(11.5, 500)
+                            Spacer()
+                            TickCircle(on: setup.deload, theme: theme).padding(.trailing, 10)
+                        }
+                        .foregroundStyle(theme.ink).frame(height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 18)
+                PillButton(title: "Generate", theme: theme, height: 48, tracking: 1.65, fullWidth: true) { generate(setup) }
+                    .padding(.top, 52)
+                Button { moreWeeks.toggle() } label: {
+                    Text("MORE " + (moreWeeks ? "\u{25B4}" : "\u{25BE}")).studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain).padding(.top, 30)
+                if moreWeeks {
+                    HStack(spacing: 10) {
+                        Text("WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
+                        ForEach([1, 4, 8], id: \.self) { n in
+                            Button { edit { $0.weeks = n } } label: {
+                                Text("\(n)").studio(13, 500).foregroundStyle(setup.weeks == n ? theme.paper : theme.ink)
+                                    .frame(width: 44, height: 30).background(Capsule().fill(setup.weeks == n ? theme.ink : .clear))
+                                    .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .frame(maxWidth: .infinity).padding(.top, 14)
+                }
+                weekList(theme).padding(.top, 34)
+            }
+            .padding(.horizontal, gutter + 4)
+        }
+        .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
+        .onAppear { if p == nil { p = ProgramSetup(day: app.day, records: app.records, content: app.content) } }
+    }
+
+    private func edit(_ f: (inout ProgramSetup) -> Void) {
+        var s = p ?? ProgramSetup(day: app.day, records: app.records, content: app.content)
+        f(&s); p = s
+    }
+
+    private func generate(_ s: ProgramSetup) {
+        let g = s.generate(day: app.day, records: app.records, content: app.content)
+        var w = g.writes
+        // The deload box is this week's weekmeta, as the old app keeps it.
+        let wk = "weekmeta:\(Day.weekStart(app.day.today))"
+        var meta = app.records.object(wk) ?? JSONObject()
+        if (meta.bool("deload") ?? false) != s.deload { meta.setBool("deload", s.deload); w.append((wk, .object(meta))) }
+        app.write(w)
+        show(g.message)
+    }
+
+    private func show(_ t: String) {
+        toast = t
+        Task { try? await Task.sleep(nanoseconds: 2_600_000_000); if toast == t { toast = nil } }
+    }
+
+    /// The week as planned, Monday to Sunday.
+    private func weekList(_ theme: Theme) -> some View {
+        let w = PlannedWeek(day: app.day, records: app.records)
+        return VStack(spacing: 0) {
+            HStack {
+                Text("THIS WEEK").studio(11, 500, tracking: 1.32)
+                Spacer()
+            }
+            .foregroundStyle(theme.ink).padding(.bottom, 10)
+            ForEach(w.days, id: \.date) { d in
+                VStack(spacing: 0) {
+                    Rule(theme: theme)
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(d.name.uppercased()).studio(11, 500, tracking: 1.32).frame(width: 52, alignment: .leading)
+                            .opacity(d.today ? 1 : 0.7)
+                        Text(d.sessions.isEmpty ? "Rest" : d.sessions.joined(separator: " \u{00B7} ")).studio(14, 500).opacity(d.sessions.isEmpty ? 0.5 : 1)
+                        Spacer()
+                    }
+                    .foregroundStyle(theme.ink).frame(height: 40)
+                }
+            }
+            Rule(theme: theme)
+        }
+    }
+
+    private func selectBox(_ text: String, width: CGFloat, _ theme: Theme) -> some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text(text).studio(16, 400).foregroundStyle(theme.ink)
+                Spacer()
+                Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.ink)
+            }
+            .padding(.horizontal, 12).frame(height: 33)
+            Rectangle().fill(theme.ink.opacity(0.45)).frame(height: 1)
+        }
+        .frame(width: width)
+    }
+
+    private func pillRow(_ title: String, _ value: String, _ theme: Theme, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Text(title.uppercased()).studio(11, 500).frame(width: 98, alignment: .leading)
+                Text(value.uppercased()).studio(11.5, 500)
+                Spacer()
+                Text("\u{203A}").studio(14, 500)
+            }
+            .foregroundStyle(theme.ink).padding(.horizontal, 13).frame(height: 47)
+            .overlay(Capsule().strokeBorder(theme.ink.opacity(0.4), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Goals
+
+struct GoalsView: View {
+    @Environment(AppModel.self) private var app
+    @State private var goals: [Goals.Goal]? = nil
+    @State private var editing: UUID? = nil
+
+    var body: some View {
+        let theme = app.theme
+        let list = goals ?? Goals.board(day: app.day, records: app.records)
+        SheetPage(theme: theme, band: Tab.build.band, title: "Goals", back: { app.buildPage = nil }) {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Up to 3. The main one shapes your week.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 2)
+                ForEach(list) { g in
+                    VStack(alignment: .leading, spacing: 0) {
+                        Button { editing = editing == g.id ? nil : g.id } label: {
+                            HStack(spacing: 0) {
+                                Text(g.roleLabel).studio(15, 500).frame(width: 70, alignment: .leading)
+                                Text(Goals.short(g.type)).studio(15, 500)
+                                Spacer(minLength: 12)
+                                Text(g.lane).studio(15, 500).lineLimit(1).minimumScaleFactor(0.7)
+                            }
+                            .foregroundStyle(theme.ink).padding(.leading, 19).padding(.trailing, 18).frame(height: 47)
+                            .overlay(Capsule().strokeBorder(theme.ink.opacity(0.4), lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                        if editing == g.id { editor(g, list, theme).padding(.top, 10) }
+                    }
+                }
+                if list.count < 3 {
+                    Button {
+                        var l = list; l.append(Goals.Goal(type: "running", role: "also")); goals = l; editing = l.last?.id
+                    } label: {
+                        Text("+ add goal").studio(12, 500).foregroundStyle(theme.ink).frame(maxWidth: .infinity).frame(height: 48)
+                            .overlay(Capsule().strokeBorder(theme.ink.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
+                    }
+                    .buttonStyle(.plain).padding(.top, 8)
+                }
+                PillButton(title: "Save goals", theme: theme, height: 48, tracking: 1.65, fullWidth: true) {
+                    let r = Goals.record(list, day: app.day, records: app.records)
+                    app.write([(r.key, r.value)])
+                    app.buildPage = nil
+                }
+                .padding(.top, 14)
+            }
+            .padding(.horizontal, gutter + 10).padding(.top, 12)
+        }
+    }
+
+    private func update(_ id: UUID, _ list: [Goals.Goal], _ f: (inout Goals.Goal) -> Void) {
+        var l = list
+        if let i = l.firstIndex(where: { $0.id == id }) { f(&l[i]) }
+        goals = l
+    }
+
+    private func editor(_ g: Goals.Goal, _ list: [Goals.Goal], _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("Goal", selection: Binding(get: { g.type }, set: { v in update(g.id, list) { $0.type = v } })) {
+                ForEach(Goals.types, id: \.key) { Text($0.label).tag($0.key) }
+            }
+            .pickerStyle(.menu).tint(theme.ink)
+            if g.type == "running" {
+                field("Distance (km)", g.targetDistance) { v in update(g.id, list) { $0.targetDistance = v } }
+                field("Time (min)", g.targetTime) { v in update(g.id, list) { $0.targetTime = v } }
+            } else {
+                TextField("Lift (e.g. Back Squat)", text: Binding(get: { g.targetExercise }, set: { v in update(g.id, list) { $0.targetExercise = v } }))
+                    .font(Inter.font(14, 500)).foregroundStyle(theme.ink)
+                field("Target (kg)", g.targetWeight) { v in update(g.id, list) { $0.targetWeight = v } }
+            }
+            HStack(spacing: 18) {
+                if g.role != "main" {
+                    Button("Make main") { var l = list.map { x -> Goals.Goal in var y = x; y.role = x.id == g.id ? "main" : "also"; return y }
+                        l.sort { ($0.role == "main" ? 0 : 1) < ($1.role == "main" ? 0 : 1) }; goals = l }
+                }
+                if list.count > 1 {
+                    Button("Remove") { var l = list.filter { $0.id != g.id }; if !l.contains(where: { $0.role == "main" }) { l[0].role = "main" }; goals = l; editing = nil }
+                }
+            }
+            .font(Inter.font(13, 500)).foregroundStyle(theme.ink)
+        }
+        .padding(.horizontal, 19)
+    }
+
+    private func field(_ label: String, _ v: Double?, _ set: @escaping (Double?) -> Void) -> some View {
+        TextField(label, text: Binding(get: { v.map { JS.str($0) } ?? "" }, set: { set(Double($0.replacingOccurrences(of: ",", with: "."))) }))
+            .keyboardType(.decimalPad).font(Inter.font(14, 500))
+    }
+}

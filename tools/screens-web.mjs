@@ -6,7 +6,7 @@
    clock at 2026-06-17 07:30 Brisbane like tools/spec-dump.mjs, loads the made-up
    spec/backup-sample.json into storage the way the app's Bulk Import does (storage.set of
    storageValueFor(value) per key, then a reload), and screenshots each screen at 390x844, scale 2,
-   in White and Studio Black:
+   in White and Studio Black (onboarding is shot with nothing stored, the first run):
 
      docs/swift/screens/web/<screen>-<theme>.png      theme: white | black
 
@@ -47,7 +47,16 @@ const SCREENS = {
   build:    tab('plan'),
   track:    tab('data'),
   settings: async pg => { await pg.evaluate(() => document.querySelector('.s2-gear').click()); await pg.waitForTimeout(900); },
+  /* Pages behind rows: Backup & data (the fourth Settings row), Plan the week (Build's Program
+     row) and Block (Build's first row). */
+  backup:   async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[3].click()); await pg.waitForTimeout(1200); },
+  program:  async pg => { await tab('plan')(pg); await pg.evaluate(() => document.querySelectorAll('#panel-plan .s2-menu .row')[1].click()); await pg.waitForTimeout(1200); },
+  block:    async pg => { await tab('plan')(pg); await pg.evaluate(() => document.querySelectorAll('#panel-plan .s2-menu .row')[0].click()); await pg.waitForTimeout(1200); },
+  /* The first run: nothing in storage (see EMPTY), on Train. */
+  onboarding: tab('insights'),
 };
+/* Screens shot with nothing stored (only the theme and text size), not the sample. */
+const EMPTY = new Set(['onboarding']);
 
 execSync('node tools/build-web.mjs', { stdio: 'inherit' });
 const www = readFileSync('www/index.html');
@@ -78,14 +87,14 @@ async function shoot(theme, name) {
   await pg.goto(`http://127.0.0.1:${port}/index.html`);
   await pg.waitForTimeout(3500);
   /* The app's Bulk Import, minus its snapshot and its result line. */
-  await pg.evaluate(async ({ text, theme }) => {
+  await pg.evaluate(async ({ text, theme, empty }) => {
     const res = await window.storage.list('');
     for (const k of (res && res.keys) || []) await window.storage.delete(k);
-    const data = JSON.parse(text);
+    const data = empty ? {} : JSON.parse(text);
     for (const k of Object.keys(data)) await window.storage.set(k, storageValueFor(data[k]));
     await window.storage.set('studio:mode', theme);
     await window.storage.set('appearance:textScale', '1');
-  }, { text: sample, theme });
+  }, { text: sample, theme, empty: EMPTY.has(name) });
   await pg.reload();
   await pg.waitForTimeout(3500);
   await SCREENS[name](pg);

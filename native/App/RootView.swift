@@ -12,15 +12,20 @@ struct RootView: View {
             ZStack(alignment: .bottom) {
                 theme.paper.ignoresSafeArea()
                 Group {
-                    switch app.tab {
-                    case .train: TrainView(topInset: geo.safeAreaInsets.top)
-                    case .fuel: FuelView(topInset: geo.safeAreaInsets.top)
-                    case .recover: RecoverView(topInset: geo.safeAreaInsets.top)
-                    default: PlaceholderView(tab: app.tab, topInset: geo.safeAreaInsets.top)
+                    if app.settingsOpen {
+                        SettingsView(topInset: geo.safeAreaInsets.top)
+                    } else {
+                        switch app.tab {
+                        case .train: TrainView(topInset: geo.safeAreaInsets.top)
+                        case .fuel: FuelView(topInset: geo.safeAreaInsets.top)
+                        case .recover: RecoverView(topInset: geo.safeAreaInsets.top)
+                        case .build: BuildView(topInset: geo.safeAreaInsets.top)
+                        case .track: TrackView(topInset: geo.safeAreaInsets.top)
+                        }
                     }
                 }
                 .ignoresSafeArea(edges: .top)
-                TabBar(theme: theme, tab: app.tab) { app.tab = $0 }
+                TabBar(theme: theme, tab: app.tab) { app.settingsOpen = false; app.settingsPath = []; app.buildPage = nil; app.tab = $0 }
             }
             .ignoresSafeArea(edges: .bottom)
         }
@@ -49,6 +54,7 @@ struct BandBackground: View {
 
 /// The row at the top of every tab: the mark, the date, the tab's number and name, settings.
 struct TabHeader: View {
+    @Environment(AppModel.self) private var app
     let theme: Theme
     let tab: Tab
     let dateLine: String
@@ -58,9 +64,12 @@ struct TabHeader: View {
             Text(dateLine.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).offset(x: 80, y: 15)
             Text(tab.mark.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
                 .frame(width: 228, alignment: .trailing).offset(x: 100, y: 12.5)
-            Circle().fill(theme.gear).frame(width: 34, height: 34)
-                .overlay(SlidersIcon().fill(Color.white).frame(width: 23, height: 23))
-                .offset(x: 342, y: 6)
+            Button { app.settingsPath = []; app.settingsOpen = true } label: {
+                Circle().fill(theme.gear).frame(width: 34, height: 34)
+                    .overlay(SlidersIcon().fill(Color.white).frame(width: 23, height: 23))
+            }
+            .buttonStyle(.plain)
+            .offset(x: 342, y: 6)
         }
         .frame(width: 390, height: 58, alignment: .topLeading)
     }
@@ -94,27 +103,5 @@ struct TabBar: View {
         }
         .frame(height: 66)
         .background(theme.paper)
-    }
-}
-
-/// Tabs not built yet: the frame, the band and the tab's name.
-struct PlaceholderView: View {
-    @Environment(AppModel.self) private var app
-    let tab: Tab
-    let topInset: CGFloat
-    var body: some View {
-        let theme = app.theme
-        ZStack(alignment: .topLeading) {
-            BandBackground(color: theme.band(tab), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
-            VStack(alignment: .leading, spacing: 0) {
-                TabHeader(theme: theme, tab: tab, dateLine: app.day.dateLine)
-                Text(tab.label).studio(58, 300, tracking: -1.74).foregroundStyle(theme.title(tab))
-                    .padding(.top, 105).padding(.leading, gutter - 2)
-                Text("Not built in Swift yet.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.88))
-                    .padding(.top, 8).padding(.leading, gutter)
-                Spacer()
-            }
-            .padding(.top, topInset)
-        }
     }
 }

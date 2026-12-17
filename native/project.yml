@@ -54,6 +54,11 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
+        # Personal sync's cloud (your own Supabase project): its address and public key. Left
+        # empty, the cloud part says it is not set up and stays off; the Files folder still works.
+        # Sign-in tokens go to the Keychain, never here.
+        PMSyncURL: ""
+        PMSyncKey: ""
     postBuildScripts:
       # Debug builds only: the made-up sample history, so screens can be shown and screenshotted
       # with data (launch argument -PMSample YES). Release builds never carry it.
