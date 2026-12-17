@@ -40,7 +40,9 @@ final class ReadinessTests: XCTestCase {
             let got = Readiness.compute(asOf: day, Self.inputs(c["stored"] as! [String: Any], today: day))
             m.check(got.available == want["available"] as! Bool, "\(name): available \(got.available)")
             m.check(got.shown == Spec.num(want["shown"])!, "\(name): shown \(got.shown), want \(want["shown"]!)")
-            m.check(got.raw == raws[ci], "\(name): raw \(got.raw), want \(raws[ci])")
+            /* Exact on Linux; Apple's exp/log round a last unit differently from V8 and glibc, so the raw
+               score is held to 1e-12 relative. The shown score and percentile stay exact. */
+            m.check(abs(got.raw - raws[ci]) <= 1e-12 * max(1, abs(raws[ci])), "\(name): raw \(got.raw), want \(raws[ci])")
             m.check(got.percentile == Spec.num(want["percentile"]), "\(name): percentile \(String(describing: got.percentile)), want \(want["percentile"]!)")
             m.check(got.gate == Spec.num(want["gate"])!, "\(name): gate \(got.gate)")
             m.check(got.gateReason == want["gateReason"] as? String, "\(name): gateReason \(String(describing: got.gateReason))")
