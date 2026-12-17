@@ -7,7 +7,8 @@ import AppCore
    Sleep, Sleep debt) and Body (Weight, Body fat) with a sparkline and the week's change, and
    Performance (Strength score, VO2 max, Running, the skills you chose, the mobility test), and
    the goals with a lift target. From AppCore's TrackScreen. History (TrackHistory) and Muscles
-   (MusclesScreen) as the old app's Studio look has them. */
+   (MusclesScreen) as the old app's Studio look has them. A Trends row opens its page, History's
+   rows open the workout, Lifts and Blocks (TrackPages.swift). */
 struct TrackView: View {
     @Environment(AppModel.self) private var app
     let topInset: CGFloat
@@ -140,7 +141,8 @@ struct TrackView: View {
                 .foregroundStyle(theme.ink).padding(.top, 38).padding(.bottom, 13)
                 ForEach(g.2, id: \.title) { r in
                     row(r, selected: r.key == shown, theme) {
-                        if let m = TrackScreen.Metric(rawValue: r.key) { withAnimation(.easeOut(duration: 0.2)) { pick = m }; app.markFresh() }
+                        // A Trends row picks the figure above and opens its page (#s2detail).
+                        if let m = TrackScreen.Metric(rawValue: r.key) { withAnimation(.easeOut(duration: 0.2)) { pick = m }; app.pushTrack("metric:" + m.rawValue) }
                     }
                 }
             }
@@ -245,24 +247,29 @@ struct TrackHistoryView: View {
                 stat(h.totalTime, "Total time", theme).frame(width: 107, alignment: .leading)
                 stat("\(h.prs.count)", "PRs set" + (h.prs.isEmpty ? "" : " \u{203A}"), theme)
                     .contentShape(Rectangle())
-                    .onTapGesture { if !h.prs.isEmpty { Haptics.play(.tap); app.trackPage = "prs" } }
+                    .onTapGesture { if !h.prs.isEmpty { app.pushTrack("prs") } }
             }
             .padding(.top, 34)
             if !h.recent.isEmpty {
                 HStack {
                     Text("RECENT WORKOUTS").studio(11, 500, tracking: 1.1)
                     Spacer()
-                    Button { app.trackPage = "all" } label: { Text("SEE ALL \u{203A}").studio(12.5, 500, tracking: 1.25) }
+                    Button { app.pushTrack("all") } label: { Text("SEE ALL \u{203A}").studio(12.5, 500, tracking: 1.25) }
                         .buttonStyle(.studio)
                 }
                 .foregroundStyle(theme.ink).padding(.top, 34)
                 VStack(spacing: 0) {
-                    ForEach(Array(h.recent.enumerated()), id: \.offset) { _, w in row(w.name, w.sub, theme) }
+                    ForEach(Array(h.recent.enumerated()), id: \.offset) { _, w in
+                        Button { app.pushTrack("workout:\(w.date):\(w.timestamp)") } label: { row(w.name, w.sub, theme) }.buttonStyle(.studio)
+                    }
                 }
                 .padding(.top, 8)
             }
             if h.hasAny {
-                VStack(spacing: 0) { row("Lifts", nil, theme); row("Blocks", nil, theme) }
+                VStack(spacing: 0) {
+                    Button { app.pushTrack("lifts") } label: { row("Lifts", nil, theme) }.buttonStyle(.studio)
+                    Button { app.pushTrack("blocks") } label: { row("Blocks", nil, theme) }.buttonStyle(.studio)
+                }
             }
         }
         .padding(.horizontal, gutter)
@@ -287,6 +294,7 @@ struct TrackHistoryView: View {
             .foregroundStyle(theme.ink).frame(height: sub == nil ? 49 : 60)
             Rule(theme: theme)
         }
+        .contentShape(Rectangle())
     }
 }
 

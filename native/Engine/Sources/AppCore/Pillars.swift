@@ -366,8 +366,8 @@ public struct Pillars {
 
     /// pillarDrains: low fuel and low water today, and under-fuelling over the week, once food
     /// has been logged in the last fortnight.
-    public func drains() -> [Charge.Part] {
-        let d = day.today, from = Day.shift(d, -14)
+    public func drains(_ on: String? = nil) -> [Charge.Part] {
+        let d = on ?? day.today, from = Day.shift(d, -14)
         let used = records.keys(prefix: "fuel:").contains { let dd = String($0.dropFirst(5)); return dd >= from && dd <= d }
         guard used else { return [] }
         var parts: [Charge.Part] = []

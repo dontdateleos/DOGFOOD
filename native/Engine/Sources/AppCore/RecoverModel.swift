@@ -205,7 +205,10 @@ public struct RecoverScreen {
         "hrvAcute": "HRV was low last night. Often a drink, a late meal or stress.",
         "illnessCh": "Breathing rate or skin temperature is up. You may be getting ill: rest is the fast way back.",
         "activity": "Yesterday was much busier on your feet than usual. Keep today\u{2019}s extra walking easy.",
-        "circadian": "You are training soon after waking. A few hours later in the day reads higher."]
+        "circadian": "You are training soon after waking. A few hours later in the day reads higher.",
+        "nadir": "Your heart rate bottomed out late in the night. Late meals, alcohol and late hard sessions do this.",
+        "jetLag": "Your body clock is still catching up with the time zone. Morning light and a normal bedtime speed it up.",
+        "hydration": "This morning\u{2019}s weight is under your trend. Drink before you train."]
     public func recap(_ c: Chip) -> Recap? {
         let sleep = day.weekDates.map { d -> Double in d > day.today ? 0 : (records.object("entry:\(d)")?.number("durationHrs") ?? 0) }
         let lg = sleep.filter { $0 > 0 }, under = lg.filter { $0 < 7 }.count
