@@ -43,7 +43,7 @@ public enum WebKitLocalStorage {
 
     /// The localStorage files under a Library folder that could be the old app's, best first:
     /// a newer-layout file whose origin names capacitor and localhost, then the older layout's
-    /// capacitor file, then any other newer-layout file (most rows first).
+    /// capacitor file and any other newer-layout file holding the app's keys, newest first.
     public static func candidates(library: URL) -> [URL] {
         let fm = FileManager.default
         var roots = [library.appendingPathComponent("WebKit/WebsiteData")]
@@ -65,8 +65,38 @@ public enum WebKitLocalStorage {
                 }
             }
         }
-        other.sort { ((try? rowCount($0)) ?? 0) > ((try? rowCount($1)) ?? 0) }
-        return matched + legacy + other
+        // The rest, newest first: on iOS 17 and later WebKit moves the older layout's file into
+        // the newer one and may leave the old file behind, stale, so a newer-layout file whose
+        // origin could not be read must not lose to it. A file holding none of the app's keys
+        // (another site's storage) is not a candidate at all.
+        let rest = (legacy + other.filter(holdsAppKeys)).sorted { modified($0) > modified($1) }
+        return matched.sorted { modified($0) > modified($1) } + rest
+    }
+
+    /// The newest write to a database: the file or its write-ahead log.
+    static func modified(_ url: URL) -> Date {
+        let fm = FileManager.default
+        return [url.path, url.path + "-wal"].compactMap { (try? fm.attributesOfItem(atPath: $0))?[.modificationDate] as? Date }.max() ?? .distantPast
+    }
+
+    /// True when some key in the file is one the old app writes (a known key family).
+    static func holdsAppKeys(_ url: URL) -> Bool {
+        guard let keys = try? readKeys(at: url) else { return false }
+        return keys.contains { KeyCatalog.family(of: $0).group != .unknown }
+    }
+
+    /// Every key in the file (values are not read).
+    static func readKeys(at url: URL) throws -> [String] {
+        try withCopy(of: url) { db in
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, "SELECT key FROM ItemTable", -1, &stmt, nil) == SQLITE_OK else {
+                throw ReadError.query(String(cString: sqlite3_errmsg(db)))
+            }
+            defer { sqlite3_finalize(stmt) }
+            var out: [String] = []
+            while sqlite3_step(stmt) == SQLITE_ROW { out.append(column(stmt, 0)) }
+            return out
+        }
     }
 
     /// WebKit writes the origin as a small binary record; the scheme and host appear in it as
@@ -127,15 +157,6 @@ public enum WebKitLocalStorage {
         var units = [UInt16](repeating: 0, count: n / 2)
         for j in 0..<(n / 2) { units[j] = UInt16(raw[2 * j]) | UInt16(raw[2 * j + 1]) << 8 }
         return String(decoding: units, as: UTF16.self)
-    }
-
-    static func rowCount(_ url: URL) throws -> Int {
-        try withCopy(of: url) { db in
-            var stmt: OpaquePointer?
-            guard sqlite3_prepare_v2(db, "SELECT count(*) FROM ItemTable", -1, &stmt, nil) == SQLITE_OK else { return 0 }
-            defer { sqlite3_finalize(stmt) }
-            return sqlite3_step(stmt) == SQLITE_ROW ? Int(sqlite3_column_int64(stmt, 0)) : 0
-        }
     }
 
     /// Copies the database and its -wal/-shm to a fresh temporary folder, opens the copy, and
@@ -208,5 +229,33 @@ public enum LocalStorageFixture {
         }
         sqlite3_exec(db, "COMMIT", nil, nil, nil)
         return url
+    }
+}
+
+extension LocalStorageFixture {
+    /// A connection that stays open in write-ahead-log mode, as WebKit's does while the old app
+    /// runs: rows it adds sit in the -wal file, not in the database, until `close()`.
+    public final class OpenWriter {
+        private var db: OpaquePointer?
+        public init(_ url: URL, adding items: [(key: String, value: String)]) throws {
+            guard sqlite3_open(url.path, &db) == SQLITE_OK, let db else { throw WebKitLocalStorage.ReadError.open(url.path) }
+            sqlite3_exec(db, "PRAGMA journal_mode=WAL", nil, nil, nil)
+            sqlite3_exec(db, "PRAGMA wal_autocheckpoint=0", nil, nil, nil)
+            var stmt: OpaquePointer?
+            guard sqlite3_prepare_v2(db, "INSERT INTO ItemTable (key, value) VALUES (?, ?)", -1, &stmt, nil) == SQLITE_OK else {
+                throw WebKitLocalStorage.ReadError.query(String(cString: sqlite3_errmsg(db)))
+            }
+            defer { sqlite3_finalize(stmt) }
+            let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+            for (k, v) in items {
+                let bytes: [UInt8] = v.utf16.flatMap { [UInt8($0 & 0xFF), UInt8($0 >> 8)] }
+                sqlite3_reset(stmt)
+                sqlite3_bind_text(stmt, 1, k, -1, transient)
+                _ = bytes.withUnsafeBytes { sqlite3_bind_blob(stmt, 2, $0.baseAddress, Int32(bytes.count), transient) }
+                guard sqlite3_step(stmt) == SQLITE_DONE else { throw WebKitLocalStorage.ReadError.query(String(cString: sqlite3_errmsg(db))) }
+            }
+        }
+        public func close() { if let db { sqlite3_close(db) }; db = nil }
+        deinit { close() }
     }
 }

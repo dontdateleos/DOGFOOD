@@ -65,9 +65,87 @@ final class WebKitStorageTests: XCTestCase {
         try FileManager.default.copyItem(at: current, to: other.appendingPathComponent(WebKitLocalStorage.currentFileName))
         try Data("https\u{0}example.com".utf8).write(to: other.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("origin"))
         let found = WebKitLocalStorage.candidates(library: library)
-        XCTAssertEqual(found.count, 3)
+        XCTAssertEqual(found.count, 2, "another site's storage, holding none of the app's keys, is no candidate")
         XCTAssertEqual(found.first.map(Self.real), Self.real(current))
         XCTAssertEqual(Self.real(found[1]), Self.real(legacy))
         XCTAssertEqual(WebKitLocalStorage.candidates(library: library.appendingPathComponent("nowhere")), [])
+    }
+
+    // MARK: the switch: the Swift app opens in the old app's container
+
+    /// Every file under Library/WebKit, with its bytes and modification time.
+    func snapshot() throws -> [String: (Data, Date)] {
+        var out: [String: (Data, Date)] = [:]
+        let root = library.appendingPathComponent("WebKit")
+        let e = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey])
+        while let u = e?.nextObject() as? URL {
+            guard (try? u.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true else { continue }
+            let a = try FileManager.default.attributesOfItem(atPath: u.path)
+            out[Self.real(u)] = (try Data(contentsOf: u), a[.modificationDate] as! Date)
+        }
+        return out
+    }
+
+    /// Reading the old app's storage never writes to it, in either layout, even while a
+    /// connection holds rows in the write-ahead log (as WebKit does): the rows are read, and
+    /// every file under Library/WebKit has the same bytes and time afterwards, with none added.
+    func testReadingNeverChangesTheOldAppsFiles() throws {
+        for layout in [LocalStorageFixture.Layout.legacy, .current] {
+            try? FileManager.default.removeItem(at: library.appendingPathComponent("WebKit"))
+            let url = try LocalStorageFixture.write([("entry:2026-06-16", #"{"durationHrs":7.5}"#)], library: library, layout: layout)
+            let open = try LocalStorageFixture.OpenWriter(url, adding: [("settings:units", "metric"), ("sync:cloud:session", #"{"access_token":"made-up"}"#)])
+            XCTAssertTrue(FileManager.default.fileExists(atPath: url.path + "-wal"), "\(layout): rows should sit in the log")
+            let before = try snapshot()
+            Thread.sleep(forTimeInterval: 1.1)    // a write would move the modification time
+            let found = WebKitLocalStorage.candidates(library: library)
+            XCTAssertEqual(found.map(Self.real), [Self.real(url)])
+            let file = try WebKitLocalStorage.backupFile(at: url)
+            XCTAssertEqual(file.keys, ["entry:2026-06-16", "settings:units"], "\(layout): the logged row is read; the login is not")
+            let after = try snapshot()
+            XCTAssertEqual(Set(after.keys), Set(before.keys), "\(layout): no file added or removed")
+            for (k, v) in before {
+                XCTAssertEqual(after[k]?.0, v.0, "\(layout): \(k) changed")
+                XCTAssertEqual(after[k]?.1, v.1, "\(layout): \(k) was touched")
+            }
+            open.close()
+        }
+    }
+
+    /// iOS 17 moves the older layout's file into the newer layout and may leave the old one
+    /// behind. When the newer file's origin cannot be read, the newer file still wins.
+    func testAStaleOlderFileLosesToANewerOne() throws {
+        let legacy = try LocalStorageFixture.write([("entry:2026-01-01", "{}")], library: library, layout: .legacy)
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -86_400 * 30)], ofItemAtPath: legacy.path)
+        let current = try LocalStorageFixture.write([("entry:2026-06-16", "{}")], library: library, layout: .current)
+        // An origin file in a shape this reader does not know.
+        try Data([0, 1, 2, 3]).write(to: current.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("origin"))
+        let found = WebKitLocalStorage.candidates(library: library)
+        XCTAssertEqual(found.map(Self.real), [Self.real(current), Self.real(legacy)])
+    }
+
+    /// Device state the import leaves out goes to the Swift app's own device settings; the
+    /// login never does.
+    func testOldAppDeviceStateCarriesOver() throws {
+        let items: [(key: String, value: String)] = [
+            ("settings:nativeHealth", "on"),
+            ("settings:nativeHealthLastSync", "2026-06-17T05:10:00.000Z"),
+            ("settings:healthWeightSeen", #"{"checked":"2026-06-17","days":14,"latest":null}"#),
+            ("settings:lastExport", #"{"at":1781000000000}"#),
+            ("scoreLog:2026-06-17", #"[{"at":1781650000000,"s":71}]"#),
+            ("scoreLog:2026-06-01", #"[{"at":1780000000000,"s":60}]"#),
+            ("sync:cloud:session", #"{"access_token":"made-up"}"#),
+            ("sync:state", #"{"on":true}"#),
+        ]
+        let url = try LocalStorageFixture.write(items, library: library, layout: .current)
+        let carry = OldAppDevice.carry(try WebKitLocalStorage.backupFile(at: url), today: "2026-06-17")
+        XCTAssertEqual(carry["pm.healthConnected"], .bool(true))
+        XCTAssertEqual(carry["pm.healthLastSync"], .double(1781673000000))
+        XCTAssertEqual(carry["pm.healthWeightSeen"], .string(#"{"checked":"2026-06-17","days":14,"latest":null}"#))
+        XCTAssertEqual(carry["pm.lastExport"], .double(1781000000000))
+        XCTAssertEqual(carry["pm.scoreLog.2026-06-17"], .string(#"[{"at":1781650000000,"s":71}]"#))
+        XCTAssertNil(carry["pm.scoreLog.2026-06-01"], "older than the seven days kept")
+        XCTAssertEqual(carry.count, 5)
+        XCTAssertFalse(carry.values.contains { if case .string(let s) = $0 { return s.contains("access_token") }; return false })
+        XCTAssertTrue(OldAppDevice.carry(BackupFile(), today: "2026-06-17").isEmpty)
     }
 }

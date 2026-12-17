@@ -124,13 +124,21 @@ public struct StoreImporter {
     }
 
     /// The final build's first launch: imports the old app's storage once. nil when it has
-    /// already been done or there is nothing to import.
+    /// already been done, when this app already holds records of its own (they are never
+    /// written over), or when there is nothing to import. `carry` is handed the old storage
+    /// before it is imported, for the device state the import leaves out (OldAppDevice).
+    /// The old app's files are only ever copied and read: going back to an older build finds
+    /// them as they were.
     @discardableResult
-    public func importFromOldAppOnFirstLaunch(library: URL? = nil) throws -> ImportReport? {
+    public func importFromOldAppOnFirstLaunch(library: URL? = nil, carry: ((BackupFile) -> Void)? = nil) throws -> ImportReport? {
         let done = try context.fetch(FetchDescriptor<ImportRun>()).contains { $0.source == "webkit" }
         guard !done else { return nil }
-        guard let lib = library ?? FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first else { return nil }
-        return try importFromOldApp(library: lib)
+        guard try context.fetchCount(FetchDescriptor<StoredRecord>()) == 0 else { return nil }
+        guard let lib = library ?? FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first,
+              let url = WebKitLocalStorage.candidates(library: lib).first else { return nil }
+        let file = try WebKitLocalStorage.backupFile(at: url)
+        carry?(file)
+        return try importBackup(file, source: "webkit")
     }
 }
 

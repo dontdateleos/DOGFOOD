@@ -1,0 +1,157 @@
+import XCTest
+import Foundation
+@testable import AppCore
+import Engine
+import StoreCore
+
+/* The native shell's arithmetic (NativeShell.swift), on made-up sessions and the made-up sample
+   at the web reference shots' moment (2026-06-17 07:30 Brisbane). Expected values are the web's
+   own sums (healthWorkouts.plan, liveSessionSet, bedtimeRemindAt, scheduleWeekRecap,
+   pushChargeToWidget) worked by hand. */
+final class NativeShellTests: XCTestCase {
+    static let records = RecoverFuelTests.records
+    static let content = RecoverFuelTests.content
+    static let day = TrainTests.day
+
+    func obj(_ s: String) -> JSONObject { try! JSONParser.parse(s).object! }
+
+    // MARK: Apple Health workouts
+
+    func testWorkoutPlanForEachKind() {
+        let end = 1_781_472_600_000.0
+        // A lift with 12 sets and no duration: 30 min, (5 - 1) x 80 kg x 0.5 h = 160 kcal.
+        let lift = obj(#"{"type":"strength","date":"2026-06-15","timestamp":\#(JS.str(end)),"exercises":[{"sets":4},{"sets":"5"},{"repsPerSet":[8,8,8]}]}"#)
+        XCTAssertEqual(HealthWorkout.plan(key: "training:a", session: lift, kg: 80),
+                       .init(id: "training:a", kind: "strength", startMs: end - 30 * 60000, endMs: end, kcal: 160, km: 0))
+        // startedAt is kept when it is plausible (within 1.5 x the duration plus ten minutes).
+        var started = lift; started["startedAt"] = .number(end - 40 * 60000)
+        XCTAssertEqual(HealthWorkout.plan(key: "k", session: started, kg: 80)?.startMs, end - 40 * 60000)
+        started["startedAt"] = .number(end - 120 * 60000)
+        XCTAssertEqual(HealthWorkout.plan(key: "k", session: started, kg: 80)?.startMs, end - 30 * 60000)
+        // A run: 8.456 km, no duration: 51 min; calories from distance, 8.456 x 70 x 0.95.
+        let run = obj(#"{"type":"run","timestamp":\#(JS.str(end)),"distanceKm":"8.456"}"#)
+        let w = HealthWorkout.plan(key: "r", session: run, kg: 70)!
+        XCTAssertEqual(w.kind, "run"); XCTAssertEqual(w.startMs, end - 51 * 60000)
+        XCTAssertEqual(w.kcal, 562); XCTAssertEqual(w.km, 8.46)
+        // Mobility from hold seconds: 600 s -> 15 min; a weight out of range counts as 75 kg.
+        let mob = obj(#"{"type":"mobility","timestamp":\#(JS.str(end)),"totalHoldSeconds":600}"#)
+        XCTAssertEqual(HealthWorkout.plan(key: "m", session: mob, kg: 20)?.kcal, JS.round(1.5 * 75 * 0.25))
+        XCTAssertEqual(HealthWorkout.plan(key: "m", session: mob, kg: 20)?.startMs, end - 15 * 60000)
+        // Conditioning and the rest.
+        XCTAssertEqual(HealthWorkout.kind(obj(#"{"type":"Metcon"}"#)), "conditioning")
+        XCTAssertEqual(HealthWorkout.kind(obj(#"{"type":"bike"}"#)), "cycle")
+        XCTAssertEqual(HealthWorkout.plan(key: "x", session: obj(#"{"type":"yoga","timestamp":\#(JS.str(end))}"#), kg: 75)?.startMs, end - 20 * 60000)
+    }
+
+    func testWhatNeverGoesToHealth() {
+        let end = 1_781_472_600_000.0
+        for s in [#"{"type":"run","source":"Apple Health","timestamp":\#(JS.str(end)),"distanceKm":5}"#,
+                  #"{"type":"run","healthStart":1,"timestamp":\#(JS.str(end)),"distanceKm":5}"#,
+                  #"{"type":"strength","timestamp":\#(JS.str(end)),"exercises":[]}"#,          // no sets
+                  #"{"type":"run","timestamp":\#(JS.str(end))}"#,                               // no distance
+                  #"{"type":"mobility","timestamp":\#(JS.str(end))}"#,                          // nothing held
+                  #"{"type":"strength","exercises":[{"sets":3}]}"#,                              // no time
+                  #"{"type":"run","timestamp":\#(JS.str(end)),"durationMin":400}"#] {           // too long
+            XCTAssertNil(HealthWorkout.plan(key: "k", session: obj(s), kg: 75), s)
+        }
+        // Old history is not back-filled, and the switch turns it all off.
+        let rec = RecordBag([("training:2026-05-01:a", .object(obj(#"{"type":"run","date":"2026-05-01","timestamp":\#(JS.str(end)),"distanceKm":5}"#)))])
+        XCTAssertNil(HealthWorkout.workout(key: "training:2026-05-01:a", records: rec, today: "2026-06-17"))
+        XCTAssertTrue(HealthWorkout.on(rec))
+        XCTAssertFalse(HealthWorkout.on(RecordBag([("settings:healthWrite", .object(JSONObject([("__raw", .string("off"))])))])))
+        XCTAssertEqual(HealthWorkout.deletesToSend(["a", "b", "c"]), ["a", "b", "c"])
+        XCTAssertEqual(HealthWorkout.deletesToSend(["a", "b", "c", "d"]), [])
+    }
+
+    func testTheSampleSessionsThatGoToHealth() {
+        let sent = Self.records.keys(prefix: "training:").compactMap { HealthWorkout.workout(key: $0, records: Self.records, today: Self.day.today) }
+        XCTAssertEqual(sent.map(\.id), ["training:2026-06-04:s13", "training:2026-06-06:s11", "training:2026-06-07:r10",
+                                        "training:2026-06-13:m1", "training:2026-06-15:1781472600000"])
+        // Heart rate is looked for only on the last three days' sessions logged here, none of them runs.
+        let due = HealthWorkout.heartRateDue(records: Self.records, today: Self.day.today, nowMs: Self.day.nowMs)
+        XCTAssertEqual(due.map(\.id), ["training:2026-06-15:1781472600000"])
+        let s = obj(#"{"type":"strength","hrTries":2}"#)
+        XCTAssertEqual(JSONWriter.compact(.object(HealthWorkout.withHeartRate(s, n: 3, avg: 120, max: 150))), #"{"type":"strength","hrTries":3}"#)
+        XCTAssertEqual(JSONWriter.compact(.object(HealthWorkout.withHeartRate(s, n: 40, avg: 121, max: 162))), #"{"type":"strength","avgHR":121,"maxHR":162}"#)
+    }
+
+    // MARK: the lock screen
+
+    func testLiveSessionLines() {
+        let sets: [(reps: Double?, weight: Double?, done: Bool)] = [(8, 60, true), (8, 62.5, false), (6, nil, false)]
+        XCTAssertEqual(LiveSessionText.set(name: "Back squat", index: 0, sets: sets),
+                       .init(exercise: "Back squat", detail: "Set 1 of 3 \u{00B7} 8 \u{00D7} 60 kg", next: "Next \u{00B7} 8 \u{00D7} 62.5 kg"))
+        XCTAssertEqual(LiveSessionText.set(name: "Back squat", index: 1, sets: sets)?.next, "Next \u{00B7} 6 reps")
+        XCTAssertEqual(LiveSessionText.set(name: "", index: 2, sets: sets),
+                       .init(exercise: "Set", detail: "Set 3 of 3 \u{00B7} 6 reps", next: "Last set of this lift"))
+        XCTAssertNil(LiveSessionText.set(name: "x", index: 3, sets: sets))
+    }
+
+    // MARK: reminders and links
+
+    func testReminderTimes() {
+        let tz = TimeZone(identifier: "Australia/Brisbane")!
+        // Wednesday 2026-06-17 07:30 -> Sunday 21 June 19:00 Brisbane (09:00 UTC).
+        XCTAssertEqual(ReminderTimes.weekRecap(nowMs: Self.day.nowMs, timeZone: tz), 1_782_032_400_000)
+        // On Sunday after 19:00 it is the next Sunday.
+        XCTAssertEqual(ReminderTimes.weekRecap(nowMs: 1_782_032_400_000, timeZone: tz), 1_782_032_400_000 + 7 * 86_400_000)
+        XCTAssertEqual(ReminderTimes.weekRecap(nowMs: 1_782_032_400_000 - 1, timeZone: tz), 1_782_032_400_000)
+        XCTAssertEqual(Self.day.midnightMs("2026-06-17"), 1_781_618_400_000)
+        // The sample has the Sunday recap switched off and the bedtime reminder on.
+        XCTAssertFalse(ReminderTimes.weekRecapOn(Self.records))
+        XCTAssertTrue(ReminderTimes.weekRecapOn(RecordBag()))
+        XCTAssertTrue(ReminderTimes.bedtimeOn(Self.records))
+        XCTAssertFalse(ReminderTimes.bedtimeOn(RecordBag([("settings:bedtimeReminder", .object(obj(#"{"on":false}"#)))])))
+        XCTAssertEqual(ReminderTimes.mindText(minutes: 10).body, "10 minutes. It is logged on Recover.")
+    }
+
+    func testDeepLinks() {
+        XCTAssertEqual(DeepLink(scheme: "dogfood", host: "session"), .session)
+        XCTAssertEqual(DeepLink(scheme: "dogfood", host: "review"), .review)
+        XCTAssertEqual(DeepLink(scheme: "dogfood", host: "recover"), .recover)
+        XCTAssertEqual(DeepLink(scheme: "dogfood", host: nil), .today)
+        XCTAssertEqual(DeepLink(scheme: "dogfood", host: "anything"), .today)
+        XCTAssertNil(DeepLink(scheme: "https", host: "today"))
+    }
+
+    // MARK: the widget
+
+    func testWidgetSnapshotOnTheSample() {
+        let r = Readings(day: Self.day, records: Self.records, content: Self.content)
+        // Not 14 scored nights with a hard day tomorrow in the sample: no bedtime line.
+        XCTAssertNil(BedtimeAdvice(day: Self.day, records: Self.records, sr: r.sr))
+        let snap = WidgetSnapshot.build(r, bedtime: nil)
+        // Charge 12, nothing spent; the long day starts 12 h after a 07:00 wake (19:00 Brisbane);
+        // today's full-body session is still to do, priced at the typical 13.
+        XCTAssertEqual(JSONWriter.compact(.object(snap)),
+                       #"{"day":"2026-06-17","charge":12,"base":12,"start":12,"drain":"","session":"Full body","longFrom":1781686800000,"longMax":6,"nextLabel":"Lift","nextCost":13,"link":"session","bedtimeFrom":1781686800000}"#)
+        // A day with no reading sends only the day.
+        let none = WidgetSnapshot.build(Readings(day: Self.day, records: RecordBag(), content: Self.content), bedtime: nil)
+        XCTAssertEqual(JSONWriter.compact(.object(none)), #"{"day":"2026-06-17"}"#)
+    }
+
+    func testBedtimeAdviceBeforeAHardDay() {
+        // Made up: 20 nights of 7.5 h waking at 06:30 (40 min awake each night), each scoring 60 + 10 x (h - 7),
+        // and a lift planned tomorrow.
+        var pairs: [(key: String, value: JSONValue)] = [("weekplan:2026-06-18:am", .object(obj(#"{"type":"strength","details":{"workoutTag":"upper"}}"#)))]
+        var series: [String: Double] = [:]
+        for i in 1...20 {
+            let d = Day.shift("2026-06-17", -i), h = i % 2 == 0 ? 7.0 : 8.0
+            pairs.append(("entry:\(d)", .object(obj(#"{"durationHrs":\#(JS.str(h)),"wakeClock":"06:30","bedClock":"\#(h == 7 ? "22:50" : "21:50")"}"#))))
+            series[d] = 60 + 10 * (h - 7)
+        }
+        let rec = RecordBag(pairs)
+        var sr = Readiness.compute(asOf: "2026-06-17", SignalInputs(today: "2026-06-17", library: Self.content.library))
+        sr.available = true; sr.shownSeries = series
+        let a = BedtimeAdvice(day: Self.day, records: rec, sr: sr)!
+        // Best quarter of mornings came after 8 h; 40 min awake each night; 06:30 - 8 h - 40 min = 21:50.
+        XCTAssertEqual(a.need, 8); XCTAssertEqual(a.overhead, 40)
+        XCTAssertEqual(a.bed, "21:50"); XCTAssertEqual(a.wake, "06:30"); XCTAssertEqual(a.pred, 70)
+        XCTAssertEqual(a.kind, "lift"); XCTAssertEqual(a.title, "Upper body")
+        XCTAssertEqual(ReminderTimes.bedtime(a, day: Self.day), Self.day.midnightMs("2026-06-17") + (21 * 60 + 50 - 30) * 60000)
+        XCTAssertEqual(ReminderTimes.bedtimeText(a).title, "In bed by 21:50")
+        XCTAssertEqual(ReminderTimes.bedtimeText(a).body, "Tomorrow is Upper body. A night like that has you waking near 70.")
+        let snap = WidgetSnapshot.build(Readings(day: Self.day, records: Self.records, content: Self.content), bedtime: a)
+        XCTAssertEqual(snap["bedtime"], .string("In bed by 21:50 for tomorrow\u{2019}s lift"))
+    }
+}

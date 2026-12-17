@@ -116,6 +116,26 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(try StoreExporter(context: fromWebKit).backupFile().data(), try StoreExporter(context: fromFile).backupFile().data())
     }
 
+    /// The first launch hands the old storage to `carry` before importing it, and never imports
+    /// over records this app already holds (a store that has been used, or that a restore filled).
+    func testFirstLaunchCarriesDeviceStateAndNeverWritesOverRecords() throws {
+        let library = FileManager.default.temporaryDirectory.appendingPathComponent("lib-\(UUID().uuidString)/Library")
+        defer { try? FileManager.default.removeItem(at: library.deletingLastPathComponent()) }
+        try LocalStorageFixture.write([("settings:nativeHealth", "on"), ("entry:2026-06-16", #"{"durationHrs":7}"#)], library: library, layout: .legacy)
+
+        let used = try freshContext()
+        try StoreImporter(context: used).importBackup(BackupFile(entries: JSONObject([("entry:2026-06-16", .object(JSONObject([("durationHrs", .number(8))])))])))
+        XCTAssertNil(try StoreImporter(context: used).importFromOldAppOnFirstLaunch(library: library, carry: { _ in XCTFail("carried") }))
+        XCTAssertEqual(try StoreExporter(context: used).records().first?.payload, #"{"durationHrs":8}"#)
+
+        let fresh = try freshContext()
+        var carried: BackupFile? = nil
+        let r = try StoreImporter(context: fresh).importFromOldAppOnFirstLaunch(library: library, carry: { carried = $0 })
+        XCTAssertNotNil(r)
+        XCTAssertEqual(carried.map { OldAppDevice.carry($0, today: "2026-06-17") }?["pm.healthConnected"], .bool(true))
+        XCTAssertEqual(Set(try StoreExporter(context: fresh).records().map(\.key)), ["settings:nativeHealth", "entry:2026-06-16"])
+    }
+
     /// A real phone's export at native/Engine/Tests/Private/export.json (gitignored), through
     /// SwiftData. Skips when the file is not there.
     func testPrivateExportThroughTheStore() throws {
