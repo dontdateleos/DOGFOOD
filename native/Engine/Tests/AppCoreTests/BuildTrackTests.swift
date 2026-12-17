@@ -19,9 +19,10 @@ final class BuildTrackTests: XCTestCase {
         XCTAssertEqual(s.insight, "The same as the 4 weeks before.")
         XCTAssertEqual(s.weeks.count, 8)
         XCTAssertFalse(s.isEmpty)
-        XCTAssertEqual(s.rows.map(\.title), ["Block", "Program", "Goals", "Body"])
+        XCTAssertEqual(s.rows.map(\.title), ["Block", "Program", "Goals", "Body", "Weight"])
         XCTAssertEqual(s.rows.map(\.sub), ["Strength \u{00B7} Week 3 of 5", "4 days \u{00B7} ~60 min \u{00B7} Full Body",
-                                           "Strength Back Squat 120kg \u{00B7} Running", "Deep Squat L3 \u{00B7} 1 injury"])
+                                           "Strength Back Squat 120kg \u{00B7} Running", "Deep Squat L3 \u{00B7} 1 injury",
+                                           "Bodyweight and where it is heading"])
     }
 
     func testBlockAndBody() {

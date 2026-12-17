@@ -27,6 +27,9 @@ extension Plan.Planner {
     /// getBlockTypeFor(date).type: the block's type from the goal (or sport) sequence.
     public func blockType(_ date: String) -> String? { getBlockTypeFor(date, goalList(date)) }
 
+    /// blockOrdinal(date).n: which block this is, counting the ones the settings say came before.
+    public func blockOrdinal(_ date: String) -> Int { getBlockPosition(date).blocksCompleted + getBlockConfig().blockIndex }
+
     /// BLOCK_TYPES[type].
     public func blockTypeDef(_ type: String) -> Plan.V { c("BLOCK_TYPES")[type] }
 

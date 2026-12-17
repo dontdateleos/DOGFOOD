@@ -12,6 +12,7 @@ import StoreCore
 struct BuildView: View {
     @Environment(AppModel.self) private var app
     let topInset: CGFloat
+    @State private var barTip: Int? = nil
 
     var body: some View {
         let theme = app.theme
@@ -20,6 +21,7 @@ struct BuildView: View {
             switch app.buildPage {
             case .block: BlockPageView(topInset: topInset)
             case .body: BodyPageView(topInset: topInset)
+            case .weight: WeightSheetView()
             default: main(s, theme)
             }
         }
@@ -59,7 +61,7 @@ struct BuildView: View {
                     VStack(spacing: 0) {
                         ForEach(Array(s.rows.enumerated()), id: \.offset) { i, r in
                             ChevronRow(theme: theme, title: r.title, sub: r.sub) {
-                                app.buildPage = [BuildPage.block, .program, .goals, .body][i]
+                                app.buildPage = [BuildPage.block, .program, .goals, .body, .weight][i]
                             }
                         }
                         Rule(theme: theme)
@@ -92,18 +94,23 @@ struct BuildView: View {
         .padding(.horizontal, gutter).padding(.top, 95)
     }
 
-    /// stBars: a bar a week, the last in the band's colour, at least 3 tall.
+    /// stBars: a bar a week, the last in the band's colour, at least 3 tall. Tap one: "2 weeks ago · 3 sessions".
     private func bars(_ v: [Int], _ theme: Theme) -> some View {
         let hi = max(1, v.max() ?? 1), H: CGFloat = 118
         return HStack(alignment: .bottom, spacing: 3.2) {
             ForEach(v.indices, id: \.self) { i in
+                let h = max(3, CGFloat(v[i]) / CGFloat(hi) * (H - 6)), k = v.count - 1 - i
                 Rectangle().fill(i == v.count - 1 ? Tab.build.band : theme.ink)
-                    .frame(height: max(3, CGFloat(v[i]) / CGFloat(hi) * (H - 6)))
+                    .frame(height: h)
                     .frame(maxWidth: .infinity)
                     .growBar(i, of: v.count * 2)
+                    .frame(height: H, alignment: .bottom)
+                    .barTip((k == 0 ? "This week" : "\(k) week\(k == 1 ? "" : "s") ago") + " \u{00B7} " + (v[i] > 0 ? "\(v[i]) session\(v[i] == 1 ? "" : "s")" : "none"),
+                            index: i, selected: $barTip, dip: H - h + min(h, 40) - 4)
             }
         }
         .frame(height: H, alignment: .bottom)
+        .barTipSpace()
     }
 
     /// stEmp: no sessions in eight weeks.
@@ -118,16 +125,37 @@ struct BuildView: View {
     }
 }
 
-enum BuildPage: Equatable { case block, program, goals, body, guide }
+enum BuildPage: Equatable { case block, program, goals, body, guide, weight }
 
 // MARK: - Block
 
 struct BlockPageView: View {
     @Environment(AppModel.self) private var app
     let topInset: CGFloat
+    /// The week chip opened (openBlockWeek), by its place in the block.
+    @State private var openWeek: Int? = nil
     var body: some View {
         let theme = app.theme
         let b = BlockPage(day: app.day, records: app.records, content: app.content)
+        ZStack {
+            page(b, theme)
+            if let i = openWeek, i < b.weeks.count {
+                let w = b.weeks[i]
+                BlockWeekSheet(week: BlockWeek(day: app.day, records: app.records, content: app.content, start: w.start, week: i + 1, deload: w.easy)) {
+                    withAnimation(Motion.sheetOut.animation) { openWeek = nil }
+                }
+                .transition(UIAccessibility.isReduceMotionEnabled ? .identity : .move(edge: .bottom))
+                .zIndex(1)
+            }
+        }
+        .onAppear {
+            #if DEBUG
+            if UserDefaults.standard.string(forKey: "PMScreen") == "blockweek" { openWeek = 0 }
+            #endif
+        }
+    }
+
+    private func page(_ b: BlockPage, _ theme: Theme) -> some View {
         BigPage(theme: theme, band: Tab.build.band, title: "Block", topInset: topInset, back: { app.buildPage = nil }) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
@@ -137,18 +165,27 @@ struct BlockPageView: View {
                 }
                 .foregroundStyle(theme.ink)
                 HStack(spacing: 6) {
-                    ForEach(b.weeks, id: \.label) { w in
-                        VStack(spacing: 1) {
-                            Text(w.label).studio(15, 500)
-                            if let sm = w.small { Text(sm.uppercased()).studio(8.5, 500, tracking: 0.85) }
+                    ForEach(Array(b.weeks.enumerated()), id: \.offset) { i, w in
+                        // A chip opens its week (openBlockWeek).
+                        Button {
+                            Haptics.play(.tap)
+                            if UIAccessibility.isReduceMotionEnabled { openWeek = i } else { withAnimation(.sheetIn) { openWeek = i } }
+                        } label: {
+                            VStack(spacing: 1) {
+                                Text(w.label).studio(15, 500)
+                                if let sm = w.small { Text(sm.uppercased()).studio(8.5, 500, tracking: 0.85) }
+                            }
+                            .foregroundStyle(theme.ink)
+                            .frame(maxWidth: .infinity).frame(height: 40)
+                            .background {
+                                if w.now { RoundedRectangle(cornerRadius: 9).strokeBorder(theme.ink.opacity(0.4), lineWidth: 1) }
+                                else if w.easy { Rectangle().strokeBorder(theme.ink.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3, 3])) }
+                                else { Rectangle().strokeBorder(theme.ink.opacity(0.4), lineWidth: 1) }
+                            }
+                            .contentShape(Rectangle())
                         }
-                        .foregroundStyle(theme.ink)
-                        .frame(maxWidth: .infinity).frame(height: 40)
-                        .background {
-                            if w.now { RoundedRectangle(cornerRadius: 9).strokeBorder(theme.ink.opacity(0.4), lineWidth: 1) }
-                            else if w.easy { Rectangle().strokeBorder(theme.ink.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3, 3])) }
-                            else { Rectangle().strokeBorder(theme.ink.opacity(0.4), lineWidth: 1) }
-                        }
+                        .buttonStyle(.studio)
+                        .accessibilityLabel("Week \(i + 1)" + (w.done ? ", done" : "") + (w.easy ? ", easy week" : "") + ". Open the week")
                     }
                 }
                 .padding(.top, 13)
@@ -170,6 +207,147 @@ struct BlockPageView: View {
             .padding(.horizontal, gutter).padding(.top, 104)
         }
     }
+}
+
+/// A week of the block, opened: the week's average and how much of the plan happened, then the
+/// seven days with what was done (and its score), missed, or still to come.
+struct BlockWeekSheet: View {
+    @Environment(AppModel.self) private var app
+    let week: BlockWeek
+    let close: () -> Void
+
+    var body: some View {
+        let theme = app.theme
+        SheetPage(theme: theme, band: Tab.build.band, title: week.title, back: close) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 10) {
+                    if let a = week.average { score(a, 13, theme).frame(height: 23) }
+                    Text(week.summary).studio(11, 500)
+                    Spacer(minLength: 8)
+                    if let k = week.kept { Text(k).studio(11, 500) }
+                }
+                .foregroundStyle(theme.ink).padding(.top, 16).padding(.bottom, 12)
+                ForEach(Array(week.rows.enumerated()), id: \.offset) { _, r in
+                    HStack(alignment: .center, spacing: 12) {
+                        Text(r.name).studio(13, 500).frame(width: 64, alignment: .leading)
+                        if r.bits.isEmpty {
+                            Text("Rest").studio(13, 500)
+                        } else {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(Array(r.bits.enumerated()), id: \.offset) { _, bt in
+                                    HStack(spacing: 8) {
+                                        TypeIcon(type: bt.kind).frame(width: 16, height: 16)
+                                        Text(bt.text).studio(13, 500)
+                                        Spacer(minLength: 6)
+                                        if let sc = bt.score { score(sc, 11, theme).frame(height: 19) }
+                                    }
+                                    .opacity(bt.state == "missed" ? 0.55 : 1)
+                                }
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .foregroundStyle(theme.ink)
+                    .padding(.vertical, 10).frame(minHeight: 37)
+                    .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
+                }
+            }
+            .padding(.horizontal, gutter).padding(.top, 2)
+        }
+        .ignoresSafeArea(edges: .bottom)
+    }
+
+    private func score(_ v: Int, _ size: CGFloat, _ theme: Theme) -> some View {
+        Text("\(v)").studio(size, 500).foregroundStyle(theme.ink).padding(.horizontal, size > 12 ? 10 : 7)
+            .frame(maxHeight: .infinity)
+            .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
+    }
+}
+
+// MARK: - Weight
+
+/// Build › Weight (planWeightSheet): now, the last three weeks' trend and what this block wants,
+/// why, the last five weigh-ins, then the figure (nudged by ±0.1 and ±0.5) and Save.
+struct WeightSheetView: View {
+    @Environment(AppModel.self) private var app
+    @State private var kg = ""
+    @FocusState private var typing: Bool
+
+    var body: some View {
+        let theme = app.theme
+        let g = WeightGuidance(day: app.day, records: app.records, content: app.content)
+        let v = Double(kg.replacingOccurrences(of: ",", with: "."))
+        SheetPage(theme: theme, band: Tab.build.band, title: "Weight", back: { app.buildPage = nil }) {
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(spacing: 6) {
+                    ForEach(g.lines.indices, id: \.self) { i in
+                        HStack { Text(g.lines[i].0); Spacer(); Text(g.lines[i].1) }.studio13(theme)
+                    }
+                }
+                .padding(.top, 16)
+                note(g.why, theme).padding(.top, 12)
+                if let r = g.recent { note(r, theme).padding(.top, 8) }
+                HStack(alignment: .lastTextBaseline, spacing: 6) {
+                    TextField("", text: $kg, prompt: Text("0.0").foregroundStyle(theme.ink.opacity(0.3)))
+                        .font(Inter.font(46, 500)).foregroundStyle(theme.ink).multilineTextAlignment(.center)
+                        .keyboardType(.decimalPad).focused($typing)
+                        .frame(width: 130, height: 58)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(theme.mode == .white ? Color.white : theme.ink.opacity(0.08)))
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.ink.opacity(0.12), lineWidth: 1))
+                    Text("kg").studio(15, 500).foregroundStyle(theme.ink).opacity(0.6)
+                }
+                .frame(maxWidth: .infinity).padding(.top, 24)
+                HStack(spacing: 8) {
+                    ForEach([-0.5, -0.1, 0.1, 0.5], id: \.self) { d in
+                        Button {
+                            Haptics.play(.tick)
+                            let base = (v ?? 0) > 0 ? v! : 75
+                            kg = String(format: "%.1f", ((base + d) * 10).rounded() / 10)
+                        } label: {
+                            Text((d > 0 ? "+" : "\u{2212}") + String(format: "%.1f", abs(d))).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                                .frame(maxWidth: .infinity).frame(height: 44)
+                                .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.studio)
+                    }
+                }
+                .padding(.top, 16)
+                Button { save(v) } label: {
+                    Text(((v ?? 0) > 0 ? "Save \(String(format: "%.1f", v!)) kg" : "Log weight").uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                        .frame(maxWidth: .infinity).frame(height: 44)
+                        .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.studio).padding(.top, 16)
+            }
+            .padding(.horizontal, gutter)
+        }
+        .onAppear {
+            if kg.isEmpty, let s = g.start { kg = s }
+            // cutDueFor keeps this block's answer the first time it is known.
+            if let w = g.phaseWrite { app.write([w]) }
+        }
+    }
+
+    private func note(_ t: String, _ theme: Theme) -> some View {
+        Text(t).studio(13, 500).foregroundStyle(theme.ink).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
+            .padding(.leading, 11)
+            .overlay(alignment: .leading) { Rectangle().fill(theme.ink.opacity(0.34)).frame(width: 2) }
+    }
+
+    private func save(_ v: Double?) {
+        guard let w = v, w > 0 else { Haptics.play(.error); app.showToast("Enter a weight"); return }
+        typing = false
+        let r = WeightGuidance.save(w, day: app.day, records: app.records)
+        app.write([r])
+        app.showToast("Weight logged")
+        app.buildPage = nil
+    }
+}
+
+private extension View {
+    func studio13(_ theme: Theme) -> some View { self.font(Inter.font(13, 500)).foregroundStyle(theme.ink) }
 }
 
 // MARK: - Body

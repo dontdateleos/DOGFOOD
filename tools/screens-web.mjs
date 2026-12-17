@@ -56,6 +56,10 @@ const SCREENS = {
   backup:   async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[3].click()); await pg.waitForTimeout(1200); },
   program:  async pg => { await tab('plan')(pg); await pg.evaluate(() => document.querySelectorAll('#panel-plan .s2-menu .row')[1].click()); await pg.waitForTimeout(1200); },
   block:    async pg => { await tab('plan')(pg); await pg.evaluate(() => document.querySelectorAll('#panel-plan .s2-menu .row')[0].click()); await pg.waitForTimeout(1200); },
+  /* Build › Weight (the fifth row): planWeightSheet. */
+  weight:   async pg => { await tab('plan')(pg); await pg.evaluate(() => document.querySelectorAll('#panel-plan .s2-menu .row')[4].click()); await pg.waitForTimeout(1500); },
+  /* Block with its first week chip opened (openBlockWeek). */
+  blockweek: async pg => { await SCREENS.block(pg); await pg.evaluate(() => document.querySelector('#panel-plan .wk[data-start]').click()); await pg.waitForTimeout(1200); },
   /* The first run: nothing in storage (see EMPTY), on Train. */
   onboarding: tab('insights'),
   /* What the big buttons open: Fuel's Log meal and (on Hydration) Add water, Recover's See why

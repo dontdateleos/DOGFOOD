@@ -4,7 +4,7 @@ import StoreCore
 
 /* Build (the old app's Plan tab, panel-plan, in its Studio look): the sessions of the last four
    weeks as one big figure against the four before (stBuildHero), the last eight weeks as bars,
-   and the rows Block, Program, Goals and Body with what is in each ("Build: real details under
+   and the rows Block, Program, Goals, Body and Weight with what is in each ("Build: real details under
    each row"). The pages behind the rows are below: the block's weeks, Plan the week (the
    training setup and Generate), Goals, Body. */
 public struct BuildScreen {
@@ -71,6 +71,7 @@ public struct BuildScreen {
         let injT = inj.isEmpty ? nil : "\(inj.count) injur\(inj.count == 1 ? "y" : "ies")"
         let body = [sk, injT].compactMap { $0 }.joined(separator: " \u{00B7} ")
         r.append(Row(title: "Body", sub: body.isEmpty ? "Skills, injuries and tests" : body))
+        r.append(Row(title: "Weight", sub: "Bodyweight and where it is heading"))
         rows = r
     }
 

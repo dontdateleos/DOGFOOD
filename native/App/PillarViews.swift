@@ -135,6 +135,7 @@ struct WeekBars: View {
     let line: Double?
     let text: [String]
     var today: Int? = nil
+    @State private var barTip: Int? = nil
     var body: some View {
         let top = max((values.compactMap { $0 }.max() ?? 0), line ?? 0, 1) * 1.15
         VStack(alignment: .leading, spacing: 0) {
@@ -147,17 +148,21 @@ struct WeekBars: View {
             ZStack(alignment: .bottom) {
                 HStack(alignment: .bottom, spacing: 10) {
                     ForEach(values.indices, id: \.self) { i in
-                        let v = values[i] ?? 0
+                        let v = values[i] ?? 0, h = max(v > 0 ? 2 : 0, CGFloat(v / top) * 120)
                         VStack(spacing: 4) {
                             Spacer(minLength: 0)
                             Text(text[i]).studio(9.5, 500).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
                             Rectangle().fill(theme.ink).opacity(i == today ? 1 : 0.6)
-                                .frame(height: max(v > 0 ? 2 : 0, CGFloat(v / top) * 120))
+                                .frame(height: h)
                                 .growBar(i, of: values.count)
                         }
                         .frame(maxWidth: .infinity)
+                        // Tap a bar: "Mon · 2,140 kcal", or "Mon · nothing logged".
+                        .barTip((i < labels.count ? labels[i] : "") + " \u{00B7} " + (text[i].isEmpty ? "nothing logged" : text[i]), index: i, selected: $barTip,
+                                dip: 150 - h + min(h, 40) - 4)
                     }
                 }
+                .barTipSpace()
                 if let l = line, l > 0 {
                     Rectangle().fill(theme.line).frame(height: 1).padding(.bottom, CGFloat(l / top) * 120)
                 }
