@@ -1,0 +1,274 @@
+import SwiftUI
+import AppCore
+import Engine
+import StoreCore
+
+/* Build › Body guide (the old app's s3guide): the list of muscles with the weeks per rotation,
+   then a page per muscle: the sub-groups (this week's dark), the exercises for this block's goal
+   with their sets, reps and rest, the other goals folded, range of motion and warm-up, sources.
+   Words and numbers come from AppCore's BodyGuide (the old app's EXREF). */
+struct GuideView: View {
+    @Environment(AppModel.self) private var app
+    let topInset: CGFloat
+    @State private var area: String? = nil
+    @State private var query = ""
+    @State private var searching = false
+    @State private var open: Set<String> = []
+
+    var body: some View {
+        let theme = app.theme
+        let g = BodyGuide(day: app.day, records: app.records, content: app.content)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if let a = area { page(g, g.page(a), theme) } else { list(g, theme) }
+                Spacer(minLength: 40)
+            }
+            .padding(.top, topInset)
+            .foregroundStyle(theme.ink)
+        }
+        .scrollIndicators(.hidden)
+        .background(theme.paper.ignoresSafeArea())
+    }
+
+    private func sep(_ theme: Theme) -> Color { theme.mode == .white ? theme.ink.opacity(0.07) : theme.ink.opacity(0.92) }
+
+    private func head(_ title: String, _ sub: String?, _ theme: Theme, back: @escaping () -> Void) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Button(action: back) {
+                Circle().stroke(theme.ink.opacity(0.4), lineWidth: 1).frame(width: 44, height: 44)
+                    .overlay(BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 20, height: 20))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title).studio(16, 500, tracking: -0.3)
+                if let sub, !sub.isEmpty { Text(sub).studio(14, 500) }
+            }
+            .padding(.top, 2)
+        }
+        .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 4)
+    }
+
+    // MARK: list
+
+    private func list(_ g: BodyGuide, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            head("Body guide", "Every muscle, and how to train it.", theme) { app.buildPage = nil }
+            HStack(spacing: 14) {
+                MagnifierIcon().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round)).frame(width: 16, height: 16)
+                TextField("", text: $query, prompt: Text("Search exercises").foregroundStyle(theme.ink))
+                    .font(.custom("Inter", size: 16).weight(.medium)).foregroundStyle(theme.ink)
+                    .textInputAutocapitalization(.never).autocorrectionDisabled()
+            }
+            .padding(.leading, 20).padding(.trailing, 16).frame(height: 56)
+            .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
+            .padding(.horizontal, 16).padding(.top, 12)
+            if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                results(g, theme)
+            } else {
+                Rectangle().fill(theme.line).frame(height: 1).padding(.horizontal, 16).padding(.top, 14)
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Rotate sub-groups every").studio(14, 500)
+                    HStack(spacing: 6) {
+                        ForEach(1...4, id: \.self) { n in
+                            let on = n == g.rotationWeeks
+                            Button { app.write([BodyGuide.setRotation(n)]) } label: {
+                                Text(n == 1 ? "1 wk" : "\(n) wks").studio(14, 500)
+                                    .foregroundStyle(on ? theme.paper : theme.ink)
+                                    .padding(.horizontal, 12).frame(height: 34)
+                                    .background(Capsule().fill(on ? theme.ink : Color.clear))
+                                    .overlay(Capsule().stroke(on ? Color.clear : theme.ink.opacity(0.4), lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .padding(.horizontal, 30).padding(.top, 18).padding(.bottom, 24)
+                Rectangle().fill(theme.line).frame(height: 1).padding(.horizontal, 16)
+                ForEach(Array(g.areas.enumerated()), id: \.element.area) { i, r in
+                    Button { area = r.area; open = [] } label: {
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(r.name).studio(16, 500, tracking: -0.3)
+                                Text(r.sub).studio(14, 500).fixedSize(horizontal: false, vertical: true)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 18, height: 18)
+                                .padding(.trailing, 10)
+                        }
+                        .padding(.leading, 16).padding(.vertical, 13).frame(minHeight: 63)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .overlay(alignment: .bottom) { Rectangle().fill(sep(theme)).frame(height: i == g.areas.count - 1 ? 0 : 1) }
+                    .padding(.horizontal, 16)
+                }
+            }
+        }
+    }
+
+    private func results(_ g: BodyGuide, _ theme: Theme) -> some View {
+        let hits = g.search(query)
+        return VStack(alignment: .leading, spacing: 0) {
+            if hits.isEmpty {
+                Text("Nothing matches.").studio(14, 500).padding(.horizontal, 32).padding(.top, 20)
+            }
+            ForEach(Array(hits.enumerated()), id: \.offset) { _, h in
+                Button { area = h.area; open = [h.name]; query = "" } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(h.name).studio(16, 500, tracking: -0.3)
+                        Text(h.areaName).studio(14, 500)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16).padding(.vertical, 12).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .overlay(alignment: .bottom) { Rectangle().fill(sep(theme)).frame(height: 1) }
+                .padding(.horizontal, 16)
+            }
+        }
+    }
+
+    // MARK: one muscle
+
+    private func page(_ g: BodyGuide, _ p: BodyGuide.AreaPage, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            head(p.title, p.subtitle, theme) { area = nil }
+            Text("Sets a week are for the whole muscle, not each exercise. Tap an exercise for more.")
+                .studio(13, 500).opacity(0.75).fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 20).padding(.top, 14)
+            if !p.subs.isEmpty {
+                ChipFlow(spacing: 6) {
+                    ForEach(p.subs, id: \.self) { s in
+                        let now = s == p.turn
+                        Text(s).studio(13, 500).foregroundStyle(now ? theme.paper : theme.ink)
+                            .padding(.horizontal, 12).frame(height: 30)
+                            .background(Capsule().fill(now ? theme.ink : Color.clear))
+                            .overlay(Capsule().stroke(now ? Color.clear : theme.ink.opacity(0.4), lineWidth: 1))
+                    }
+                }
+                .padding(.horizontal, 16).padding(.top, 12)
+            }
+            ForEach(p.groups.filter(\.current), id: \.goal) { gr in goal(g, gr, theme) }
+            let others = p.groups.filter { !$0.current }
+            if !others.isEmpty {
+                fold("Other goals", theme) { ForEach(others, id: \.goal) { gr in goal(g, gr, theme) } }
+            }
+            if !p.notes.isEmpty || !p.drills.isEmpty {
+                h3("Range of motion, mobility and warm-up")
+                card(theme) {
+                    VStack(alignment: .leading, spacing: 9) {
+                        ForEach(Array(p.notes.enumerated()), id: \.offset) { _, n in
+                            Text(n.title).studio(16, 500, tracking: -0.3)
+                            ForEach(Array(n.lines.enumerated()), id: \.offset) { i, l in
+                                Text(l).studio(14, 400).opacity(i == 3 ? 0.7 : 1).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        ForEach(Array(p.drills.enumerated()), id: \.offset) { _, d in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(d.name).studio(16, 500, tracking: -0.3)
+                                Text(d.text).studio(14, 400).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        if let gen = p.general { Text(gen).studio(14, 400).opacity(0.7).fixedSize(horizontal: false, vertical: true) }
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                }
+            }
+            if !p.sources.isEmpty {
+                fold("Sources", theme) {
+                    card(theme) {
+                        VStack(alignment: .leading, spacing: 9) {
+                            ForEach(Array(p.sources.enumerated()), id: \.offset) { _, s in
+                                Text(s).studio(12, 400).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                    }
+                }
+            }
+        }
+    }
+
+    private func h3(_ t: String) -> some View {
+        Text(t).studio(18, 500, tracking: -0.4).padding(.horizontal, 18).padding(.top, 22).padding(.bottom, 8)
+    }
+
+    private func card<C: View>(_ theme: Theme, @ViewBuilder _ c: () -> C) -> some View {
+        c().frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(theme.ink.opacity(0.25), lineWidth: 1))
+            .padding(.horizontal, 16)
+    }
+
+    private func fold<C: View>(_ t: String, _ theme: Theme, @ViewBuilder _ c: () -> C) -> some View {
+        let key = "fold:" + t
+        let on = open.contains(key)
+        return VStack(alignment: .leading, spacing: 0) {
+            Button { if on { open.remove(key) } else { open.insert(key) } } label: {
+                HStack {
+                    Text(t).studio(16, 500, tracking: -0.3)
+                    Spacer()
+                    ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 16, height: 16)
+                        .rotationEffect(.degrees(on ? 90 : 0))
+                }
+                .padding(.horizontal, 18).frame(height: 52).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 14)
+            if on { c() }
+        }
+    }
+
+    private func goal(_ g: BodyGuide, _ gr: BodyGuide.GoalGroup, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            h3(gr.title)
+            card(theme) {
+                VStack(spacing: 0) {
+                    ForEach(Array(gr.exercises.enumerated()), id: \.offset) { i, e in
+                        let key = gr.goal + ":" + e.name
+                        let on = open.contains(key) || open.contains(e.name)
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(alignment: .firstTextBaseline) {
+                                Text(e.name).studio(16, 500, tracking: -0.3)
+                                Spacer()
+                                if let id = e.libId {
+                                    let pinned = g.pinned.contains(id)
+                                    Button { app.write([g.togglePin(id, records: app.records)]) } label: {
+                                        Text(pinned ? "Pinned" : "Pin").studio(12, 500)
+                                            .foregroundStyle(pinned ? theme.paper : theme.ink)
+                                            .padding(.horizontal, 10).frame(height: 26)
+                                            .background(Capsule().fill(pinned ? theme.ink : Color.clear))
+                                            .overlay(Capsule().stroke(pinned ? Color.clear : theme.ink.opacity(0.4), lineWidth: 1))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            Text(e.meta).studio(13, 500).opacity(0.75).fixedSize(horizontal: false, vertical: true)
+                            if !e.rx.isEmpty { Text(e.rx).studio(13, 500).fixedSize(horizontal: false, vertical: true) }
+                            if on {
+                                Text("How well research backs it: " + e.grade).studio(13, 400).padding(.top, 6)
+                                if !e.note.isEmpty { Text(e.note).studio(13, 400).fixedSize(horizontal: false, vertical: true) }
+                            }
+                        }
+                        .padding(.horizontal, 16).padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .onTapGesture { if on { open.remove(key); open.remove(e.name) } else { open.insert(key) } }
+                        .overlay(alignment: .top) { Rectangle().fill(theme.ink.opacity(0.12)).frame(height: i == 0 ? 0 : 1) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct MagnifierIcon: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        let s = r.width / 24
+        p.addEllipse(in: CGRect(x: r.minX + 4.5 * s, y: r.minY + 4.5 * s, width: 13 * s, height: 13 * s))
+        p.move(to: CGPoint(x: r.minX + 16 * s, y: r.minY + 16 * s))
+        p.addLine(to: CGPoint(x: r.minX + 20.5 * s, y: r.minY + 20.5 * s))
+        return p
+    }
+}

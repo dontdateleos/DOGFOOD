@@ -158,3 +158,27 @@ final class TrackMoreTests: XCTestCase {
         XCTAssertEqual(m.rows[2].mark, 0.195, accuracy: 0.0005)
     }
 }
+
+final class BodyGuideTests: XCTestCase {
+    func testList() {
+        let g = BodyGuide(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
+        XCTAssertEqual(g.rotationWeeks, 2)
+        let a = g.areas
+        XCTAssertEqual(a.first?.sub, "8 exercises \u{00B7} 2 sub-groups \u{00B7} now: mid and lower chest")
+        XCTAssertEqual(a[1].name, "Thoracic/Upper back")
+        XCTAssertEqual(a[1].sub, "12 exercises \u{00B7} 5 sub-groups \u{00B7} now: rhomboids")
+        XCTAssertEqual(a[2].sub, "9 exercises \u{00B7} 2 sub-groups \u{00B7} now: front delts")
+        XCTAssertEqual(a[3].sub, "4 exercises")
+        XCTAssertEqual(a[5].sub, "7 exercises \u{00B7} 2 sub-groups \u{00B7} now: biceps brachii")
+        XCTAssertEqual(a[7].sub, "8 exercises \u{00B7} 5 sub-groups \u{00B7} now: supinators")
+        let p = g.page("chest")
+        XCTAssertEqual(p.subtitle, "In your plan right now: mid and lower chest")
+        XCTAssertEqual(p.groups.map(\.title), ["This block \u{00B7} Strength", "Size", "Power", "Endurance", "Joint health"])
+        XCTAssertEqual(p.groups[1].exercises.map(\.name), ["Flat dumbbell press", "Incline press", "Low-incline press"])
+        XCTAssertEqual(p.groups[0].exercises[0].rx, "6\u{2013}12 sets a week \u{00B7} 3\u{2013}6 reps \u{00B7} 1\u{2013}3 reps left \u{00B7} 180\u{2013}300 s rest")
+        XCTAssertEqual(p.groups[1].exercises[2].note, "Clavicular emphasis; comparative optimum uncertain. At home: feet-elevated push-up.")
+        XCTAssertTrue(g.search("bench").contains(BodyGuide.Hit(name: "Barbell bench press", area: "chest", areaName: "Chest")))
+        XCTAssertEqual(BodyGuide.setRotation(9).value, .number(4))
+        XCTAssertEqual(p.groups.map { $0.exercises[0].grade }, ["Meta-analysis \u{00B7} Moderate", "Meta-analysis \u{00B7} Limited", "Consensus \u{00B7} Limited", "RCT \u{00B7} Limited", "Limited"])
+    }
+}

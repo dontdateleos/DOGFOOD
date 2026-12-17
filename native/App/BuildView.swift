@@ -20,11 +20,7 @@ struct BuildView: View {
             switch app.buildPage {
             case .block: BlockPageView(topInset: topInset)
             case .body: BodyPageView(topInset: topInset)
-            case .guide:
-                BigPage(theme: theme, band: Tab.build.band, title: "Body guide", subtitle: "Every muscle, what the research says.", topInset: topInset, back: { app.buildPage = nil }) {
-                    Text("The guide is not in the Swift app yet.").studio(14, 500).foregroundStyle(theme.ink)
-                        .padding(.horizontal, gutter).padding(.top, 120)
-                }
+            case .guide: GuideView(topInset: topInset)
             default: main(s, theme)
             }
         }
