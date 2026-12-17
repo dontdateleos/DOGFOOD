@@ -153,5 +153,15 @@ final class NativeShellTests: XCTestCase {
         XCTAssertEqual(ReminderTimes.bedtimeText(a).body, "Tomorrow is Upper body. A night like that has you waking near 70.")
         let snap = WidgetSnapshot.build(Readings(day: Self.day, records: Self.records, content: Self.content), bedtime: a)
         XCTAssertEqual(snap["bedtime"], .string("In bed by 21:50 for tomorrow\u{2019}s lift"))
+        // The note on Train: nothing before 19:00, the offer at 20:00, none once it is on or bedtime has passed.
+        let mid = Self.day.midnightMs("2026-06-17")
+        XCTAssertNil(BedtimeNote(a, day: Self.day, nowMs: mid + 18 * 3_600_000, records: rec))
+        let n = BedtimeNote(a, day: Self.day, nowMs: mid + 20 * 3_600_000, records: rec)!
+        XCTAssertEqual(n.time, "In bed by 21:50"); XCTAssertEqual(n.forecast, "wake near 70"); XCTAssertEqual(n.remindAt, "21:20")
+        XCTAssertEqual(n.text, "Tomorrow is Upper body. Your best mornings come after 8h asleep, you usually wake at 06:30 and spend about 40 min of the night awake.")
+        var on = rec; on.set(ReminderTimes.bedtimeKey, .object(obj(#"{"on":true}"#)))
+        XCTAssertNil(BedtimeNote(a, day: Self.day, nowMs: mid + 20 * 3_600_000, records: on)!.remindAt)
+        let late = BedtimeNote(a, day: Self.day, nowMs: mid + 22 * 3_600_000, records: rec)!
+        XCTAssertEqual(late.time, "Past 21:50"); XCTAssertNil(late.remindAt); XCTAssertTrue(late.text.hasSuffix(" Sooner is still better than later."))
     }
 }

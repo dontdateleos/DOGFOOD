@@ -371,3 +371,36 @@ public enum WidgetSnapshot {
         return o
     }
 }
+
+/* ---------- THE BEDTIME NOTE ON TRAIN (renderBedtimeNote) ----------
+   From 19:00, before a hard day: the bedtime and the Charge a night like that has given you,
+   the reasoning, and the offer to be reminded while there is still a reminder to give tonight. */
+public struct BedtimeNote: Equatable {
+    public var time: String
+    public var forecast: String?
+    public var text: String
+    /// "hh:mm" of the reminder on offer, or nil when there is none to give.
+    public var remindAt: String?
+
+    public init?(_ a: BedtimeAdvice?, day: AppDay, nowMs: Double, records: RecordBag) {
+        guard let a else { return nil }
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = day.timeZone
+        let now = Date(timeIntervalSince1970: nowMs / 1000)
+        let c = cal.dateComponents([.hour, .minute], from: now)
+        let nowMin = Double(c.hour! * 60 + c.minute!)
+        guard nowMin >= BedtimeAdvice.fromHour * 60 else { return nil }
+        let past = a.bedMin >= BedtimeAdvice.fromHour * 60 && nowMin > a.bedMin
+        time = (past ? "Past " : "In bed by ") + a.bed
+        forecast = a.pred.map { "wake near \(JS.str($0))" }
+        let h = a.need, m = Int(JS.round(h.truncatingRemainder(dividingBy: 1) * 60))
+        let needText = "\(Int(h.rounded(.down)))h" + (m != 0 ? " " + String(format: "%02d", m) + "m" : "")
+        text = "Tomorrow is \(a.title). Your best mornings come after \(needText) asleep, you usually wake at \(a.wake)"
+            + (a.overhead != 0 ? " and spend about \(JS.str(a.overhead)) min of the night awake" : "") + "."
+            + (past ? " Sooner is still better than later." : "")
+        let at = ReminderTimes.bedtime(a, day: day)
+        if !past, !ReminderTimes.bedtimeOn(records), at > nowMs {
+            let t = cal.dateComponents([.hour, .minute], from: Date(timeIntervalSince1970: at / 1000))
+            remindAt = String(format: "%02d:%02d", t.hour!, t.minute!)
+        } else { remindAt = nil }
+    }
+}

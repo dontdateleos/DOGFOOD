@@ -65,6 +65,8 @@ final class AppModel {
     var sessionDone: SessionDone? = nil
     /// stAmp: how far the contour lines' main hill swells with today's Charge (worked out off the main thread).
     var contourAmp = 1.0
+    /// Tonight's bedtime advice (bedtimeAdvice), for the note on Train.
+    var bedtime: BedtimeAdvice?
     /// Ticks when the launch curtain splits: the launch-in (band, lines, rows, tab bar) plays on it.
     var launchToken = 0
     /// Where a view swipes sideways itself (Track's hero), so the tab swipe leaves it alone.
@@ -307,10 +309,13 @@ final class AppModel {
         Task.detached(priority: .utility) {
             let inp = Readings.inputs(day: d, records: recs, content: content)
             let s = ScoreReadouts.sample(Readiness.compute(asOf: d.today, inp), today: d.today)
-            let amp = ContourRules.amp(charge: Readings(day: d, records: recs, content: content).charge?.charge)
+            let rd = Readings(day: d, records: recs, content: content)
+            let amp = ContourRules.amp(charge: rd.charge?.charge)
+            let bed = BedtimeAdvice(day: d, records: recs, sr: rd.sr)
             await MainActor.run {
                 guard self.day.today == d.today else { return }
                 if self.contourAmp != amp { self.contourAmp = amp }
+                if self.bedtime != bed { self.bedtime = bed }
                 if let next = ScoreReadouts.record(self.loadScoreLog(), s, atMs: d.nowMs, load: Self.scoreLoadId) { self.saveScoreLog(next) }
                 else { self.scoreLog = self.loadScoreLog() }
             }

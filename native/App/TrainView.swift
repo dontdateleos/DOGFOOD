@@ -25,6 +25,7 @@ struct TrainView: View {
                 } else {
                 hero(s, theme).rise(1)
                 typePills(s, theme).padding(.top, 40).rise(2)
+                bedtimeNote(theme)
                 if let h = s.heading {
                     VStack(alignment: .leading, spacing: 0) {
                         Rule(theme: theme)
@@ -100,6 +101,43 @@ struct TrainView: View {
         }
         .padding(.horizontal, gutter)
         .padding(.top, 55.6)
+    }
+
+    // MARK: Bedtime
+
+    /// renderBedtimeNote: from 19:00 before a hard day, the bedtime, the forecast, the reasoning
+    /// and the offer to be reminded.
+    @ViewBuilder private func bedtimeNote(_ theme: Theme) -> some View {
+        if let a = app.bedtime {
+            TimelineView(.everyMinute) { ctx in
+                if let n = BedtimeNote(a, day: app.day, nowMs: ctx.date.timeIntervalSince1970 * 1000, records: app.records) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Rule(theme: theme)
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(n.time).studio(24, 300, tracking: -0.5).foregroundStyle(theme.ink)
+                            if let f = n.forecast { Text(f).studio(13, 500).foregroundStyle(theme.ink.opacity(0.6)) }
+                        }
+                        .padding(.top, 16)
+                        Text(n.text).studio(15, 400).foregroundStyle(theme.ink.opacity(0.88))
+                            .fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+                        if let at = n.remindAt {
+                            Button {
+                                Task { app.showToast(await Reminders.shared.turnOnBedtime(app).replacingOccurrences(of: "Reminder set,", with: "Reminder set for \(at),")) }
+                            } label: {
+                                Text("Remind me at \(at)".uppercased()).studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink)
+                                    .padding(.horizontal, 18).frame(height: 40)
+                                    .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1))
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(.studio)
+                            .padding(.top, 14)
+                        }
+                    }
+                    .padding(.horizontal, gutter)
+                    .padding(.top, 30)
+                }
+            }
+        }
     }
 
     // MARK: Week
