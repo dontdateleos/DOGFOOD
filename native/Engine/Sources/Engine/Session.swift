@@ -12,6 +12,7 @@ public struct Session: Decodable {
     public var timestamp: Double?
     public var workoutTag: String?
     public var slot: String?
+    public var avgHR: Double?
     public var exercises: [LoggedExercise]?
 
     public struct LoggedExercise: Decodable {
@@ -31,12 +32,12 @@ public struct Session: Decodable {
         }
         var asPlanned: PlannedExercise { PlannedExercise(exerciseId: exerciseId, name: name, area: area) }
     }
-    enum K: String, CodingKey { case date, type, runType, distanceKm, durationMin, totalVolume, timestamp, workoutTag, slot, exercises }
+    enum K: String, CodingKey { case date, type, runType, distanceKm, durationMin, totalVolume, timestamp, workoutTag, slot, avgHR, exercises }
     public init(from d: Decoder) throws {
         let c = try d.container(keyedBy: K.self)
         date = c.str(.date) ?? ""; type = c.str(.type) ?? ""
         runType = c.str(.runType); distanceKm = c.num(.distanceKm); durationMin = c.num(.durationMin)
-        totalVolume = c.num(.totalVolume); timestamp = c.num(.timestamp); workoutTag = c.str(.workoutTag); slot = c.str(.slot)
+        totalVolume = c.num(.totalVolume); timestamp = c.num(.timestamp); workoutTag = c.str(.workoutTag); slot = c.str(.slot); avgHR = c.num(.avgHR)
         exercises = try? c.decodeIfPresent([LoggedExercise].self, forKey: .exercises)
     }
 
