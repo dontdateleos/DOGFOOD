@@ -94,9 +94,9 @@ private final class Reader: @unchecked Sendable {
         return types
     }
 
-    /* VO2 MAX, as Apple Watch estimates it from outdoor walks and runs (other watches can write
 
     func readDays(_ days: Int, _ done: @escaping ([[String: Any]]) -> Void) {
+        let days = max(1, min(60, days))
         let cal = Calendar.current
         let todayStart = cal.startOfDay(for: Date())
         let group = DispatchGroup()

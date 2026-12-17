@@ -6,21 +6,22 @@ import AppCore
    measures with data), its last 28 days as bars, then the rows: Recovery (Charge, Resting HR,
    Sleep, Sleep debt) and Body (Weight, Body fat) with a sparkline and the week's change, and
    Performance (Strength score, VO2 max, Running, the skills you chose, the mobility test), and
-   the goals with a lift target. From AppCore's TrackScreen. History and Muscles are not built. */
+   the goals with a lift target. From AppCore's TrackScreen. History (TrackHistory) and Muscles
+   (MusclesScreen) as the old app's Studio look has them. */
 struct TrackView: View {
     @Environment(AppModel.self) private var app
     let topInset: CGFloat
-    @State private var chip = 0
     @State private var pick: TrackScreen.Metric = .charge
 
     var body: some View {
         let theme = app.theme
         let s = TrackScreen(day: app.day, records: app.records, content: app.content)
+        let chip = ["trends", "history", "muscles"].firstIndex(of: app.trackView) ?? 0
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     TabHeader(theme: theme, tab: .track, dateLine: "")
-                    chips(theme)
+                    chips(chip, theme)
                     if chip == 0 {
                         if s.isEmpty {
                             VStack(alignment: .leading, spacing: 10) {
@@ -33,9 +34,10 @@ struct TrackView: View {
                             hero(s, theme)
                             groups(s, theme)
                         }
+                    } else if chip == 1 {
+                        TrackHistoryView(h: TrackHistory(day: app.day, records: app.records, content: app.content))
                     } else {
-                        Text("\(chip == 1 ? "History" : "Muscles") is not in the Swift app yet.").studio(14, 500).foregroundStyle(theme.ink)
-                            .padding(.horizontal, gutter).padding(.top, 80)
+                        MusclesView(m: MusclesScreen(day: app.day, records: app.records, content: app.content))
                     }
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 80)
@@ -51,12 +53,12 @@ struct TrackView: View {
         .background(theme.paper)
     }
 
-    private func chips(_ theme: Theme) -> some View {
+    private func chips(_ chip: Int, _ theme: Theme) -> some View {
         HStack(alignment: .top, spacing: 20) {
             ForEach(Array(["Trends", "History", "Muscles"].enumerated()), id: \.offset) { i, c in
                 let on = i == chip
                 let col = on && theme.mode == .black ? theme.accent(.track) : theme.ink
-                Button { chip = i } label: {
+                Button { app.trackView = ["trends", "history", "muscles"][i] } label: {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(c).studio(12, 500, tracking: 0.24).frame(height: 14.4).foregroundStyle(col).opacity(on ? 1 : 0.8)
                         Rectangle().fill(on ? col : .clear).frame(height: 2).padding(.top, 4)
@@ -210,5 +212,129 @@ struct TrackIcon: View {
                    "pct": "percent", "dumb": "dumbbell.fill", "vo2": "stopwatch", "run": "figure.run", "skill": "square.3.layers.3d",
                    "mob": "figure.stand"][name] ?? "circle"
         Image(systemName: sym).resizable().scaledToFit()
+    }
+}
+
+/// Track › History: the twelve weeks as bars, three numbers, the three latest workouts, Lifts, Blocks.
+struct TrackHistoryView: View {
+    @Environment(AppModel.self) private var app
+    let h: TrackHistory
+    var body: some View {
+        let theme = app.theme
+        VStack(alignment: .leading, spacing: 0) {
+            Text("LAST 12 WEEKS").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).padding(.top, 32)
+            HStack(alignment: .bottom, spacing: 4.5) {
+                ForEach(Array(h.bars.enumerated()), id: \.offset) { _, b in
+                    Rectangle().fill(b.current ? theme.ink : theme.line)
+                        .frame(height: b.empty ? 2 : 82 * b.height / 100)
+                }
+            }
+            .frame(height: 82, alignment: .bottom).padding(.top, 9)
+            HStack(alignment: .top, spacing: 0) {
+                stat("\(h.workouts)", "Workouts", theme).frame(width: 107, alignment: .leading)
+                stat(h.totalTime, "Total time", theme).frame(width: 107, alignment: .leading)
+                stat("\(h.prs.count)", "PRs set" + (h.prs.isEmpty ? "" : " \u{203A}"), theme)
+            }
+            .padding(.top, 34)
+            if !h.recent.isEmpty {
+                HStack {
+                    Text("RECENT WORKOUTS").studio(11, 500, tracking: 1.1)
+                    Spacer()
+                    Text("SEE ALL \u{203A}").studio(11, 500, tracking: 1.1)
+                }
+                .foregroundStyle(theme.ink).padding(.top, 34)
+                VStack(spacing: 0) {
+                    ForEach(Array(h.recent.enumerated()), id: \.offset) { _, w in row(w.name, w.sub, theme) }
+                }
+                .padding(.top, 8)
+            }
+            if h.hasAny {
+                VStack(spacing: 0) { row("Lifts", nil, theme); row("Blocks", nil, theme) }
+            }
+        }
+        .padding(.horizontal, gutter)
+    }
+    private func stat(_ v: String, _ label: String, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(v).studio(27, 400, tracking: -0.5)
+            Text(label.uppercased()).studio(10, 500, tracking: 1.0)
+        }
+        .foregroundStyle(theme.ink)
+    }
+    private func row(_ t: String, _ sub: String?, _ theme: Theme) -> some View {
+        VStack(spacing: 0) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(t).studio(15, 500)
+                    if let sub { Text(sub).studio(12.5, 500) }
+                }
+                Spacer()
+                ChevronRight().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14)
+            }
+            .foregroundStyle(theme.ink).frame(height: sub == nil ? 40 : 55)
+            Rule(theme: theme)
+        }
+    }
+}
+
+/// Track › Muscles: each muscle's sets in the last 7 days against its productive range.
+struct MusclesView: View {
+    @Environment(AppModel.self) private var app
+    let m: MusclesScreen
+    @State private var showIdle = false
+    var body: some View {
+        let theme = app.theme
+        VStack(alignment: .leading, spacing: 0) {
+            Rule(theme: theme).padding(.top, 18)
+            ForEach(m.rows, id: \.area) { r in
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .firstTextBaseline) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(r.name).studio(15, 500)
+                            if let s = r.stretched { Text(s).studio(12, 500) }
+                        }
+                        Spacer()
+                        Text(r.sets).studio(20, 400)
+                        Text(r.word.uppercased()).studio(9, 500, tracking: 1.1).opacity(0.62)
+                    }
+                    .foregroundStyle(theme.ink)
+                    if let b = r.band {
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Rectangle().fill(theme.line).frame(height: 1)
+                                Capsule().fill(theme.ink.opacity(0.18)).frame(width: g.size.width * (b.upperBound - b.lowerBound), height: 4)
+                                    .offset(x: g.size.width * b.lowerBound)
+                                Rectangle().fill(theme.ink).frame(width: 2, height: 14).offset(x: g.size.width * r.mark)
+                            }
+                            .frame(height: 14)
+                        }
+                        .frame(height: 14).padding(.top, 9)
+                    }
+                }
+                .padding(.vertical, 14)
+                Rule(theme: theme)
+            }
+            if !m.idle.isEmpty {
+                Button { showIdle.toggle() } label: {
+                    Text("NOT TRAINED \u{00B7} \(m.idle.count)").studio(11, 500, tracking: 1.1).underline().foregroundStyle(theme.ink)
+                }
+                .buttonStyle(.plain).padding(.leading, 18).padding(.top, 24)
+                if showIdle { Text(m.idle.joined(separator: ", ")).studio(13, 500).foregroundStyle(theme.dim).padding(.top, 8) }
+            }
+            if m.rows.isEmpty {
+                Text("Nothing here yet. It fills in as you log lifts and stretching.").studio(13, 500).foregroundStyle(theme.dim).padding(.top, 16)
+            }
+        }
+        .padding(.horizontal, gutter)
+    }
+}
+
+struct ChevronRight: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX + r.width * 0.375, y: r.minY + r.height * 0.2))
+        p.addLine(to: CGPoint(x: r.minX + r.width * 0.67, y: r.midY))
+        p.addLine(to: CGPoint(x: r.minX + r.width * 0.375, y: r.maxY - r.height * 0.2))
+        return p
     }
 }

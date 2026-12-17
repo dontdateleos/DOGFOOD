@@ -1,0 +1,223 @@
+import Foundation
+import Engine
+import StoreCore
+
+/* Track › History and Track › Muscles, as the old app's Studio look draws them.
+   History (s2-hist): sessions a week for the last 12 weeks as bars, the workouts, their time and the
+   PRs set in those weeks, the three latest workouts, then Lifts and Blocks.
+   Muscles (__s3muscles listView): each muscle trained or stretched, its sets in the last 7 days
+   against its productive range (VOLUME_LANDMARKS) and the minutes stretched; the rest fold under
+   Not trained. */
+public struct TrackHistory {
+    public struct Bar: Equatable { public var height: Double; public var empty: Bool; public var current: Bool }
+    public struct Workout: Equatable { public var type: String, name: String, sub: String, date: String, timestamp: String }
+    public struct PR: Equatable { public var name: String, w: Double, n: Double, e: Double, kind: String, date: String }
+
+    public let bars: [Bar]
+    public let workouts: Int
+    /// "~14h", "45 min".
+    public let totalTime: String
+    public let prs: [PR]
+    public let recent: [Workout]
+    public let all: [Workout]
+    public let hasAny: Bool
+
+    static let runLabels = ["easy": "Easy run", "tempo": "Tempo run", "long": "Long run", "interval": "Intervals",
+                            "sprint": "Sprints", "race": "Race", "fartlek": "Fartlek", "hills": "Hills"]
+    static let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+    public init(day: AppDay, records: RecordBag, content: EngineContent) {
+        let sessions = records.keys(prefix: "training:").compactMap { records.object($0) }.filter { ($0.string("date") ?? "") != "" }
+        let thisWk = Day.weekStart(day.today)
+        let keys = (0..<12).reversed().map { Day.shift(thisWk, -7 * $0) }
+        var cnt: [String: Int] = [:]
+        var mins = 0.0, n = 0, est = false
+        for sn in sessions {
+            let q = Day.weekStart(sn.string("date")!)
+            guard keys.contains(q) else { continue }
+            cnt[q, default: 0] += 1; n += 1
+            let m = Self.minutes(sn, content); mins += m.m; if m.est { est = true }
+        }
+        let mx = max(1, keys.map { cnt[$0] ?? 0 }.max() ?? 1)
+        bars = keys.map { q in let c = cnt[q] ?? 0; return Bar(height: max(5, JS.round(Double(c) / Double(mx) * 100)), empty: c == 0, current: q == thisWk) }
+        workouts = n
+        let tm = JS.round(mins)
+        totalTime = (est ? "~" : "") + (tm >= 600 ? "\(JS.str(JS.round(tm / 60)))h" : tm >= 60 ? "\(JS.str(JS.round(tm / 6) / 10))h" : "\(JS.str(tm)) min")
+        prs = Self.prEvents(sessions.filter { $0.string("date")! <= day.today }).reversed().filter { $0.date >= keys[0] }
+        let sorted = sessions.enumerated().sorted { a, b in
+            let ka = a.element.string("date")! + (a.element.string("timestamp") ?? ""), kb = b.element.string("date")! + (b.element.string("timestamp") ?? "")
+            return ka != kb ? ka > kb : a.offset < b.offset
+        }.map(\.element)
+        all = sorted.map(Self.row)
+        recent = Array(all.prefix(3))
+        hasAny = !sessions.isEmpty
+    }
+
+    /// minsOf: what was logged, or the engine's estimate for a lift session with no clock.
+    static func minutes(_ sn: JSONObject, _ content: EngineContent) -> (m: Double, est: Bool) {
+        if let d = sn.number("durationMin"), d > 0 { return (d, false) }
+        if sn.string("type") ?? "strength" == "strength", let ex = sn["exercises"]?.array, !ex.isEmpty {
+            let b = JSONValue.object(JSONObject([("type", .string("strength")), ("details", .object(JSONObject([("exercises", .array(ex)),
+                ("plannedFocus", .string(sn.string("focus") ?? "general"))])))]))
+            if let blk = RecordBag.decode(b, as: Block.self), let m = TimeEstimate.estimate(blk, sessionLength: nil, library: content.library), m > 0 { return (m, true) }
+        }
+        return (0, false)
+    }
+
+    static func row(_ sn: JSONObject) -> Workout {
+        let ty = sn.string("type") ?? "strength"
+        let date = sn.string("date")!
+        let name: String = {
+            if ty == "run" { return runLabels[sn.string("runType") ?? ""] ?? "Run" }
+            let nm = sn.string("workoutTag").map { $0.replacingOccurrences(of: "_", with: " ") } ?? (ty == "mobility" ? "Mobility" : "Workout")
+            return nm.prefix(1).uppercased() + nm.dropFirst()
+        }()
+        let p = date.split(separator: "-").compactMap { Int($0) }
+        let wd = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][Day.weekdayMon0(date)]
+        let sets = (sn.objects("exercises") ?? []).reduce(0.0) { $0 + ($1.number("sets") ?? 0) }
+        var sub = "\(wd) \(p[2]) \(months[p[1] - 1])"
+        if let d = sn.number("durationMin"), d > 0 { sub += " \u{00B7} \(JS.str(JS.round(d))) min" }
+        if sets > 0 { sub += " \u{00B7} \(JS.str(sets)) sets" } else if let km = sn.number("distanceKm"), km != 0 { sub += " \u{00B7} \(JS.str(km)) km" }
+        return Workout(type: ty, name: name, sub: sub, date: date, timestamp: sn.string("timestamp") ?? "")
+    }
+
+    /// e1RM with a logged RIR (E1RM_MAX_REPS 10, E1RM_RIR_CAP 4).
+    static func e1RM(_ w: Double, _ reps: Double, _ rir: Double?) -> Double? {
+        guard w != 0, reps != 0 else { return nil }
+        var n = reps
+        if let r = rir, r > 0, n < 10 { n = min(10, n + min(4, r)) }
+        return n <= 1 ? w : w * (1 + n / 30)
+    }
+
+    /// liftPrEvents: each session's best new best per lift (heavier, more reps at a weight, or a
+    /// higher estimated max), judged against what came before that session; oldest first.
+    public static func prEvents(_ sessions: [JSONObject]) -> [PR] {
+        struct S { var name: String; var top = 0.0; var reps: [Double: Double] = [:]; var e = 0.0; var seen = false }
+        let rank = ["weight": 3, "reps": 2, "e1rm": 1]
+        var st: [String: S] = [:]
+        var out: [PR] = []
+        let list = sessions.enumerated().filter { $0.element.string("type") == "strength" }.sorted { a, b in
+            let da = a.element.string("date")!, db = b.element.string("date")!
+            if da != db { return da < db }
+            let ta = a.element.number("timestamp") ?? 0, tb = b.element.number("timestamp") ?? 0
+            return ta != tb ? ta < tb : a.offset < b.offset
+        }.map(\.element)
+        for sn in list {
+            var touched: [(String, S, PR?)] = []
+            for ex in sn.objects("exercises") ?? [] {
+                if ex.bool("repsPrefilled") == true || (ex["resultUnit"].map { $0 != .null && $0.lenientString != "" } ?? false) { continue }
+                let rawName = ex.string("name") ?? ""
+                let k = rawName.trimmingCharacters(in: .whitespaces).lowercased()
+                if k.isEmpty { continue }
+                let ws = (ex.numbers("weightPerSet").flatMap { $0.isEmpty ? nil : $0 }) ?? [ex.number("weight") ?? 0]
+                let rs = (ex.numbers("repsPerSet").flatMap { $0.isEmpty ? nil : $0 }) ?? [ex.number("reps") ?? 0]
+                let sets = rs.enumerated().map { i, r in (w: i < ws.count ? ws[i] : ws.last ?? 0, n: r) }.filter { $0.w > 0 && $0.n >= 1 }
+                if sets.isEmpty { continue }
+                var S0 = st[k] ?? S(name: rawName.trimmingCharacters(in: .whitespaces))
+                let rir: Double? = { guard let e = ex.object("effort"), e.string("source") == "logged", let r = e.number("rir") else { return nil }; return r }()
+                let ti: Int = touched.firstIndex { $0.0 == k } ?? { touched.append((k, S0, nil)); return touched.count - 1 }()
+                let before = touched[ti].1
+                var best = touched[ti].2
+                for x in sets {
+                    let e = x.n <= 10 ? (e1RM(x.w, x.n, rir) ?? 0) : 0
+                    if before.seen {
+                        var kind: String? = nil
+                        if x.w > before.top { kind = "weight" }
+                        else if let r = before.reps[x.w], x.n > r { kind = "reps" }
+                        else if e != 0 && e > before.e + 0.05 { kind = "e1rm" }
+                        if let kind {
+                            if best == nil || rank[kind]! > rank[best!.kind]! || (rank[kind]! == rank[best!.kind]! && (e > best!.e || x.w > best!.w)) {
+                                best = PR(name: S0.name, w: x.w, n: x.n, e: e, kind: kind, date: sn.string("date")!)
+                            }
+                        }
+                    }
+                    S0.top = max(S0.top, x.w)
+                    S0.reps[x.w] = max(S0.reps[x.w] ?? 0, x.n)
+                    if e != 0 { S0.e = max(S0.e, e) }
+                }
+                S0.seen = true
+                S0.name = rawName.trimmingCharacters(in: .whitespaces)
+                st[k] = S0
+                touched[ti].2 = best
+            }
+            out += touched.compactMap(\.2)
+        }
+        return out
+    }
+}
+
+public struct MusclesScreen {
+    public struct Row: Equatable {
+        public var area: String, name: String
+        public var stretched: String?
+        public var sets: String
+        /// "sets · low", or "sets" when on target.
+        public var word: String
+        /// The productive range and the mark, as fractions of the scale (nil: no range for it).
+        public var band: ClosedRange<Double>?
+        public var mark: Double
+    }
+    public let rows: [Row]
+    public let idle: [String]
+
+    public static let order = ["chest", "thoracic", "shoulders", "side_delts", "rear_delts", "biceps", "triceps", "forearms", "core", "lower_back",
+                               "neck", "quads_knees", "hamstrings", "glutes", "hips", "adductors", "calves", "ankles"]
+
+    public init(day: AppDay, records: RecordBag, content: EngineContent) {
+        let C = content.planConstants
+        func name(_ a: String) -> String { C["BODY_AREAS"][a].str ?? a }
+        func week(_ d: String) -> Bool { guard let a = Day.number(day.today), let b = Day.number(d) else { return false }; let n = a - b; return n >= 0 && n < 7 }
+        var sets: [String: Double] = [:], exCount: [String: Set<String>] = [:], secs: [String: Double] = [:], hasM = Set<String>()
+        let planner = PlanBridge.planner(records, content: content, today: day.today)
+        for k in records.keys(prefix: "training:") {
+            guard let sn = records.object(k), let date = sn.string("date"), !date.isEmpty else { continue }
+            if sn.string("type") == "strength" {
+                for ex in sn.objects("exercises") ?? [] {
+                    guard let nm = ex.string("name"), !nm.isEmpty, ex.bool("skippedForInjury") != true, let s = ex.number("sets"), s > 0 else { continue }
+                    var pa = ex.string("area") ?? "", sa = ex.string("secondaryArea") ?? ""
+                    if pa.isEmpty, let g = content.guess(nm) { pa = g.primary ?? ""; if sa.isEmpty { sa = g.secondary ?? "" } }
+                    for (a, f) in [(pa, 1.0), (sa, 0.5)] where !a.isEmpty {
+                        if week(date) { sets[a, default: 0] += s * f }
+                        exCount[a, default: []].insert(nm.trimmingCharacters(in: .whitespaces).lowercased())
+                    }
+                }
+            } else if sn.string("type") == "mobility", let sts = sn["stretches"]?.array {
+                for sx in sts {
+                    let secsOne = planner.romSeconds(PlanBridge.value(sx))
+                    guard secsOne > 0, let o = sx.object else { continue }
+                    var areas: [String] = []
+                    if let a = o.string("area"), !a.isEmpty { areas.append(a) }
+                    areas += Warmup.mobilitySkillTargetAreas[o.string("skill") ?? ""] ?? []
+                    for a in areas { hasM.insert(a); if week(date) { secs[a, default: 0] += secsOne } }
+                }
+            }
+        }
+        for k in records.keys(prefix: "postMobilityLog:") {
+            let d = String(k.dropFirst(16))
+            for m in records.object(k)?.object("secondsByArea") ?? JSONObject() {
+                guard let s = m.value.lenientNumber, s > 0 else { continue }
+                hasM.insert(m.key); if week(d) { secs[m.key, default: 0] += s }
+            }
+        }
+        var rows: [Row] = [], idle: [String] = []
+        for a in Self.order {
+            let n = exCount[a]?.count ?? 0
+            if n == 0 && !hasM.contains(a) { idle.append(name(a)); continue }
+            let s1 = JS.round((sets[a] ?? 0) * 10) / 10
+            let sc = secs[a] ?? 0
+            let lm = C["VOLUME_LANDMARKS"][a]
+            let stretched = sc > 0 ? Self.mins(sc) + " stretched" : nil
+            if let lo = lm["mavLow"].num, let hi = lm["mavHigh"].num, hi > 0 {
+                let band = s1 < lo ? "low" : s1 > hi ? "high" : "good"
+                let mx = max(lm["mrv"].num ?? hi * 1.25, s1) * 1.08
+                func pc(_ v: Double) -> Double { max(0, min(1, v / mx)) }
+                rows.append(Row(area: a, name: name(a), stretched: stretched, sets: JS.str(s1), word: band == "good" ? "sets" : "sets \u{00B7} \(band)",
+                                band: pc(lo)...pc(hi), mark: pc(s1)))
+            } else {
+                rows.append(Row(area: a, name: name(a), stretched: stretched, sets: JS.str(s1), word: "sets", band: nil, mark: 0))
+            }
+        }
+        self.rows = rows; self.idle = idle
+    }
+    static func mins(_ s: Double) -> String { let m = s / 60; return JS.str(m >= 10 ? JS.round(m) : JS.round(m * 10) / 10) + " min" }
+}

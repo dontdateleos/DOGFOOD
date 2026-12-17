@@ -56,6 +56,9 @@ extension Plan.Planner {
         return "\(main.def["label"].text) · \(main.season == "in" ? "in-season" : "off-season")"
     }
 
+    /// romSecondsFor: the seconds a logged stretch counts toward range of motion.
+    public func romSeconds(_ st: Plan.V) -> Double { romSecondsFor(st) }
+
     /// Every stored value after whatever this planner wrote.
     public var stored: [String: Plan.V] { store }
 }

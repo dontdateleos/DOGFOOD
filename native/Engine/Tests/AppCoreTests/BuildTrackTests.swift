@@ -129,3 +129,32 @@ final class BuildTrackTests: XCTestCase {
         XCTAssertEqual(r.progress, "Step 2 of 4 \u{00B7} your running")
     }
 }
+
+/* Track › History and Muscles on the sample: the numbers the current app shows there
+   (docs/swift/screens/web/history-*, muscles-*). */
+final class TrackMoreTests: XCTestCase {
+    func testHistory() {
+        let h = TrackHistory(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
+        XCTAssertEqual(h.bars.map(\.height), [5, 5, 5, 100, 100, 100, 100, 100, 100, 100, 67, 33])
+        XCTAssertEqual(h.bars.map(\.empty), [true, true, true] + Array(repeating: false, count: 9))
+        XCTAssertEqual(h.bars.last?.current, true)
+        XCTAssertEqual(h.workouts, 24)
+        XCTAssertEqual(h.totalTime, "~14h")
+        XCTAssertEqual(h.prs.count, 18)
+        XCTAssertEqual(h.recent.map(\.name), ["Lower", "Intervals", "Mobility"])
+        XCTAssertEqual(h.recent.map(\.sub), ["Mon 15 Jun \u{00B7} 52 min \u{00B7} 7 sets", "Sun 14 Jun \u{00B7} 41 min \u{00B7} 7.2 km", "Sat 13 Jun"])
+    }
+
+    func testMuscles() {
+        let m = MusclesScreen(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
+        XCTAssertEqual(m.rows.map(\.name), ["Chest", "Core", "Quads/Knees", "Hamstrings", "Hips", "Ankles"])
+        XCTAssertEqual(m.rows.map(\.sets), ["0", "1.5", "4", "0", "2", "0"])
+        XCTAssertEqual(m.rows.map(\.word), Array(repeating: "sets \u{00B7} low", count: 6))
+        XCTAssertEqual(m.rows.map(\.stretched), [nil, nil, "1.5 min stretched", nil, "6.5 min stretched", "1.5 min stretched"])
+        XCTAssertEqual(m.idle.count, 12)
+        XCTAssertEqual(m.rows[0].band!.lowerBound, 0.463, accuracy: 0.0005)
+        XCTAssertEqual(m.rows[0].band!.upperBound, 0.741, accuracy: 0.0005)
+        XCTAssertEqual(m.rows[1].mark, 0.069, accuracy: 0.0005)
+        XCTAssertEqual(m.rows[2].mark, 0.195, accuracy: 0.0005)
+    }
+}
