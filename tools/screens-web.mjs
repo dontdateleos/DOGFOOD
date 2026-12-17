@@ -78,6 +78,8 @@ const SCREENS = {
   appearance: async pg => { await pg.evaluate(() => document.documentElement.classList.add('native-app')); await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[1].click()); await pg.waitForTimeout(1200); await clickText(pg, '#panel-settings .group-head', 'Appearance'); },
   /* Build › Goals with the main goal open in its editor (Type, power, how much it matters, Remove). */
   goaledit: async pg => { await tab('plan')(pg); await pg.evaluate(() => document.querySelectorAll('#panel-plan .s2-menu .row')[2].click()); await pg.waitForTimeout(1200); await pg.evaluate(() => document.querySelector('#goalListRows .goal-lane').click()); await pg.waitForTimeout(800); },
+  /* Week in review (the Week tab's count opens it), its figures counted up. */
+  review:   async pg => { await SCREENS.trainweek(pg); await pg.evaluate(() => document.querySelector('.s2-wkstats').click()); await pg.waitForTimeout(2500); },
   devices:  async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[0].click()); await pg.waitForTimeout(1200); },
   /* Settings › About's score readouts, and Program's More opened, scrolled to the end of the sheet. */
   about:    async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[4].click()); await pg.waitForTimeout(1200); },

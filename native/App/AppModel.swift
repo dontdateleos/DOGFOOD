@@ -63,6 +63,8 @@ final class AppModel {
     var rain: ConfettiRain.Run? = nil
     /// The Session done page, after a session is saved.
     var sessionDone: SessionDone? = nil
+    /// Week in review, over everything.
+    var reviewOpen = false
     /// stAmp: how far the contour lines' main hill swells with today's Charge (worked out off the main thread).
     var contourAmp = 1.0
     /// Tonight's bedtime advice (bedtimeAdvice), for the note on Train.
@@ -119,6 +121,7 @@ final class AppModel {
             case "appearance": tab = .build; settingsOpen = true; settingsPath = ["display", "appearance"]
             case "block": tab = .build; buildPage = .block
             case "goaledit": tab = .build; buildPage = .goals
+            case "review": tab = .train; trainWeek = true; reviewOpen = true
             case "onboarding": tab = .train
             case "meal": tab = .fuel; sheet = .meal
             case "water": tab = .fuel; fuelChip = 1; sheet = .water

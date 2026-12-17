@@ -109,7 +109,14 @@ enum NativeBridge {
             app.switchTab(.recover)
         case .today, .session, .review:
             app.switchTab(.train)
-            if link == .review { app.trainWeek = true; app.markFresh() }
+            if link == .review {
+                // The week in review over Train's Week, as the old app opened it 450 ms on.
+                app.trainWeek = true; app.markFresh()
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(450))
+                    app.reviewOpen = true
+                }
+            }
             if link == .session {
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(450))
