@@ -136,3 +136,74 @@ final class TrainMoreTests: XCTestCase {
         XCTAssertEqual(keys(o), ["weekplan:2026-06-17:am": String?.none, "planned_session:2026-06-17": String?.none])
     }
 }
+
+/* The log sheet's ⋯ menu on the sample, without today's draft (so nothing is done yet). */
+final class LogMenuTests: XCTestCase {
+    static var sheet: LogSheet {
+        var r = TrainMoreTests.records
+        for k in r.keys(prefix: "logdraft:") { r.set(k, nil) }
+        return LogSheet(Today(day: TrainMoreTests.day, records: r, content: TrainMoreTests.content))
+    }
+
+    func testWarmupSets() {
+        XCTAssertEqual(LogSheet.rampUpSets(107.5, reps: 5, jump: 2.5).map(\.kg), [42.5, 65, 85, 97.5])
+        XCTAssertEqual(LogSheet.rampUpSets(100, reps: 8, jump: 2.5).map(\.reps), [8, 4])
+        XCTAssertEqual(LogSheet.rampUpSets(100, reps: 6, jump: 2.5).map(\.kg), [40, 60, 80])
+        var s = Self.sheet
+        XCTAssertTrue(s.canWarm(lift: 0))
+        XCTAssertFalse(s.canWarm(lift: 2))
+        let before = s.lifts[0].sets.count, total = s.totalSets
+        s.addWarmupSets(lift: 0)
+        // Work sets of 6 (last time's 5, one more): the middle ramp, 40/60/80%.
+        XCTAssertEqual(s.lifts[0].sets[3].reps, 6)
+        XCTAssertEqual(s.lifts[0].sets.count, before + 3)
+        XCTAssertEqual(s.lifts[0].sets.prefix(3).map(\.reps), [8, 5, 3])
+        XCTAssertEqual(s.lifts[0].sets.prefix(4).map(\.warm), [true, true, true, false])
+        XCTAssertEqual(s.workIndex(lift: 0).prefix(5).map { $0 }, [-1, -1, -1, 0, 1])
+        XCTAssertEqual(s.totalSets, total)
+        XCTAssertFalse(s.canWarm(lift: 0))
+        // Warm-up sets are not saved.
+        for j in s.lifts[0].sets.indices { s.lifts[0].sets[j].done = true }
+        let ex = s.saveRecords(nowMs: 1).first!.value!.object!.objects("exercises")!
+        XCTAssertEqual(ex[0].number("sets"), Double(before))
+    }
+
+    func testSetTypes() {
+        var s = Self.sheet
+        s.setType(lift: 0, set: 1, "d")
+        s.setType(lift: 0, set: 2, "f")
+        XCTAssertEqual(s.lifts[0].sets[1].badge(1), "D")
+        XCTAssertEqual(s.lifts[0].sets[2].badge(2), "F")
+        for j in s.lifts[0].sets.indices { s.lifts[0].sets[j].done = true }
+        let ex = s.saveRecords(nowMs: 1).first!.value!.object!.objects("exercises")!
+        XCTAssertEqual(ex[0].string("setTypes"), "n,d,f,n,n")
+        s.setType(lift: 0, set: 0, "w")
+        XCTAssertEqual(s.lifts[0].sets[0].badge(-1), "W")
+    }
+
+    func testSupersetAndLifts() {
+        var s = Self.sheet
+        XCTAssertEqual(s.toggleSuperset(lift: 2), "Paired with 90/90 External Rotation")
+        XCTAssertEqual(s.pairOf(lift: 3), "Barbell Row")
+        XCTAssertFalse(s.restsAfter(lift: 2))
+        XCTAssertTrue(s.restsAfter(lift: 3))
+        XCTAssertNil(s.toggleSuperset(lift: 3))
+        XCTAssertNil(s.pairOf(lift: 2))
+        XCTAssertFalse(s.canPair(lift: 3))
+        let gone = s.removeLift(1)
+        XCTAssertEqual(gone?.name, "Medicine Ball Rotational Throw")
+        XCTAssertEqual(s.lifts.count, 3)
+        s.insertLift(gone!, at: 1)
+        XCTAssertEqual(s.lifts[1].name, "Medicine Ball Rotational Throw")
+        s.addLift("Bench Press")
+        XCTAssertEqual(s.lifts.last?.name, "Bench Press")
+        XCTAssertEqual(s.lifts.last?.sets.count, 3)
+        let a = s.alternatives(lift: 0)
+        XCTAssertEqual(a.lead.prefix(25), "Instead of Back Squat (Qu")
+        XCTAssertFalse(a.list.isEmpty)
+        XCTAssertLessThanOrEqual(a.list.count, 8)
+        s.swapLift(2, to: a.list.isEmpty ? "Seated Cable Row" : "Seated Cable Row")
+        XCTAssertEqual(s.lifts[2].name, "Seated Cable Row")
+        XCTAssertEqual(s.lifts[2].sets.count, 3)
+    }
+}

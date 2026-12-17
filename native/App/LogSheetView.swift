@@ -32,6 +32,10 @@ struct LogSheetView: View {
     @State private var howTo: String? = nil
     @State private var undoSet: (lift: Int, set: Int, row: LogSheet.SetRow)? = nil
     @State private var note: String? = nil
+    /// The set type menu's set, and the list sheets (Swap lift, Add a lift, Edit tags).
+    @State private var typeMenu: (lift: Int, set: Int)? = nil
+    @State private var pick: LogPick? = nil
+    @State private var removed: (lift: LogSheet.Lift, at: Int)? = nil
 
     var body: some View {
         let theme = app.theme
@@ -62,6 +66,14 @@ struct LogSheetView: View {
                     #if DEBUG
                     .task {
                         // -PMScreen loghero: the lift being logged, its figure in the middle of the screen.
+                        if app.logMenuDemo {
+                            // -PMScreen logmenu: the first lift's ⋯ open, in the middle of the screen.
+                            app.logMenuDemo = false
+                            moreOpen = 0
+                            try? await Task.sleep(for: .milliseconds(600))
+                            proxy.scrollTo("lf-menu", anchor: .center)
+                            return
+                        }
                         guard FigureSheet.heroShot else { return }
                         try? await Task.sleep(for: .milliseconds(400))
                         proxy.scrollTo("lf-hero", anchor: .center)
@@ -104,6 +116,28 @@ struct LogSheetView: View {
                 }
             }
             .overlay(alignment: .bottom) {
+                if let r = removed {
+                    ToastPill(text: "\(r.lift.name) removed", theme: theme) {
+                        Button {
+                            if var s = sheet { s.insertLift(r.lift, at: r.at); sheet = s; writeDraft(s) }
+                            removed = nil
+                        } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
+                        .buttonStyle(.studio)
+                    }
+                    .padding(.bottom, 100)
+                    .task { try? await Task.sleep(for: .seconds(4)); removed = nil }
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if let p = pick, let s = sheet {
+                    ZStack(alignment: .bottom) {
+                        SheetScrim { pick = nil }.transition(.scrim(reduce: reduce))
+                        pickSheet(p, s).transition(.sheet(reduce: reduce))
+                    }
+                    .ignoresSafeArea(edges: .bottom)
+                }
+            }
+            .overlay(alignment: .bottom) {
                 // How-to, from the lift's ⋯ menu, on the sheet spring over the log sheet.
                 if let n = howTo {
                     ZStack(alignment: .bottom) {
@@ -138,6 +172,13 @@ struct LogSheetView: View {
             if sheet == nil { sheet = LogSheet(app.today); openedAt = app.clock.now; drillFigs = Self.figures(sheet!) }
             // Screenshots of the countdown: log the next set as the sheet opens.
             if app.restDemo, let n = sheet?.next { app.restDemo = false; toggleSet(n.lift, n.set) }
+        }
+        .confirmationDialog("Set type", isPresented: Binding(get: { typeMenu != nil }, set: { if !$0 { typeMenu = nil } }), titleVisibility: .visible) {
+            if let m = typeMenu {
+                ForEach([("n", "Normal"), ("w", "Warm-up"), ("d", "Drop set"), ("f", "Failure")], id: \.0) { k, t in
+                    Button(t) { change { $0.setType(lift: m.lift, set: m.set, k) }; typeMenu = nil }
+                }
+            }
         }
         .alert(editing?.field == "kg" ? "Kg" : "Reps", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
             TextField("", text: $editText).keyboardType(.decimalPad)
@@ -400,23 +441,65 @@ struct LogSheetView: View {
             if moreOpen == li {
                 VStack(spacing: 0) {
                     Rule(theme: theme)
+                    if sheet?.canWarm(lift: li) == true { menuRow("Add warm-up sets", theme) { change { $0.addWarmupSets(lift: li) }; moreOpen = nil } }
                     if l.sets.count > 1 { menuRow("Same as set 1", theme) { change { $0.sameAsFirst(lift: li) }; moreOpen = nil } }
                     menuRow("How-to", theme) { moreOpen = nil; withAnimation { howTo = l.name } }
+                    if sheet?.pairOf(lift: li) != nil {
+                        menuRow("Unpair superset", theme) { change { _ = $0.toggleSuperset(lift: li) }; moreOpen = nil }
+                    } else if sheet?.canPair(lift: li) == true {
+                        menuRow("Superset with next", theme) {
+                            var t: String? = nil
+                            change { t = $0.toggleSuperset(lift: li) }
+                            moreOpen = nil
+                            if let t { note = t }
+                        }
+                    }
+                    menuRow("Swap lift", theme) { moreOpen = nil; withAnimation { pick = .swap(li) } }
+                    menuRow("Edit tags", theme) { moreOpen = nil; withAnimation { pick = .tags(li) } }
+                    menuRow("Add a lift", theme) { moreOpen = nil; withAnimation { pick = .add } }
+                    menuRow("Remove lift", theme, color: Color(hex: 0xB3261E)) {
+                        moreOpen = nil
+                        guard var s = sheet, let gone = s.removeLift(li) else { return }
+                        sheet = s; writeDraft(s); removed = (gone, li)
+                    }
                 }
                 .transition(.opacity)
+                .id(li == 0 ? "lf-menu" : "lf-menu-\(li)")
             }
         }
     }
 
-    private func menuRow(_ t: String, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
+    private func menuRow(_ t: String, _ theme: Theme, color: Color? = nil, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             VStack(spacing: 0) {
-                Text(t).studio(15, 400).foregroundStyle(theme.ink).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                Text(t).studio(15, 400).foregroundStyle(color ?? theme.ink).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 Rule(theme: theme)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.studio)
+    }
+
+    /// Swap lift, Add a lift and Edit tags, as list sheets over the log sheet.
+    @ViewBuilder private func pickSheet(_ p: LogPick, _ s: LogSheet) -> some View {
+        switch p {
+        case .swap(let li):
+            let a = s.alternatives(lift: li)
+            PickListSheet(title: "Swap exercise", lead: a.lead, items: a.list.map { .init(id: $0.id, title: $0.name, sub: $0.sub) }, search: false,
+                          pick: { it in change { $0.swapLift(li, to: it.title) }; pick = nil; app.showToast("Swapped to \(it.title).") },
+                          close: { pick = nil })
+        case .add:
+            PickListSheet(title: "Add a lift", lead: nil, items: s.liftNames.map { .init(id: $0, title: $0, sub: "") }, search: true,
+                          pick: { it in change { $0.addLift(it.title) }; pick = nil },
+                          close: { pick = nil })
+        case .tags(let li):
+            let e = s.lifts[li].exercise
+            let areas = app.content.planConstants["BODY_AREAS"].entries.map { (key: $0.0, label: $0.1.str ?? $0.0) }
+            TagsSheet(name: s.lifts[li].name, areas: areas, movements: app.content.planConstants["MOVEMENT_TYPES"].entries.map { (key: $0.0, label: $0.1.str ?? $0.0) },
+                      area: e.string("area") ?? "", movement: e.string("movement") ?? "",
+                      save: { a, m in change { $0.lifts[li].exercise["area"] = .string(a); $0.lifts[li].exercise["movement"] = .string(m) }; pick = nil },
+                      close: { pick = nil })
+        }
     }
 
     private func change(_ f: (inout LogSheet) -> Void) {
@@ -426,14 +509,22 @@ struct LogSheetView: View {
 
     private func setRow(_ li: Int, _ si: Int, _ l: LogSheet.Lift, _ x: LogSheet.SetRow, _ theme: Theme) -> some View {
         HStack(spacing: 0) {
-            HStack(spacing: 5) {
-                Text("\(si + 1)").studio(13, 500, tracking: 1.04).foregroundStyle(theme.ink).opacity(0.6)
-                Triangle().fill(theme.ink).frame(width: 8, height: 5).opacity(0.7 * 0.6)
+            let wi = sheet?.workIndex(lift: li)[safe: si] ?? si
+            // The set number opens the set type menu: Normal, Warm-up, Drop set, Failure (W, D, F).
+            Button { typeMenu = (li, si) } label: {
+                HStack(spacing: 5) {
+                    Text(x.badge(wi)).studio(13, 500, tracking: 1.04).foregroundStyle(theme.ink).opacity(0.6)
+                    Triangle().fill(theme.ink).frame(width: 8, height: 5).opacity(0.7 * 0.6)
+                }
+                .frame(width: 42, height: 44, alignment: .leading).contentShape(Rectangle())
             }
-            .frame(width: 42, alignment: .leading)
+            .buttonStyle(.studio)
+            .accessibilityLabel("Set \(si + 1) type")
             VStack(alignment: .leading, spacing: 3.1) {
-                if let r = l.range { Text(r).studio(14, 500, tracking: 0.14).foregroundStyle(theme.ink) }
-                if let last = l.last(si) { Text(last).studio(11, 500).foregroundStyle(theme.dim) }
+                if x.warm { Text("warm-up").studio(14, 500, tracking: 0.14).foregroundStyle(theme.ink) } else {
+                    if let r = l.range { Text(r).studio(14, 500, tracking: 0.14).foregroundStyle(theme.ink) }
+                    if let last = l.last(max(0, wi)) { Text(last).studio(11, 500).foregroundStyle(theme.dim) }
+                }
             }
             .frame(width: 83, alignment: .leading)
             box(fmt(x.weight), theme) { startEdit(li, si, "kg", x.weight) }
@@ -582,8 +673,10 @@ struct LogSheetView: View {
                 app.celebrateOnce(Celebration.bestKey(lift: l.name, day: app.day.today),
                                   say: Celebration.bestLine(lift: l.name, kg: w ?? 0, reps: Int(l.sets[si].reps ?? 0)))
             }
-            rest = RestTimer(seconds: s.restSeconds(lift: li, picked: restPicked), nowMs: nowMs)
-            restClosed = false
+            if s.restsAfter(lift: li) {
+                rest = RestTimer(seconds: s.restSeconds(lift: li, picked: restPicked, warm: l.sets[si].warm), nowMs: nowMs)
+                restClosed = false
+            }
             // The lock screen and the Dynamic Island: this set, the next, the rest (LiveSession).
             if let lines = LiveSessionText.set(name: l.name, index: si, sets: l.sets.map { ($0.reps, $0.weight, $0.done) }) {
                 LiveSession.set(lines, title: s.title, restEndsMs: rest?.endsAtMs, charge: NativeBridge.lastCharge)
@@ -806,4 +899,10 @@ private struct PopWhen: ViewModifier {
 
 extension View {
     func popWhen(_ on: Bool) -> some View { modifier(PopWhen(on: on)) }
+}
+
+enum LogPick: Equatable { case swap(Int), add, tags(Int) }
+
+extension Array {
+    subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
 }

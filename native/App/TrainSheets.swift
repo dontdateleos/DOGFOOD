@@ -98,7 +98,7 @@ struct TagsSheet: View {
     @Environment(AppModel.self) private var app
     let name: String
     let areas: [(key: String, label: String)]
-    let movements: [String]
+    let movements: [(key: String, label: String)]
     @State var area: String
     @State var movement: String
     let save: (String, String) -> Void
@@ -112,7 +112,7 @@ struct TagsSheet: View {
             Picker("Area", selection: $area) { ForEach(areas, id: \.key) { Text($0.label).tag($0.key) } }
                 .pickerStyle(.menu).tint(theme.ink)
             Text("MOVEMENT").studio11dim(theme).padding(.top, 12)
-            Picker("Movement", selection: $movement) { ForEach(movements, id: \.self) { Text($0.capitalized).tag($0) } }
+            Picker("Movement", selection: $movement) { ForEach(movements, id: \.key) { Text($0.label).tag($0.key) } }
                 .pickerStyle(.menu).tint(theme.ink)
             PillButton(title: "Save", theme: theme, height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) { save(area, movement) }
                 .padding(.top, 22)
@@ -352,4 +352,17 @@ struct DayOptionsSheet: View {
 /// The plain marks a day's sessions get on the move strip.
 enum WeekGlyphText {
     static func mark(_ kind: String) -> String { ["strength": "\u{25A0}", "run": "\u{25B2}", "mobility": "\u{25CF}"][kind] ?? "\u{25CB}" }
+}
+
+enum TrainSheet: Equatable { case dayOptions(String), injuryCheck }
+
+struct TrainSheetHost: View {
+    @Environment(AppModel.self) private var app
+    let sheet: TrainSheet
+    var body: some View {
+        switch sheet {
+        case .dayOptions(let d): DayOptionsSheet(date: d) { app.trainSheet = nil }
+        case .injuryCheck: InjuryCheckSheet(items: TrainMore.injuryItems(app.records)) { app.trainSheet = nil }
+        }
+    }
 }

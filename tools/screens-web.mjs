@@ -108,6 +108,14 @@ const SCREENS = {
     await pg.evaluate(() => document.querySelectorAll('.lf-sheet .pmfig').forEach(e => { e.dataset.anim = '0'; e.__pmLast = null; e.innerHTML = PM.svg(e.dataset.pm, 1, { sm: false, lite: false, uid: 'h' }); })); await pg.waitForTimeout(400); },
   scorelog: async pg => { await SCREENS.about(pg); await clickText(pg, '#panel-settings .group-head', 'Why the score moved'); },
   weights:  async pg => { await SCREENS.about(pg); await clickText(pg, '#panel-settings .group-head', 'What the score is made of'); },
+  /* Train under the session: the card on top of the stack at the top of the screen, then the
+     change made to today, Warm-up, Cooldown and Change today's plan; that row's sheet (day options);
+     the injury check the card's Accept opens; the log sheet's ⋯ on the first lift. */
+  trainrows: async pg => { await tab('insights')(pg); await pg.evaluate(() => { const c = document.querySelector('#recommendationCards .rec-card'); window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 150); }); await pg.waitForTimeout(800); },
+  dayopts:  async pg => { await tab('insights')(pg); await pg.evaluate(() => openDayActions(todayStr)); await pg.waitForTimeout(1200); },
+  injurycheck: async pg => { await tab('insights')(pg); await pg.evaluate(() => openInjuryCheckSheet()); await pg.waitForTimeout(1200); },
+  logmenu:  async pg => { await SCREENS.loglifts(pg); await pg.evaluate(() => { const b = document.querySelector('#logSheet .st-more'); b.click(); }); await pg.waitForTimeout(600);
+    await pg.evaluate(() => document.querySelector('#logSheet .lf-menu').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(400); },
   programmore: async pg => { await SCREENS.program(pg); await pg.evaluate(() => { const d = document.querySelector('details.week-more'); d.open = true; }); await pg.waitForTimeout(500);
     await pg.evaluate(() => { let p = document.querySelector('details.week-more'); while (p && !(p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
       if (p) p.scrollTop = p.scrollHeight; else window.scrollTo(0, document.body.scrollHeight); }); await pg.waitForTimeout(600); },

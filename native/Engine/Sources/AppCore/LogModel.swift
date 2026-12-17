@@ -195,6 +195,11 @@ public struct LogSheet {
             lifts[li].sets[j].reps = first.reps; lifts[li].sets[j].weight = first.weight
         }
     }
+    /// Hold to log (logTodayAsPlanned): every work set as it stands, done.
+    public mutating func allDone() {
+        for i in lifts.indices { for j in lifts[i].sets.indices where !lifts[i].sets[j].warm { lifts[i].sets[j].done = true } }
+    }
+
     // MARK: the lift's ⋯ menu
 
     /// RAMP_UP_SETS by the work they lead into, lightest first (rampUpSets).

@@ -45,6 +45,10 @@ struct RootView: View {
                     SheetScrim { app.sheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
                     SheetHost(sheet: s).transition(.sheet(reduce: reduce)).zIndex(2)
                 }
+                if let ts = app.trainSheet {
+                    SheetScrim { app.trainSheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
+                    TrainSheetHost(sheet: ts).transition(.sheet(reduce: reduce)).zIndex(2)
+                }
                 if let d = app.sessionDone {
                     SessionDoneView(done: d, topInset: geo.safeAreaInsets.top)
                         .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .trailing).animation(Motion.doneSlide.animation),
@@ -113,7 +117,7 @@ extension RootView {
     private func tabSwipe(width W: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 10, coordinateSpace: .global)
             .onChanged { v in
-                guard !swipeBusy, !app.settingsOpen, app.sheet == nil, !app.logOpen, app.sessionDone == nil, !app.reviewOpen, app.trackPage == nil, app.buildPage == nil,
+                guard !swipeBusy, !app.settingsOpen, app.sheet == nil, app.trainSheet == nil, !app.logOpen, app.sessionDone == nil, !app.reviewOpen, app.trackPage == nil, app.buildPage == nil,
                       !(app.ownSwipe?.contains(v.startLocation) ?? false) else { return }
                 let dx = Double(v.translation.width), dy = Double(v.translation.height)
                 if swipeLock == nil { swipeLock = TabSwipe.lock(dx: dx, dy: dy) }
