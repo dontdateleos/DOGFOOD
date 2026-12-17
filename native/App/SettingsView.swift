@@ -146,7 +146,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Rule(theme: theme)
                 toggle("Workout reminders", "A nudge on days with a session.", s.workoutReminders, theme) {
-                    app.write([("settings:workoutReminders", .string(s.workoutReminders ? "off" : "on"))]) }
+                    app.write([("settings:workoutReminders", .string(s.workoutReminders ? "0" : "1"))]) }
                 toggle("Smart rest", "Rest time set by the lift.", s.smartRest, theme) {
                     app.write([("settings:smartRest", .string(s.smartRest ? "off" : "on"))]) }
             }
