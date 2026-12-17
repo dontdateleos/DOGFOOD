@@ -206,7 +206,7 @@ struct MindTimerView: View {
         guard ended == nil else { return }
         UserDefaults.standard.removeObject(forKey: "pm.mindRun")
         UIApplication.shared.isIdleTimerDisabled = false
-        if min >= 1, let w = MindTimer.log(min, src: "timer", records: app.records, today: app.day.today, nowMs: nowMs) { app.write([w]) }
+        if min >= 1, let w = MindTimer.log(min, src: "timer", records: app.records, today: app.day.today, nowMs: nowMs) { app.write([w]); if auto { Haptics.play(.thud) } }
         ended = MindTimer.ended(min)
         endAt = nil
     }
