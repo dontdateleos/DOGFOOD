@@ -21,10 +21,13 @@ struct BigPage<Content: View>: View {
     var subtitle: String? = nil
     let topInset: CGFloat
     let back: () -> Void
+    /// A view id to scroll to (its bottom on screen) when the page opens (screenshots).
+    var scrollTo: String? = nil
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         GeometryReader { geo in
+          ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ZStack(alignment: .topLeading) {
@@ -67,10 +70,13 @@ struct SheetPage<Content: View>: View {
     let band: Color
     let title: String
     let back: () -> Void
+    /// A view id to scroll to (its bottom on screen) when the page opens (screenshots).
+    var scrollTo: String? = nil
     @ViewBuilder let content: () -> Content
 
     var body: some View {
         GeometryReader { geo in
+          ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Button(action: back) {
@@ -96,6 +102,11 @@ struct SheetPage<Content: View>: View {
                 }
             }
             .scrollIndicators(.hidden)
+            .onAppear {
+                guard let id = scrollTo else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { proxy.scrollTo(id, anchor: .bottom) }
+            }
+          }
         }
         .background(theme.paper.ignoresSafeArea())
     }

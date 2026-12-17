@@ -27,6 +27,9 @@ public struct SettingsScreen {
 
     let records: RecordBag
     public init(records: RecordBag) { self.records = records }
+    /// What About says beside the score readouts (ScoreReadouts.summary and Weights.summary).
+    public var scoreLogSummary = "steady"
+    public var weightsSummary = "starting weights"
 
     public var goalProfile: String { records.string("settings:goalProfile") ?? "balanced" }
     public var healthConnected: Bool { records.string("settings:nativeHealth") == "on" }
@@ -53,8 +56,8 @@ public struct SettingsScreen {
                     Row("units", "Units", "\(units.w) \u{00B7} \(units.d)")]
         case "about":
             return [Row("version", "Version", nil),
-                    Row("scorelog", "Why the score moved", "steady"),
-                    Row("weights", "What the score is made of", "starting weights"),
+                    Row("scorelog", "Why the score moved", scoreLogSummary),
+                    Row("weights", "What the score is made of", weightsSummary),
                     Row("datagoes", "Where your data goes", "Stays on this phone"),
                     Row("legal", "Legal", "Terms \u{00B7} privacy")]
         default: return []

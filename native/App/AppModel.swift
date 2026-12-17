@@ -26,6 +26,8 @@ final class AppModel {
     var settingsPath: [String] = []
     /// The Build page open, if any.
     var buildPage: BuildPage? = nil
+    /// Screenshots: Plan the week opens with More open, scrolled to its buttons.
+    var programMore = false
     /// The sheet over the tab, if any (Add water, Log a meal, See why, the check-in).
     var sheet: AppSheet? = nil
     /// Fuel's chip: 0 Nutrition, 1 Hydration.
@@ -56,6 +58,12 @@ final class AppModel {
             try? ctx.delete(model: StoredRecord.self)
             try? ctx.delete(model: ImportRun.self)
             try? StoreImporter(context: ctx).importBackup(file, source: "sample")
+            // The sample's own score log (scoreLog:<day>, device state the import drops), as the
+            // old app's Bulk Import keeps it, so About reads as it does there.
+            UserDefaults.standard.removeObject(forKey: Self.scoreLogKey(launch.clock.day.today))
+            if let log = file.entries["scoreLog:\(launch.clock.day.today)"]?.array {
+                UserDefaults.standard.set(JSONWriter.compact(.array(log)), forKey: Self.scoreLogKey(launch.clock.day.today))
+            }
         }
         #endif
         reload()
@@ -68,6 +76,10 @@ final class AppModel {
             case "settings": tab = .build; settingsOpen = true
             case "backup": tab = .build; settingsOpen = true; settingsPath = ["backup"]
             case "program": tab = .build; buildPage = .program
+            case "programmore": tab = .build; buildPage = .program; programMore = true
+            case "about": tab = .build; settingsOpen = true; settingsPath = ["about"]
+            case "scorelog": tab = .build; settingsOpen = true; settingsPath = ["about", "scorelog"]
+            case "weights": tab = .build; settingsOpen = true; settingsPath = ["about", "weights"]
             case "block": tab = .build; buildPage = .block
             case "onboarding": tab = .train
             case "meal": tab = .fuel; sheet = .meal
@@ -135,6 +147,43 @@ final class AppModel {
     func reload() {
         let recs = (try? StoreExporter(context: container.mainContext).records()) ?? []
         records = RecordBag(recs.map { ($0.key, $0.value) })
+        recordScoreSample()
+    }
+
+    // MARK: why the score moved
+
+    /// This launch (recordScoreSample's SCORE_LOAD_ID): a score that only moves across a restart is
+    /// a different fault from one that moves while you watch.
+    private static let scoreLoadId = String(Int(Date().timeIntervalSince1970 * 1000), radix: 36) + String(Int.random(in: 0..<1_679_616), radix: 36)
+    /// Today's score samples (ScoreReadouts), kept on this phone for seven days.
+    private(set) var scoreLog: [JSONObject] = []
+
+    private static func scoreLogKey(_ day: String) -> String { "pm.scoreLog.\(day)" }
+    private func loadScoreLog() -> [JSONObject] {
+        guard let s = UserDefaults.standard.string(forKey: Self.scoreLogKey(day.today)), let v = try? JSONParser.parse(s) else { return [] }
+        return v.array?.compactMap(\.object) ?? []
+    }
+    private func saveScoreLog(_ log: [JSONObject]) {
+        scoreLog = log
+        let d = UserDefaults.standard
+        d.set(JSONWriter.compact(.array(log.map { .object($0) })), forKey: Self.scoreLogKey(day.today))
+        let cutoff = Day.shift(day.today, -ScoreReadouts.keepDays)
+        for k in d.dictionaryRepresentation().keys where k.hasPrefix("pm.scoreLog.") && String(k.dropFirst(12)) < cutoff { d.removeObject(forKey: k) }
+    }
+
+    /// recordScoreSample: today's score is worked out again whenever the records change; a
+    /// sample that differs from the last one is kept. Off the main thread: it reads 365 days.
+    private func recordScoreSample() {
+        let d = day, recs = records, content = content
+        Task.detached(priority: .utility) {
+            let inp = Readings.inputs(day: d, records: recs, content: content)
+            let s = ScoreReadouts.sample(Readiness.compute(asOf: d.today, inp), today: d.today)
+            await MainActor.run {
+                guard self.day.today == d.today else { return }
+                if let next = ScoreReadouts.record(self.loadScoreLog(), s, atMs: d.nowMs, load: Self.scoreLoadId) { self.saveScoreLog(next) }
+                else { self.scoreLog = self.loadScoreLog() }
+            }
+        }
     }
 
     var day: AppDay { clock.day }

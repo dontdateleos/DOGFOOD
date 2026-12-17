@@ -220,11 +220,16 @@ struct ProgramView: View {
     @State private var more = false
     @State private var moreWeeks = false
     @State private var toast: String? = nil
+    /// The last Rebalance / Top up / Clear, to put back (offerWeekUndo), and what it was.
+    @State private var undo: (label: String, entries: [(key: String, value: JSONValue?)])? = nil
+    /// The button waiting for its second tap (confirmInPlace).
+    @State private var arming: String? = nil
 
     var body: some View {
         let theme = app.theme
         let setup = p ?? ProgramSetup(day: app.day, records: app.records, content: app.content)
-        SheetPage(theme: theme, band: Tab.build.band, title: "Plan the week", back: { app.buildPage = nil }) {
+        SheetPage(theme: theme, band: Tab.build.band, title: "Plan the week", back: { app.buildPage = nil },
+                  scrollTo: app.programMore ? "more-end" : nil) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
                     Text("YOUR WEEK").studio(11, 500, tracking: 1.32)
@@ -329,13 +334,63 @@ struct ProgramView: View {
                         }
                     }
                     .frame(maxWidth: .infinity).padding(.top, 14)
+                    moreActions(theme).padding(.top, 18).id("more-end")
                 }
                 weekList(theme).padding(.top, 34)
             }
             .padding(.horizontal, gutter + 4)
         }
         .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
-        .onAppear { if p == nil { p = ProgramSetup(day: app.day, records: app.records, content: app.content) } }
+        .onAppear {
+            if p == nil { p = ProgramSetup(day: app.day, records: app.records, content: app.content) }
+            if app.programMore { moreWeeks = true }
+        }
+    }
+
+    /// More's buttons: Rebalance week, Top up, Clear everything (Export calendar and Plan check are
+    /// cut, CUTS 12 and 13), and Undo for the last of them.
+    private func moreActions(_ theme: Theme) -> some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                outline(arming == "rebalance" ? "Tap again to rebalance" : "Rebalance week", theme) {
+                    if arm("rebalance") { run(ProgramMore.rebalance(day: app.day, records: app.records, content: app.content), "rebalance") }
+                }
+                outline(ProgramMore.topUpLabel(app.records), theme) {
+                    run(ProgramMore.topUp(day: app.day, records: app.records, content: app.content), "top up")
+                }
+            }
+            outline(arming == "clear" ? "Tap again to clear every planned week" : "Clear everything", theme) {
+                if arm("clear") { run(ProgramMore.clearAll(day: app.day, records: app.records, content: app.content), "clear") }
+            }
+            if let u = undo {
+                outline("Undo \(u.label)", theme) {
+                    app.write(u.entries); undo = nil; show("Plan restored")
+                }
+            }
+        }
+    }
+
+    /// First tap arms the button for three seconds; the second does it.
+    private func arm(_ id: String) -> Bool {
+        if arming == id { arming = nil; return true }
+        arming = id
+        Task { try? await Task.sleep(nanoseconds: 3_000_000_000); if arming == id { arming = nil } }
+        return false
+    }
+
+    private func run(_ o: ProgramMore.Outcome, _ label: String) {
+        if !o.writes.isEmpty { app.write(o.writes); undo = (label, o.undo) }
+        show(o.message)
+    }
+
+    private func outline(_ title: String, _ theme: Theme, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title.uppercased()).studio(11.5, 500, tracking: 1.6).multilineTextAlignment(.center).foregroundStyle(theme.ink)
+                .padding(.horizontal, 12).frame(maxWidth: .infinity).frame(height: 48)
+                .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     private func edit(_ f: (inout ProgramSetup) -> Void) {

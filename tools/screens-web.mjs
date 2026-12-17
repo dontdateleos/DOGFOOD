@@ -71,6 +71,13 @@ const SCREENS = {
   health:   async pg => { await SCREENS.devices(pg); await clickText(pg, '#panel-settings .group-head', 'Connect devices'); },
   account:  async pg => { await SCREENS.backup(pg); await clickText(pg, '#panel-settings .group-head', 'Account & backup'); },
   devices:  async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[0].click()); await pg.waitForTimeout(1200); },
+  /* Settings › About's score readouts, and Program's More opened, scrolled to the end of the sheet. */
+  about:    async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[4].click()); await pg.waitForTimeout(1200); },
+  scorelog: async pg => { await SCREENS.about(pg); await clickText(pg, '#panel-settings .group-head', 'Why the score moved'); },
+  weights:  async pg => { await SCREENS.about(pg); await clickText(pg, '#panel-settings .group-head', 'What the score is made of'); },
+  programmore: async pg => { await SCREENS.program(pg); await pg.evaluate(() => { const d = document.querySelector('details.week-more'); d.open = true; }); await pg.waitForTimeout(500);
+    await pg.evaluate(() => { let p = document.querySelector('details.week-more'); while (p && !(p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
+      if (p) p.scrollTop = p.scrollHeight; else window.scrollTo(0, document.body.scrollHeight); }); await pg.waitForTimeout(600); },
 };
 /* Clicks the first visible element under `sel` whose text starts with `text`. */
 async function clickText(pg, sel, text) {

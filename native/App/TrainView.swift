@@ -16,7 +16,7 @@ struct TrainView: View {
         let s = TrainScreen(app.today)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                TabHeader(theme: theme, tab: .train, dateLine: s.dateLine)
+                TabHeader(theme: theme, tab: .train, dateLine: s.dateLine, onBand: firstRun && theme.mode == .black)
                 segment(theme).padding(.top, 13)
                 if !Onboarding.isSetUp(app.records) {
                     OnboardingPanel()
@@ -59,11 +59,13 @@ struct TrainView: View {
         HStack(alignment: .top, spacing: 19.7) {
             ForEach(["Today", "Week"], id: \.self) { w in
                 let on = (w == "Week") == app.trainWeek
+                // On the full pink of the first run in Black the band colour would vanish: ink there.
+                let accent = theme.mode == .black && !firstRun ? theme.accent(.train) : theme.ink
                 Button { app.trainWeek = (w == "Week") } label: {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(w).studio(12, 500, tracking: 0.24)
-                            .foregroundStyle(on ? (theme.mode == .black ? theme.accent(.train) : theme.ink) : theme.ink.opacity(0.8))
-                        Rectangle().fill(on ? (theme.mode == .black ? theme.accent(.train) : theme.ink) : .clear)
+                            .foregroundStyle(on ? accent : theme.ink.opacity(0.8))
+                        Rectangle().fill(on ? accent : .clear)
                             .frame(height: 2).padding(.top, 4.9)
                     }
                     .fixedSize()

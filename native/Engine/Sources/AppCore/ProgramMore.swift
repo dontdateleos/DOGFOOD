@@ -43,4 +43,21 @@ public enum ProgramMore {
         let r = p.rebalanceWeek()
         return outcome(records, p, r.message, error: !r.ok)
     }
+
+    /// Clear everything: every week Generate could have reached (PROGRAM_WEEKS_MAX from this
+    /// Monday), its mirrors, and the plan summaries.
+    public static func clearAll(day: AppDay, records: RecordBag, content: EngineContent) -> Outcome {
+        let weeks = Int(content.planConstants["PROGRAM_WEEKS_MAX"].n0)
+        let start = Day.weekStart(day.today)
+        var writes: [(key: String, value: JSONValue?)] = []
+        var cleared = 0
+        for i in 0..<(max(1, weeks) * 7) {
+            let d = Day.shift(start, i)
+            for s in ["am", "pm"] where records["weekplan:\(d):\(s)"] != nil { writes.append(("weekplan:\(d):\(s)", nil)); cleared += 1 }
+            if records["planned_session:\(d)"] != nil { writes.append(("planned_session:\(d)", nil)) }
+        }
+        for k in records.keys(prefix: "planSummary:") { writes.append((k, nil)) }
+        return Outcome(writes: writes, undo: writes.map { ($0.key, records[$0.key]) },
+                       message: cleared > 0 ? "Cleared \(cleared) block\(cleared == 1 ? "" : "s")" : "Nothing to clear", isError: false)
+    }
 }

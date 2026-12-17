@@ -35,8 +35,12 @@ struct SettingsView: View {
 
     var body: some View {
         let theme = app.theme
-        let s = SettingsScreen(records: app.records)
+        var s = SettingsScreen(records: app.records)
         let page = app.settingsPath.last ?? ""
+        if page == "about" {
+            s.scoreLogSummary = ScoreReadouts.summary(app.scoreLog)
+            s.weightsSummary = weightsReadout.summary
+        }
         Group {
             switch page {
             case "": mainPage(theme)
@@ -50,6 +54,8 @@ struct SettingsView: View {
             case "bodymetrics": bodyMetrics(theme)
             case "health": healthPage(theme)
             case "account": account(theme)
+            case "scorelog": scoreLogPage(theme)
+            case "weights": weightsPage(theme)
             case "push": choice(page, "How hard to push", SettingsScreen.goalProfiles.map { ($0.key, $0.label) }, s.goalProfile, theme) { v in
                 app.write([("settings:goalProfile", .string(v))]) }
             default: textPage(page, theme)
@@ -400,6 +406,61 @@ struct SettingsView: View {
         }
     }
 
+    private var weightsReadout: ScoreReadouts.Weights {
+        ScoreReadouts.weights(Readings.inputs(day: app.day, records: app.records, content: app.content), today: app.day.today,
+                              labels: app.content.componentLabels)
+    }
+
+    /// Why the score moved: each time today's number moved, when, from what to what, and why.
+    private func scoreLogPage(_ theme: Theme) -> some View {
+        let moves = ScoreReadouts.moves(app.scoreLog, timeZone: app.day.timeZone)
+        return page("Score changes", theme) {
+            VStack(alignment: .leading, spacing: 0) {
+                if moves.isEmpty {
+                    Text("The score has not changed today.").studio(14, 500).lineSpacing(2.6)
+                } else {
+                    ForEach(Array(moves.enumerated()), id: \.offset) { i, m in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(m.when).studio(12, 500)
+                            Text(m.what).studio(12, 500)
+                        }
+                        .padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
+                        .overlay(alignment: .bottom) { if i < moves.count - 1 { Rule(theme: theme) } }
+                    }
+                }
+            }
+            .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, moves.isEmpty ? 60 : 52)
+        }
+    }
+
+    /// What the score is made of: each part's weight now, against where it started.
+    private func weightsPage(_ theme: Theme) -> some View {
+        let w = weightsReadout
+        return page("The score", theme) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(w.rows ?? [], id: \.key) { r in
+                    HStack(spacing: 8) {
+                        Text(r.label).studio(13, 500).opacity(0.75)
+                        Spacer()
+                        Text("\(r.pct)%").studio(13, 500)
+                        Text(r.arrow).studio(13, 500).frame(width: 14)
+                    }
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(theme.line)
+                            Capsule().fill(theme.ink).frame(width: g.size.width * CGFloat(r.toPct) / 100)
+                            Rectangle().fill(theme.ink).frame(width: 1, height: 9).offset(x: g.size.width * CGFloat(r.fromPct) / 100)
+                        }
+                    }
+                    .frame(height: 3).padding(.top, 3).padding(.bottom, 9)
+                }
+                Text(w.note).studio(14, 500).lineSpacing(2.6).fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, w.rows == nil ? 0 : 8)
+            }
+            .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 60)
+        }
+    }
+
     private func legal() -> [(String?, String)] {
         var out: [(String?, String)] = [(nil, SettingsScreen.legalNote), ("Terms", "")]
         for t in SettingsScreen.terms { out.append((t.0, t.1)) }
@@ -416,8 +477,6 @@ struct SettingsView: View {
             case "account": return ("Account & backup", [(nil, "The cloud backup account is not in the Swift app yet. Export all data keeps a copy in the meantime.")])
             case "health": return ("Connect devices", [(nil, "Apple Health is not connected in the Swift app yet. Your mornings come from what you log.")])
             case "bodymetrics": return ("Body metrics", [(nil, "Height, year born and body fat are kept from your backup. Editing them is not in the Swift app yet.")])
-            case "scorelog", "weights": return (id == "scorelog" ? "Why the score moved" : "What the score is made of",
-                                                 [(nil, "The score readouts are not in the Swift app yet.")])
             default: return (id, [])
             }
     }

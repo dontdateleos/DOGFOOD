@@ -75,11 +75,15 @@ struct TabHeader: View {
     let theme: Theme
     let tab: Tab
     let dateLine: String
+    /// On the full-strength band (the first run in Black): the date and tab number in dark ink, as
+    /// the old app's setup screen has them; the mark stays light.
+    var onBand = false
     var body: some View {
+        let words = onBand ? Color(hex: 0x111111) : theme.ink
         ZStack(alignment: .topLeading) {
             LogoMark().fill(theme.ink).frame(width: 46, height: 28).offset(x: 20, y: 9)
-            Text(dateLine.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).offset(x: 80, y: 15)
-            Text(tab.mark.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
+            Text(dateLine.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(words).offset(x: 80, y: 15)
+            Text(tab.mark.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(words)
                 .frame(width: 228, alignment: .trailing).offset(x: 100, y: 12.5)
             Button { app.settingsPath = []; app.settingsOpen = true } label: {
                 Circle().fill(theme.gear).frame(width: 34, height: 34)

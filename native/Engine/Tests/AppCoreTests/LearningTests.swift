@@ -135,5 +135,9 @@ final class ProgramMoreTests: XCTestCase {
         XCTAssertEqual(r.message, "Upcoming sessions rebalanced")
         XCTAssertTrue(r.writes.isEmpty)     // already spread: nothing moves, as on the web
         XCTAssertEqual(ProgramMore.topUpLabel(RecordBag()), "Top up arms & shoulders")
+        let c = ProgramMore.clearAll(day: TrainTests.day, records: recs, content: RecoverFuelTests.content)
+        let blocks = recs.keys.filter { $0.hasPrefix("weekplan:") && String($0.dropFirst(9).prefix(10)) >= "2026-06-15" }.count
+        XCTAssertEqual(c.message, "Cleared \(blocks) blocks")
+        XCTAssertGreaterThan(blocks, 0)
     }
 }
