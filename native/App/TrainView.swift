@@ -226,6 +226,13 @@ struct TrainView: View {
             ForEach(Array(c.signals.enumerated()), id: \.offset) { _, sg in
                 Text(sg).studio(17, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
             }
+            if c.profileLink {
+                // "These limits are yours": Change it opens the effort setting.
+                Button { app.tab = .build; app.settingsOpen = true; app.settingsPath = ["push"] } label: {
+                    Text("Change it").studio(15, 500).underline().foregroundStyle(theme.ink)
+                }
+                .buttonStyle(.studio).padding(.top, 6)
+            }
             HStack(spacing: 10) {
                 PillButton(title: "Accept", theme: theme, height: 38, padding: 22) { decide(c, accepted: true) }
                 Button { decide(c, accepted: false) } label: {
@@ -241,9 +248,12 @@ struct TrainView: View {
 
     /// logRecDecision: the answer kept for today, with Undo; accepting the injury check opens it.
     private func decide(_ c: TrainMore.Card, accepted: Bool) {
-        let w = TrainMore.decide(c, accepted: accepted, today: app.day.today, nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded())
+        let w = TrainMore.decide(c, accepted: accepted, today: app.day.today, nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(),
+                                 sessionType: app.today.sessionType)
+        // Undo puts back what each key held (a change made earlier today stays).
+        let before: [RecordWrite] = w.map { (key: $0.key, value: app.records[$0.key]) }
         app.write(w)
-        app.showToast(accepted ? "Accepted" : "Dismissed", undo: { app.write(w.map { (key: $0.key, value: JSONValue?.none) }) })
+        app.showToast(accepted ? "Accepted" : "Dismissed", undo: { app.write(before) })
         if accepted && c.type == "injury_check" { app.trainSheet = .injuryCheck }
     }
 

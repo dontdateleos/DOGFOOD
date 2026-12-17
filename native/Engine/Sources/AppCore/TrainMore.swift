@@ -100,6 +100,98 @@ public enum TrainMore {
 
     public struct Card: Equatable {
         public var type: String, title: String, signals: [String]
+        /// What Accept keeps with the decision (taxonomy and signalCount for a prescription).
+        public var meta: JSONObject = JSONObject()
+        /// The card ends with "These limits are yours …" and a Change it link (to the effort setting).
+        public var profileLink: Bool = false
+        public init(type: String, title: String, signals: [String], meta: JSONObject = JSONObject(), profileLink: Bool = false) {
+            self.type = type; self.title = title; self.signals = signals; self.meta = meta; self.profileLink = profileLink
+        }
+    }
+
+    static let hardRunTypes = ["tempo", "interval", "fartlek", "hills", "sprint", "race"]
+    static let lowerBodyAreas = ["hips", "hamstrings", "quads_knees", "calves"]
+
+    /// currentGoalThresholds: the effort setting's cut-offs (GOAL_PROFILES).
+    public static func goalThresholds(_ records: RecordBag) -> (key: String, label: String, rankDeep: Double, rankLow: Double, rankHigh: Double) {
+        let profiles: [String: (Double, Double)] = ["perform": (35, 65), "balanced": (40, 70), "longevity": (45, 75)]
+        let labels = ["perform": "Perform", "balanced": "Balanced", "longevity": "Longevity"]
+        let raw = records.string("settings:goalProfile") ?? "balanced"
+        let key = profiles[raw] != nil ? raw : "balanced"
+        let p = profiles[key]!
+        return (key, labels[key]!, p.0 - 20, p.0, p.1)
+    }
+
+    /// buildPrescription: the readiness card (Take today down, Trim today rather than skip it,
+    /// Room to push today), or nil on an ordinary day. The tissue gate on Room to push (a muscle
+    /// group still down) is not ported.
+    public static func prescription(_ t: Today, sr: Readiness.Result?) -> Card? {
+        let g = goalThresholds(t.records)
+        let p = (sr?.available == true) ? sr?.percentile : nil
+        let gated = sr?.gateReason != nil
+        let strengthToday = ["am", "pm"].contains { t.records.object("weekplan:\(t.day.today):\($0)")?.string("type") == "strength" }
+        var kind: String? = nil, title = "", lines: [String] = []
+        if gated || (p.map { $0 < g.rankDeep } ?? false) {
+            kind = "reduce"
+            title = gated ? "Hold the plan \u{2014} this is not a training-load reading" : "Take today down"
+            lines = ["Aerobic work or rest. Nothing novel, nothing maximal.", "Lifting: technique work only, four or more reps in reserve."]
+        } else if let p, p < g.rankLow {
+            kind = "reduce"
+            title = "Trim today rather than skip it"
+            lines = ["One fewer hard set per muscle group, and drop the last accessory.", "Lifting: add one rep in reserve to every working set.",
+                     "Running: hold threshold work a little easier than planned."]
+        } else if let p, p >= g.rankHigh, strengthToday {
+            kind = "add"
+            title = "Room to push today"
+            lines = ["+1 hard set per muscle on your lifts."]
+        }
+        guard let kind else { return nil }
+        let deep = gated || (p.map { $0 < g.rankDeep } ?? false)
+        let meta = JSONObject([("taxonomy", .string(kind == "reduce" ? "Reduce" : "Add")), ("signalCount", .number(Double(kind == "add" ? 2 : deep ? 4 : 3)))])
+        let driven = !gated && p != nil && (p! < g.rankLow || p! >= g.rankHigh)
+        return Card(type: "prescription_" + kind, title: title, signals: lines, meta: meta, profileLink: driven)
+    }
+
+    /// checkCrossModalSpacing and checkHardDaySpacing: two hard days under 48 h apart in the last week.
+    static func spacingCards(_ t: Today) -> [Card] {
+        let today = t.day.today
+        let all = t.records.keys(prefix: "training:").compactMap { t.records.object($0) }
+            .sorted { ($0.string("date") ?? "") < ($1.string("date") ?? "") }
+        func hours(_ a: String, _ b: String) -> Int { Day.between(a, b) * 24 }
+        var out: [Card] = []
+        let hard = all.filter { $0.string("type") == "run" && hardRunTypes.contains($0.string("runType") ?? "") }
+        for i in hard.indices.dropFirst() {
+            let a = hard[i - 1], b = hard[i], da = a.string("date") ?? "", db = b.string("date") ?? ""
+            let ago = Day.between(db, today)
+            if hours(da, db) < 48 && ago >= 0 && ago <= 7 {
+                out.append(Card(type: "modify", title: "Hard runs too close together", signals: [
+                    "\(a.string("runType") ?? "") on \(da) and \(b.string("runType") ?? "") on \(db) \u{2014} \(hours(da, db))h apart",
+                    "Recreational/intermediate runners generally need a minimum of 48h between tempo/interval sessions \u{2014} moderate-confidence inference, not a dedicated dose-response study"]))
+                break
+            }
+        }
+        func lowerHeavy(_ s: JSONObject) -> Bool {
+            guard s.string("type") == "strength", let ex = s.objects("exercises"), !ex.isEmpty else { return false }
+            var lower = 0.0, total = 0.0
+            for e in ex { let v = e.number("volume") ?? 0; total += v; if lowerBodyAreas.contains(e.string("area") ?? "") { lower += v } }
+            return total > 0 && lower / total >= 0.5
+        }
+        var marks: [(date: String, kind: String, lift: Bool)] = all.filter(lowerHeavy).map { ($0.string("date") ?? "", "lower-body strength", true) }
+        marks += all.filter { $0.string("type") == "run" && (hardRunTypes + ["long"]).contains($0.string("runType") ?? "") }
+            .map { ($0.string("date") ?? "", "\($0.string("runType") ?? "") run", false) }
+        // A stable sort by date: on one day the lift comes before the run, as the old app's does.
+        marks = marks.enumerated().sorted { $0.element.date != $1.element.date ? $0.element.date < $1.element.date : $0.offset < $1.offset }.map(\.element)
+        for i in marks.indices.dropFirst() where marks[i].lift != marks[i - 1].lift {
+            let a = marks[i - 1], b = marks[i]
+            let ago = Day.between(b.date, today)
+            if hours(a.date, b.date) < 48 && ago >= 0 && ago <= 7 {
+                out.append(Card(type: "modify", title: "A heavy leg day is close to a hard run", signals: [
+                    "\(a.kind) on \(a.date) and \(b.kind) on \(b.date) \u{2014} \(hours(a.date, b.date))h apart",
+                    "Heavy squat/deadlift/lunge work and hard running compete for the same recovery budget (quads/hamstrings/glutes/calves) \u{2014} \u{2265}48h spacing where the schedule allows is standard practice, extrapolated from muscle-damage/glycogen recovery timelines rather than a directly-tested weekly cadence"]))
+                break
+            }
+        }
+        return out
     }
 
     /// The cards this port builds, in the old app's order: the daily injury check
@@ -108,6 +200,9 @@ public enum TrainMore {
     public static func cards(_ t: Today) -> [Card] {
         var out: [Card] = []
         let today = t.day.today
+        // No check-in this morning: the old app's stack has nothing to say yet.
+        guard let entry = t.records.object("entry:\(today)") else { return [] }
+        let sr = t.readiness
         var stale: [(part: String, days: Int, said: Double)] = []
         for k in t.records.keys(prefix: "injury:") {
             guard let o = t.records.object(k), o.bool("resolved") != true, let date = o.string("date"),
@@ -117,11 +212,66 @@ public enum TrainMore {
             if days < 1 { continue }
             stale.append((o.string("part") ?? "", days, said))
         }
+        var injuryCard: Card? = nil
         if !stale.isEmpty {
             var s = stale.map { "\($0.part): last rated \(JS.str($0.said)) out of 10\($0.days == 1 ? " yesterday" : ", \($0.days) days ago")." }
             s.append("Check opens on that number. If nothing changed it is one tap.")
-            out.append(Card(type: "injury_check", title: stale.count == 1 ? "How is the \(stale[0].part) today?" : "How are your \(stale.count) injuries today?", signals: s))
+            injuryCard = Card(type: "injury_check", title: stale.count == 1 ? "How is the \(stale[0].part) today?" : "How are your \(stale.count) injuries today?", signals: s,
+                              meta: JSONObject([("parts", .array(stale.map { .string($0.part) }))]))
         }
+
+        // The readiness cards (generateRecommendations): the prescription, then what the signals
+        // corroborate. The old scores' fallback (no Charge yet) and the back-after-a-break question
+        // are not ported.
+        let g = goalThresholds(t.records)
+        var reduce: [String] = [], add: [String] = []
+        var profileFired = false
+        if let sr, sr.available {
+            if let r = sr.percentile, r < g.rankDeep { reduce.append("Charge \(JS.str(sr.shown)), one of your lowest days"); profileFired = true }
+            else if let r = sr.percentile, r < g.rankLow { reduce.append("Charge \(JS.str(sr.shown)), below your usual"); profileFired = true }
+            if let why = sr.gateReason { reduce.append(why) }
+        }
+        let sessions = t.records.keys(prefix: "training:").compactMap { t.records.object($0) }
+        if sessions.contains(where: { s in
+            guard s.string("type") == "run", ["tempo", "interval", "long"].contains(s.string("runType") ?? ""), let d = s.string("date") else { return false }
+            let ago = Day.between(d, today); return ago >= 0 && ago <= 2 }) {
+            reduce.append("You ran hard in the last 2 days, which also tires your legs for lifting")
+        }
+        if let sr, sr.available, let r = sr.percentile, r >= g.rankHigh, sr.gateReason == nil { add.append("Charge \(JS.str(sr.shown)), one of your best days"); profileFired = true }
+        if let st = entry.string("trainingStatus"), ["productive", "maintaining"].contains(st) { add.append("Your training is \(st)") }
+        let rx = prescription(t, sr: sr)
+        if let rx { out.append(rx) }
+        let blockOn = { (d: String) in ["am", "pm"].contains { t.records.object("weekplan:\(d):\($0)") != nil } }
+        let strengthToday = ["am", "pm"].contains { t.records.object("weekplan:\(today):\($0)")?.string("type") == "strength" }
+        let severe = t.activeInjuries.contains { $0.currentSeverity >= Readiness.injurySevereBlock }
+        if reduce.count >= 2 && add.count >= 2 {
+            out.append(Card(type: "hold", title: "Mixed signals today. Your call", signals: []))
+        } else if reduce.count >= 2 {
+            let loadOnly = !reduce.contains { $0.range(of: #"target score|adaptive score|^charge "#, options: [.regularExpression, .caseInsensitive]) != nil }
+            let rest = loadOnly ? [1, 2].map { Day.shift(today, $0) }.first { !blockOn($0) } : nil
+            if rest != nil { out.append(Card(type: "hold", title: "Stick to the plan. A rest day is coming", signals: reduce)) }
+            else {
+                out.append(Card(type: "reduce", title: "Take it easier: do fewer sets",
+                                signals: reduce + ["Reducing volume (sets) before intensity preserves the strength stimulus while cutting cumulative tissue stress (Bell et al., deload practice review)"],
+                                meta: JSONObject([("signals", .array(reduce.map { .string($0) }))])))
+            }
+        } else if add.count >= 2 && !severe && strengthToday {
+            out.append(Card(type: "add", title: "Good day to push a little harder", signals: add, meta: JSONObject([("signals", .array(add.map { .string($0) }))])))
+        } else {
+            out.append(Card(type: "hold", title: "Stick to the plan", signals: []))
+        }
+        // Today's devices disagreed: said on the first card.
+        if let dis = entry.objects("disagreements"), !dis.isEmpty, !out.isEmpty {
+            let label = ["sleepScore": "sleep score", "wakeTime": "wake time", "hrv": "HRV"]
+            let parts = dis.map { "\(label[$0.string("metric") ?? ""] ?? ($0.string("metric") ?? "")) (Oura \($0.string("ouraValue") ?? "") vs Garmin \($0.string("garminValue") ?? ""))" }
+            out[0].signals.append("Today's devices disagreed on \(parts.joined(separator: ", ")) \u{2014} treat today's score with a bit more caution than usual.")
+        }
+        // The card says whose cut-off it was.
+        if (profileFired || rx?.profileLink == true), !out.isEmpty,
+           out[0].type.range(of: #"^(reduce|add|hold|prescription_)"#, options: .regularExpression) != nil, out[0].type != "prescription_add" {
+            out[0].signals.append("These limits are yours. Your effort setting is \(g.label).")
+            out[0].profileLink = true
+        } else if !out.isEmpty, out[0].type.hasPrefix("prescription_") { out[0].profileLink = false }
         var areas: [String: [String]] = [:]
         for e in t.plannedExercises { if let a = e.string("area") { areas[a, default: []].append(e.string("name") ?? "") } }
         let lib = t.content.planLibraries["INJURY_PROTOCOLS"], tendon = t.content.planConstants["TENDINOPATHY_PROTOCOL"]
@@ -143,6 +293,31 @@ public enum TrainMore {
             }
             out.append(Card(type: "modify", title: "Modify around: \(inj.part)", signals: s))
         }
+        out += spacingCards(t)
+
+        // autoApplyAdvice, for the Charge cards: a reduce or add the old app makes itself (a set
+        // off or on the main lifts, a shorter run) leaves the stack; so does one already made or
+        // undone today, or any on a deload week. A change you made yourself today keeps the card.
+        if let sr, sr.available, !sr.refused {
+            let auto = t.records.object("autoAdjust:\(today)")
+            let applied = auto?.object("applied") ?? JSONObject(), undone = auto?.object("undone") ?? JSONObject()
+            let isCharge = { (c: Card) in (rx != nil && c == rx!) || (c.type == "reduce" && c.title == "Take it easier: do fewer sets") || (c.type == "add" && c.title == "Good day to push a little harder") }
+            let dir: String? = rx?.type == "prescription_reduce" ? "reduce" : rx?.type == "prescription_add" ? "add" : out.contains { $0.type == "reduce" && $0.title == "Take it easier: do fewer sets" } ? "reduce" : nil
+            let busy = t.startedAtMs != nil || sessions.contains { $0.string("date") == today }
+            let runs = ["am", "pm"].filter { t.records.object("weekplan:\(today):\($0)")?.string("type") == "run" }
+            let deload = PlanBridge.planner(t.records, content: t.content, today: today).deloadWeek(today)
+            let manual = t.records.object("todayAdjustment:\(today)")?.string("lever").map { !$0.isEmpty } ?? false
+            let runTouched = ["spacing", "readiness", "runload"].contains { applied[$0] != nil }
+            let runSettled = undone.contains { $0.value.lenientString == "run" } || applied.object("charge")?.string("on") == "run"
+            let wouldApply = dir != nil && !deload && !manual && !busy && (strengthToday || (!runs.isEmpty && dir == "reduce" && !(runTouched || runSettled)))
+            let runDone = !strengthToday && dir == "reduce" && (runTouched || runSettled)
+            if applied["charge"] != nil || undone["charge"] != nil || deload || dir == nil || wouldApply || runDone { out.removeAll(where: isCharge) }
+        }
+        out.removeAll { $0.type == "hold" }
+        // A rest day has no session for these to change.
+        if !blockOn(today) { out.removeAll { ["add", "reduce", "modify", "prescription_add", "prescription_reduce", "prescription_modify"].contains($0.type) } }
+        if let injuryCard { out.insert(injuryCard, at: 0) }
+
         // dropDecidedCards
         var byTitle = Set<String>(), byType = Set<String>()
         for k in t.records.keys(prefix: "rec:\(today):") {
@@ -153,11 +328,29 @@ public enum TrainMore {
     }
 
     /// logRecDecision: the answer, kept for today. The toast says Accepted or Dismissed.
-    public static func decide(_ c: Card, accepted: Bool, today: String, nowMs: Double) -> [RecordWrite] {
+    /// Accepting a reduce or an add (or the prescription's) moves one lever today (applyTodayAdjustment):
+    /// reps, sets or weight by how many signals agreed, distance or pace on a run day.
+    public static func decide(_ c: Card, accepted: Bool, today: String, nowMs: Double, sessionType: String = "strength") -> [RecordWrite] {
         let id = JS.str(nowMs.rounded())
-        return [("rec:\(today):\(id)", .object(JSONObject([
-            ("date", .string(today)), ("type", .string(c.type)), ("title", .string(c.title)), ("meta", .object(JSONObject())),
+        var out: [RecordWrite] = [("rec:\(today):\(id)", .object(JSONObject([
+            ("date", .string(today)), ("type", .string(c.type)), ("title", .string(c.title)), ("meta", .object(c.meta)),
             ("decision", .string(accepted ? "accepted" : "dismissed")), ("timestamp", .number(JSONNumber(nowMs.rounded())))])))]
+        let dir: String? = c.type == "reduce" || c.type == "prescription_reduce" ? "reduce" : c.type == "add" || c.type == "prescription_add" ? "add" : nil
+        if accepted, let dir, c.meta.bool("noAdjust") != true {
+            let n = c.meta.number("signalCount") ?? c.meta["signals"]?.array.map { Double($0.count) } ?? 2
+            let tier = n >= 4 ? "strong" : n >= 3 ? "medium" : "weak"
+            let lever = sessionType == "run" ? (tier == "strong" ? "pace" : "distance") : tier == "weak" ? "reps" : tier == "medium" ? "sets" : "weight"
+            let delta: Double
+            switch lever {
+            case "distance": delta = (dir == "reduce" ? -10 : 8) * (tier == "medium" ? 2 : 1)
+            case "reps": delta = dir == "reduce" ? -2 : 2
+            case "sets": delta = dir == "reduce" ? -1 : 1
+            case "weight": delta = dir == "reduce" ? -10 : 5
+            default: delta = dir == "reduce" ? 8 : -5
+            }
+            out.append(("todayAdjustment:\(today)", .object(JSONObject([("date", .string(today)), ("lever", .string(lever)), ("delta", .number(delta))]))))
+        }
+        return out
     }
 
     // MARK: the daily injury check (openInjuryCheckSheet)
