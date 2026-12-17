@@ -25,6 +25,9 @@ targets:
       # The Engine's content (exercise, warm-up and mobility libraries), read at launch.
       - path: ../spec/libraries.json
         buildPhase: resources
+      # The constants Charge reads (conditioning costs by key).
+      - path: ../spec/constants.json
+        buildPhase: resources
     dependencies:
       - package: Engine
         product: Engine

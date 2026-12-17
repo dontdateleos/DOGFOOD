@@ -30,14 +30,18 @@ const THEMES = ['white', 'black'];
 
 /* Each screen: how to get there from a fresh load. The Train screen is the Workouts tab
    (data-tab="insights"), which holds today's session; the log sheet is what its Resume / Start
-   button opens (openLogFromAnywhere), on its first stage (Warm-up), and loglifts is the same sheet
-   on Lifts. The tab bar reads Train, Fuel, Recover, Build, Track; Track is data-tab="data".
+   button opens (openLogFromAnywhere), on its first stage (Warm-up), loglifts is the same sheet
+   on Lifts, and rest is the countdown after the first set is logged. The tab bar reads Train, Fuel, Recover, Build, Track; Track is data-tab="data".
    Settings is the gear. Only the first 844 points of each screen are shot. */
 const tab = t => async pg => { await pg.evaluate(t => document.querySelector(`.tab[data-tab="${t}"]`).click(), t); await pg.waitForTimeout(900); };
 const SCREENS = {
   train:    tab('insights'),
   log:      async pg => { await tab('insights')(pg); await pg.evaluate(() => openLogFromAnywhere()); await pg.waitForTimeout(1200); },
   loglifts: async pg => { await SCREENS.log(pg); await pg.evaluate(() => [...document.querySelectorAll('#logSheet button')].find(b => b.textContent.trim() === 'Lifts').click()); await pg.waitForTimeout(1000); },
+  /* The rest timer: Log set on the first set of the first lift starts the rest the set calls for,
+     and the full-screen countdown comes up over the sheet. The clock stands still, so it shows the
+     whole rest. */
+  rest:     async pg => { await SCREENS.loglifts(pg); await pg.evaluate(() => document.querySelector('#logSheet .s2-logset').click()); await pg.waitForTimeout(1200); },
   fuel:     tab('fuel'),
   recover:  tab('recover'),
   build:    tab('plan'),

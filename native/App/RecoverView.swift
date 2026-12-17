@@ -1,0 +1,90 @@
+import SwiftUI
+import AppCore
+
+/* Recover: the old app's Recover panel in its Studio look. Charge, Sleep, Streak and Mind as
+   chips; each shows a figure on the band (Charge with its gauge against your normal), the line
+   under it with the band's pill, one button and the rows; Week shows the week as bars. The
+   numbers come from AppCore's RecoverScreen (Engine readiness and Charge underneath). */
+struct RecoverView: View {
+    @Environment(AppModel.self) private var app
+    let topInset: CGFloat
+    @State private var chip = 0
+    @State private var week = false
+
+    var body: some View {
+        let theme = app.theme
+        let s = RecoverScreen(day: app.day, records: app.records, content: app.content)
+        let c = RecoverScreen.Chip.allCases[chip]
+        GeometryReader { geo in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    TabHeader(theme: theme, tab: .recover, dateLine: app.day.dateLine)
+                    PillarTop(theme: theme, tab: .recover, chips: ["Charge", "Sleep", "Streak", "Mind"], chip: $chip, week: $week)
+                    if week, let b = s.week(c) {
+                        WeekBars(theme: theme, title: b.title, note: b.note, values: b.values, labels: b.labels, line: b.line, text: b.text, today: b.today)
+                            .padding(.horizontal, gutter).padding(.top, 26)
+                    } else {
+                        hero(s, c, theme)
+                        VStack(spacing: 0) {
+                            ForEach(s.rows(c), id: \.key) { r in PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value) }
+                        }
+                        .padding(.horizontal, gutter).padding(.top, 44)
+                    }
+                    Spacer(minLength: 28)
+                    Colophon(theme: theme).padding(.bottom, 80)
+                }
+                .frame(minHeight: geo.size.height, alignment: .top)
+                .padding(.top, topInset)
+                .background(alignment: .top) {
+                    BandBackground(color: theme.band(.recover), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
+                }
+            }
+            .scrollIndicators(.hidden)
+        }
+        .background(theme.paper)
+        .task(id: app.day.today) {
+            // What the panel keeps as it is drawn: the charge you woke with, a learned sleep need.
+            let w = s.writes.filter { app.records[$0.key] != $0.value }
+            if !w.isEmpty { app.write(w.map { (key: $0.key, value: Optional($0.value)) }) }
+        }
+    }
+
+    private func hero(_ s: RecoverScreen, _ c: RecoverScreen.Chip, _ theme: Theme) -> some View {
+        let h = s.hero(c)
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(h.title.uppercased()).studio(11, 500, tracking: 0.99).frame(height: 10.45).foregroundStyle(theme.ink)
+            Text(h.figure).studio(80, 300, tracking: -6).frame(height: 72).lineLimit(1).minimumScaleFactor(0.5)
+                .foregroundStyle(theme.mode == .black ? theme.accent(.recover) : theme.ink)
+                .padding(.leading, -4).padding(.top, 3.95)
+            if c == .charge, let g = s.gauge {
+                gauge(g, theme).padding(.top, 22)
+                InsightLine(text: s.insight(c), mark: h.band, theme: theme).frame(minHeight: 23.2).padding(.top, 24)
+            } else {
+                InsightLine(text: s.insight(c), mark: h.band, theme: theme).frame(minHeight: 23.2).padding(.top, 24)
+            }
+            PillButton(title: h.button, theme: theme) {}.padding(.top, 16)
+        }
+        .padding(.horizontal, gutter).padding(.top, 26)
+    }
+
+    /// Fifty ticks, every fifth tall, ink up to the charge; 0, your normal and 100 under them.
+    private func gauge(_ g: RecoverScreen.Gauge, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .bottom, spacing: 0) {
+                ForEach(0..<50, id: \.self) { i in
+                    if i > 0 { Spacer(minLength: 0) }
+                    Rectangle().fill(theme.ink).frame(width: 4.8, height: (i + 1) % 5 == 0 ? 22 : 13).opacity(i < g.on ? 1 : 0.22)
+                }
+            }
+            .frame(width: 340, height: 22)
+            ZStack(alignment: .topLeading) {
+                Text("0").offset(x: 0)
+                if let n = g.normal {
+                    Text(n.uppercased()).fixedSize().frame(width: 200).offset(x: 340 * g.normalAt / 100 - 100)
+                }
+                Text("100").frame(width: 340, alignment: .trailing)
+            }
+            .font(Inter.font(9.5, 500)).frame(width: 340, height: 11.4, alignment: .topLeading).foregroundStyle(theme.ink)
+        }
+    }
+}

@@ -1,0 +1,132 @@
+import Foundation
+import Engine
+import StoreCore
+
+/* The morning's numbers as the old app works them out from storage: Systemic Readiness
+   (computeSystemicReadiness, the score Charge starts from) and Charge (computeCharge), read
+   from the records. Recover shows them; Fuel and the rest timer read the pillars beside them. */
+public struct Readings {
+    public let day: AppDay
+    public let records: RecordBag
+    public let content: EngineContent
+    public let inputs: SignalInputs
+    public let sr: Readiness.Result
+    /// Today's Charge (nil while the score is not available).
+    public let charge: Charge.Result?
+    /// What chargeWoke:<today> should hold after this read (the app keeps it while nothing is
+    /// logged today), when that differs from what is stored.
+    public let chargeWokeWrite: Double?
+
+    public init(day: AppDay, records: RecordBag, content: EngineContent) {
+        self.day = day; self.records = records; self.content = content
+        let inp = Readings.inputs(day: day, records: records, content: content)
+        inputs = inp
+        let sr = Readiness.compute(asOf: day.today, inp)
+        self.sr = sr
+        guard sr.available else { charge = nil; chargeWokeWrite = nil; return }
+        let t = day.today
+        let sessions = Readings.sessions(records)
+        // What you woke with stays what you woke with: kept from before the day's first session.
+        var start = sr.shown
+        var wokeWrite: Double? = nil
+        let kept = records.object("chargeWoke:\(t)")?.number("v")
+        if sessions.contains(where: { $0.date == t && ($0.type == "strength" || $0.type == "run") }) {
+            if let k = kept, k.isFinite { start = k }
+        } else if kept != sr.shown { wokeWrite = sr.shown }
+        chargeWokeWrite = wokeWrite
+        let e = inp.entries[t]
+        let entry = e.map { e in Charge.Entry(wakeClock: e.wakeClock, steps: e.steps, appleRuns: e.appleRuns?.map {
+            Charge.HealthRun(durationMin: $0.durationMin, distanceKm: $0.distanceKm, runType: nil, avgHR: $0.avgHR, startMs: $0.startMs) }) }
+        let usual = (1...14).compactMap { inp.entries[Day.shift(t, -$0)]?.steps }.filter { $0 > 0 }
+        let conds = records.keys(prefix: "condresult:").compactMap { records.decode($0, as: Charge.CondResult.self) }
+        let pillars = Pillars(day: day, records: records, content: content)
+        let g = content.guess
+        charge = Charge.compute(day: t, start: start, drainFactor: Readings.drainFactor(sr, sessions: sessions, today: t),
+                                sessions: sessions, bodyweight: inp.bodyweight, entry: entry, usualSteps: usual,
+                                nowMs: day.nowMs, nowHour: day.hour, extraParts: pillars.drains(),
+                                condResults: conds, condItems: content.condItems, hrRefs: sr.win.hrRefs,
+                                library: content.library, guessId: { g($0)?.exerciseId })
+    }
+
+    /// Everything the readiness window reads, from the records.
+    public static func inputs(day: AppDay, records: RecordBag, content: EngineContent) -> SignalInputs {
+        var inp = SignalInputs(today: day.today, library: content.library)
+        inp.timeZone = day.timeZone
+        for k in records.keys(prefix: "entry:") {
+            if let e: SignalEntry = records.decode(k) { inp.entries[String(k.dropFirst(6))] = e }
+        }
+        for k in records.keys(prefix: "weekplan:") {
+            if let b: Block = records.decode(k) { inp.weekplan[String(k.dropFirst(9))] = b }
+        }
+        inp.sleepNeedLearned = records.object("settings:sleepNeed")?.number("h").flatMap { $0 > 0 ? $0 : nil }
+        inp.birthYear = records.string("settings:birthYear").flatMap { Double($0.trimmingCharacters(in: .whitespaces)) }
+        if let tz = records.object("settings:tzByDate") { for m in tz { if let n = m.value.lenientNumber { inp.tzLog[m.key] = n } } }
+        for k in records.keys(prefix: "weekmeta:") where records.object(k)?.bool("deload") == true { inp.deloadWeeks.insert(String(k.dropFirst(9))) }
+        if let c = records.object("settings:blockConfig") {
+            inp.blockAnchor = c.string("anchor")
+            inp.blockAuto = c.bool("auto") ?? true
+            if let l = c.int("length") { inp.blockLength = l }
+            inp.blockLengths = (c.numbers("lengths") ?? []).map { Int($0) }
+            if let e = c.object("early") { for m in e { if let n = m.value.lenientNumber { inp.blockEarly[m.key] = Int(n) } } }
+        }
+        let injuries = records.keys(prefix: "injury:").compactMap { records.decode($0, as: InjuryRecord.self) }
+        inp.injurySeverities = InjuryRecord.active(injuries, today: day.today, nowMs: day.nowMs, timeZone: day.timeZone).map(\.currentSeverity)
+        inp.weighIns = Pillars.weighIns(records)
+        let conds = records.keys(prefix: "condresult:").compactMap { records.decode($0, as: Charge.CondResult.self) }
+        inp.condCosts = Charge.CondResult.ordered(conds).map { ($0.date, Charge.condChargeCost($0, content.condItems)) }
+        inp.useGuess(content.guess)
+        inp.sessions = TrainingRecord.chronological(records.keys(prefix: "training:").compactMap { records.decode($0) })
+        return inp
+    }
+
+    /// Every logged session, in the app's order (trainingSortedRaw).
+    public static func sessions(_ records: RecordBag) -> [Session] {
+        Session.chronological(records.keys(prefix: "training:").compactMap { records.decode($0, as: Session.self) })
+    }
+
+    /// learnedDrainFactor: learned only from past days with two sessions (lift or run), and only
+    /// once four or more of them qualify; until then 1, as the app gives.
+    /// Not ported: the cost implied by the second session's performance (sessionPerformance),
+    /// which only counts from the fourth such day. drainDays says how close a history is.
+    static func drainFactor(_ sr: Readiness.Result, sessions: [Session], today: String) -> Double { 1 }
+    /// Past days with two lifts or runs and a morning score: the days learnedDrainFactor learns from.
+    public static func drainDays(_ sr: Readiness.Result, sessions: [Session], today: String) -> Int {
+        var byDate: [String: Int] = [:]
+        for s in sessions where s.type == "strength" || s.type == "run" { byDate[s.date, default: 0] += 1 }
+        return byDate.filter { $0.key < today && $0.value >= 2 && sr.shownSeries[$0.key] != nil }.count
+    }
+
+    /// The score's morning value on a day (chargeOn): today's is what you woke with.
+    public func chargeOn(_ d: String) -> Double? {
+        guard sr.available else { return nil }
+        if d == day.today { return charge?.start ?? sr.shown }
+        return sr.shownSeries[d].map(JS.round)
+    }
+
+    /// chargeNormal: the median of the last 28 mornings before today, with seven or more.
+    public var normal: Double? {
+        let from = Day.shift(day.today, -28)
+        let v = sr.shownSeries.filter { $0.key >= from && $0.key < day.today && $0.value.isFinite }.map(\.value).sorted()
+        guard v.count >= 7 else { return nil }
+        let m = v.count >> 1
+        return JS.round(v.count % 2 == 1 ? v[m] : (v[m - 1] + v[m]) / 2)
+    }
+
+    /// No score yet, or one still learning you (maturity under a half).
+    public var early: Bool { !sr.available || sr.maturity < 0.5 }
+    /// chargeSessionDone: a lift or run has already spent some of today's Charge.
+    public var sessionDone: Bool { charge?.parts.contains { $0.label == "lift" || $0.label == "run" } ?? false }
+}
+
+extension AppDay {
+    /// The local hour as a fraction (7:30 is 7.5).
+    public var hour: Double {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = timeZone
+        let c = cal.dateComponents([.hour, .minute], from: Date(timeIntervalSince1970: nowMs / 1000))
+        return Double(c.hour!) + Double(c.minute!) / 60
+    }
+    /// getWeekDates: Monday to Sunday of this week.
+    public var weekDates: [String] { (0..<7).map { Day.shift(Day.weekStart(today), $0) } }
+    /// weekDays: the seven days to today.
+    public var lastSevenDays: [String] { (0..<7).map { Day.shift(today, $0 - 6) } }
+}

@@ -71,7 +71,7 @@ jobs:
           xcrun simctl install "$DEV" "$APP"
           mkdir -p native-screens
           for THEME in white black; do
-            for SCREEN in train log loglifts fuel recover build track; do
+            for SCREEN in train log loglifts rest fuel recover build track; do
               xcrun simctl terminate "$DEV" com.touringgroup.dogfood.native 2>/dev/null || true
               xcrun simctl launch "$DEV" com.touringgroup.dogfood.native -PMSample YES -PMNow 2026-06-17T07:30:00+10:00 \
                 -PMTimeZone Australia/Brisbane -PMTheme $THEME -PMScreen $SCREEN > /dev/null

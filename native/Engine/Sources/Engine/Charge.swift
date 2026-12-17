@@ -24,7 +24,8 @@ public enum Charge {
     public struct Result: Equatable { public var charge: Double; public var start: Double; public var spent: Double; public var parts: [Part]; public var drainFactor: Double }
 
     /// A run seen by Apple Health, as stored on the morning entry (appleRuns).
-    public struct HealthRun: Decodable { public var durationMin: Double?; public var distanceKm: Double?; public var runType: String?; public var avgHR: Double?; public var startMs: Double? }
+    public struct HealthRun: Decodable { public var durationMin: Double?; public var distanceKm: Double?; public var runType: String?; public var avgHR: Double?; public var startMs: Double?
+        public init(durationMin: Double?, distanceKm: Double?, runType: String?, avgHR: Double?, startMs: Double?) { self.durationMin = durationMin; self.distanceKm = distanceKm; self.runType = runType; self.avgHR = avgHR; self.startMs = startMs } }
     /// The morning entry fields Charge reads.
     public struct Entry { public var wakeClock: String?; public var steps: Double?; public var appleRuns: [HealthRun]?
         public init(wakeClock: String? = nil, steps: Double? = nil, appleRuns: [HealthRun]? = nil) { self.wakeClock = wakeClock; self.steps = steps; self.appleRuns = appleRuns } }

@@ -1,0 +1,435 @@
+import Foundation
+import Engine
+import StoreCore
+
+/* THE PILLARS, as the old app scores them (pillarScoresFor and its helpers): sleep, fuel and
+   water as scores of their own, the day's fuel targets (pillarFuelTargets), energy
+   availability over the week, the body trend, training against sleep, and the small drains
+   they put on Charge (pillarDrains). Read by Fuel, Recover and Charge. */
+public struct Pillars {
+    public let day: AppDay
+    public let records: RecordBag
+    public let content: EngineContent
+
+    public init(day: AppDay, records: RecordBag, content: EngineContent) {
+        self.day = day; self.records = records; self.content = content
+    }
+
+    // Constants, as the app names them.
+    public static let fuelMax = 5.0, waterMax = 3.0, eaMax = 4.0, waterClose = 85.0   // PILLAR_*
+    static let pal = 1.4, kcalPerKg = 31.0, sessionCap = 1200.0, defaultKg = 75.0
+    static let proteinPerKg: [String: Double] = ["lose": 2.0, "maintain": 1.6, "gain": 1.6]
+    static let waterMlKg = 30.0, waterMin = 1800.0, waterMax3 = 3000.0, waterRunMlH = 600.0, waterLiftMlH = 350.0
+    public static let dayLabels = ["long": "long run day", "quality": "hard run day", "heavy": "heavy lift day", "moderate": "training day", "rest": "rest day"]
+    static let qualityRuns: Set<String> = ["tempo", "interval", "sprint", "race", "hills", "fartlek"]
+    static let goalPct: [String: (pct: Double, min: Double, max: Double)] = ["lose": (-0.20, 300, 750), "gain": (0.10, 150, 400)]
+    static let deficitMax = 0.25
+    static let floorBySex: [String: Double] = ["female": 1200, "male": 1500]
+    static let floorFfmKcal = 30.0, floorKgKcal = 24.0
+    static let mealCurve: [(Double, Double)] = [(7, 0), (9, 0.15), (12, 0.25), (14, 0.50), (18, 0.60), (21, 1.0)]
+    static let drainFromHour = 14.0
+    static let proteinShare = 0.5
+    static let overFrom: [String: Double] = ["lose": 1.05, "maintain": 1.15, "gain": 1.25]
+    static let underFrom: [String: Double] = ["lose": 0.9, "maintain": 0.9, "gain": 0.95]
+    static let eaLow: [String: Double] = ["female": 30, "male": 25]
+    static let eaWindow = 7, eaMinDays = 4
+    static let goalBands: [String: (Double, Double)] = ["lose": (-1.0, -0.4), "maintain": (-0.25, 0.25), "gain": (0.1, 0.5)]
+    static let fatShare = 0.25
+
+    static func clamp(_ v: Double, _ lo: Double, _ hi: Double) -> Double { max(lo, min(hi, v)) }
+
+    // MARK: what was eaten and drunk
+
+    /// fuelEffective: hand-logged meals and Apple Health together, the larger of each figure.
+    public struct Effective: Equatable {
+        public var mealCount = 0, cal = 0.0, protein = 0.0, carbs = 0.0, fat = 0.0, water = 0.0
+        public var hasProtein = false, hasCarbs = false, hasFat = false
+        public var fromHealth = false
+        public var logged: Bool { cal > 0 || water > 0 }
+    }
+    public static func effective(_ rec: JSONObject?) -> Effective {
+        var e = Effective()
+        let meals = rec?.objects("meals") ?? []
+        let h = rec?.object("health")
+        func has(_ k: String) -> Bool { meals.contains { m in m[k].map { $0 != .null && $0.lenientString != "" } ?? false } }
+        func sum(_ k: String) -> Double { meals.reduce(0) { $0 + ($1.number(k) ?? 0) } }
+        let hv = { (k: String) -> Double in let v = h?.number(k) ?? 0; return v > 0 ? v : 0 }
+        let mCal = sum("cal"), hCal = hv("cal")
+        e.mealCount = meals.count
+        e.cal = max(mCal, hCal)
+        e.protein = max(sum("p"), hv("p")); e.carbs = max(sum("c"), hv("c")); e.fat = max(sum("f"), hv("f"))
+        e.hasProtein = has("p") || hv("p") > 0; e.hasCarbs = has("c") || hv("c") > 0; e.hasFat = has("f") || hv("f") > 0
+        e.water = max(rec?.number("water") ?? 0, hv("waterMl"))
+        e.fromHealth = hCal > mCal
+        return e
+    }
+    public func fuel(_ d: String) -> JSONObject? { records.object("fuel:\(d)") }
+
+    // MARK: sessions, the body, the targets
+
+    /// A session as the fuel targets read it: logged, or planned from the week's plan.
+    struct FuelSession { var type: String; var distanceKm: Double?; var durationMin: Double?; var runType: String?; var focus: String?; var date: String; var timestamp: Double? }
+    /// Every logged session, in the app's order.
+    var logged: [FuelSession] {
+        let pairs = records.keys(prefix: "training:").compactMap { k -> (Session, JSONObject)? in
+            guard let o = records.object(k), let s = RecordBag.decode(.object(o), as: Session.self) else { return nil }
+            return (s, o)
+        }
+        let order = Session.chronological(pairs.map(\.0)).map { s in pairs.firstIndex { $0.0.date == s.date && $0.0.timestamp == s.timestamp && $0.0.slot == s.slot && $0.0.type == s.type }! }
+        return order.map { i in let (s, o) = pairs[i]
+            return FuelSession(type: s.type, distanceKm: s.distanceKm, durationMin: s.durationMin, runType: s.runType, focus: o.string("focus"), date: s.date, timestamp: s.timestamp) }
+    }
+    /// fuelDaySessions: today's logged sessions, or else what is planned.
+    func daySessions(_ d: String) -> [FuelSession] {
+        let ss = logged.filter { $0.date == d }
+        if !ss.isEmpty { return ss }
+        var len = 50.0
+        if let l = records.object("settings:trainingSetup")?.number("sessionLength"), l > 0 { len = l }
+        var out: [FuelSession] = []
+        for sl in ["am", "pm"] {
+            guard let b = records.object("weekplan:\(d):\(sl)"), let type = b.string("type"), type != "rest" else { continue }
+            let dt = b.object("details") ?? JSONObject()
+            let dist = dt.number("distanceKm").flatMap { $0 != 0 ? $0 : nil }
+            let dur = dt.number("durationMin").flatMap { $0 != 0 ? $0 : nil } ?? (type == "strength" ? len : nil)
+            out.append(FuelSession(type: type, distanceKm: dist, durationMin: dur, runType: dt.string("runType"), focus: nil, date: d, timestamp: nil))
+        }
+        return out
+    }
+    static func sessionHours(_ s: FuelSession) -> Double {
+        if s.type == "run" { return ((s.durationMin ?? 0) > 0 ? s.durationMin! : ((s.distanceKm ?? 0) > 0 ? s.distanceKm! * 6 : 40)) / 60 }
+        if s.type == "strength" { return ((s.durationMin ?? 0) > 0 ? s.durationMin! : 50) / 60 }
+        return ((s.durationMin ?? 0) > 0 ? s.durationMin! : 20) / 60
+    }
+    /// pillarSessionKcal: what a session burns above resting.
+    static func sessionKcal(_ s: FuelSession, _ kg: Double) -> Double {
+        guard kg > 0 else { return 0 }
+        let dur = s.durationMin.flatMap { $0 != 0 ? $0 : nil }
+        if s.type == "run" { return (s.distanceKm ?? 0) > 0 ? s.distanceKm! * kg : ((dur ?? 40) / 60) * 8.8 * kg }
+        if s.type == "strength" { return ((dur ?? 50) / 60) * 4 * kg }
+        return ((dur ?? 20) / 60) * 1.5 * kg
+    }
+    /// fuelDayType: long, quality, heavy, moderate, rest, or nil.
+    public func dayType(_ d: String) -> String? {
+        let tiers = ["long": 4, "quality": 3, "heavy": 2, "moderate": 1]
+        var best: String? = nil
+        func consider(_ type: String?, _ runType: String?, _ focus: String?) {
+            var k = "moderate"
+            if type == "run" { k = runType == "long" ? "long" : (runType.map { Self.qualityRuns.contains($0) } ?? false ? "quality" : "moderate") }
+            else if type == "strength" { k = (focus == "strength" || focus == "power") ? "heavy" : "moderate" }
+            if best == nil || tiers[k]! > tiers[best!]! { best = k }
+        }
+        let all = logged
+        for x in all where x.date == d { consider(x.type, x.runType, x.focus) }
+        if best == nil {
+            for sl in ["am", "pm"] {
+                guard let b = records.object("weekplan:\(d):\(sl)") else { continue }
+                consider(b.string("type"), b.object("details")?.string("runType"), b.object("details")?.string("plannedFocus"))
+            }
+        }
+        if let b = best { return b }
+        guard let n = Day.number(d) else { return nil }
+        return all.contains { Day.number($0.date).map { abs($0 - n) <= 7 } ?? false } ? "rest" : nil
+    }
+
+    /// bodyweightTimeline: weigh-ins with a weight.
+    public static func weighIns(_ records: RecordBag) -> BodyweightLine {
+        BodyweightLine(records.keys(prefix: "bodymetrics:").compactMap { k in
+            let w = records.object(k)?.number("weight") ?? 0
+            return w > 0 ? (String(k.dropFirst(12)), w) : nil
+        })
+    }
+    /// bodyweightOn with only the weigh-ins up to that day (nil before the first).
+    func weightUpTo(_ d: String) -> Double? {
+        let line = Self.weighIns(records)
+        guard line.points.contains(where: { $0.date <= d }) else { return nil }
+        return line.on(d)
+    }
+    /// bodyFatNow: the median of the last fortnight's readings with three or more, else the latest record's.
+    public func bodyFat(_ d: String) -> Double? {
+        let from = Day.shift(d, -14)
+        var vals: [Double] = []
+        for k in records.keys(prefix: "bodymetrics:") {
+            let dd = String(k.dropFirst(12))
+            if dd > d || dd < from { continue }
+            if let b = records.object(k)?.number("bodyFat"), b > 0 { vals.append(b) }
+        }
+        if vals.count >= 3 { return JS.round(JS.median(vals)! * 10) / 10 }
+        guard let k = records.keys(prefix: "bodymetrics:").filter({ String($0.dropFirst(12)) <= d }).last else { return nil }
+        return records.object(k)?.number("bodyFat")
+    }
+    public var sex: String { records.string("settings:strengthStandardSex") == "female" ? "female" : "male" }
+    /// fuelBodyFacts: sex, the latest height, and age from the birth year.
+    func bodyFacts(_ d: String) -> (sex: String, heightCm: Double?, age: Double?) {
+        var age: Double? = nil
+        if let ys = records.string("settings:birthYear"), let y = Double(String(ys.prefix { $0.isNumber })) {
+            let a = Double(d.prefix(4))! - y
+            if y > 1900 && a >= 14 && a <= 100 { age = a }
+        }
+        var height: Double? = nil
+        for k in records.keys(prefix: "bodymetrics:").reversed() {
+            if let h = records.object(k)?.number("height"), h >= 100, h <= 230 { height = h; break }
+        }
+        return (sex, height, age)
+    }
+
+    public struct Targets: Equatable {
+        public var cal = 2450.0, water = 2500.0, protein = 130.0, carbs = 0.0, fat = 0.0
+        public var weight: Double? = nil
+        public var goal = "maintain", goalAdj = 0.0, adj = 0.0, maint = 0.0, floor = 0.0
+        public var sessionKcal = 0.0, rmr: Double? = nil, basis = "default"
+        public var dayType: String? = nil, dayLabel = ""
+        public var calOwn = false, atFloor = false
+    }
+    /// pillarFuelTargets: resting burn plus today's training, the body goal, your own targets.
+    public func targets(_ d: String? = nil) -> Targets {
+        let d = d ?? day.today
+        var t = Targets()
+        if let g = records.object("settings:bodyGoal")?.string("dir"), ["lose", "maintain", "gain"].contains(g) { t.goal = g }
+        let sessions = daySessions(d)
+        let runH = sessions.filter { $0.type == "run" }.reduce(0) { $0 + Self.sessionHours($1) }
+        let liftH = sessions.filter { $0.type == "strength" }.reduce(0) { $0 + Self.sessionHours($1) }
+        let facts = bodyFacts(d)
+        var floor = Self.floorBySex[facts.sex]!
+        t.sessionKcal = JS.round(min(Self.sessionCap, sessions.reduce(0) { $0 + Self.sessionKcal($1, Self.defaultKg) }))
+        let line = Self.weighIns(records)
+        if !line.points.isEmpty, let w = line.on(d), w > 0 {
+            t.weight = w
+            if let h = facts.heightCm, let a = facts.age {
+                t.rmr = JS.round(10 * w + 6.25 * h - 5 * a + (facts.sex == "female" ? -161 : 5)); t.cal = t.rmr! * Self.pal; t.basis = "rmr"
+            } else { t.cal = w * Self.kcalPerKg; t.basis = "kg" }
+            t.sessionKcal = JS.round(min(Self.sessionCap, sessions.reduce(0) { $0 + Self.sessionKcal($1, w) }))
+            t.water = Self.clamp(w * Self.waterMlKg, Self.waterMin, Self.waterMax3)
+            t.protein = JS.round(w * Self.proteinPerKg[t.goal]!)
+            let bf = bodyFat(d)
+            floor = max(floor, (bf ?? 0) > 0 ? w * (1 - bf! / 100) * Self.floorFfmKcal : w * Self.floorKgKcal)
+        }
+        t.cal += t.sessionKcal
+        t.water = JS.round((t.water + runH * Self.waterRunMlH + liftH * Self.waterLiftMlH) / 100) * 100
+        if let dt = dayType(d) { t.dayType = dt; t.dayLabel = Self.dayLabels[dt]! }
+        t.maint = JS.round(t.cal / 50) * 50
+        if let gp = Self.goalPct[t.goal] {
+            t.goalAdj = JS.round((gp.pct > 0 ? 1 : -1) * Self.clamp(abs(t.maint * gp.pct), gp.min, gp.max) / 50) * 50
+        }
+        let own = records.object("settings:fuelTarget")
+        if let a = own?.number("adj"), a.isFinite { t.adj = max(-600, min(600, a)) }
+        let move = max(-t.maint * Self.deficitMax, t.goalAdj + t.adj)
+        t.floor = JS.round(floor / 50) * 50
+        t.cal = max(t.floor, JS.round((t.maint + move) / 50) * 50)
+        t.atFloor = t.cal <= t.floor || (t.goalAdj + t.adj) <= -t.maint * Self.deficitMax
+        if let s = own {
+            if let c = s.number("cal"), c > 0 { t.cal = c; t.calOwn = true }
+            if let p = s.number("protein"), p > 0 { t.protein = p }
+            if let w = s.number("waterL"), w > 0 { t.water = JS.round(w * 1000) }
+            if (s.number("cal") ?? 0) > 0 && (s.number("waterL") ?? 0) > 0 { t.dayLabel = "" }
+        }
+        let uFat = max(0, own?.number("fat") ?? 0), uCarb = max(0, own?.number("carbs") ?? 0)
+        t.fat = uFat > 0 ? uFat : (uCarb > 0 ? max(0, JS.round((t.cal - t.protein * 4 - uCarb * 4) / 9)) : JS.round(t.cal * Self.fatShare / 9))
+        t.carbs = uCarb > 0 ? uCarb : max(0, JS.round((t.cal - t.protein * 4 - t.fat * 9) / 4))
+        return t
+    }
+
+    /// fuelMealFrac: the share of the day's food expected by this hour.
+    static func mealFrac(_ h: Double) -> Double {
+        let c = mealCurve
+        if h <= c[0].0 { return 0 }
+        for i in 1..<c.count where h <= c[i].0 {
+            let (h0, f0) = c[i - 1], (h1, f1) = c[i]
+            return f0 + (f1 - f0) * (h - h0) / (h1 - h0)
+        }
+        return 1
+    }
+
+    public struct Scores: Equatable {
+        public var t = Targets()
+        public var frac = 1.0, waterFrac = 1.0, hour = 24.0, early = false
+        public var eff = Effective()
+        public var calR = 0.0, proteinR = 0.0, waterR = 0.0, calDay = 0.0
+        public var ahead = false, over = false
+        public var energy: Double? = nil, protScore: Double? = nil, fuel: Double? = nil, hydration: Double? = nil
+        public var sleep: Double? = nil, sleepHrs: Double? = nil
+    }
+    /// pillarScoresFor: the day's scores, against the pace by this hour (today) or the whole day.
+    public func scores(_ d: String? = nil) -> Scores {
+        let d = d ?? day.today
+        var o = Scores()
+        o.t = targets(d)
+        o.eff = Self.effective(fuel(d))
+        if d == day.today {
+            let h = day.hour
+            o.hour = h; o.waterFrac = Self.clamp((h - 7) / 14, 0, 1); o.frac = Self.mealFrac(h); o.early = o.waterFrac < 0.25
+        }
+        let f = max(o.frac, 0.05), fw = max(o.waterFrac, 0.05)
+        let overAt = Self.overFrom[o.t.goal] ?? 1.15, underAt = Self.underFrom[o.t.goal] ?? 0.9
+        o.calR = o.eff.cal / (o.t.cal * f); o.proteinR = o.eff.protein / (o.t.protein * f); o.waterR = o.eff.water / (o.t.water * fw)
+        o.calDay = o.eff.cal / o.t.cal
+        o.ahead = o.eff.cal > 0 && o.frac < 0.95 && o.calR > overAt && o.calDay <= overAt
+        o.over = o.calDay > overAt
+        if !o.early {
+            if o.eff.cal > 0 {
+                let e = o.calR
+                let en = JS.round(Self.clamp(e < underAt ? 100 - (underAt - e) * 200 : (o.calDay > overAt ? 100 - (o.calDay - overAt) * 100 : 100), 0, 100))
+                o.energy = en
+                if o.eff.hasProtein { o.protScore = JS.round(Self.clamp(100 * o.proteinR / 0.95, 0, 100)) }
+                o.fuel = o.eff.hasProtein ? JS.round(en * (1 - Self.proteinShare) + o.protScore! * Self.proteinShare) : en
+            }
+            if o.eff.water > 0 { o.hydration = JS.round(Self.clamp(100 * o.waterR / 0.9, 0, 100)) }
+        }
+        if let hrs = records.object("entry:\(d)")?.number("durationHrs"), hrs.isFinite, hrs > 0 {
+            o.sleepHrs = hrs
+            o.sleep = JS.round(Self.clamp(100 * (hrs - 4) / (sleepNeed - 4), 0, 100))
+        }
+        return o
+    }
+    /// sleepNeed: the learned need, held between 7 and 9 h; 8 h until there is one.
+    public var sleepNeed: Double {
+        let v = records.object("settings:sleepNeed")?.number("h") ?? 0
+        return v > 0 ? max(7, min(9, v)) : 8
+    }
+
+    // MARK: the week's readouts
+
+    public struct EnergyAvail: Equatable { public var ea: Double? = nil; public var days = 0; public var low = 25.0; public var reason: String? = nil }
+    /// pillarEnergyAvail7: the mean of the last seven days' energy availability, with four or more.
+    public func energyAvail7(_ d: String? = nil) -> EnergyAvail {
+        let d = d ?? day.today
+        var o = EnergyAvail()
+        if sex == "female" { o.low = Self.eaLow["female"]! }
+        let y = Day.shift(d, -1)
+        guard let w = weightUpTo(y), w > 0 else { o.reason = "weight"; return o }
+        guard let bf = bodyFat(y), bf > 0 else { o.reason = "bodyfat"; return o }
+        let all = logged
+        var eas: [Double] = []
+        for i in 1...Self.eaWindow {
+            let dd = Day.shift(d, -i)
+            let fe = Self.effective(fuel(dd))
+            if (!fe.fromHealth && fe.mealCount < 2) || fe.cal < 800 { continue }
+            let eee = JS.round(all.filter { $0.date == dd }.reduce(0) { $0 + Self.sessionKcal($1, w) })
+            eas.append(JS.round((fe.cal - eee) / (w * (1 - bf / 100))))
+        }
+        o.days = eas.count
+        if eas.count >= Self.eaMinDays { o.ea = JS.round(eas.reduce(0, +) / Double(eas.count)) } else { o.reason = "days" }
+        return o
+    }
+
+    public struct BodyTrend: Equatable { public var goal = "maintain"; public var pct: Double? = nil; public var score: Double? = nil }
+    /// pillarBodyTrend: the weight slope over four weeks against the goal's band.
+    public func bodyTrend() -> BodyTrend {
+        var o = BodyTrend()
+        if let g = records.object("settings:bodyGoal")?.string("dir"), ["lose", "maintain", "gain"].contains(g) { o.goal = g }
+        let pts = Self.weighIns(records).points.filter { $0.date >= Day.shift(day.today, -28) && $0.date <= day.today }
+        guard pts.count >= 4, let x0 = Day.number(pts[0].date) else { return o }
+        let xs = pts.map { Double(Day.number($0.date)! - x0) }, ys = pts.map(\.weight), n = Double(xs.count)
+        guard JS.round(xs.last!) >= 10 else { return o }
+        let mx = xs.reduce(0, +) / n, my = ys.reduce(0, +) / n
+        let sxx = xs.reduce(0) { $0 + ($1 - mx) * ($1 - mx) }
+        guard sxx > 0 else { return o }
+        var sxy = 0.0; for (i, x) in xs.enumerated() { sxy += (x - mx) * (ys[i] - my) }
+        let pct = sxy / sxx * 7 / my * 100
+        o.pct = pct
+        let band = Self.goalBands[o.goal] ?? Self.goalBands["maintain"]!
+        let dist = pct < band.0 ? band.0 - pct : (pct > band.1 ? pct - band.1 : 0)
+        o.score = JS.round(Self.clamp(100 - 100 * dist / 0.75, 0, 100))
+        return o
+    }
+
+    public struct Balance: Equatable { public var acwr: Double? = nil; public var sleepAvg: Double? = nil; public var score: Double? = nil; public var nights = 0 }
+    /// pillarBalance: this week's training against your usual week, and the week's sleep.
+    public func balance() -> Balance {
+        var o = Balance()
+        let sessions = Readings.sessions(records)
+        let line = Self.weighIns(records)
+        let g = content.guess
+        func loadOf(_ s: Session) -> Double {
+            s.type == "strength" ? Load.sessionLoad(s, bodyweight: line.points.isEmpty ? nil : line.on(s.date), content.library, guessId: { g($0)?.exerciseId })
+                : s.type == "run" ? ((s.distanceKm ?? 0) != 0 ? s.distanceKm! * 90 : (s.durationMin ?? 0) * 15) : 0
+        }
+        func within(_ from: String, _ to: String) -> [Double] {
+            sessions.filter { ($0.type == "strength" || $0.type == "run") && $0.date >= from && $0.date <= to }.map(loadOf).filter { $0 > 0 }
+        }
+        let t = day.today
+        let acute = within(Day.shift(t, -6), t), chronic = within(Day.shift(t, -27), t)
+        let a = acute.reduce(0, +), c = chronic.reduce(0, +) / 4
+        if chronic.count >= 3 && c > 0 { o.acwr = a / c }
+        let hrs = (0..<7).compactMap { records.object("entry:\(Day.shift(t, -$0))")?.number("durationHrs") }.filter { $0.isFinite && $0 > 0 }
+        o.nights = hrs.count
+        if hrs.count >= 3 {
+            let avg = hrs.reduce(0, +) / Double(hrs.count)
+            o.sleepAvg = avg
+            let need = sleepNeed
+            let sf = Self.clamp((avg - (need - 2)) / 2, 0, 1), lf = o.acwr.map { Self.clamp(1 - ($0 - 1) / 0.5, 0, 1) } ?? 1
+            o.score = JS.round(100 * (1 - (1 - sf) * (0.4 + 0.6 * (1 - lf))))
+        }
+        return o
+    }
+
+    // MARK: Charge
+
+    /// pillarDrains: low fuel and low water today, and under-fuelling over the week, once food
+    /// has been logged in the last fortnight.
+    public func drains() -> [Charge.Part] {
+        let d = day.today, from = Day.shift(d, -14)
+        let used = records.keys(prefix: "fuel:").contains { let dd = String($0.dropFirst(5)); return dd >= from && dd <= d }
+        guard used else { return [] }
+        var parts: [Charge.Part] = []
+        let p = scores(d)
+        if !p.early && p.eff.logged {
+            let fs = max(0, 1 - p.calR)
+            if p.eff.cal > 0 && fs > 0.1 && p.hour >= Self.drainFromHour { parts.append(.init(label: "low fuel", pts: JS.round(min(Self.fuelMax, (fs - 0.1) * 10)))) }
+            let okR = Self.waterClose / 100 * 0.9, ws = max(0, okR - p.waterR)
+            if p.eff.water > 0, let h = p.hydration, h < Self.waterClose { parts.append(.init(label: "low water", pts: JS.round(min(Self.waterMax, ws * 6)))) }
+        }
+        let ea = energyAvail7(d)
+        if let e = ea.ea, e < ea.low { parts.append(.init(label: "underfuelled", pts: JS.round(min(Self.eaMax, (ea.low - e) / 6)))) }
+        return parts.filter { $0.pts > 0 }
+    }
+}
+
+/* THE BANDS (scoreBand, bandSay): the same five words for every score, read against your own
+   days (Charge) or against a target (sleep, fuel, water). */
+public enum Band {
+    public struct Mark: Equatable { public var k: String; public var label: String }
+    public static func of(_ v: Double?, early: Bool, target: Bool) -> Mark? {
+        guard let v, !v.isNaN else { return nil }
+        if early { return Mark(k: "early", label: "Settling in") }
+        if target {
+            return v >= 95 ? Mark(k: "strong", label: "On target") : v >= 85 ? Mark(k: "good", label: "Close")
+                : v >= 70 ? Mark(k: "normal", label: "A bit short") : v >= 50 ? Mark(k: "below", label: "Short") : Mark(k: "low", label: "Well short")
+        }
+        return v >= 70 ? Mark(k: "strong", label: "Strong") : v >= 56 ? Mark(k: "good", label: "Good")
+            : v >= 45 ? Mark(k: "normal", label: "Normal") : v >= 31 ? Mark(k: "below", label: "Below normal") : Mark(k: "low", label: "Low")
+    }
+    static let say: [String: [String: (String, String, String)]] = [
+        "charge": ["strong": ("Ready to push", "You are well recovered.", "good"), "good": ("Good to go", "A bit above your normal.", "good"),
+                   "normal": ("On track", "A normal day for you.", ""), "below": ("Ease into it", "Keep it controlled.", "warn"),
+                   "low": ("Back off today", "Go light today.", "low")],
+        "sleep": ["strong": ("Well rested", "A full night.", "good"), "good": ("Rested", "A decent night.", "good"),
+                  "normal": ("A bit short", "A little under a full night.", ""), "below": ("Short night", "One short night costs little.", "warn"),
+                  "low": ("Very short night", "Keep today easy if it feels heavy.", "low")],
+        "fuel": ["strong": ("Fuelled well", "On your target.", "good"), "good": ("Fuelled", "Close to your target.", "good"),
+                 "normal": ("A bit behind", "A meal catches you up.", ""), "below": ("Behind", "Have a meal to catch up.", "warn"),
+                 "low": ("Well under today", "A proper meal will help.", "low")],
+        "hydration": ["strong": ("Well hydrated", "On your target.", "good"), "good": ("Hydrated", "Close to your target.", "good"),
+                      "normal": ("A bit behind", "A glass or two catches up.", ""), "below": ("Behind", "Have some water.", "warn"),
+                      "low": ("Well short", "Drink some water.", "low")],
+    ]
+    public struct Say: Equatable { public var t: String; public var p: String; public var k: String; public var key: String }
+    public static func say(_ kind: String, _ v: Double?, early: Bool = false) -> Say? {
+        guard let b = of(v, early: early, target: kind != "charge"), b.k != "early", let s = say[kind]?[b.k] else { return nil }
+        return Say(t: s.0, p: s.1, k: s.2, key: b.k)
+    }
+}
+
+/// num(): a whole number with thousands commas, as en-GB writes it.
+public func groupedNumber(_ v: Double) -> String {
+    let n = Int(JS.round(v)), s = String(abs(n))
+    var out = ""
+    for (i, c) in s.reversed().enumerated() { if i > 0 && i % 3 == 0 { out.append(",") }; out.append(c) }
+    return (n < 0 ? "-" : "") + String(out.reversed())
+}
+
+/// Number.prototype.toFixed: halves round away from zero ("0.25" to one place is "0.3").
+public func toFixed(_ v: Double, _ digits: Int) -> String {
+    let p = pow(10.0, Double(digits))
+    let r = (v * p).rounded(.toNearestOrAwayFromZero) / p
+    return String(format: "%.\(digits)f", r)
+}

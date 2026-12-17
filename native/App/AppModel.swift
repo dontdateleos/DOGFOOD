@@ -18,6 +18,8 @@ final class AppModel {
     var tab: Tab = .train
     var logOpen = false
     var logStage: LogStage = .warmup
+    /// Screenshots of the rest countdown: the log sheet logs the next set as it opens.
+    var restDemo = false
     var themeOverride: StudioMode? = nil
     var clock: Launch.Clock
 
@@ -27,7 +29,8 @@ final class AppModel {
         clock = launch.clock
         themeOverride = launch.theme
         let libURL = Bundle.main.url(forResource: "libraries", withExtension: "json")!
-        content = try! EngineContent(librariesJSON: Data(contentsOf: libURL))
+        let constURL = Bundle.main.url(forResource: "constants", withExtension: "json")
+        content = try! EngineContent(librariesJSON: Data(contentsOf: libURL), constantsJSON: constURL.flatMap { try? Data(contentsOf: $0) })
         container = try! DataStore.container(inMemory: launch.inMemory)
         let ctx = container.mainContext
         #if DEBUG
@@ -45,6 +48,7 @@ final class AppModel {
             case "log": logOpen = true; logStage = .warmup
             case "loglifts": logOpen = true; logStage = .lifts
             case "logcooldown": logOpen = true; logStage = .cooldown
+            case "rest": logOpen = true; logStage = .lifts; restDemo = true
             default: tab = Tab(rawValue: s) ?? .train
             }
         }

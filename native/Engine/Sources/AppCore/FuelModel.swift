@@ -1,0 +1,153 @@
+import Foundation
+import Engine
+import StoreCore
+
+/* Fuel (the old app's Fuel tab, fuelPaint): Nutrition and Hydration, Today and Week. Today on
+   Nutrition is one line of insight, Log meal, calories eaten against the day's target, protein,
+   today's nudge (fuelNudge) and More details; Hydration is the litres against the target, the
+   Hydration score and the water target. Week is a bar a day for the last seven days. */
+public struct FuelScreen {
+    public struct Row: Equatable {
+        public var key: String, title: String, sub: String, value: String?
+    }
+    public struct Bars: Equatable {
+        public var title: String, note: String
+        public var values: [Double], labels: [String], target: Double, text: [String]
+    }
+
+    public let scores: Pillars.Scores
+    public let targets: Pillars.Targets
+    /// The first day anything was logged started mid-day: no verdict on it.
+    public let firstDay: Bool
+    public let nudge: (t: String, p: String)?
+    public let ea: Pillars.EnergyAvail
+    public let trend: Pillars.BodyTrend
+    let days: [String]
+    let week: [Pillars.Effective]
+
+    public init(day: AppDay, records: RecordBag, content: EngineContent) {
+        let p = Pillars(day: day, records: records, content: content)
+        scores = p.scores()
+        targets = scores.t
+        firstDay = !records.keys(prefix: "fuel:").contains { k in
+            let d = String(k.dropFirst(5)); return d.count == 10 && d < day.today }
+        ea = p.energyAvail7()
+        trend = p.bodyTrend()
+        days = day.lastSevenDays
+        week = days.map { Pillars.effective(p.fuel($0)) }
+        // BEFORE AND AFTER A BIG SESSION (fuelNudge).
+        let t = targets
+        let dt = p.dayType(day.today)
+        let done = p.logged.filter { $0.date == day.today && $0.type != "mobility" }
+        let last = done.reduce(0.0) { max($0, $1.timestamp ?? 0) }
+        let pg = (t.weight ?? 0) > 0 ? max(20, JS.round(0.4 * t.weight! / 5) * 5) : 25
+        var n: (String, String)? = nil
+        if !done.isEmpty {
+            n = (last != 0 && day.nowMs - last < 3 * 3_600_000) ? ("Session done", "\(JS.str(pg)) g protein and some carbs in the next 2 h.") : nil
+        } else {
+            let runMin = p.daySessions(day.today).filter { $0.type == "run" }.map { Pillars.sessionHours($0) * 60 }.max() ?? 0
+            if runMin >= 75 { n = ("Long run today", "Take 30 to 60 g carbs an hour, and drink to thirst.") }
+            else if dt == "long" { n = ("Long run today", "Carbs 2 to 3 h before, protein after.") }
+            else if dt == "quality" { n = ("Hard run today", "Carbs 2 to 3 h before, protein after.") }
+            else if dt == "heavy" { n = ("Heavy lift today", "A carb meal 2 to 3 h before, \(JS.str(pg)) g protein after.") }
+        }
+        nudge = n.map { (t: $0.0, p: $0.1) }
+    }
+
+    var eff: Pillars.Effective { scores.eff }
+    var calm: Bool { scores.early || firstDay }
+
+    // MARK: Nutrition, today
+
+    /// The line under the tab: the status's two halves as one ("Good start. Your scores …").
+    public func insight(hydration: Bool) -> (text: String, band: Band.Mark?) {
+        let s = status(hydration: hydration)
+        let text = [s.t, s.p].filter { !$0.isEmpty }.joined(separator: ". ").replacingOccurrences(of: "..", with: ".")
+        return (text, heroBand(hydration: hydration))
+    }
+    public func status(hydration hydra: Bool) -> (t: String, p: String) {
+        let P = scores, cal = eff.cal, water = eff.water
+        if cal == 0 && water == 0 { return ("Nothing logged yet", "Log a meal or some water.") }
+        if P.early || (firstDay && (hydra ? water : cal) > 0) { return ("Good start", "Your scores fill in as the day goes on.") }
+        if hydra {
+            if water > 0, let b = Band.say("hydration", P.hydration) { return (b.t, b.p) }
+            return ("No water logged yet", "Add a glass and this fills in.")
+        }
+        if cal == 0 { return ("No meals logged yet", "Log a meal and this fills in.") }
+        if P.over { return ("Over target", "You are past today\u{2019}s calories.") }
+        if P.ahead { return ("Ahead of pace", "Eating early is fine. Go lighter later.") }
+        if let b = Band.say("fuel", P.fuel) { return (b.t, b.p) }
+        return ("Logged", "Your score fills in as the day goes on.")
+    }
+    func heroBand(hydration: Bool) -> Band.Mark? {
+        if hydration { return Band.of(scores.hydration, early: calm, target: true) }
+        if scores.over && scores.fuel != nil { return Band.Mark(k: "normal", label: "Over") }
+        return Band.of(scores.fuel, early: calm, target: true)
+    }
+
+    /// The big figure: calories eaten, the day's target, what is left.
+    public var calories: String { groupedNumber(eff.cal) }
+    public var calorieTarget: String { "/ " + groupedNumber(targets.cal) }
+    public var calorieFraction: Double { min(1, eff.cal / max(1, targets.cal)) }
+    public var calorieSub: String { eff.cal > targets.cal ? "\(groupedNumber(eff.cal - targets.cal)) over" : "\(groupedNumber(max(0, targets.cal - eff.cal))) left" }
+    public var proteinGrams: Double { eff.hasProtein ? JS.round(eff.protein) : 0 }
+    public var protein: String { JS.str(proteinGrams) }
+    public var proteinTarget: String { " / \(groupedNumber(targets.protein)) g" }
+    public var proteinFraction: Double { min(1, proteinGrams / max(1, targets.protein)) }
+
+    /// The rows under the figure; `more` opens More details.
+    public func rows(hydration: Bool, more: Bool = false) -> [Row] {
+        let P = scores
+        if hydration {
+            let hy = P.hydration
+            return [Row(key: "hscore", title: "Hydration score", sub: hy != nil ? "Against your pace so far" : (P.early ? "Fills in as the day goes on" : "Add water to see it"),
+                        value: hy.map(JS.str) ?? "-"),
+                    Row(key: "targets", title: "Water target", sub: targetsSub(hydration: true), value: nil)]
+        }
+        var out: [Row] = []
+        if let n = nudge { out.append(Row(key: "meal", title: n.t, sub: n.p, value: nil)) }
+        let meals = eff.mealCount
+        out.append(Row(key: "more", title: more ? "Fewer details" : "More details",
+                       sub: meals > 0 ? "\(meals) meal\(meals > 1 ? "s" : ""), \(groupedNumber(eff.cal)) cal\(eff.fromHealth ? " with Health" : "")" : "Score, targets, macros", value: nil))
+        if more {
+            let sc = P.fuel
+            out.append(Row(key: "score", title: "Fuel score", sub: sc != nil ? "Against your pace so far" : (P.early ? "Fills in as the day goes on" : "Log a meal to see it"), value: sc.map(JS.str) ?? "-"))
+            let eaSub = ea.ea != nil ? "Last 7 days. 45 or more is ideal" : ea.reason == "bodyfat" ? "Add your body fat" : ea.reason == "weight" ? "Add your weight" : "Needs 4 days of meals this week"
+            out.append(Row(key: "ea", title: "Energy availability", sub: eaSub, value: ea.ea.map(JS.str) ?? "-"))
+            let word = ["lose": "lose", "maintain": "stay", "gain": "gain"][trend.goal] ?? ""
+            let btSub = trend.pct.map { ($0 > 0 ? "+" : "") + toFixed($0, 2) + "% a week \u{00B7} " + word } ?? "Needs 4 weigh-ins in 10 days"
+            out.append(Row(key: "body", title: "Body trend", sub: btSub, value: trend.score.map(JS.str) ?? "-"))
+            out.append(Row(key: "targets", title: "Your targets", sub: targetsSub(hydration: false), value: nil))
+        }
+        return out
+    }
+    public func targetsSub(hydration: Bool) -> String {
+        hydration ? toFixed(targets.water / 1000, 1) + " L a day" : "\(groupedNumber(targets.cal)) cal \u{00B7} \(JS.str(targets.protein)) g protein"
+    }
+
+    // MARK: Hydration, today
+
+    public var waterTitle: String { "Water \u{00B7} target " + toFixed(targets.water / 1000, 1) + " L" }
+    public var waterFraction: Double { min(1, eff.water / max(1, targets.water)) }
+    public var waterDrunk: String { toFixed(eff.water / 1000, 1) + " L" }
+
+    // MARK: Week
+
+    static func dayLetter(_ d: String) -> String {
+        guard let n = Day.number(d) else { return "" }
+        return ["Th", "Fr", "Sa", "Su", "Mo", "Tu", "We"][((n % 7) + 7) % 7]
+    }
+    public var weekLabels: [String] { days.map(Self.dayLetter) }
+    public var weekBars: [Bars] {
+        let cals = week.map(\.cal), ps = week.map { $0.hasProtein ? JS.round($0.protein) : 0 }, ws = week.map { $0.water / 1000 }
+        var out = [Bars(title: "Calories", note: cals.contains { $0 > 0 } ? "" : "Nothing logged", values: cals, labels: weekLabels, target: targets.cal,
+                        text: cals.map { $0 > 0 ? groupedNumber($0) : "" })]
+        if ps.contains(where: { $0 > 0 }) {
+            out.append(Bars(title: "Protein", note: "", values: ps, labels: weekLabels, target: targets.protein, text: ps.map { $0 > 0 ? "\(JS.str($0)) g" : "" }))
+        }
+        let wl = ws.filter { $0 > 0 }
+        out.append(Bars(title: "Water", note: wl.isEmpty ? "" : toFixed(wl.reduce(0, +) / Double(wl.count), 1) + " L avg", values: ws, labels: weekLabels,
+                        target: targets.water / 1000, text: ws.map { $0 > 0 ? toFixed($0, 1) + " L" : "" }))
+        return out
+    }
+}

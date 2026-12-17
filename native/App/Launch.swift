@@ -7,7 +7,7 @@ import AppCore
      -PMNow 2026-06-17T07:30:00+10:00   the app's clock stands still at this moment
      -PMTimeZone Australia/Brisbane     the zone "today" and times are read in
      -PMTheme white|black          the Studio theme, whatever studio:mode says
-     -PMScreen train|fuel|recover|build|track|log|loglifts|logcooldown   open on this screen
+     -PMScreen train|fuel|recover|build|track|log|loglifts|logcooldown|rest   open on this screen
      -PMInMemory YES               a store that is not kept
 
    The screenshot job passes the first four, so the screens show the sample on the day the web

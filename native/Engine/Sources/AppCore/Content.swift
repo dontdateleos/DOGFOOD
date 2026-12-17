@@ -12,8 +12,17 @@ public struct EngineContent {
     public let warmup: Warmup.Content
     /// Ids of library exercises with longLengthBias (they credit stretch time in the week's ledger).
     public let longLengthBias: Set<String>
+    /// COND_BY_KEY from spec/constants.json: each finisher and metcon's effort and recovery cost
+    /// (what a logged result costs Charge). Empty without the constants.
+    public let condItems: [String: Charge.CondItem]
 
-    public init(librariesJSON data: Data) throws {
+    public init(librariesJSON data: Data, constantsJSON: Data? = nil) throws {
+        if let c = constantsJSON, let root = try? JSONParser.parse(bytes: Array(c)),
+           let cond = root["constants"]?["COND_BY_KEY"]?.object {
+            var items: [String: Charge.CondItem] = [:]
+            for m in cond.members { if let it = RecordBag.decode(m.value, as: Charge.CondItem.self) { items[m.key] = it } }
+            condItems = items
+        } else { condItems = [:] }
         let root = try JSONParser.parse(bytes: Array(data))
         guard let libs = root["libraries"]?.object, let ex = libs["EXERCISE_LIBRARY"]?.object else {
             throw CocoaError(.fileReadCorruptFile)

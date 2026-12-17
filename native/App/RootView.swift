@@ -14,6 +14,8 @@ struct RootView: View {
                 Group {
                     switch app.tab {
                     case .train: TrainView(topInset: geo.safeAreaInsets.top)
+                    case .fuel: FuelView(topInset: geo.safeAreaInsets.top)
+                    case .recover: RecoverView(topInset: geo.safeAreaInsets.top)
                     default: PlaceholderView(tab: app.tab, topInset: geo.safeAreaInsets.top)
                     }
                 }

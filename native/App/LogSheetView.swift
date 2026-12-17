@@ -12,6 +12,8 @@ struct LogSheetView: View {
     @State private var openedAt = Date()
     @State private var editing: (lift: Int, set: Int, field: String)? = nil
     @State private var editText = ""
+    @State private var rest: RestTimer?
+    @State private var restClosed = false
 
     var body: some View {
         let theme = app.theme
@@ -42,9 +44,31 @@ struct LogSheetView: View {
                 }
             }
             .ignoresSafeArea(edges: .bottom)
+            .overlay {
+                if let r = rest, !restClosed {
+                    TimelineView(.periodic(from: .now, by: 0.25)) { _ in
+                        RestView(theme: theme, timer: r, nowMs: nowMs, next: sheet?.restNext,
+                                 close: { restClosed = true },
+                                 addThirty: { rest?.addThirty() },
+                                 skip: { rest = nil; restClosed = false })
+                    }
+                    .transition(.opacity.combined(with: .offset(y: 24)))
+                }
+            }
+        }
+        .task(id: rest?.endsAtMs) {
+            // The rest ends on its own when the time is up.
+            guard let r = rest else { return }
+            let ms = r.leftMs(nowMs)
+            if ms > 0 { try? await Task.sleep(for: .milliseconds(Int(ms))) }
+            if !Task.isCancelled, rest == r { rest = nil; restClosed = false }
         }
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
-        .onAppear { if sheet == nil { sheet = LogSheet(app.today); openedAt = app.clock.now } }
+        .onAppear {
+            if sheet == nil { sheet = LogSheet(app.today); openedAt = app.clock.now }
+            // Screenshots of the countdown: log the next set as the sheet opens.
+            if app.restDemo, let n = sheet?.next { app.restDemo = false; toggleSet(n.lift, n.set) }
+        }
         .alert(editing?.field == "kg" ? "Kg" : "Reps", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
             TextField("", text: $editText).keyboardType(.decimalPad)
             Button("Done") { commitEdit() }
@@ -344,7 +368,13 @@ struct LogSheetView: View {
         s.lifts[li].sets[si].done.toggle()
         sheet = s
         writeDraft(s)
+        // Ticking a set starts the rest it calls for (restNow); unticking leaves the clock alone.
+        if s.lifts[li].sets[si].done {
+            rest = RestTimer(seconds: s.restSeconds(lift: li, picked: nil), nowMs: nowMs)
+            restClosed = false
+        }
     }
+    private var nowMs: Double { app.clock.now.timeIntervalSince1970 * 1000 }
     private func setRir(_ li: Int, _ r: Int) {
         guard var s = sheet else { return }
         s.lifts[li].rir = s.lifts[li].rir == r ? nil : r
