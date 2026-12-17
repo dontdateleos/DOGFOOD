@@ -7,37 +7,43 @@ import StoreCore
    Swap exercise and Add a lift (a list to pick from), Edit tags, the daily injury check and the
    day options (Change today's plan, or a day tapped on the week). */
 
-/// The sheet's frame: the title with CLOSE, the band at the top, a hairline over it.
+/// The sheet's frame, as the old app's Studio sheets: the tab's band at the top, a round ×, the
+/// title big and thin over a hairline, then the content; `gap` leaves the screen above it dimmed.
 struct StudioSheetFrame<Content: View>: View {
     @Environment(AppModel.self) private var app
     let title: String
+    var gap: CGFloat = 0
     let close: () -> Void
     @ViewBuilder var content: () -> Content
 
     var body: some View {
         let theme = app.theme
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(title.uppercased()).studio(11, 500, tracking: 0.99).sheetTitleRise()
-                Spacer()
-                Button(action: close) { Text("CLOSE").studio(11, 500, tracking: 0.99).frame(minHeight: 40).contentShape(Rectangle()) }
-                    .buttonStyle(.studio)
-            }
-            .foregroundStyle(theme.ink)
-            .padding(.bottom, 8)
-            content()
-        }
-        .padding(.top, 16).padding(.horizontal, gutter).padding(.bottom, 22)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(alignment: .top) {
-            VStack(spacing: 0) {
-                theme.band(.train).frame(height: 32)
-                LinearGradient(colors: [theme.band(.train), theme.band(.train).opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 32)
+        GeometryReader { geo in
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Spacer()
+                    CloseButton(theme: theme, size: 42, action: close)
+                }
+                .padding(.top, gap > 0 ? 22 : geo.safeAreaInsets.top + 14)
+                Text(title).studio(40, 300, tracking: -1.2).foregroundStyle(theme.ink).lineLimit(2).minimumScaleFactor(0.7)
+                    .sheetTitleRise().padding(.top, gap > 0 ? -38 : 0)
+                Rule(theme: theme).padding(.top, 14).padding(.bottom, 10)
+                content()
                 Spacer(minLength: 0)
             }
+            .padding(.horizontal, gutter).padding(.bottom, 22)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(alignment: .top) {
+                VStack(spacing: 0) {
+                    theme.band(.train).frame(height: (gap > 0 ? 90 : geo.safeAreaInsets.top + 90))
+                    LinearGradient(colors: [theme.band(.train), theme.band(.train).opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 70)
+                    Spacer(minLength: 0)
+                }
+            }
+            .background(theme.paper)
+            .padding(.top, gap)
         }
-        .background(theme.paper.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(theme.ink).frame(height: 1) }
+        .ignoresSafeArea(edges: [.top, .bottom])
     }
 }
 
@@ -55,7 +61,7 @@ struct PickListSheet: View {
 
     var body: some View {
         let theme = app.theme
-        StudioSheetFrame(title: title, close: close) {
+        StudioSheetFrame(title: title, gap: 105, close: close) {
             if let lead { Text(lead).studio(15, 400).foregroundStyle(theme.ink).padding(.vertical, 8).fixedSize(horizontal: false, vertical: true) }
             if search {
                 TextField("Search a lift", text: $q)
@@ -106,7 +112,7 @@ struct TagsSheet: View {
 
     var body: some View {
         let theme = app.theme
-        StudioSheetFrame(title: "Edit tags", close: close) {
+        StudioSheetFrame(title: "Edit tags", gap: 300, close: close) {
             Text(name).studio(22, 300).foregroundStyle(theme.ink).padding(.vertical, 8)
             Text("AREA").studio11dim(theme).padding(.top, 8)
             Picker("Area", selection: $area) { ForEach(areas, id: \.key) { Text($0.label).tag($0.key) } }
@@ -133,22 +139,22 @@ struct InjuryCheckSheet: View {
         let theme = app.theme
         StudioSheetFrame(title: "Injury check", close: close) {
             ForEach(Array(items.enumerated()), id: \.offset) { i, it in
-                Text(it.question).studio(22, 300).foregroundStyle(theme.ink).padding(.top, i == 0 ? 8 : 22)
-                HStack(spacing: 4) {
+                Text(it.question.uppercased()).studio(12, 500, tracking: 1.2).foregroundStyle(theme.ink).padding(.top, i == 0 ? 14 : 26)
+                HStack(spacing: 5) {
                     ForEach(0...10, id: \.self) { v in
                         let on = picks.indices.contains(i) && picks[i] == v
                         Button { if picks.indices.contains(i) { picks[i] = v } } label: {
                             Text("\(v)").studio(14, 500).foregroundStyle(on ? theme.paper : theme.ink)
-                                .frame(maxWidth: .infinity).frame(height: 34)
-                                .background(Circle().fill(on ? theme.ink : .clear))
-                                .overlay(Circle().strokeBorder(v == it.last ? theme.ink : theme.line, lineWidth: v == it.last ? 1.5 : 1))
+                                .frame(maxWidth: .infinity).frame(height: 44)
+                                .background(RoundedRectangle(cornerRadius: 8).fill(on ? theme.ink : .clear))
+                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(v == it.last ? theme.ink : theme.line, lineWidth: v == it.last ? 1.5 : 1))
                         }
                         .buttonStyle(.studio)
                         .accessibilityLabel("\(it.part), \(v)")
                     }
                 }
                 .padding(.top, 12)
-                Text(it.hint).studio(12, 400).foregroundStyle(theme.dim).padding(.top, 8)
+                Text(it.hint).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 8)
                 FlowChips(chips: it.chips.map(\.label), on: Set(flags.indices.contains(i) ? it.chips.filter { flags[i].contains($0.key) }.map(\.label) : []), theme: theme) { label in
                     guard flags.indices.contains(i), let c = it.chips.first(where: { $0.label == label }) else { return }
                     if let k = flags[i].firstIndex(of: c.key) { flags[i].remove(at: k) } else { flags[i].append(c.key) }
@@ -227,7 +233,7 @@ struct DayOptionsSheet: View {
     var body: some View {
         let theme = app.theme
         let o = TrainMore.dayOptions(date, day: app.day, records: app.records, content: app.content, charge: app.chargeNow)
-        StudioSheetFrame(title: o.title, close: close) {
+        StudioSheetFrame(title: o.title, gap: 105, close: close) {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(Array(o.now.enumerated()), id: \.offset) { _, n in
                     HStack(spacing: 10) {
