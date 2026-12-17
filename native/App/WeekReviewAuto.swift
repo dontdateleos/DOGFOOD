@@ -25,7 +25,7 @@ private struct WeekReviewAutoTicker: ViewModifier {
     @Environment(\.scenePhase) private var phase
     func body(content: Content) -> some View {
         content
-            .task {
+            .task { @MainActor in
                 _ = AppModel.openedAt
                 try? await Task.sleep(for: .seconds(9))
                 while !Task.isCancelled {
@@ -35,7 +35,7 @@ private struct WeekReviewAutoTicker: ViewModifier {
             }
             .onChange(of: phase) { _, p in
                 guard p == .active else { return }
-                Task { try? await Task.sleep(for: .seconds(2.5)); app.weekReviewTick() }
+                Task { @MainActor in try? await Task.sleep(for: .seconds(2.5)); app.weekReviewTick() }
             }
     }
 }
