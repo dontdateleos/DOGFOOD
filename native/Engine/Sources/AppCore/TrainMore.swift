@@ -1,0 +1,360 @@
+import Foundation
+import Engine
+import StoreCore
+
+/* Train, under the session card: the rows (the change made to today, Warm-up, Cooldown, Change
+   today's plan), the card at the top of the stack, the daily injury check it opens, the day
+   options sheet (openDayActions and its Studio wrapper: Trim, Move, Swap, Edit, Skip), the
+   Charge line on the bedtime note (chargeAdjustFor) and the floating button with its strip.
+   Words as the old app's. */
+public enum TrainMore {
+    public struct Row: Equatable {
+        public var title: String, sub: String, meta: String
+    }
+
+    // MARK: rows
+
+    static func nMoves(_ n: Int) -> String { n > 0 ? "\(n) move\(n == 1 ? "" : "s")" : "" }
+
+    /// Warm-up and Cooldown: hidden on an empty day and once today's session of the kind is saved.
+    public static func warmupRow(_ t: Today, _ l: LogSheet) -> Row? {
+        guard t.block != nil, t.loggedKey == nil, let w = l.warmup, w.total > 0 else { return nil }
+        return Row(title: "Warm-up", sub: nMoves(w.total), meta: w.minutes.map { "~\(JS.str(JS.round($0))) min" } ?? "")
+    }
+    public static func cooldownRow(_ t: Today, _ l: LogSheet) -> Row? {
+        guard t.block != nil, t.loggedKey == nil, let c = l.cooldown, c.total > 0 else { return nil }
+        let m = Warmup.cooldownMinutes(t.warmupDay(), content: t.content.warmup)
+        return Row(title: "Cooldown", sub: nMoves(c.total), meta: m > 0 ? "~\(JS.str(JS.round(m))) min" : "")
+    }
+
+    /// The change made to today, said as a row: the deload week first, then a lever accepted from
+    /// a card ("-1 rep", From an accepted recommendation today · Back to as planned).
+    public static func alertRow(_ t: Today) -> Row? {
+        guard let b = t.block, ["strength", "run"].contains(b.string("type") ?? "") else { return nil }
+        if b.string("type") == "strength", PlanBridge.planner(t.records, content: t.content, today: t.day.today).deloadWeek(t.day.today) {
+            return Row(title: "~50% volume", sub: "Deload week \u{00B7} stop 4-5 reps short of failure", meta: "")
+        }
+        guard let a = t.records.object("todayAdjustment:\(t.day.today)"), let lever = a.string("lever"), let d = a.number("delta") else { return nil }
+        let sign = d > 0 ? "+" : ""
+        let ds = JS.str(d)
+        let text: String?
+        switch lever {
+        case "reps": text = "\(sign)\(ds) rep\(abs(d) == 1 ? "" : "s")"
+        case "sets": text = "\(sign)\(ds) set\(abs(d) == 1 ? "" : "s")"
+        case "weight": text = "\(sign)\(ds)% weight"
+        case "distance": text = "\(sign)\(ds)% distance"
+        case "pace": text = d > 0 ? "~\(ds)% slower pace" : "~\(JS.str(abs(d)))% faster pace"
+        default: text = nil
+        }
+        guard let text else { return nil }
+        return Row(title: text, sub: "From an accepted recommendation today \u{00B7} Back to as planned", meta: "")
+    }
+    /// revertTodayAdjustment: back to the plan as it was built.
+    public static func revertAdjustment(today: String) -> [RecordWrite] { [("todayAdjustment:\(today)", nil)] }
+
+    // MARK: the floating button and the strip
+
+    /// logFab's word.
+    public static func fabWord(_ t: Today) -> String {
+        t.loggedKey != nil ? "Edit" : t.startedAtMs != nil ? "Resume" : t.block == nil ? "Log" : "Start"
+    }
+    /// Hold to log is armed while today's lift is planned and not started.
+    public static func holdArmed(_ t: Today) -> Bool {
+        t.block?.string("type") == "strength" && t.loggedKey == nil && t.startedAtMs == nil
+    }
+    /// The strip under the rows, only once logging has started.
+    public static func strip(_ t: Today) -> String? {
+        guard t.startedAtMs != nil || t.loggedKey != nil else { return nil }
+        return t.loggedKey != nil ? "Swipe down to edit today\u{2019}s session" : "Swipe down to resume logging"
+    }
+
+    // MARK: Charge and the weights (chargeAdjustFor)
+
+    public static let loadCap = 0.05, loadPrior = 0.01
+    public struct ChargeAdjust: Equatable { public var charge: Double, adj: Double, flat: Bool, learned: Bool }
+    public static func chargeAdjust(_ kind: String, charge: Double?, learned: Readiness.Learned?) -> ChargeAdjust? {
+        guard let C = charge else { return nil }
+        var per10 = loadPrior, flat = false, isLearned = false
+        if let c = learned?.calib[kind] {
+            isLearned = true
+            if !(c.per10 > 0) || !(c.r > 0.1) { per10 = 0; flat = true } else { per10 = c.per10 }
+        }
+        let adj = max(-loadCap, min(loadCap, per10 * (C - 50) / 10))
+        return ChargeAdjust(charge: C, adj: adj, flat: flat, learned: isLearned)
+    }
+    /// chargeWeight: the weight at today's Charge, to the plate step.
+    public static func chargeWeight(_ w: Double, adj: Double) -> Double {
+        guard w > 0, adj != 0 else { return w }
+        let step = w >= 40 ? 2.5 : w >= 10 ? 1 : 0.5
+        return JS.round(w * (1 + adj) / step) * step
+    }
+    /// The bedtime note's last line: what that night buys tomorrow.
+    public static func bedtimeNext(kind: String, pred: Double?, learned: Readiness.Learned?) -> String? {
+        guard let p = pred, let a = chargeAdjust(kind == "run" ? "run" : "lift", charge: p, learned: learned), !a.flat else { return nil }
+        if kind == "run" { return p >= 70 ? "Wake near \(JS.str(p)) and tomorrow\u{2019}s run gets strides." : nil }
+        let pct = JS.round(abs(a.adj) * 1000) / 10
+        return pct >= 1 ? "Wake near \(JS.str(p)) and tomorrow\u{2019}s weights go \(a.adj > 0 ? "up" : "down") \(JS.str(pct))%." : nil
+    }
+
+    // MARK: the card stack
+
+    public struct Card: Equatable {
+        public var type: String, title: String, signals: [String]
+    }
+
+    /// The cards this port builds, in the old app's order: the daily injury check
+    /// (buildInjuryCheckCard) and one "Modify around" per live injury. A card answered today
+    /// stays answered (dropDecidedCards).
+    public static func cards(_ t: Today) -> [Card] {
+        var out: [Card] = []
+        let today = t.day.today
+        var stale: [(part: String, days: Int, said: Double)] = []
+        for k in t.records.keys(prefix: "injury:") {
+            guard let o = t.records.object(k), o.bool("resolved") != true, let date = o.string("date"),
+                  let said = o.number("initialSeverity") else { continue }
+            let since = o.string("confirmedOn") ?? date
+            let days = Day.between(since, today)
+            if days < 1 { continue }
+            stale.append((o.string("part") ?? "", days, said))
+        }
+        if !stale.isEmpty {
+            var s = stale.map { "\($0.part): last rated \(JS.str($0.said)) out of 10\($0.days == 1 ? " yesterday" : ", \($0.days) days ago")." }
+            s.append("Check opens on that number. If nothing changed it is one tap.")
+            out.append(Card(type: "injury_check", title: stale.count == 1 ? "How is the \(stale[0].part) today?" : "How are your \(stale.count) injuries today?", signals: s))
+        }
+        var areas: [String: [String]] = [:]
+        for e in t.plannedExercises { if let a = e.string("area") { areas[a, default: []].append(e.string("name") ?? "") } }
+        let lib = t.content.planLibraries["INJURY_PROTOCOLS"], tendon = t.content.planConstants["TENDINOPATHY_PROTOCOL"]
+        for (inj, sev) in t.activeInjuries {
+            let p = inj.part.lowercased()
+            let area: String? = p.contains("calf") ? "calves" : p.contains("ankle") ? "ankles" : p.contains("knee") ? "quads_knees"
+                : p.contains("hip") ? "hips" : p.contains("hamstring") ? "hamstrings" : p.contains("shoulder") ? "shoulders"
+                : p.contains("back") ? "lower_back" : (p.contains("neck") || p.contains("thoracic")) ? "thoracic" : nil
+            let tier = sev >= 6 ? "high" : sev >= 3 ? "mid" : "low"
+            var s = ["Current severity \(String(format: "%.1f", sev)) (onset \(inj.date ?? ""))", "Avoid movements loading this area directly today"]
+            if let a = area, let names = areas[a], !names.isEmpty {
+                s.append("Planned exercises affected: \(names.joined(separator: ", ")) \u{2014} consider reducing load/volume or substituting")
+            }
+            if inj.type == "tendinopathy" {
+                let label = area == "calves" ? "(Achilles)" : area == "quads_knees" ? "(patellar)" : ""
+                s.append("Tendinopathy protocol \(label): \(tendon[tier].str ?? "")")
+            } else if let a = area, let line = lib[a][tier].str {
+                s.append(line)
+            }
+            out.append(Card(type: "modify", title: "Modify around: \(inj.part)", signals: s))
+        }
+        // dropDecidedCards
+        var byTitle = Set<String>(), byType = Set<String>()
+        for k in t.records.keys(prefix: "rec:\(today):") {
+            guard let r = t.records.object(k), let ty = r.string("type") else { continue }
+            if let ti = r.string("title") { byTitle.insert(ty + "|" + ti) } else { byType.insert(ty) }
+        }
+        return out.filter { !byTitle.contains($0.type + "|" + $0.title) && !byType.contains($0.type) }
+    }
+
+    /// logRecDecision: the answer, kept for today. The toast says Accepted or Dismissed.
+    public static func decide(_ c: Card, accepted: Bool, today: String, nowMs: Double) -> [RecordWrite] {
+        let id = JS.str(nowMs.rounded())
+        return [("rec:\(today):\(id)", .object(JSONObject([
+            ("date", .string(today)), ("type", .string(c.type)), ("title", .string(c.title)), ("meta", .object(JSONObject())),
+            ("decision", .string(accepted ? "accepted" : "dismissed")), ("timestamp", .number(JSONNumber(nowMs.rounded())))])))]
+    }
+
+    // MARK: the daily injury check (openInjuryCheckSheet)
+
+    public struct Chip: Equatable { public var key: String, label: String, on: Bool }
+    public struct InjuryItem: Equatable {
+        public var id: String, part: String, last: Int, chips: [Chip]
+        public var question: String { "How is the \(part.lowercased()) today?" }
+        public var hint: String { "Outlined is your last rating, \(last). 0 means gone." }
+    }
+    static let redFlagChips: [(k: String, label: String, say: String, re: [String]?)] = [
+        ("pop", "Popped, then swelled", "A pop with swelling", nil),
+        ("weight", "Can\u{2019}t put weight on it", "Can\u{2019}t bear weight", ["knee", "ankle", "foot", "heel", "leg", "hip", "calf", "shin", "achilles", "toe"]),
+        ("numb", "Numb or weak", "Numbness or weakness", nil),
+        ("night", "Hurts at night or rest", "Pain at night or rest", nil),
+        ("saddle", "Bladder or groin numb", "Bladder or groin changes", ["back", "spine", "lumbar", "sacro", "hip", "glute"]),
+        ("calf", "Calf hot and swollen", "A hot, swollen calf", ["calf", "leg", "shin", "achilles", "knee", "ankle"]),
+    ]
+    public static func injuryItems(_ records: RecordBag) -> [InjuryItem] {
+        records.keys(prefix: "injury:").compactMap { k in
+            guard let o = records.object(k), o.bool("resolved") != true, let sev = o.number("initialSeverity") else { return nil }
+            let part = o.string("part") ?? "injury"
+            let flags = o.strings("redFlags") ?? []
+            let chips = redFlagChips.filter { c in c.re.map { $0.contains { part.lowercased().contains($0) } } ?? true }
+                .map { Chip(key: $0.k, label: $0.label, on: flags.contains($0.k)) }
+            return InjuryItem(id: o.string("id") ?? String(k.dropFirst(7)), part: part, last: max(1, min(10, Int(JS.round(sev)))), chips: chips)
+        }
+    }
+    /// The button says what saving will mean.
+    public static func injuryButton(_ items: [InjuryItem], picks: [Int]) -> String {
+        let moved = zip(items, picks).map { $1 - $0.last }
+        if items.count == 1, let v = picks.first {
+            return v == 0 ? "Gone \u{00B7} mark it healed" : moved[0] == 0 ? "Same as last time" : "\(moved[0] < 0 ? "Better" : "Worse") \u{00B7} save \(v)/10"
+        }
+        return moved.allSatisfy { $0 == 0 } ? "Same as last time" : "Save"
+    }
+    /// applyInjuryCheckin for each, and the toast.
+    public static func saveInjuryCheck(_ items: [InjuryItem], picks: [Int], flags: [[String]], records: RecordBag, day: AppDay) -> (writes: [RecordWrite], toast: String) {
+        var writes: [RecordWrite] = []
+        var flagged = false, healed = 0
+        let today = day.today
+        for (i, it) in items.enumerated() {
+            let key = "injury:\(it.id)"
+            guard var o = records.object(key), let rec = records.decode(key, as: InjuryRecord.self) else { continue }
+            let v = Double(picks[i])
+            if o["onsetSeverity"] == nil || o["onsetSeverity"] == .null { o["onsetSeverity"] = o["initialSeverity"] ?? .null }
+            o["prevSeverity"] = .number(JSONNumber(rec.severityNow(today: today, nowMs: day.nowMs, timeZone: day.timeZone)))
+            var ck = (o.objects("checkins") ?? []).filter { $0.string("d") != today }
+            ck.append(JSONObject([("d", .string(today)), ("v", .number(JSONNumber(v)))]))
+            o["checkins"] = .array(ck.suffix(60).map { .object($0) })
+            o["redFlags"] = .array(flags[i].map { .string($0) })
+            o["confirmedOn"] = .string(today)
+            if v <= 0 {
+                o["resolved"] = .bool(true); o["resolvedOn"] = .string(today); healed += 1
+            } else {
+                o["initialSeverity"] = .number(JSONNumber(v)); o["decayFrom"] = .string(today)
+                if redFlag(o, today: today) != nil { flagged = true }
+            }
+            writes.append((key, .object(o)))
+        }
+        return (writes, flagged ? "Saved \u{00B7} see a physio or doctor" : healed > 0 ? "Saved \u{00B7} marked healed" : "Injury check saved")
+    }
+    /// injuryRedFlag: when to see someone, only from your own answers.
+    public static func redFlag(_ o: JSONObject, today: String) -> String? {
+        if o.bool("resolved") == true { return nil }
+        let flags = o.strings("redFlags") ?? []
+        if let c = redFlagChips.first(where: { flags.contains($0.k) }) { return c.say }
+        let sev = o.number("initialSeverity") ?? 0
+        if sev >= 8, o.string("confirmedOn") != nil { return "Rated \(Int(JS.round(sev))) of 10" }
+        let ck = (o.objects("checkins") ?? []).map { $0.number("v") ?? 0 }
+        if ck.count > 3 {
+            let tail = Array(ck.suffix(4))
+            if (1..<tail.count).allSatisfy({ tail[$0] > tail[$0 - 1] }) { return "Worse three check-ins running" }
+        }
+        let win = ["tendinopathy": 42, "sprain_strain": 14][o.string("type") ?? ""] ?? 14
+        let age = o.string("date").map { Day.between($0, today) } ?? 0
+        if age >= win, o.string("confirmedOn") != nil {
+            let cutoff = Day.shift(today, -win)
+            let then = (o.objects("checkins") ?? []).filter { ($0.string("d") ?? "") <= cutoff }.last
+            let before = then?.number("v") ?? o.number("onsetSeverity") ?? sev
+            if sev >= 3, sev >= before { return "No better in \(win >= 42 ? "6 weeks" : "2 weeks")" }
+        }
+        return nil
+    }
+
+    // MARK: day options (openDayActions, Studio)
+
+    public static let dayFull = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    public static let dayShort = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    static let monthShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+    public struct DayOptions: Equatable {
+        public enum Act: String, Equatable { case trim, best, liftFirst, edit, add, skip, clear, off, on }
+        public struct Sub: Equatable { public var label: String, act: Act, slot: String? = nil }
+        public struct OptRow: Equatable {
+            public var key: String, title: String, sub: String, tag: String?
+            public var subs: [Sub]
+        }
+        public struct Cell: Equatable { public var date: String, wd: String, dn: String, marks: [String], isSelf: Bool, disabled: Bool }
+        public struct Now: Equatable { public var kind: String?; public var title: String; public var slot: String? }
+        public var date: String
+        public var title: String
+        public var now: [Now]
+        public var note: String?
+        public var rows: [OptRow]
+        public var strip: [Cell]
+        public var locked: Bool
+        public var tip: String
+        public var startAsPlanned: Bool
+    }
+
+    public static func dayOptions(_ date: String, day: AppDay, records: RecordBag, content: EngineContent, charge: Double?) -> DayOptions {
+        let today = day.today
+        let p = PlanBridge.planner(records, content: content, today: today)
+        let mon = Day.weekStart(date)
+        let dates = (0..<7).map { Day.shift(mon, $0) }
+        let parts = date.split(separator: "-").compactMap { Int($0) }
+        let at = Day.weekdayMon0(date)
+        let title = "\(dayFull[at]) \(parts[2]) \(monthShort[parts[1] - 1])\(date == today ? " \u{00B7} today" : "")"
+        let blocks = ["am", "pm"].compactMap { s in records.object("weekplan:\(date):\(s)").map { (slot: s, block: $0) } }
+        let off = records["dayoff:\(date)"] != nil
+        let logged = Set(records.keys(prefix: "training:").compactMap { records.object($0)?.string("date") })
+        let locked = date < today || logged.contains(date)
+        func titleOf(_ b: JSONObject) -> String { p.sessionTitle(PlanBridge.value(.object(b))) }
+        let now: [DayOptions.Now] = off ? [.init(kind: nil, title: "Not training", slot: nil)]
+            : blocks.isEmpty ? [.init(kind: nil, title: "Nothing planned", slot: nil)]
+            : blocks.map { .init(kind: $0.block.string("type"), title: titleOf($0.block), slot: blocks.count > 1 ? ($0.slot == "am" ? "AM" : "PM") : nil) }
+        var strip: [DayOptions.Cell] = []
+        if !locked {
+            for o in dates where o >= today {
+                var marks: [String] = []
+                if records["dayoff:\(o)"] != nil { marks = ["\u{00D7}"] }
+                else { for s in ["am", "pm"] { if let b = records.object("weekplan:\(o):\(s)") { marks.append(b.string("type") ?? "") } } }
+                let me = o == date
+                strip.append(.init(date: o, wd: dayShort[Day.weekdayMon0(o)], dn: String(Int(o.suffix(2)) ?? 0), marks: marks, isSelf: me, disabled: me || logged.contains(o)))
+            }
+        }
+        let isToday = date == today
+        // Today's charge note and its offers (renderTodayWorkoutSummary's charge-note).
+        var note: String? = nil, trim = false, runFirst = false
+        let todayBlock = blocks.first { $0.block.string("type") == "strength" }
+        if isToday, let ch = charge, todayBlock != nil,
+           !records.keys(prefix: "training:\(today):").contains(where: { records.object($0)?.string("type") == "strength" }) {
+            runFirst = p.runBeforeLift()
+            var say = ""
+            if ch < 35 { say = "Charge is \(JS.str(ch)), low for a lifting session. Keep the main lifts and drop the rest, or move it to a fresher day."; trim = true }
+            if runFirst { say = (say.isEmpty ? "" : say + " ") + "Today\u{2019}s run is planned before the lift. Lifting first costs the run less than running first costs the lift." }
+            note = say.isEmpty ? nil : say
+        }
+        let hasBlocks = !blocks.isEmpty
+        var rows: [DayOptions.OptRow] = []
+        if !locked {
+            if trim { rows.append(.init(key: "trim", title: "Trim it", sub: "Main lifts only, same weights", tag: "Suggested", subs: [.init(label: "Trim it", act: .trim)])) }
+            if hasBlocks || off { rows.append(.init(key: "move", title: "Move", sub: "Another day this week", tag: nil, subs: [])) }
+            let sport = blocks.contains { $0.block.object("details")?.string("sport") != nil || $0.block.string("type") == "sport" }
+            var swap: [DayOptions.Sub] = runFirst ? [.init(label: "Lift first, run after", act: .liftFirst)] : []
+            swap.append(.init(label: sport ? "Rained off? Swap for the best workout" : "The best session", act: .best))
+            rows.append(.init(key: "swap", title: "Swap", sub: "For a better session", tag: nil, subs: swap))
+        }
+        var edit: [DayOptions.Sub] = blocks.map { .init(label: "Edit \(titleOf($0.block))", act: .edit, slot: $0.slot) }
+        if !locked && !off && blocks.count < 2 {
+            edit.append(.init(label: hasBlocks ? "Add a second session" : "Add a session", act: .add, slot: blocks.contains { $0.slot == "am" } ? "pm" : "am"))
+        }
+        if !edit.isEmpty { rows.append(.init(key: "edit", title: "Edit", sub: hasBlocks ? "Change or add a session" : "Add a session", tag: nil, subs: edit)) }
+        if !locked {
+            let skipBtn = isToday && hasBlocks && blocks.contains { !logged.contains(date) && $0.block.string("type") != nil }
+            var skip: [DayOptions.Sub] = []
+            if skipBtn { skip.append(.init(label: "Skip today", act: .skip)) } else if hasBlocks { skip.append(.init(label: "Clear the day", act: .clear)) }
+            skip.append(off ? .init(label: "I can train this day", act: .on) : .init(label: "Not training this day", act: .off))
+            rows.append(.init(key: "skip", title: "Skip", sub: off ? "Or say you can train" : "Clear it or take the day off", tag: nil, subs: skip))
+        }
+        let tip = locked ? (date < today ? "This day has been and gone, so it stays where it is." : "A session is logged on this day, so it stays where it is.")
+            : "Quicker: hold a day on the strip and drag it onto another."
+        return DayOptions(date: date, title: title, now: now, note: note, rows: rows, strip: strip, locked: locked, tip: tip,
+                          startAsPlanned: isToday && hasBlocks && !logged.contains(date))
+    }
+
+    /// What a day option does: the records to write, the records as they were (Undo) and the toast.
+    public static func dayAction(_ act: DayOptions.Act, date: String, slot: String? = nil, day: AppDay, records: RecordBag, content: EngineContent, charge: Double?) -> ProgramMore.Outcome? {
+        let p = PlanBridge.planner(records, content: content, today: day.today)
+        let r: Plan.Planner.DayOpResult
+        switch act {
+        case .trim: r = p.trimToday()
+        case .liftFirst: r = p.liftFirst()
+        case .best: r = p.swapDayForBest(date, charge: date == day.today ? charge : nil, nowMs: day.nowMs)
+        case .skip:
+            let t = Today(day: day, records: records, content: content)
+            r = p.skipToday(slot: t.slot)
+        case .clear, .off, .on: r = p.dayAct(act.rawValue, date: date, nowMs: day.nowMs)
+        case .edit, .add: return nil
+        }
+        return ProgramMore.outcome(records, p, r.message, error: !r.ok)
+    }
+    /// moveDayPlan: the two days trade everything.
+    public static func moveDay(_ from: String, to: String, day: AppDay, records: RecordBag, content: EngineContent) -> ProgramMore.Outcome {
+        let p = PlanBridge.planner(records, content: content, today: day.today)
+        let r = p.moveDay(from, to: to, nowMs: day.nowMs)
+        return ProgramMore.outcome(records, p, r.message, error: !r.ok)
+    }
+}

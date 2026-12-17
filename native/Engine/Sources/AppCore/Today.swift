@@ -22,6 +22,9 @@ public struct Today {
     public let startedAtMs: Double?
     public let activeInjuries: [(injury: InjuryRecord, currentSeverity: Double)]
     public let liftSessions: [Warmup.LiftSession]
+    /// Today's Charge, when the score has one: it sets the warm-up and cool-down ground work's band
+    /// (groundChargeBand). nil reads as the middle band.
+    public var charge: Double? = nil
 
     public init(day: AppDay, records: RecordBag, content: EngineContent, sessionType: String? = nil) {
         self.day = day; self.records = records; self.content = content
@@ -120,6 +123,7 @@ public struct Today {
         let sessions = Warmup.LoggedSession.chronological(records.keys(prefix: "training:").compactMap { records.decode($0) })
         var d = Warmup.Day(today: t, timeZone: day.timeZone, sessionType: sessionType, plannedExercises: planned, blocks: blocks,
                            sessionLength: len, sessions: sessions)
+        if let C = charge { d.chargeBand = C >= 70 ? "high" : C >= 40 ? "mid" : C >= 20 ? "low" : "vlow" }
         d.pins = records.object("mobilityPin:\(t)")?.strings("areas") ?? []
         if let k = records.keys(prefix: "goals:").filter({ String($0.dropFirst(6)) <= t }).last,
            let sg = records.object(k)?.objects("skillGoals") {
