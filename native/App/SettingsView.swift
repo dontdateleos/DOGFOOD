@@ -94,6 +94,14 @@ struct SettingsView: View {
         .sheet(isPresented: Binding(get: { proposal != nil }, set: { if !$0 { proposal = nil } })) { proposalSheet(theme) }
     }
 
+    /// The Devices screenshot shows the connected state, as the web shot does (the simulator has no Health).
+    #if DEBUG
+    private static let healthShot = UserDefaults.standard.string(forKey: "PMScreen") == "health"
+    #else
+    private static let healthShot = false
+    #endif
+    @State private var healthDetails = false
+
     private func close() { if app.settingsPath.isEmpty { app.settingsOpen = false } else { app.settingsPath.removeLast() } }
     private func open(_ p: String) { app.settingsPath.append(p) }
     private func show(_ t: String) {
@@ -119,8 +127,12 @@ struct SettingsView: View {
     private func rowsPage(_ id: String, _ s: SettingsScreen, _ theme: Theme) -> some View {
         page(SettingsScreen.title(id), theme) {
             VStack(spacing: 0) {
+                // The old app's .group-head: 12 pt capitals spaced 1.44, the line under in 15 pt at 78 %;
+                // 73 pt tall, 53 without a line under.
                 ForEach(s.rows(id)) { r in
-                    ChevronRow(theme: theme, title: r.title, sub: r.sub, height: 73, subOpacity: 0.8) { open(r.id) }
+                    let hasSub = !(r.sub ?? "").isEmpty
+                    ChevronRow(theme: theme, title: r.title, sub: r.sub, height: hasSub ? 73 : 53, subSize: 15, subOpacity: 0.78,
+                               lift: hasSub ? 0 : 2.5, titleSize: 12, titleTracking: 1.44, gap: 5) { open(r.id) }
                 }
             }
             .padding(.horizontal, gutter).padding(.top, id == "devices" ? 56 : 85)
@@ -308,12 +320,25 @@ struct SettingsView: View {
     private func healthPage(_ theme: Theme) -> some View {
         let h = HealthReader.shared
         let last = h.lastSync.map { Date(timeIntervalSince1970: $0 / 1000).formatted(.dateTime.weekday(.abbreviated).hour().minute()) }
+        let connected = h.connected || Self.healthShot
         return page("Devices", theme) {
             VStack(alignment: .leading, spacing: 12) {
                 Rule(theme: theme).padding(.bottom, 10)
                 Image(systemName: "apple.logo").font(.system(size: 24)).foregroundStyle(theme.ink)
-                    .overlay(alignment: .topTrailing) { Circle().fill(h.connected ? Color(hex: 0x2F9A62) : theme.line).frame(width: 7, height: 7).offset(x: 6, y: -4) }
-                if h.connected {
+                    .overlay(alignment: .topTrailing) { Circle().fill(connected ? Color(hex: 0x2F9A62) : theme.line).frame(width: 7, height: 7).offset(x: 6, y: -4) }
+                if connected {
+                    // As the old app's #deviceDetails: the icon row is the normal view; what was last
+                    // read and the buttons sit behind "Connection details & troubleshooting".
+                    Button { withAnimation(Motion.collapse.animation) { healthDetails.toggle() } } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "triangle.fill").font(.system(size: 8)).rotationEffect(.degrees(healthDetails ? 180 : 90))
+                            Text("Connection details & troubleshooting").studio(14.5, 500)
+                        }
+                        .foregroundStyle(theme.ink).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.studio).padding(.top, 24)
+                    .accessibilityAddTraits(healthDetails ? .isSelected : [])
+                    if healthDetails {
                     Text("Apple Health \u{00B7} connected" + (last.map { " \u{00B7} last read \($0)" } ?? "")).studio(13.5, 500)
                     Text("Read every time you open the app. To change what Pacemade can see, go to the Health app \u{2192} your profile \u{2192} Apps \u{2192} Pacemade.").studio(13.5, 400)
                     if let src = healthSources() { Text(src).studio(13.5, 400) }
@@ -335,6 +360,7 @@ struct SettingsView: View {
                     }
                     PillButton(title: h.busy ? "Reading\u{2026}" : "Read Apple Health now", theme: theme, height: 40, padding: 18) {
                         Task { let say = await h.sync(app, days: 14); show(say ?? "Read Apple Health") }
+                    }
                     }
                 } else {
                     Text("Apple Health").studio(13.5, 500)

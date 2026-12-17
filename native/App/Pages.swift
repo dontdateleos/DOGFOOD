@@ -140,14 +140,17 @@ struct ChevronRow: View {
     var subOpacity: Double = 1
     /// Moves the words up from the middle of the row (the old app's tall rows sit them high).
     var lift: CGFloat = 0
+    var titleSize: CGFloat = 11
+    var titleTracking: CGFloat = 1.0
+    var gap: CGFloat = 2
     var action: () -> Void = {}
     var body: some View {
         Button(action: action) {
             VStack(spacing: 0) {
                 Rule(theme: theme)
                 HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title.uppercased()).studio(11, 500, tracking: 1.0)
+                    VStack(alignment: .leading, spacing: gap) {
+                        Text(title.uppercased()).studio(titleSize, 500, tracking: titleTracking)
                         if let s = sub, !s.isEmpty { Text(s).studio(subSize, subWeight).opacity(subOpacity).lineLimit(1).minimumScaleFactor(0.8) }
                     }
                     .offset(y: -lift)
