@@ -55,3 +55,4 @@ Checked against index.html at v.341 (2026-12-17), by grep and by running the app
 - The whole pre-Studio look: old header, ground and masthead themes, Piñata look leftovers, old Today layout hidden under the Studio one.
 - `.pn` switch: 891 CSS rules say "not .pn", but nothing ever sets `.pn`.
 - Code that fills hidden sections (training load, rec history, Sunday panel) and then skips it via `sectionHiddenByMarkup`.
+- The mood eyes on caps (stblink, stbob, stpop, stsleep): the Studio CSS retires them on every cap ("The band pill takes the eyes' place").
