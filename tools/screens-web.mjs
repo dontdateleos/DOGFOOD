@@ -82,6 +82,13 @@ const SCREENS = {
   review:   async pg => { await SCREENS.trainweek(pg); await pg.evaluate(() => document.querySelector('.s2-wkstats').click()); await pg.waitForTimeout(2500); },
   /* Track › History › See all: every workout by month. */
   allworkouts: async pg => { await SCREENS.history(pg); await pg.evaluate(() => window.__s2allWorkouts()); await pg.waitForTimeout(1200); },
+  /* Track's pages: Charge's (a Trends row), the 15 Jun workout and its edit form, Back Squat's page, Lifts and Blocks. */
+  metric:   async pg => { await tab('data')(pg); await pg.evaluate(() => document.querySelector('#trendMetricPills .type-btn[data-metric="charge"]').click()); await pg.waitForTimeout(2500); },
+  workout:  async pg => { await SCREENS.history(pg); await pg.evaluate(() => window.__s2workout('2026-06-15', null)); await pg.waitForTimeout(1200); },
+  workoutedit: async pg => { await SCREENS.workout(pg); await pg.evaluate(() => document.querySelector('#s2page .pg-edit').click()); await pg.waitForTimeout(1000); },
+  lift:     async pg => { await SCREENS.history(pg); await pg.evaluate(() => window.__s2lift('back squat', 'Back Squat')); await pg.waitForTimeout(1500); },
+  lifts:    async pg => { await SCREENS.history(pg); await pg.evaluate(() => window.__s2lifts()); await pg.waitForTimeout(1200); },
+  blocks:   async pg => { await SCREENS.history(pg); await pg.evaluate(() => window.__s2blocks()); await pg.waitForTimeout(1500); },
   devices:  async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[0].click()); await pg.waitForTimeout(1200); },
   /* Settings › About's score readouts, and Program's More opened, scrolled to the end of the sheet. */
   about:    async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[4].click()); await pg.waitForTimeout(1200); },

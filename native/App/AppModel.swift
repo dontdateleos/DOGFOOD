@@ -65,7 +65,7 @@ final class AppModel {
     var sessionDone: SessionDone? = nil
     /// Week in review, over everything.
     var reviewOpen = false
-    /// Track › History's All workouts ("all") or PRs ("prs") page.
+    /// Track's pages, joined by ">" (TrackPages.swift): "all", "prs", "metric:charge", "workout:<date>:<ts>" …
     var trackPage: String? = nil
     /// stAmp: how far the contour lines' main hill swells with today's Charge (worked out off the main thread).
     var contourAmp = 1.0
@@ -125,6 +125,13 @@ final class AppModel {
             case "goaledit": tab = .build; buildPage = .goals
             case "review": tab = .train; trainWeek = true; reviewOpen = true
             case "allworkouts": tab = .track; trackView = "history"; trackPage = "all"
+            // Track's pages (TrackPages.swift): Charge's, the 15 Jun workout and its edit form, Back Squat, Lifts, Blocks.
+            case "metric": tab = .track; trackPage = "metric:charge"
+            case "workout": tab = .track; trackView = "history"; trackPage = "workout:2026-06-15:"
+            case "workoutedit": tab = .track; trackView = "history"; trackPage = "workout:2026-06-15:>edit:2026-06-15:"
+            case "lift": tab = .track; trackView = "history"; trackPage = "lift:back squat|Back Squat"
+            case "lifts": tab = .track; trackView = "history"; trackPage = "lifts"
+            case "blocks": tab = .track; trackView = "history"; trackPage = "blocks"
             case "onboarding": tab = .train
             case "meal": tab = .fuel; sheet = .meal
             case "water": tab = .fuel; fuelChip = 1; sheet = .water

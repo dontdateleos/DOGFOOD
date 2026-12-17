@@ -356,7 +356,7 @@ public enum TrackSessions {
                 return ta != tb ? ta < tb : a.offset < b.offset
             }.map { ($0.element.0, $0.element.1) }
     }
-    static func liftKey(_ n: String?) -> String { (n ?? "").trimmingCharacters(in: .whitespaces).lowercased() }
+    public static func liftKey(_ n: String?) -> String { (n ?? "").trimmingCharacters(in: .whitespaces).lowercased() }
     static func weights(_ e: JSONObject) -> [Double] {
         if let w = e.numbers("weightPerSet"), !w.isEmpty { return w }
         return [e.number("weight") ?? 0]
