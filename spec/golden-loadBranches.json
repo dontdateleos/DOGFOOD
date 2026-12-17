@@ -1205,15 +1205,15 @@
    },
    "readiness": {
     "available": true,
-    "shown": 32,
-    "raw": 31.812249729839838,
-    "percentile": 7,
+    "shown": 29,
+    "raw": 28.694405894278717,
+    "percentile": 2,
     "gate": 1,
     "gateReason": null
    },
    "charge": {
-    "charge": 32,
-    "start": 32,
+    "charge": 29,
+    "start": 29,
     "spent": 0,
     "parts": [],
     "drainFactor": 1

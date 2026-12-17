@@ -83,9 +83,7 @@ final class LoadBranchesTests: XCTestCase {
     }
 
     /// Cases whose answer this port is known not to reproduce, and why.
-    static let pending: [String: String] = [
-        "runner with Health heart rate": "the answer carries the app's form-level cache from the `load` runner case (its key leaves out Health heart rate); emulating that stale cache matches exactly",
-    ]
+    static let pending: [String: String] = [:]
 
     func testReadinessAndCharge() {
         let g = Spec.json(Self.file)

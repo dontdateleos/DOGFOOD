@@ -13,6 +13,12 @@
   const wipe = async () => {
     const res = await window.storage.list('');
     for (const k of (res && res.keys) || []) await window.storage.delete(k);
+    /* And the app's in-memory caches, so no case reads what the one before it left behind
+       (the form-level cache, for one, is keyed without the morning entries' Health heart rate). */
+    try { invalidateTrainingSessions(); } catch (e) {}
+    try { invalidateSignalWindows(); } catch (e) {}
+    try { _formLevelCache.clear(); _tissueMemo.clear(); } catch (e) {}
+    try { _weekPerfCache = null; _drainCache = null; } catch (e) {}
   };
   const put = (k, v) => window.storage.set(k, typeof v === 'string' ? v : JSON.stringify(v));
   const ago = n => shiftDateStr(todayStr, -n);
