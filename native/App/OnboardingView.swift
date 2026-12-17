@@ -34,7 +34,7 @@ struct OnboardingPanel: View {
                 ForEach(Onboarding.answers[o.step] ?? [], id: \.value) { a in
                     let on = o.picked[o.step] == a.value
                     Button { o.pick(a.value, today: app.day.today) } label: {
-                        HStack(spacing: 11) {
+                        HStack(spacing: 7) {
                             Image(systemName: "arrow.right").font(.system(size: 22, weight: .medium))
                             Text(a.label).studio(27, 500, tracking: -0.4)
                         }

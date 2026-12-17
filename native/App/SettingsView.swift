@@ -85,7 +85,7 @@ struct SettingsView: View {
                     ChevronRow(theme: theme, title: r.title, sub: r.sub, height: 64, subWeight: 500, lift: 4) { open(r.id) }
                 }
             }
-            .padding(.horizontal, gutter).padding(.top, 46)
+            .padding(.horizontal, gutter).padding(.top, 65)
         }
     }
 

@@ -208,7 +208,7 @@ struct BodyPageView: View {
                 ChevronRow(theme: theme, title: "Daily practice", sub: "A few minutes a day", subOpacity: 0.85)
                 ChevronRow(theme: theme, title: "Injuries", sub: active == 0 ? "Nothing logged" : "\(active) active", subOpacity: 0.85)
             }
-            .padding(.horizontal, gutter).padding(.top, 46)
+            .padding(.horizontal, gutter).padding(.top, 65)
         }
     }
 }
