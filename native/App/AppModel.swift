@@ -67,6 +67,8 @@ final class AppModel {
     var contourAmp = 1.0
     /// Ticks when the launch curtain splits: the launch-in (band, lines, rows, tab bar) plays on it.
     var launchToken = 0
+    /// Where a view swipes sideways itself (Track's hero), so the tab swipe leaves it alone.
+    @ObservationIgnored var ownSwipe: CGRect? = nil
 
     enum LogStage: String { case warmup, lifts, cooldown }
 

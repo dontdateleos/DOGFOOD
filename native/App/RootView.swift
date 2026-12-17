@@ -7,6 +7,11 @@ import AppCore
 struct RootView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
+    /// The tab swipe (TabSwipe): how far the page is drawn, whether the drag is ours, past the line.
+    @State private var swipeX: CGFloat = 0
+    @State private var swipeLock: Bool? = nil
+    @State private var swipeOver = false
+    @State private var swipeBusy = false
 
     var body: some View {
         let theme = app.theme
@@ -27,6 +32,8 @@ struct RootView: View {
                     }
                 }
                 .ignoresSafeArea(edges: .top)
+                .offset(x: swipeX)
+                .simultaneousGesture(tabSwipe(width: geo.size.width + 28))
                 // The contour lines over every screen (#stContours): a landscape per tab, no taps.
                 let lines = ContourRules.mode(app.records.string("studio:contours"))
                 if lines != "off" {
@@ -85,6 +92,49 @@ struct RootView: View {
             let a = app.cloudAsk
             Text("Both this phone and your account already have data. This phone: \(a?.phone ?? 0) days and sessions. Your account: \(a?.account ?? 0) days and sessions. Settings \u{2192} Backup can export a file first.")
         }
+    }
+}
+
+extension RootView {
+    /// Swipe between tabs: the page follows the finger once the drag is clearly sideways; let go
+    /// past a third, or flicked, it carries on out and the next tab opens; otherwise it comes back.
+    private func tabSwipe(width W: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 10, coordinateSpace: .global)
+            .onChanged { v in
+                guard !swipeBusy, !app.settingsOpen, app.sheet == nil, !app.logOpen, app.sessionDone == nil, app.buildPage == nil,
+                      !(app.ownSwipe?.contains(v.startLocation) ?? false) else { return }
+                let dx = Double(v.translation.width), dy = Double(v.translation.height)
+                if swipeLock == nil { swipeLock = TabSwipe.lock(dx: dx, dy: dy) }
+                guard swipeLock == true, !reduce else { return }
+                let order = Tab.allCases, at = order.firstIndex(of: app.tab) ?? 0
+                swipeX = CGFloat(TabSwipe.offset(dx: dx, at: at, count: order.count))
+                let over = TabSwipe.over(dx: dx, at: at, count: order.count, width: Double(W))
+                if over != swipeOver { swipeOver = over; if over { Haptics.play(.tick) } }
+            }
+            .onEnded { v in
+                defer { swipeLock = nil; swipeOver = false }
+                guard swipeLock == true else { return }
+                let order = Tab.allCases, at = order.firstIndex(of: app.tab) ?? 0
+                let dx = Double(v.translation.width), vel = Double(v.velocity.width) / 1000
+                let to = TabSwipe.target(dx: dx, velocity: vel, at: at, count: order.count, width: Double(W), reduced: reduce)
+                guard let to else {
+                    let ms = TabSwipe.settleMs(left: abs(Double(swipeX)), velocity: vel)
+                    withAnimation(.timingCurve(0.18, 0.8, 0.25, 1, duration: ms / 1000)) { swipeX = 0 }
+                    return
+                }
+                Haptics.play(.tick)
+                if reduce { app.switchTab(order[to]); return }
+                let dir: CGFloat = to > at ? 1 : -1
+                let ms = TabSwipe.settleMs(left: abs(Double(-dir * W - swipeX)), velocity: vel)
+                swipeBusy = true
+                withAnimation(.timingCurve(0.18, 0.8, 0.25, 1, duration: ms / 1000)) { swipeX = -dir * W }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(Int(ms)))
+                    var t = Transaction(); t.disablesAnimations = true
+                    withTransaction(t) { swipeX = 0; app.switchTab(order[to]) }
+                    swipeBusy = false
+                }
+            }
     }
 }
 

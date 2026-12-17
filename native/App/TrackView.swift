@@ -98,6 +98,8 @@ struct TrackView: View {
         }
         .padding(.horizontal, gutter).padding(.top, 54)
         .contentShape(Rectangle())
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { app.ownSwipe = $0 }
+        .onDisappear { app.ownSwipe = nil }
         .gesture(DragGesture(minimumDistance: 30).onEnded { g in
             let all = s.withData
             guard let i = all.firstIndex(of: shown), abs(g.translation.width) > abs(g.translation.height) else { return }

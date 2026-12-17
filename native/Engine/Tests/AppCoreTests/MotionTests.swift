@@ -220,3 +220,22 @@ final class LaunchMotionTests: XCTestCase {
         XCTAssertEqual(LaunchMotion.split.progress(atMs: 1880), 1)
     }
 }
+
+final class TabSwipeTests: XCTestCase {
+    func testSwipe() {
+        XCTAssertNil(TabSwipe.lock(dx: 5, dy: 3))
+        XCTAssertEqual(TabSwipe.lock(dx: 20, dy: 5), true)
+        XCTAssertEqual(TabSwipe.lock(dx: 5, dy: 20), false)
+        XCTAssertEqual(TabSwipe.offset(dx: 40, at: 0, count: 5), 10)
+        XCTAssertEqual(TabSwipe.offset(dx: -40, at: 0, count: 5), -40)
+        XCTAssertTrue(TabSwipe.over(dx: -140, at: 1, count: 5, width: 418))
+        XCTAssertFalse(TabSwipe.over(dx: 140, at: 0, count: 5, width: 418))
+        XCTAssertEqual(TabSwipe.target(dx: -140, velocity: 0, at: 1, count: 5, width: 418, reduced: false), 2)
+        XCTAssertNil(TabSwipe.target(dx: -60, velocity: 0.1, at: 1, count: 5, width: 418, reduced: false))
+        XCTAssertEqual(TabSwipe.target(dx: -60, velocity: -0.6, at: 1, count: 5, width: 418, reduced: false), 2)
+        XCTAssertNil(TabSwipe.target(dx: -60, velocity: 0.6, at: 1, count: 5, width: 418, reduced: false))
+        XCTAssertEqual(TabSwipe.target(dx: 60, velocity: 0, at: 1, count: 5, width: 418, reduced: true), 0)
+        XCTAssertEqual(TabSwipe.settleMs(left: 418, velocity: 0), 340)
+        XCTAssertEqual(TabSwipe.settleMs(left: 100, velocity: 2), 170)
+    }
+}

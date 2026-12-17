@@ -397,3 +397,41 @@ public enum FigureStage {
         return out
     }
 }
+
+/* SWIPE BETWEEN TABS (the web's tab swipe): nothing is decided until the finger has moved 10 pt;
+   mostly down is the page's; sideways, the page follows the finger (a quarter of it past the first
+   and last tab). Let go past a third of the width (32 %), or flicked faster than 0.35 pt/ms the
+   same way, and it goes to the next tab; otherwise it springs back. A tick as it crosses the line
+   and another on the change. With Reduce Motion nothing moves: a 56 pt swipe changes the tab. */
+public enum TabSwipe {
+    public static let lockPt = 10.0, slope = 1.2, commitFrac = 0.32, flick = 0.35, reducedPt = 56.0
+    public static let settle = CubicBezier(0.18, 0.8, 0.25, 1)
+
+    /// nil while undecided; true when the drag is ours (sideways), false when it is the page's.
+    public static func lock(dx: Double, dy: Double) -> Bool? {
+        if abs(dx) < lockPt && abs(dy) < lockPt { return nil }
+        return abs(dx) >= abs(dy) * slope
+    }
+    /// Where the page is drawn for a drag of dx from tab `at` of `count`.
+    public static func offset(dx: Double, at: Int, count: Int) -> Double {
+        let atEdge = (dx > 0 && at == 0) || (dx < 0 && at == count - 1)
+        return atEdge ? dx * 0.25 : dx
+    }
+    /// Past the line (the tick), when there is a tab that way.
+    public static func over(dx: Double, at: Int, count: Int, width: Double) -> Bool {
+        let next = at + (dx < 0 ? 1 : -1)
+        return next >= 0 && next < count && abs(dx) > width * commitFrac
+    }
+    /// The tab to go to on release (velocity in pt per ms), or nil to spring back.
+    public static func target(dx: Double, velocity v: Double, at: Int, count: Int, width: Double, reduced: Bool) -> Int? {
+        let next = at + (dx < 0 ? 1 : -1)
+        guard next >= 0 && next < count else { return nil }
+        if reduced { return abs(dx) >= reducedPt ? next : nil }
+        let commit = abs(dx) > width * commitFrac || (abs(v) > flick && (v < 0) == (dx < 0))
+        return commit ? next : nil
+    }
+    /// How long the page takes to finish: the distance left at the release speed, 170 to 340 ms.
+    public static func settleMs(left: Double, velocity v: Double) -> Double {
+        (max(170, min(340, left / max(abs(v), 1.1)))).rounded()
+    }
+}
