@@ -7,7 +7,11 @@ import StoreCore
    (the logWeekSessionBtn handler). Sets in progress live in logdraft:<date>:<slot>, and
    logging:<date> marks the session as started, both as the old app keeps them. */
 public struct LogSheet {
-    public struct Drill: Equatable { public var stage: String, text: String, dose: String?, key: String, done: Bool, flagged = false }
+    public struct Drill: Equatable {
+        public var stage: String, text: String, dose: String?, key: String, done: Bool, flagged = false
+        /// What a tick credits: the area and, in the cool-down, the seconds under stretch.
+        public var area: String? = nil, seconds: Double = 0
+    }
     public struct Stage: Equatable {
         public var name: String
         public var drills: [Drill]
@@ -105,11 +109,11 @@ public struct LogSheet {
             return o.strings("ids") ?? []
         }
         let wIds = doneIds("warmup")
-        warmup = ws.isEmpty ? nil : Stage(name: "Warm-up", drills: ws.map { .init(stage: $0.drill.stage, text: $0.drill.text, dose: $0.drill.dose, key: $0.key, done: wIds.contains($0.key), flagged: $0.flagged) },
+        warmup = ws.isEmpty ? nil : Stage(name: "Warm-up", drills: ws.map { .init(stage: $0.drill.stage, text: $0.drill.text, dose: $0.drill.dose, key: $0.key, done: wIds.contains($0.key), flagged: $0.flagged, area: $0.area) },
                                          minutes: Warmup.warmupMinutes(day, content: t.content.warmup), doneCount: wIds.count)
-        let cs = Warmup.cooldown(day, content: t.content.warmup)
+        let cs = Warmup.cooldownKeyed(day, content: t.content.warmup)
         let cIds = doneIds("cooldown")
-        cooldown = cs.isEmpty ? nil : Stage(name: "Cooldown", drills: cs.map { d in .init(stage: d.stage, text: d.text, dose: d.dose, key: Warmup.drillKey(d.text + (d.dose.map { " " + $0 } ?? "")), done: false) },
+        cooldown = cs.isEmpty ? nil : Stage(name: "Cooldown", drills: cs.map { c in .init(stage: c.drill.stage, text: c.drill.text, dose: c.drill.dose, key: c.key, done: cIds.contains(c.key), area: c.area, seconds: c.seconds) },
                                             minutes: nil, doneCount: cIds.count)
         plateJump = rec.string("df_plates") == "home" ? 5 : 2.5
 
@@ -186,8 +190,38 @@ public struct LogSheet {
         return out
     }
 
+    /// A tick on a warm-up or cool-down row (setDrillsDone + writeDrillLog): drills:<list> keeps
+    /// today's ticked keys with the area and seconds each credits, and warmupLog:<date> or
+    /// postMobilityLog:<date> says which areas were worked; the cool-down counts its seconds.
+    public static func toggleDrill(_ d: Drill, list: String, stage: Stage, records: RecordBag, today: String) -> [RecordWrite] {
+        var o = records.object("drills:\(list)") ?? JSONObject()
+        if o.string("date") != today { o = JSONObject() }
+        var ids = o.strings("ids") ?? []
+        if let i = ids.firstIndex(of: d.key) { ids.remove(at: i) } else { ids.append(d.key) }
+        var areas = o.object("areas") ?? JSONObject(), secs = o.object("secs") ?? JSONObject()
+        for x in stage.drills {
+            if let a = x.area, !a.isEmpty { areas[x.key] = .string(a) }
+            secs[x.key] = .number(x.seconds)
+        }
+        o["date"] = .string(today)
+        o["ids"] = .array(ids.map { .string($0) })
+        o["areas"] = .object(areas)
+        o["secs"] = .object(secs)
+        let count = list == "cooldown"
+        var worked: [String] = [], byArea = JSONObject()
+        for k in ids {
+            guard let a = areas.string(k), !a.isEmpty else { continue }
+            if !worked.contains(a) { worked.append(a); byArea[a] = .number(0) }
+            if count { byArea[a] = .number((byArea.number(a) ?? 0) + (secs.number(k) ?? 0)) }
+        }
+        let logKey = (list == "cooldown" ? "postMobilityLog:" : "warmupLog:") + today
+        return [("drills:\(list)", .object(o)),
+                (logKey, .object(JSONObject([("date", .string(today)), ("areas", .array(worked.map { .string($0) })), ("secondsByArea", .object(byArea))])))]
+    }
+
     /// Save: the training record (nil when no set was done), and the day's draft and start cleared.
-    public func saveRecords(nowMs: Double) -> [(key: String, value: JSONValue?)] {
+    /// `morningScore`: the score this morning carried (sr.shown), kept with the session.
+    public func saveRecords(nowMs: Double, morningScore: Double? = nil) -> [(key: String, value: JSONValue?)] {
         let t = today.day.today
         let clear: [(String, JSONValue?)] = [("logging:\(t)", nil), ("logdraft:\(t):\(today.slot)", nil)]
         var exercises: [JSONValue] = []
@@ -235,7 +269,7 @@ public struct LogSheet {
         guard !exercises.isEmpty else { return clear }
         let d = today.details
         var s = JSONObject([("date", .string(t)), ("slot", .string(today.slot)), ("type", .string("strength")), ("timestamp", .number(nowMs)),
-                            ("morningScore", .null), ("workoutTag", .string(d.string("workoutTag") ?? "")), ("focus", .string(d.string("plannedFocus") ?? ""))])
+                            ("morningScore", morningScore.map { .number($0) } ?? .null), ("workoutTag", .string(d.string("workoutTag") ?? "")), ("focus", .string(d.string("plannedFocus") ?? ""))])
         if d.bool("deloadApplied") == true { s["deload"] = .bool(true) }
         s["notes"] = .string("")
         s["exercises"] = .array(exercises)

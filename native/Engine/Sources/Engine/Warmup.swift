@@ -553,8 +553,8 @@ public enum Warmup {
     /// The warm-up as the log sheet lists it: each drill with the key its tick is stored under
     /// (drillKey of the drill's text, as drills:warmup holds them), and whether it is flagged
     /// (an injury or a limiting area: the row's words and dose run together, as one span).
-    public static func warmupKeyed(_ d: Day, content C: Content) -> [(drill: Drill, key: String, flagged: Bool)] {
-        capDrillList(warmupItems(d, content: C)).map { (render($0), drillKey($0.html), $0.html.contains("flow-flag")) }
+    public static func warmupKeyed(_ d: Day, content C: Content) -> [(drill: Drill, key: String, flagged: Bool, area: String?)] {
+        capDrillList(warmupItems(d, content: C)).map { (render($0), drillKey($0.html), $0.html.contains("flow-flag"), $0.area) }
     }
 
     /// The warm-up's "~N min": the printed doses, without the ramp (it is inside the session's
@@ -761,7 +761,13 @@ public enum Warmup {
         return started + stableSort(areas.filter { !started.contains($0) }) { l($0) < l($1) }
     }
 
-    public static func cooldown(_ d: Day, content C: Content) -> [Drill] {
+    public static func cooldown(_ d: Day, content C: Content) -> [Drill] { cooldownItems(d, content: C).map(render) }
+    /// The cool-down's rows with what a tick credits: the key it is ticked by, its area and the
+    /// seconds under stretch its dose prints (drillStaticSeconds).
+    public static func cooldownKeyed(_ d: Day, content C: Content) -> [(drill: Drill, key: String, area: String?, seconds: Double)] {
+        cooldownItems(d, content: C).map { (render($0), drillKey($0.html), $0.area, drillStaticSeconds($0.html, $0.group)) }
+    }
+    static func cooldownItems(_ d: Day, content C: Content) -> [Item] {
         if d.sessionType == "mobility" { return [] }
         let (A, ordered, already) = postExerciseAreas(d, library: C.library)
         var remaining = ordered.filter { !already.contains($0) }
@@ -828,10 +834,33 @@ public enum Warmup {
         // After a run the jog-down note goes first; it is prose, not a drill.
         for st in plannedCool.reversed() {
             let range = (st.rangeNote?.isEmpty == false) ? " · \(st.rangeNote!)" : ""
-            let area = st.area ?? mobilitySkillTargetAreas[st.skill ?? ""]?.first ?? ""
+            let area = (st.area?.isEmpty == false ? st.area : nil) ?? mobilitySkillTargetAreas[st.skill ?? ""]?.first ?? ""
             items.insert(Item(group: "Mobility", html: "\(st.stretch.name ?? "undefined") \(doseLabel(st.stretch))\(range)", area: area), at: 0)
         }
-        return capDrillList(items).map(render)
+        return capDrillList(items)
+    }
+
+    static let stretchSidesRx = Rx(#"\/side|each side|per side|each leg|each arm|both sides|a side\b"#, true)
+    /// drillStaticSeconds: the time under stretch a ticked row credits. Rolling and release work
+    /// credit nothing; PNF its cycles; loaded or eccentric reps their reps; a hold its seconds.
+    static func drillStaticSeconds(_ html: String, _ group: String?) -> Double {
+        if (group ?? "").lowercased() == "roll" { return 0 }
+        let t = Rx("<[^>]*>").replace(html, "", all: true).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if t.isEmpty { return 0 }
+        let sides: Double = stretchSidesRx.test(t) ? 2 : 1
+        func first(_ pattern: String) -> Double? { Rx(pattern).match(t).flatMap { $0.count > 1 ? Double($0[1] ?? "") : nil } }
+        if (group ?? "").uppercased() == "PNF" || Rx(#"^pnf\b"#).test(t) {
+            let m = first(#"(\d+)\s*(?:[-–]\s*\d+\s*)?(?:cycles?|rounds?)"#) ?? first(#"[\u00d7x]\s*(\d+)"#)
+            return (m ?? 3) * pnfCycleSeconds * sides
+        }
+        if Rx("foam roll|roller|lacrosse|smash|release|traction").test(t) { return 0 }
+        let sets = first(#"(\d+)\s*[\u00d7x]\s*\d+"#) ?? 1
+        let timed = Rx(#"\d+\s*(?:[-–]\s*\d+\s*)?s\b"#).test(t)
+        if Rx("eccentric|heel drop|nordic|loaded|weighted|jefferson|elephant walk").test(t) && !timed {
+            return first(#"[\u00d7x]\s*(\d+)"#).map { sets * $0 * TimeEstimate.mobilitySecondsPerRep * sides } ?? 0
+        }
+        if !timed { return 0 }
+        return sets * drillDoseSeconds(html).0
     }
 }
 

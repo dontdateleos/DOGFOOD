@@ -66,7 +66,8 @@ final class TrainTests: XCTestCase {
     func testSave() {
         var l = LogSheet(Self.today)
         l.lifts[1].sets[0].done = true
-        let out = l.saveRecords(nowMs: Self.day.nowMs)
+        let out = l.saveRecords(nowMs: Self.day.nowMs, morningScore: 41.5)
+        XCTAssertEqual(out[0].value?.object?.number("morningScore"), 41.5)
         XCTAssertEqual(out.map(\.key), ["training:2026-06-17:1781645400000", "logging:2026-06-17", "logdraft:2026-06-17:am"])
         let s = try! XCTUnwrap(out[0].value?.object)
         XCTAssertEqual(s.string("type"), "strength"); XCTAssertEqual(s.string("workoutTag"), "full_body")
@@ -82,5 +83,22 @@ final class TrainTests: XCTestCase {
         // The draft keeps what is done.
         let dr = l.draftRecords(nowMs: Self.day.nowMs)
         XCTAssertEqual(dr.map(\.key), ["logdraft:2026-06-17:am"])
+    }
+}
+
+final class DrillLogTests: XCTestCase {
+    func testTicks() throws {
+        let l = LogSheet(TrainTests.today)
+        let w = try XCTUnwrap(l.warmup), c = try XCTUnwrap(l.cooldown)
+        let wd = try XCTUnwrap(w.drills.first { !($0.area ?? "").isEmpty })
+        let out = LogSheet.toggleDrill(wd, list: "warmup", stage: w, records: TrainTests.records, today: "2026-06-17")
+        XCTAssertEqual(out.map(\.key), ["drills:warmup", "warmupLog:2026-06-17"])
+        let log = try XCTUnwrap(out[1].value?.object)
+        XCTAssertEqual(log.strings("areas"), [wd.area!])
+        XCTAssertEqual(log.object("secondsByArea")?.number(wd.area!), 0)
+        let cd = try XCTUnwrap(c.drills.first { $0.seconds > 0 && !($0.area ?? "").isEmpty })
+        let co = LogSheet.toggleDrill(cd, list: "cooldown", stage: c, records: TrainTests.records, today: "2026-06-17")
+        XCTAssertEqual(co[1].key, "postMobilityLog:2026-06-17")
+        XCTAssertEqual(co[1].value?.object?.object("secondsByArea")?.number(cd.area!), cd.seconds)
     }
 }

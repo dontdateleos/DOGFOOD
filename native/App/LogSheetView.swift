@@ -1,5 +1,6 @@
 import SwiftUI
 import AppCore
+import Engine
 import StoreCore
 
 /* The log sheet: today's session over everything else. Warm-up, Lifts and Cooldown as steps;
@@ -354,13 +355,8 @@ struct LogSheetView: View {
     }
     private func isDrillDone(_ d: LogSheet.Drill, list: String) -> Bool { doneIds(list).contains(d.key) }
     private func toggleDrill(_ d: LogSheet.Drill, list: String) {
-        var ids = doneIds(list)
-        if let i = ids.firstIndex(of: d.key) { ids.remove(at: i) } else { ids.append(d.key) }
-        var o = app.records.object("drills:\(list)") ?? JSONObject()
-        if o.string("date") != app.day.today { o = JSONObject() }
-        o["date"] = .string(app.day.today)
-        o["ids"] = .array(ids.map { .string($0) })
-        app.write([("drills:\(list)", .object(o))])
+        guard let st = list == "cooldown" ? sheet?.cooldown : sheet?.warmup else { return }
+        app.write(LogSheet.toggleDrill(d, list: list, stage: st, records: app.records, today: app.day.today))
         sheet = LogSheet(app.today)
     }
     private func toggleSet(_ li: Int, _ si: Int) {
@@ -400,7 +396,8 @@ struct LogSheetView: View {
     }
     private func save() {
         guard let s = sheet else { return }
-        app.write(s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded()))
+        let sr = Readings(day: app.day, records: app.records, content: app.content).sr
+        app.write(s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: sr.available ? sr.shown : nil))
         app.logOpen = false
     }
 }
