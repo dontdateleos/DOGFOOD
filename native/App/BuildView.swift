@@ -716,7 +716,7 @@ struct GoalsView: View {
     var body: some View {
         let theme = app.theme
         let list = goals ?? Goals.board(day: app.day, records: app.records)
-        SheetPage(theme: theme, band: Tab.build.band, title: "Goals", back: { app.buildPage = nil }) {
+        SheetPage(theme: theme, band: Tab.build.band, title: "Goals", back: { app.buildPage = nil }, scrollTo: Self.shotScroll) {
             VStack(alignment: .leading, spacing: 10) {
                 // Two panes, one sheet (the old app's goal list and goal editor): opening a lane
                 // swaps the list for that goal's own fields and an "All goals" back control.
@@ -765,11 +765,23 @@ struct GoalsView: View {
             if UserDefaults.standard.string(forKey: "PMScreen") == "goaledit", editing == nil {
                 let l = Goals.board(day: app.day, records: app.records); goals = l; editing = l.first?.id
             }
+            // -PMScreen runstart: the running goal open, scrolled to its starting point.
+            if UserDefaults.standard.string(forKey: "PMScreen") == "runstart", editing == nil {
+                let l = Goals.board(day: app.day, records: app.records); goals = l; editing = l.first { $0.type == "running" }?.id
+            }
         }
         #endif
     }
 
     private func open(_ id: UUID?) { editing = id; drafts = [:] }
+
+    /// -PMScreen runstart scrolls to the starting point's save button.
+    private static var shotScroll: String? {
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "PMScreen") == "runstart" { return "runstart-end" }
+        #endif
+        return nil
+    }
     private func draft(_ g: Goals.Goal, _ k: String, _ shown: String) -> String { drafts["\(g.id)\(k)"] ?? shown }
 
     private func update(_ id: UUID, _ list: [Goals.Goal], _ f: (inout Goals.Goal) -> Void) {
@@ -862,6 +874,8 @@ struct GoalsView: View {
                 }
             }
             .padding(.horizontal, 22)
+            // The running starting point shows only while the goal open here is the running one.
+            if g.type == "running" { RunStartPanel().padding(.top, 34) }
         }
     }
 
@@ -875,5 +889,82 @@ struct GoalsView: View {
             }
         }
         .foregroundStyle(app.theme.ink)
+    }
+}
+
+/// The Goal editor's "Running starting point" (the old app's #runStartPanel): two asked questions
+/// as stacked pills, a save, and the line saying which rung the plan starts on.
+struct RunStartPanel: View {
+    @Environment(AppModel.self) private var app
+    @State private var far: Double?? = nil
+    @State private var often: Double?? = nil
+    @State private var result = ""
+
+    var body: some View {
+        let theme = app.theme
+        let saved = RunStart.picked(app.records)
+        let f = far ?? saved.far, o = often ?? saved.often
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 23) {
+                    Text("01").studio(11, 500, tracking: 0.99).opacity(0.7)
+                    Text("Running starting point").studio(11, 500, tracking: 0.99)
+                }
+                Text("so the plan starts where you are, not where a beginner is").studio(11, 500, tracking: 0.11)
+            }
+            // The sheet's content sits 32 in; the head's rules run 10 from each edge, as the old
+            // app's group heads do, and the asked questions 26 in.
+            .foregroundStyle(theme.ink).padding(.horizontal, 22).padding(.vertical, 17)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .top) { Rectangle().fill(theme.ink.opacity(0.34)).frame(height: 1) }
+            .overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.34)).frame(height: 1) }
+            .padding(.horizontal, -22)
+            VStack(alignment: .leading, spacing: 0) {
+                question("How far could you run today?").padding(.top, 5)
+                options(RunStart.far, f, theme) { far = .some($0) }.padding(.top, 23)
+                question("And how often have you been running?").padding(.top, 38)
+                options(RunStart.often, o, theme) { often = .some($0) }.padding(.top, 22)
+                Button {
+                    let s = RunStart.save(far: f, often: o, today: app.day.today)
+                    result = s.result
+                    if s.writes.isEmpty { Haptics.play(.error); return }
+                    app.write(s.writes)
+                    app.showToast("Running starting point saved")
+                } label: {
+                    Text("SAVE RUNNING STARTING POINT").studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                        .frame(maxWidth: .infinity).frame(height: 48)
+                        .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1)).contentShape(Capsule())
+                }
+                .buttonStyle(.studio).padding(.top, 8).id("runstart-end")
+                if !result.isEmpty {
+                    Text(result).studio(13, 500).foregroundStyle(theme.ink).padding(.top, 12)
+                        .transition(.opacity)
+                }
+            }
+            .padding(.horizontal, -6)
+        }
+    }
+
+    private func question(_ t: String) -> some View {
+        Text(t).studio(26, 500).foregroundStyle(app.theme.ink).frame(maxWidth: 260, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+    }
+
+    private func options(_ opts: [(v: Double, label: String)], _ on: Double?, _ theme: Theme, _ pick: @escaping (Double) -> Void) -> some View {
+        VStack(spacing: 0) {
+            ForEach(opts.indices, id: \.self) { i in
+                let sel = on == opts[i].v
+                Button { pick(opts[i].v) } label: {
+                    Text(opts[i].label.uppercased()).studio(12, 500, tracking: 1.08).multilineTextAlignment(.center)
+                        .foregroundStyle(sel ? theme.paper : theme.ink).padding(.horizontal, 20)
+                        .frame(maxWidth: .infinity).frame(height: 48)
+                        .background(Capsule().fill(sel ? theme.ink : .clear))
+                        .overlay(Capsule().strokeBorder(theme.ink.opacity(sel ? 1 : 0.34), lineWidth: 1))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.studioTick)
+                .accessibilityAddTraits(sel ? .isSelected : [])
+            }
+        }
     }
 }

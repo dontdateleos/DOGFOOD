@@ -301,3 +301,51 @@ public struct WeightGuidance: Equatable {
         return ("bodymetrics:\(today)", .object(o))
     }
 }
+
+/// The Goal editor's running starting point (index.html #runStartPanel): two questions, saved
+/// as settings:runStartingPoint and a fresh settings:runProgressionStart.
+public enum RunStart {
+    public static let far: [(v: Double, label: String)] = [
+        (0, "I\u{2019}m starting from scratch"), (1, "Under 2km \u{2014} I can jog a few minutes"),
+        (3, "Around 3km, or 20\u{2013}30 minutes"), (5, "Around 5km"), (10, "10km or more"), (18, "Half marathon or beyond"),
+    ]
+    public static let often: [(v: Double, label: String)] = [
+        (0, "Not at all"), (1, "Once or twice a week"), (3, "Three or four times"), (5, "Five or more"),
+    ]
+    public static let labels = [
+        "beginner": "Beginner / run-walk", "consolidation": "Consolidating / post-beginner",
+        "base": "Base-building / novice", "intermediate": "Intermediate", "advanced": "Advanced recreational",
+    ]
+
+    /// The saved answers, snapped to the highest option at or under each stored value.
+    public static func picked(_ records: RecordBag) -> (far: Double?, often: Double?) {
+        let sp = records.object("settings:runStartingPoint")
+        func pick(_ opts: [(v: Double, label: String)], _ n: Double?) -> Double? {
+            guard let n else { return nil }
+            return opts.map(\.v).filter { $0 <= n }.last
+        }
+        return (pick(far, sp?.number("longestKm")), pick(often, sp?.number("perWeek")))
+    }
+
+    /// runTierFromSelfReport.
+    public static func tier(_ km: Double, _ per: Double) -> String {
+        if km < 2 { return "beginner" }
+        if km < 5 { return "consolidation" }
+        if km >= 10 && per >= 5 { return "intermediate" }
+        if km >= 18 { return per == 0 ? "base" : "intermediate" }
+        return per == 0 ? "consolidation" : "base"
+    }
+
+    public struct Saved { public let writes: [(key: String, value: JSONValue?)]; public let result: String }
+
+    /// The save button: nil answers give the web's prompt and write nothing.
+    public static func save(far: Double?, often: Double?, today: String) -> Saved {
+        guard let km = far, let per = often else { return Saved(writes: [], result: "Answer both to set a starting point.") }
+        let start: Double = km < 1 ? 0 : km < 2 ? 3 : 0
+        let t = tier(km, per)
+        return Saved(writes: [
+            ("settings:runStartingPoint", .object(JSONObject([("longestKm", .number(km)), ("perWeek", .number(per)), ("date", .string(today))]))),
+            ("settings:runProgressionStart", .object(JSONObject([("date", .string(today)), ("startLevel", .number(start))]))),
+        ], result: "Starting at: \(labels[t] ?? t). Regenerate your week to apply it.")
+    }
+}

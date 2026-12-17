@@ -133,6 +133,8 @@ final class AppModel {
             case "program": tab = .build; buildPage = .program
             case "programmore": tab = .build; buildPage = .program; programMore = true
             case "about": tab = .build; settingsOpen = true; settingsPath = ["about"]
+            // Settings › About › Legal, closed and with Privacy policy open (SettingsView reads PMScreen for the fold).
+            case "legal", "privacy": tab = .build; settingsOpen = true; settingsPath = ["about", "legal"]
             case "scorelog": tab = .build; settingsOpen = true; settingsPath = ["about", "scorelog"]
             case "weights": tab = .build; settingsOpen = true; settingsPath = ["about", "weights"]
             case "appearance": tab = .build; settingsOpen = true; settingsPath = ["display", "appearance"]
@@ -141,6 +143,7 @@ final class AppModel {
             // Block with its first week opened (BlockPageView reads PMScreen for the sheet).
             case "blockweek": tab = .build; buildPage = .block
             case "goaledit": tab = .build; buildPage = .goals
+            case "runstart": tab = .build; buildPage = .goals
             case "review": tab = .train; trainWeek = true; reviewOpen = true
             case "allworkouts": tab = .track; trackView = "history"; trackPage = "all"
             // Track's pages (TrackPages.swift): Charge's, the 15 Jun workout and its edit form, Back Squat, Lifts, Blocks.

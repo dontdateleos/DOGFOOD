@@ -32,6 +32,8 @@ struct SettingsView: View {
     @State private var bmNote: String? = nil
     @State private var accountMsg = ""
     @State private var confirmDelete = false
+    /// Legal's open folds ("Terms", "Privacy policy") and the notes opened past "Read more".
+    @State private var folds: Set<String> = []
 
     var body: some View {
         let theme = app.theme
@@ -447,16 +449,79 @@ struct SettingsView: View {
     }
 
     /// Pages that are words: where your data goes, legal, the version; and what is not ported.
+    /// A note of 170 characters or more folds behind "Read more", as the old app's Settings does.
     private func textPage(_ id: String, _ theme: Theme) -> some View {
         let (title, paras) = textContent(id)
         return page(title, theme) {
             VStack(alignment: .leading, spacing: 12) {
-                ForEach(Array(paras.enumerated()), id: \.offset) { _, p in
-                    if let h = p.0 { Text(h.uppercased()).studio(11, 500, tracking: 1.32).padding(.top, 8) }
-                    if !p.1.isEmpty { Text(p.1).studio(14, 400).lineSpacing(3).fixedSize(horizontal: false, vertical: true) }
+                if id == "legal" {
+                    legalPage(theme)
+                } else {
+                    ForEach(Array(paras.enumerated()), id: \.offset) { i, p in
+                        if let h = p.0 { Text(h.uppercased()).studio(11, 500, tracking: 1.32).padding(.top, 8) }
+                        if !p.1.isEmpty { readMore("\(id).\(i)", p.1, theme) }
+                    }
                 }
             }
             .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 60)
+        }
+    }
+
+    /// The old app's fold for a long Settings note: "Read more", underlined, opens it in place.
+    @ViewBuilder private func readMore(_ key: String, _ text: String, _ theme: Theme) -> some View {
+        if text.count < 170 || folds.contains(key) {
+            Text(text).studio(14, 400).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+        } else {
+            Button { withAnimation(Motion.collapse.animation) { _ = folds.insert(key) } } label: {
+                Text("Read more").studio(14, 500).underline().foregroundStyle(theme.ink)
+            }
+            .buttonStyle(.studio)
+        }
+    }
+
+    /// Legal: the note, then Terms and Privacy policy, each a fold that opens to the whole text
+    /// in a ruled box (the old app's <details>).
+    private func legalPage(_ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Color.clear.frame(height: 0).onAppear {
+                #if DEBUG
+                if UserDefaults.standard.string(forKey: "PMScreen") == "privacy" { folds.insert("Privacy policy") }
+                #endif
+            }
+            Text(SettingsScreen.legalNote).studio(14, 400).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+            let parts = [("Terms", SettingsScreen.terms), ("Privacy policy", SettingsScreen.privacy)]
+            ForEach(parts.indices, id: \.self) { k in
+                let name = parts[k].0, paras = parts[k].1
+                let open = folds.contains(name)
+                Button {
+                    Haptics.play(.tick)
+                    withAnimation(Motion.collapse.animation) { if open { folds.remove(name) } else { folds.insert(name) } }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "arrowtriangle.right.fill").font(.system(size: 9)).rotationEffect(.degrees(open ? 90 : 0))
+                        Text(name).studio(16, 500)
+                        Spacer()
+                    }
+                    .foregroundStyle(theme.ink).frame(height: 32).contentShape(Rectangle())
+                }
+                .buttonStyle(.studio).padding(.top, 18)
+                .accessibilityAddTraits(open ? .isSelected : [])
+                if open {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(SettingsScreen.legalEffective).italic().studio(11, 500).opacity(0.7).padding(.vertical, 4)
+                            ForEach(Array(paras.enumerated()), id: \.offset) { _, p in
+                                Text(p.0).studio(13, 500).padding(.top, 10)
+                                Text(p.1).studio(13, 500).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        .foregroundStyle(theme.ink).padding(10).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(maxHeight: 400)
+                    .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(theme.dim, lineWidth: 1))
+                    .padding(.top, 8)
+                }
+            }
         }
     }
 

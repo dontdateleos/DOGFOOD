@@ -64,4 +64,24 @@ extension BuildMoreTests {
         XCTAssertEqual([exactFixed(65.55, 1), exactFixed(0.25, 1), exactFixed(9.96, 1), exactFixed(-0.04, 1), exactFixed(1.005, 2), exactFixed(2.5, 0)],
                        ["65.5", "0.3", "10.0", "-0.0", "1.00", "3"])
     }
+
+    /// The Goal editor's running starting point, against the web's save on each answer pair.
+    func testRunStart() {
+        let p = RunStart.picked(Self.records)
+        XCTAssertEqual(p.far, 5); XCTAssertEqual(p.often, 1)
+        XCTAssertEqual(RunStart.save(far: 5, often: nil, today: "2026-06-17").result, "Answer both to set a starting point.")
+        XCTAssertTrue(RunStart.save(far: nil, often: 1, today: "2026-06-17").writes.isEmpty)
+        let web: [(Double, Double, String, Int)] = [
+            (0, 0, "Beginner / run-walk", 0), (1, 5, "Beginner / run-walk", 3), (3, 0, "Consolidating / post-beginner", 0),
+            (5, 0, "Consolidating / post-beginner", 0), (10, 5, "Intermediate", 0), (10, 3, "Base-building / novice", 0),
+            (18, 0, "Base-building / novice", 0), (18, 1, "Intermediate", 0),
+        ]
+        for (a, b, label, lvl) in web {
+            let s = RunStart.save(far: a, often: b, today: "2026-06-17")
+            XCTAssertEqual(s.result, "Starting at: \(label). Regenerate your week to apply it.")
+            XCTAssertEqual(s.writes[1].value?.description, "{\"date\":\"2026-06-17\",\"startLevel\":\(lvl)}")
+        }
+        XCTAssertEqual(RunStart.save(far: 5, often: 1, today: "2026-06-17").writes[0].value?.description,
+                       "{\"longestKm\":5,\"perWeek\":1,\"date\":\"2026-06-17\"}")
+    }
 }

@@ -81,6 +81,7 @@ const SCREENS = {
   /* Settings › Display › Appearance, as the iPhone app shows it (the native-only Haptics row). */
   appearance: async pg => { await pg.evaluate(() => document.documentElement.classList.add('native-app')); await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[1].click()); await pg.waitForTimeout(1200); await clickText(pg, '#panel-settings .group-head', 'Appearance'); },
   /* Build › Goals with the main goal open in its editor (Type, power, how much it matters, Remove). */
+  runstart: async pg => { await tab('plan')(pg); await pg.evaluate(() => document.querySelectorAll('#panel-plan .s2-menu .row')[2].click()); await pg.waitForTimeout(1200); await pg.evaluate(() => document.querySelectorAll('#goalListRows .goal-lane')[1].click()); await pg.waitForTimeout(800); await pg.evaluate(() => document.getElementById('saveRunStartBtn').scrollIntoView({ block: 'end' })); await pg.waitForTimeout(400); },
   goaledit: async pg => { await tab('plan')(pg); await pg.evaluate(() => document.querySelectorAll('#panel-plan .s2-menu .row')[2].click()); await pg.waitForTimeout(1200); await pg.evaluate(() => document.querySelector('#goalListRows .goal-lane').click()); await pg.waitForTimeout(800); },
   /* Week in review (the Week tab's count opens it), its figures counted up. */
   review:   async pg => { await SCREENS.trainweek(pg); await pg.evaluate(() => document.querySelector('.s2-wkstats').click()); await pg.waitForTimeout(2500); },
@@ -110,6 +111,9 @@ const SCREENS = {
   /* How to: Train's first lift row (Back Squat), its figure held at the end of its move (k = 1). */
   howto:    async pg => { await tab('insights')(pg); await pg.evaluate(() => document.querySelector('#panel-insights li[data-howto]').click()); await pg.waitForTimeout(1200);
     await pg.evaluate(() => document.querySelectorAll('.lf-sheet .pmfig').forEach(e => { e.dataset.anim = '0'; e.__pmLast = null; e.innerHTML = PM.svg(e.dataset.pm, 1, { sm: false, lite: false, uid: 'h' }); })); await pg.waitForTimeout(400); },
+  /* Settings › About › Legal, and with its Privacy policy fold open. */
+  legal:    async pg => { await SCREENS.about(pg); await clickText(pg, '#panel-settings .group-head', 'Legal'); },
+  privacy:  async pg => { await SCREENS.legal(pg); await clickText(pg, '#panel-settings summary', 'Privacy policy'); },
   scorelog: async pg => { await SCREENS.about(pg); await clickText(pg, '#panel-settings .group-head', 'Why the score moved'); },
   weights:  async pg => { await SCREENS.about(pg); await clickText(pg, '#panel-settings .group-head', 'What the score is made of'); },
   /* Train under the session: the card on top of the stack at the top of the screen, then the
