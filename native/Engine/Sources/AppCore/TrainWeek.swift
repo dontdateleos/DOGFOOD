@@ -1,0 +1,99 @@
+import Foundation
+import Engine
+import StoreCore
+
+/* Train › Week (the old app's Studio Week view): this calendar week's sets against the same days
+   last week (stTrainHero), sets a day for 14 days, the seven-day strip from the week board, one
+   line of totals (s2-wkstats) and the Weekly focus row with done out of planned. */
+public struct TrainWeek: Equatable {
+    public enum State: String, Equatable { case done, now, plan, rest }
+    public struct Day: Equatable {
+        public var date: String, name: String, state: State, kinds: [String], today: Bool
+    }
+    public var sets: Int
+    public var lastWeek: Int
+    public var sessions: Int
+    public var bars: [Int]
+    public var days: [Day]
+    public var workouts: Int
+    public var planned: Int
+    public var done: Int
+    public var minutes: Int
+    public var weekSets: Int
+    public var focusTitle: String
+    public var isEmpty: Bool { sets == 0 && lastWeek == 0 }
+
+    public init(day: AppDay, records: RecordBag, content: EngineContent) {
+        let t = day.today
+        var byDay: [String: Int] = [:], sess: [String: Int] = [:]
+        var all: [JSONObject] = []
+        for k in records.keys(prefix: "training:") {
+            let parts = k.split(separator: ":")
+            guard parts.count >= 2, let rec = records.object(k) else { continue }
+            let d = String(parts[1])
+            let s = (rec.objects("exercises") ?? []).reduce(0.0) { $0 + ($1.number("sets") ?? 0) }
+            byDay[d, default: 0] += Int(s)
+            sess[d, default: 0] += 1
+            all.append(rec)
+        }
+        bars = (0..<14).reversed().map { byDay[Engine.Day.shift(t, -$0)] ?? 0 }
+        let ws = Engine.Day.weekStart(t)
+        let dates = (0..<7).map { Engine.Day.shift(ws, $0) }
+        var wk = 0, pw = 0, ns = 0
+        for d in dates where d <= t { wk += byDay[d] ?? 0; ns += sess[d] ?? 0; pw += byDay[Engine.Day.shift(d, -7)] ?? 0 }
+        sets = wk; lastWeek = pw; sessions = ns
+
+        // The week board: a mark a planned session, rest where the plan left a gap.
+        let blocks = dates.map { d in ["am", "pm"].compactMap { records.object("weekplan:\(d):\($0)") } }
+        let programmed = blocks.contains { !$0.isEmpty }
+        let names = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
+        var pl = 0, dn = 0
+        var out: [Day] = []
+        for (i, d) in dates.enumerated() {
+            let b = blocks[i]
+            let logged = all.contains { $0.string("date") == d && ["strength", "run"].contains($0.string("type") ?? "") }
+            let none = b.isEmpty
+            let isDone = !none && logged
+            if !none || isDone { pl += 1 }
+            if isDone { dn += 1 }
+            let kinds = b.map { blk -> String in
+                switch blk.string("type") {
+                case "run": return "run"
+                case "mobility": return blk.object("details")?.string("sport") != nil ? "strength" : "mobility"
+                default: return "strength"
+                }
+            }
+            let state: State = isDone ? .done : (d == t ? .now : (none ? .rest : .plan))
+            out.append(Day(date: d, name: names[i], state: state, kinds: programmed || !none ? kinds : [], today: d == t))
+        }
+        days = out; planned = pl; done = dn
+
+        var n = 0, mins = 0.0, ss = 0.0
+        for sn in all where dates.contains(sn.string("date") ?? "") {
+            n += 1; mins += sn.number("durationMin") ?? 0
+            ss += (sn.objects("exercises") ?? []).reduce(0.0) { $0 + ($1.number("sets") ?? 0) }
+        }
+        workouts = n; minutes = Int(mins.rounded()); weekSets = Int(ss)
+
+        let p = PlanBridge.planner(records, content: content, today: t)
+        if let bi = BuildScreen.blockInfo(p, records: records, date: t) { focusTitle = bi.title }
+        else {
+            let pos = p.position(t)
+            focusTitle = pos.weekInBlock > 0 ? "Week \(pos.weekInBlock) of \(pos.length)" : "This week"
+        }
+    }
+
+    /// trainIns.
+    public var insight: String {
+        if sets == 0 && lastWeek == 0 { return "No sessions logged yet. Start one when you are ready." }
+        let ns = "\(sessions) session\(sessions == 1 ? "" : "s") this week."
+        if sets == lastWeek { return "Same as last week so far. " + ns }
+        return (sets > lastWeek ? "Up " : "Down ") + "\(abs(sets - lastWeek)) sets on last week so far. " + ns
+    }
+
+    /// The totals line: "1 of 3 workouts · 52 min · 7 sets".
+    public var statsLine: String {
+        let of = planned > workouts
+        return "\(workouts)" + (of ? " of \(planned)" : "") + " workout\((of ? planned : workouts) == 1 ? "" : "s") \u{00B7} \(minutes) min \u{00B7} \(weekSets) sets"
+    }
+}

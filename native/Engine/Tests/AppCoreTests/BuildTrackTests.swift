@@ -182,3 +182,16 @@ final class BodyGuideTests: XCTestCase {
         XCTAssertEqual(p.groups.map { $0.exercises[0].grade }, ["Meta-analysis \u{00B7} Moderate", "Meta-analysis \u{00B7} Limited", "Consensus \u{00B7} Limited", "RCT \u{00B7} Limited", "Limited"])
     }
 }
+
+final class TrainWeekTests: XCTestCase {
+    func testWeek() {
+        let w = TrainWeek(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
+        XCTAssertEqual(w.sets, 7)
+        XCTAssertEqual(w.insight, "Up 7 sets on last week so far. 1 session this week.")
+        XCTAssertEqual(w.statsLine, "1 of 3 workouts \u{00B7} 52 min \u{00B7} 7 sets")
+        XCTAssertEqual(w.days.map(\.state), [.rest, .rest, .now, .rest, .plan, .plan, .rest])
+        XCTAssertEqual(w.days.map(\.kinds), [[], [], ["strength"], [], ["run"], ["strength"], []])
+        XCTAssertEqual(w.bars.count, 14)
+        XCTAssertEqual(w.bars.filter { $0 > 0 }.count, 3)
+    }
+}
