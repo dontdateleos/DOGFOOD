@@ -172,10 +172,12 @@ Counts are at the end (`python3` one-liner there recounts them).
 - Week in review's Share outline is ink in Black (the web draws it #111 on black, nearly invisible).
 - Unavailable dates use a date picker under a dd/mm/yyyy field.
 - Charge's Daily / Weekly chip shows "↑ 1.3": the web writes the same text and its active chip's CSS paints it ink on ink.
+- The Mobility assessment's knee-to-wall fields show the saved values; the web's open empty though its draft holds them.
+- The skill sheet's draft follows an Advance; the web's keeps the old level until the sheet reopens.
 - Session done's share card puts a space between a lift and its figure ("Back Squat 125.5 kg est. max"); the web's textContent runs them together.
 
 ## Counts
 
-Built 87, part 5, missing 0, cut 18 (rows; some cut rows cover several CUTS items).
+Built 92, part 4, missing 0, cut 18 (rows; some cut rows cover several CUTS items).
 
 Recount: `python3 -c "import re;t=open('docs/swift/PARITY.md').read();print({k:len(re.findall(r'^\|[^|]+\| '+k+r' \|',t,re.M)) for k in ['built','part','missing','cut']})"`
