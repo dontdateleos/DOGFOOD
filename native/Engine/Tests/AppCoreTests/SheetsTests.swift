@@ -135,6 +135,32 @@ final class HealthMergeTests: XCTestCase {
         XCTAssertEqual(e2.number("durationHrs"), 7.33)
         XCTAssertEqual(e2.number("restingHR"), 50)
         XCTAssertEqual(e2.keys.last, "date")                           // {...existing, ...fill, date}: last when new
+        // What Health said about weight: two days read (the one after today is not), the 17th's weigh-in.
+        XCTAssertEqual(r.weightSeen.map { JSONWriter.compact(.object($0)) }, #"{"checked":"2026-06-17","days":1,"latest":{"date":"2026-06-17","kg":79.94}}"#)
+        XCTAssertNil(HealthMerge.merge(days: [], records: records, day: day).weightSeen)
+    }
+
+    func testWeightSeenAndVO2() throws {
+        let day = RecoverFuelTests.day
+        let d = try JSONParser.parse(#"[{"date":"2026-06-15","weightKg":12},{"date":"2026-06-16","weightKg":81.2},{"date":"2026-06-17","steps":4}]"#).array!.compactMap(\.object)
+        var mine = RecordBag()
+        mine.set("bodymetrics:2026-06-16", .object(JSONObject([("date", .string("2026-06-16")), ("weight", .number(80)), ("source", .string("manual"))])))
+        let r = HealthMerge.merge(days: d, records: mine, day: day)
+        XCTAssertEqual(r.weightSeen.map { JSONWriter.compact(.object($0)) }, #"{"checked":"2026-06-17","days":3,"latest":{"date":"2026-06-16","kg":81.2}}"#)
+        XCTAssertNil(r.writes.first { $0.key == "bodymetrics:2026-06-16" })   // a day you saved yourself keeps
+        XCTAssertEqual(HealthMerge.scaleNote(mine, seen: r.weightSeen, day: day),
+                       "Apple Health has 81.2 kg on Tue 16 Jun, but you entered a weight for that day yourself, so yours is kept. Delete that entry to use the scale.")
+        XCTAssertNil(HealthMerge.scaleNote(RecordBag(), seen: nil, day: day))
+        XCTAssertTrue(HealthMerge.scaleNote(RecordBag(), seen: JSONObject([("checked", .string("2026-06-17")), ("days", .number(3)), ("latest", .null)]), day: day)!.hasPrefix("No weight came from Apple Health"))
+        let fromHealth = HealthMerge.merge(days: d, records: RecordBag(), day: day)
+        var bag = RecordBag(); for w in fromHealth.writes { bag.set(w.key, w.value!) }
+        XCTAssertEqual(HealthMerge.scaleNote(bag, seen: fromHealth.weightSeen, day: day), "Scale: 81.2 kg on Tue 16 Jun, from Apple Health.")
+        // VO2 max: read when health:vo2 is not from today, kept as it came.
+        XCTAssertTrue(HealthMerge.vo2Due(bag, day: day))
+        let s = [JSONObject([("date", .string("2026-05-01")), ("value", .number(44.3)), ("source", .string("Made-up Watch"))])]
+        bag.set("health:vo2", HealthMerge.vo2Record(s, day: day))
+        XCTAssertEqual(JSONWriter.compact(bag["health:vo2"]!), #"{"day":"2026-06-17","samples":[{"date":"2026-05-01","value":44.3,"source":"Made-up Watch"}]}"#)
+        XCTAssertFalse(HealthMerge.vo2Due(bag, day: day))
     }
 }
 

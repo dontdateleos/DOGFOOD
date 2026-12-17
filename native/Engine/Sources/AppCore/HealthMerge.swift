@@ -14,7 +14,9 @@ import StoreCore
    - bodymetrics:<day> gets the morning weigh-in unless you saved that day yourself;
    - each run Health saw becomes a logged run (matched to the day's planned run), unless one of
      about the same length is logged already.
-   Not ported: VO2 max (health:vo2, a cache) and the weight-seen note for Settings. */
+   Also as the old app: VO2 max is read once a day into health:vo2 ({day, samples}, a cache the
+   Fitness lines read), and what Health said about weight is kept on the device
+   (settings:healthWeightSeen) so Settings can say why a scale looks missing. */
 public enum HealthMerge {
     public struct Result {
         public var writes: [RecordWrite] = []
@@ -22,6 +24,8 @@ public enum HealthMerge {
         public var changed: [String] = []
         /// The newest run logged from Health (yesterday or today), for the toast.
         public var freshRun: String? = nil
+        /// settings:healthWeightSeen: {checked, days, latest: {date, kg} | null}. Nil when no day came back.
+        public var weightSeen: JSONObject? = nil
     }
 
     public static func merge(days: [JSONObject], records: RecordBag, day: AppDay) -> Result {
@@ -33,6 +37,7 @@ public enum HealthMerge {
             return s <= day.today
         }
         guard let first = list.first?.string("date") else { return out }
+        out.weightSeen = weightSeen(list, day: day)
         func num(_ v: JSONValue?, _ dp: Int) -> JSONValue? {
             guard case .number(let n)? = v, n.double.isFinite else { return nil }
             let p = pow(10.0, Double(dp))
@@ -151,6 +156,47 @@ public enum HealthMerge {
             }
         }
         return out
+    }
+
+    /// What Health said about weight: the newest day with a weigh-in over 20 kg.
+    static func weightSeen(_ list: [JSONObject], day: AppDay) -> JSONObject {
+        let withW = list.filter { ($0.number("weightKg") ?? 0) > 20 }.sorted { ($0.string("date") ?? "") > ($1.string("date") ?? "") }
+        let latest: JSONValue = withW.first.map { .object(JSONObject([("date", $0["date"]!), ("kg", $0["weightKg"]!)])) } ?? .null
+        return JSONObject([("checked", .string(day.today)), ("days", .number(Double(list.count))), ("latest", latest)])
+    }
+
+    /// Whether VO2 max is due a read: health:vo2 was not read today.
+    public static func vo2Due(_ records: RecordBag, day: AppDay) -> Bool {
+        records.object("health:vo2")?.string("day") != day.today
+    }
+
+    /// health:vo2 as the old app writes it: {day, samples: [{date, value, source}]} as they came.
+    public static func vo2Record(_ samples: [JSONObject], day: AppDay) -> JSONValue {
+        .object(JSONObject([("day", .string(day.today)), ("samples", .array(samples.map { .object($0) }))]))
+    }
+
+    /// The scale, in words (Settings > Apple Health): the newest weigh-in from Health in the last
+    /// two weeks, else why Health's weight was not used. Nil before the first read.
+    public static func scaleNote(_ records: RecordBag, seen: JSONObject?, day: AppDay) -> String? {
+        var ah: (String, Double)? = nil
+        for i in 0..<14 {
+            let d = Day.shift(day.today, -i)
+            guard let bm = records.object("bodymetrics:\(d)"), let w = bm.number("weight"), w > 0 else { continue }
+            if bm.string("source") == "Apple Health" { ah = (d, w); break }
+        }
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_AU"); f.timeZone = day.timeZone; f.dateFormat = "EEE d MMM"
+        func name(_ d: String) -> String {
+            var cal = Calendar(identifier: .gregorian); cal.timeZone = day.timeZone
+            let p = d.split(separator: "-").compactMap { Int($0) }
+            guard p.count == 3, let dt = cal.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: 12)) else { return d }
+            return f.string(from: dt)
+        }
+        if let ah { return "Scale: \(JS.str(ah.1)) kg on \(name(ah.0)), from Apple Health." }
+        guard let seen else { return nil }
+        if let l = seen.object("latest"), let d = l.string("date"), let kg = l.number("kg") {
+            return "Apple Health has \(JS.str(kg)) kg on \(name(d)), but you entered a weight for that day yourself, so yours is kept. Delete that entry to use the scale."
+        }
+        return "No weight came from Apple Health in the last two weeks. Check Health \u{2192} your profile \u{2192} Apps \u{2192} Pacemade that Weight is on, and that your scale\u{2019}s own app is set to write to Apple Health."
     }
 
     static func date(_ s: String?, _ a: ISO8601DateFormatter, _ b: ISO8601DateFormatter) -> Date? { s.flatMap { a.date(from: $0) ?? b.date(from: $0) } }

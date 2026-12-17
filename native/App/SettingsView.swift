@@ -307,6 +307,7 @@ struct SettingsView: View {
                     Text("Apple Health \u{00B7} connected" + (last.map { " \u{00B7} last read \($0)" } ?? "")).studio(13.5, 500)
                     Text("Read every time you open the app. To change what Pacemade can see, go to the Health app \u{2192} your profile \u{2192} Apps \u{2192} Pacemade.").studio(13.5, 400)
                     if let src = healthSources() { Text(src).studio(13.5, 400) }
+                    if let scale = HealthMerge.scaleNote(app.records, seen: h.weightSeen, day: app.day) { Text(scale).studio(13.5, 400) }
                     PillButton(title: h.busy ? "Reading\u{2026}" : "Read Apple Health now", theme: theme, height: 40, padding: 18) {
                         Task { let say = await h.sync(app, days: 14); show(say ?? "Read Apple Health") }
                     }

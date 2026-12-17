@@ -24,6 +24,13 @@ final class HealthReader {
     }
     var busy = false
     var message: String? = nil
+    /// What Health said about weight at the last read (the old app's settings:healthWeightSeen), device state.
+    var weightSeen: JSONObject? = {
+        guard let s = UserDefaults.standard.string(forKey: "pm.healthWeightSeen") else { return nil }
+        return (try? JSONParser.parse(s))?.object
+    }() {
+        didSet { UserDefaults.standard.set(weightSeen.map { JSONWriter.compact(.object($0)) }, forKey: "pm.healthWeightSeen") }
+    }
 
     func connect() async {
         guard available else { message = "Apple Health is not available on this device."; return }
@@ -44,7 +51,16 @@ final class HealthReader {
         }
         let list = raw.map(Self.json)
         let r = HealthMerge.merge(days: list, records: app.records, day: app.day)
-        if !r.writes.isEmpty { app.write(r.writes) }
+        var writes = r.writes
+        // VO2 max, once a day: what a watch wrote for the last year, kept as it came.
+        if HealthMerge.vo2Due(app.records, day: app.day) {
+            let samples = await withCheckedContinuation { (c: CheckedContinuation<[[String: Any]], Never>) in
+                Reader().readVO2(365) { c.resume(returning: $0) }
+            }
+            writes.append((key: "health:vo2", value: HealthMerge.vo2Record(samples.map(Self.json), day: app.day)))
+        }
+        if let seen = r.weightSeen { weightSeen = seen }
+        if !writes.isEmpty { app.write(writes) }
         lastSync = Date().timeIntervalSince1970 * 1000
         return r.freshRun
     }
@@ -61,7 +77,7 @@ final class HealthReader {
             default: return .null
             }
         }
-        let order = ["date", "restingHR", "sleepingHR", "hrNadirFrac", "respiratoryRate", "wristTempC", "weightKg", "bodyFatPct", "steps",
+        let order = ["date", "value", "restingHR", "sleepingHR", "hrNadirFrac", "respiratoryRate", "wristTempC", "weightKg", "bodyFatPct", "steps",
                      "activeCalories", "sleepHours", "deepMin", "remMin", "coreMin", "awakeMin", "bedStart", "wakeAt", "sleepSource",
                      "mindfulMin", "dietaryKcal", "dietaryProteinG", "dietaryCarbsG", "dietaryFatG", "dietaryWaterMl", "spo2",
                      "start", "end", "durationMin", "distanceKm", "kind", "kcal", "avgHR", "maxHR", "source", "runs", "workouts"]
@@ -211,6 +227,25 @@ private final class Reader: @unchecked Sendable {
         group.notify(queue: .main) {
             done(results.keys.sorted().compactMap { results[$0] })
         }
+    }
+
+    /* VO2 MAX, as the bridge's readVO2: every sample in the last `days`, oldest first,
+       [{date: "YYYY-MM-DD", value: ml/kg/min, source}]. */
+    func readVO2(_ days: Int, _ done: @escaping ([[String: Any]]) -> Void) {
+        guard HKHealthStore.isHealthDataAvailable(), let type = HKQuantityType.quantityType(forIdentifier: .vo2Max) else { done([]); return }
+        let start = Calendar.current.date(byAdding: .day, value: -days, to: Date()) ?? Date()
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: Date(), options: .strictStartDate)
+        let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
+        let unit = HKUnit(from: "ml/kg*min")
+        let fmt = DateFormatter()
+        fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.dateFormat = "yyyy-MM-dd"
+        let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, _ in
+            done((samples as? [HKQuantitySample] ?? []).map { s in
+                ["date": fmt.string(from: s.startDate), "value": s.quantity.doubleValue(for: unit), "source": s.sourceRevision.source.name]
+            })
+        }
+        store.execute(query)
     }
 
     // MARK: - Queries
