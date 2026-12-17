@@ -169,7 +169,7 @@ struct MindTimerView: View {
                 Text("Follow your breath.").studio(15, 500).padding(.top, 14)
                 pick("Stop", on: false) { finish(((nowMs - started) / 60000).rounded(.down), auto: false) }.padding(.top, 14)
             } else {
-                Text("How long?").studio(15, 500).padding(.top, 21)
+                Text("How long?").studio(15, 500).padding(.top, 11)
                 HStack(spacing: 8) {
                     ForEach(MindTimer.picks, id: \.self) { v in pick("\(v) min", on: v == dur) { dur = v } }
                 }

@@ -110,7 +110,7 @@ struct TrainView: View {
                     HStack(alignment: .lastTextBaseline, spacing: 8) {
                         Text("\(w.sets)").studio(132, 200, tracking: -7.9).fixedSize()
                             .foregroundStyle(theme.mode == .black ? theme.accent(.train) : theme.ink)
-                        Text("sets").studio(22, 400, tracking: -0.22)
+                        Text("sets").studio(22, 400, tracking: -0.22).foregroundStyle(theme.mode == .black ? theme.accent(.train) : theme.ink)
                     }
                     .frame(height: 106).padding(.leading, -6).padding(.top, 8)
                     Text(w.insight).studio(14, 500).opacity(0.88).padding(.top, 13)
