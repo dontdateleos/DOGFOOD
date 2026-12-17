@@ -295,7 +295,7 @@ private final class Reader: @unchecked Sendable {
                     parts[s.value, default: []].append(span)
                 }
                 let asleep = [1, 3, 4, 5].flatMap { v in parts[v] ?? [] }
-                let secs = HealthBridgePlugin.unionSeconds(asleep)
+                let secs = Reader.unionSeconds(asleep)
                 if secs <= 0 { continue }
                 let staged = !(parts[3] ?? []).isEmpty || !(parts[4] ?? []).isEmpty || !(parts[5] ?? []).isEmpty
                 if let b = best {
@@ -315,7 +315,7 @@ private final class Reader: @unchecked Sendable {
                 if let last = last { out["wakeAt"] = last }
                 let mins = { (v: Int) -> Int? in
                     guard let spans = b.parts[v], !spans.isEmpty else { return nil }
-                    return Int((HealthBridgePlugin.unionSeconds(spans) / 60).rounded())
+                    return Int((Reader.unionSeconds(spans) / 60).rounded())
                 }
                 if let m = mins(4) { out["deepMin"] = m }
                 if let m = mins(5) { out["remMin"] = m }
@@ -342,7 +342,7 @@ private final class Reader: @unchecked Sendable {
                 let span = (max(s.startDate, start), min(s.endDate, end))
                 if span.0 < span.1 { spans.append(span) }
             }
-            let secs = HealthBridgePlugin.unionSeconds(spans)
+            let secs = Reader.unionSeconds(spans)
             done(secs > 0 ? Int((secs / 60).rounded()) : nil)
             group.leave()
         }

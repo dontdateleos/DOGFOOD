@@ -40,7 +40,7 @@ struct FuelView: View {
                         .padding(.horizontal, gutter).padding(.top, 46)
                     if !hydra { protein(s, theme).padding(.horizontal, gutter).padding(.top, 20) }
                     VStack(spacing: 0) {
-                        ForEach(s.rows(hydration: hydra, more: more), id: \.key) { r in
+                        ForEach(s.rows(hydration: hydra, more: more, health: HealthReader.shared.connected), id: \.key) { r in
                             PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value) {
                                 switch r.key {
                                 case "more": more.toggle()
@@ -53,6 +53,7 @@ struct FuelView: View {
                         }
                     }
                     .padding(.horizontal, gutter).padding(.top, 20)
+                    if more && !hydra { macroCard(s.macros, theme).padding(.horizontal, gutter + 4).padding(.top, 16) }
                 }
                 Spacer(minLength: 140)
             }
@@ -63,6 +64,42 @@ struct FuelView: View {
         }
         .scrollIndicators(.hidden)
         .background(theme.paper)
+    }
+
+    /// macroCard: the split as a ring (protein blue, carbs lime, fat orange) with its legend.
+    private func macroCard(_ m: FuelScreen.Macros, _ theme: Theme) -> some View {
+        let col: [String: Color] = ["p": Color(hex: 0x0A84FF), "c": Color(hex: 0xC8F031), "f": Color(hex: 0xFF9F0A)]
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("MACROS").studio(13, 500, tracking: 1.56)
+            Text(m.note).studio(13, 400).opacity(0.7).padding(.top, 2)
+            HStack(spacing: 18) {
+                ZStack {
+                    let C = 2 * Double.pi * 42
+                    ForEach(Array(m.parts.enumerated()), id: \.offset) { i, p in
+                        let start = m.parts.prefix(i).reduce(0) { $0 + $1.share }
+                        let len = C * p.share, gap = len > 3 ? 1.6 : 0
+                        Circle().trim(from: start, to: start + max(0, len - gap) / C)
+                            .stroke(col[p.key]!, lineWidth: 16 * 104 / 120)
+                            .rotationEffect(.degrees(-90))
+                    }
+                }
+                .frame(width: 42 * 2 * 104 / 120, height: 42 * 2 * 104 / 120).frame(width: 104, height: 104)
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(m.parts, id: \.key) { p in
+                        HStack(alignment: .top, spacing: 8) {
+                            RoundedRectangle(cornerRadius: 3).fill(col[p.key]!).frame(width: 12, height: 12).padding(.top, 3)
+                            VStack(alignment: .leading, spacing: 0) {
+                                (Text(p.name).fontWeight(.semibold) + Text(" \(p.pct)%")).studio(14, 400)
+                                Text(p.grams).studio(13, 400).opacity(0.75)
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.top, 10)
+        }
+        .foregroundStyle(theme.ink)
     }
 
     /// The label, the big number with the target beside it, the bar and what is left.

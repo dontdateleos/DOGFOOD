@@ -96,7 +96,8 @@ public struct FuelScreen {
     public var proteinFraction: Double { min(1, proteinGrams / max(1, targets.protein)) }
 
     /// The rows under the figure; `more` opens More details.
-    public func rows(hydration: Bool, more: Bool = false) -> [Row] {
+    /// `health`: nil where Apple Health is not offered; else whether it is connected.
+    public func rows(hydration: Bool, more: Bool = false, health: Bool? = nil) -> [Row] {
         let P = scores
         if hydration {
             let hy = P.hydration
@@ -117,10 +118,36 @@ public struct FuelScreen {
             let word = ["lose": "lose", "maintain": "stay", "gain": "gain"][trend.goal] ?? ""
             let btSub = trend.pct.map { ($0 > 0 ? "+" : "") + toFixed($0, 2) + "% a week \u{00B7} " + word } ?? "Needs 4 weigh-ins in 10 days"
             out.append(Row(key: "body", title: "Body trend", sub: btSub, value: trend.score.map(JS.str) ?? "-"))
+            if let on = health {
+                out.append(Row(key: "health", title: "Apple Health", sub: on ? "Food, water and weight" : "Bring in food, water and weight", value: on ? "On" : "Connect"))
+            }
             out.append(Row(key: "targets", title: "Your targets", sub: targetsSub(hydration: false), value: nil))
         }
         return out
     }
+    /// macroCard: protein, carbs and fat as shares of their calories, today's if carbs or fat are
+    /// logged, else the targets' split.
+    public struct Macros: Equatable {
+        public struct Part: Equatable { public var key: String, name: String, share: Double, pct: Int, grams: String }
+        public var note: String
+        public var parts: [Part]
+    }
+    public var macros: Macros {
+        let tg = ["p": targets.protein, "c": targets.carbs, "f": targets.fat]
+        let got = ["p": eff.protein, "c": eff.carbs, "f": eff.fat]
+        let any = eff.hasCarbs || eff.hasFat
+        let src = any ? got : tg
+        let kc = ["p": src["p"]! * 4, "c": src["c"]! * 4, "f": src["f"]! * 9]
+        var tot = kc["p"]! + kc["c"]! + kc["f"]!
+        if tot == 0 { tot = 1 }
+        let names = ["p": "Protein", "c": "Carbs", "f": "Fat"]
+        return Macros(note: any ? "Logged today" : "Target split", parts: ["p", "c", "f"].map { k in
+            let shown = any || (k == "p" && eff.hasProtein)
+            return .init(key: k, name: names[k]!, share: kc[k]! / tot, pct: Int(JS.round(100 * kc[k]! / tot)),
+                         grams: (shown ? "\(JS.str(JS.round(got[k]!))) of " : "") + "\(JS.str(JS.round(tg[k]!))) g")
+        })
+    }
+
     public func targetsSub(hydration: Bool) -> String {
         hydration ? toFixed(targets.water / 1000, 1) + " L a day" : "\(groupedNumber(targets.cal)) cal \u{00B7} \(JS.str(targets.protein)) g protein"
     }

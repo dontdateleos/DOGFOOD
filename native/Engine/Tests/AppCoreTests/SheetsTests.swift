@@ -161,3 +161,14 @@ final class RecoverRecapTests: XCTestCase {
         XCTAssertEqual(sl.rows.first?.value, "0 of 3")
     }
 }
+
+final class FuelMacroTests: XCTestCase {
+    func testMacros() {
+        let f = FuelScreen(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
+        XCTAssertEqual(f.macros.note, "Target split")
+        XCTAssertEqual(f.macros.parts.map(\.pct), [28, 47, 25])
+        XCTAssertEqual(f.macros.parts.map(\.grams), ["140 g", "234 g", "56 g"])
+        XCTAssertEqual(f.rows(hydration: false, more: true, health: false).map(\.title).suffix(2), ["Apple Health", "Your targets"])
+        XCTAssertFalse(f.rows(hydration: false, more: true).map(\.title).contains("Apple Health"))
+    }
+}
