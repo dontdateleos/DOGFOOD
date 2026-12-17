@@ -19783,18 +19783,25 @@ function extRawLoad(w){
   return +w.durationMin * (hr != null ? hr : (EXT_INTENSITY[w.kind] || 1));
 }
 /* Outside workouts that are not a session you logged here: one that overlaps a logged session's minutes is the
-   same session recorded twice (a watch started for a lift you also logged). */
+   same session recorded twice (a watch started for a lift you also logged). The same goes for a run Health
+   recorded: a Garmin logs it as a run and an Apple Watch on the other wrist as "cardio" or HIIT, and the run
+   already counts. Health itself merges two watches recording the same kind of workout (HealthBridge). */
 function outsideWorkouts(entries, sessions){
   const out = [];
+  const over = (as, ae, bs, be)=> Math.min(ae, be) - Math.max(as, bs) > 0.5 * Math.min(ae - as, be - bs);
   (entries || []).forEach(e=>{
     if(!e || !Array.isArray(e.appleWorkouts)) return;
+    const runs = (Array.isArray(e.appleRuns) ? e.appleRuns : []).map(r=>{
+      const rs = Date.parse(r && r.start); if(isNaN(rs)) return null;
+      return [rs, Date.parse(r.end) || rs + (+r.durationMin || 0) * 60000];
+    }).filter(Boolean);
     e.appleWorkouts.forEach(w=>{
       const ws = Date.parse(w.start), we = Date.parse(w.end) || (ws + (+w.durationMin || 0) * 60000);
-      const dup = !isNaN(ws) && (sessions || []).some(sn=>{
+      const dup = !isNaN(ws) && ((sessions || []).some(sn=>{
         if(!sn || sn.date !== e.date || !(+sn.timestamp > 0)) return false;
         const se = +sn.timestamp, ss = +sn.startedAt > 0 ? +sn.startedAt : se - (+sn.durationMin || 45) * 60000;
-        return Math.min(se, we) - Math.max(ss, ws) > 0.5 * Math.min(se - ss, we - ws);
-      });
+        return over(ss, se, ws, we);
+      }) || runs.some(([rs, re])=> re > rs && over(rs, re, ws, we)));
       if(!dup) out.push({ date: e.date, ...w });
     });
   });
