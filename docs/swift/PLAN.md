@@ -299,6 +299,24 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
     with hold to log, the strip, the sticky bar, the week's day sheet and drag; `TrainSheets.swift`.
   - Screens trainrows, dayopts, injurycheck, logmenu in both runs. Still open: the readiness cards,
     the Flow bar (stretch session form), Edit from day options goes to Build, skill advance (Build).
+- **Train and the log sheet, round two**
+  - AppCore `SessionForms.swift`: the run form (RunLog: type chips, distance, minutes, pace, the plan
+    line, last run) and the stretch form (StretchLog: rows by category, sets ticked, holds) write the
+    same `weekplan:` and `log:` records as the web's save, checked as exact JSON on the sample.
+    StretchFlow is the hold card (Start, Now, Pause, Skip, Done, 5 s auto rest). `LogFormsView.swift`.
+  - The web logs three types (Lifted / Ran / Stretched). A sport block has no log fields and there is
+    no conditioning log, so native has none either.
+  - The readiness cards: Take today down / Room to push / Hold (goal thresholds, signals, meta),
+    devices disagree, the effort-setting line with Change it, the spacing cards, the Charge auto-apply
+    drop; Accept writes `todayAdjustment:`. The sample's stack matches the web's four cards.
+  - Day options: Edit on today opens that session in the log sheet; Add asks Lifted / Ran / Stretched in
+    place and writes placeBlock's empty block. An empty lift session shows Add a lift.
+  - Log sheet: a superset jumps to its other half; Swap has Pin; Add a lift takes a typed name.
+  - Train: the sticky bar reads the scroll with onGeometryChange (and onScrollGeometryChange on iOS 18),
+    so scrollTo shows it; scrolling redraws only the bar and the button. Injury chips fill their rows;
+    the rows, card and alert take the web's sizes and its pale pink.
+  - Still open: Edit on another day goes to Build; run and stretch drafts are not kept; holds and pace
+    are typed (no wheels); the cards listed in PARITY's card-stack row.
 - **Track, Build, Settings, Share and motion, parity rows closed**
   - AppCore: `TrackPages.swift` (metric detail with Daily / Weekly and drivers, a workout's page, its
     edit form and Delete, a lift's page, Lifts, Blocks), `BuildMore.swift` (a block week's sheet, the

@@ -14,7 +14,8 @@ final class TrainMoreTests: XCTestCase {
     static let records = TrainTests.records
     static let day = TrainTests.day
     /// With the sample's Charge (12, as Readings works it out), which sets the ground work's band.
-    static var today: Today { var t = Today(day: day, records: records, content: content); t.charge = 12; return t }
+    static let sr = Readings(day: day, records: records, content: content).sr
+    static var today: Today { var t = Today(day: day, records: records, content: content); t.charge = 12; t.readiness = sr; return t }
 
     func testRows() {
         let t = Self.today, l = LogSheet(t)
@@ -43,18 +44,34 @@ final class TrainMoreTests: XCTestCase {
         XCTAssertEqual(TrainMore.bedtimeNext(kind: "run", pred: 72, learned: nil), "Wake near 72 and tomorrow\u{2019}s run gets strides.")
     }
 
+    /// The stack as the old app builds it on the sample: the injury check, Take today down (Charge 12, the
+    /// bottom of the range), Modify around the knee, and the leg day a day after Sunday's intervals.
     func testCards() {
         let c = TrainMore.cards(Self.today)
-        XCTAssertEqual(c.first?.title, "How is the left knee today?")
-        XCTAssertEqual(c.first?.signals, ["left knee: last rated 4 out of 10, 30 days ago.", "Check opens on that number. If nothing changed it is one tap."])
-        XCTAssertEqual(c.last?.title, "Modify around: left knee")
-        XCTAssertEqual(Array(c.last!.signals.prefix(3)), ["Current severity 3.0 (onset 2026-05-08)", "Avoid movements loading this area directly today",
+        XCTAssertEqual(c.map(\.type), ["injury_check", "prescription_reduce", "modify", "modify"])
+        XCTAssertEqual(c.map(\.title), ["How is the left knee today?", "Take today down", "Modify around: left knee", "A heavy leg day is close to a hard run"])
+        XCTAssertEqual(c[0].signals, ["left knee: last rated 4 out of 10, 30 days ago.", "Check opens on that number. If nothing changed it is one tap."])
+        XCTAssertEqual(c[1].signals, ["Aerobic work or rest. Nothing novel, nothing maximal.", "Lifting: technique work only, four or more reps in reserve.",
+                                      "These limits are yours. Your effort setting is Balanced."])
+        XCTAssertTrue(c[1].profileLink)
+        XCTAssertEqual(JSONValue.object(c[1].meta).description, #"{"taxonomy":"Reduce","signalCount":4}"#)
+        XCTAssertEqual(Array(c[2].signals.prefix(3)), ["Current severity 3.0 (onset 2026-05-08)", "Avoid movements loading this area directly today",
             "Planned exercises affected: Back Squat \u{2014} consider reducing load/volume or substituting"])
-        XCTAssertTrue(c.last!.signals[3].hasPrefix("Tendinopathy protocol (patellar): "))
+        XCTAssertTrue(c[2].signals[3].hasPrefix("Tendinopathy protocol (patellar): "))
+        XCTAssertEqual(c[3].signals[0], "interval run on 2026-06-14 and lower-body strength on 2026-06-15 \u{2014} 24h apart")
         // Answered today: gone from the stack.
         var r = Self.records
         for w in TrainMore.decide(c[0], accepted: false, today: Self.day.today, nowMs: Self.day.nowMs) { r.set(w.key, w.value) }
-        XCTAssertEqual(TrainMore.cards(Today(day: Self.day, records: r, content: Self.content)).first?.type, "modify")
+        var t = Today(day: Self.day, records: r, content: Self.content); t.readiness = Self.sr
+        XCTAssertEqual(TrainMore.cards(t).first?.type, "prescription_reduce")
+        // Accepting Take today down: four signals' worth, so the weight lever, 10% off.
+        let w = TrainMore.decide(c[1], accepted: true, today: Self.day.today, nowMs: Self.day.nowMs)
+        XCTAssertEqual(w.last?.key, "todayAdjustment:2026-06-17")
+        XCTAssertEqual(w.last?.value?.description, #"{"date":"2026-06-17","lever":"weight","delta":-10}"#)
+        XCTAssertEqual(w.first?.value?.object?["meta"]?.description, #"{"taxonomy":"Reduce","signalCount":4}"#)
+        // No check-in this morning: no stack.
+        var r2 = Self.records; r2.set("entry:2026-06-17", nil)
+        XCTAssertTrue(TrainMore.cards(Today(day: Self.day, records: r2, content: Self.content)).isEmpty)
     }
 
     func testInjuryCheck() {
@@ -95,6 +112,12 @@ final class TrainMoreTests: XCTestCase {
 
     /// Each option as the old app wrote it on the sample (moveDayPlan, the day menu's acts,
     /// swapDayForBest, chargeTrimBtn, skipTodayWorkoutBtn).
+    func testPlaceBlock() {
+        XCTAssertEqual(TrainMore.placeBlock(date: "2026-06-18", slot: "pm", type: "run").value?.description, #"{"type":"run","details":{"distanceKm":null,"notes":""}}"#)
+        XCTAssertEqual(TrainMore.placeBlock(date: "2026-06-18", slot: "pm", type: "strength").key, "weekplan:2026-06-18:pm")
+        XCTAssertEqual(TrainMore.placeBlock(date: "2026-06-18", slot: "am", type: "mobility").value?.description, #"{"type":"mobility","details":{"stretches":[]}}"#)
+    }
+
     func testDayActions() {
         func keys(_ o: ProgramMore.Outcome) -> [String: String?] {
             var out: [String: String?] = [:]

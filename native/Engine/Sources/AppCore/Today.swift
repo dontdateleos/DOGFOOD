@@ -25,6 +25,8 @@ public struct Today {
     /// Today's Charge, when the score has one: it sets the warm-up and cool-down ground work's band
     /// (groundChargeBand). nil reads as the middle band.
     public var charge: Double? = nil
+    /// This morning's readiness (the score's result), for the readiness cards. nil: none yet.
+    public var readiness: Readiness.Result? = nil
 
     public init(day: AppDay, records: RecordBag, content: EngineContent, sessionType: String? = nil) {
         self.day = day; self.records = records; self.content = content

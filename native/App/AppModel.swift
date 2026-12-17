@@ -77,6 +77,8 @@ final class AppModel {
     /// work's band, the day options' note and the bedtime note's last line read them.
     var chargeNow: Double?
     @ObservationIgnored var learned: Readiness.Learned?
+    /// This morning's readiness result, for Train's readiness cards (set before chargeNow, which redraws).
+    @ObservationIgnored var srNow: Readiness.Result?
     /// Train's session-type pills: the type picked today (nil: the plan's).
     var trainType: String? = nil
     /// Train's own sheets (day options, injury check), over the tab bar.
@@ -357,9 +359,11 @@ final class AppModel {
             let bed = BedtimeAdvice(day: d, records: recs, sr: rd.sr)
             let ch = rd.sr.available ? (rd.charge?.charge ?? rd.sr.shown) : nil
             let learned = rd.sr.learned
+            let srv = rd.sr
             await MainActor.run {
                 guard self.day.today == d.today else { return }
                 self.learned = learned
+                self.srNow = srv
                 if self.chargeNow != ch { self.chargeNow = ch }
                 if self.contourAmp != amp { self.contourAmp = amp }
                 if self.bedtime != bed { self.bedtime = bed }
@@ -370,7 +374,7 @@ final class AppModel {
     }
 
     var day: AppDay { clock.day }
-    var today: Today { var t = Today(day: day, records: records, content: content, sessionType: trainType); t.charge = chargeNow; return t }
+    var today: Today { var t = Today(day: day, records: records, content: content, sessionType: trainType); t.charge = chargeNow; t.readiness = srNow; return t }
     /// Start, Resume, Edit: the log sheet from the warm-up.
     func openLog() { logStage = .warmup; logOpen = true }
     /// Edit or add a session on a day: Build's plan for the week.
