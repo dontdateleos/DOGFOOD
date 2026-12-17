@@ -972,12 +972,19 @@ struct RunStartPanel: View {
     /// Two lines split at the word that leaves them nearest in length.
     static func balanced(_ t: String) -> String {
         let w = t.split(separator: " ").map(String.init)
-        guard w.count > 1 else { return t }
-        let best = (1..<w.count).min { a, b in
-            abs(w[..<a].joined(separator: " ").count - w[a...].joined(separator: " ").count)
-                < abs(w[..<b].joined(separator: " ").count - w[b...].joined(separator: " ").count)
-        }!
-        return w[..<best].joined(separator: " ") + "\n" + w[best...].joined(separator: " ")
+        // About 22 characters fit a line at this size; a shorter question stays on one.
+        guard w.count > 1, t.count > 22 else { return t }
+        var best = 1
+        var bestGap = Int.max
+        for a in 1..<w.count {
+            let left: Int = w[..<a].joined(separator: " ").count
+            let right: Int = w[a...].joined(separator: " ").count
+            let gap: Int = abs(left - right)
+            if gap < bestGap { bestGap = gap; best = a }
+        }
+        let head: String = w[..<best].joined(separator: " ")
+        let tail: String = w[best...].joined(separator: " ")
+        return head + "\n" + tail
     }
 
     private func options(_ opts: [(v: Double, label: String)], _ on: Double?, _ theme: Theme, _ pick: @escaping (Double) -> Void) -> some View {
