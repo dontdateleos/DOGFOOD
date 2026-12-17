@@ -55,8 +55,12 @@ struct SkillPageView: View {
                     // #saveFunctionBtn: the goals and both pickers, saved together.
                     PillButton(title: "Save skill goals & assessment", theme: theme, height: 40, padding: 16, size: 12, tracking: 1.08) { save(b) }
                         .padding(.top, 38)
-                    Text(result).studio(12, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 8).padding(.bottom, 20).frame(minHeight: 0)
+                    // #goalResult takes no room until a save writes to it.
+                    if !result.isEmpty {
+                        Text(result).studio(12, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 8)
+                    }
+                    Color.clear.frame(height: 20)
                     if category == "mobility" { assessmentHead(theme) }
                 }
                 .padding(.horizontal, gutter).padding(.top, category == "mobility" ? 52 : 74)
