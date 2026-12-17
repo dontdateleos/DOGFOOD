@@ -1,0 +1,493 @@
+{
+ "generatedFrom": "2026.11.30.341",
+ "generatedBy": "tools/spec-dump.mjs",
+ "frozenAt": "2026-06-17T07:30:00+10:00",
+ "description": "computeLoad(date), then computeSystemicReadiness(today) and computeCharge on it",
+ "cases": [
+  {
+   "name": "empty",
+   "description": "No data at all",
+   "load": {
+    "2026-06-17": {
+     "available": true,
+     "mechanical": {
+      "available": false
+     },
+     "cardio": {
+      "available": false
+     },
+     "hardSets": []
+    }
+   },
+   "readiness": {
+    "available": false,
+    "shown": 50,
+    "raw": 50,
+    "percentile": null,
+    "gate": 1,
+    "gateReason": null
+   },
+   "charge": null
+  },
+  {
+   "name": "mornings only",
+   "description": "Eight weeks of mornings, no training",
+   "load": {
+    "2026-06-17": {
+     "available": true,
+     "mechanical": {
+      "available": false
+     },
+     "cardio": {
+      "available": false
+     },
+     "hardSets": []
+    }
+   },
+   "readiness": {
+    "available": true,
+    "shown": 28,
+    "raw": 28.05658891168704,
+    "percentile": 0,
+    "gate": 1,
+    "gateReason": null
+   },
+   "charge": {
+    "charge": 28,
+    "start": 28,
+    "spent": 0,
+    "parts": [],
+    "drainFactor": 1
+   }
+  },
+  {
+   "name": "lifter",
+   "description": "Eight weeks of lifting and mornings",
+   "load": {
+    "2026-06-17": {
+     "available": true,
+     "mechanical": {
+      "available": true,
+      "acute": 922,
+      "chronic": 980,
+      "delta": -58,
+      "flagged": false,
+      "cut": 880,
+      "low": 372,
+      "histN": 55
+     },
+     "cardio": {
+      "available": false
+     },
+     "hardSets": [
+      {
+       "area": "quads_knees",
+       "label": "Quads/Knees",
+       "week": 4,
+       "typical": 4
+      },
+      {
+       "area": "chest",
+       "label": "Chest",
+       "week": 4,
+       "typical": 4
+      },
+      {
+       "area": "hamstrings",
+       "label": "Hamstrings",
+       "week": 3,
+       "typical": 3
+      },
+      {
+       "area": "front_delts",
+       "label": "front_delts",
+       "week": 3,
+       "typical": 3
+      },
+      {
+       "area": "thoracic",
+       "label": "Thoracic/Upper back",
+       "week": 0,
+       "typical": 7
+      }
+     ]
+    },
+    "2026-06-10": {
+     "available": true,
+     "mechanical": {
+      "available": true,
+      "acute": 1290,
+      "chronic": 986,
+      "delta": 303,
+      "flagged": false,
+      "cut": 899,
+      "low": 452,
+      "histN": 48
+     },
+     "cardio": {
+      "available": false
+     },
+     "hardSets": [
+      {
+       "area": "thoracic",
+       "label": "Thoracic/Upper back",
+       "week": 7,
+       "typical": 7
+      },
+      {
+       "area": "quads_knees",
+       "label": "Quads/Knees",
+       "week": 4,
+       "typical": 4
+      },
+      {
+       "area": "chest",
+       "label": "Chest",
+       "week": 4,
+       "typical": 4
+      },
+      {
+       "area": "hamstrings",
+       "label": "Hamstrings",
+       "week": 3,
+       "typical": 3
+      },
+      {
+       "area": "front_delts",
+       "label": "front_delts",
+       "week": 3,
+       "typical": 3
+      }
+     ]
+    },
+    "2026-05-20": {
+     "available": true,
+     "mechanical": {
+      "available": true,
+      "acute": 1211,
+      "chronic": 675,
+      "delta": 536,
+      "flagged": false,
+      "cut": 922,
+      "low": 470,
+      "histN": 27
+     },
+     "cardio": {
+      "available": false
+     },
+     "hardSets": [
+      {
+       "area": "thoracic",
+       "label": "Thoracic/Upper back",
+       "week": 7,
+       "typical": 5
+      },
+      {
+       "area": "quads_knees",
+       "label": "Quads/Knees",
+       "week": 4,
+       "typical": 3
+      },
+      {
+       "area": "chest",
+       "label": "Chest",
+       "week": 4,
+       "typical": 3
+      },
+      {
+       "area": "hamstrings",
+       "label": "Hamstrings",
+       "week": 3,
+       "typical": 2
+      },
+      {
+       "area": "front_delts",
+       "label": "front_delts",
+       "week": 3,
+       "typical": 2
+      }
+     ]
+    }
+   },
+   "readiness": {
+    "available": true,
+    "shown": 69,
+    "raw": 69.16795307095417,
+    "percentile": 98,
+    "gate": 1,
+    "gateReason": null
+   },
+   "charge": {
+    "charge": 69,
+    "start": 69,
+    "spent": 0,
+    "parts": [],
+    "drainFactor": 1
+   }
+  },
+  {
+   "name": "runner",
+   "description": "Eight weeks of running and mornings",
+   "load": {
+    "2026-06-17": {
+     "available": true,
+     "mechanical": {
+      "available": false
+     },
+     "cardio": {
+      "available": true,
+      "acute": 51,
+      "chronic": 32,
+      "delta": 19,
+      "flagged": false,
+      "cut": 25,
+      "low": 14,
+      "histN": 55
+     },
+     "hardSets": []
+    },
+    "2026-06-10": {
+     "available": true,
+     "mechanical": {
+      "available": false
+     },
+     "cardio": {
+      "available": true,
+      "acute": 47,
+      "chronic": 28,
+      "delta": 19,
+      "flagged": false,
+      "cut": 25,
+      "low": 10,
+      "histN": 48
+     },
+     "hardSets": []
+    },
+    "2026-05-20": {
+     "available": true,
+     "mechanical": {
+      "available": false
+     },
+     "cardio": {
+      "available": true,
+      "acute": 37,
+      "chronic": 17,
+      "delta": 20,
+      "flagged": false,
+      "cut": 23,
+      "low": 8,
+      "histN": 27
+     },
+     "hardSets": []
+    }
+   },
+   "readiness": {
+    "available": true,
+    "shown": 49,
+    "raw": 48.52508773070742,
+    "percentile": 41,
+    "gate": 1,
+    "gateReason": null
+   },
+   "charge": {
+    "charge": 49,
+    "start": 49,
+    "spent": 0,
+    "parts": [],
+    "drainFactor": 1
+   }
+  },
+  {
+   "name": "lifter, hard session yesterday",
+   "description": "Lifter plus a big leg day yesterday",
+   "load": {
+    "2026-06-17": {
+     "available": true,
+     "mechanical": {
+      "available": true,
+      "acute": 1718,
+      "chronic": 1138,
+      "delta": 580,
+      "flagged": false,
+      "cut": 880,
+      "low": 381,
+      "histN": 55
+     },
+     "cardio": {
+      "available": false
+     },
+     "hardSets": [
+      {
+       "area": "quads_knees",
+       "label": "Quads/Knees",
+       "week": 10,
+       "typical": 4
+      },
+      {
+       "area": "hamstrings",
+       "label": "Hamstrings",
+       "week": 8,
+       "typical": 3
+      },
+      {
+       "area": "chest",
+       "label": "Chest",
+       "week": 4,
+       "typical": 4
+      },
+      {
+       "area": "front_delts",
+       "label": "front_delts",
+       "week": 3,
+       "typical": 3
+      },
+      {
+       "area": "thoracic",
+       "label": "Thoracic/Upper back",
+       "week": 0,
+       "typical": 7
+      }
+     ]
+    }
+   },
+   "readiness": {
+    "available": true,
+    "shown": 13,
+    "raw": 12.657197653045543,
+    "percentile": 0,
+    "gate": 1,
+    "gateReason": null
+   },
+   "charge": {
+    "charge": 13,
+    "start": 13,
+    "spent": 0,
+    "parts": [],
+    "drainFactor": 1
+   }
+  },
+  {
+   "name": "lifter, lifted this morning",
+   "description": "Lifter history plus a session logged today, so Charge has something to spend",
+   "load": {
+    "2026-06-17": {
+     "available": true,
+     "mechanical": {
+      "available": true,
+      "acute": 1502,
+      "chronic": 1082,
+      "delta": 420,
+      "flagged": false,
+      "cut": 880,
+      "low": 372,
+      "histN": 55
+     },
+     "cardio": {
+      "available": false
+     },
+     "hardSets": [
+      {
+       "area": "quads_knees",
+       "label": "Quads/Knees",
+       "week": 8,
+       "typical": 4
+      },
+      {
+       "area": "hamstrings",
+       "label": "Hamstrings",
+       "week": 6,
+       "typical": 3
+      },
+      {
+       "area": "chest",
+       "label": "Chest",
+       "week": 4,
+       "typical": 4
+      },
+      {
+       "area": "front_delts",
+       "label": "front_delts",
+       "week": 3,
+       "typical": 3
+      },
+      {
+       "area": "thoracic",
+       "label": "Thoracic/Upper back",
+       "week": 0,
+       "typical": 7
+      }
+     ]
+    }
+   },
+   "readiness": {
+    "available": true,
+    "shown": 68,
+    "raw": 67.6248352731485,
+    "percentile": 98,
+    "gate": 1,
+    "gateReason": null
+   },
+   "charge": {
+    "charge": 52,
+    "start": 68,
+    "spent": 16,
+    "parts": [
+     {
+      "label": "lift",
+      "pts": 16,
+      "at": 1781645400000,
+      "size": 1.2077562326869806,
+      "full": 16
+     }
+    ],
+    "drainFactor": 1
+   }
+  },
+  {
+   "name": "runner, ran this morning",
+   "description": "Runner history plus a tempo run today",
+   "load": {
+    "2026-06-17": {
+     "available": true,
+     "mechanical": {
+      "available": false
+     },
+     "cardio": {
+      "available": true,
+      "acute": 60,
+      "chronic": 33,
+      "delta": 27,
+      "flagged": false,
+      "cut": 25,
+      "low": 14,
+      "histN": 55
+     },
+     "hardSets": []
+    }
+   },
+   "readiness": {
+    "available": true,
+    "shown": 37,
+    "raw": 37.08954253520595,
+    "percentile": 11,
+    "gate": 1,
+    "gateReason": null
+   },
+   "charge": {
+    "charge": 21,
+    "start": 37,
+    "spent": 16,
+    "parts": [
+     {
+      "label": "run",
+      "pts": 16,
+      "at": 1781645400000,
+      "size": 1.212520593080725,
+      "full": 16
+     }
+    ],
+    "drainFactor": 1
+   }
+  }
+ ]
+}

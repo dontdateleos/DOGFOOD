@@ -1,5 +1,5 @@
 {
- "generatedFrom": "2026.11.30.200",
+ "generatedFrom": "2026.11.30.341",
  "generatedBy": "tools/spec-dump.mjs",
  "libraries": {
   "EXERCISE_LIBRARY": {
@@ -7570,8 +7570,8 @@
      "researched": false,
      "levels": [
       "Ankle mobility + assisted hold",
-      "Unassisted deep squat",
       "Goblet deep squat hold",
+      "Unassisted deep squat",
       "Deep squat, heels down",
       "Active deep squat, loaded"
      ],
@@ -7582,17 +7582,17 @@
        "evidence": "coaching_consensus"
       },
       {
-       "holdOrRepTarget": "2x20-30s",
-       "advancementCriteria": "Own extension. Unassisted bodyweight hold, heels down, without support.",
-       "evidence": "coaching_consensus"
-      },
-      {
        "holdOrRepTarget": "2-3x30-45s goblet hold",
-       "advancementCriteria": "Own extension. Adding external load (goblet-held) — per Alizadeh et al. 2023, loaded work through range is a genuine mechanism for ROM improvement, not just deeper bodyweight holds.",
+       "advancementCriteria": "Own extension. Goblet-held: the weight in front is a counterbalance, so this is easier than unassisted, not harder — per Alizadeh et al. 2023, loaded work through range is a genuine mechanism for ROM improvement, not just deeper bodyweight holds.",
        "evidence": "rct"
       },
       {
        "holdOrRepTarget": "2x30-45s",
+       "advancementCriteria": "Own extension. Unassisted bodyweight hold, heels down, without support.",
+       "evidence": "coaching_consensus"
+      },
+      {
+       "holdOrRepTarget": "2x60s",
        "advancementCriteria": "Own extension. Full depth, heels down, no hands/counterbalance needed to hold the position.",
        "evidence": "coaching_consensus"
       },
@@ -7805,12 +7805,14 @@
   "MOBILITY_PROGRESSION_LIBRARY": {
    "access": {
     "ankles": [
+     "Knee-to-wall hold",
      "Ankle circles",
      "Knee-to-wall",
      "Heel-elevated squat rock",
      "Banded ankle distraction"
     ],
     "calves": [
+     "Bent-knee wall calf stretch",
      "Straight-leg heel walk",
      "Wall calf stretch, knee locked",
      "Downward dog heel walk",
@@ -8052,6 +8054,8 @@
    "Hollow-body leg lower": "on your back, lower straight legs slowly",
    "Jefferson curl progression": "roll down slowly through the spine, light weight",
    "Knee-to-wall": "toes near a wall, drive the knee to touch it",
+   "Knee-to-wall hold": "knee pressed to the wall, heel down, hold",
+   "Bent-knee wall calf stretch": "hands on a wall, back knee bent, heel down",
    "Kneeling wrist rock": "hands on the floor, rock forward and back",
    "Knuckle push-up hold": "hold a push-up position on your knuckles",
    "Loaded 90/90 lift-off": "90/90 lift-off holding a light weight",
@@ -8127,6 +8131,73 @@
    "Cossack squat to standing reach",
    "Bear crawl to downward dog flow",
    "Crab walk to bridge"
+  ],
+  "RUNNER_LIFT_TEMPLATES": [
+   [
+    {
+     "id": "back_squat",
+     "bw": "bulgarian_split_squat",
+     "reps": [
+      3,
+      6
+     ],
+     "main": true
+    },
+    {
+     "id": "rdl",
+     "bw": "single_leg_rdl",
+     "reps": [
+      5,
+      8
+     ]
+    },
+    {
+     "id": "single_leg_calf_raise",
+     "reps": [
+      8,
+      12
+     ]
+    },
+    {
+     "id": "pogos",
+     "reps": [
+      10,
+      20
+     ]
+    }
+   ],
+   [
+    {
+     "id": "trap_bar_deadlift",
+     "bw": "single_leg_rdl",
+     "reps": [
+      3,
+      6
+     ],
+     "main": true
+    },
+    {
+     "id": "bulgarian_split_squat",
+     "reps": [
+      6,
+      8
+     ]
+    },
+    {
+     "id": "calf_raise",
+     "reps": [
+      10,
+      15
+     ]
+    },
+    {
+     "id": "single_leg_pogo",
+     "reps": [
+      8,
+      10
+     ]
+    }
+   ]
   ],
   "INJURY_PROTOCOLS": {
    "lower_back": {

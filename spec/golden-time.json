@@ -1,0 +1,2003 @@
+{
+ "generatedFrom": "2026.11.30.341",
+ "generatedBy": "tools/spec-dump.mjs",
+ "frozenAt": "2026-06-17T07:30:00+10:00",
+ "description": "estimateSessionDuration(block, personalPace, null, sessionLength) and the warm-up, cool-down and run-prep allowances",
+ "exerciseIds": {
+  "main": "back_squat",
+  "second": "atg_split_squat",
+  "iso": "band_adduction",
+  "mach": "calf_raise"
+ },
+ "cases": [
+  {
+   "name": "strength day",
+   "sessionLength": null,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "strength",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 5
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 55
+  },
+  {
+   "name": "strength day",
+   "sessionLength": 20,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "strength",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 5
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 35
+  },
+  {
+   "name": "strength day",
+   "sessionLength": 30,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "strength",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 5
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 37
+  },
+  {
+   "name": "strength day",
+   "sessionLength": 45,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "strength",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 5
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 52
+  },
+  {
+   "name": "strength day",
+   "sessionLength": 60,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "strength",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 5
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 55
+  },
+  {
+   "name": "strength day",
+   "sessionLength": 90,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "strength",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 5
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 55
+  },
+  {
+   "name": "hypertrophy day",
+   "sessionLength": null,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 4
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      },
+      {
+       "exerciseId": "calf_raise",
+       "name": "Calf Raise",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 47
+  },
+  {
+   "name": "hypertrophy day",
+   "sessionLength": 20,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 4
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      },
+      {
+       "exerciseId": "calf_raise",
+       "name": "Calf Raise",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 35
+  },
+  {
+   "name": "hypertrophy day",
+   "sessionLength": 30,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 4
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      },
+      {
+       "exerciseId": "calf_raise",
+       "name": "Calf Raise",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 37
+  },
+  {
+   "name": "hypertrophy day",
+   "sessionLength": 45,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 4
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      },
+      {
+       "exerciseId": "calf_raise",
+       "name": "Calf Raise",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 44
+  },
+  {
+   "name": "hypertrophy day",
+   "sessionLength": 60,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 4
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      },
+      {
+       "exerciseId": "calf_raise",
+       "name": "Calf Raise",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 47
+  },
+  {
+   "name": "hypertrophy day",
+   "sessionLength": 90,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 4
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      },
+      {
+       "exerciseId": "calf_raise",
+       "name": "Calf Raise",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 47
+  },
+  {
+   "name": "power day",
+   "sessionLength": null,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "power",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 5
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 49
+  },
+  {
+   "name": "power day",
+   "sessionLength": 20,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "power",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 5
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 30
+  },
+  {
+   "name": "power day",
+   "sessionLength": 30,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "power",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 5
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 32
+  },
+  {
+   "name": "power day",
+   "sessionLength": 45,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "power",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 5
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 46
+  },
+  {
+   "name": "power day",
+   "sessionLength": 60,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "power",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 5
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 49
+  },
+  {
+   "name": "power day",
+   "sessionLength": 90,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "power",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 5
+      },
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 49
+  },
+  {
+   "name": "no set counts",
+   "sessionLength": null,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 0
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 0
+      }
+     ]
+    }
+   },
+   "minutes": 30
+  },
+  {
+   "name": "no set counts",
+   "sessionLength": 20,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 0
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 0
+      }
+     ]
+    }
+   },
+   "minutes": 20
+  },
+  {
+   "name": "no set counts",
+   "sessionLength": 30,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 0
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 0
+      }
+     ]
+    }
+   },
+   "minutes": 22
+  },
+  {
+   "name": "no set counts",
+   "sessionLength": 45,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 0
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 0
+      }
+     ]
+    }
+   },
+   "minutes": 27
+  },
+  {
+   "name": "no set counts",
+   "sessionLength": 60,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 0
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 0
+      }
+     ]
+    }
+   },
+   "minutes": 30
+  },
+  {
+   "name": "no set counts",
+   "sessionLength": 90,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 0
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 0
+      }
+     ]
+    }
+   },
+   "minutes": 30
+  },
+  {
+   "name": "superset and drop set",
+   "sessionLength": null,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3,
+       "supersetGroup": "a"
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3,
+       "supersetGroup": "a",
+       "dropSet": true
+      },
+      {
+       "exerciseId": "calf_raise",
+       "name": "Calf Raise",
+       "sets": 3,
+       "restPause": true
+      }
+     ]
+    }
+   },
+   "minutes": 30
+  },
+  {
+   "name": "superset and drop set",
+   "sessionLength": 20,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3,
+       "supersetGroup": "a"
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3,
+       "supersetGroup": "a",
+       "dropSet": true
+      },
+      {
+       "exerciseId": "calf_raise",
+       "name": "Calf Raise",
+       "sets": 3,
+       "restPause": true
+      }
+     ]
+    }
+   },
+   "minutes": 21
+  },
+  {
+   "name": "superset and drop set",
+   "sessionLength": 30,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3,
+       "supersetGroup": "a"
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3,
+       "supersetGroup": "a",
+       "dropSet": true
+      },
+      {
+       "exerciseId": "calf_raise",
+       "name": "Calf Raise",
+       "sets": 3,
+       "restPause": true
+      }
+     ]
+    }
+   },
+   "minutes": 23
+  },
+  {
+   "name": "superset and drop set",
+   "sessionLength": 45,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3,
+       "supersetGroup": "a"
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3,
+       "supersetGroup": "a",
+       "dropSet": true
+      },
+      {
+       "exerciseId": "calf_raise",
+       "name": "Calf Raise",
+       "sets": 3,
+       "restPause": true
+      }
+     ]
+    }
+   },
+   "minutes": 27
+  },
+  {
+   "name": "superset and drop set",
+   "sessionLength": 60,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3,
+       "supersetGroup": "a"
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3,
+       "supersetGroup": "a",
+       "dropSet": true
+      },
+      {
+       "exerciseId": "calf_raise",
+       "name": "Calf Raise",
+       "sets": 3,
+       "restPause": true
+      }
+     ]
+    }
+   },
+   "minutes": 30
+  },
+  {
+   "name": "superset and drop set",
+   "sessionLength": 90,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "atg_split_squat",
+       "name": "ATG Split Squat",
+       "sets": 3,
+       "supersetGroup": "a"
+      },
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3,
+       "supersetGroup": "a",
+       "dropSet": true
+      },
+      {
+       "exerciseId": "calf_raise",
+       "name": "Calf Raise",
+       "sets": 3,
+       "restPause": true
+      }
+     ]
+    }
+   },
+   "minutes": 30
+  },
+  {
+   "name": "skipped for injury",
+   "sessionLength": null,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 4
+      },
+      {
+       "name": "Skipped",
+       "skippedForInjury": true,
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 24
+  },
+  {
+   "name": "skipped for injury",
+   "sessionLength": 20,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 4
+      },
+      {
+       "name": "Skipped",
+       "skippedForInjury": true,
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 15
+  },
+  {
+   "name": "skipped for injury",
+   "sessionLength": 30,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 4
+      },
+      {
+       "name": "Skipped",
+       "skippedForInjury": true,
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 17
+  },
+  {
+   "name": "skipped for injury",
+   "sessionLength": 45,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 4
+      },
+      {
+       "name": "Skipped",
+       "skippedForInjury": true,
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 21
+  },
+  {
+   "name": "skipped for injury",
+   "sessionLength": 60,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 4
+      },
+      {
+       "name": "Skipped",
+       "skippedForInjury": true,
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 24
+  },
+  {
+   "name": "skipped for injury",
+   "sessionLength": 90,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "sets": 4
+      },
+      {
+       "name": "Skipped",
+       "skippedForInjury": true,
+       "sets": 3
+      }
+     ]
+    }
+   },
+   "minutes": 24
+  },
+  {
+   "name": "metcon",
+   "sessionLength": null,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": [
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      }
+     ],
+     "metcon": {
+      "minutes": 15
+     }
+    }
+   },
+   "minutes": 25
+  },
+  {
+   "name": "metcon",
+   "sessionLength": 20,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": [
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      }
+     ],
+     "metcon": {
+      "minutes": 15
+     }
+    }
+   },
+   "minutes": 18
+  },
+  {
+   "name": "metcon",
+   "sessionLength": 30,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": [
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      }
+     ],
+     "metcon": {
+      "minutes": 15
+     }
+    }
+   },
+   "minutes": 20
+  },
+  {
+   "name": "metcon",
+   "sessionLength": 45,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": [
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      }
+     ],
+     "metcon": {
+      "minutes": 15
+     }
+    }
+   },
+   "minutes": 22
+  },
+  {
+   "name": "metcon",
+   "sessionLength": 60,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": [
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      }
+     ],
+     "metcon": {
+      "minutes": 15
+     }
+    }
+   },
+   "minutes": 25
+  },
+  {
+   "name": "metcon",
+   "sessionLength": 90,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": [
+      {
+       "exerciseId": "band_adduction",
+       "name": "Standing Band Adduction",
+       "sets": 3
+      }
+     ],
+     "metcon": {
+      "minutes": 15
+     }
+    }
+   },
+   "minutes": 25
+  },
+  {
+   "name": "empty strength",
+   "sessionLength": null,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": []
+    }
+   },
+   "minutes": null
+  },
+  {
+   "name": "empty strength",
+   "sessionLength": 20,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": []
+    }
+   },
+   "minutes": null
+  },
+  {
+   "name": "empty strength",
+   "sessionLength": 30,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": []
+    }
+   },
+   "minutes": null
+  },
+  {
+   "name": "empty strength",
+   "sessionLength": 45,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": []
+    }
+   },
+   "minutes": null
+  },
+  {
+   "name": "empty strength",
+   "sessionLength": 60,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": []
+    }
+   },
+   "minutes": null
+  },
+  {
+   "name": "empty strength",
+   "sessionLength": 90,
+   "block": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "general",
+     "exercises": []
+    }
+   },
+   "minutes": null
+  },
+  {
+   "name": "easy 8 km",
+   "sessionLength": null,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "easy",
+     "distanceKm": 8
+    }
+   },
+   "minutes": 52,
+   "minutesPersonalPace": 47
+  },
+  {
+   "name": "easy 8 km",
+   "sessionLength": 20,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "easy",
+     "distanceKm": 8
+    }
+   },
+   "minutes": 52,
+   "minutesPersonalPace": 47
+  },
+  {
+   "name": "easy 8 km",
+   "sessionLength": 30,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "easy",
+     "distanceKm": 8
+    }
+   },
+   "minutes": 52,
+   "minutesPersonalPace": 47
+  },
+  {
+   "name": "easy 8 km",
+   "sessionLength": 45,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "easy",
+     "distanceKm": 8
+    }
+   },
+   "minutes": 52,
+   "minutesPersonalPace": 47
+  },
+  {
+   "name": "easy 8 km",
+   "sessionLength": 60,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "easy",
+     "distanceKm": 8
+    }
+   },
+   "minutes": 52,
+   "minutesPersonalPace": 47
+  },
+  {
+   "name": "easy 8 km",
+   "sessionLength": 90,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "easy",
+     "distanceKm": 8
+    }
+   },
+   "minutes": 52,
+   "minutesPersonalPace": 47
+  },
+  {
+   "name": "tempo 8 km",
+   "sessionLength": null,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "tempo",
+     "distanceKm": 8
+    }
+   },
+   "minutes": 70,
+   "minutesPersonalPace": 59
+  },
+  {
+   "name": "tempo 8 km",
+   "sessionLength": 20,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "tempo",
+     "distanceKm": 8
+    }
+   },
+   "minutes": 70,
+   "minutesPersonalPace": 59
+  },
+  {
+   "name": "tempo 8 km",
+   "sessionLength": 30,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "tempo",
+     "distanceKm": 8
+    }
+   },
+   "minutes": 70,
+   "minutesPersonalPace": 59
+  },
+  {
+   "name": "tempo 8 km",
+   "sessionLength": 45,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "tempo",
+     "distanceKm": 8
+    }
+   },
+   "minutes": 70,
+   "minutesPersonalPace": 59
+  },
+  {
+   "name": "tempo 8 km",
+   "sessionLength": 60,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "tempo",
+     "distanceKm": 8
+    }
+   },
+   "minutes": 70,
+   "minutesPersonalPace": 59
+  },
+  {
+   "name": "tempo 8 km",
+   "sessionLength": 90,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "tempo",
+     "distanceKm": 8
+    }
+   },
+   "minutes": 70,
+   "minutesPersonalPace": 59
+  },
+  {
+   "name": "intervals 6 km",
+   "sessionLength": null,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "interval",
+     "distanceKm": 6
+    }
+   },
+   "minutes": 61,
+   "minutesPersonalPace": 61
+  },
+  {
+   "name": "intervals 6 km",
+   "sessionLength": 20,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "interval",
+     "distanceKm": 6
+    }
+   },
+   "minutes": 61,
+   "minutesPersonalPace": 61
+  },
+  {
+   "name": "intervals 6 km",
+   "sessionLength": 30,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "interval",
+     "distanceKm": 6
+    }
+   },
+   "minutes": 61,
+   "minutesPersonalPace": 61
+  },
+  {
+   "name": "intervals 6 km",
+   "sessionLength": 45,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "interval",
+     "distanceKm": 6
+    }
+   },
+   "minutes": 61,
+   "minutesPersonalPace": 61
+  },
+  {
+   "name": "intervals 6 km",
+   "sessionLength": 60,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "interval",
+     "distanceKm": 6
+    }
+   },
+   "minutes": 61,
+   "minutesPersonalPace": 61
+  },
+  {
+   "name": "intervals 6 km",
+   "sessionLength": 90,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "interval",
+     "distanceKm": 6
+    }
+   },
+   "minutes": 61,
+   "minutesPersonalPace": 61
+  },
+  {
+   "name": "long 18 km",
+   "sessionLength": null,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "long",
+     "distanceKm": 18
+    }
+   },
+   "minutes": 122,
+   "minutesPersonalPace": 122
+  },
+  {
+   "name": "long 18 km",
+   "sessionLength": 20,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "long",
+     "distanceKm": 18
+    }
+   },
+   "minutes": 122,
+   "minutesPersonalPace": 122
+  },
+  {
+   "name": "long 18 km",
+   "sessionLength": 30,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "long",
+     "distanceKm": 18
+    }
+   },
+   "minutes": 122,
+   "minutesPersonalPace": 122
+  },
+  {
+   "name": "long 18 km",
+   "sessionLength": 45,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "long",
+     "distanceKm": 18
+    }
+   },
+   "minutes": 122,
+   "minutesPersonalPace": 122
+  },
+  {
+   "name": "long 18 km",
+   "sessionLength": 60,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "long",
+     "distanceKm": 18
+    }
+   },
+   "minutes": 122,
+   "minutesPersonalPace": 122
+  },
+  {
+   "name": "long 18 km",
+   "sessionLength": 90,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "long",
+     "distanceKm": 18
+    }
+   },
+   "minutes": 122,
+   "minutesPersonalPace": 122
+  },
+  {
+   "name": "walk-run 30 min",
+   "sessionLength": null,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "easy",
+     "durationMin": 30
+    }
+   },
+   "minutes": 30,
+   "minutesPersonalPace": 30
+  },
+  {
+   "name": "walk-run 30 min",
+   "sessionLength": 20,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "easy",
+     "durationMin": 30
+    }
+   },
+   "minutes": 30,
+   "minutesPersonalPace": 30
+  },
+  {
+   "name": "walk-run 30 min",
+   "sessionLength": 30,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "easy",
+     "durationMin": 30
+    }
+   },
+   "minutes": 30,
+   "minutesPersonalPace": 30
+  },
+  {
+   "name": "walk-run 30 min",
+   "sessionLength": 45,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "easy",
+     "durationMin": 30
+    }
+   },
+   "minutes": 30,
+   "minutesPersonalPace": 30
+  },
+  {
+   "name": "walk-run 30 min",
+   "sessionLength": 60,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "easy",
+     "durationMin": 30
+    }
+   },
+   "minutes": 30,
+   "minutesPersonalPace": 30
+  },
+  {
+   "name": "walk-run 30 min",
+   "sessionLength": 90,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "easy",
+     "durationMin": 30
+    }
+   },
+   "minutes": 30,
+   "minutesPersonalPace": 30
+  },
+  {
+   "name": "reps with own estimate",
+   "sessionLength": null,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "interval",
+     "reps": {
+      "n": 6
+     },
+     "estMin": 48
+    }
+   },
+   "minutes": 48,
+   "minutesPersonalPace": 48
+  },
+  {
+   "name": "reps with own estimate",
+   "sessionLength": 20,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "interval",
+     "reps": {
+      "n": 6
+     },
+     "estMin": 48
+    }
+   },
+   "minutes": 48,
+   "minutesPersonalPace": 48
+  },
+  {
+   "name": "reps with own estimate",
+   "sessionLength": 30,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "interval",
+     "reps": {
+      "n": 6
+     },
+     "estMin": 48
+    }
+   },
+   "minutes": 48,
+   "minutesPersonalPace": 48
+  },
+  {
+   "name": "reps with own estimate",
+   "sessionLength": 45,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "interval",
+     "reps": {
+      "n": 6
+     },
+     "estMin": 48
+    }
+   },
+   "minutes": 48,
+   "minutesPersonalPace": 48
+  },
+  {
+   "name": "reps with own estimate",
+   "sessionLength": 60,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "interval",
+     "reps": {
+      "n": 6
+     },
+     "estMin": 48
+    }
+   },
+   "minutes": 48,
+   "minutesPersonalPace": 48
+  },
+  {
+   "name": "reps with own estimate",
+   "sessionLength": 90,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "interval",
+     "reps": {
+      "n": 6
+     },
+     "estMin": 48
+    }
+   },
+   "minutes": 48,
+   "minutesPersonalPace": 48
+  },
+  {
+   "name": "run no distance",
+   "sessionLength": null,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "hills"
+    }
+   },
+   "minutes": 35,
+   "minutesPersonalPace": 35
+  },
+  {
+   "name": "run no distance",
+   "sessionLength": 20,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "hills"
+    }
+   },
+   "minutes": 35,
+   "minutesPersonalPace": 35
+  },
+  {
+   "name": "run no distance",
+   "sessionLength": 30,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "hills"
+    }
+   },
+   "minutes": 35,
+   "minutesPersonalPace": 35
+  },
+  {
+   "name": "run no distance",
+   "sessionLength": 45,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "hills"
+    }
+   },
+   "minutes": 35,
+   "minutesPersonalPace": 35
+  },
+  {
+   "name": "run no distance",
+   "sessionLength": 60,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "hills"
+    }
+   },
+   "minutes": 35,
+   "minutesPersonalPace": 35
+  },
+  {
+   "name": "run no distance",
+   "sessionLength": 90,
+   "block": {
+    "type": "run",
+    "details": {
+     "runType": "hills"
+    }
+   },
+   "minutes": 35,
+   "minutesPersonalPace": 35
+  },
+  {
+   "name": "mobility",
+   "sessionLength": null,
+   "block": {
+    "type": "mobility",
+    "details": {
+     "stretches": [
+      {
+       "name": "Couch stretch",
+       "holdSeconds": 45,
+       "sets": 2,
+       "sides": 2
+      },
+      {
+       "name": "Cat-cow",
+       "reps": 10,
+       "sets": 2
+      },
+      {
+       "name": "Pigeon",
+       "holdSeconds": 60
+      }
+     ]
+    }
+   },
+   "minutes": 17
+  },
+  {
+   "name": "mobility",
+   "sessionLength": 20,
+   "block": {
+    "type": "mobility",
+    "details": {
+     "stretches": [
+      {
+       "name": "Couch stretch",
+       "holdSeconds": 45,
+       "sets": 2,
+       "sides": 2
+      },
+      {
+       "name": "Cat-cow",
+       "reps": 10,
+       "sets": 2
+      },
+      {
+       "name": "Pigeon",
+       "holdSeconds": 60
+      }
+     ]
+    }
+   },
+   "minutes": 17
+  },
+  {
+   "name": "mobility",
+   "sessionLength": 30,
+   "block": {
+    "type": "mobility",
+    "details": {
+     "stretches": [
+      {
+       "name": "Couch stretch",
+       "holdSeconds": 45,
+       "sets": 2,
+       "sides": 2
+      },
+      {
+       "name": "Cat-cow",
+       "reps": 10,
+       "sets": 2
+      },
+      {
+       "name": "Pigeon",
+       "holdSeconds": 60
+      }
+     ]
+    }
+   },
+   "minutes": 17
+  },
+  {
+   "name": "mobility",
+   "sessionLength": 45,
+   "block": {
+    "type": "mobility",
+    "details": {
+     "stretches": [
+      {
+       "name": "Couch stretch",
+       "holdSeconds": 45,
+       "sets": 2,
+       "sides": 2
+      },
+      {
+       "name": "Cat-cow",
+       "reps": 10,
+       "sets": 2
+      },
+      {
+       "name": "Pigeon",
+       "holdSeconds": 60
+      }
+     ]
+    }
+   },
+   "minutes": 17
+  },
+  {
+   "name": "mobility",
+   "sessionLength": 60,
+   "block": {
+    "type": "mobility",
+    "details": {
+     "stretches": [
+      {
+       "name": "Couch stretch",
+       "holdSeconds": 45,
+       "sets": 2,
+       "sides": 2
+      },
+      {
+       "name": "Cat-cow",
+       "reps": 10,
+       "sets": 2
+      },
+      {
+       "name": "Pigeon",
+       "holdSeconds": 60
+      }
+     ]
+    }
+   },
+   "minutes": 17
+  },
+  {
+   "name": "mobility",
+   "sessionLength": 90,
+   "block": {
+    "type": "mobility",
+    "details": {
+     "stretches": [
+      {
+       "name": "Couch stretch",
+       "holdSeconds": 45,
+       "sets": 2,
+       "sides": 2
+      },
+      {
+       "name": "Cat-cow",
+       "reps": 10,
+       "sets": 2
+      },
+      {
+       "name": "Pigeon",
+       "holdSeconds": 60
+      }
+     ]
+    }
+   },
+   "minutes": 17
+  }
+ ],
+ "allowances": [
+  {
+   "sessionLength": null,
+   "warmupAllowanceMin": 10,
+   "cooldownBudgetMin": 15
+  },
+  {
+   "sessionLength": 15,
+   "warmupAllowanceMin": 3,
+   "cooldownBudgetMin": 7
+  },
+  {
+   "sessionLength": 20,
+   "warmupAllowanceMin": 3,
+   "cooldownBudgetMin": 7
+  },
+  {
+   "sessionLength": 25,
+   "warmupAllowanceMin": 5,
+   "cooldownBudgetMin": 7
+  },
+  {
+   "sessionLength": 30,
+   "warmupAllowanceMin": 5,
+   "cooldownBudgetMin": 7
+  },
+  {
+   "sessionLength": 40,
+   "warmupAllowanceMin": 5,
+   "cooldownBudgetMin": 11
+  },
+  {
+   "sessionLength": 45,
+   "warmupAllowanceMin": 7,
+   "cooldownBudgetMin": 11
+  },
+  {
+   "sessionLength": 50,
+   "warmupAllowanceMin": 7,
+   "cooldownBudgetMin": 15
+  },
+  {
+   "sessionLength": 60,
+   "warmupAllowanceMin": 10,
+   "cooldownBudgetMin": 15
+  },
+  {
+   "sessionLength": 75,
+   "warmupAllowanceMin": 10,
+   "cooldownBudgetMin": 15
+  },
+  {
+   "sessionLength": 90,
+   "warmupAllowanceMin": 10,
+   "cooldownBudgetMin": 15
+  }
+ ],
+ "runPrep": [
+  {
+   "runType": "easy",
+   "runPrepMin": 0
+  },
+  {
+   "runType": "recovery",
+   "runPrepMin": 0
+  },
+  {
+   "runType": "long",
+   "runPrepMin": 0
+  },
+  {
+   "runType": "tempo",
+   "runPrepMin": 20
+  },
+  {
+   "runType": "interval",
+   "runPrepMin": 20
+  },
+  {
+   "runType": "sprint",
+   "runPrepMin": 20
+  },
+  {
+   "runType": "race",
+   "runPrepMin": 20
+  },
+  {
+   "runType": "fartlek",
+   "runPrepMin": 20
+  },
+  {
+   "runType": "hills",
+   "runPrepMin": 20
+  },
+  {
+   "runType": null,
+   "runPrepMin": 0
+  }
+ ]
+}

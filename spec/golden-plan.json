@@ -1,0 +1,4300 @@
+{
+ "generatedFrom": "2026.11.30.341",
+ "generatedBy": "tools/spec-dump.mjs",
+ "frozenAt": "2026-06-17T07:30:00+10:00",
+ "description": "generateMultiWeekProgram(2, \"auto\", all on): what each week returns and every weekplan block it writes",
+ "cases": [
+  {
+   "name": "no setup",
+   "description": "Nothing set up: the generator refuses and says why",
+   "weeks": [
+    {
+     "weekNum": 1,
+     "isDeload": false,
+     "blockPhase": "accumulation",
+     "weekStart": "2026-06-15",
+     "result": {
+      "error": "no-setup"
+     }
+    }
+   ],
+   "plan": []
+  },
+  {
+   "name": "no goals",
+   "description": "Days set, no goal: refuses",
+   "weeks": [
+    {
+     "weekNum": 1,
+     "isDeload": false,
+     "blockPhase": "accumulation",
+     "weekStart": "2026-06-15",
+     "result": {
+      "error": "no-goals"
+     }
+    }
+   ],
+   "plan": []
+  },
+  {
+   "name": "strength 3x60 new",
+   "description": "Strength goal, Mon/Wed/Fri, 60 minutes, no history",
+   "weeks": [
+    {
+     "weekNum": 1,
+     "isDeload": false,
+     "blockPhase": "accumulation",
+     "weekStart": "2026-06-15",
+     "result": {
+      "plan": {
+       "emphasis": "strength-only",
+       "strengthSessions": 2,
+       "runningSessions": 0,
+       "liftGoal": {
+        "type": "strength",
+        "detail": "Stronger"
+       }
+      },
+      "goalsUsed": [
+       "strength"
+      ],
+      "blockType": "strength",
+      "splitAuto": true,
+      "splitWhy": "three lifting days trains everything three times; a split over three days trains half the body once",
+      "liftPlaced": 2,
+      "splitLabel": "Full Body",
+      "splitType": "full_body",
+      "focusSequence": [
+       "strength",
+       "hypertrophy"
+      ],
+      "mobilityHandled": true,
+      "condEased": 0,
+      "validator": {
+       "ok": true,
+       "notes": []
+      }
+     }
+    },
+    {
+     "weekNum": 2,
+     "isDeload": false,
+     "blockPhase": "accumulation",
+     "weekStart": "2026-06-22",
+     "result": {
+      "plan": {
+       "emphasis": "strength-only",
+       "strengthSessions": 3,
+       "runningSessions": 0,
+       "liftGoal": {
+        "type": "strength",
+        "detail": "Stronger"
+       }
+      },
+      "goalsUsed": [
+       "strength"
+      ],
+      "blockType": "strength",
+      "splitAuto": true,
+      "splitWhy": "three lifting days trains everything three times; a split over three days trains half the body once",
+      "liftPlaced": 3,
+      "splitLabel": "Full Body",
+      "splitType": "full_body",
+      "focusSequence": [
+       "strength",
+       "strength",
+       "hypertrophy"
+      ],
+      "mobilityHandled": true,
+      "condEased": 0,
+      "validator": {
+       "ok": false,
+       "notes": [
+        {
+         "kind": "volume",
+         "text": "chest: 11 sets this week is above the 10 a week most people recover from."
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "plan": [
+    {
+     "date": "2026-06-17",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Back Squat",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "isMainLift": true,
+         "sets": 4,
+         "repLow": 3,
+         "repHigh": 6
+        },
+        {
+         "name": "Dumbbell Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Hip Thrust",
+         "area": "glutes",
+         "secondaryArea": "hamstrings",
+         "movement": "hinge",
+         "exerciseId": "hip_thrust",
+         "_gapArea": "glutes",
+         "_gapSize": 2,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Dip",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "exerciseId": "dip",
+         "_gapArea": "chest",
+         "_gapSize": 1,
+         "sets": 3,
+         "repLow": 5,
+         "repHigh": 8
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "strength",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 1 of 5 — baseline planned volume for this block. — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Glute Bridge, Step-Up, Dumbbell Row to fit your 60min session length",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Child’s pose reach",
+         "area": "thoracic",
+         "category": "access",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Bridge preparation",
+         "area": "thoracic",
+         "category": "load",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": null,
+         "rangeNote": "partial range",
+         "reps": 5,
+         "prescriptionType": "reps"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-19",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Deadlift",
+         "area": "hamstrings",
+         "secondaryArea": "lower_back",
+         "movement": "hinge",
+         "isMainLift": true,
+         "sets": 4,
+         "repLow": 5,
+         "repHigh": 8
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Incline Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Leg Press",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "exerciseId": "leg_press",
+         "_gapArea": "quads_knees",
+         "_gapSize": 4,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Preacher Curl",
+         "area": "biceps",
+         "secondaryArea": "",
+         "movement": "isolation",
+         "exerciseId": "preacher_curl",
+         "_gapArea": "biceps",
+         "_gapSize": 8,
+         "sets": 3,
+         "repLow": 12,
+         "repHigh": 20,
+         "armFloor": true,
+         "floorRank": 0
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 1 of 5 — baseline planned volume for this block. — planned focus: Hypertrophy (8-12 reps) — trimmed Band External Rotation, Face Pull, Ab Wheel Rollout, Cable Lateral Raise, Single-Leg Calf Raise, Skull Crusher to fit your 60min session length — added to guarantee weekly hamstring/calf coverage",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Doorway pec stretch",
+         "area": "shoulders",
+         "category": "access",
+         "domain": "shoulders",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-22",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Back Squat",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "isMainLift": true,
+         "sets": 5,
+         "repLow": 3,
+         "repHigh": 6,
+         "weekSetBump": true
+        },
+        {
+         "name": "Dumbbell Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Hip Thrust",
+         "area": "glutes",
+         "secondaryArea": "hamstrings",
+         "movement": "hinge",
+         "exerciseId": "hip_thrust",
+         "_gapArea": "glutes",
+         "_gapSize": 2,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10,
+         "armFloor": true,
+         "floorRank": 3
+        },
+        {
+         "name": "Cable Lateral Raise",
+         "area": "side_delts",
+         "secondaryArea": "",
+         "movement": "isolation",
+         "exerciseId": "cable_lateral_raise",
+         "_gapArea": "side_delts",
+         "_gapSize": 4,
+         "sets": 3,
+         "repLow": 12,
+         "repHigh": 20,
+         "armFloor": true,
+         "floorRank": 2
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "strength",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 2 of 5 — one more set on your main lift. — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Seated Calf Raise, Glute Bridge, Lateral Lunge to fit your 60min session length",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Child’s pose reach",
+         "area": "thoracic",
+         "category": "access",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Bridge preparation",
+         "area": "thoracic",
+         "category": "load",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": null,
+         "rangeNote": "partial range",
+         "reps": 5,
+         "prescriptionType": "reps"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-24",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Deadlift",
+         "area": "hamstrings",
+         "secondaryArea": "lower_back",
+         "movement": "hinge",
+         "isMainLift": true,
+         "sets": 5,
+         "repLow": 3,
+         "repHigh": 6,
+         "weekSetBump": true
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Incline Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Step-Up",
+         "area": "glutes",
+         "secondaryArea": "quads_knees",
+         "movement": "lunge",
+         "exerciseId": "step_up",
+         "_gapArea": "glutes",
+         "_gapSize": 5,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "strength",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 2 of 5 — one more set on your main lift. — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Hanging Leg Raise, Single-Leg Calf Raise, Lateral Raise, Reverse Hyperextension, Close-Grip Bench Press to fit your 60min session length",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Doorway pec stretch",
+         "area": "shoulders",
+         "category": "access",
+         "domain": "shoulders",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-26",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "isMainLift": true,
+         "sets": 5,
+         "repLow": 8,
+         "repHigh": 12,
+         "weekSetBump": true
+        },
+        {
+         "name": "Front Squat",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "plannedPattern": true,
+         "sets": 4,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Preacher Curl",
+         "area": "biceps",
+         "secondaryArea": "",
+         "movement": "isolation",
+         "exerciseId": "preacher_curl",
+         "_gapArea": "biceps",
+         "_gapSize": 3.5,
+         "sets": 3,
+         "repLow": 12,
+         "repHigh": 20,
+         "armFloor": true,
+         "floorRank": 0
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 2 of 5 — one more set on your main lift. — planned focus: Hypertrophy (8-12 reps) — trimmed Tibialis Raise, Face Pull, Ab Wheel Rollout, Hip Abduction, Back Extension to fit your 60min session length — added to guarantee weekly hamstring/calf coverage",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Knee-to-wall hold",
+         "area": "ankles",
+         "category": "access",
+         "domain": "ankles",
+         "reason": "prep for Deep Squat",
+         "sets": 1,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Terminal knee extension hold",
+         "area": "quads_knees",
+         "category": "access",
+         "domain": "knees",
+         "reason": "prep for Deep Squat",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets lower body"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "strength 3x60 with history",
+   "description": "Same, after eight weeks of logged lifting",
+   "weeks": [
+    {
+     "weekNum": 4,
+     "isDeload": false,
+     "blockPhase": "accumulation",
+     "weekStart": "2026-06-15",
+     "result": {
+      "plan": {
+       "emphasis": "strength-only",
+       "strengthSessions": 2,
+       "runningSessions": 0,
+       "liftGoal": {
+        "type": "strength",
+        "detail": "Stronger"
+       }
+      },
+      "goalsUsed": [
+       "strength"
+      ],
+      "blockType": "muscle",
+      "splitAuto": true,
+      "splitWhy": "three lifting days trains everything three times; a split over three days trains half the body once",
+      "liftPlaced": 2,
+      "splitLabel": "Full Body",
+      "splitType": "full_body",
+      "focusSequence": [
+       "hypertrophy",
+       "hypertrophy"
+      ],
+      "mobilityHandled": true,
+      "condEased": 0,
+      "validator": {
+       "ok": true,
+       "notes": []
+      }
+     }
+    },
+    {
+     "weekNum": 5,
+     "isDeload": false,
+     "blockPhase": "intensification",
+     "weekStart": "2026-06-22",
+     "result": {
+      "plan": {
+       "emphasis": "strength-only",
+       "strengthSessions": 3,
+       "runningSessions": 0,
+       "liftGoal": {
+        "type": "strength",
+        "detail": "Stronger"
+       }
+      },
+      "goalsUsed": [
+       "strength"
+      ],
+      "blockType": "muscle",
+      "splitAuto": true,
+      "splitWhy": "three lifting days trains everything three times; a split over three days trains half the body once",
+      "liftPlaced": 3,
+      "splitLabel": "Full Body",
+      "splitType": "full_body",
+      "focusSequence": [
+       "hypertrophy",
+       "hypertrophy",
+       "hypertrophy"
+      ],
+      "mobilityHandled": true,
+      "condEased": 0,
+      "validator": {
+       "ok": false,
+       "notes": [
+        {
+         "kind": "volume",
+         "text": "chest: 11 sets this week is above the 10 a week most people recover from."
+        }
+       ]
+      }
+     }
+    }
+   ],
+   "plan": [
+    {
+     "date": "2026-06-17",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Back Squat",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "isMainLift": true,
+         "sets": 5,
+         "repLow": 8,
+         "repHigh": 12,
+         "weekSetBump": true
+        },
+        {
+         "name": "Dumbbell Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Machine Chest Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "exerciseId": "machine_chest_press",
+         "_gapArea": "chest",
+         "_gapSize": 8,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12,
+         "majorFloor": true
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "muscle",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 4 of 6 — one more set on your main lift. — planned focus: Hypertrophy (8-12 reps) — trimmed Band External Rotation, Hip Abduction, Lateral Raise, Reverse Fly, Lateral Step-Up, Bulgarian Split Squat to fit your 60min session length",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Child’s pose reach",
+         "area": "thoracic",
+         "category": "access",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Bridge preparation",
+         "area": "thoracic",
+         "category": "load",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": null,
+         "rangeNote": "partial range",
+         "reps": 5,
+         "prescriptionType": "reps"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-19",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Deadlift",
+         "area": "hamstrings",
+         "secondaryArea": "lower_back",
+         "movement": "hinge",
+         "isMainLift": true,
+         "sets": 5,
+         "repLow": 5,
+         "repHigh": 8,
+         "weekSetBump": true
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Incline Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Hip Thrust",
+         "area": "glutes",
+         "secondaryArea": "hamstrings",
+         "movement": "hinge",
+         "exerciseId": "hip_thrust",
+         "_gapArea": "glutes",
+         "_gapSize": 8,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "muscle",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 4 of 6 — one more set on your main lift. — planned focus: Hypertrophy (8-12 reps) — trimmed Band External Rotation, Hanging Leg Raise, Donkey Calf Raise, Overhead Dumbbell Extension, Cable Curl, Lat Pulldown to fit your 60min session length — added to guarantee weekly hamstring/calf coverage",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Doorway pec stretch",
+         "area": "shoulders",
+         "category": "access",
+         "domain": "shoulders",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-22",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Back Squat",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "isMainLift": true,
+         "sets": 5,
+         "repLow": 8,
+         "repHigh": 12,
+         "weekSetBump": true
+        },
+        {
+         "name": "Dumbbell Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Lateral Lunge",
+         "area": "adductors",
+         "secondaryArea": "quads_knees",
+         "movement": "lunge",
+         "exerciseId": "lateral_lunge",
+         "_gapArea": "adductors",
+         "_gapSize": 8,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Cable Glute Kickback",
+         "area": "glutes",
+         "secondaryArea": "",
+         "movement": "hinge",
+         "exerciseId": "cable_kickback",
+         "_gapArea": "glutes",
+         "_gapSize": 5,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12,
+         "armFloor": true,
+         "floorRank": 3
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "muscle",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 5 of 6 — highest planned volume before deload. Back off if Today flags poor recovery. — planned focus: Hypertrophy (8-12 reps) — trimmed Band External Rotation, Hanging Leg Raise, Donkey Calf Raise, Lateral Step-Up to fit your 60min session length",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Child’s pose reach",
+         "area": "thoracic",
+         "category": "access",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Bridge preparation",
+         "area": "thoracic",
+         "category": "load",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": null,
+         "rangeNote": "partial range",
+         "reps": 5,
+         "prescriptionType": "reps"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-24",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Deadlift",
+         "area": "hamstrings",
+         "secondaryArea": "lower_back",
+         "movement": "hinge",
+         "isMainLift": true,
+         "sets": 5,
+         "repLow": 5,
+         "repHigh": 8,
+         "weekSetBump": true
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Incline Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Lateral Raise",
+         "area": "side_delts",
+         "secondaryArea": "",
+         "movement": "isolation",
+         "exerciseId": "lateral_raise",
+         "_gapArea": "side_delts",
+         "_gapSize": 8,
+         "sets": 3,
+         "repLow": 12,
+         "repHigh": 20,
+         "armFloor": true,
+         "floorRank": 2
+        },
+        {
+         "name": "Overhead Dumbbell Extension",
+         "area": "triceps",
+         "secondaryArea": "",
+         "movement": "isolation",
+         "exerciseId": "overhead_dumbbell_extension",
+         "_gapArea": "triceps",
+         "_gapSize": 8,
+         "sets": 3,
+         "repLow": 12,
+         "repHigh": 20,
+         "armFloor": true,
+         "floorRank": 1
+        },
+        {
+         "name": "Seated Calf Raise",
+         "area": "calves",
+         "secondaryArea": "",
+         "movement": "isolation",
+         "exerciseId": "seated_calf_raise",
+         "_gapArea": "calves",
+         "_gapSize": 5,
+         "sets": 3,
+         "repLow": 12,
+         "repHigh": 20
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "muscle",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 5 of 6 — highest planned volume before deload. Back off if Today flags poor recovery. — planned focus: Hypertrophy (8-12 reps) — trimmed Band External Rotation, Bird Dog, Hip Abduction, Cable Lateral Raise to fit your 60min session length",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Doorway pec stretch",
+         "area": "shoulders",
+         "category": "access",
+         "domain": "shoulders",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-26",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "isMainLift": true,
+         "sets": 5,
+         "repLow": 8,
+         "repHigh": 12,
+         "weekSetBump": true
+        },
+        {
+         "name": "Front Squat",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "plannedPattern": true,
+         "sets": 4,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Hip Thrust",
+         "area": "glutes",
+         "secondaryArea": "hamstrings",
+         "movement": "hinge",
+         "exerciseId": "hip_thrust",
+         "_gapArea": "glutes",
+         "_gapSize": 8,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "muscle",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 5 of 6 — highest planned volume before deload. Back off if Today flags poor recovery. — planned focus: Hypertrophy (8-12 reps) — trimmed Tibialis Raise, Reverse Fly, Cable Crunch, Cable reverse fly, Cable Curl to fit your 60min session length — added to guarantee weekly hamstring/calf coverage",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Knee-to-wall hold",
+         "area": "ankles",
+         "category": "access",
+         "domain": "ankles",
+         "reason": "prep for Deep Squat",
+         "sets": 1,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Terminal knee extension hold",
+         "area": "quads_knees",
+         "category": "access",
+         "domain": "knees",
+         "reason": "prep for Deep Squat",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets lower body"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "hypertrophy 4x45",
+   "description": "Muscle goal, four 45-minute days",
+   "weeks": [
+    {
+     "weekNum": 1,
+     "isDeload": false,
+     "blockPhase": "accumulation",
+     "weekStart": "2026-06-15",
+     "result": {
+      "plan": {
+       "emphasis": "strength-only",
+       "strengthSessions": 2,
+       "runningSessions": 0,
+       "liftGoal": {
+        "type": "hypertrophy",
+        "detail": "Bigger"
+       }
+      },
+      "goalsUsed": [
+       "hypertrophy"
+      ],
+      "blockType": "muscle",
+      "splitAuto": true,
+      "splitWhy": "three lifting days trains everything three times; a split over three days trains half the body once",
+      "liftPlaced": 2,
+      "splitLabel": "Full Body",
+      "splitType": "full_body",
+      "focusSequence": [
+       "hypertrophy",
+       "hypertrophy"
+      ],
+      "mobilityHandled": true,
+      "condEased": 0,
+      "validator": {
+       "ok": true,
+       "notes": []
+      }
+     }
+    },
+    {
+     "weekNum": 2,
+     "isDeload": false,
+     "blockPhase": "accumulation",
+     "weekStart": "2026-06-22",
+     "result": {
+      "plan": {
+       "emphasis": "strength-only",
+       "strengthSessions": 3,
+       "runningSessions": 0,
+       "liftGoal": {
+        "type": "hypertrophy",
+        "detail": "Bigger"
+       }
+      },
+      "goalsUsed": [
+       "hypertrophy"
+      ],
+      "blockType": "muscle",
+      "splitAuto": true,
+      "splitWhy": "three lifting days trains everything three times; a split over three days trains half the body once",
+      "liftPlaced": 3,
+      "splitLabel": "Full Body",
+      "splitType": "full_body",
+      "focusSequence": [
+       "hypertrophy",
+       "hypertrophy",
+       "hypertrophy"
+      ],
+      "mobilityHandled": true,
+      "mobilityPlaced": 1,
+      "condEased": 0,
+      "validator": {
+       "ok": true,
+       "notes": []
+      }
+     }
+    }
+   ],
+   "plan": [
+    {
+     "date": "2026-06-18",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Back Squat",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "isMainLift": true,
+         "sets": 4,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Dumbbell Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "muscle",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 1 of 6 — baseline planned volume for this block. — planned focus: Hypertrophy (8-12 reps) — trimmed Band External Rotation, Ab Wheel Rollout, Step-Up, Skull Crusher, Preacher Curl, Hip Thrust to fit your 45min session length",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-20",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Deadlift",
+         "area": "hamstrings",
+         "secondaryArea": "lower_back",
+         "movement": "hinge",
+         "isMainLift": true,
+         "sets": 4,
+         "repLow": 5,
+         "repHigh": 8
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Incline Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "muscle",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 1 of 6 — baseline planned volume for this block. — planned focus: Hypertrophy (8-12 reps) — trimmed Band External Rotation, Lateral Raise, Single-Leg Calf Raise, Cable Lateral Raise, Incline Dumbbell Press, Cable Pullover, Leg Press to fit your 45min session length — added to guarantee weekly hamstring/calf coverage",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-22",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Back Squat",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "isMainLift": true,
+         "sets": 5,
+         "repLow": 8,
+         "repHigh": 12,
+         "weekSetBump": true
+        },
+        {
+         "name": "Dumbbell Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "muscle",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 2 of 6 — one more set on your main lift. — planned focus: Hypertrophy (8-12 reps) — trimmed Band External Rotation, Face Pull, Lateral Raise, Step-Up to fit your 45min session length",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-23",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Deadlift",
+         "area": "hamstrings",
+         "secondaryArea": "lower_back",
+         "movement": "hinge",
+         "isMainLift": true,
+         "sets": 5,
+         "repLow": 5,
+         "repHigh": 8,
+         "weekSetBump": true
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Incline Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Skull Crusher",
+         "area": "triceps",
+         "secondaryArea": "",
+         "movement": "isolation",
+         "exerciseId": "skull_crusher",
+         "_gapArea": "triceps",
+         "_gapSize": 8,
+         "sets": 3,
+         "repLow": 12,
+         "repHigh": 20,
+         "armFloor": true,
+         "floorRank": 1
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "muscle",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 2 of 6 — one more set on your main lift. — planned focus: Hypertrophy (8-12 reps) — trimmed Band External Rotation, Ab Wheel Rollout, Cable Lateral Raise, Weighted Decline Sit-up to fit your 45min session length",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-25",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Front Squat (varied — avoiding a repeat within the week)",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "isMainLift": true,
+         "sets": 4,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Machine Chest Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "muscle",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 2 of 6 — one more set on your main lift. — planned focus: Hypertrophy (8-12 reps) — trimmed Band External Rotation, Single-Leg Calf Raise, Preacher Curl, Hip Thrust to fit your 45min session length — added to guarantee weekly hamstring/calf coverage",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-27",
+     "slot": "pm",
+     "block": {
+      "type": "mobility",
+      "details": {
+       "stretches": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Knee-to-wall hold",
+         "area": "ankles",
+         "category": "access",
+         "domain": "ankles",
+         "reason": "prep for Deep Squat",
+         "sets": 1,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Terminal knee extension hold",
+         "area": "quads_knees",
+         "category": "access",
+         "domain": "knees",
+         "reason": "prep for Deep Squat",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Child’s pose reach",
+         "area": "thoracic",
+         "category": "access",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Bridge preparation",
+         "area": "thoracic",
+         "category": "load",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": null,
+         "rangeNote": "partial range",
+         "reps": 5,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Doorway pec stretch",
+         "area": "shoulders",
+         "category": "access",
+         "domain": "shoulders",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        }
+       ],
+       "focus": "upper",
+       "notes": "Auto-generated — a upper body night; Access/Control/Load/Integrate rotate through your domains, Goal tracks real progression — trimmed Copenhagen plank, Butterfly stretch, Nordic curl eccentric, Supine hamstring stretch, Deep split squat, Supported deep squat, Bent-knee wall calf stretch, Knuckle push-up hold, Prayer stretch, Corner pec stretch to fit your 30min session length"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "strength + running 6 days",
+   "description": "Strength and running, six days, 45 minutes, mobility in the morning",
+   "weeks": [
+    {
+     "weekNum": 1,
+     "isDeload": false,
+     "blockPhase": "accumulation",
+     "weekStart": "2026-06-15",
+     "result": {
+      "plan": {
+       "emphasis": "strength",
+       "strengthSessions": 2,
+       "runningSessions": 1,
+       "liftGoal": {
+        "type": "strength",
+        "detail": "Stronger"
+       },
+       "runGoal": {
+        "type": "running",
+        "detail": "Run"
+       },
+       "secondaryLevel": "modest_progress",
+       "squeezedOut": null
+      },
+      "goalsUsed": [
+       "strength",
+       "running"
+      ],
+      "blockType": "strength",
+      "splitAuto": true,
+      "splitWhy": "at 2 lifting days it is the only way to train each muscle more than once a week",
+      "spacingApplied": true,
+      "combinedSessionDays": 0,
+      "droppedSessions": 0,
+      "runGoalNote": null,
+      "liftPlaced": 2,
+      "splitLabel": "Full Body",
+      "splitType": "full_body",
+      "focusSequence": [
+       "strength",
+       "hypertrophy"
+      ],
+      "runPlaced": 1,
+      "mobilityHandled": true,
+      "mobilityPlaced": 1,
+      "condEased": 0,
+      "validator": {
+       "ok": true,
+       "notes": []
+      }
+     }
+    },
+    {
+     "weekNum": 2,
+     "isDeload": false,
+     "blockPhase": "accumulation",
+     "weekStart": "2026-06-22",
+     "result": {
+      "plan": {
+       "emphasis": "strength",
+       "strengthSessions": 2,
+       "runningSessions": 1,
+       "liftGoal": {
+        "type": "strength",
+        "detail": "Stronger"
+       },
+       "runGoal": {
+        "type": "running",
+        "detail": "Run"
+       },
+       "secondaryLevel": "modest_progress",
+       "squeezedOut": null
+      },
+      "goalsUsed": [
+       "strength",
+       "running"
+      ],
+      "blockType": "strength",
+      "splitAuto": true,
+      "splitWhy": "at 2 lifting days it is the only way to train each muscle more than once a week",
+      "spacingApplied": true,
+      "combinedSessionDays": 0,
+      "droppedSessions": 0,
+      "runGoalNote": null,
+      "liftPlaced": 2,
+      "splitLabel": "Full Body",
+      "splitType": "full_body",
+      "focusSequence": [
+       "strength",
+       "hypertrophy"
+      ],
+      "runPlaced": 1,
+      "mobilityHandled": true,
+      "mobilityPlaced": 1,
+      "condEased": 0,
+      "validator": {
+       "ok": true,
+       "notes": []
+      }
+     }
+    }
+   ],
+   "plan": [
+    {
+     "date": "2026-06-17",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Back Squat",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "isMainLift": true,
+         "sets": 4,
+         "repLow": 3,
+         "repHigh": 6
+        },
+        {
+         "name": "Dumbbell Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "strength",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 1 of 5 — baseline planned volume for this block. — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Glute Bridge, Step-Up, Squat Jump, Hip Thrust to fit your 45min session length",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-18",
+     "slot": "am",
+     "block": {
+      "type": "mobility",
+      "details": {
+       "stretches": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Knee-to-wall hold",
+         "area": "ankles",
+         "category": "access",
+         "domain": "ankles",
+         "reason": "prep for Deep Squat",
+         "sets": 1,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Terminal knee extension hold",
+         "area": "quads_knees",
+         "category": "access",
+         "domain": "knees",
+         "reason": "prep for Deep Squat",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Bent-knee wall calf stretch",
+         "area": "calves",
+         "category": "access",
+         "domain": "calves",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Supported deep squat",
+         "area": "hips",
+         "category": "access",
+         "domain": "hips",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Deep split squat",
+         "area": "hips",
+         "category": "load",
+         "domain": "hips",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 15,
+         "rangeNote": "partial range",
+         "perSide": true,
+         "prescriptionType": "hold"
+        }
+       ],
+       "focus": "lower",
+       "notes": "Auto-generated — a lower body morning; warm up first and keep the loading light; Access/Control/Load/Integrate rotate through your domains, Goal tracks real progression — trimmed Knuckle push-up hold, Prayer stretch, Corner pec stretch, Doorway pec stretch, Bridge preparation, Child’s pose reach, Copenhagen plank, Butterfly stretch, Nordic curl eccentric, Supine hamstring stretch to fit your 30min session length"
+      }
+     }
+    },
+    {
+     "date": "2026-06-19",
+     "slot": "am",
+     "block": {
+      "type": "run",
+      "details": {
+       "runType": "easy",
+       "distanceKm": null,
+       "targetPace": null,
+       "walkRun": true,
+       "runLevel": 0,
+       "runLevelLabel": "Run 30s / walk 90s x8",
+       "runIntervalSec": 30,
+       "walkIntervalSec": 90,
+       "intervalReps": 8,
+       "durationMin": 26,
+       "sessionBody": "run 30s / walk 90s x8",
+       "notes": "Level 1/9 — 5 min walk to warm up · run 30s / walk 90s x8 · 5 min walk to cool down (~26 min). All 8 intervals completed without needing extra walk time, across a full week"
+      }
+     }
+    },
+    {
+     "date": "2026-06-20",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Deadlift",
+         "area": "hamstrings",
+         "secondaryArea": "lower_back",
+         "movement": "hinge",
+         "isMainLift": true,
+         "sets": 4,
+         "repLow": 5,
+         "repHigh": 8
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Incline Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 1 of 5 — baseline planned volume for this block. — planned focus: Hypertrophy (8-12 reps) — trimmed Band External Rotation, Ab Wheel Rollout, Cable Lateral Raise, Skull Crusher, Preacher Curl, Cable Pullover, Incline Dumbbell Press to fit your 45min session length — added to guarantee weekly hamstring/calf coverage",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-22",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Back Squat",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "isMainLift": true,
+         "sets": 5,
+         "repLow": 3,
+         "repHigh": 6,
+         "weekSetBump": true
+        },
+        {
+         "name": "Dumbbell Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "strength",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 2 of 5 — one more set on your main lift. — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Glute Bridge, Step-Up, Squat Jump, Hip Thrust to fit your 45min session length",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-23",
+     "slot": "am",
+     "block": {
+      "type": "mobility",
+      "details": {
+       "stretches": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Knee-to-wall hold",
+         "area": "ankles",
+         "category": "access",
+         "domain": "ankles",
+         "reason": "prep for Deep Squat",
+         "sets": 1,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Terminal knee extension hold",
+         "area": "quads_knees",
+         "category": "access",
+         "domain": "knees",
+         "reason": "prep for Deep Squat",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Bent-knee wall calf stretch",
+         "area": "calves",
+         "category": "access",
+         "domain": "calves",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Supported deep squat",
+         "area": "hips",
+         "category": "access",
+         "domain": "hips",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Deep split squat",
+         "area": "hips",
+         "category": "load",
+         "domain": "hips",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 15,
+         "rangeNote": "partial range",
+         "perSide": true,
+         "prescriptionType": "hold"
+        }
+       ],
+       "focus": "lower",
+       "notes": "Auto-generated — a lower body morning; warm up first and keep the loading light; Access/Control/Load/Integrate rotate through your domains, Goal tracks real progression — trimmed Knuckle push-up hold, Prayer stretch, Corner pec stretch, Doorway pec stretch, Bridge preparation, Child’s pose reach, Copenhagen plank, Butterfly stretch, Nordic curl eccentric, Supine hamstring stretch to fit your 30min session length"
+      }
+     }
+    },
+    {
+     "date": "2026-06-25",
+     "slot": "am",
+     "block": {
+      "type": "run",
+      "details": {
+       "runType": "easy",
+       "distanceKm": null,
+       "targetPace": null,
+       "walkRun": true,
+       "runLevel": 0,
+       "runLevelLabel": "Run 30s / walk 90s x8",
+       "runIntervalSec": 30,
+       "walkIntervalSec": 90,
+       "intervalReps": 8,
+       "durationMin": 26,
+       "sessionBody": "run 30s / walk 90s x8",
+       "notes": "Level 1/9 — 5 min walk to warm up · run 30s / walk 90s x8 · 5 min walk to cool down (~26 min). All 8 intervals completed without needing extra walk time, across a full week"
+      }
+     }
+    },
+    {
+     "date": "2026-06-27",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Deadlift",
+         "area": "hamstrings",
+         "secondaryArea": "lower_back",
+         "movement": "hinge",
+         "isMainLift": true,
+         "sets": 5,
+         "repLow": 5,
+         "repHigh": 8,
+         "weekSetBump": true
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Incline Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 2 of 5 — one more set on your main lift. — planned focus: Hypertrophy (8-12 reps) — trimmed Band External Rotation, Ab Wheel Rollout, Cable Lateral Raise, Skull Crusher, Preacher Curl, Cable Pullover, Incline Dumbbell Press to fit your 45min session length — added to guarantee weekly hamstring/calf coverage",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "running only 4 days",
+   "description": "Running goal only, four days, after eight weeks of runs",
+   "weeks": [
+    {
+     "weekNum": 4,
+     "isDeload": true,
+     "blockPhase": null,
+     "weekStart": "2026-06-15",
+     "result": {
+      "plan": {
+       "emphasis": "running-only",
+       "strengthSessions": 1,
+       "runningSessions": 3,
+       "runGoal": {
+        "type": "running",
+        "detail": "Run"
+       },
+       "runnerLift": true
+      },
+      "goalsUsed": [
+       "running"
+      ],
+      "blockType": "build",
+      "splitAuto": true,
+      "splitWhy": null,
+      "runPlaced": 3,
+      "runGoalNote": null,
+      "runnerLiftPlaced": 0,
+      "mobilityHandled": false,
+      "condEased": 0,
+      "validator": {
+       "ok": true,
+       "notes": []
+      }
+     }
+    },
+    {
+     "weekNum": 1,
+     "isDeload": false,
+     "blockPhase": "accumulation",
+     "weekStart": "2026-06-22",
+     "result": {
+      "plan": {
+       "emphasis": "running-only",
+       "strengthSessions": 1,
+       "runningSessions": 4,
+       "runGoal": {
+        "type": "running",
+        "detail": "Run"
+       },
+       "runnerLift": true
+      },
+      "goalsUsed": [
+       "running"
+      ],
+      "blockType": "sharpen",
+      "splitAuto": true,
+      "splitWhy": null,
+      "runPlaced": 3,
+      "runGoalNote": null,
+      "runnerLiftPlaced": 1,
+      "mobilityHandled": true,
+      "condEased": 0,
+      "validator": {
+       "ok": true,
+       "notes": []
+      }
+     }
+    }
+   ],
+   "plan": [
+    {
+     "date": "2026-06-18",
+     "slot": "am",
+     "block": {
+      "type": "run",
+      "details": {
+       "runType": "tempo",
+       "distanceKm": 7.2,
+       "warmup": "10-15 min easy jog, last 2 min lifting toward steady · 4-6 × 80-100m strides · first rep within 2 min.",
+       "targetPace": 5.06,
+       "notes": "Auto-generated — part of a 30.7 km week (cutback week), adjust freely",
+       "reps": {
+        "kind": "tempo",
+        "n": 2,
+        "onSec": 480,
+        "offSec": 120,
+        "onPace": 5.06,
+        "easyPace": 6.2645348837209305,
+        "warmKm": 2,
+        "coolKm": 1.5,
+        "km": 7.2,
+        "estMin": 42
+       },
+       "estMin": 42,
+       "weekKm": 30.7
+      }
+     }
+    },
+    {
+     "date": "2026-06-20",
+     "slot": "am",
+     "block": {
+      "type": "run",
+      "details": {
+       "runType": "easy",
+       "distanceKm": 9.5,
+       "warmup": "Walk, then ease into the first kilometre slower than target pace. The run is the warm-up.",
+       "targetPace": 6.2645348837209305,
+       "notes": "Auto-generated — part of a 30.7 km week (cutback week), adjust freely",
+       "weekKm": 30.7
+      }
+     }
+    },
+    {
+     "date": "2026-06-21",
+     "slot": "am",
+     "block": {
+      "type": "run",
+      "details": {
+       "runType": "long",
+       "distanceKm": 14,
+       "warmup": "5-10 min easy jog to open up, then settle. Start slower than feels necessary.",
+       "targetPace": 6.501533742331288,
+       "notes": "Auto-generated — part of a 30.7 km week (cutback week), the week’s long run, adjust freely",
+       "weekKm": 30.7
+      }
+     }
+    },
+    {
+     "date": "2026-06-23",
+     "slot": "am",
+     "block": {
+      "type": "run",
+      "details": {
+       "runType": "interval",
+       "distanceKm": 9.8,
+       "warmup": "10-15 min easy jog · 4-6 × 80-100m strides at target pace · rep one within 2 min.",
+       "targetPace": 4.76,
+       "notes": "Auto-generated — part of a 37.8 km week (building about 6% a week), adjust freely",
+       "reps": {
+        "kind": "interval",
+        "n": 6,
+        "onSec": 180,
+        "offSec": 180,
+        "onPace": 4.76,
+        "easyPace": 6.2645348837209305,
+        "warmKm": 2,
+        "coolKm": 1.5,
+        "km": 9.8,
+        "estMin": 58
+       },
+       "estMin": 58,
+       "weekKm": 37.8
+      }
+     }
+    },
+    {
+     "date": "2026-06-25",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "workoutTag": "runner_lift",
+       "plannedFocus": "strength",
+       "runnerLift": true,
+       "exercises": [
+        {
+         "name": "Back Squat",
+         "exerciseId": "back_squat",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "sets": 3,
+         "repLow": 3,
+         "repHigh": 6,
+         "isMainLift": true
+        },
+        {
+         "name": "Romanian Deadlift",
+         "exerciseId": "rdl",
+         "area": "hamstrings",
+         "secondaryArea": "lower_back",
+         "movement": "hinge",
+         "sets": 3,
+         "repLow": 5,
+         "repHigh": 8,
+         "isMainLift": false
+        },
+        {
+         "name": "Single-Leg Calf Raise",
+         "exerciseId": "single_leg_calf_raise",
+         "area": "calves",
+         "secondaryArea": "",
+         "movement": "isolation",
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12,
+         "isMainLift": false
+        },
+        {
+         "name": "Pogos",
+         "exerciseId": "pogos",
+         "area": "calves",
+         "secondaryArea": "ankles",
+         "movement": "isolation",
+         "sets": 3,
+         "repLow": 10,
+         "repHigh": 20,
+         "isMainLift": false
+        }
+       ],
+       "notes": "Runner’s lift. Heavy and short, 2 reps in reserve."
+      }
+     }
+    },
+    {
+     "date": "2026-06-27",
+     "slot": "am",
+     "block": {
+      "type": "run",
+      "details": {
+       "runType": "easy",
+       "distanceKm": 9.5,
+       "warmup": "Walk, then ease into the first kilometre slower than target pace. The run is the warm-up.",
+       "targetPace": 6.2645348837209305,
+       "notes": "Auto-generated — part of a 37.8 km week (building about 6% a week), adjust freely",
+       "weekKm": 37.8
+      }
+     }
+    },
+    {
+     "date": "2026-06-28",
+     "slot": "am",
+     "block": {
+      "type": "run",
+      "details": {
+       "runType": "long",
+       "distanceKm": 18.5,
+       "warmup": "5-10 min easy jog to open up, then settle. Start slower than feels necessary.",
+       "targetPace": 6.501533742331288,
+       "notes": "Auto-generated — part of a 37.8 km week (building about 6% a week), the week’s long run, adjust freely",
+       "weekKm": 37.8
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "20 min bodyweight",
+   "description": "Strength, three 20-minute days, bodyweight only",
+   "weeks": [
+    {
+     "weekNum": 1,
+     "isDeload": false,
+     "blockPhase": "accumulation",
+     "weekStart": "2026-06-15",
+     "result": {
+      "plan": {
+       "emphasis": "strength-only",
+       "strengthSessions": 2,
+       "runningSessions": 0,
+       "liftGoal": {
+        "type": "strength",
+        "detail": "Stronger"
+       }
+      },
+      "goalsUsed": [
+       "strength"
+      ],
+      "blockType": "strength",
+      "splitAuto": true,
+      "splitWhy": "three lifting days trains everything three times; a split over three days trains half the body once",
+      "liftPlaced": 2,
+      "splitLabel": "Full Body",
+      "splitType": "full_body",
+      "focusSequence": [
+       "strength",
+       "hypertrophy"
+      ],
+      "mobilityHandled": true,
+      "condEased": 0,
+      "validator": {
+       "ok": true,
+       "notes": []
+      }
+     }
+    },
+    {
+     "weekNum": 2,
+     "isDeload": false,
+     "blockPhase": "accumulation",
+     "weekStart": "2026-06-22",
+     "result": {
+      "plan": {
+       "emphasis": "strength-only",
+       "strengthSessions": 3,
+       "runningSessions": 0,
+       "liftGoal": {
+        "type": "strength",
+        "detail": "Stronger"
+       }
+      },
+      "goalsUsed": [
+       "strength"
+      ],
+      "blockType": "strength",
+      "splitAuto": true,
+      "splitWhy": "three lifting days trains everything three times; a split over three days trains half the body once",
+      "liftPlaced": 3,
+      "splitLabel": "Full Body",
+      "splitType": "full_body",
+      "focusSequence": [
+       "strength",
+       "strength",
+       "hypertrophy"
+      ],
+      "mobilityHandled": true,
+      "condEased": 0,
+      "validator": {
+       "ok": true,
+       "notes": []
+      }
+     }
+    }
+   ],
+   "plan": [
+    {
+     "date": "2026-06-17",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Bulgarian Split Squat",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "exerciseId": "bulgarian_split_squat",
+         "isMainLift": true,
+         "sets": 3,
+         "repLow": 3,
+         "repHigh": 6
+        },
+        {
+         "name": "Inverted Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 5,
+         "repHigh": 8
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "strength",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 1 of 5 — baseline planned volume for this block. — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Glute Bridge, Bodyweight Skullcrusher, Pull-up, Sliding Leg Curl, Push-up to fit your 20min session length",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-19",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Nordic Hamstring Curl",
+         "area": "hamstrings",
+         "secondaryArea": "glutes",
+         "movement": "hinge",
+         "exerciseId": "nordic_curl",
+         "isMainLift": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Push-up",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "exerciseId": "pushup",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 1 of 5 — baseline planned volume for this block. — planned focus: Hypertrophy (8-12 reps) — trimmed Band External Rotation, Ab Wheel Rollout, Isometric Towel Curl, Dip, Walking Lunge, Inverted Row to fit your 20min session length — added to guarantee weekly hamstring/calf coverage",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-22",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Bulgarian Split Squat",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "exerciseId": "bulgarian_split_squat",
+         "isMainLift": true,
+         "sets": 3,
+         "repLow": 3,
+         "repHigh": 6,
+         "weekSetBump": true
+        },
+        {
+         "name": "Inverted Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 5,
+         "repHigh": 8
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "strength",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 2 of 5 — one more set on your main lift. — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Bird Dog, Glute Bridge, Push-up to fit your 20min session length",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-24",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Nordic Hamstring Curl",
+         "area": "hamstrings",
+         "secondaryArea": "glutes",
+         "movement": "hinge",
+         "exerciseId": "nordic_curl",
+         "isMainLift": true,
+         "sets": 4,
+         "repLow": 8,
+         "repHigh": 12,
+         "weekSetBump": true
+        },
+        {
+         "name": "Push-up",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "exerciseId": "pushup",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 5,
+         "repHigh": 8
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "strength",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 2 of 5 — one more set on your main lift. — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Ab Wheel Rollout, Chin-Up, Step-Up, Inverted Row to fit your 20min session length",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets upper body"
+      }
+     }
+    },
+    {
+     "date": "2026-06-26",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Push-up",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "exerciseId": "pushup",
+         "isMainLift": true,
+         "sets": 4,
+         "repLow": 8,
+         "repHigh": 12,
+         "weekSetBump": true
+        },
+        {
+         "name": "Inverted Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 2 of 5 — one more set on your main lift. — planned focus: Hypertrophy (8-12 reps) — trimmed Tibialis Raise, Band pull-apart, Single-Leg Calf Raise, Bodyweight Skullcrusher, Split Squat to fit your 20min session length — added to guarantee weekly hamstring/calf coverage",
+       "cooldown": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 1,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Knee-to-wall hold",
+         "area": "ankles",
+         "category": "access",
+         "domain": "ankles",
+         "reason": "prep for Deep Squat",
+         "sets": 1,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Terminal knee extension hold",
+         "area": "quads_knees",
+         "category": "access",
+         "domain": "knees",
+         "reason": "prep for Deep Squat",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        }
+       ],
+       "cooldownNote": "Complementary mobility — today's strength focus is full body, so mobility targets lower body"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "two-a-days allowed",
+   "description": "Strength and running, four days, more than one session a day allowed",
+   "weeks": [
+    {
+     "weekNum": 1,
+     "isDeload": false,
+     "blockPhase": "accumulation",
+     "weekStart": "2026-06-15",
+     "result": {
+      "plan": {
+       "emphasis": "strength",
+       "strengthSessions": 2,
+       "runningSessions": 1,
+       "liftGoal": {
+        "type": "strength",
+        "detail": "Stronger"
+       },
+       "runGoal": {
+        "type": "running",
+        "detail": "Run"
+       },
+       "secondaryLevel": "modest_progress",
+       "squeezedOut": null
+      },
+      "goalsUsed": [
+       "strength",
+       "running"
+      ],
+      "blockType": "strength",
+      "splitAuto": true,
+      "splitWhy": "at 2 lifting days it is the only way to train each muscle more than once a week",
+      "spacingApplied": true,
+      "combinedSessionDays": 0,
+      "droppedSessions": 0,
+      "runGoalNote": null,
+      "liftPlaced": 2,
+      "splitLabel": "Full Body",
+      "splitType": "full_body",
+      "focusSequence": [
+       "strength",
+       "hypertrophy"
+      ],
+      "runPlaced": 1,
+      "mobilityHandled": true,
+      "condEased": 0,
+      "validator": {
+       "ok": true,
+       "notes": []
+      }
+     }
+    },
+    {
+     "weekNum": 2,
+     "isDeload": false,
+     "blockPhase": "accumulation",
+     "weekStart": "2026-06-22",
+     "result": {
+      "plan": {
+       "emphasis": "strength",
+       "strengthSessions": 2,
+       "runningSessions": 1,
+       "liftGoal": {
+        "type": "strength",
+        "detail": "Stronger"
+       },
+       "runGoal": {
+        "type": "running",
+        "detail": "Run"
+       },
+       "secondaryLevel": "modest_progress",
+       "squeezedOut": null
+      },
+      "goalsUsed": [
+       "strength",
+       "running"
+      ],
+      "blockType": "strength",
+      "splitAuto": true,
+      "splitWhy": "at 2 lifting days it is the only way to train each muscle more than once a week",
+      "spacingApplied": true,
+      "combinedSessionDays": 0,
+      "droppedSessions": 0,
+      "runGoalNote": null,
+      "liftPlaced": 2,
+      "splitLabel": "Full Body",
+      "splitType": "full_body",
+      "focusSequence": [
+       "strength",
+       "hypertrophy"
+      ],
+      "runPlaced": 1,
+      "mobilityHandled": true,
+      "condEased": 0,
+      "validator": {
+       "ok": true,
+       "notes": []
+      }
+     }
+    }
+   ],
+   "plan": [
+    {
+     "date": "2026-06-17",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Back Squat",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "isMainLift": true,
+         "sets": 4,
+         "repLow": 3,
+         "repHigh": 6
+        },
+        {
+         "name": "Dumbbell Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Hip Thrust",
+         "area": "glutes",
+         "secondaryArea": "hamstrings",
+         "movement": "hinge",
+         "exerciseId": "hip_thrust",
+         "_gapArea": "glutes",
+         "_gapSize": 2,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Dip",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "exerciseId": "dip",
+         "_gapArea": "chest",
+         "_gapSize": 1,
+         "sets": 3,
+         "repLow": 5,
+         "repHigh": 8
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "strength",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 1 of 5 — baseline planned volume for this block. — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Hanging Leg Raise, Glute Bridge, Step-Up, Squat Jump to fit your 60min session length"
+      }
+     }
+    },
+    {
+     "date": "2026-06-17",
+     "slot": "pm",
+     "block": {
+      "type": "mobility",
+      "details": {
+       "stretches": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Child’s pose reach",
+         "area": "thoracic",
+         "category": "access",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Bridge preparation",
+         "area": "thoracic",
+         "category": "load",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": null,
+         "rangeNote": "partial range",
+         "reps": 5,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Doorway pec stretch",
+         "area": "shoulders",
+         "category": "access",
+         "domain": "shoulders",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Corner pec stretch",
+         "area": "chest",
+         "category": "access",
+         "domain": "chest",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        }
+       ],
+       "notes": "Complementary mobility — today's strength focus is full body, so mobility targets upper body — trimmed Knuckle push-up hold, Prayer stretch to fit your 30min session length"
+      }
+     }
+    },
+    {
+     "date": "2026-06-19",
+     "slot": "am",
+     "block": {
+      "type": "run",
+      "details": {
+       "runType": "easy",
+       "distanceKm": null,
+       "targetPace": null,
+       "walkRun": true,
+       "runLevel": 0,
+       "runLevelLabel": "Run 30s / walk 90s x8",
+       "runIntervalSec": 30,
+       "walkIntervalSec": 90,
+       "intervalReps": 8,
+       "durationMin": 26,
+       "sessionBody": "run 30s / walk 90s x8",
+       "notes": "Level 1/9 — 5 min walk to warm up · run 30s / walk 90s x8 · 5 min walk to cool down (~26 min). All 8 intervals completed without needing extra walk time, across a full week"
+      }
+     }
+    },
+    {
+     "date": "2026-06-19",
+     "slot": "pm",
+     "block": {
+      "type": "mobility",
+      "details": {
+       "stretches": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Knee-to-wall hold",
+         "area": "ankles",
+         "category": "access",
+         "domain": "ankles",
+         "reason": "prep for Deep Squat",
+         "sets": 1,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Terminal knee extension hold",
+         "area": "quads_knees",
+         "category": "access",
+         "domain": "knees",
+         "reason": "prep for Deep Squat",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Bent-knee wall calf stretch",
+         "area": "calves",
+         "category": "access",
+         "domain": "calves",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Supported deep squat",
+         "area": "hips",
+         "category": "access",
+         "domain": "hips",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Deep split squat",
+         "area": "hips",
+         "category": "load",
+         "domain": "hips",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 15,
+         "rangeNote": "partial range",
+         "perSide": true,
+         "prescriptionType": "hold"
+        }
+       ],
+       "notes": "Post-run mobility — targeting the lower-body tissue the run just loaded — trimmed Copenhagen plank, Butterfly stretch, Nordic curl eccentric, Supine hamstring stretch to fit your 30min session length"
+      }
+     }
+    },
+    {
+     "date": "2026-06-20",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Deadlift",
+         "area": "hamstrings",
+         "secondaryArea": "lower_back",
+         "movement": "hinge",
+         "isMainLift": true,
+         "sets": 4,
+         "repLow": 5,
+         "repHigh": 8
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Incline Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Cable Pullover",
+         "area": "thoracic",
+         "secondaryArea": "",
+         "movement": "pull",
+         "exerciseId": "cable_pullover",
+         "_gapArea": "thoracic",
+         "_gapSize": 2,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Preacher Curl",
+         "area": "biceps",
+         "secondaryArea": "",
+         "movement": "isolation",
+         "exerciseId": "preacher_curl",
+         "_gapArea": "biceps",
+         "_gapSize": 8,
+         "sets": 3,
+         "repLow": 12,
+         "repHigh": 20,
+         "armFloor": true,
+         "floorRank": 0
+        },
+        {
+         "name": "Skull Crusher",
+         "area": "triceps",
+         "secondaryArea": "",
+         "movement": "isolation",
+         "exerciseId": "skull_crusher",
+         "_gapArea": "triceps",
+         "_gapSize": 8,
+         "sets": 3,
+         "repLow": 12,
+         "repHigh": 20,
+         "armFloor": true,
+         "floorRank": 1
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 1 of 5 — baseline planned volume for this block. — planned focus: Hypertrophy (8-12 reps) — trimmed Band External Rotation, Ab Wheel Rollout, Cable Lateral Raise, Single-Leg Calf Raise, Hip Abduction to fit your 60min session length — added to guarantee weekly hamstring/calf coverage"
+      }
+     }
+    },
+    {
+     "date": "2026-06-20",
+     "slot": "pm",
+     "block": {
+      "type": "mobility",
+      "details": {
+       "stretches": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Prayer stretch",
+         "area": "forearms",
+         "category": "access",
+         "domain": "wrists",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Wrist lift-offs",
+         "area": "forearms",
+         "category": "control",
+         "domain": "wrists",
+         "reason": "balance: active range is lagging",
+         "sets": 2,
+         "holdSeconds": null,
+         "reps": 10,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Tabletop wrist rock, loaded",
+         "area": "forearms",
+         "category": "load",
+         "domain": "wrists",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": null,
+         "rangeNote": "partial range",
+         "reps": 5,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Child’s pose reach",
+         "area": "thoracic",
+         "category": "access",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Bodyweight Jefferson curl",
+         "area": "thoracic",
+         "category": "load",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": null,
+         "rangeNote": "partial range",
+         "reps": 5,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Doorway pec stretch",
+         "area": "shoulders",
+         "category": "access",
+         "domain": "shoulders",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        }
+       ],
+       "notes": "Complementary mobility — today's strength focus is full body, so mobility targets upper body — trimmed Corner pec stretch to fit your 30min session length"
+      }
+     }
+    },
+    {
+     "date": "2026-06-22",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Back Squat",
+         "area": "quads_knees",
+         "secondaryArea": "hips",
+         "movement": "squat",
+         "isMainLift": true,
+         "sets": 5,
+         "repLow": 3,
+         "repHigh": 6,
+         "weekSetBump": true
+        },
+        {
+         "name": "Dumbbell Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Hip Thrust",
+         "area": "glutes",
+         "secondaryArea": "hamstrings",
+         "movement": "hinge",
+         "exerciseId": "hip_thrust",
+         "_gapArea": "glutes",
+         "_gapSize": 2,
+         "sets": 3,
+         "repLow": 6,
+         "repHigh": 10
+        },
+        {
+         "name": "Dip",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "exerciseId": "dip",
+         "_gapArea": "chest",
+         "_gapSize": 1,
+         "sets": 3,
+         "repLow": 5,
+         "repHigh": 8
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "strength",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 2 of 5 — one more set on your main lift. — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Hanging Leg Raise, Glute Bridge, Step-Up, Squat Jump to fit your 60min session length"
+      }
+     }
+    },
+    {
+     "date": "2026-06-22",
+     "slot": "pm",
+     "block": {
+      "type": "mobility",
+      "details": {
+       "stretches": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Doorway pec stretch",
+         "area": "shoulders",
+         "category": "access",
+         "domain": "shoulders",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Prayer stretch",
+         "area": "forearms",
+         "category": "access",
+         "domain": "wrists",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Knuckle push-up hold",
+         "area": "forearms",
+         "category": "load",
+         "domain": "wrists",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 15,
+         "rangeNote": "partial range",
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Child’s pose reach",
+         "area": "thoracic",
+         "category": "access",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Bridge preparation",
+         "area": "thoracic",
+         "category": "load",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": null,
+         "rangeNote": "partial range",
+         "reps": 5,
+         "prescriptionType": "reps"
+        }
+       ],
+       "notes": "Complementary mobility — today's strength focus is full body, so mobility targets upper body — trimmed Corner pec stretch to fit your 30min session length"
+      }
+     }
+    },
+    {
+     "date": "2026-06-26",
+     "slot": "am",
+     "block": {
+      "type": "run",
+      "details": {
+       "runType": "easy",
+       "distanceKm": null,
+       "targetPace": null,
+       "walkRun": true,
+       "runLevel": 0,
+       "runLevelLabel": "Run 30s / walk 90s x8",
+       "runIntervalSec": 30,
+       "walkIntervalSec": 90,
+       "intervalReps": 8,
+       "durationMin": 26,
+       "sessionBody": "run 30s / walk 90s x8",
+       "notes": "Level 1/9 — 5 min walk to warm up · run 30s / walk 90s x8 · 5 min walk to cool down (~26 min). All 8 intervals completed without needing extra walk time, across a full week"
+      }
+     }
+    },
+    {
+     "date": "2026-06-26",
+     "slot": "pm",
+     "block": {
+      "type": "mobility",
+      "details": {
+       "stretches": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Knee-to-wall hold",
+         "area": "ankles",
+         "category": "access",
+         "domain": "ankles",
+         "reason": "prep for Deep Squat",
+         "sets": 1,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Terminal knee extension hold",
+         "area": "quads_knees",
+         "category": "access",
+         "domain": "knees",
+         "reason": "prep for Deep Squat",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Bent-knee wall calf stretch",
+         "area": "calves",
+         "category": "access",
+         "domain": "calves",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Supported deep squat",
+         "area": "hips",
+         "category": "access",
+         "domain": "hips",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Deep split squat",
+         "area": "hips",
+         "category": "load",
+         "domain": "hips",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 15,
+         "rangeNote": "partial range",
+         "perSide": true,
+         "prescriptionType": "hold"
+        }
+       ],
+       "notes": "Post-run mobility — targeting the lower-body tissue the run just loaded — trimmed Copenhagen plank, Butterfly stretch, Nordic curl eccentric, Supine hamstring stretch to fit your 30min session length"
+      }
+     }
+    },
+    {
+     "date": "2026-06-27",
+     "slot": "am",
+     "block": {
+      "type": "strength",
+      "details": {
+       "exercises": [
+        {
+         "name": "Deadlift",
+         "area": "hamstrings",
+         "secondaryArea": "lower_back",
+         "movement": "hinge",
+         "isMainLift": true,
+         "sets": 5,
+         "repLow": 5,
+         "repHigh": 8,
+         "weekSetBump": true
+        },
+        {
+         "name": "Barbell Row",
+         "area": "thoracic",
+         "secondaryArea": "biceps",
+         "movement": "pull",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Incline Bench Press",
+         "area": "chest",
+         "secondaryArea": "triceps",
+         "movement": "push",
+         "plannedPattern": true,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Cable Pullover",
+         "area": "thoracic",
+         "secondaryArea": "",
+         "movement": "pull",
+         "exerciseId": "cable_pullover",
+         "_gapArea": "thoracic",
+         "_gapSize": 2,
+         "sets": 3,
+         "repLow": 8,
+         "repHigh": 12
+        },
+        {
+         "name": "Preacher Curl",
+         "area": "biceps",
+         "secondaryArea": "",
+         "movement": "isolation",
+         "exerciseId": "preacher_curl",
+         "_gapArea": "biceps",
+         "_gapSize": 8,
+         "sets": 3,
+         "repLow": 12,
+         "repHigh": 20,
+         "armFloor": true,
+         "floorRank": 0
+        }
+       ],
+       "workoutTag": "full_body",
+       "plannedFocus": "hypertrophy",
+       "deloadApplied": false,
+       "supersetPairs": 0,
+       "dropSetCount": 0,
+       "densityMultiplier": 1,
+       "blockType": "strength",
+       "finisher": null,
+       "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — Week 2 of 5 — one more set on your main lift. — planned focus: Hypertrophy (8-12 reps) — trimmed Band External Rotation, Ab Wheel Rollout, Cable Lateral Raise, Single-Leg Calf Raise, Hip Abduction, Skull Crusher to fit your 60min session length — added to guarantee weekly hamstring/calf coverage"
+      }
+     }
+    },
+    {
+     "date": "2026-06-27",
+     "slot": "pm",
+     "block": {
+      "type": "mobility",
+      "details": {
+       "stretches": [
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 4,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null,
+         "category": "goal"
+        },
+        {
+         "name": "Deep squat to overhead reach",
+         "area": "",
+         "category": "integrate",
+         "sets": 1,
+         "holdSeconds": null,
+         "reps": 8,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Corner pec stretch",
+         "area": "chest",
+         "category": "access",
+         "domain": "chest",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "perSide": true,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Wall angels with the ribs down",
+         "area": "chest",
+         "category": "control",
+         "domain": "chest",
+         "reason": "balance: active range is lagging",
+         "sets": 2,
+         "holdSeconds": null,
+         "reps": 10,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Prayer stretch",
+         "area": "forearms",
+         "category": "access",
+         "domain": "wrists",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Tabletop wrist rock, loaded",
+         "area": "forearms",
+         "category": "load",
+         "domain": "wrists",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": null,
+         "rangeNote": "partial range",
+         "reps": 5,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Child’s pose reach",
+         "area": "thoracic",
+         "category": "access",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": 60,
+         "prescriptionType": "hold"
+        },
+        {
+         "name": "Bodyweight Jefferson curl",
+         "area": "thoracic",
+         "category": "load",
+         "domain": "spine",
+         "reason": "unassessed — calibrating",
+         "sets": 2,
+         "holdSeconds": null,
+         "rangeNote": "partial range",
+         "reps": 5,
+         "prescriptionType": "reps"
+        },
+        {
+         "name": "Ankle mobility + assisted hold",
+         "area": "",
+         "skill": "deepsquat",
+         "skillLabel": "Deep Squat",
+         "levelIndex": 0,
+         "levelCount": 5,
+         "sets": 2,
+         "holdSeconds": 30,
+         "reps": null,
+         "perSide": false,
+         "isReadinessTest": false,
+         "evidence": "coaching_consensus",
+         "reducedNote": null
+        }
+       ],
+       "notes": "Includes skill goal progressions"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

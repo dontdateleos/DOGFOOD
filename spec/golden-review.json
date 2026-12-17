@@ -1,0 +1,514 @@
+{
+ "generatedFrom": "2026.11.30.341",
+ "generatedBy": "tools/spec-dump.mjs",
+ "frozenAt": "2026-06-17T07:30:00+10:00",
+ "description": "buildWeekReview(last week's dates); weekReviewDates() on the frozen day",
+ "today": "2026-06-17",
+ "weekReviewDates": null,
+ "cases": [
+  {
+   "name": "empty week",
+   "description": "Nothing planned, nothing logged",
+   "dates": [
+    "2026-06-08",
+    "2026-06-09",
+    "2026-06-10",
+    "2026-06-11",
+    "2026-06-12",
+    "2026-06-13",
+    "2026-06-14"
+   ],
+   "review": {
+    "dates": [
+     "2026-06-08",
+     "2026-06-09",
+     "2026-06-10",
+     "2026-06-11",
+     "2026-06-12",
+     "2026-06-13",
+     "2026-06-14"
+    ],
+    "days": [
+     {
+      "date": "2026-06-08",
+      "dow": "Mon",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-09",
+      "dow": "Tue",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-10",
+      "dow": "Wed",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-11",
+      "dow": "Thu",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-12",
+      "dow": "Fri",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-13",
+      "dow": "Sat",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-14",
+      "dow": "Sun",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     }
+    ],
+    "planned": 0,
+    "logged": 0,
+    "stretchTotal": 0,
+    "areasAtTarget": 0,
+    "areasTouched": 0,
+    "stretchTarget": 600,
+    "skills": [],
+    "entries": 0,
+    "entryDays": 7,
+    "deload": null
+   }
+  },
+  {
+   "name": "all done",
+   "description": "Three lifts and two runs planned, all logged",
+   "dates": [
+    "2026-06-08",
+    "2026-06-09",
+    "2026-06-10",
+    "2026-06-11",
+    "2026-06-12",
+    "2026-06-13",
+    "2026-06-14"
+   ],
+   "review": {
+    "dates": [
+     "2026-06-08",
+     "2026-06-09",
+     "2026-06-10",
+     "2026-06-11",
+     "2026-06-12",
+     "2026-06-13",
+     "2026-06-14"
+    ],
+    "days": [
+     {
+      "date": "2026-06-08",
+      "dow": "Mon",
+      "planned": [
+       "strength"
+      ],
+      "logged": [
+       "strength"
+      ],
+      "future": false,
+      "state": "done"
+     },
+     {
+      "date": "2026-06-09",
+      "dow": "Tue",
+      "planned": [
+       "run"
+      ],
+      "logged": [
+       "run"
+      ],
+      "future": false,
+      "state": "done"
+     },
+     {
+      "date": "2026-06-10",
+      "dow": "Wed",
+      "planned": [
+       "strength"
+      ],
+      "logged": [
+       "strength"
+      ],
+      "future": false,
+      "state": "done"
+     },
+     {
+      "date": "2026-06-11",
+      "dow": "Thu",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-12",
+      "dow": "Fri",
+      "planned": [
+       "strength"
+      ],
+      "logged": [
+       "strength"
+      ],
+      "future": false,
+      "state": "done"
+     },
+     {
+      "date": "2026-06-13",
+      "dow": "Sat",
+      "planned": [
+       "run"
+      ],
+      "logged": [
+       "run"
+      ],
+      "future": false,
+      "state": "done"
+     },
+     {
+      "date": "2026-06-14",
+      "dow": "Sun",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     }
+    ],
+    "planned": 5,
+    "logged": 5,
+    "stretchTotal": 0,
+    "areasAtTarget": 0,
+    "areasTouched": 0,
+    "stretchTarget": 600,
+    "skills": [],
+    "entries": 0,
+    "entryDays": 7,
+    "deload": null
+   }
+  },
+  {
+   "name": "some missed",
+   "description": "Four planned, two done, one extra session",
+   "dates": [
+    "2026-06-08",
+    "2026-06-09",
+    "2026-06-10",
+    "2026-06-11",
+    "2026-06-12",
+    "2026-06-13",
+    "2026-06-14"
+   ],
+   "review": {
+    "dates": [
+     "2026-06-08",
+     "2026-06-09",
+     "2026-06-10",
+     "2026-06-11",
+     "2026-06-12",
+     "2026-06-13",
+     "2026-06-14"
+    ],
+    "days": [
+     {
+      "date": "2026-06-08",
+      "dow": "Mon",
+      "planned": [
+       "strength"
+      ],
+      "logged": [
+       "strength"
+      ],
+      "future": false,
+      "state": "done"
+     },
+     {
+      "date": "2026-06-09",
+      "dow": "Tue",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-10",
+      "dow": "Wed",
+      "planned": [
+       "strength"
+      ],
+      "logged": [],
+      "future": false,
+      "state": "missed"
+     },
+     {
+      "date": "2026-06-11",
+      "dow": "Thu",
+      "planned": [],
+      "logged": [
+       "run"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-12",
+      "dow": "Fri",
+      "planned": [
+       "strength"
+      ],
+      "logged": [
+       "strength"
+      ],
+      "future": false,
+      "state": "done"
+     },
+     {
+      "date": "2026-06-13",
+      "dow": "Sat",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-14",
+      "dow": "Sun",
+      "planned": [
+       "run"
+      ],
+      "logged": [],
+      "future": false,
+      "state": "missed"
+     }
+    ],
+    "planned": 4,
+    "logged": 3,
+    "stretchTotal": 0,
+    "areasAtTarget": 0,
+    "areasTouched": 0,
+    "stretchTarget": 600,
+    "skills": [],
+    "entries": 0,
+    "entryDays": 7,
+    "deload": null
+   }
+  },
+  {
+   "name": "wrong type",
+   "description": "A run logged on a lifting day",
+   "dates": [
+    "2026-06-08",
+    "2026-06-09",
+    "2026-06-10",
+    "2026-06-11",
+    "2026-06-12",
+    "2026-06-13",
+    "2026-06-14"
+   ],
+   "review": {
+    "dates": [
+     "2026-06-08",
+     "2026-06-09",
+     "2026-06-10",
+     "2026-06-11",
+     "2026-06-12",
+     "2026-06-13",
+     "2026-06-14"
+    ],
+    "days": [
+     {
+      "date": "2026-06-08",
+      "dow": "Mon",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-09",
+      "dow": "Tue",
+      "planned": [
+       "strength"
+      ],
+      "logged": [
+       "run"
+      ],
+      "future": false,
+      "state": "missed"
+     },
+     {
+      "date": "2026-06-10",
+      "dow": "Wed",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-11",
+      "dow": "Thu",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-12",
+      "dow": "Fri",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-13",
+      "dow": "Sat",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-14",
+      "dow": "Sun",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     }
+    ],
+    "planned": 1,
+    "logged": 1,
+    "stretchTotal": 0,
+    "areasAtTarget": 0,
+    "areasTouched": 0,
+    "stretchTarget": 600,
+    "skills": [],
+    "entries": 0,
+    "entryDays": 7,
+    "deload": null
+   }
+  },
+  {
+   "name": "lifter history",
+   "description": "Last week of the eight-week lifter, no plan stored",
+   "dates": [
+    "2026-06-08",
+    "2026-06-09",
+    "2026-06-10",
+    "2026-06-11",
+    "2026-06-12",
+    "2026-06-13",
+    "2026-06-14"
+   ],
+   "review": {
+    "dates": [
+     "2026-06-08",
+     "2026-06-09",
+     "2026-06-10",
+     "2026-06-11",
+     "2026-06-12",
+     "2026-06-13",
+     "2026-06-14"
+    ],
+    "days": [
+     {
+      "date": "2026-06-08",
+      "dow": "Mon",
+      "planned": [],
+      "logged": [
+       "strength"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-09",
+      "dow": "Tue",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-10",
+      "dow": "Wed",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-11",
+      "dow": "Thu",
+      "planned": [],
+      "logged": [
+       "strength"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-12",
+      "dow": "Fri",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     },
+     {
+      "date": "2026-06-13",
+      "dow": "Sat",
+      "planned": [],
+      "logged": [
+       "strength"
+      ],
+      "future": false,
+      "state": "extra"
+     },
+     {
+      "date": "2026-06-14",
+      "dow": "Sun",
+      "planned": [],
+      "logged": [],
+      "future": false,
+      "state": "rest"
+     }
+    ],
+    "planned": 0,
+    "logged": 3,
+    "stretchTotal": 450,
+    "areasAtTarget": 0,
+    "areasTouched": 6,
+    "stretchTarget": 600,
+    "skills": [],
+    "entries": 0,
+    "entryDays": 7,
+    "deload": null
+   }
+  }
+ ]
+}

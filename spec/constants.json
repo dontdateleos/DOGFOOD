@@ -1,5 +1,5 @@
 {
- "generatedFrom": "2026.11.30.200",
+ "generatedFrom": "2026.11.30.341",
  "generatedBy": "tools/spec-dump.mjs",
  "constants": {
   "EYE_ANIM": {
@@ -554,6 +554,7 @@
    165,
    155
   ],
+  "UNCERTAIN_LOOP_MS": 37850,
   "BLINK_BY_BAND": [
    {
     "gap": 6200,
@@ -1060,6 +1061,15 @@
    }
   },
   "TOAST_MS": 1800,
+  "STREAK_MILESTONES": [
+   7,
+   14,
+   30,
+   50,
+   100,
+   200,
+   365
+  ],
   "EYE_FLINCH_SELECTOR": "#clearAllWeekBtn, #clearAllDataBtn, .remove-row, .rec-actions .dismiss-btn",
   "EYE_EMPTY_TABS": {
    "today": "insights",
@@ -1319,8 +1329,8 @@
    "panelDirection": {
     "on": true,
     "note": "A panel arrives from the side its tab sits on — what runs when the deal is off, since both write the same transform",
-    "ms": 280,
-    "px": 26
+    "ms": 200,
+    "px": 18
    },
    "tabIndicator": {
     "on": true,
@@ -1572,7 +1582,7 @@
    "DEC"
   ],
   "EPOCH_SANE": 946684800000,
-  "APP_VERSION": "2026.11.30.200",
+  "APP_VERSION": "2026.11.30.341",
   "APP_NOTES": {
    "2026.08.31.229": "A chart with nothing in it says why, and names the tab to log it on.",
    "2026.08.31.232": "Recent entries moved next to the form it fills, and repaints when you open it.",
@@ -1950,6 +1960,147 @@
    "2026.10.20.001": "New tab: Plan, between Today and Body. Three rows, one line each — which block you are in and what comes next, your goals, and your sport — and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.",
    "2026.10.20.002": "Icons. The week calendar shows each session as a shape instead of a letter — a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.",
    "2026.10.20.003": "Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport — a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks — and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today’s weight. When you are off target, Today says so under the block line.",
+   "2026.11.30.341": "Workout screens show big minutes and a tick per set. Sunday opens a week in review. 88 new exercise figures. Logged workouts go to Apple Health for your Activity rings (Settings to turn off). Rides, classes and sport from your watch count as training load. Heart rate sizes runs and lifts. Overnight blood oxygen joins the illness check. Run warm-up time no longer counts the jog twice.",
+   "2026.11.30.340": "Leg press and any lift with no weight yet: tapping Kg opens weight. Toasts wait for the rest timer and check-in. PR badge sits under the set number. Hurt something is top right of the log sheet. One buzz per tap. Done button readable on the older done screen.",
+   "2026.11.30.339": "Rest timer in White and Black: a big number and one line of ticks, with the next exercise above the buttons. No ring, no eyes.",
+   "2026.11.30.338": "The morning check-in opens on your synced scores: Charge, sleep and resting heart rate, with the questions small underneath. A green Charge rains confetti.",
+   "2026.11.30.337": "Advice applies itself with Undo; mobility takes priority; conditioning follows recovery; benchmarks and results; set rows show aim and last load; edit a logged set; confetti on every win; 30 new and fixed exercise figures; run times match the plan.",
+   "2026.11.30.336": "Smoother motion, rest-day Up next card, bigger Fuel figure, simpler run logger, Settings rows, one margin, optional tab colour in Black, session time fixes.",
+   "2026.11.30.335": "New done screen, Muscles range bars, swap and session-time fixes, visual polish.",
+   "2026.11.30.334": "New icon, logo top left and settings top right, Charge gauge, run shape bars, set ticks, Fuel target line, previews on empty screens, visual fixes.",
+   "2026.11.30.333": "Smarter calories, structured runs and race tapers, Charge reads runs and form, fuller lifting plans, pain-rated injuries, faster app.",
+   "2026.11.30.332": "Safer backups: restore refreshes the app, no login in the file, edits always reach your account.",
+   "2026.11.30.331": "Simpler screens on every tab. Meal sheet tap fix.",
+   "2026.11.30.330": "Every tab reworked: fixes, simpler screens, new launch animation.",
+   "2026.11.30.329": "A strength goal now starts with a strength block. Deload weeks cut each session in half. Run paces all come from one anchor (your easy pace, or your race goal), so intervals are faster than tempo.",
+   "2026.11.30.328": "Plan fixes: chest and back kept when a session is trimmed, runners get the days their running supports, run weeks build and taper toward the race, whole-body days at one or two lifts a week, strength rep ranges only on the main lifts, finer steps for small lifts, layoffs scaled by length, isolation work checked against injuries.",
+   "2026.11.30.327": "Plan fixes: lift days spread across the week, loads restated when the rep range changes, top-up exercises respect injuries and bodyweight-only, a very low day now gets the bigger adjustment.",
+   "2026.11.30.326": "Scores re-centred: 50 is now your measured middle day and the number has real range. Sleep, Nutrition and Hydration get their own bands. After a session the pill says Session done.",
+   "2026.11.30.325": "The short advice beside each score also reads one number from its tab (sleep hours, calories and protein, water, or the biggest lift or drag on Charge).",
+   "2026.11.30.324": "The words under every score now follow the same five bands as the pill (Charge, Sleep, Fuel, Hydration, and the advice for the day).",
+   "2026.11.30.323": "The band pill takes the place of the mood eyes beside a score; the eyes are gone everywhere else.",
+   "2026.11.30.322": "Band pill beside the main score on the Recover and Fuel tabs; the faint unlit 8 behind each score digit is gone.",
+   "2026.11.30.321": "Score bands: Strong, Good, Normal, Below normal, Low (and Settling in while it learns you) beside Charge and each session score.",
+   "2026.11.30.320": "Charge adapts to you: 50 stays a normal day, but what counts as normal is learned from how your sessions have gone, and a score that has not predicted your sessions swings less.",
+   "2026.11.30.319": "Fix: buttons unresponsive. Figures now animate lighter (3 at a time, paused while you touch or scroll); small figures only in warm-up/cooldown, large one on the exercise page; search is text only.",
+   "2026.11.30.318": "Fix: rows with an animated figure could not be tapped (warm-up and cooldown ticks, exercise search). The figures no longer catch touches.",
+   "2026.11.30.317": "Figures for band pull-aparts, cable flyes, side planks, ab wheel rollouts, back extensions and the hack squat.",
+   "2026.11.30.316": "More figures: a front-on figure for lateral raises, reverse flyes, shrugs, side bends and Cossack or lateral lunges, plus chest-supported row, Pallof press and rear-delt row.",
+   "2026.11.30.315": "Figures come off the front page and Week view. They move in the workout itself (above each lift and beside each drill), in the How-to sheet and in the exercise search.",
+   "2026.11.30.314": "Exercise figures now animate in the workout list, the week view and warm-up lists, and a large animated figure sits above each lift while you train.",
+   "2026.11.30.313": "Figures for bench, seated and machine lifts: bench and incline press, rows, pulldown, leg press, curls, dips, hip thrust, box jumps and more.",
+   "2026.11.30.312": "Figures for warm-ups, mobility drills and floor exercises: floor, kneeling, plank and wall poses, shown beside each drill.",
+   "2026.11.30.311": "Animated exercise figures: a side-on pictogram with the working muscle in red, on the How-to sheet and lift screen (and in lists where every lift has one).",
+   "2026.11.30.310": "Hypertrophy sessions at 45 minutes now fit four exercises on a lower day (2 minute rests, not 2.5). One-time offer to create a backup account.",
+   "2026.11.30.309": "Optional account: back up your training to the cloud and open it on a second phone. Settings → Backup & data → Account & backup. Includes delete account.",
+   "2026.11.30.308": "Switching tabs no longer pauses then draws in: new content shows immediately and settles in about a fifth of a second.",
+   "2026.11.30.307": "Tab taps respond straight away on a phone that swaps quickly (the page changes in the tap itself instead of a frame later), and the page fade no longer forces the whole panel to be restyled twice.",
+   "2026.11.30.306": "The pass that tags every element's look after a tab change now runs in short slices instead of one long stretch, so nothing freezes while it works.",
+   "2026.11.30.305": "Tab changes quicker still: the old hidden header is no longer measured before the new page shows, and the Studio chart blocks are only rebuilt when something they read has changed.",
+   "2026.11.30.304": "Tab changes a little quicker again: chart lines are measured once instead of on every visit, the log badge and status-bar colour wait for the first frame, and the page swap follows the first frame by one frame instead of two.",
+   "2026.11.30.303": "Changing tab no longer redraws a page nothing has touched: it only refreshes if something was saved since you were last there, it is a new day, or it has been a couple of minutes. Revisiting a tab is now a single short step instead of two.",
+   "2026.11.30.302": "Tab changes respond on the first frame: the bar's dot starts moving at once, the new page shows before its content refreshes, and the longest freeze on a tab change is about half what it was.",
+   "2026.11.30.301": "Tab change: the contour lines now start drawing in from the first frame you can see, instead of part-way through while the page was still busy.",
+   "2026.11.30.300": "The background contour lines draw themselves in again when you change tab, by tap or swipe.",
+   "2026.11.30.299": "Workout set rows now match the plan: the number of rows is the planned set count (it used to take the larger of the plan and last session, so you could get extra rows), and the sheet says how many sets to do above them.",
+   "2026.11.30.298": "Workout set rows: the round tick boxes now show a faint tick before you tick them, so it is clear they are there to be ticked.",
+   "2026.11.30.297": "Swiping between tabs no longer flashes: the colour band stays on the new tab's colour as the page lands, and the new page's entrance animations no longer replay over a page that was already on screen.",
+   "2026.11.30.296": "Fixed the keypad when logging: its keys did nothing because the Done button’s hidden tap area had grown to cover the whole screen. Same fix applied to three buttons on Build.",
+   "2026.11.30.295": "Tab switching reworked to be much lighter: the top colour now fades over the old one instead of re-styling the whole page every frame, the hidden old header’s time-of-day shading no longer runs, the background lines stay put once drawn, and chart lines are set up in one pass. Switching to Train is about three times lighter.",
+   "2026.11.30.294": "Switching tabs no longer freezes and flashes: the new page slides in straight away instead of being dealt in over empty paper, the background lines fade in as one sheet instead of redrawing line by line, and exercise-name matching (run on every switch) is remembered instead of recomputed.",
+   "2026.11.30.293": "The background lines no longer flash bright white at startup; they come in at their real colour. On Track, the change pills and sparklines no longer flash green as the page draws in.",
+   "2026.11.30.292": "Quieter startup: the logo fades up and settles, the name draws together under it, then the logo travels to the header. The launch picture is now just the ground and rings.",
+   "2026.11.30.291": "New launch screen: the logo with the name under it, solid, in light and dark. The name lowers away as the slabs close and the logo flies up to the header.",
+   "2026.11.30.290": "The mark has two small points coming down from the top of its eyes.",
+   "2026.11.30.289": "Dogfood is now Pacemade: the name on the home screen, in the widget, in notifications and in the legal text.",
+   "2026.11.30.288": "Shorter block-focus note on Train.",
+   "2026.11.30.287": "Setup is one question per screen with a Back button: goal, muscle focus, days, session length. The secondary goal is set later under Build, Goals. Shorter first-run notice.",
+   "2026.11.30.286": "Simpler log, Recover and Fuel text; orange and yellow headers use dark type in White mode and white type in Black mode.",
+   "2026.11.30.285": "Fuel and Settings headers use white type. In the log, tap a set number to pick its type (Normal, Warm-up, Drop set, Failure), swipe a row left from anywhere to show Delete, and swipe it all the way to delete with an undo. Drop and failure sets are saved with the lift. The set log is now a table: weight and reps sit in boxes, and a small arrow beside the set number opens its type. The log says things once: the Aim line replaces the target, last-time and sets/reps/kg boxes that repeated it. The block title now follows the plan you are on: if most of this week's lifts are hypertrophy, it says Muscle even when the sequence says Power.",
+   "2026.11.30.284": "Fuel is orange now and Settings takes the yellow. Accepting a coach change applies in place, with no relaunch and your scroll kept. Check-in answers show a clear selected pill the moment you tap. The \"move the technical work\" card is gone, and the \"first run back\" note only appears after a real break from all training. Swipe the figure on Track to move between measures, with dots to show where you are.",
+   "2026.11.30.283": "Black look: the original bright tab colours are back on every tab.",
+   "2026.11.30.282": "Charge on Track now ends with today's live score, so it matches Recover. Fuel says \"Well short today\" late in the day when you are far behind, and reads \"% of today's target\" once the day is over. Water no longer loses a Health reading when a meal is saved. Build says \"up from N the 4 weeks before\". Black look: dark type on the yellow Fuel header only, so it reads; the other tabs keep their light type. Recover eyes go sleepy when Charge is low.",
+   "2026.11.30.281": "The top colour now lands as soon as you switch tabs (about a quarter of a second), and Track measure pages (Charge, Resting HR, Sleep) carry the tab colour at the top like every other page.",
+   "2026.11.30.280": "Easier to tap: the small Today / Week, Nutrition / Hydration and Trends / History tabs now answer a tap over a taller area, and settings group headers are full height.",
+   "2026.11.30.279": "Every sheet checked. Bottom sheets no longer let the page show through, focus rings follow the ink, long sheet titles clear the close button, morning-check chips keep their text, and the rest-day block lines up.",
+   "2026.11.30.278": "The Piñata look is gone: the app is always White or Black. Opens about a fifth faster and uses less memory.",
+   "2026.11.30.277": "Smoother and lighter: idle work cut by about four fifths, tab switches and swipes do less layout, background timers rest while you scroll or the app is closed.",
+   "2026.11.30.276": "Launch: a hairline draws round the logo, then the ink fills in, and the logo flies up to its corner.",
+   "2026.11.30.275": "Detail pages (Strength score, lifts, goals, Week in review) and form tick-boxes now match the Studio look. Health write note removed (the app only reads Health).",
+   "2026.11.30.274": "A tighter launch: the same contour rings as the launch screen, the logo chomps and flies up, then the colour comes down from the top, the lines draw in and the first screen rises.",
+   "2026.11.30.273": "A finished privacy policy and plain terms in Settings (Version & legal), and a one-time Before you start note that Dogfood is not medical advice.",
+   "2026.11.30.272": "Easier to see on yellow: a solid dark settings button, a bolder Week switch and a darker active tab label in the bar.",
+   "2026.11.30.271": "The colour fades between tabs when you tap them, the contour lines drift with a swipe, and a slim coloured bar with the tab name stays pinned once you scroll. Pop-ups follow your finger down and close. Charts draw themselves, bars fill in, buttons press in, and swiping gives a tick at the point of no return. After swapping a lift the target line updates, and Settings has a Smart rest switch.",
+   "2026.11.30.270": "Swipe between all five tabs again, with the page following your finger and the top colour blending into the next tab. A dot glides under the active tab, the label bounces, figures count up and rows fade in when a tab opens.",
+   "2026.11.30.269": "Top bar is easier to read on the colour: a lighter settings button, solid date and tab labels, and darker sub-tabs.",
+   "2026.11.30.268": "Start, Log meal and See why now sit at the bottom of their coloured blocks, and Skills and Injuries get the fade too.",
+   "2026.11.30.267": "The fade now runs from the very top of the screen, behind the header, and across History, Muscles, the Week view, Settings and its pages too, with a thinner fade on pop-ups.",
+   "2026.11.30.266": "Each tab’s headline is now a block of that tab’s own colour, and the empty states talk in plain, short words.",
+   "2026.11.30.265": "Tap a lift’s name during a workout to swap it: the same lift on other equipment or similar lifts, each with the weight to start at, plus a conversion chart (barbell, dumbbell, machine, cable).",
+   "2026.11.30.264": "New workout logging: a set list with last time beside it, tap to log, a number pad instead of wheels, swipe to delete a set, warm-up sets, auto-adjust after effort, tips per lift, supersets, smart rest, and a quick summary after each lift.",
+   "2026.11.30.263": "Today’s workout now shows the weight to aim for under each lift’s sets and reps, with how far it is from last time and an arrow when it goes up or down.",
+   "2026.11.30.262": "Empty Track pages say what they need instead of going blank. Muscle detail and the log sheet choices restyled.",
+   "2026.11.30.261": "Track pages now match the rest of the app: thin line charts, History and Muscles restyled, numbered sections. Fixed a crash on sessions with no date.",
+   "2026.11.30.260": "Tap a bar in any chart to see that day’s number and date.",
+   "2026.11.30.259": "Simpler screens: Today and Week become a small link beside one row of tabs, Fuel loses its repeated target heading and 14-day chart on Today (it keeps a progress line), and list rows lose the arrow and show a quieter value.",
+   "2026.11.30.258": "Smoother: every press answers at once with a small squeeze, taps skip the double-tap wait, and the contour lines are painted on their own layer.",
+   "2026.11.30.257": "Spacing pass: Fuel numbers no longer crowd on small phones, page titles use the same light weight everywhere, and the log sheet choices have room inside their outlines.",
+   "2026.11.30.256": "Sync fixes: a failed upload is retried, export times are right, sets you type are no longer overwritten by the suggested ones, and cable or machine work is no longer sent as bodyweight.",
+   "2026.11.30.255": "Fuel: the three numbers sit above the chart.",
+   "2026.11.30.254": "Fuel: calories, protein and water left are three equal numbers, and the score and the other measures sit down the page as before.",
+   "2026.11.30.253": "Fuel shows calories, protein and water left as three big numbers. The climbing line is gone.",
+   "2026.11.30.252": "Fuel shows your day as a climbing line: calories eaten against the clock, with a faint pace line to the target and a dot for now. The rings are gone.",
+   "2026.11.30.251": "The lock-screen session card gets the ink look with contour lines. The app icon has dark and tinted versions. Empty Track charts show a dotted line.",
+   "2026.11.30.250": "Fuel shows calories and protein as two thin rings. Log a meal has common foods with a portion stepper that fill calories and protein together.",
+   "2026.11.30.249": "Pull down from the top of any screen to sync: Health is read again, Charge and the widget refresh, and the logo does its wave.",
+   "2026.11.30.248": "Fuel is simpler: Calories, Protein and Water with what is left, and the rest under More details. Log a meal shows your recent meals as one-tap chips, plus Same as yesterday.",
+   "2026.11.30.247": "Track gets numbered section rules and thin ink chart lines. New medium widget. New app icon and launch screens with the contour lines.",
+   "2026.11.30.246": "Lines drift faster when you flick and settle back. Recover names what is dragging Charge down. A Sunday-evening reminder opens your week in review. Health can now wake the app to refresh the widget.",
+   "2026.11.30.245": "The contour lines move with the page: they scroll at about half its speed, so the landscape slides by as you go down and back up.",
+   "2026.11.30.244": "The contour lines are lighter again, about 40% fainter than the last build; Subtle is fainter still.",
+   "2026.11.30.243": "The contour lines are fainter: about a third less strong when On, and Subtle is fainter again.",
+   "2026.11.30.242": "The widget has the app’s own contour lines in its corner and the Dogfood mark.",
+   "2026.11.30.241": "Syncing: Apple Health is read again five minutes after you come back to the app (was thirty) and every ten minutes while it is open. The widget has the White and Black look (paper or ink, light type, a few contour rings) and asks for a refresh at least every half hour.",
+   "2026.11.30.240": "Share cards: a Share button on the finished-session screen and on Week in review makes a picture on a contour background (a new best, the session, or your week) and opens the share sheet.",
+   "2026.11.30.239": "Contour lines: the main hill follows your Charge (taller and tighter when recovered, lower when flat); logging a session, food or water brings a moment of extra lines that fade away; a streak milestone brings a longer one on the Done screen.",
+   "2026.11.30.238": "Contour lines: a Settings choice (On, Subtle, Off), a soft haptic as they arrive on a tab, a contour ring on empty screens instead of the eyes, and the lines swell out again behind a finished session.",
+   "2026.11.30.237": "The contour lines arrive: each level swells out from the top right corner and fades in, outer lines first, and the field then breathes very slowly. Replays on every tab.",
+   "2026.11.30.236": "White and Black: the corner dots are replaced by fine ink contour lines across every screen, widely spaced, a different landscape on each tab.",
+   "2026.11.30.235": "The logo in the top corner waves while Apple Health is being read: the two halves rise and fall, one a beat behind the other.",
+   "2026.11.30.234": "The morning check-in sheet is White and Black like the rest: paper and ink, light type, underlined fields, plain answers. It had no paper of its own, so the page showed through it.",
+   "2026.11.30.233": "Settings, Apple Health now says what it knows about your scale: the last weigh-in it read, or why none is showing (nothing came back, or a weight you entered yourself for that day is kept).",
+   "2026.11.30.232": "Warm-up and Cooldown pages in the Black look: the Mark done button is solid and readable, and the stray date and slot row no longer sits under the list.",
+   "2026.11.30.231": "Today in the White and Black looks is one column: the session once (the duplicate second hero and Start are gone), the type pills straight under it, a flat workout list, then the block and week, with Accept/Dismiss as pills.",
+   "2026.11.30.230": "Celebrations: finishing a session with a new best now says New best on the full-screen moment, and a check-in streak reaching 7, 14, 30, 50, 100, 200 or 365 days says so once.",
+   "2026.11.30.229": "The back-from-a-break card now asks Yes, I was ill / No instead of Accept / Dismiss.",
+   "2026.11.30.228": "Fuel targets: you can set your own carbs and fat, as well as calories, protein and water. Anything you leave alone stays automatic.",
+   "2026.11.30.227": "White and Black looks: the morning check-in Done button is solid instead of see-through, and the Up next pill in the log sheet has its padding back.",
+   "2026.11.30.226": "Each block now says what it builds and what it keeps; one lift going backwards while the others move gets its own one-week easing (sets halved, load held) instead of a whole-body deload.",
+   "2026.11.30.225": "The four-quality balance now applies to the mobility that rides on lift and run days too, sharing one running tally with the dedicated sessions.",
+   "2026.11.30.224": "Mobility planning now watches the four qualities: if the last four weeks left passive range, active range or end-range strength under 15% of the work, the next session adds one item for it.",
+   "2026.11.30.223": "Mobility: Track now shows what your stretching trains (passive range, active range, end-range strength, movement control) as a four-week mix.",
+   "2026.11.30.222": "Run and stretch log sheets now match the White and Black looks (plain underlined fields instead of white boxes).",
+   "2026.11.30.221": "Macro card: heading and grams laid out to match the rest of the Fuel tab.",
+   "2026.11.30.220": "The macro ring now shows in the White and Black looks, in tones of the ink.",
+   "2026.11.30.219": "Fuel now splits into protein, carbs and fat. Log carbs and fat with a meal (both optional) and the Fuel tab shows your split as a ring against your target. Carbs follow the day: more on long-run and heavy days.",
+   "2026.11.30.218": "Fuel targets follow the day: more energy on long-run, hard-run and heavy-lift days, a little less on a rest day, and more water on run days. The Fuel row says which kind of day it is. Targets you set yourself are not changed.",
+   "2026.11.30.217": "A lift that stalled on a morning your score was low (under 40) no longer counts toward a plateau, so a bad day cannot cost you weight.",
+   "2026.11.30.216": "Coming back after 10 or more days away, Today asks once whether you were ill. Yes starts your first lifts a little lighter. A lift that loads an area with an active injury also starts a little lighter.",
+   "2026.11.30.215": "Opening a run or stretch session from the week no longer shows the name of Today’s lift in its heading.",
+   "2026.11.30.214": "The \"Aim 8-12 reps\" line on the log sheet is smaller and fits on one line.",
+   "2026.11.30.213": "Lateral raises and other small-muscle work saved without a rep range now suggest 12-20 reps, not 8-12.",
+   "2026.11.30.212": "Short sessions (30 minutes or less) now use 2.5-minute rests on heavy lifts instead of 4, and shorter rests on the rest of the work, so a 20-minute day fits more than one exercise.",
+   "2026.11.30.211": "When you have accepted a change to today’s session, the note now has a \"Back to as planned\" link to put it back.",
+   "2026.11.30.210": "Deload weeks now say how hard to go: same weights, half the sets, stopping 4-5 reps short of failure.",
+   "2026.11.30.209": "The muscles that get extra sets now change when a new block starts, not on a fixed four-week clock, so a six-week Muscle block keeps the same focus all the way through.",
+   "2026.11.30.208": "New lifters are asked for fewer weekly sets per muscle (up to 8), and lifters with under a year of history up to 14, so the week fits what they can recover from.",
+   "2026.11.30.207": "Behind the scenes: the volume figures are now marked as estimates or research-based.",
+   "2026.11.30.206": "Lateral raises, rear delts, calves and arm work are now prescribed at 12-20 reps instead of 8-12, and the weight only goes up once you reach 20.",
+   "2026.11.30.205": "Your accessory exercises now stay the same for the whole block, so the weight on them has time to climb. They only change when a new block starts.",
+   "2026.11.30.204": "When the week was adjusted to keep it safe or realistic (a session trimmed to fit, hard days stacked, too much volume), a short plain-words note now says so under the week.",
+   "2026.11.30.203": "Coming back mid-block: after 10 or more days away from a lift, its first session back starts from your last working weight, cut by how long you were off, instead of carrying on as if nothing happened.",
+   "2026.11.30.202": "Settings: a \"Mobility in the morning\" option in Training Setup.",
+   "2026.11.30.201": "Mobility works for morning people: if the afternoon is taken, or you only train in the morning, the session goes in the morning with the heavy spine loading left out.",
    "2026.11.30.200": "Stretching targets now fit each area: ten minutes a week for a stiff area, less as it opens up, and a small maintenance dose once it is mastered. The plan and every screen that shows a target use the same number.",
    "2026.11.30.199": "Log reps left. Under each lift, tap RIR to say how many reps you had left on the last set (0, 1, 2, 3, 4+). It is optional; when you set it, progression uses it instead of guessing from your reps.",
    "2026.11.30.198": "Weight jumps now fit the kit: the next pair of dumbbells, one stack plate on a machine or cable, the next kettlebell. When the smallest jump is too big a step for the load, you keep adding reps first.",
@@ -2304,7 +2455,7 @@
   "NATIVE_HEALTH_KEY": "settings:nativeHealth",
   "NATIVE_HEALTH_LAST_KEY": "settings:nativeHealthLastSync",
   "NATIVE_HEALTH_AUTH_KEY": "settings:nativeHealthAuth",
-  "NATIVE_HEALTH_AUTH_V": "6",
+  "NATIVE_HEALTH_AUTH_V": "8",
   "GOAL_PROFILES": {
    "perform": {
     "scoreLow": 35,
@@ -2349,6 +2500,9 @@
   "SIG_BASE_DAYS": 60,
   "SIG_MATURITY_N": 40,
   "SIG_CLAMP": 3,
+  "FORM_N": 5,
+  "FORM_HISTORY_DAYS": 90,
+  "FORM_CAUSAL_DAYS": 60,
   "SCORE_ALGO_VERSION": 2,
   "HRV_SOURCE_KEY": "settings:hrvSource",
   "HRV_SOURCE_RECENT": 14,
@@ -2359,6 +2513,32 @@
   ],
   "HRV_ENABLED": false,
   "SIG_CACHE_MS": 2000,
+  "SIG_CACHE_PREFIXES": [
+   "entry",
+   "training",
+   "bodymetrics",
+   "weekplan",
+   "settings",
+   "goals",
+   "condresult"
+  ],
+  "RUN_PACE_FALLBACK_MIN_PER_KM": 6,
+  "EXT_INTENSITY": {
+   "conditioning": 1.6,
+   "sport": 1.5,
+   "swim": 1.3,
+   "cycle": 1.2,
+   "cardio": 1.2,
+   "strength": 1.2,
+   "other": 1,
+   "walk": 0.5,
+   "mobility": 0.3
+  },
+  "LOAD_TYPICAL_DAYS": 60,
+  "SLEEP_NEED_DEFAULT": 8,
+  "SLEEP_NEED_KEY": "settings:sleepNeed",
+  "SLEEP_LAST_NIGHT_SCALE_H": 1.25,
+  "SLEEP_DEBT_DAYS": 14,
   "LEARN_MIN_SESSIONS": 12,
   "LEARN_FULL_AT": 60,
   "LEARN_MAX_SHIFT": 0.6,
@@ -2374,7 +2554,7 @@
    "sleepDebt": "Sleep debt",
    "regularity": "Sleep regularity",
    "illnessCh": "Breathing & temp",
-   "fitFatigue": "Fitness minus fatigue",
+   "fitFatigue": "Training load",
    "activity": "Activity outside training",
    "circadian": "Hours since waking",
    "localFatigue": "Muscles for today",
@@ -2421,6 +2601,44 @@
    "jetLag": "No jet lag",
    "hydration": "Well hydrated"
   },
+  "SR_LABEL_UP": {
+   "form": "Training going well",
+   "hrvTrend": "HRV above normal",
+   "rhrTrend": "Resting HR low",
+   "rhrAcute": "Low resting HR last night",
+   "sleep": "Good sleep",
+   "hrvAcute": "Good HRV last night",
+   "sleepDebt": "No sleep debt",
+   "regularity": "Steady wake time",
+   "illnessCh": "No sign of illness",
+   "fitFatigue": "Training load balanced",
+   "activity": "Normal day on your feet",
+   "circadian": "Good time to train",
+   "localFatigue": "Muscles fresh",
+   "nadir": "Heart rate settled early",
+   "bedtime": "Usual bedtime",
+   "jetLag": "No jet lag",
+   "hydration": "Well hydrated"
+  },
+  "SR_LABEL_DOWN": {
+   "form": "Sessions below your trend",
+   "hrvTrend": "HRV below normal",
+   "rhrTrend": "Resting HR up",
+   "rhrAcute": "High resting HR last night",
+   "sleep": "Short sleep",
+   "hrvAcute": "Low HRV last night",
+   "sleepDebt": "Sleep debt",
+   "regularity": "Wake time all over",
+   "illnessCh": "Signs of illness",
+   "fitFatigue": "Training load high",
+   "activity": "Busy day on your feet",
+   "circadian": "Soon after waking",
+   "localFatigue": "Muscles still recovering",
+   "nadir": "Heart rate settled late",
+   "bedtime": "Late bedtime",
+   "jetLag": "Jet lag",
+   "hydration": "Low morning weight"
+  },
   "LOAD_TAU_ACUTE": 7,
   "RUN_INTENSITY": {
    "easy": 1,
@@ -2443,15 +2661,19 @@
    "mechanical": "Mechanical",
    "cardio": "Cardio"
   },
+  "E1RM_RIR_CAP": 4,
+  "E1RM_MAX_REPS": 10,
   "TRAJ_WEEKS": 8,
   "CUSUM_K": 0.5,
   "ILLNESS_GATE": 0.4,
+  "UNWELL_GATE": 0.6,
   "CUSUM_CAP": 2,
   "ILLNESS_SIGMA_FLOOR": {
    "rhr": 1,
    "hrv": 0.03,
    "resp": 0.3,
-   "temp": 0.05
+   "temp": 0.05,
+   "spo2": 0.5
   },
   "CR_WEIGHTS": {
    "sleepDebt": 0.32,
@@ -2467,9 +2689,24 @@
   "CR_EARLY_WAKE_MIN": 300,
   "TR_HALFLIFE_H": {
    "general": 36,
-   "eccentric": 60,
-   "connective": 120
+   "eccentric": 60
   },
+  "TR_FAILURE_MULT": 1.4,
+  "TR_RUN_AREAS": [
+   "quads_knees",
+   "calves",
+   "hamstrings",
+   "glutes"
+  ],
+  "TR_RUN_SHARE": 0.5,
+  "TR_RUN_HALFLIFE_H": {
+   "general": 36,
+   "long": 48
+  },
+  "TR_RUN_LONG_TYPES": [
+   "long",
+   "hills"
+  ],
   "TR_ECCENTRIC_MOVEMENTS": [
    "hinge",
    "lunge",
@@ -2520,10 +2757,136 @@
   "SR_TANH_K": 0.8,
   "SR_MIN_COMPLETENESS": 0.4,
   "SR_MIN_MATURITY": 0.3,
+  "SR_STD_K": 0.25,
   "CHARGE_SESSION_TYPICAL": 13,
   "CHARGE_STEPS_PER_POINT": 2000,
   "CHARGE_LONG_DAY_H": 12,
+  "CHARGE_SESSION_KEEP": 0.6,
+  "CHARGE_PAST_PREFIXES": [
+   "training",
+   "entry",
+   "fuel",
+   "bodymetrics",
+   "settings",
+   "weekplan",
+   "condresult"
+  ],
   "PILLAR_FUEL_MAX": 5,
+  "FUEL_PAL": 1.4,
+  "FUEL_KCAL_PER_KG": 31,
+  "FUEL_SESSION_CAP": 1200,
+  "FUEL_DEFAULT_KG": 75,
+  "FUEL_PROTEIN_G_KG": {
+   "lose": 2,
+   "maintain": 1.6,
+   "gain": 1.6
+  },
+  "FUEL_WATER_ML_KG": 30,
+  "FUEL_DAY_LABEL": {
+   "long": "long run day",
+   "quality": "hard run day",
+   "heavy": "heavy lift day",
+   "moderate": "training day",
+   "rest": "rest day"
+  },
+  "FUEL_QUALITY_RUNS": [
+   "tempo",
+   "interval",
+   "sprint",
+   "race",
+   "hills",
+   "fartlek"
+  ],
+  "FUEL_GOAL_PCT": {
+   "lose": {
+    "pct": -0.2,
+    "min": 300,
+    "max": 750
+   },
+   "gain": {
+    "pct": 0.1,
+    "min": 150,
+    "max": 400
+   }
+  },
+  "FUEL_DEFICIT_MAX": 0.25,
+  "FUEL_FLOOR": {
+   "female": 1200,
+   "male": 1500
+  },
+  "FUEL_MEAL_CURVE": [
+   [
+    7,
+    0
+   ],
+   [
+    9,
+    0.15
+   ],
+   [
+    12,
+    0.25
+   ],
+   [
+    14,
+    0.5
+   ],
+   [
+    18,
+    0.6
+   ],
+   [
+    21,
+    1
+   ]
+  ],
+  "FUEL_DRAIN_FROM_HOUR": 14,
+  "FUEL_SCORE_PROTEIN_SHARE": 0.5,
+  "FUEL_OVER_FROM": {
+   "lose": 1.05,
+   "maintain": 1.15,
+   "gain": 1.25
+  },
+  "FUEL_UNDER_FROM": {
+   "lose": 0.9,
+   "maintain": 0.9,
+   "gain": 0.95
+  },
+  "EA_LOW": {
+   "female": 30,
+   "male": 25
+  },
+  "FUEL_CHECK": {
+   "minWeighIns": 8,
+   "minDays": 21,
+   "maxDays": 42,
+   "cooldownDays": 14,
+   "kcalPerKgWeek": 1100,
+   "round": 50,
+   "min": 100,
+   "max": 300
+  },
+  "FUEL_GOAL_BANDS": {
+   "lose": [
+    -1,
+    -0.4
+   ],
+   "maintain": [
+    -0.25,
+    0.25
+   ],
+   "gain": [
+    0.1,
+    0.5
+   ]
+  },
+  "MACRO_FAT_SHARE": 0.25,
+  "KCAL_PER_G": {
+   "p": 4,
+   "c": 4,
+   "f": 9
+  },
+  "WEIGHT_FIT_DAYS": 28,
   "BEDTIME_FROM_H": 19,
   "BEDTIME_HARD_RUNS": [
    "long",
@@ -16034,7 +16397,8 @@
    ],
    "running": [
     "distance",
-    "time"
+    "time",
+    "date"
    ],
    "hyrox": [
     "time"
@@ -16182,7 +16546,7 @@
    "sport": "M2 11.8L2 11.1L2.2 10.3L2.3 9.4L2.6 8.6L2.9 7.8L3.3 7L3.8 6.3L4.3 5.6L4.9 4.9L5.6 4.3L6.3 3.8L7 3.3L7.8 2.9L8.6 2.6L9.4 2.3L10.3 2.2L11.1 2L12 2L12.9 2L13.7 2.2L14.6 2.3L15.4 2.6L16.2 2.9L17 3.3L17.7 3.8L18.4 4.3L19.1 4.9L19.7 5.6L20.2 6.3L20.7 7L21.1 7.8L21.4 8.6L21.7 9.4L21.8 10.3L22 11.1L22 11.8L21.8 11.6L21.2 11.3L20.6 11.1L20 10.8L19.5 10.6L18.9 10.4L18.3 10.2L17.6 10L17 9.8L16.4 9.7L15.8 9.5L15.2 9.4L14.5 9.4L13.9 9.3L13.3 9.2L12.6 9.2L12 9.2L11.4 9.2L10.7 9.2L10.1 9.3L9.5 9.4L8.8 9.4L8.2 9.5L7.6 9.7L7 9.8L6.4 10L5.7 10.2L5.1 10.4L4.5 10.6L4 10.8L3.4 11.1L2.8 11.3L2.2 11.6ZM2.1 13.5L2.5 13.3L3 13L3.5 12.8L4 12.5L4.6 12.3L5.1 12.1L5.7 11.9L6.2 11.7L6.8 11.5L7.4 11.4L7.9 11.2L8.5 11.1L9.1 11L9.7 10.9L10.2 10.9L10.8 10.8L11.4 10.8L12 10.8L12.6 10.8L13.2 10.8L13.8 10.9L14.3 10.9L14.9 11L15.5 11.1L16.1 11.2L16.6 11.4L17.2 11.5L17.8 11.7L18.3 11.9L18.9 12.1L19.4 12.3L20 12.5L20.5 12.8L21 13L21.5 13.3L21.9 13.5L21.8 13.7L21.7 14.6L21.4 15.4L21.1 16.2L20.7 17L20.2 17.7L19.7 18.4L19.1 19.1L18.4 19.7L17.7 20.2L17 20.7L16.2 21.1L15.4 21.4L14.6 21.7L13.7 21.8L12.9 22L12 22L11.1 22L10.3 21.8L9.4 21.7L8.6 21.4L7.8 21.1L7 20.7L6.3 20.2L5.6 19.7L4.9 19.1L4.3 18.4L3.8 17.7L3.3 17L2.9 16.2L2.6 15.4L2.3 14.6L2.2 13.7Z"
   },
   "DF_GLYPHS": {
-   "strength": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M4.3 6H4.3A2.3 2.3 0 0 1 6.6 8.3V15.7A2.3 2.3 0 0 1 4.3 18H4.3A2.3 2.3 0 0 1 2 15.7V8.3A2.3 2.3 0 0 1 4.3 6ZM19.7 6H19.7A2.3 2.3 0 0 1 22 8.3V15.7A2.3 2.3 0 0 1 19.7 18H19.7A2.3 2.3 0 0 1 17.4 15.7V8.3A2.3 2.3 0 0 1 19.7 6ZM8.15 10.25H15.850000000000001A1.75 1.75 0 0 1 17.6 12V12A1.75 1.75 0 0 1 15.850000000000001 13.75H8.15A1.75 1.75 0 0 1 6.4 12V12A1.75 1.75 0 0 1 8.15 10.25Z\"/>",
+   "strength": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M12 8.200a7.200 7.200 0 1 0 0 14.400 7.200 7.200 0 0 0 0-14.400Z M4.800 12.800V7.200A3 3 0 0 1 7.800 4.200h8.400a3 3 0 0 1 3 3v5.600h-2.500V7.400a.7.7 0 0 0-.7-.7H8a.7.7 0 0 0-.7.7v5.400Z\"/>",
    "run": "<path fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M5 5l7 7-7 7M12.5 5l7 7-7 7\"/>",
    "mobility": "<path fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" d=\"M4.5 19.5A15 15 0 0 1 19.5 4.5\"/><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M1.9 19.5a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0Z\"/>",
    "metcon": "<path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M3.4000000000000004 13.5a8.6 8.6 0 1 0 17.2 0a8.6 8.6 0 1 0 -17.2 0ZM6.2 13.5a5.8 5.8 0 1 0 11.6 0a5.8 5.8 0 1 0 -11.6 0Z\"/><path fill=\"currentColor\" fill-rule=\"evenodd\" d=\"M10.9 1.5H13.1A1.4 1.4 0 0 1 14.5 2.9V2.9A1.4 1.4 0 0 1 13.1 4.3H10.9A1.4 1.4 0 0 1 9.5 2.9V2.9A1.4 1.4 0 0 1 10.9 1.5ZM12 8.4H12A1 1 0 0 1 13 9.4V13.600000000000001A1 1 0 0 1 12 14.600000000000001H12A1 1 0 0 1 11 13.600000000000001V9.4A1 1 0 0 1 12 8.4Z\"/>",
@@ -16365,10 +16729,10 @@
     "mrv": 17
    },
    "calves": {
-    "mev": 7,
-    "mavLow": 10,
-    "mavHigh": 15,
-    "mrv": 18
+    "mev": 4,
+    "mavLow": 6,
+    "mavHigh": 12,
+    "mrv": 16
    },
    "glutes": {
     "mev": 5,
@@ -16413,6 +16777,7 @@
     "mrv": 12
    }
   },
+  "OPTIONAL_VOLUME_AREAS": {},
   "CONFIDENCE_STAGE": {
    "defaults": 0,
    "learning": 1,
@@ -16423,15 +16788,67 @@
    "learning": "Learning",
    "personalised": "Yours"
   },
+  "INJURY_CHECKIN_GATES": [
+   5,
+   3
+  ],
+  "INJURY_RED_FLAG_RATING": 8,
+  "INJURY_WORSE_RUN": 3,
+  "INJURY_NO_GAIN_DAYS": {
+   "general": 14,
+   "sprain_strain": 14,
+   "tendinopathy": 42
+  },
+  "INJURY_CHECKIN_HISTORY_MAX": 60,
+  "INJURY_RED_FLAG_CHIPS": [
+   {
+    "k": "pop",
+    "label": "Popped, then swelled",
+    "say": "A pop with swelling",
+    "re": null
+   },
+   {
+    "k": "weight",
+    "label": "Can’t put weight on it",
+    "say": "Can’t bear weight",
+    "re": {}
+   },
+   {
+    "k": "numb",
+    "label": "Numb or weak",
+    "say": "Numbness or weakness",
+    "re": null
+   },
+   {
+    "k": "night",
+    "label": "Hurts at night or rest",
+    "say": "Pain at night or rest",
+    "re": null
+   },
+   {
+    "k": "saddle",
+    "label": "Bladder or groin numb",
+    "say": "Bladder or groin changes",
+    "re": {}
+   },
+   {
+    "k": "calf",
+    "label": "Calf hot and swollen",
+    "say": "A hot, swollen calf",
+    "re": {}
+   }
+  ],
+  "INJURY_GATE_MIN_FLAG": 3,
   "INJURY_TYPE_HALFLIFE_DEFAULT": {
    "general": 14,
-   "tendinopathy": 25,
+   "tendinopathy": 45,
    "sprain_strain": 10
   },
   "REC_THRESH": {
    "injurySeverityFlag": 3,
    "injurySevereBlock": 5
   },
+  "AUTO_ADJ_PREFIX": "autoAdjust:",
   "REC_TONE": {
    "add": "up",
    "prescription_add": "up",
@@ -16442,6 +16859,7 @@
    "prescription_modify": "side",
    "mobility_retest": "side",
    "injury_check": "side",
+   "return_break": "side",
    "hold": "flat",
    "week_review": "flat",
    "block_review": "flat"
@@ -16494,6 +16912,10 @@
    "injury_check": {
     "label": "Check",
     "svg": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><rect x=\"2.40\" y=\"5.00\" width=\"2.4\" height=\"14\"/><rect x=\"6.60\" y=\"8.00\" width=\"2.4\" height=\"11\"/><rect x=\"10.80\" y=\"11.00\" width=\"2.4\" height=\"8\"/><rect x=\"15.00\" y=\"14.00\" width=\"2.4\" height=\"5\"/><rect x=\"19.20\" y=\"7.00\" width=\"2.4\" height=\"12\"/></svg>"
+   },
+   "return_break": {
+    "label": "Back",
+    "svg": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><rect x=\"2.40\" y=\"16.00\" width=\"2.4\" height=\"3\"/><rect x=\"6.60\" y=\"13.00\" width=\"2.4\" height=\"6\"/><rect x=\"10.80\" y=\"10.00\" width=\"2.4\" height=\"9\"/><rect x=\"15.00\" y=\"7.00\" width=\"2.4\" height=\"12\"/><rect x=\"19.20\" y=\"5.00\" width=\"2.4\" height=\"14\"/></svg>"
    }
   },
   "CONF_STEPS": {
@@ -16600,6 +17022,130 @@
    }
   ],
   "PROGRESS_LIFTS_MAX": 5,
+  "PR_KIND_WORD": {
+   "weight": "heaviest",
+   "reps": "most reps",
+   "e1rm": "best est. max"
+  },
+  "BAND_DONE": {
+   "k": "early",
+   "label": "Session done"
+  },
+  "BAND_SAY": {
+   "charge": {
+    "strong": [
+     "Ready to push",
+     "You are well recovered.",
+     "good"
+    ],
+    "good": [
+     "Good to go",
+     "A bit above your normal.",
+     "good"
+    ],
+    "normal": [
+     "On track",
+     "A normal day for you.",
+     ""
+    ],
+    "below": [
+     "Ease into it",
+     "Keep it controlled.",
+     "warn"
+    ],
+    "low": [
+     "Back off today",
+     "Go light today.",
+     "low"
+    ]
+   },
+   "sleep": {
+    "strong": [
+     "Well rested",
+     "A full night.",
+     "good"
+    ],
+    "good": [
+     "Rested",
+     "A decent night.",
+     "good"
+    ],
+    "normal": [
+     "A bit short",
+     "A little under a full night.",
+     ""
+    ],
+    "below": [
+     "Short night",
+     "One short night costs little.",
+     "warn"
+    ],
+    "low": [
+     "Very short night",
+     "Keep today easy if it feels heavy.",
+     "low"
+    ]
+   },
+   "fuel": {
+    "strong": [
+     "Fuelled well",
+     "On your target.",
+     "good"
+    ],
+    "good": [
+     "Fuelled",
+     "Close to your target.",
+     "good"
+    ],
+    "normal": [
+     "A bit behind",
+     "A meal catches you up.",
+     ""
+    ],
+    "below": [
+     "Behind",
+     "Have a meal to catch up.",
+     "warn"
+    ],
+    "low": [
+     "Well under today",
+     "A proper meal will help.",
+     "low"
+    ]
+   },
+   "hydration": {
+    "strong": [
+     "Well hydrated",
+     "On your target.",
+     "good"
+    ],
+    "good": [
+     "Hydrated",
+     "Close to your target.",
+     "good"
+    ],
+    "normal": [
+     "A bit behind",
+     "A glass or two catches up.",
+     ""
+    ],
+    "below": [
+     "Behind",
+     "Have some water.",
+     "warn"
+    ],
+    "low": [
+     "Well short",
+     "Drink some water.",
+     "low"
+    ]
+   }
+  },
+  "SR_DAY_TAGS": {
+   "tagStress": "stress",
+   "tagTravel": "travel",
+   "tagCaffeine": "late caffeine"
+  },
   "READING_FULL": 3,
   "TICK_H": 4,
   "TRACE_MIN_W": 56,
@@ -16705,8 +17251,8 @@
      "general": 45
     },
     "restSecondsHeavy": 240,
-    "restSecondsHypertrophyCompound": 150,
-    "restSecondsIsolation": 90,
+    "restSecondsHypertrophyCompound": 120,
+    "restSecondsIsolation": 75,
     "generalWarmupMin": 7,
     "perCompoundExerciseRampUpMin": 2,
     "cooldownMin": 3,
@@ -16719,8 +17265,8 @@
    "running": {
     "defaultPaceMinPerKm": {
      "easy": 6.5,
-     "tempo": 5.2,
-     "interval": 6.5,
+     "tempo": 5.6,
+     "interval": 5.25,
      "long": 6.75,
      "sprint": 7,
      "race": 5,
@@ -16753,7 +17299,36 @@
     "generalWarmupMin": 2.5
    }
   },
+  "RUN_PACE_FROM_10K": {
+   "easy": 1.25,
+   "long": 1.28,
+   "fartlek": 0.98,
+   "interval": 0.95,
+   "hills": 1.1
+  },
+  "RUN_TEMPO_EXPONENT": 0.0566,
+  "RUN_HARD_EFFORT_DAYS": 90,
+  "RUN_HARD_NEAR_BEST": 0.05,
+  "RUN_HARD_BELOW_USUAL": 0.07,
+  "RACE_PREDICT_RANGE": [
+   0.5,
+   2
+  ],
+  "RIEGEL_EXP": 1.06,
+  "WARMUP_SHARE_45": 0.7,
+  "RUN_SELF_WARMING": [
+   "easy",
+   "recovery",
+   "long"
+  ],
+  "SHORT_SESSION_MAX_MIN": 30,
+  "SHORT_SESSION_HEAVY_REST_SEC": 150,
+  "SHORT_SESSION_COMPOUND_REST_SEC": 90,
+  "SHORT_SESSION_ISOLATION_REST_SEC": 60,
+  "TRIM_SET_FLOOR": 3,
   "LONG_RUN_WEEKLY_SHARE": 0.3,
+  "RUN_RAMP_WEEKLY": 0.06,
+  "RUN_CUTBACK_KEEP": 0.7,
   "GOAL_TYPE_LABELS": {
    "strength": "Strength",
    "hypertrophy": "Hypertrophy / muscle gain",
@@ -16876,30 +17451,181 @@
   },
   "SHEET_MS": 260,
   "WHEEL_ROW_H": 44,
-  "GOAL_ICON": {
-   "strength": "strength",
-   "hypertrophy": "muscle",
-   "running": "run",
-   "mobility": "mobility",
-   "power": "power"
+  "LF_PLATES": {
+   "gym": {
+    "label": "Gym plates",
+    "min": 1.25
+   },
+   "home": {
+    "label": "Home plates",
+    "min": 2.5
+   }
   },
-  "GOAL_STATUS_WORD": {
-   "improving_fast": [
-    "ahead",
-    "good"
+  "RAMP_UP_SETS": {
+   "light": [
+    [
+     0.5,
+     8
+    ],
+    [
+     0.75,
+     4
+    ]
    ],
-   "improving": [
-    "improving",
-    "good"
+   "middle": [
+    [
+     0.4,
+     8
+    ],
+    [
+     0.6,
+     5
+    ],
+    [
+     0.8,
+     3
+    ]
    ],
-   "plateauing": [
-    "flat",
-    ""
-   ],
-   "declining": [
-    "slipping",
-    "warn"
+   "heavy": [
+    [
+     0.4,
+     5
+    ],
+    [
+     0.6,
+     3
+    ],
+    [
+     0.8,
+     2
+    ],
+    [
+     0.9,
+     1
+    ]
    ]
+  },
+  "LF_TIPS": {
+   "squat": {
+    "cues": [
+     "Feet about shoulder width, toes slightly out.",
+     "Brace first, then sit down between the hips.",
+     "Drive the floor away and keep the chest up."
+    ],
+    "bad": "Knees caving in, or the heels lifting off the floor."
+   },
+   "hinge": {
+    "cues": [
+     "Push the hips back, keep the shins close to vertical.",
+     "Spine long, lats tight, bar close to the legs.",
+     "Squeeze the glutes to stand, do not lean back."
+    ],
+    "bad": "Rounding the lower back to reach the weight."
+   },
+   "push": {
+    "cues": [
+     "Shoulder blades back and down before every rep.",
+     "Elbows about 45° from your sides, not flared.",
+     "Press the weight in a slight arc, finish over the shoulders."
+    ],
+    "bad": "Bouncing the weight, or letting the shoulders roll forward."
+   },
+   "pull": {
+    "cues": [
+     "Start by pulling the shoulder blades, then the elbows.",
+     "Pull to the lower ribs, not the neck.",
+     "Lower under control, full stretch at the bottom."
+    ],
+    "bad": "Swinging the body to move the weight."
+   },
+   "lunge": {
+    "cues": [
+     "Long step so the front shin stays near vertical.",
+     "Torso tall, front foot flat.",
+     "Drive up through the whole front foot."
+    ],
+    "bad": "Front knee collapsing inward."
+   },
+   "isolation": {
+    "cues": [
+     "Light enough to control the whole range.",
+     "Two seconds up, two seconds down.",
+     "Stop short of using momentum."
+    ],
+    "bad": "Swinging the weight with the back or hips."
+   },
+   "core": {
+    "cues": [
+     "Ribs down, pelvis tucked.",
+     "Breathe out on the hard part.",
+     "Move slowly, stop if the lower back takes over."
+    ],
+    "bad": "Holding the breath and arching the back."
+   },
+   "carry": {
+    "cues": [
+     "Stand tall, ribs over hips.",
+     "Short quick steps.",
+     "Squeeze the handles hard."
+    ],
+    "bad": "Leaning to one side."
+   },
+   "power": {
+    "cues": [
+     "Move it fast; speed is the point.",
+     "Land quietly and reset between reps.",
+     "Stop when speed drops."
+    ],
+    "bad": "Grinding slow reps."
+   }
+  },
+  "LF_EQ": {
+   "barbell": {
+    "label": "Barbell",
+    "hint": "total on the bar",
+    "step": null
+   },
+   "smith": {
+    "label": "Smith machine",
+    "hint": "total on the bar",
+    "step": null
+   },
+   "plate": {
+    "label": "Plate-loaded machine",
+    "hint": "total plates",
+    "step": 5
+   },
+   "stack": {
+    "label": "Machine (stack)",
+    "hint": "stack setting",
+    "step": 5
+   },
+   "dumbbell": {
+    "label": "Dumbbells",
+    "hint": "each hand",
+    "step": 2
+   },
+   "cable": {
+    "label": "Cable",
+    "hint": "each side",
+    "step": 2.5
+   },
+   "kettlebell": {
+    "label": "Kettlebell",
+    "hint": "each hand",
+    "step": 4
+   }
+  },
+  "SMARTREST_KEY": "settings:smartRest",
+  "LF_REST": {
+   "warm": 45,
+   "off": 90,
+   "heavyMain": 240,
+   "heavyCompound": 180,
+   "compound": 120,
+   "squatHinge": 150,
+   "isolation": 75,
+   "failureExtra": 30
   },
   "ADAPTATION_WINDOW_DAYS": 18,
   "ADAPTATION_NOISE_THRESHOLD": 0.02,
@@ -17049,7 +17775,7 @@
     "movement": "push"
    },
    "hinge": {
-    "name": "Romanian Deadlift",
+    "name": "Deadlift",
     "area": "hamstrings",
     "secondaryArea": "lower_back",
     "movement": "hinge"
@@ -17089,6 +17815,8 @@
     "hinge"
    ]
   },
+  "UPPER_VERTICAL_PRESS_RE": {},
+  "UPPER_VERTICAL_PULL_RE": {},
   "VARIATION_ROTATION_WEEKS": 6,
   "GOAL_LIFT_MAX_DAYS": 2,
   "TAG_TO_AREAS": {
@@ -17380,6 +18108,16 @@
    ],
    "none": []
   },
+  "ARM_FLOOR_DIRECT_SETS": 3,
+  "MAIN_LIFT_MAX_SETS": 5,
+  "ISOLATION_MERGE_MAX_SETS": 4,
+  "MAJOR_WEEKLY_FLOOR_AREAS": [
+   "chest",
+   "thoracic",
+   "quads_knees",
+   "hamstrings"
+  ],
+  "MAJOR_FLOOR_FULL_MINUTES": 160,
   "SUPERSET_SHARED_REST_FACTOR": 0.55,
   "SUPERSET_STRESS_MULTIPLIER": 1.2,
   "DROPSET_STRESS_MULTIPLIER": 1.1,
@@ -17453,6 +18191,7 @@
     "core"
    ]
   },
+  "HABIT_UPPER_LOWER_MIN_DAYS": 4,
   "GOAL_DOMAIN": {
    "strength": "lift",
    "hypertrophy": "lift",
@@ -17462,6 +18201,11 @@
    "strength": "strength",
    "hypertrophy": "hypertrophy"
   },
+  "EXPERIENCE_WEEKLY_SETS_MAX": {
+   "beginner": 8,
+   "intermediate": 14
+  },
+  "RUNNER_LIFT_FROM_DAYS": 3,
   "TRIM_ORDER_BY_GOAL": {
    "hypertrophy": [
     "power",
@@ -17519,6 +18263,7 @@
    "neck",
    "ankles"
   ],
+  "TRIM_MAJOR_AREAS": {},
   "SESSION_STRESS_WEIGHT": {
    "heavy_lower": 3,
    "upper": 1,
@@ -17563,6 +18308,11 @@
    "squat",
    "push",
    "hinge"
+  ],
+  "FULL_BODY_3_PRIMARY": [
+   "squat",
+   "hinge",
+   "squat"
   ],
   "RUN_QUALITY_DEMOTE_MAX": 2,
   "MOBILITY_ONLY_MAX_SESSIONS": 4,
@@ -17739,6 +18489,13 @@
    "sets": 2,
    "holdSeconds": 20
   },
+  "MOBILITY_PRIORITY_TARGET_MULT": 1.5,
+  "MOBILITY_PRIORITY_TARGET_CAP_SECONDS": 600,
+  "MOBILITY_RESTRICTED_LEVEL": 2,
+  "MOBILITY_RESTRICTED_ACCESS_DOSE": {
+   "sets": 2,
+   "holdSeconds": 60
+  },
   "MOBILITY_ECCENTRIC_RE": {},
   "MOBILITY_ECCENTRIC_DOSE": {
    "1": {
@@ -17802,10 +18559,18 @@
    "upper": "Upper body",
    "full": "Full body"
   },
+  "MORNING_AVOID_RE": {},
   "REST_HIDDEN": [
    "todaySessionTypePills",
    "todayWorkoutArea"
   ],
+  "REST_DAY_TIP": {
+   "strong": "An easy walk is plenty today.",
+   "good": "An easy walk keeps you fresh.",
+   "normal": "Rest is the plan.",
+   "below": "Below your normal. Sleep early tonight.",
+   "low": "Low today. Rest fully and sleep early."
+  },
   "RECOVERY_MORE_IDS": [
    "sleepScoreOura",
    "sleepScoreGarmin",
@@ -17870,6 +18635,29 @@
   "MOBILITY_SKILL_TEST_SETS": 1,
   "MOBILITY_SKILL_TEST_SECONDS": 45,
   "MOBILITY_WEEKLY_TARGET_SECONDS": 600,
+  "MOBILITY_QUALITY_BY_RUNG": {
+   "access": "passive",
+   "static": "passive",
+   "pnf": "passive",
+   "control": "active",
+   "dynamic": "active",
+   "load": "endrange",
+   "eccentric": "endrange",
+   "integrate": "control"
+  },
+  "MOBILITY_QUALITY_LABEL": {
+   "passive": "Passive range",
+   "active": "Active range",
+   "endrange": "End-range strength",
+   "control": "Movement control"
+  },
+  "MOBILITY_QUALITY_MIN_SHARE": 0.15,
+  "MOBILITY_QUALITY_MIN_HISTORY_SECONDS": 240,
+  "MOBILITY_QUALITY_RUNG": {
+   "passive": "access",
+   "active": "control",
+   "endrange": "load"
+  },
   "MOBILITY_TARGET_BY_LEVEL": {
    "1": 600,
    "2": 480,
@@ -17899,10 +18687,19 @@
   "BLOCK_CHAIN_MAX_WEEKS": 3,
   "EARLY_DELOAD_MIN_SESSIONS": 4,
   "EARLY_DELOAD_KEY": "settings:earlyDeloads",
+  "LOCAL_DELOAD_DAYS": 7,
+  "LOCAL_DELOAD_COOLDOWN_DAYS": 28,
+  "LOCAL_DELOAD_KEY": "settings:localDeloads",
   "REINTRO_LOAD_CUT": 0.1,
   "REINTRO_BREAK_DAYS": 10,
   "REINTRO_LONG_BREAK_DAYS": 28,
   "REINTRO_LONG_BREAK_CUT": 0.15,
+  "REINTRO_EXTENDED_BREAK_DAYS": 90,
+  "REINTRO_VERY_LONG_BREAK_DAYS": 180,
+  "REINTRO_ILLNESS_EXTRA_CUT": 0.05,
+  "REINTRO_INJURY_EXTRA_CUT": 0.05,
+  "RETURN_REASON_KEY": "settings:returnReason",
+  "RETURN_REASON_VALID_DAYS": 60,
   "REINTRO_TARGET_RIR": 3,
   "BLOCK_TYPES": {
    "muscle": {
@@ -17959,8 +18756,43 @@
     "note": "Engine block — a short finisher on lift days and one metcon a week."
    }
   },
+  "BLOCK_FOCUS": {
+   "muscle": {
+    "develops": "muscle size",
+    "maintains": "strength, aerobic fitness and mobility"
+   },
+   "strength": {
+    "develops": "maximal strength",
+    "maintains": "muscle, aerobic fitness and mobility"
+   },
+   "power": {
+    "develops": "power",
+    "maintains": "strength and mobility"
+   },
+   "base": {
+    "develops": "your aerobic base",
+    "maintains": "strength and mobility"
+   },
+   "build": {
+    "develops": "threshold pace",
+    "maintains": "aerobic base, strength and mobility"
+   },
+   "sharpen": {
+    "develops": "race speed",
+    "maintains": "aerobic base, strength and mobility"
+   },
+   "inseason": {
+    "develops": "your sport",
+    "maintains": "strength and mobility"
+   },
+   "engine": {
+    "develops": "work capacity",
+    "maintains": "strength, muscle and mobility"
+   }
+  },
   "BLOCK_SEQUENCES": {
    "strength": [
+    "strength",
     "muscle",
     "strength",
     "power"
@@ -25769,6 +26601,23 @@
    "metcon_025"
   ],
   "BENCHMARK_EVERY_DAYS": 28,
+  "BENCHMARK_OVERDUE_DAYS": 42,
+  "COND_COST_RANK": {
+   "l": 0,
+   "m": 1,
+   "h": 2
+  },
+  "COND_LOW_CHARGE": 40,
+  "COND_HARD_RUNS": [
+   "tempo",
+   "threshold",
+   "interval",
+   "fartlek",
+   "hills",
+   "sprint",
+   "race",
+   "long"
+  ],
   "WEIGHT_HOLD": {
    "lo": -0.25,
    "hi": 0.25
@@ -25803,7 +26652,7 @@
     "hi": 0.25
    }
   },
-  "WEIGHT_TREND_DAYS": 21,
+  "WEIGHT_TREND_DAYS": 28,
   "CUT_BF": {
    "male": 20,
    "female": 30
@@ -25825,6 +26674,21 @@
    "interval",
    "fartlek"
   ],
+  "RUN_QUALITY_BY_RUNS": [
+   [
+    5,
+    2
+   ],
+   [
+    3,
+    1
+   ]
+  ],
+  "RUN_BASE_QUALITY_AFTER_WEEKS": 6,
+  "RUN_STRIDES": {
+   "n": 6,
+   "sec": 20
+  },
   "GENERATE_FAULTS": {
    "no-setup": "NO SETUP · SET YOUR TRAINING DAYS",
    "no-goals": "NO GOALS · ADD ONE FIRST",
@@ -25832,6 +26696,39 @@
    "nothing-selected": "NOTHING SELECTED · TURN ONE BACK ON"
   },
   "DAY_OFF_PREFIX": "dayoff:",
+  "INJURY_PAIN_BANDS": {
+   "lighterFrom": 3,
+   "swapFrom": 6
+  },
+  "INJURY_IRRITABILITY_SHIFT": {
+   "low": -1,
+   "moderate": 0,
+   "high": 1
+  },
+  "INJURY_LIGHTER_LOAD": 0.8,
+  "INJURY_LIGHTER_RIR": 3,
+  "INJURY_PART_MOVEMENT": [
+   [
+    {},
+    "squat"
+   ],
+   [
+    {},
+    "push"
+   ],
+   [
+    {},
+    "hinge"
+   ],
+   [
+    {},
+    "squat"
+   ],
+   [
+    {},
+    "pull"
+   ]
+  ],
   "INJURY_MOVEMENT_FAMILY": {
    "squat": [
     "squat",
@@ -25842,18 +26739,337 @@
     "squat"
    ]
   },
+  "INJURY_PART_ISO_AREAS": [
+   [
+    {},
+    [
+     "shoulders",
+     "side_delts",
+     "rear_delts",
+     "chest",
+     "triceps"
+    ]
+   ],
+   [
+    {},
+    [
+     "biceps",
+     "triceps",
+     "forearms"
+    ]
+   ],
+   [
+    {},
+    [
+     "quads_knees"
+    ]
+   ],
+   [
+    {},
+    [
+     "hamstrings"
+    ]
+   ],
+   [
+    {},
+    [
+     "calves",
+     "ankles"
+    ]
+   ],
+   [
+    {},
+    [
+     "hips",
+     "glutes",
+     "adductors"
+    ]
+   ],
+   [
+    {},
+    [
+     "lower_back"
+    ]
+   ],
+   [
+    {},
+    [
+     "neck"
+    ]
+   ]
+  ],
   "ISOLATION_REP_RANGE": {
    "repLow": 8,
    "repHigh": 12
   },
+  "SMALL_MUSCLE_REP_RANGE": {
+   "repLow": 12,
+   "repHigh": 20
+  },
+  "SMALL_MUSCLE_AREAS": [
+   "biceps",
+   "triceps",
+   "calves",
+   "forearms",
+   "side_delts",
+   "rear_delts"
+  ],
+  "SMALL_SHOULDER_RE": {},
+  "TIMED_HOLD_SECONDS": {
+   "plank": [
+    20,
+    40
+   ],
+   "side_plank": [
+    20,
+    40
+   ],
+   "copenhagen_plank": [
+    15,
+    30
+   ],
+   "l_sit": [
+    10,
+    20
+   ],
+   "dead_hang": [
+    20,
+    40
+   ],
+   "plate_pinch": [
+    20,
+    40
+   ],
+   "towel_curl": [
+    20,
+    40
+   ],
+   "spanish_squat": [
+    30,
+    45
+   ],
+   "neck_isometric_4way": [
+    10,
+    20
+   ],
+   "fingertip_hang": [
+    7,
+    10
+   ],
+   "hangboard_max_hang": [
+    7,
+    10
+   ]
+  },
+  "RUN_WARM_KM": 2,
+  "RUN_JOG_PACE_FACTOR": 1.15,
+  "RUN_REP_PLANS": {
+   "interval": {
+    "onSec": 180,
+    "offSec": 180,
+    "share": 0.08,
+    "min": 4,
+    "max": 8,
+    "floor": 3
+   },
+   "tempo": {
+    "onSec": 480,
+    "offSec": 120,
+    "share": 0.1,
+    "min": 2,
+    "max": 5,
+    "floor": 2
+   },
+   "fartlek": {
+    "onSec": 60,
+    "offSec": 60,
+    "share": 0.08,
+    "min": 8,
+    "max": 10,
+    "floor": 6
+   },
+   "hills": {
+    "onSec": 60,
+    "offSec": 90,
+    "share": 0.05,
+    "min": 6,
+    "max": 10,
+    "floor": 5
+   }
+  },
+  "RUN_TAPER_BY_DISTANCE": {
+   "marathon": [
+    0.35,
+    0.6,
+    0.8
+   ],
+   "half": [
+    0.45,
+    0.75
+   ],
+   "short": [
+    0.6
+   ]
+  },
+  "RUN_RECOVERY_AFTER_RACE": {
+   "short": [
+    0.5,
+    0.6
+   ],
+   "long": [
+    0.3,
+    0.6
+   ]
+  },
+  "RUN_LAST_QUALITY_DAYS_BEFORE_RACE": 4,
+  "RUN_LONG_MAX_MIN": [
+   [
+    5,
+    90
+   ],
+   [
+    10,
+    105
+   ],
+   [
+    21.1,
+    150
+   ],
+   [
+    "[Infinity]",
+    180
+   ]
+  ],
+  "RUN_LONG_MAX_MIN_DEFAULT": 120,
+  "RUN_LONG_SHARE_MAX": 0.45,
+  "QUALITY_RUN_TYPES": [
+   "tempo",
+   "interval",
+   "fartlek",
+   "hills",
+   "sprint"
+  ],
+  "RUN_COMBO_GAP_HOURS": 6,
+  "RUNNER_LIFT_SETS": 3,
   "PROGRESSION_STALL_LIMIT": 2,
+  "PLATEAU_IGNORE_CHARGE_BELOW": 40,
   "STALL_RESET_CUT": 0.05,
   "ENGINE_CONSTANT_TAGS": {
+   "MAJOR_WEEKLY_FLOOR_AREAS": "research",
+   "MAJOR_FLOOR_FULL_MINUTES": "heuristic",
+   "ARM_FLOOR_DIRECT_SETS": "coaching-consensus",
+   "ISOLATION_MERGE_MAX_SETS": "heuristic",
+   "MAIN_LIFT_MAX_SETS": "heuristic",
+   "OPTIONAL_VOLUME_AREAS": "coaching-consensus",
+   "HABIT_UPPER_LOWER_MIN_DAYS": "coaching-consensus",
+   "FULL_BODY_3_PRIMARY": "coaching-consensus",
+   "TIMED_HOLD_SECONDS": "coaching-consensus",
+   "LF_REST": "research",
+   "E1RM_RIR_CAP": "research",
+   "E1RM_MAX_REPS": "research",
+   "RIR_FAST_LANE_MARGIN": "heuristic",
+   "INJURY_PAIN_BANDS": "research",
+   "INJURY_IRRITABILITY_SHIFT": "heuristic",
+   "INJURY_LIGHTER_LOAD": "coaching-consensus",
+   "INJURY_LIGHTER_RIR": "coaching-consensus",
+   "INJURY_CHECKIN_GATES": "heuristic",
+   "INJURY_RED_FLAG_RATING": "coaching-consensus",
+   "INJURY_WORSE_RUN": "heuristic",
+   "INJURY_NO_GAIN_DAYS": "coaching-consensus",
+   "WARMUP_INJURY_GENTLE_FROM": "heuristic",
+   "MOBILITY_PRIORITY_TARGET_CAP_SECONDS": "research",
+   "MOBILITY_RESTRICTED_ACCESS_DOSE": "research",
+   "COOLDOWN_FOCUS_AREAS": "heuristic",
+   "RAMP_UP_SETS": "coaching-consensus",
+   "RUN_PACE_FROM_10K": "coaching-consensus",
+   "RUN_RAMP_WEEKLY": "coaching-consensus",
+   "RUN_CUTBACK_KEEP": "coaching-consensus",
+   "RUN_TEMPO_EXPONENT": "research",
+   "RUN_TEMPO_RANGE": "heuristic",
+   "RUN_HARD_EFFORT_DAYS": "heuristic",
+   "RUN_HARD_NEAR_BEST": "heuristic",
+   "RUN_HARD_BELOW_USUAL": "heuristic",
+   "RACE_PREDICT_RANGE": "heuristic",
+   "RIEGEL_EXP": "research",
+   "RIEGEL_MARATHON_FROM_SHORT_EXP": "estimate",
+   "RUN_QUALITY_BY_RUNS": "coaching-consensus",
+   "RUN_BASE_QUALITY_AFTER_WEEKS": "heuristic",
+   "RUN_STRIDES": "coaching-consensus",
+   "RUN_WARM_KM": "coaching-consensus",
+   "RUN_COOL_KM": "coaching-consensus",
+   "RUN_WARMCOOL_SHORT_KM": "heuristic",
+   "RUN_JOG_PACE_FACTOR": "estimate",
+   "RUN_REP_PLANS": "coaching-consensus",
+   "RUN_TAPER_BY_DISTANCE": "research",
+   "RUN_RECOVERY_AFTER_RACE": "coaching-consensus",
+   "RUN_LAST_QUALITY_DAYS_BEFORE_RACE": "coaching-consensus",
+   "RUN_LONG_MAX_MIN": "coaching-consensus",
+   "RUN_LONG_MAX_MIN_DEFAULT": "heuristic",
+   "RUN_LONG_SHARE_MAX": "heuristic",
+   "RUN_LONG_SHARE_MAX_TWO_RUNS": "heuristic",
+   "RUNNER_LIFT_FROM_DAYS": "coaching-consensus",
+   "RUNNER_LIFT_TWO_FROM_DAYS": "coaching-consensus",
+   "RUNNER_LIFT_SETS": "coaching-consensus",
+   "RUN_COMBO_GAP_HOURS": "research",
+   "MOBILITY_QUALITY_BY_RUNG": "heuristic",
+   "STREAK_MILESTONES": "heuristic",
+   "LOCAL_DELOAD_DAYS": "heuristic",
+   "LOCAL_DELOAD_COOLDOWN_DAYS": "heuristic",
+   "BLOCK_FOCUS": "coaching-consensus",
+   "MOBILITY_QUALITY_MIN_SHARE": "heuristic",
+   "MOBILITY_QUALITY_MIN_HISTORY_SECONDS": "heuristic",
+   "MOBILITY_QUALITY_RUNG": "heuristic",
    "STALL_RESET_CUT": "coaching-consensus",
+   "PLATEAU_IGNORE_CHARGE_BELOW": "heuristic",
    "REINTRO_LOAD_CUT": "coaching-consensus",
+   "SMALL_MUSCLE_REP_RANGE": "coaching-consensus",
+   "VOLUME_SPLIT": "estimate",
+   "FUEL_PAL": "research",
+   "FUEL_KCAL_PER_KG": "estimate",
+   "FUEL_SESSION_CAP": "heuristic",
+   "FUEL_DEFAULT_KG": "estimate",
+   "FUEL_PROTEIN_G_KG": "research",
+   "FUEL_GOAL_PCT": "coaching-consensus",
+   "FUEL_DEFICIT_MAX": "coaching-consensus",
+   "FUEL_FLOOR": "coaching-consensus",
+   "FUEL_FLOOR_FFM_KCAL": "research",
+   "FUEL_FLOOR_KG_KCAL": "estimate",
+   "FUEL_MEAL_CURVE": "heuristic",
+   "FUEL_DRAIN_FROM_HOUR": "heuristic",
+   "FUEL_SCORE_PROTEIN_SHARE": "heuristic",
+   "FUEL_OVER_FROM": "heuristic",
+   "FUEL_UNDER_FROM": "heuristic",
+   "EA_LOW": "research",
+   "EA_WINDOW_DAYS": "heuristic",
+   "EA_MIN_DAYS": "heuristic",
+   "FUEL_CHECK": "estimate",
+   "FUEL_GOAL_BANDS": "coaching-consensus",
+   "WEIGHT_FIT_DAYS": "heuristic",
+   "MACRO_FAT_SHARE": "coaching-consensus",
+   "KCAL_PER_G": "research",
+   "FUEL_WATER_ML_KG": "estimate",
+   "FUEL_WATER_RUN_ML_H": "estimate",
+   "FUEL_WATER_LIFT_ML_H": "estimate",
+   "SHORT_SESSION_MAX_MIN": "heuristic",
+   "WARMUP_SHARE_45": "heuristic",
+   "WARMUP_SHARE_30": "heuristic",
+   "WARMUP_SHARE_20": "heuristic",
+   "TRIM_SET_FLOOR": "heuristic",
+   "SHORT_SESSION_HEAVY_REST_SEC": "coaching-consensus",
+   "SHORT_SESSION_COMPOUND_REST_SEC": "coaching-consensus",
+   "SHORT_SESSION_ISOLATION_REST_SEC": "coaching-consensus",
+   "EXPERIENCE_WEEKLY_SETS_MAX": "coaching-consensus",
+   "VOLUME_LANDMARKS": "research",
    "REINTRO_BREAK_DAYS": "coaching-consensus",
    "REINTRO_LONG_BREAK_DAYS": "heuristic",
    "REINTRO_LONG_BREAK_CUT": "heuristic",
+   "REINTRO_EXTENDED_BREAK_DAYS": "heuristic",
+   "REINTRO_EXTENDED_BREAK_CUT": "heuristic",
+   "REINTRO_VERY_LONG_BREAK_DAYS": "heuristic",
+   "REINTRO_VERY_LONG_BREAK_CUT": "heuristic",
+   "REINTRO_ILLNESS_EXTRA_CUT": "heuristic",
+   "REINTRO_INJURY_EXTRA_CUT": "heuristic",
+   "RETURN_REASON_VALID_DAYS": "heuristic",
    "PROGRESSION_STALL_LIMIT": "heuristic",
    "PLATEAU_MIN_EXPOSURES": "coaching-consensus",
    "RIR_CAP": "heuristic",
@@ -25924,7 +27140,7 @@
   "ATHLETE_INTERMEDIATE_WEEKS": 52,
   "ATHLETE_HISTORY_DAYS": 400,
   "ATHLETE_MAX_DAYS_BY_EXPERIENCE": {
-   "beginner": 4,
+   "beginner": 3,
    "intermediate": 6,
    "advanced": 7
   },
@@ -26028,13 +27244,14 @@
   "RUN_INTENSITY_MIN_RUNS": 3,
   "MOBILITY_WEEKLY_CAP_SECONDS": 3600,
   "PERSISTENT_LOW_DAYS": 3,
-  "PERSISTENT_LOW_CHARGE": 40,
+  "PERSISTENT_LOW_CHARGE": 38,
   "RIR_CAP": 4,
+  "RIR_FAST_LANE_MARGIN": 1,
   "RIR_NEAR_FAILURE_MAX": 1,
   "RIR_MODERATE_MAX": 2,
   "RIR_TARGETS": {
-   "beginner_strength": [
-    3,
+   "beginner_compound": [
+    2,
     4
    ],
    "general_strength": [
@@ -26134,6 +27351,20 @@
    "high": 4.6
   },
   "TREND_H": 200,
+  "TRACK_MONTHS": [
+   "Jan",
+   "Feb",
+   "Mar",
+   "Apr",
+   "May",
+   "Jun",
+   "Jul",
+   "Aug",
+   "Sep",
+   "Oct",
+   "Nov",
+   "Dec"
+  ],
   "TREND_LABEL_GAP_PX": 46,
   "PLAN_TYPES": {
    "squat_legs": {
@@ -26185,6 +27416,48 @@
   },
   "LOAD_RATIO_THRESH_RUN": 1.3,
   "LOAD_RATIO_THRESH_AREA": 1.2,
+  "COOLDOWN_FOCUS_AREAS": 2,
+  "WARMUP_INJURY_EXCLUDE_RE": {},
+  "WARMUP_INJURY_GENTLE_RE": {},
+  "WARMUP_INJURY_GENTLE_FROM": 5,
+  "INJURY_PART_AREA": [
+   [
+    {},
+    "calves"
+   ],
+   [
+    {},
+    "ankles"
+   ],
+   [
+    {},
+    "hamstrings"
+   ],
+   [
+    {},
+    "quads_knees"
+   ],
+   [
+    {},
+    "hips"
+   ],
+   [
+    {},
+    "shoulders"
+   ],
+   [
+    {},
+    "thoracic"
+   ],
+   [
+    {},
+    "lower_back"
+   ],
+   [
+    {},
+    "forearms"
+   ]
+  ],
   "WARMUP_TIME_CAP": 12,
   "WARMUP_TIME_PER_AREA": 3,
   "MOBILITY_TIME_CAP": 15,
@@ -26468,6 +27741,7 @@
   },
   "DRILL_TRANSITION_S": 18,
   "DRILL_DOSE_TAIL": {},
+  "DRILL_LIST_MAX": 5,
   "SET_LIST_SEP": {},
   "EFFORT_DROPOFF": {
    "nearFailure": 0.25,
@@ -26479,6 +27753,12 @@
    "lifted": "lifted",
    "washed": "washed",
    "bright": "bright"
-  }
+  },
+  "UNIT_KG_PER_LB": 0.45359237,
+  "CELEBRATE_PALETTE": [
+   "#FFC24D",
+   "#FF3E9E",
+   "#C8F031"
+  ]
  }
 }

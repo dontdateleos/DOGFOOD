@@ -1,0 +1,1072 @@
+{
+ "generatedFrom": "2026.11.30.341",
+ "generatedBy": "tools/spec-dump.mjs",
+ "frozenAt": "2026-06-17T07:30:00+10:00",
+ "description": "computeWarmupAreas(), then the drills generateWarmup() and generateMobility() put on Today, for today's planned session",
+ "cases": [
+  {
+   "name": "legs 60",
+   "description": "Leg day, 60 minutes",
+   "sessionType": "strength",
+   "plan": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "strength",
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "walking_lunge",
+       "name": "Walking Lunge",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "lunge",
+       "sets": 3,
+       "reps": 10
+      }
+     ]
+    }
+   },
+   "sessionLength": "60",
+   "areas": {
+    "ordered": [
+     "quads_knees",
+     "hips",
+     "hamstrings",
+     "lower_back",
+     "ankles"
+    ],
+    "priority": {
+     "quads_knees": 3,
+     "hips": 3,
+     "hamstrings": 0,
+     "lower_back": 0,
+     "ankles": 0
+    },
+    "pinnedAreas": [],
+    "mustKeep": {
+     "quads_knees": {
+      "opener": "Back Squat",
+      "power": false
+     },
+     "hips": {
+      "opener": "Back Squat",
+      "power": false
+     }
+    },
+    "opener": {
+     "exerciseId": "back_squat",
+     "name": "Back Squat",
+     "area": "quads_knees",
+     "secondaryArea": "hips",
+     "movement": "squat",
+     "sets": 4,
+     "reps": 5
+    },
+    "loadFlagged": {},
+    "runFlagged": {}
+   },
+   "plannedCooldown": [],
+   "warmup": [
+    {
+     "stage": "MOVE",
+     "text": "Reverse Nordic partial range",
+     "dose": "×8-10"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Band monster walks",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Toy-soldier walks",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "McGill curl-up",
+     "dose": "8/side"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Ramp up on Back Squat, to your working weight — 3 min",
+     "dose": null
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "Quads 60-90s each leg",
+     "dose": null
+    },
+    {
+     "stage": "MOVE",
+     "text": "Walking lunges with a twist",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Quadruped rock-back",
+     "dose": "×8"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Couch stretch",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "PNF",
+     "text": "Band-assisted quad: contract 6s → relax → deepen",
+     "dose": "×3-4/side"
+    }
+   ]
+  },
+  {
+   "name": "legs 30",
+   "description": "Leg day, 30 minutes",
+   "sessionType": "strength",
+   "plan": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "strength",
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "walking_lunge",
+       "name": "Walking Lunge",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "lunge",
+       "sets": 3,
+       "reps": 10
+      }
+     ]
+    }
+   },
+   "sessionLength": "30",
+   "areas": {
+    "ordered": [
+     "quads_knees",
+     "hips",
+     "hamstrings",
+     "lower_back",
+     "ankles"
+    ],
+    "priority": {
+     "quads_knees": 3,
+     "hips": 3,
+     "hamstrings": 0,
+     "lower_back": 0,
+     "ankles": 0
+    },
+    "pinnedAreas": [],
+    "mustKeep": {
+     "quads_knees": {
+      "opener": "Back Squat",
+      "power": false
+     },
+     "hips": {
+      "opener": "Back Squat",
+      "power": false
+     }
+    },
+    "opener": {
+     "exerciseId": "back_squat",
+     "name": "Back Squat",
+     "area": "quads_knees",
+     "secondaryArea": "hips",
+     "movement": "squat",
+     "sets": 4,
+     "reps": 5
+    },
+    "loadFlagged": {},
+    "runFlagged": {}
+   },
+   "plannedCooldown": [],
+   "warmup": [
+    {
+     "stage": "MOVE",
+     "text": "Reverse Nordic partial range",
+     "dose": "×8-10"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Banded squat to stand",
+     "dose": "×8"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Cossack squat",
+     "dose": "×5/side"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Quadruped hover · knees an inch up",
+     "dose": "2×15s"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Ramp up on Back Squat, to your working weight — 3 min",
+     "dose": null
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "Quads 60-90s each leg",
+     "dose": null
+    },
+    {
+     "stage": "MOVE",
+     "text": "Walking lunges with a twist",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Standing quad stretch",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Resting deep squat",
+     "dose": "60s"
+    },
+    {
+     "stage": "PNF",
+     "text": "Band-assisted quad: contract 6s → relax → deepen",
+     "dose": "×3-4/side"
+    }
+   ]
+  },
+  {
+   "name": "push 45",
+   "description": "Push day, 45 minutes",
+   "sessionType": "strength",
+   "plan": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 4,
+       "reps": 6
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Overhead Press",
+       "area": "shoulders",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "lateral_raise",
+       "name": "Lateral Raise",
+       "area": "side_delts",
+       "secondaryArea": null,
+       "movement": "isolation",
+       "sets": 3,
+       "reps": 15
+      }
+     ]
+    }
+   },
+   "sessionLength": "45",
+   "areas": {
+    "ordered": [
+     "chest",
+     "triceps",
+     "shoulders",
+     "side_delts"
+    ],
+    "priority": {
+     "chest": 3,
+     "triceps": 3,
+     "shoulders": 0,
+     "side_delts": 0
+    },
+    "pinnedAreas": [],
+    "mustKeep": {
+     "chest": {
+      "opener": "Bench Press",
+      "power": false
+     },
+     "triceps": {
+      "opener": "Bench Press",
+      "power": false
+     }
+    },
+    "opener": {
+     "exerciseId": "bench_press",
+     "name": "Bench Press",
+     "area": "chest",
+     "secondaryArea": "triceps",
+     "movement": "push",
+     "sets": 4,
+     "reps": 6
+    },
+    "loadFlagged": {},
+    "runFlagged": {}
+   },
+   "plannedCooldown": [],
+   "warmup": [
+    {
+     "stage": "MOVE",
+     "text": "Band chest opener",
+     "dose": "×8-10"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Light bodyweight dips partial range",
+     "dose": "×8-10"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Wrist prep: rocks · palm lifts · fist rolls",
+     "dose": "30-45s"
+    },
+    {
+     "stage": "MOVE",
+     "text": "90/90 hip switch",
+     "dose": "×6/side"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Ramp up on Bench Press, to your working weight — 3 min",
+     "dose": null
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "Thoracic spine + chest opener over roller",
+     "dose": "60-90s"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Band chest openers",
+     "dose": "×10-12"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Crab bridge reach",
+     "dose": "×4/side"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Doorway pec stretch",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "PNF",
+     "text": "Band-assisted pec: contract 6s → relax → deepen",
+     "dose": "×3-4"
+    }
+   ]
+  },
+  {
+   "name": "push with cool-down",
+   "description": "Push day with the planner's cool-down attached",
+   "sessionType": "strength",
+   "plan": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "hypertrophy",
+     "workoutTag": "push",
+     "exercises": [
+      {
+       "exerciseId": "bench_press",
+       "name": "Bench Press",
+       "area": "chest",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 4,
+       "reps": 6
+      },
+      {
+       "exerciseId": "overhead_press",
+       "name": "Overhead Press",
+       "area": "shoulders",
+       "secondaryArea": "triceps",
+       "movement": "push",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "lateral_raise",
+       "name": "Lateral Raise",
+       "area": "side_delts",
+       "secondaryArea": null,
+       "movement": "isolation",
+       "sets": 3,
+       "reps": 15
+      }
+     ],
+     "cooldown": [
+      {
+       "name": "Doorway pec stretch",
+       "holdSeconds": 45,
+       "sets": 2
+      }
+     ]
+    }
+   },
+   "sessionLength": "60",
+   "areas": {
+    "ordered": [
+     "chest",
+     "triceps",
+     "shoulders",
+     "side_delts"
+    ],
+    "priority": {
+     "chest": 3,
+     "triceps": 3,
+     "shoulders": 0,
+     "side_delts": 0
+    },
+    "pinnedAreas": [],
+    "mustKeep": {
+     "chest": {
+      "opener": "Bench Press",
+      "power": false
+     },
+     "triceps": {
+      "opener": "Bench Press",
+      "power": false
+     }
+    },
+    "opener": {
+     "exerciseId": "bench_press",
+     "name": "Bench Press",
+     "area": "chest",
+     "secondaryArea": "triceps",
+     "movement": "push",
+     "sets": 4,
+     "reps": 6
+    },
+    "loadFlagged": {},
+    "runFlagged": {}
+   },
+   "plannedCooldown": [
+    {
+     "name": "Doorway pec stretch",
+     "holdSeconds": 45,
+     "sets": 2
+    }
+   ],
+   "warmup": [
+    {
+     "stage": "MOVE",
+     "text": "Band chest opener",
+     "dose": "×8-10"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Light bodyweight dips partial range",
+     "dose": "×8-10"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Banded external rotation",
+     "dose": "12/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "90/90 hip switch",
+     "dose": "×6/side"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Ramp up on Bench Press, to your working weight — 3 min",
+     "dose": null
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "MOBILITY",
+     "text": "Doorway pec stretch",
+     "dose": "2×45s"
+    },
+    {
+     "stage": "ROLL",
+     "text": "Thoracic spine + chest opener over roller",
+     "dose": "60-90s"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Crab bridge reach",
+     "dose": "×4/side"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Doorway pec stretch",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "PNF",
+     "text": "Band-assisted pec: contract 6s → relax → deepen",
+     "dose": "×3-4"
+    }
+   ]
+  },
+  {
+   "name": "easy run",
+   "description": "Easy 6 km run",
+   "sessionType": "run",
+   "plan": {
+    "type": "run",
+    "details": {
+     "runType": "easy",
+     "distanceKm": 6
+    }
+   },
+   "sessionLength": "60",
+   "areas": {
+    "ordered": [
+     "ankles",
+     "calves",
+     "hips",
+     "hamstrings",
+     "quads_knees"
+    ],
+    "priority": {
+     "ankles": 0,
+     "calves": 0,
+     "hips": 0,
+     "hamstrings": 0,
+     "quads_knees": 0
+    },
+    "pinnedAreas": [],
+    "mustKeep": {},
+    "opener": null,
+    "loadFlagged": {},
+    "runFlagged": {}
+   },
+   "plannedCooldown": [],
+   "warmup": [
+    {
+     "stage": "RAISE",
+     "text": "Walk · then run the first kilometre slower than target pace — that is the warm-up",
+     "dose": null
+    },
+    {
+     "stage": "MOVE",
+     "text": "Band monster walks",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Wrist prep: rocks · palm lifts · fist rolls",
+     "dose": "30-45s"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Cossack squat",
+     "dose": "×5/side"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Bear crawl · forward then back",
+     "dose": "2×5m"
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "Glutes/hip flexors",
+     "dose": "60-90s/side · pause on tender spots"
+    },
+    {
+     "stage": "MOVE",
+     "text": "90/90 hip switches",
+     "dose": "×8-10/side"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Couch stretch",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Resting deep squat",
+     "dose": "60s"
+    },
+    {
+     "stage": "PNF",
+     "text": "Banded hip flexor: band-resisted hold 6s → relax → deepen stretch",
+     "dose": "×3-4/side"
+    }
+   ]
+  },
+  {
+   "name": "tempo run",
+   "description": "Tempo 8 km run",
+   "sessionType": "run",
+   "plan": {
+    "type": "run",
+    "details": {
+     "runType": "tempo",
+     "distanceKm": 8
+    }
+   },
+   "sessionLength": "60",
+   "areas": {
+    "ordered": [
+     "ankles",
+     "calves",
+     "hips",
+     "hamstrings",
+     "quads_knees"
+    ],
+    "priority": {
+     "ankles": 0,
+     "calves": 0,
+     "hips": 0,
+     "hamstrings": 0,
+     "quads_knees": 0
+    },
+    "pinnedAreas": [],
+    "mustKeep": {},
+    "opener": null,
+    "loadFlagged": {},
+    "runFlagged": {}
+   },
+   "plannedCooldown": [],
+   "warmup": [
+    {
+     "stage": "RAISE",
+     "text": "Easy jog · last 2 minutes lifting toward steady —",
+     "dose": "10-15 min"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Band monster walks",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Frog rocks",
+     "dose": "20-30s"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Active straight-leg raise",
+     "dose": "8/side"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Strides — 4-6 × 80-100m at roughly 5K to mile pace, walking back between. Start the session within 2 minutes of the last one — 4-5 min",
+     "dose": null
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "Glutes/hip flexors",
+     "dose": "60-90s/side · pause on tender spots"
+    },
+    {
+     "stage": "MOVE",
+     "text": "90/90 hip switches",
+     "dose": "×8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Quadruped rock-back",
+     "dose": "×8"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Couch stretch",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "PNF",
+     "text": "Banded hip flexor: band-resisted hold 6s → relax → deepen stretch",
+     "dose": "×3-4/side"
+    }
+   ]
+  },
+  {
+   "name": "intervals",
+   "description": "Interval session",
+   "sessionType": "run",
+   "plan": {
+    "type": "run",
+    "details": {
+     "runType": "interval",
+     "distanceKm": 7
+    }
+   },
+   "sessionLength": "60",
+   "areas": {
+    "ordered": [
+     "ankles",
+     "calves",
+     "hips",
+     "hamstrings",
+     "quads_knees"
+    ],
+    "priority": {
+     "ankles": 0,
+     "calves": 0,
+     "hips": 0,
+     "hamstrings": 0,
+     "quads_knees": 0
+    },
+    "pinnedAreas": [],
+    "mustKeep": {},
+    "opener": null,
+    "loadFlagged": {},
+    "runFlagged": {}
+   },
+   "plannedCooldown": [],
+   "warmup": [
+    {
+     "stage": "RAISE",
+     "text": "Easy jog —",
+     "dose": "10-15 min"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Band monster walks",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Frog rocks",
+     "dose": "20-30s"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Active straight-leg raise",
+     "dose": "8/side"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Strides — 4-6 × 80-100m at roughly 5K to mile pace, walking back between. Start the session within 2 minutes of the last one — 4-5 min",
+     "dose": null
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "Glutes/hip flexors",
+     "dose": "60-90s/side · pause on tender spots"
+    },
+    {
+     "stage": "MOVE",
+     "text": "90/90 hip switches",
+     "dose": "×8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Quadruped rock-back",
+     "dose": "×8"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Couch stretch",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "PNF",
+     "text": "Banded hip flexor: band-resisted hold 6s → relax → deepen stretch",
+     "dose": "×3-4/side"
+    }
+   ]
+  },
+  {
+   "name": "half marathon long run",
+   "description": "Long run of 21 km",
+   "sessionType": "run",
+   "plan": {
+    "type": "run",
+    "details": {
+     "runType": "long",
+     "distanceKm": 21
+    }
+   },
+   "sessionLength": "60",
+   "areas": {
+    "ordered": [
+     "ankles",
+     "calves",
+     "hips",
+     "hamstrings",
+     "quads_knees"
+    ],
+    "priority": {
+     "ankles": 0,
+     "calves": 0,
+     "hips": 0,
+     "hamstrings": 0,
+     "quads_knees": 0
+    },
+    "pinnedAreas": [],
+    "mustKeep": {},
+    "opener": null,
+    "loadFlagged": {},
+    "runFlagged": {}
+   },
+   "plannedCooldown": [],
+   "warmup": [
+    {
+     "stage": "RAISE",
+     "text": "Easy jog to open up · starting slower than feels necessary —",
+     "dose": "5-10 min"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Band monster walks",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Frog rocks",
+     "dose": "20-30s"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Active straight-leg raise",
+     "dose": "8/side"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Bear crawl · forward then back",
+     "dose": "2×5m"
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "Glutes/hip flexors",
+     "dose": "60-90s/side · pause on tender spots"
+    },
+    {
+     "stage": "MOVE",
+     "text": "90/90 hip switches",
+     "dose": "×8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Quadruped rock-back",
+     "dose": "×8"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Standing or seated hamstring stretch",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "PNF",
+     "text": "Banded hip flexor: band-resisted hold 6s → relax → deepen stretch",
+     "dose": "×3-4/side"
+    }
+   ]
+  },
+  {
+   "name": "legs after a heavy fortnight",
+   "description": "Leg day on top of the lifter history",
+   "sessionType": "strength",
+   "plan": {
+    "type": "strength",
+    "details": {
+     "plannedFocus": "strength",
+     "workoutTag": "legs",
+     "exercises": [
+      {
+       "exerciseId": "back_squat",
+       "name": "Back Squat",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "squat",
+       "sets": 4,
+       "reps": 5
+      },
+      {
+       "exerciseId": "rdl",
+       "name": "Romanian Deadlift",
+       "area": "hamstrings",
+       "secondaryArea": "lower_back",
+       "movement": "hinge",
+       "sets": 3,
+       "reps": 8
+      },
+      {
+       "exerciseId": "walking_lunge",
+       "name": "Walking Lunge",
+       "area": "quads_knees",
+       "secondaryArea": "hips",
+       "movement": "lunge",
+       "sets": 3,
+       "reps": 10
+      }
+     ]
+    }
+   },
+   "sessionLength": "60",
+   "areas": {
+    "ordered": [
+     "quads_knees",
+     "hips",
+     "hamstrings",
+     "lower_back",
+     "ankles"
+    ],
+    "priority": {
+     "quads_knees": 3,
+     "hips": 3,
+     "hamstrings": 0,
+     "lower_back": 0,
+     "ankles": 0
+    },
+    "pinnedAreas": [],
+    "mustKeep": {
+     "quads_knees": {
+      "opener": "Back Squat",
+      "power": false
+     },
+     "hips": {
+      "opener": "Back Squat",
+      "power": false
+     }
+    },
+    "opener": {
+     "exerciseId": "back_squat",
+     "name": "Back Squat",
+     "area": "quads_knees",
+     "secondaryArea": "hips",
+     "movement": "squat",
+     "sets": 4,
+     "reps": 5
+    },
+    "loadFlagged": {},
+    "runFlagged": {}
+   },
+   "plannedCooldown": [],
+   "warmup": [
+    {
+     "stage": "MOVE",
+     "text": "Reverse Nordic partial range",
+     "dose": "×8-10"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Band monster walks",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Toy-soldier walks",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "McGill curl-up",
+     "dose": "8/side"
+    },
+    {
+     "stage": "PRIME",
+     "text": "Ramp up on Back Squat, to your working weight — 3 min",
+     "dose": null
+    }
+   ],
+   "cooldown": [
+    {
+     "stage": "ROLL",
+     "text": "Quads 60-90s each leg",
+     "dose": null
+    },
+    {
+     "stage": "MOVE",
+     "text": "Walking lunges with a twist",
+     "dose": "8-10/side"
+    },
+    {
+     "stage": "MOVE",
+     "text": "Quadruped rock-back",
+     "dose": "×8"
+    },
+    {
+     "stage": "HOLD",
+     "text": "Couch stretch",
+     "dose": "45-60s/side"
+    },
+    {
+     "stage": "PNF",
+     "text": "Band-assisted quad: contract 6s → relax → deepen",
+     "dose": "×3-4/side"
+    }
+   ]
+  },
+  {
+   "name": "mobility day",
+   "description": "A mobility day has no separate warm-up",
+   "sessionType": "mobility",
+   "plan": {
+    "type": "mobility",
+    "details": {
+     "stretches": []
+    }
+   },
+   "sessionLength": "60",
+   "areas": {
+    "ordered": [],
+    "priority": {},
+    "pinnedAreas": [],
+    "mustKeep": {},
+    "opener": null,
+    "loadFlagged": {},
+    "runFlagged": {}
+   },
+   "plannedCooldown": [],
+   "warmup": [],
+   "cooldown": []
+  }
+ ]
+}

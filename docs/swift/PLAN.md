@@ -11,9 +11,9 @@ updating the **Progress** log at the bottom.
 | | Decision | Status |
 |---|---|---|
 | Approach | A: build alongside, switch once | decided |
-| Platforms | iPhone only. Android would be a separate build later | to confirm |
-| Current app | bug fixes only while the Swift app is built | to confirm |
-| Minimum iOS | iOS 17 (Observation, SwiftData, Swift Charts, TipKit) | to confirm |
+| Platforms | iPhone only. Android would be a separate build later | decided 2026-12-17 |
+| Current app | bug fixes only while the Swift app is built | decided 2026-12-17 |
+| Minimum iOS | iOS 17 (Observation, SwiftData, Swift Charts, TipKit) | decided 2026-12-17 |
 | Storage | SwiftData, a store file that can be exported and imported | proposed |
 | Side by side | the Swift app ships to TestFlight under a separate id (`com.touringgroup.dogfood.native`, name "Pacemade β") so both install together; data moves by an export file | proposed |
 | The switch | the final build goes out under `com.touringgroup.dogfood` and imports the old app's data on first launch | proposed |
@@ -52,3 +52,20 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 ## Progress
 
 - 2026-12-17: plan agreed. v.341 shipped (last web feature release). Removed 9 functions nothing called.
+- 2026-12-17: step 0, first pass. Merged `claude/admiring-johnson-81dg61` (watch double-count fix, 9 unused
+  functions removed); 312/312 engine tests pass. Decisions confirmed: iPhone only, current app gets bug fixes
+  only, iOS 17+.
+  - `spec/` now regenerates byte for byte across runs: `tools/spec-dump.mjs` freezes the clock at
+    2026-06-17 07:30 Brisbane. New answer files from made-up histories in `tools/spec-cases.js`:
+    `golden-plan` (9), `golden-progression` (15), `golden-load` (load + Charge, 7), `golden-time` (96 +
+    allowances), `golden-warmup` (warm-up + cool-down drills, 10), `golden-illness` (7 + CUSUM series),
+    `golden-review` (5). Scenarios are 26 now, not 22.
+  - `spec/tokens.json`: White and Studio Black, from computed styles (`tools/spec-tokens.js`): theme
+    colours, type ramp, radii, padding, pills, tab bands, gutters.
+  - `docs/swift/STORAGE.md`: 29 data kinds (34 with caches), 46 settings (26 chosen, 20 app-kept), 52 other.
+    Key names double as the cloud backup's wire format. `sync:cloud:session` holds login tokens: never migrate.
+  - `docs/swift/CUTS.md`: 20 cuts + 4 to ask about. **Waiting on the owner's approval.** Nothing removed.
+  - Not done yet: `spec/README.md` still describes the old four files (it is not generated, so left alone);
+    HRV is off in the app (`HRV_ENABLED = false`), so no answer file exercises it.
+  - Next: owner approves the cut list, then step 1 (`Engine` Swift package).
+

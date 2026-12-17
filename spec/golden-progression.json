@@ -1,0 +1,683 @@
+{
+ "generatedFrom": "2026.11.30.341",
+ "generatedBy": "tools/spec-dump.mjs",
+ "frozenAt": "2026-06-17T07:30:00+10:00",
+ "description": "suggestProgression(exercise, SESSION_FOCUS_INFO[focus]) against a given history of that exercise",
+ "cases": [
+  {
+   "name": "no history",
+   "exercise": {
+    "exerciseId": "x",
+    "name": "Bench Press",
+    "area": "chest",
+    "repLow": 8,
+    "repHigh": 12
+   },
+   "focus": "hypertrophy",
+   "history": [],
+   "out": {
+    "action": "baseline",
+    "weight": null,
+    "note": null
+   }
+  },
+  {
+   "name": "one session",
+   "exercise": {
+    "exerciseId": "x",
+    "name": "Bench Press",
+    "area": "chest",
+    "repLow": 8,
+    "repHigh": 12
+   },
+   "focus": "hypertrophy",
+   "history": [
+    {
+     "date": "2026-06-15",
+     "weight": 60,
+     "reps": 10,
+     "repsPerSet": [
+      10,
+      10,
+      10
+     ],
+     "sets": 3,
+     "effort": null
+    }
+   ],
+   "out": {
+    "action": "add_reps",
+    "weight": 60,
+    "noteCaps": true,
+    "note": "Add reps toward 12"
+   }
+  },
+  {
+   "name": "rising reps",
+   "exercise": {
+    "exerciseId": "x",
+    "name": "Bench Press",
+    "area": "chest",
+    "repLow": 8,
+    "repHigh": 12
+   },
+   "focus": "hypertrophy",
+   "history": [
+    {
+     "date": "2026-06-15",
+     "weight": 60,
+     "reps": 10,
+     "repsPerSet": [
+      10,
+      10,
+      10
+     ],
+     "sets": 3,
+     "effort": null
+    },
+    {
+     "date": "2026-06-12",
+     "weight": 60,
+     "reps": 9,
+     "repsPerSet": [
+      9,
+      9,
+      9
+     ],
+     "sets": 3,
+     "effort": null
+    },
+    {
+     "date": "2026-06-08",
+     "weight": 60,
+     "reps": 8,
+     "repsPerSet": [
+      8,
+      8,
+      8
+     ],
+     "sets": 3,
+     "effort": null
+    }
+   ],
+   "out": {
+    "action": "add_reps",
+    "weight": 60,
+    "noteCaps": true,
+    "note": "Add reps toward 12"
+   }
+  },
+  {
+   "name": "top of range",
+   "exercise": {
+    "exerciseId": "x",
+    "name": "Bench Press",
+    "area": "chest",
+    "repLow": 8,
+    "repHigh": 12
+   },
+   "focus": "hypertrophy",
+   "history": [
+    {
+     "date": "2026-06-15",
+     "weight": 60,
+     "reps": 12,
+     "repsPerSet": [
+      12,
+      12,
+      12
+     ],
+     "sets": 3,
+     "effort": null
+    },
+    {
+     "date": "2026-06-12",
+     "weight": 60,
+     "reps": 11,
+     "repsPerSet": [
+      11,
+      11,
+      11
+     ],
+     "sets": 3,
+     "effort": null
+    }
+   ],
+   "out": {
+    "action": "add_weight",
+    "weight": 61.25,
+    "fromWeight": 60,
+    "noteCaps": true,
+    "note": "+1.25kg — hit 12 on every set"
+   }
+  },
+  {
+   "name": "two flat is not a plateau",
+   "exercise": {
+    "exerciseId": "x",
+    "name": "Bench Press",
+    "area": "chest",
+    "repLow": 8,
+    "repHigh": 12
+   },
+   "focus": "hypertrophy",
+   "history": [
+    {
+     "date": "2026-06-15",
+     "weight": 60,
+     "reps": 8,
+     "repsPerSet": [
+      8,
+      8,
+      8
+     ],
+     "sets": 3,
+     "effort": null
+    },
+    {
+     "date": "2026-06-12",
+     "weight": 60,
+     "reps": 8,
+     "repsPerSet": [
+      8,
+      8,
+      8
+     ],
+     "sets": 3,
+     "effort": null
+    }
+   ],
+   "out": {
+    "action": "add_reps",
+    "weight": 60,
+    "noteCaps": true,
+    "note": "Add reps toward 12"
+   }
+  },
+  {
+   "name": "three flat is a plateau",
+   "exercise": {
+    "exerciseId": "x",
+    "name": "Bench Press",
+    "area": "chest",
+    "repLow": 8,
+    "repHigh": 12
+   },
+   "focus": "hypertrophy",
+   "history": [
+    {
+     "date": "2026-06-15",
+     "weight": 60,
+     "reps": 8,
+     "repsPerSet": [
+      8,
+      8,
+      8
+     ],
+     "sets": 3,
+     "effort": null
+    },
+    {
+     "date": "2026-06-12",
+     "weight": 60,
+     "reps": 8,
+     "repsPerSet": [
+      8,
+      8,
+      8
+     ],
+     "sets": 3,
+     "effort": null
+    },
+    {
+     "date": "2026-06-08",
+     "weight": 60,
+     "reps": 8,
+     "repsPerSet": [
+      8,
+      8,
+      8
+     ],
+     "sets": 3,
+     "effort": null
+    }
+   ],
+   "out": {
+    "action": "reset",
+    "weight": 57.5,
+    "fromWeight": 60,
+    "noteCaps": true,
+    "note": "Stalled 3 sessions — reset to 57.5kg, build back"
+   }
+  },
+  {
+   "name": "same reps, easier",
+   "exercise": {
+    "exerciseId": "x",
+    "name": "Bench Press",
+    "area": "chest",
+    "repLow": 8,
+    "repHigh": 12
+   },
+   "focus": "hypertrophy",
+   "history": [
+    {
+     "date": "2026-06-15",
+     "weight": 60,
+     "reps": 9,
+     "repsPerSet": [
+      9,
+      9,
+      9
+     ],
+     "sets": 3,
+     "effort": {
+      "level": "submaximal"
+     }
+    },
+    {
+     "date": "2026-06-12",
+     "weight": 60,
+     "reps": 9,
+     "repsPerSet": [
+      9,
+      9,
+      9
+     ],
+     "sets": 3,
+     "effort": {
+      "level": "moderate"
+     }
+    },
+    {
+     "date": "2026-06-08",
+     "weight": 60,
+     "reps": 9,
+     "repsPerSet": [
+      9,
+      9,
+      9
+     ],
+     "sets": 3,
+     "effort": {
+      "level": "near_failure"
+     }
+    }
+   ],
+   "out": {
+    "action": "push_reps",
+    "weight": 60,
+    "noteCaps": true,
+    "note": "Reps in reserve — push toward 12"
+   }
+  },
+  {
+   "name": "below range",
+   "exercise": {
+    "exerciseId": "x",
+    "name": "Bench Press",
+    "area": "chest",
+    "repLow": 8,
+    "repHigh": 12
+   },
+   "focus": "hypertrophy",
+   "history": [
+    {
+     "date": "2026-06-15",
+     "weight": 65,
+     "reps": 6,
+     "repsPerSet": [
+      6,
+      6,
+      6
+     ],
+     "sets": 3,
+     "effort": null
+    },
+    {
+     "date": "2026-06-12",
+     "weight": 65,
+     "reps": 7,
+     "repsPerSet": [
+      7,
+      7,
+      7
+     ],
+     "sets": 3,
+     "effort": null
+    }
+   ],
+   "out": {
+    "action": "reduce",
+    "weight": 60,
+    "fromWeight": 65,
+    "noteCaps": true,
+    "note": "60kg — 6 reps was under the 8-12 range"
+   }
+  },
+  {
+   "name": "long gap",
+   "exercise": {
+    "exerciseId": "x",
+    "name": "Bench Press",
+    "area": "chest",
+    "repLow": 8,
+    "repHigh": 12
+   },
+   "focus": "hypertrophy",
+   "history": [
+    {
+     "date": "2026-05-08",
+     "weight": 60,
+     "reps": 10,
+     "repsPerSet": [
+      10,
+      10,
+      10
+     ],
+     "sets": 3,
+     "effort": null
+    },
+    {
+     "date": "2026-05-04",
+     "weight": 60,
+     "reps": 10,
+     "repsPerSet": [
+      10,
+      10,
+      10
+     ],
+     "sets": 3,
+     "effort": null
+    }
+   ],
+   "out": {
+    "action": "reintroduce",
+    "weight": 51.25,
+    "isReintro": true,
+    "note": "First week back after a break — 51.25kg, ~12 reps, 3 short of failure"
+   }
+  },
+  {
+   "name": "strength focus top",
+   "exercise": {
+    "exerciseId": "x",
+    "name": "Back Squat",
+    "area": "quads_knees",
+    "repLow": 3,
+    "repHigh": 6
+   },
+   "focus": "strength",
+   "history": [
+    {
+     "date": "2026-06-15",
+     "weight": 100,
+     "reps": 6,
+     "repsPerSet": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "sets": 4,
+     "effort": null
+    },
+    {
+     "date": "2026-06-11",
+     "weight": 100,
+     "reps": 5,
+     "repsPerSet": [
+      5,
+      5,
+      5,
+      5
+     ],
+     "sets": 4,
+     "effort": null
+    }
+   ],
+   "out": {
+    "action": "add_weight",
+    "weight": 102.5,
+    "fromWeight": 100,
+    "noteCaps": true,
+    "note": "+2.5kg — hit 6 on every set"
+   }
+  },
+  {
+   "name": "strength focus flat",
+   "exercise": {
+    "exerciseId": "x",
+    "name": "Back Squat",
+    "area": "quads_knees",
+    "repLow": 3,
+    "repHigh": 6
+   },
+   "focus": "strength",
+   "history": [
+    {
+     "date": "2026-06-15",
+     "weight": 100,
+     "reps": 4,
+     "repsPerSet": [
+      4,
+      4,
+      4,
+      4
+     ],
+     "sets": 4,
+     "effort": null
+    },
+    {
+     "date": "2026-06-11",
+     "weight": 100,
+     "reps": 4,
+     "repsPerSet": [
+      4,
+      4,
+      4,
+      4
+     ],
+     "sets": 4,
+     "effort": null
+    },
+    {
+     "date": "2026-06-07",
+     "weight": 100,
+     "reps": 4,
+     "repsPerSet": [
+      4,
+      4,
+      4,
+      4
+     ],
+     "sets": 4,
+     "effort": null
+    }
+   ],
+   "out": {
+    "action": "reset",
+    "weight": 95,
+    "fromWeight": 100,
+    "noteCaps": true,
+    "note": "Stalled 3 sessions — reset to 95kg, build back"
+   }
+  },
+  {
+   "name": "power focus",
+   "exercise": {
+    "exerciseId": "x",
+    "name": "Back Squat",
+    "area": "quads_knees",
+    "repLow": 3,
+    "repHigh": 6
+   },
+   "focus": "power",
+   "history": [
+    {
+     "date": "2026-06-15",
+     "weight": 90,
+     "reps": 3,
+     "repsPerSet": [
+      3,
+      3,
+      3,
+      3,
+      3
+     ],
+     "sets": 5,
+     "effort": null
+    },
+    {
+     "date": "2026-06-11",
+     "weight": 90,
+     "reps": 3,
+     "repsPerSet": [
+      3,
+      3,
+      3,
+      3,
+      3
+     ],
+     "sets": 5,
+     "effort": null
+    }
+   ],
+   "out": {
+    "action": "add_reps",
+    "weight": 90,
+    "noteCaps": true,
+    "note": "Add reps toward 6"
+   }
+  },
+  {
+   "name": "lateral no range",
+   "exercise": {
+    "exerciseId": "lateral_raise",
+    "name": "Lateral Raise",
+    "area": "side_delts"
+   },
+   "focus": "hypertrophy",
+   "history": [
+    {
+     "date": "2026-06-15",
+     "weight": 8,
+     "reps": 12,
+     "repsPerSet": [
+      12,
+      12,
+      12
+     ],
+     "sets": 3,
+     "effort": null
+    },
+    {
+     "date": "2026-06-12",
+     "weight": 8,
+     "reps": 12,
+     "repsPerSet": [
+      12,
+      12,
+      12
+     ],
+     "sets": 3,
+     "effort": null
+    }
+   ],
+   "out": {
+    "action": "add_reps",
+    "weight": 8,
+    "noteCaps": true,
+    "note": "Add reps toward 20"
+   }
+  },
+  {
+   "name": "lateral top",
+   "exercise": {
+    "exerciseId": "lateral_raise",
+    "name": "Lateral Raise",
+    "area": "side_delts",
+    "repLow": 12,
+    "repHigh": 20
+   },
+   "focus": "hypertrophy",
+   "history": [
+    {
+     "date": "2026-06-15",
+     "weight": 8,
+     "reps": 20,
+     "repsPerSet": [
+      20,
+      20,
+      20
+     ],
+     "sets": 3,
+     "effort": null
+    },
+    {
+     "date": "2026-06-12",
+     "weight": 8,
+     "reps": 20,
+     "repsPerSet": [
+      20,
+      20,
+      20
+     ],
+     "sets": 3,
+     "effort": null
+    }
+   ],
+   "out": {
+    "action": "add_weight",
+    "weight": 9,
+    "fromWeight": 8,
+    "noteCaps": true,
+    "note": "+1kg — hit 20 on every set"
+   }
+  },
+  {
+   "name": "bodyweight",
+   "exercise": {
+    "exerciseId": "x",
+    "name": "Push-up",
+    "area": "chest",
+    "repLow": 8,
+    "repHigh": 15
+   },
+   "focus": "general",
+   "history": [
+    {
+     "date": "2026-06-15",
+     "weight": 0,
+     "reps": 15,
+     "repsPerSet": [
+      15,
+      15,
+      15
+     ],
+     "sets": 3,
+     "effort": null
+    },
+    {
+     "date": "2026-06-12",
+     "weight": 0,
+     "reps": 14,
+     "repsPerSet": [
+      14,
+      14,
+      14
+     ],
+     "sets": 3,
+     "effort": null
+    }
+   ],
+   "out": {
+    "action": "progress_variation",
+    "weight": null,
+    "bodyweight": true,
+    "noteCaps": true,
+    "note": "Hit 15 on every set — add load or a harder version"
+   }
+  }
+ ]
+}
