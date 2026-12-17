@@ -175,9 +175,6 @@ public enum HealthMerge {
 
     /// The height on the last body record on or before a day (getLatestBodyMetrics).
     static func latestHeight(_ bag: RecordBag, before date: String) -> JSONValue? {
-        for k in bag.keys(prefix: "bodymetrics:").reversed() where String(k.dropFirst(12)) <= date {
-            if let h = bag.object(k)?["height"], h != .null { return h }
-        }
-        return nil
+        BodyMetrics.latest(bag, asOf: date)?["height"].flatMap { $0 == .null ? nil : $0 }
     }
 }

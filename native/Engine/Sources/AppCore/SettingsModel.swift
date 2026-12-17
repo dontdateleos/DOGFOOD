@@ -109,3 +109,32 @@ public struct SettingsScreen {
         ("Your choices", "Export all your data, or erase it, from Settings. Erasing is permanent."),
     ]
 }
+
+/* Settings › Body metrics (the old app's Body metrics group): height and body fat on a dated
+   record (bodymetrics:<today>, keeping the latest weight), year born and the strength standard as
+   settings, saved the moment they change. */
+public enum BodyMetrics {
+    /// getLatestBodyMetrics: the record with the latest date on or before a day.
+    public static func latest(_ r: RecordBag, asOf d: String) -> JSONObject? {
+        guard let k = r.keys(prefix: "bodymetrics:").filter({ String($0.dropFirst(12)) <= d }).last, var o = r.object(k) else { return nil }
+        if o["date"] == nil { o["date"] = .string(String(k.dropFirst(12))) }
+        return o
+    }
+    /// "Updated 14 Jun. Weight is logged in Build › Weight."
+    public static func note(_ r: RecordBag, today: String) -> String {
+        let tail = "Weight is logged in Build \u{203A} Weight."
+        guard let d = latest(r, asOf: today)?.string("date") else { return tail }
+        let p = d.split(separator: "-").compactMap { Int($0) }
+        let m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        return "Updated \(p[2]) \(m[p[1] - 1]). " + tail
+    }
+    /// Save: today's record with the height and body fat typed and the latest weight. nil when
+    /// neither is a number ("Enter your height").
+    public static func save(height: String, bodyFat: String, records r: RecordBag, today: String) -> RecordWrite? {
+        let h = Double(height.trimmingCharacters(in: .whitespaces)), bf = Double(bodyFat.trimmingCharacters(in: .whitespaces))
+        guard h != nil || bf != nil else { return nil }
+        let w = latest(r, asOf: today)?.number("weight")
+        return ("bodymetrics:\(today)", .object(JSONObject([("date", .string(today)), ("height", h.map { .number($0) } ?? .null),
+                                                           ("weight", w.map { .number($0) } ?? .null), ("bodyFat", bf.map { .number($0) } ?? .null)])))
+    }
+}

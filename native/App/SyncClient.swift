@@ -99,6 +99,13 @@ final class SyncClient {
     }
     func signOut() { Keychain.delete("cloud-session") }
 
+    /// Account & backup's Delete account: the account and every backup of it on the server
+    /// (rpc delete_my_account), then signed out. The data on this phone is not touched.
+    func deleteAccount() async throws {
+        _ = try await rest("/rest/v1/rpc/delete_my_account", method: "POST", body: Data("{}".utf8))
+        signOut()
+    }
+
     private func fresh() async throws -> Session {
         guard let s = session else { throw SyncError.message("Signed out") }
         if s.expires_at > Date().timeIntervalSince1970 + 60 { return s }

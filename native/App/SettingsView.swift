@@ -26,6 +26,12 @@ struct SettingsView: View {
     @State private var pasteOpen = false
     @State private var pasteText = ""
     @State private var proposal: String? = nil
+    @State private var bmHeight = ""
+    @State private var bmFat = ""
+    @State private var bmYear = ""
+    @State private var bmNote: String? = nil
+    @State private var accountMsg = ""
+    @State private var confirmDelete = false
 
     var body: some View {
         let theme = app.theme
@@ -41,6 +47,9 @@ struct SettingsView: View {
             case "appearance": choice(page, "Appearance", [("white", "White"), ("black", "Studio Black")], s.theme, theme) { v in
                 app.themeOverride = nil; app.write([("studio:mode", .string(v))]) }
             case "units": units(s, theme)
+            case "bodymetrics": bodyMetrics(theme)
+            case "health": healthPage(theme)
+            case "account": account(theme)
             case "push": choice(page, "How hard to push", SettingsScreen.goalProfiles.map { ($0.key, $0.label) }, s.goalProfile, theme) { v in
                 app.write([("settings:goalProfile", .string(v))]) }
             default: textPage(page, theme)
@@ -64,6 +73,14 @@ struct SettingsView: View {
             Button("Erase everything", role: .destructive) { app.startFresh(); app.settingsPath = []; show("Started fresh") }
         } message: { Text("This deletes everything on this phone for good. Export a backup first.") }
         .sheet(isPresented: $pasteOpen) { pasteSheet(theme) }
+        .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete account", role: .destructive) {
+                Task {
+                    do { try await SyncClient.shared.deleteAccount(); accountMsg = ""; show("Account deleted") }
+                    catch { accountMsg = (error as? SyncError)?.text ?? error.localizedDescription }
+                }
+            }
+        } message: { Text("This permanently deletes your account and every backup of your data on our server. The data on this phone is not touched.") }
         .sheet(isPresented: Binding(get: { proposal != nil }, set: { if !$0 { proposal = nil } })) { proposalSheet(theme) }
     }
 
@@ -207,6 +224,164 @@ struct SettingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    // MARK: Body metrics, Apple Health, Account & backup
+
+    /// A label in capitals on the left, the value on a hairline to the right.
+    private func formRow<C: View>(_ label: String, _ theme: Theme, @ViewBuilder _ field: () -> C) -> some View {
+        HStack(alignment: .center, spacing: 0) {
+            Text(label.uppercased()).studio(11, 500, tracking: 1.0).foregroundStyle(theme.ink).frame(width: 113, alignment: .leading)
+            VStack(spacing: 0) {
+                field().frame(maxWidth: .infinity, minHeight: 40, alignment: .leading).padding(.leading, 8)
+                Rule(theme: theme)
+            }
+        }
+        .frame(minHeight: 48)
+    }
+
+    private func bodyMetrics(_ theme: Theme) -> some View {
+        let r = app.records
+        let today = app.day.today
+        let std = r.string("settings:strengthStandardSex") ?? "male"
+        return page("Body metrics", theme) {
+            VStack(alignment: .leading, spacing: 0) {
+                formRow("Height (cm)", theme) {
+                    TextField("", text: $bmHeight).keyboardType(.decimalPad).font(Inter.font(15, 500)).foregroundStyle(theme.ink)
+                }
+                formRow("Year born", theme) {
+                    TextField("", text: $bmYear, prompt: Text("optional").foregroundColor(theme.ink.opacity(0.35)))
+                        .keyboardType(.numberPad).font(Inter.font(15, 500)).foregroundStyle(theme.ink)
+                        .onChange(of: bmYear) { if let y = Int(bmYear), y > 1900, String(y) != r.string("settings:birthYear") { app.write([("settings:birthYear", .string(String(y)))]) } }
+                }
+                .padding(.top, 2)
+                formRow("Strength\nstandard", theme) {
+                    Menu {
+                        Button("Male") { app.write([("settings:strengthStandardSex", .string("male"))]) }
+                        Button("Female") { app.write([("settings:strengthStandardSex", .string("female"))]) }
+                    } label: {
+                        HStack { Text(std == "female" ? "Female" : "Male").studio(15, 500); Spacer(); Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)) }
+                            .foregroundStyle(theme.ink)
+                    }
+                }
+                .padding(.top, 2)
+                Text("Used to size a goal you leave blank.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
+                formRow("Body fat %", theme) {
+                    TextField("", text: $bmFat, prompt: Text("optional").foregroundColor(theme.ink.opacity(0.35)))
+                        .keyboardType(.decimalPad).font(Inter.font(15, 500)).foregroundStyle(theme.ink)
+                }
+                .padding(.top, 8)
+                Text(bmNote ?? BodyMetrics.note(r, today: today)).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
+                PillButton(title: "Save", theme: theme, height: 44, padding: 22, size: 11.5, tracking: 2.3) {
+                    guard let w = BodyMetrics.save(height: bmHeight, bodyFat: bmFat, records: r, today: today) else { show("Enter your height"); return }
+                    app.write([w]); bmNote = nil; show("Body metrics updated")
+                }
+                .padding(.top, 18)
+            }
+            .padding(.horizontal, gutter).padding(.top, 76)
+            .onAppear {
+                let l = BodyMetrics.latest(r, asOf: today)
+                bmHeight = l?.number("height").map(JS.str) ?? ""
+                bmFat = l?.number("bodyFat").map(JS.str) ?? ""
+                bmYear = r.string("settings:birthYear") ?? ""
+            }
+        }
+    }
+
+    private func healthPage(_ theme: Theme) -> some View {
+        let h = HealthReader.shared
+        let last = h.lastSync.map { Date(timeIntervalSince1970: $0 / 1000).formatted(.dateTime.weekday(.abbreviated).hour().minute()) }
+        return page("Devices", theme) {
+            VStack(alignment: .leading, spacing: 12) {
+                Image(systemName: "apple.logo").font(.system(size: 24)).foregroundStyle(theme.ink)
+                    .overlay(alignment: .topTrailing) { Circle().fill(h.connected ? Color(hex: 0x2F9A62) : theme.line).frame(width: 7, height: 7).offset(x: 6, y: -4) }
+                if h.connected {
+                    Text("Apple Health \u{00B7} connected" + (last.map { " \u{00B7} last read \($0)" } ?? "")).studio(13.5, 500)
+                    Text("Read every time you open the app. To change what Pacemade can see, go to the Health app \u{2192} your profile \u{2192} Apps \u{2192} Pacemade.").studio(13.5, 400)
+                    if let src = healthSources() { Text(src).studio(13.5, 400) }
+                    PillButton(title: h.busy ? "Reading\u{2026}" : "Read Apple Health now", theme: theme, height: 40, padding: 18) {
+                        Task { let say = await h.sync(app, days: 14); show(say ?? "Read Apple Health") }
+                    }
+                } else {
+                    Text("Apple Health").studio(13.5, 500)
+                    Text("Let Pacemade read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your Oura and Garmin apps put there. It fills days you have not logged yourself.").studio(13.5, 400)
+                    PillButton(title: "Connect Apple Health", theme: theme, height: 40, padding: 18) {
+                        Task { await h.connect(); if h.connected { await h.sync(app, days: 30) } }
+                    }
+                }
+                if let m = h.message { Text(m).studio(12, 400).foregroundStyle(theme.dim) }
+            }
+            .foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, gutter).padding(.top, 70)
+        }
+    }
+
+    /// Which app wrote the last night that had one, and the apps behind the last week's runs.
+    private func healthSources() -> String? {
+        var sleep: String? = nil, runs: [String] = []
+        for i in 0..<7 {
+            let d = Day.shift(app.day.today, -i)
+            guard let e = app.records.object("entry:\(d)") else { continue }
+            if sleep == nil, let s = e.string("sleepSource") {
+                sleep = "Sleep from \(s)" + (d == app.day.today ? " last night" : "") + (e.number("sleepingHR").map { ", lowest heart rate asleep \(JS.str(JS.round($0)))" } ?? "")
+            }
+            for r in e.objects("appleRuns") ?? [] { if let s = r.string("source"), !runs.contains(s) { runs.append(s) } }
+        }
+        var bits: [String] = []
+        if let sleep { bits.append(sleep) }
+        if !runs.isEmpty { bits.append("Runs from " + runs.joined(separator: ", ")) }
+        return bits.isEmpty ? nil : bits.joined(separator: ". ") + "."
+    }
+
+    private func account(_ theme: Theme) -> some View {
+        let c = SyncClient.shared
+        return page("Account", theme) {
+            VStack(alignment: .leading, spacing: 0) {
+                if let s = c.session {
+                    line("Signed in", s.email ?? "", theme)
+                    line("Last backed up", "not from this app yet", theme)
+                    Text("Backing up to the account is not in the Swift app yet. Export all data keeps a copy in the meantime.").studio(12, 400).foregroundStyle(theme.dim).padding(.top, 8)
+                    HStack(spacing: 8) {
+                        small("Sign out", theme) { c.signOut(); accountMsg = ""; show("Signed out. Your data stays on this phone.") }
+                        small("Delete account", theme) { confirmDelete = true }
+                    }
+                    .padding(.top, 14)
+                } else {
+                    accountField("Email", $email, secure: false, theme)
+                    accountField("Password (8+ characters)", $password, secure: true, theme).padding(.top, 6)
+                    if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(Color(hex: 0xC0392B)).padding(.top, 8) }
+                    HStack(spacing: 0) {
+                        PillButton(title: "Sign in", theme: theme, height: 44, padding: 46, size: 11.5, tracking: 2.3) { Task { await accountSignIn(create: false) } }
+                        Spacer()
+                        Button { Task { await accountSignIn(create: true) } } label: {
+                            Text("Create account").studio(14, 500).underline().foregroundStyle(theme.ink)
+                        }
+                        .buttonStyle(.plain).padding(.trailing, 12)
+                    }
+                    .padding(.top, 20)
+                    Text("The app works fully without one.").studio(11, 500).foregroundStyle(theme.ink.opacity(0.8)).padding(.top, 8)
+                }
+            }
+            .padding(.horizontal, gutter).padding(.top, 76)
+        }
+    }
+
+    private func accountField(_ ph: String, _ t: Binding<String>, secure: Bool, _ theme: Theme) -> some View {
+        VStack(spacing: 0) {
+            Group {
+                if secure { SecureField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.45))) }
+                else { TextField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.45))).keyboardType(.emailAddress).textInputAutocapitalization(.never).textContentType(.emailAddress) }
+            }
+            .font(Inter.font(15, 500)).foregroundStyle(theme.ink).padding(.leading, 10).frame(height: 38)
+            Rule(theme: theme)
+        }
+    }
+
+    private func accountSignIn(create: Bool) async {
+        let e = email.trimmingCharacters(in: .whitespaces)
+        guard !e.isEmpty, password.count >= 8 else { accountMsg = "Enter your email and a password of 8+ characters"; return }
+        if let m = await SyncClient.shared.signIn(email: e, password: password, create: create) { accountMsg = m; return }
+        password = ""; accountMsg = ""; show("Signed in")
     }
 
     /// Pages that are words: where your data goes, legal, the version; and what is not ported.
