@@ -71,6 +71,14 @@ public enum ProgramMore {
         return outcome(records, p, r.message, error: !r.ok)
     }
 
+    /// purgeStalePlans, a few seconds after the app opens: stale lifts out of the planned days
+    /// after today, and those days' mirrors. Nothing to write when nothing is stale.
+    public static func purgeStale(day: AppDay, records: RecordBag, content: EngineContent) -> [(key: String, value: JSONValue?)] {
+        let p = PlanBridge.planner(records, content: content, today: day.today)
+        guard p.purgeStalePlans() > 0 else { return [] }
+        return PlanBridge.changes(from: records, p)
+    }
+
     /// Clear everything: every week Generate could have reached (PROGRAM_WEEKS_MAX from this
     /// Monday), its mirrors, and the plan summaries.
     public static func clearAll(day: AppDay, records: RecordBag, content: EngineContent) -> Outcome {

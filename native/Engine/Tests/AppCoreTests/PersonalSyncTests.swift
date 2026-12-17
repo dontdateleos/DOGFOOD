@@ -32,6 +32,10 @@ final class PersonalSyncTests: XCTestCase {
         let squat = a.writes.first { $0.key == "weekplan:2026-06-18:am" }?.value?.object
         XCTAssertEqual(squat?.string("type"), "strength")
         XCTAssertEqual(squat?.object("details")?.objects("exercises")?.first?.number("coachKg"), 100)
+        // The web's accept rebuilds the planned_session mirror for each date it touched.
+        let mirror = a.writes.first { $0.key == "planned_session:2026-06-18" }?.value?.object
+        XCTAssertNotNil(mirror)
+        XCTAssertEqual(mirror?.string("date"), "2026-06-18")
         var bad = p; bad["schema_version"] = .number(2)
         XCTAssertEqual(PersonalSync.validate(.object(bad)), "schema_version is 2, this app reads 1")
     }

@@ -188,6 +188,12 @@ public enum PersonalSync {
             writes.removeAll { $0.0 == "weekplan:\(r.date):\(slot)" }
             writes.append(("weekplan:\(r.date):\(slot)", b))
         }
+        // syncPlannedSessionMirror for every date the plan covered, as the web's accept does.
+        let rw: [RecordWrite] = writes.map { ($0.0, $0.1) }
+        for d in dates {
+            let m = LogSheet.mirror(d, records: records, after: rw)
+            if m.value != nil || records[m.key] != nil { writes.append((m.key, m.value)) }
+        }
         return Accepted(writes: writes, applied: seat.count, skipped: skipped)
     }
 

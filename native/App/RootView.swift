@@ -126,6 +126,10 @@ struct RootView: View {
             if let say = await HealthReader.shared.sync(app) { app.showToast(say) }
             // Account backup, when signed in: a pass each time the app opens.
             await app.backupRun()
+            // purgeStalePlans, three seconds after the app opens (the web's load + 3 s).
+            try? await Task.sleep(for: .seconds(3))
+            let stale = ProgramMore.purgeStale(day: app.day, records: app.records, content: app.content)
+            if !stale.isEmpty { app.write(stale) }
         }
         .confirmationDialog("Back up to your account", isPresented: Binding(get: { app.cloudAsk != nil }, set: { if !$0 && app.cloudAsk != nil { app.cloudAsk = nil } }),
                             titleVisibility: .visible) {

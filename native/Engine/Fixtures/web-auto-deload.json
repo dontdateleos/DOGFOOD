@@ -366,7 +366,7 @@
     "densityMultiplier": 1,
     "blockType": null,
     "finisher": null,
-    "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — planned focus: Strength (3-6 reps) — trimmed Squat Jump, Band External Rotation, Lateral Raise, Step-Up, Cable Lateral Raise, Dip, Hip Thrust to fit your 60min session length",
+    "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — planned focus: Strength (3-6 reps) — trimmed Squat Jump, Band External Rotation, Hanging Leg Raise, Lateral Raise, Back Extension, Cable Lateral Raise, Step-Up to fit your 60min session length",
     "cooldown": [
      {
       "name": "Unassisted deep squat",
@@ -487,7 +487,7 @@
     "densityMultiplier": 1,
     "blockType": null,
     "finisher": null,
-    "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Ab Wheel Rollout, Bicep Curl, Reverse Hyperextension, Preacher Curl, Dumbbell Row, Barbell Row, Incline Bench Press to fit your 60min session length — added to guarantee weekly hamstring/calf coverage",
+    "notes": "Auto-generated — adjust weights/reps freely, this is a starting structure — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Bicep Curl, Chin-Up, Machine Chest Press, Dumbbell Row, Hip Thrust, Barbell Row, Incline Bench Press to fit your 60min session length — added to guarantee weekly hamstring/calf coverage",
     "cooldown": [
      {
       "name": "Unassisted deep squat",

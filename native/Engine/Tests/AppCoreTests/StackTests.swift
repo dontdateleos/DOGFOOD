@@ -31,14 +31,7 @@ final class StackTests: XCTestCase {
         s.replacingOccurrences(of: #"<[^>]+>"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: " Change it", with: "").trimmingCharacters(in: .whitespaces)
     }
-    /// The generator's note on a rebuilt week lists what it trimmed; that list is the planner's
-    /// own (Build), so a rebuild is compared without it.
-    static func noNotes(_ v: JSONValue?) -> String? {
-        guard var o = v?.object, var d = o["details"]?.object else { return v?.description }
-        d["notes"] = nil; o["details"] = .object(d)
-        return JSONValue.object(o).description
-    }
-    func check(_ t: Today, _ name: String, ignoreNotes: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
+    func check(_ t: Today, _ name: String, file: StaticString = #filePath, line: UInt = #line) {
         let f = Self.fixture(name)
         let r = TrainMore.stackAndAuto(t)
         XCTAssertEqual(r.cards.map { "\($0.type) | \($0.title)" }, f.queue.map { "\($0.string("type") ?? "") | \($0.string("title") ?? "")" }, file: file, line: line)
@@ -50,8 +43,7 @@ final class StackTests: XCTestCase {
         for w in r.writes { got[w.key] = w.value }
         XCTAssertEqual(Set(got.keys), Set(f.writes.keys), file: file, line: line)
         for (k, v) in f.writes {
-            if ignoreNotes && k.hasPrefix("weekplan:") { XCTAssertEqual(Self.noNotes(got[k] ?? nil), Self.noNotes(v), k, file: file, line: line) }
-            else { XCTAssertEqual(got[k]??.description, v?.description, k, file: file, line: line) }
+            XCTAssertEqual(got[k]??.description, v?.description, k, file: file, line: line)
         }
     }
 
@@ -123,7 +115,7 @@ final class StackTests: XCTestCase {
                 r.set("training:\(d):\(id)", .object(s))
             }
             r.set("autoAdjust:deload:2026-06-08", nil)
-        }, "web-auto-deload", ignoreNotes: true)
+        }, "web-auto-deload")
     }
 
     /// Undo on the Charge change: each set back to what it was, the mirror, and the rule kept as

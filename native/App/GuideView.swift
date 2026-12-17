@@ -14,6 +14,7 @@ struct GuideView: View {
     @State private var query = ""
     @State private var searching = false
     @State private var open: Set<String> = []
+    @State private var swapping = false
 
     var body: some View {
         let theme = app.theme
@@ -63,6 +64,19 @@ struct GuideView: View {
             .padding(.leading, 20).padding(.trailing, 16).frame(height: 46)
             .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
             .padding(.horizontal, 16).padding(.top, 8)
+            // The old app's Exercise library: Swap a lift in your plan (swapPlannedLift).
+            Button { swapping = true } label: {
+                HStack {
+                    Text("Swap a lift in your plan").studio(15, 500)
+                    Spacer()
+                    ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 18, height: 18)
+                }
+                .padding(.leading, 20).padding(.trailing, 18).frame(height: 46).contentShape(Rectangle())
+            }
+            .buttonStyle(.studio)
+            .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
+            .padding(.horizontal, 16)
+            .sheet(isPresented: $swapping) { LiftSwapView().environment(app) }
             if !query.trimmingCharacters(in: .whitespaces).isEmpty {
                 results(g, theme)
             } else {

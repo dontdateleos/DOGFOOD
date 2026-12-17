@@ -128,6 +128,8 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Strength forecast | built | |
 | Block week: kettlebell on the Lift line | built | |
 | Weight row and weight sheet | built | |
+| Exercise library: swap a planned lift (swapPlannedLift) | built | a row under the library's search opens the next 14 days' planned lifts, then the library; the week's block and planned_session follow |
+| Old plan clean-up on load (purgeStalePlans) | built | runs once a few seconds after launch; ladder labels, power in a hypertrophy block, lower riders on upper days |
 | Plan check | cut | CUTS 12 |
 | Export calendar | cut | CUTS 13 |
 | "Why this week" note | cut | CUTS 11 |
@@ -184,10 +186,10 @@ checked by a test against what the web wrote on the sample (made-up data), unles
 
 | Write | Status | Note |
 |---|---|---|
-| planned_session:<date> after every change to a day's blocks (syncPlannedSessionMirror) | built | day options (move, clear, not training, swap for best, skip, trim, lift first, top up), placing a session, the log sheet's Save and the run and stretch forms, the auto-adjust rules and their Undo, the deload rebuild, the injury swaps, and Undo of a day change. The other callers are Build's (rebalance, clear, goal rebuild, studio restore) or run once on load (purgeStalePlans) |
+| planned_session:<date> after every change to a day's blocks (syncPlannedSessionMirror) | built | day options (move, clear, not training, swap for best, skip, trim, lift first, top up), placing a session, the log sheet's Save and the run and stretch forms, the auto-adjust rules and their Undo, the deload rebuild, the injury swaps, and Undo of a day change. Build's callers too: rebalance, clear everything, goal rebuild, accepting a coach plan (personal sync), swapping a planned lift from the Exercise library, and purgeStalePlans once on load. Personal sync's revert (restoreSnap) is not ported, so it has no mirror to keep |
 | autoAdjust:<date> and the blocks it changes (autoApplyAdvice, its Undo) | built | |
 | settings:returnReason (return from a break) | built | |
-| weekmeta, blockConfig and the early-deload key on an accepted or automatic deload | built | the rebuilt weeks match the web's but for the generator's "trimmed …" note text, which is Build's planner |
+| weekmeta, blockConfig and the early-deload key on an accepted or automatic deload | built | the rebuilt weeks match the web's, the "trimmed …" note included (the fixture's note was stale; refreshed from the web) |
 | rec:<date> and todayAdjustment on Accept / Dismiss | built | |
 | injury:<id> and the swapped blocks (Hurt something) | built | |
 | A readiness test's passed (Held it / Not yet) | built | |
@@ -196,6 +198,6 @@ checked by a test against what the web wrote on the sample (made-up data), unles
 
 ## Counts
 
-Built 102, part 4, missing 0, cut 18 (rows; some cut rows cover several CUTS items).
+Built 104, part 4, missing 0, cut 18 (rows; some cut rows cover several CUTS items).
 
 Recount: `python3 -c "import re;t=open('docs/swift/PARITY.md').read();print({k:len(re.findall(r'^\|[^|]+\| '+k+r' \|',t,re.M)) for k in ['built','part','missing','cut']})"`
