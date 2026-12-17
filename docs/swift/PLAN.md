@@ -232,3 +232,16 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   - Shown: the hero on the lift being logged (shot `loghero`), and the drill rows (all or none, as on the web).
   - Not done: How-to has no native sheet yet. The web animates only the 3 figures nearest mid-screen;
     native animates every one on screen.
+- **2026-12-17, step 4 motion, confetti and haptics.** Inventory in `docs/swift/MOTION.md` (live Studio
+  motion, 50 keyframes, 87 transitions, 24 haptic call sites, confetti), each with its native mapping.
+  - AppCore: `Motion` (every timing and curve, a browser-style bezier, the count-up, the sheet spring),
+    `Confetti` and `Celebration` (the rain piece by piece as the web's, what earns it), `HapticGate`.
+    Tested against node's numbers.
+  - App: presses on every button, sheets on the spring with the scrim, the tab sweep, rise and nav dot,
+    hero intro and count-ups, the Charge gauge, growing bars, the log sheet's morph, ticks and drill pops,
+    the rest overlay, the lift summary, the check-in streak, toasts, the confetti rain (new best, week
+    done, fuel target, streak milestones, green Charge), haptics through the gate. Reduce Motion respected.
+  - Shots added: `confetti confettilate` (the rain held at 600 and 1300 ms) in both runs.
+  - Not done: the Session done page (and its banner confetti), launch-in, chart line draws, collapsibles,
+    the rest ring's tick fade, goal and skill celebrations, the haptics that ride on holds, swipes and
+    drags the native app does not have. Toasts always rise from the bottom.

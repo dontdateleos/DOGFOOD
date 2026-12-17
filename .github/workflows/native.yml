@@ -69,6 +69,8 @@ jobs:
           xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
           xcrun simctl status_bar "$DEV" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
           xcrun simctl install "$DEV" "$APP"
+          # A first launch on a fresh simulator can take longer than the 6 s below: warm it up once.
+          xcrun simctl launch "$DEV" com.touringgroup.dogfood.native -PMSample YES -PMScreen train > /dev/null; sleep 12
           mkdir -p native-screens
           for THEME in white black; do
             for SCREEN in train log loglifts loghero rest fuel recover build track settings backup program block onboarding meal water why checkin trainweek history muscles bodyguide bodymetrics health account mind about scorelog weights programmore confetti confettilate; do
