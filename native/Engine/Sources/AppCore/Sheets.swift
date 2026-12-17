@@ -223,7 +223,34 @@ public struct ChargeWhy {
     /// srDriversToday: each input's share of today's number, in points, lowest first.
     public static func drivers(_ sr: Readiness.Result) -> [Driver] {
         guard sr.available else { return [] }
-        let parts = sr.parts
+        return pointsFor(sr, sr.parts).enumerated().sorted { $0.element.1 != $1.element.1 ? $0.element.1 < $1.element.1 : $0.offset < $1.offset }.map { e in
+            let (k, p) = e.element
+            return Driver(k: k, label: (p < 0 ? labelDown[k] : labelUp[k]) ?? k, pts: p)
+        }
+    }
+
+    /// srDriversWeek: each input's points averaged over the last `days` mornings logged, lowest first.
+    public static func driversWeek(_ sr: Readiness.Result, days: Int = 7) -> [Driver] {
+        guard sr.available else { return [] }
+        let win = sr.win, n = win.dates.count
+        var sum: [String: Double] = [:], cnt: [String: Int] = [:], order: [String] = []
+        for i in max(0, n - days)..<n where win.entries[i] != nil {
+            for (k, p) in pointsFor(sr, Readiness.componentsOn(win, i)) {
+                if sum[k] == nil { order.append(k) }
+                sum[k, default: 0] += p; cnt[k, default: 0] += 1
+            }
+        }
+        var avg: [(i: Int, k: String, p: Double)] = []
+        for (i, k) in order.enumerated() { avg.append((i, k, sum[k]! / Double(cnt[k]!))) }
+        avg.sort { a, b in a.p != b.p ? a.p < b.p : a.i < b.i }
+        return avg.map { a in
+            let label: String = (a.p < 0 ? labelDown[a.k] : labelUp[a.k]) ?? a.k
+            return Driver(k: a.k, label: label, pts: a.p)
+        }
+    }
+
+    /// srDriverPoints: each input's share of the number, in points, for these readings.
+    static func pointsFor(_ sr: Readiness.Result, _ parts: Readiness.Parts) -> [(String, Double)] {
         let W = sr.weightsUsed ?? Readiness.prior
         let B = sr.weightBudget > 0 ? sr.weightBudget : 1
         let M = sr.maturity
@@ -251,10 +278,7 @@ public struct ChargeWhy {
             let slope = 50 * Readiness.tanhK * (1 - th * th) * sr.gate
             out = terms.map { ($0.0, $0.1 * slope) }
         }
-        return out.enumerated().sorted { $0.element.1 != $1.element.1 ? $0.element.1 < $1.element.1 : $0.offset < $1.offset }.map { e in
-            let (k, p) = e.element
-            return Driver(k: k, label: (p < 0 ? labelDown[k] : labelUp[k]) ?? k, pts: p)
-        }
+        return out
     }
     /// fmtPts: "+3", "−10", "0".
     public static func points(_ p: Double) -> String { let r = Int(JS.round(p)); return r > 0 ? "+\(r)" : r < 0 ? "\u{2212}\(-r)" : "0" }

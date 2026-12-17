@@ -23,6 +23,21 @@ struct RecoverView: View {
                     if week, let b = s.week(c) {
                         WeekBars(theme: theme, title: b.title, note: b.note, values: b.values, labels: b.labels, line: b.line, text: b.text, today: b.today)
                             .padding(.horizontal, gutter).padding(.top, 26)
+                        if let r = s.recap(c) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                ForEach(r.rows, id: \.key) { row in
+                                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                        Text(row.key).studio(14, 400).foregroundStyle(theme.dim)
+                                        Spacer()
+                                        Text(row.value).studio(14, 500).foregroundStyle(theme.ink).multilineTextAlignment(.trailing)
+                                    }
+                                    .padding(.vertical, 10)
+                                    .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
+                                }
+                                if let t = r.tip { Text(t).studio(14, 400).foregroundStyle(theme.ink).padding(.top, 10).fixedSize(horizontal: false, vertical: true) }
+                            }
+                            .padding(.horizontal, gutter).padding(.top, 18)
+                        }
                     } else {
                         hero(s, c, theme)
                         VStack(spacing: 0) {

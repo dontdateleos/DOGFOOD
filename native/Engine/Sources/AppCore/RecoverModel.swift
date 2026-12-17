@@ -184,6 +184,48 @@ public struct RecoverScreen {
         }
     }
 
+    /// The card under the week's bars (rc-recap): short nights for Sleep; for Charge what helped
+    /// and what cost most over the week, and one thing to do.
+    public struct Recap: Equatable {
+        public struct Row: Equatable { public var key: String, value: String }
+        public var rows: [Row]
+        public var tip: String?
+    }
+    static let driverFix = [
+        "sleep": "Last night was short or broken. Tonight, in bed at your usual time with nothing to wake for.",
+        "sleepDebt": "Several short nights are adding up. An extra 30 to 45 minutes a night for four nights pays back most of it.",
+        "regularity": "Your wake time is moving around. Getting up within half an hour of the same time each day helps on its own.",
+        "bedtime": "You went to bed later than usual. Your usual bedtime counts as much as the hours.",
+        "fitFatigue": "Recent training is heavier than you have adapted to. That is normal in a hard block; an easier day or the deload brings it back.",
+        "localFatigue": "The muscles today uses are still recovering. Go lighter on them today or train something else.",
+        "form": "Recent sessions came in under your trend. A lighter week usually turns this around.",
+        "rhrTrend": "Resting heart rate has been above your normal. Common after hard weeks, late meals, alcohol, or before a cold; keep intensity easy.",
+        "rhrAcute": "Resting heart rate was high last night. Often a drink, a late meal, heat or stress.",
+        "hrvTrend": "HRV has been under your normal. Easy training and good sleep bring it back.",
+        "hrvAcute": "HRV was low last night. Often a drink, a late meal or stress.",
+        "illnessCh": "Breathing rate or skin temperature is up. You may be getting ill: rest is the fast way back.",
+        "activity": "Yesterday was much busier on your feet than usual. Keep today\u{2019}s extra walking easy.",
+        "circadian": "You are training soon after waking. A few hours later in the day reads higher."]
+    public func recap(_ c: Chip) -> Recap? {
+        let sleep = day.weekDates.map { d -> Double in d > day.today ? 0 : (records.object("entry:\(d)")?.number("durationHrs") ?? 0) }
+        let lg = sleep.filter { $0 > 0 }, under = lg.filter { $0 < 7 }.count
+        switch c {
+        case .sleep: return Recap(rows: [.init(key: "Nights under 7 h", value: "\(under) of \(lg.count)")], tip: nil)
+        case .charge:
+            let dw = ChargeWhy.driversWeek(readings.sr, days: 7)
+            let worst = dw.first { $0.pts <= -0.75 }, best = dw.last { $0.pts >= 0.75 }
+            var rows: [Recap.Row] = []
+            if let b = best { rows.append(.init(key: "Helped most", value: b.label + " " + ChargeWhy.points(b.pts))) }
+            if let w = worst { rows.append(.init(key: "Cost most", value: w.label + " " + ChargeWhy.points(w.pts))) }
+            let tip: String
+            if let w = worst, let fix = Self.driverFix[w.k] {
+                tip = fix.replacingOccurrences(of: #"^.*\.\s"#, with: "", options: .regularExpression)
+            } else { tip = under >= 2 ? "More nights of 7 h or more would lift it." : "A steady week. Keep it going." }
+            return Recap(rows: rows, tip: tip)
+        default: return nil
+        }
+    }
+
     // MARK: helpers
 
     /// Hours as people say them: 7.25 is "7 h 15".

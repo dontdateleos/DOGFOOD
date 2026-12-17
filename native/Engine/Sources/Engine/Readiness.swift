@@ -60,6 +60,8 @@ public enum Readiness {
         if h < 17 { return -0.6 * (h - 13) / 4 }
         return -0.6
     }
+    /// srComponentsAt on day i with that day's sleep debt (for the week's drivers).
+    public static func componentsOn(_ win: SignalWindow, _ i: Int) -> Parts { components(win, i, debt: sleepDebtZ(win, i)) }
     /// srComponentsAt: every input's reading on day i.
     static func components(_ win: SignalWindow, _ i: Int, debt: Double?) -> Parts {
         func at(_ name: String, acute: Bool) -> Double? {

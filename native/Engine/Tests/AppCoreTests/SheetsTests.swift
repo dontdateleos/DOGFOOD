@@ -151,3 +151,13 @@ final class BodyMetricsTests: XCTestCase {
         XCTAssertEqual(r.string("settings:birthYear"), "1990")
     }
 }
+
+final class RecoverRecapTests: XCTestCase {
+    func testRecap() {
+        let s = RecoverScreen(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
+        let c = s.recap(.charge)!, sl = s.recap(.sleep)!
+        XCTAssertEqual(c.rows.map(\.value), ["Training load balanced +7", "Sessions below your trend \u{2212}8"])
+        XCTAssertEqual(c.tip, "A lighter week usually turns this around.")
+        XCTAssertEqual(sl.rows.first?.value, "0 of 3")
+    }
+}
