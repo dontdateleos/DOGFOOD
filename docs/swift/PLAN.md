@@ -94,3 +94,14 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
     loaded with key order kept (the daily drill rotation walks it).
   - Next: answer cases for the branches above, the review's stretch/skills/deload parts, then the 26
     scenarios.
+- 2026-12-17: step 1, third pass. New answer cases from the app for branches the first ones missed:
+  `golden-planBranches` (26: injuries, sport, engine block, benchmarks, finishers, supersets, upper/lower
+  and PPL splits, goal-named lifts, skills, priority muscles, mobility assessment, races and taper, power
+  blocks, learned swaps, six weeks with a deload), `golden-warmupBranches` (9), `golden-loadBranches` (7),
+  `golden-reviewBranches` (5). `spec-cases.js` now clears the app's in-memory caches between cases: one
+  answer had carried a stale form-level cache over from the case before (the app keys that cache without the
+  morning entries' Health heart rate; harmless after a reload, not worth porting).
+  - Swift: all 26 scenarios pass; every golden case passes except plan "tennis in season" (sports, being
+    ported). 96 tests, green on Linux and macOS.
+  - The warm-up's opener ramp reads injury flags left by the last `getInjuryMovementFlags()` call, not
+    storage; the Swift side derives them from stored injuries.
