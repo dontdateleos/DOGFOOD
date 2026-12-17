@@ -224,3 +224,11 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
     browser's storage order, so the sample's Fri/Mon swap); unavailable days and off days are not shown in
     More or the week board; Export calendar and Plan check stay cut (#12, #13). The account backup has
     only been tested on made-up rows, never against the real server.
+- **2026-12-17, step 4 figures.** `tools/figures-dump.mjs` writes `spec/figures.json` (405 figures, the
+  name rules). The renderer is ported to `AppCore/Figures` and drawn by `native/App/FigureView.swift`.
+  - Checked: on Linux every SVG matches the web byte for byte (405 × 6 drawings), and 978/978 names. The
+    contact sheets (`-PMScreen figures`, `tools/figures-web.mjs`, `tools/figures-compare.py`) match on
+    810 of 810 cells. Sheets are in `docs/swift/screens/figures/`.
+  - Shown: the hero on the lift being logged (shot `loghero`), and the drill rows (all or none, as on the web).
+  - Not done: How-to has no native sheet yet. The web animates only the 3 figures nearest mid-screen;
+    native animates every one on screen.
