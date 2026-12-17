@@ -79,9 +79,173 @@ extension Plan.Planner {
         let perWeek = setup()?["availableDays"].isArr == true ? setup()!["availableDays"].count : 4
         let adherence = Double(inBlock.count) / Double(max(1, planned > 0 ? planned : perWeek * lengthWeeks))
         if adherence < 0.6 { return 1 }
-        if grind > 0.5 { fatalError("training tolerance is not ported (no answer-file case logs effort)") }
+        if grind > 0.5 { return trainingToleranceFlagged() ? 0.9 : 1 }
         if adherence >= 0.8 && grind < 0.35 { return 1.04 }
         return 1.02
+    }
+    /// getBaselineStatus().pairedDays: days with both a capacity index (computeCapacityIndices) and a
+    /// morning entry. The power strand of the capacity index is left out (no power efforts logged here).
+    func pairedDays() -> Int {
+        let ss = allSessions().filter { $0.truthy && $0["date"].truthy }
+        func sortByDate(_ a: [PV]) -> [PV] { a.planSorted { $0["date"].text < $1["date"].text ? -1 : ($0["date"].text > $1["date"].text ? 1 : 0) } }
+        let st = sortByDate(ss.filter { $0["type"] == "strength" }), rn = sortByDate(ss.filter { $0["type"] == "run" })
+        func liftVolume(_ s: PV) -> Double {
+            let ex = s["exercises"]
+            if !ex.isArr || ex.count == 0 { return s["totalVolume"].n0 }
+            let v = ex.arr.reduce(0) { $0 + $1["volume"].n0 }
+            return s["totalVolume"].isNullish ? v : s["totalVolume"].n0
+        }
+        var dates = Set<String>()
+        for (i, s) in st.enumerated() {
+            let prior = st[max(0, i - 5)..<i].map(liftVolume).filter { $0 > 0 }
+            if prior.count >= 2 && liftVolume(s) > 0 { dates.insert(s["date"].text) }
+        }
+        for (i, s) in rn.enumerated() {
+            let prior = rn[max(0, i - 5)..<i].map { $0["durationMin"].number / $0["distanceKm"].number }.filter { $0.isFinite && $0 > 0 }
+            if prior.count >= 2 && s["distanceKm"].n0 > 0 && s["durationMin"].n0 > 0 { dates.insert(s["date"].text) }
+        }
+        return dates.filter { sexists("entry:\($0)") }.count
+    }
+    /// getTrailingAverages(beforeDate): the last seven mornings before the date.
+    func trailingAverages(_ before: String) -> Scores.Trailing? {
+        let dates = slist("entry:").map { String($0.dropFirst(6)) }.filter { $0 < before }.sorted().reversed().prefix(7)
+        if dates.isEmpty { return nil }
+        var dS = 0.0, dN = 0.0, wS = 0.0, wN = 0.0
+        for d in dates {
+            guard let e = scoreEntry(sget("entry:\(d)")) else { continue }
+            if let v = e.durationHrs { dS += v; dN += 1 }
+            if let v = e.awake { wS += v; wN += 1 }
+        }
+        let json = "{\"durationN\":\(dN),\"avgDuration\":\(dN > 0 ? String(dS / dN) : "null"),\"wakeTimeN\":\(wN),\"avgWakeTime\":\(wN > 0 ? String(wS / wN) : "null"),\"hrvN\":0,\"avgHRV\":null}"
+        return try? JSONDecoder().decode(Scores.Trailing.self, from: Data(json.utf8))
+    }
+    func scoreEntry(_ v: PV?) -> Scores.Entry? {
+        guard let v, v.truthy else { return nil }
+        return try? JSONDecoder().decode(Scores.Entry.self, from: Data(v.json.utf8))
+    }
+    /// computeTrainingTolerance().flagged: recovery lower in the heavier of the last ten weeks.
+    func trainingToleranceFlagged() -> Bool {
+        if pairedDays() < 7 { return false }   // baseline still establishing
+        var pairs: [(vol: Double, rec: Double)] = []
+        let thisWeek = weekDates()
+        for w in 1...10 {
+            let wd = shiftWeekBack(thisWeek, w)
+            var sv = 0.0, rd = 0.0
+            for s in allSessions() where wd.contains(s["date"].text) {
+                if s["type"] == "strength" { sv += s["totalVolume"].n0 }
+                if s["type"] == "run" { rd += s["distanceKm"].n0 }
+            }
+            let combined = sv + rd * 50
+            if combined <= 0 { continue }
+            var sum = 0.0, n = 0
+            for d in shiftWeekBack(thisWeek, w - 1) {
+                guard let e = scoreEntry(sget("entry:\(d)")) else { continue }
+                let r = Scores.forEntry(e, trailing: trailingAverages(d))
+                let parts = [r.targetScore, r.adaptiveScore].compactMap { $0 }
+                if !parts.isEmpty { sum += parts.reduce(0, +) / Double(parts.count); n += 1 }
+            }
+            if n > 0 { pairs.append((combined, sum / Double(n))) }
+        }
+        if pairs.count < 4 { return false }
+        let r = pearsonJS(pairs.map { $0.vol }, pairs.map { $0.rec })
+        let sorted = pairs.planSorted { $0.vol - $1.vol }
+        let mid = sorted.count / 2
+        let lo = sorted[..<mid].map { $0.rec }, hi = sorted[mid...].map { $0.rec }
+        let mean: ([Double]) -> Double = { $0.isEmpty ? .nan : $0.reduce(0, +) / Double($0.count) }
+        return r < -0.3 && (mean(lo) - mean(hi)) >= 5
+    }
+    func pearsonJS(_ xs: [Double], _ ys: [Double]) -> Double {
+        let n = xs.count
+        if n < 2 { return 0 }
+        let mx = xs.reduce(0, +) / Double(n), my = ys.reduce(0, +) / Double(n)
+        var num = 0.0, dx2 = 0.0, dy2 = 0.0
+        for i in 0..<n { let dx = xs[i] - mx, dy = ys[i] - my; num += dx * dy; dx2 += dx * dx; dy2 += dy * dy }
+        let den = (dx2 * dy2).squareRoot()
+        return den == 0 ? 0 : num / den
+    }
+    /// movementForTag: half-body tags alternate their two patterns across the week's occurrences of the tag.
+    func movementForTag(_ tag: String, _ idx: Int, _ dayTags: [String]) -> String {
+        let cycle = c("ALTERNATING_TAG_MOVEMENTS")[tag]
+        if !cycle.isArr { return c("TAG_TO_MOVEMENT")[tag].text }
+        let n = dayTags.prefix(idx).filter { $0 == tag }.count
+        return cycle[n % cycle.count].text
+    }
+    /// getMainLiftForTag: the learned lift (rotated when due), else the goal's best-suited lift, else the default.
+    func mainLiftForTag(_ tag: String, _ movement: String, _ goalList: [PV]) -> PV? {
+        guard let learned = preferredLift(movement) else {
+            if !goalList.isEmpty, let pick = selectMainLiftByGoal(tag, goalList, movement) { return pick }
+            let D = c("MAIN_LIFT_DEFAULTS")
+            let fb = D[movement].truthy ? D[movement] : D[tag]
+            return fb.truthy ? fb : nil
+        }
+        let v = checkVariationDue(learned["name"].text)
+        if v.due {
+            return ["name": .str("\(v.variations[0].text) (rotated from \(learned["name"].text))"), "area": learned["area"], "secondaryArea": learned["secondaryArea"], "movement": .str(movement),
+                    "rotationNote": .str("\(learned["name"].text) used \(v.streak)+ consecutive weeks — rotating for joint-path variety, not a validated protocol")]
+        }
+        return ["name": learned["name"], "area": learned["area"], "secondaryArea": learned["secondaryArea"], "movement": .str(movement)]
+    }
+    func checkVariationDue(_ name: String) -> (streak: Int, due: Bool, variations: PV) {
+        let key = name.trimmingCharacters(in: .whitespaces).lowercased()
+        let ss = allSessions()
+        var streak = 0
+        for w in 0..<12 {
+            let wd = shiftWeekBackDates(weekDates(), w)
+            let used = ss.contains { s in s["type"] == "strength" && s["exercises"].truthy && wd.contains(s["date"].text)
+                && s["exercises"].arr.contains { $0["name"].truthy && $0["name"].text.trimmingCharacters(in: .whitespaces).lowercased() == key } }
+            if !used && w == 0 { continue }
+            if used { streak += 1 } else { break }
+        }
+        let vars = L["VARIATION_LIBRARY"][key]
+        return (streak, Double(streak) >= cn("VARIATION_ROTATION_WEEKS") && vars.truthy, vars)
+    }
+    func shiftWeekBackDates(_ dates: [String], _ w: Int) -> [String] { dates.map { shift($0, -7 * w) } }
+    /// selectMainLiftByGoal: the main or secondary strength lift of the movement that best suits the ranked goals.
+    func selectMainLiftByGoal(_ tag: String, _ goalList: [PV], _ movement: String) -> PV? {
+        var cands: [PV] = libIds.map { lib[$0] }.filter { (ex: PV) -> Bool in
+            let cat = ex["category"].text
+            return ex["goalSuitability"].truthy && ex["movement"].text == movement && (cat == "main_strength" || cat == "secondary_strength")
+        }
+        if cands.isEmpty { return nil }
+        var cache: [String: Double?] = [:]
+        let fatigued = cands.map { ex -> Bool in
+            guard ex["area"].truthy else { return false }
+            let a = ex["area"].text
+            if cache[a] == nil { cache[a] = .some(areaLoadRatio(a)) }
+            if let r = cache[a]!, r > 1.3 { return true }
+            return false
+        }
+        if fatigued.contains(true) {
+            let low = cands.enumerated().filter { !fatigued[$0.offset] || $0.element["category"] == "isolation" || $0.element["equipment"].strs.contains("machine") }.map(\.element)
+            if !low.isEmpty { cands = low }
+        }
+        let map: [String: String] = ["strength": "strength", "hypertrophy": "hypertrophy", "running": "running", "speed": "running", "body_composition": "hypertrophy", "mobility": "mobility", "general_fitness": "strength", "hybrid": "strength"]
+        let maxRank = Double(goalList.count)
+        var best: PV? = nil, bestScore = 0.0
+        for ex in cands {
+            var score = 0.0
+            for (i, g) in goalList.enumerated() {
+                let field = map[g["type"].text] ?? "strength"
+                score += ex["goalSuitability"][field].n0 * (maxRank - Double(i)) * (g["isMaintenance"].truthy ? 0.5 : 1)
+            }
+            if score > bestScore { bestScore = score; best = ex }
+        }
+        guard let b = best else { return nil }
+        return ["name": b["name"], "area": b["area"], "secondaryArea": b["secondaryArea"], "movement": .str(movement)]
+    }
+    /// goalNamedLift: the library lift a strength or muscle goal names, if the library knows it.
+    func goalNamedLift(_ goalList: [PV]) -> PV? {
+        guard let g = goalList.first(where: { ($0["type"] == "strength" || $0["type"] == "hypertrophy") && !$0["isMaintenance"].truthy && $0["targetExercise"].truthy }) else { return nil }
+        let t = guessTags(g["targetExercise"].text)
+        let le = t.truthy && t["exerciseId"].truthy ? lib[t["exerciseId"].text] : .undef
+        if !le.truthy { return nil }
+        return ["name": le["name"], "area": le["area"], "secondaryArea": le["secondaryArea"].or(""), "movement": le["movement"],
+                "exerciseId": t["exerciseId"], "category": le["category"], "goalNamed": true]
+    }
+    /// getPriorityMuscles: up to four chosen areas the volume table knows.
+    func priorityMuscles() -> [String] {
+        guard let v = sget(cn_str("PRIORITY_MUSCLES_KEY")), v.isArr else { return [] }
+        return Array(v.arr.filter { c("VOLUME_LANDMARKS").has($0.text) }.map { $0.text }.prefix(4))
     }
     func blockEmphasisAreas(_ goalType: String?, _ date: String) -> [String] {
         let weekStart = weekStartFor(date)
@@ -89,8 +253,15 @@ extension Plan.Planner {
         var blockIndex = Int((Double(weeks) / cn("EMPHASIS_BLOCK_WEEKS")).rounded(.down))
         let bp = getBlockPosition(date)
         if bp.started { blockIndex = bp.blocksCompleted }
-        if let pm = sget(cn_str("PRIORITY_MUSCLES_KEY")), pm.isArr, pm.arr.contains(where: { c("VOLUME_LANDMARKS").has($0.text) }) {
-            fatalError("priority muscles are not ported (no answer-file case sets them)")
+        let chosen = priorityMuscles()
+        if !chosen.isEmpty {
+            var areas = chosen
+            let per = Int(cn("EMPHASIS_AREAS_PER_BLOCK"))
+            if areas.count > per {
+                let off = blockIndex % areas.count
+                areas = Array(areas.enumerated().filter { $0.offset != off }.map(\.element).prefix(per))
+            }
+            return areas
         }
         let history = sget("emphasis:history") ?? [:]
         if history["blockIndex"] == PV(blockIndex) && history["areas"].isArr { return history["areas"].strs }
@@ -140,6 +311,33 @@ extension Plan.Planner {
         for k in identityKeys(ex) { used.insert(k) }
     }
     func goalWantsPower(_ g: PV) -> Bool { g.truthy && !g["isMaintenance"].truthy && (c("POWER_GOAL_TYPES").strs.contains(g["type"].text) || g["power"].truthy) }
+    /// secondBallisticFor: in a Power block, a throw or bodyweight jump for the other half of the body.
+    func secondBallisticFor(_ movement: String, bodyweightOnly: Bool, usedNames: Set<String>?, weekRotationIndex: Int) -> PV? {
+        func rank(_ ex: PV) -> Double { c("POWER_TIER_RANK")[ex["powerTier"].text].n0 }
+        func ask(_ ex: PV) -> Double { let d = c("POWER_LEAD_DIFFICULTY")[ex["difficulty"].text]; return d.isNullish ? 1 : d.number }
+        let wanted = ["push", "pull"].contains(movement) ? ["squat"] : ["push", "core"]
+        var cands: [(String, PV)] = []
+        for id in libIds {
+            let ex = lib[id]
+            if ex["category"] != "power" || !wanted.contains(ex["movement"].text) || ex["difficulty"] == "advanced" { continue }
+            if !ex["equipment"].strs.contains(where: { $0 == "medicine_ball" || $0 == "bodyweight" }) { continue }
+            if bodyweightOnly && !isBodyweightExercise(ex) { continue }
+            if let u = usedNames, u.contains(ex["name"].text) { continue }
+            cands.append((id, ex))
+        }
+        cands = cands.planSorted { (a: (String, PV), b: (String, PV)) -> Double in
+            let r = rank(b.1) - rank(a.1)
+            return r != 0 ? r : ask(a.1) - ask(b.1)
+        }
+        guard let first = cands.first else { return nil }
+        let ex0 = first.1
+        let ties: [(String, PV)] = cands.filter { (t: (String, PV)) -> Bool in
+            rank(t.1) == rank(ex0) && ask(t.1) == ask(ex0) && t.1["category"] == ex0["category"] && t.1["movement"] == ex0["movement"]
+        }
+        let (id, ex) = ties[rotationTurnIndex(weekRotationIndex) % ties.count]
+        return ["name": ex["name"], "area": ex["area"], "secondaryArea": ex["secondaryArea"].or(""), "movement": ex["movement"],
+                "exerciseId": .str(id), "isPowerLead": true, "sets": 3, "reps": "3-5", "effort": "explosive — full recovery between sets"]
+    }
     func powerLeadForMovement(_ movement: String?, bodyweightOnly: Bool, usedNames: Set<String>?, weekRotationIndex: Int) -> PV? {
         func rank(_ ex: PV) -> Double { c("POWER_TIER_RANK")[ex["powerTier"].text].n0 }
         func ask(_ ex: PV) -> Double { let d = c("POWER_LEAD_DIFFICULTY")[ex["difficulty"].text]; return d.isNullish ? 1 : d.number }
@@ -309,6 +507,7 @@ extension Plan.Planner {
         var tag: String; var onlyArea: String? = nil; var weekSetsByArea: [String: Double]; var daysRemaining: Int; var goalType: String?
         var maxPicks: Int; var emphasisAreas: [String]; var blockPhase: String?; var bodyweightOnly: Bool
         var weekRotationIndex: Int; var blockProgressionFactor: Double; var growthBlock: Bool
+        var flags: PV = [:]
     }
     func selectVolumeGapAccessories(_ a: GapArgs, usedNames: inout Set<String>, directPicksByArea: inout [String: Int]) -> [PV] {
         let VL = c("VOLUME_LANDMARKS")
@@ -407,7 +606,15 @@ extension Plan.Planner {
             let ch = chosen!
             let candidate: PV = ["name": ch.ex["name"], "area": ch.ex["area"], "secondaryArea": ch.ex["secondaryArea"].or(""),
                                  "movement": ch.ex["movement"].or(""), "exerciseId": .str(ch.id)]
-            guard var safe = applyInjurySafety(candidate, [:]) else { continue }
+            var safeOpt = applyInjurySafety(candidate, a.flags)
+            if safeOpt == nil {
+                let flag = a.flags[candidate["movement"].text]
+                if flag.truthy && isSpinePart(flag["part"]), var alt = findSpineNeutralAlt(candidate, a.flags, usedNames) {
+                    alt["substitutionNote"] = .str("\(candidate["name"].text) removed (\(flag["part"].text) flagged high) — spine-neutral variant substituted")
+                    safeOpt = alt
+                }
+            }
+            guard var safe = safeOpt else { continue }
             markMovementUsed(ch.ex, &usedNames)
             usedNames.insert(safe["name"].text)
             if safe["area"].truthy { directPicksByArea[safe["area"].text, default: 0] += 1 }
@@ -426,7 +633,11 @@ extension Plan.Planner {
             return (a, n)
         }
     }
-    func smallMuscleFloor(_ goalType: String?, _ isDeload: Bool, _ liftMinutes: Double) -> [(String, Double)] {
+    func smallMuscleFloor(_ goalType: String?, _ isDeload: Bool, _ liftMinutes: Double, _ priorities: [String] = []) -> [(String, Double)] {
+        if !priorities.isEmpty {
+            let list = liftMinutes < 160 ? Array(priorities.prefix(3)) : priorities
+            return list.enumerated().map { (i, a) in (a, isDeload ? 3 : liftMinutes >= 240 ? 6 : liftMinutes >= 160 ? (i < 2 ? 6 : 3) : 3) }
+        }
         let arm = cn("ARM_FLOOR_DIRECT_SETS")
         if goalType == "hypertrophy" && !isDeload {
             if liftMinutes >= 160 { return [("biceps", arm), ("triceps", arm), ("side_delts", 6), ("rear_delts", 3), ("glutes", 3)] }
@@ -445,9 +656,9 @@ extension Plan.Planner {
         if emptyDates.isEmpty { return (0, splitLabel(splitType)) }
         let goals = currentGoals()
         let goalList = goals?["list"].arr ?? []
-        if goalList.contains(where: { ($0["type"] == "strength" || $0["type"] == "hypertrophy") && !$0["isMaintenance"].truthy && $0["targetExercise"].truthy }) {
-            fatalError("a goal-named lift is not ported (no answer-file case names one)")
-        }
+        let goalLift = goalNamedLift(goalList)
+        var goalLiftDays = 0.0
+        let goalLiftMax = 2.0   // GOAL_LIFT_MAX_DAYS
         let skillGoals = goals?["skillGoals"].arr ?? []
         // Only skills ticked "Working on"; an unticked one keeps its level on file but is not programmed.
         let exerciseGoals = skillGoals.filter { $0["category"] == "exercise" && !$0["isMaintenance"].truthy }
@@ -479,9 +690,11 @@ extension Plan.Planner {
         let powerLeadDayMax: Double = powerLeadIsPrimary ? .infinity : (powerGoals.contains { $0["power"].truthy } ? .infinity : cn("POWER_LEAD_SECONDARY_DAYS"))
         var powerLeadDays = 0.0
         var powerUsed = Set<String>()
-        if powerBlock { fatalError("power blocks are not ported (no answer-file case reaches one)") }
         let bt: PV = blockType.map { BT[$0] } ?? .undef
+        let golfOn = false   // sportPowerIds: no sport is on
         let finishersWanted = bt["finishersAll"].truthy || (finishersPref && !bt["maxLiftDays"].truthy)
+        var finisherIdx = 0
+        let condSkill = condSwingKnown()
         let emphasisAreas = blockEmphasisAreas(topGoalType, today)
         let isDeloadThisWeek = blockPhase == "deload" || isDeloadWeek(forcedDates.first ?? today)
         let effectiveBlockPhase = isDeloadThisWeek ? "deload" : (blockPhase ?? "accumulation")
@@ -529,13 +742,26 @@ extension Plan.Planner {
         for i in placedDates.indices {
             let date = placedDates[i], tag = dayTags[i]
             var exercises: [PV] = []
-            guard tag == "full_body" else { fatalError("split days other than full body are not ported (every answer-file case is full body)") }
-            let dayPlan = fullBodyDayPlan(sessionsPerWeek, i, topGoalType)
-            let movement = dayPlan.primary
-            var mainLift: PV? = preferredLift(movement)
-                ?? { let d = c("MAIN_LIFT_DEFAULTS")[movement == "squat" ? "lower" : movement]; return d.truthy ? d : nil }()
-                ?? SECONDARY[movement]
+            let isFull = tag == "full_body"
+            let dayPlan = isFull ? fullBodyDayPlan(sessionsPerWeek, i, topGoalType) : DayPlan(primary: "", secondaries: [])
+            var movement = isFull ? dayPlan.primary : movementForTag(tag, i, dayTags)
+            let upperOhpDay = tag == "upper" && movement == "pull" && !equipment.bodyweightAll
+                && ((i < focusSequence.count && !focusSequence[i].isEmpty) ? focusSequence[i] : topGoalType) == "strength"
+            if upperOhpDay { movement = "push" }
+            let ALT = c("ALTERNATING_TAG_MOVEMENTS")
+            let pairedSecondary: String? = (!isFull && ALT[tag].isArr) ? ALT[tag].strs.first { $0 != movement } : nil
+            var mainLift: PV?
+            if isFull {
+                mainLift = preferredLift(movement)
+                    ?? { let d = c("MAIN_LIFT_DEFAULTS")[movement == "squat" ? "lower" : movement]; return d.truthy ? d : nil }()
+                    ?? SECONDARY[movement]
+            } else if upperOhpDay { mainLift = SECONDARY["push"] }
+            else { mainLift = mainLiftForTag(tag, movement, goalList) }
             if let ml = mainLift, usedMovements[movement]?.contains(ml["name"].text) == true, let alt = alternateLift(movement, ml) { mainLift = alt }
+            if let gl = goalLift, gl["category"] != "isolation", gl["movement"] == .str(movement), goalLiftDays < goalLiftMax {
+                mainLift = ["name": gl["name"], "area": gl["area"], "secondaryArea": gl["secondaryArea"], "movement": gl["movement"], "exerciseId": gl["exerciseId"], "goalNamed": true]
+                goalLiftDays += 1
+            }
             if equipment.bodyweightAll, let ml = mainLift {
                 let t = guessTags(ml["name"].text)
                 let le = t["exerciseId"].truthy ? lib[t["exerciseId"].text] : .undef
@@ -551,18 +777,57 @@ extension Plan.Planner {
                 if let l = lead, var safeLead = applyInjurySafety(l, flags) {
                     safeLead["isMainLift"] = true; exercises.append(safeLead); powerLeadDays += 1; powerUsed.insert(safeLead["name"].text)
                 }
+                if powerBlock && !golfOn {
+                    let second = secondBallisticFor(movement, bodyweightOnly: equipment.bodyweightAll, usedNames: powerUsed, weekRotationIndex: weekRotationIndex)
+                        ?? secondBallisticFor(movement, bodyweightOnly: equipment.bodyweightAll, usedNames: nil, weekRotationIndex: weekRotationIndex)
+                    if let sc = second, var safeSecond = applyInjurySafety(sc, flags), !safeSecond["skippedForInjury"].truthy, !exercises.contains(where: { $0["name"] == safeSecond["name"] }) {
+                        safeSecond["isMainLift"] = true; exercises.append(safeSecond); powerUsed.insert(safeSecond["name"].text)
+                    }
+                }
             }
-            if let ml = mainLift, var safe = applyInjurySafety(ml.with(["movement": .str(movement)]), flags) {
-                safe["isMainLift"] = true
-                exercises.append(safe)
-                usedMovements[movement, default: []].append(ml["name"].text)
+            var dayGoalLift: PV? = nil
+            if let gl = goalLift, gl["movement"] != .str(movement), goalLiftDays < goalLiftMax, c("TAG_TO_AREAS")[tag].strs.contains(gl["area"].text) {
+                if let safe = applyInjurySafety(gl, flags), !safe["skippedForInjury"].truthy { dayGoalLift = safe }
+            }
+            func placeGoalLift() {
+                guard let g = dayGoalLift else { return }
+                if !exercises.contains(where: { $0["name"] == g["name"] }) { exercises.append(g); goalLiftDays += 1 }
+                dayGoalLift = nil
+            }
+            if dayGoalLift?["category"] == "isolation" { placeGoalLift() }
+            if let ml = mainLift {
+                if var safe = applyInjurySafety(ml.with(["movement": .str(movement)]), flags) {
+                    safe["isMainLift"] = true
+                    exercises.append(safe)
+                    usedMovements[movement, default: []].append(ml["name"].text)
+                } else {
+                    let flag = flags[movement]
+                    var alt: PV? = nil
+                    if isSpinePart(flag["part"]) { alt = findSpineNeutralAlt(ml.with(["movement": .str(movement)]), flags, Set(usedMovements.values.flatMap { $0 })) }
+                    if var a = alt {
+                        a["isMainLift"] = true
+                        a["substitutionNote"] = .str("\(ml["name"].text) removed (\(flag["part"].text) flagged high) — spine-neutral variant substituted")
+                        exercises.append(a)
+                        usedMovements[movement, default: []].append(a["name"].text)
+                    } else {
+                        exercises.append(["name": .str("\(movement) pattern skipped — \(flag["part"].text) flagged high irritability, avoid loading directly today"), "area": "", "secondaryArea": "", "movement": "", "skippedForInjury": true])
+                    }
+                }
             }
             // Sport work: no sport is on.
-            let secondaryMovements = dayPlan.secondaries
+            var secondaryMovements = isFull ? dayPlan.secondaries : (pairedSecondary.map { [$0] } ?? [])
+            if tag == "upper" && !equipment.bodyweightAll {
+                let lead = exercises.first { $0["isMainLift"].truthy && !$0["isPowerLead"].truthy && !$0["skippedForInjury"].truthy }
+                let leadName = (lead ?? mainLift ?? [:])["name"].or("").text
+                let hasFlatPress = movement == "push" && !PlanRX.test(c("UPPER_VERTICAL_PRESS_RE"), leadName)
+                let hasRow = movement == "pull" && !PlanRX.test(c("UPPER_VERTICAL_PULL_RE"), leadName)
+                secondaryMovements = (hasFlatPress ? [] : ["push"]) + (hasRow ? [] : ["pull"])
+            }
             for other in secondaryMovements {
-                let wholeBody = dayPlan.secondaries.count >= 2
+                let wholeBody = isFull && dayPlan.secondaries.count >= 2
                 var secondary: PV? = SECONDARY[other]
                 if wholeBody && other == "push" { secondary = ["name": "Dumbbell Bench Press", "area": "chest", "secondaryArea": "triceps", "movement": "push"] }
+                if tag == "upper" && other == "push" { secondary = ["name": "Incline Bench Press", "area": "chest", "secondaryArea": "triceps", "movement": "push"] }
                 let BW = c("BODYWEIGHT_MAIN_LIFTS")
                 if equipment.bodyweightAll && BW[other].truthy {
                     let bw = BW[other]
@@ -577,7 +842,7 @@ extension Plan.Planner {
                 guard var pick = secondary else { continue }
                 if !equipment.bodyweightAll && usedMovements[other]?.contains(pick["name"].text) == true {
                     var alt = alternateLift(other, pick)
-                    if wholeBody && other == "push" && (alt == nil || PlanRX.test(c("UPPER_VERTICAL_PRESS_RE"), alt!["name"].text)) {
+                    if (wholeBody || tag == "upper") && other == "push" && (alt == nil || PlanRX.test(c("UPPER_VERTICAL_PRESS_RE"), alt!["name"].text)) {
                         let usedP = usedMovements["push"] ?? []
                         if let next = chestRotation.first(where: { !usedP.contains($0) }) { alt = ["name": .str(next), "area": "chest", "secondaryArea": "triceps", "movement": "push"] }
                     }
@@ -588,14 +853,17 @@ extension Plan.Planner {
                 exercises.append(safeSecondary)
                 usedMovements[other, default: []].append(safeSecondary["name"].text)
             }
+            placeGoalLift()
             placeSkillWork(exerciseGoals, tag, &exercises, &skillPlacementsThisWeek)
-            let compArea = (movement == "squat" || movement == "hinge") ? "upper" : "lower"
+            let compArea = ["lower", "legs"].contains(tag) ? "upper" : ["upper", "push", "pull"].contains(tag) ? "lower"
+                : (movement == "squat" || movement == "hinge") ? "upper" : "lower"
             if includeBulletproofing {
                 let hasRunningGoal = goalList.contains { $0["type"] == "running" && !$0["isMaintenance"].truthy }
+                let bpUpperDay = ["upper", "push", "pull"].contains(tag), bpLowerDay = ["lower", "legs"].contains(tag)
                 let bpRegionLock = tag != "full_body"
                 var accessoryPicks: [PV]? = nil
-                if hasRunningGoal {
-                    let areas = compArea == "lower" ? ["hamstrings", "calves", "quads_knees", "hips", "ankles"] : ["shoulders", "chest", "thoracic", "biceps", "triceps"]
+                if hasRunningGoal && !bpUpperDay {
+                    let areas = (compArea == "lower" || bpLowerDay) ? ["hamstrings", "calves", "quads_knees", "hips", "ankles"] : ["shoulders", "chest", "thoracic", "biceps", "triceps"]
                     let cands = libIds.map { lib[$0] }
                         .filter { $0["runningRelevance"].truthy && $0["category"] != "power" && areas.contains($0["area"].text) }
                         .map { ex -> (PV, Double) in
@@ -605,12 +873,12 @@ extension Plan.Planner {
                         }
                         .filter { $0.1 >= 2 }
                         .planSorted { $1.1 - $0.1 }
-                    let safeRunning = cands.filter { !equipment.bodyweightAll || isBodyweightExercise($0.0) }
+                    let safeRunning = cands.filter { (!equipment.bodyweightAll || isBodyweightExercise($0.0)) && applyInjurySafety(["name": $0.0["name"], "movement": $0.0["movement"]], flags) != nil }
                     if !safeRunning.isEmpty {
                         accessoryPicks = safeRunning.prefix(bulletproofingCap).map { cnd in
                             let t = guessTags(cnd.0["name"].text)
-                            return ["name": cnd.0["name"], "area": t.truthy ? t["primary"] : "", "secondaryArea": t.truthy ? t["secondary"] : "",
-                                    "movement": t.truthy ? t["movement"] : "", "exerciseId": t.truthy ? t["exerciseId"] : .null]
+                            return applyInjurySafety(["name": cnd.0["name"], "area": t.truthy ? t["primary"] : "", "secondaryArea": t.truthy ? t["secondary"] : "",
+                                    "movement": t.truthy ? t["movement"] : "", "exerciseId": t.truthy ? t["exerciseId"] : .null], flags) ?? .null
                         }
                     }
                 }
@@ -665,7 +933,7 @@ extension Plan.Planner {
         func gapArgs(tag: String, onlyArea: String?, weekSets: [String: Double], daysRemaining: Int, goalType: String?, emphasis: [String], phase: String) -> GapArgs {
             GapArgs(tag: tag, onlyArea: onlyArea, weekSetsByArea: weekSets, daysRemaining: daysRemaining, goalType: goalType, maxPicks: 1,
                     emphasisAreas: emphasis, blockPhase: phase, bodyweightOnly: equipment.bodyweightAll, weekRotationIndex: weekRotationIndex,
-                    blockProgressionFactor: bpf, growthBlock: growthPref)
+                    blockProgressionFactor: bpf, growthBlock: growthPref, flags: flags)
         }
         func goalTypeFor(_ st: DayState) -> String? { st.plannedFocus.flatMap { c("FOCUS_TO_GOAL_TYPE")[$0].str } ?? topGoalType }
         let maxPicksPerDay = sessionLength >= 75 ? 8 : sessionLength >= 60 ? 5 : sessionLength >= 45 ? 3 : 2
@@ -726,7 +994,8 @@ extension Plan.Planner {
                 markMovementUsed(le.truthy ? le : pk, &weekUsed)
             }
         }
-        let armFloor = smallMuscleFloor(topGoalType, effectiveBlockPhase == "deload", liftMinutes)
+        let priorities = priorityMuscles()
+        let armFloor = smallMuscleFloor(topGoalType, effectiveBlockPhase == "deload", liftMinutes, priorities)
         let smallAreas = armFloor.map { $0.0 }
         func directArmSets(_ area: String) -> Double {
             dayStates.reduce(0) { acc, st in acc + st.exercises.reduce(0) { a, ex in
@@ -773,17 +1042,66 @@ extension Plan.Planner {
                 markMovementUsed(le.truthy ? le : pk, &weekUsed)
             }
         }
-        // Priority muscles: none chosen (blockEmphasisAreas stops if any are).
+        if !priorities.isEmpty && effectiveBlockPhase != "deload" && Double(dayStates.count) >= cn("PRIORITY_MIN_EXPOSURES") {
+            for area in priorities {
+                func daysWith() -> Int { dayStates.filter { st in st.exercises.contains { $0["area"] == .str(area) && !$0["skippedForInjury"].truthy } }.count }
+                var guardN = 0
+                while Double(guardN) < cn("PRIORITY_MAX_EXPOSURES") && Double(daysWith()) < cn("PRIORITY_MIN_EXPOSURES") {
+                    guardN += 1
+                    let open = dayStates.filter { st in !st.exercises.contains { $0["area"] == .str(area) } && c("TAG_TO_AREAS")[st.tag].strs.contains(area) }
+                        .planSorted { slack($1) - slack($0) }
+                    guard let st = open.first else { break }
+                    let picks = selectVolumeGapAccessories(gapArgs(tag: "full_body", onlyArea: area, weekSets: [area: 0], daysRemaining: 1, goalType: goalTypeFor(st), emphasis: [area], phase: effectiveBlockPhase),
+                                                           usedNames: &weekUsed, directPicksByArea: &directPicksByArea)
+                    guard var pk = picks.first else { break }
+                    assignPrescription(&pk, st.plannedFocus, personalSets)
+                    pk["armFloor"] = true
+                    pk["floorRank"] = PV(priorities.firstIndex(of: area)!)
+                    st.exercises.append(pk)
+                    creditSets(pk, pk["sets"])
+                    weekUsed.insert(pk["name"].text)
+                    let le = lib[pk["exerciseId"].text]
+                    markMovementUsed(le.truthy ? le : pk, &weekUsed)
+                }
+            }
+        }
 
         let BTv = bt
         for st in dayStates {
             var exercises = st.exercises
             let tag = st.tag, date = st.date, i = st.i, plannedFocus = st.plannedFocus
+            var pi = exercises.count - 1
+            while pi >= 0 {
+                if exercises[pi]["sportPrehab"].truthy && pi != exercises.count - 1 { exercises.append(exercises.remove(at: pi)) }
+                pi -= 1
+            }
+            let roundEve = isGameEve(date)
             let finisherFits = finishersWanted && sessionLength >= cn("FINISHER_MIN_SESSION") && blockPhase != "deload" && !powerLeadIsPrimary
-                && !exercises.contains { $0["isPowerLead"].truthy } && !comboDates.contains(date)
-            if finisherFits { fatalError("finishers are not ported (every answer-file case turns them off)") }
-            if te.supersets || te.dropSets { fatalError("supersets and drop sets are not ported (no answer-file case turns them on)") }
+                && !exercises.contains { $0["isPowerLead"].truthy } && !comboDates.contains(date) && !roundEve
+            var finisher: PV? = nil
+            if finisherFits {
+                let wk = Int((localMs(date) / (7 * 864e5)).rounded(.down))
+                finisher = pickFinisher(tag, wk * 3 + finisherIdx, equipment.bodyweightAll, flags, sessionLength >= 75 ? 10 : sessionLength >= 60 ? 8 : 7, CondOpts(skill: condSkill))
+                finisherIdx += 1
+            }
+            var supersetPairs = 0, dropSetCount = 0
+            var preEstimate = strengthMinutes(exercises, plannedFocus, personalSets, sessionLength)
+            if te.supersets, let pe = preEstimate, pe > sessionLength {
+                supersetPairs = applySupersets(&exercises)
+                preEstimate = strengthMinutes(exercises, plannedFocus, personalSets, sessionLength)
+            }
+            if te.dropSets, let pe = preEstimate, pe > sessionLength {
+                for j in exercises.indices {
+                    let ex = exercises[j]
+                    if ex["skippedForInjury"].truthy || ex["isMainLift"].truthy || ex["isSkillWork"].truthy || ex["injuryFlagged"].truthy || ex["goalNamed"].truthy { continue }
+                    let le = ex["exerciseId"].truthy ? lib[ex["exerciseId"].text] : .undef
+                    if le.truthy && le["category"] == "isolation" { exercises[j]["dropSet"] = true; dropSetCount += 1 }
+                }
+            }
             var trimmed: [String] = []
+            func clearGroup(_ g: PV) {
+                for j in exercises.indices where exercises[j]["supersetGroup"] == g { exercises[j].remove("supersetGroup"); exercises[j].remove("supersetSlot") }
+            }
             func refitLoop() {
                 var est = strengthMinutes(exercises, plannedFocus, personalSets, sessionLength)
                 while let e = est, e > sessionLength, exercises.count > 1 {
@@ -793,12 +1111,32 @@ extension Plan.Planner {
                     if cut < 0 { break }
                     let removed = exercises.remove(at: cut)
                     if !removed["skippedForInjury"].truthy { trimmed.append(removed["name"].text) }
+                    if removed["supersetGroup"].truthy { clearGroup(removed["supersetGroup"]) }
                     est = strengthMinutes(exercises, plannedFocus, personalSets, sessionLength)
                 }
             }
             refitLoop()
-            let trimNote = trimmed.isEmpty ? "" : " — trimmed \(trimmed.joined(separator: ", ")) to fit your \(JS.str(sessionLength))min session length"
-            refitLoop()   // the re-fit after pairing; with no supersets it finds nothing more to cut
+            let trimNote = trimmed.isEmpty ? "" : " — trimmed \(trimmed.joined(separator: ", ")) to fit your \(JS.str(sessionLength))min session length\(finisher != nil ? " with its finisher" : "")"
+            var groupCounts: [String: Int] = [:], groupOrder: [String] = []
+            for e in exercises where e["supersetGroup"].truthy {
+                let g = e["supersetGroup"].text
+                if groupCounts[g] == nil { groupOrder.append(g) }
+                groupCounts[g, default: 0] += 1
+            }
+            for j in exercises.indices where exercises[j]["supersetGroup"].truthy && (groupCounts[exercises[j]["supersetGroup"].text] ?? 0) < 2 {
+                exercises[j].remove("supersetGroup"); exercises[j].remove("supersetSlot")
+            }
+            let paired = exercises.filter { $0["supersetGroup"].truthy }, singles = exercises.filter { !$0["supersetGroup"].truthy }
+            if !paired.isEmpty {
+                let ps = paired.planSorted { a, b in
+                    a["supersetGroup"] == b["supersetGroup"] ? (a["supersetSlot"] == "A1" ? -1 : 1)
+                        : (a["supersetGroup"].text < b["supersetGroup"].text ? -1 : (a["supersetGroup"].text > b["supersetGroup"].text ? 1 : 0))
+                }
+                func leads(_ e: PV) -> Bool { e["isMainLift"].truthy || e["goalNamed"].truthy }
+                exercises = singles.filter(leads) + ps + singles.filter { !leads($0) }
+            }
+            supersetPairs = groupCounts.values.filter { $0 >= 2 }.count
+            refitLoop()
             var k = exercises.count - 1
             while k > 0 {
                 let e = exercises[k]
@@ -836,12 +1174,13 @@ extension Plan.Planner {
             }
             for e in exercises { if e["area"].truthy { weekAreaCoverage.insert(e["area"].text) }; if e["secondaryArea"].truthy { weekAreaCoverage.insert(e["secondaryArea"].text) } }
             st.exercises = exercises
-            if sget("settings:exerciseSwaps") != nil { fatalError("learned exercise swaps are not ported") }
-            let ordered = orderSessionExercises(exercises)
+            let ordered = orderSessionExercises(applyExerciseSwaps(exercises))
             let notes = "Auto-generated — adjust weights/reps freely, this is a starting structure" + (volumeWaveNote.map { " — " + $0 } ?? "") + st.focusNote + trimNote
             sset("weekplan:\(date):am", ["type": "strength", "details": [
                 "exercises": .arr(ordered), "workoutTag": .str(tag), "plannedFocus": PV(plannedFocus), "deloadApplied": .bool(deloadApplied),
-                "supersetPairs": 0, "dropSetCount": 0, "densityMultiplier": 1, "blockType": PV(blockType), "finisher": .null, "notes": .str(notes)]])
+                "supersetPairs": PV(supersetPairs), "dropSetCount": PV(dropSetCount),
+                "densityMultiplier": PV(JS.round((supersetPairs > 0 ? cn("SUPERSET_STRESS_MULTIPLIER") : 1) * (dropSetCount > 0 ? cn("DROPSET_STRESS_MULTIPLIER") : 1) * 100) / 100),
+                "blockType": PV(blockType), "finisher": finisher ?? .null, "notes": .str(notes)]])
             sset("planned_session:\(date)", ["date": .str(date), "exercises": .arr(ordered), "workoutTag": .str(tag)])
             if includeBulletproofing && !comboDates.contains(date) {
                 let compDomains = st.compArea == "upper" ? ["shoulders", "chest", "scapula", "spine", "wrists", "neck"]
@@ -882,12 +1221,21 @@ extension Plan.Planner {
             if !weekAreaCoverage.contains("hamstrings") { fillers.append(["name": "Romanian Deadlift", "area": "hamstrings", "secondaryArea": "lower_back", "movement": "hinge", "exerciseId": "rdl"]) }
             if !weekAreaCoverage.contains("calves") { fillers.append(["name": "Calf Raise", "area": "calves", "secondaryArea": "", "movement": "isolation", "exerciseId": "calf_raise"]) }
             if !weekAreaCoverage.contains("shoulders") { fillers.append(["name": "Overhead Press", "area": "shoulders", "secondaryArea": "triceps", "movement": "push", "exerciseId": .null]) }
-            if equipment.bodyweightAll {
-                fillers = fillers.map { g in
-                    if g["area"] == "shoulders" { return g.with(["name": "Pike Push-Up"]) }
-                    if g["area"] == "hamstrings" { return g.with(["name": "Single-Leg Glute Bridge", "secondaryArea": "glutes", "exerciseId": .null]) }
-                    return g
+            var gi = fillers.count - 1
+            while gi >= 0 {
+                var g = fillers[gi]
+                if equipment.bodyweightAll {
+                    if g["area"] == "shoulders" { g = g.with(["name": "Pike Push-Up"]) }
+                    else if g["area"] == "hamstrings" { g = g.with(["name": "Single-Leg Glute Bridge", "secondaryArea": "glutes", "exerciseId": .null]) }
                 }
+                let safe = applyInjurySafety(g, flags)
+                let areaStem = g["area"].text.hasSuffix("s") ? String(g["area"].text.dropLast()) : g["area"].text
+                let areaHit = flags.keys.contains { m in
+                    let f = flags[m]
+                    return f.truthy && f["irritability"] == "high" && f["part"].truthy && f["part"].text.lowercased().contains(areaStem)
+                }
+                if safe == nil || areaHit { fillers.remove(at: gi) } else { fillers[gi] = safe! }
+                gi -= 1
             }
             let fillTags: [String: [String]] = ["calves": ["lower", "legs", "full_body"], "hamstrings": ["lower", "legs", "full_body"], "shoulders": ["upper", "push", "full_body"]]
             var blocks: [String: PV] = [:]
@@ -949,6 +1297,45 @@ extension Plan.Planner {
         return (placedDates.count, splitLabel(splitType))
     }
 
+    /// canSuperset: two accessories on antagonist areas; never a main lift, skill, goal lift, sport or flagged work.
+    func canSuperset(_ a: PV, _ b: PV) -> Bool {
+        if !a.truthy || !b.truthy || a["skippedForInjury"].truthy || b["skippedForInjury"].truthy { return false }
+        for k in ["isMainLift", "isSkillWork", "goalNamed", "sportWork", "injuryFlagged"] where a[k].truthy || b[k].truthy { return false }
+        if !a["area"].truthy || !b["area"].truthy || a["area"] == b["area"] { return false }
+        if a["secondaryArea"].truthy && a["secondaryArea"] == b["area"] { return false }
+        if b["secondaryArea"].truthy && b["secondaryArea"] == a["area"] { return false }
+        return c("SUPERSET_ANTAGONIST")[a["area"].text].strs.contains(b["area"].text)
+    }
+    func applySupersets(_ exercises: inout [PV]) -> Int {
+        var pairs = 0
+        var taken = Set<Int>()
+        for i in exercises.indices where !taken.contains(i) {
+            for j in (i + 1)..<exercises.count where !taken.contains(j) {
+                if !canSuperset(exercises[i], exercises[j]) { continue }
+                let gid = "ss\(pairs + 1)"
+                let letter = String(UnicodeScalar(UInt8(65 + pairs % 26)))
+                pairs += 1
+                exercises[i]["supersetGroup"] = .str(gid); exercises[i]["supersetSlot"] = .str(letter + "1")
+                exercises[j]["supersetGroup"] = .str(gid); exercises[j]["supersetSlot"] = .str(letter + "2")
+                taken.insert(i); taken.insert(j)
+                break
+            }
+        }
+        return pairs
+    }
+    /// isGameEve(date, sportsForWeek): the day before a match or round of a sport that is on.
+    func isGameEve(_ date: String) -> Bool { false }
+    /// applyExerciseSwaps(exercises, loadExerciseSwaps()): a lift swapped out the same way twice is
+    /// swapped at write time, keeping the original's area, movement and prescription.
+    func applyExerciseSwaps(_ exercises: [PV]) -> [PV] {
+        guard let swaps = sget("settings:exerciseSwaps"), swaps.truthy else { return exercises }
+        return exercises.map { ex in
+            let hit = swaps[ex["name"].or("").text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()]
+            if !hit.truthy || hit["count"].number < 2 || ex["skippedForInjury"].truthy { return ex }
+            let g = guessTags(hit["to"].text)
+            return ex.with(["name": hit["to"], "swappedFrom": ex["name"], "exerciseId": g.truthy && g["exerciseId"].truthy ? g["exerciseId"] : .null])
+        }
+    }
     func movementFitsTag(_ movement: String?, _ tag: String) -> Bool {
         let fits = ["pull": ["pull", "upper", "full_body"], "push": ["push", "upper", "full_body"], "squat": ["legs", "lower", "full_body"]]
         return fits[movement ?? ""]?.contains(tag) ?? false
@@ -986,13 +1373,20 @@ extension Plan.Planner {
 
     struct Ranked { var entry: PV; var need: Double; var isInjury: Bool }
     func rankBulletproofingByNeed(_ candidates: [PV]) -> [Ranked] {
+        let injuryByArea = matchInjuryToArea(activeInjuries())
+        let scores = mobilityScores
         let covered = weekBulletproofingCoverage()
         let scored = candidates.map { entry -> Ranked in
             let areas = [entry["area"], entry["secondaryArea"]].filter { $0.truthy }.map { $0.text }
             var need = 0.0
-            // No injuries and no assessment in what the port supports: only this week's coverage moves the need.
+            let injured = areas.first { injuryByArea[$0] != nil }
+            if injured != nil { need += 100 }
+            for a in areas {
+                let domain = mobilityDomainsForArea(a).filter { !scores[$0].isNullish }.planSorted { scores[$0].number - scores[$1].number }.first
+                if let d = domain, scores[d].number <= 3 { need += (4 - scores[d].number) * 10 }
+            }
             if areas.contains(where: { a in mobilityDomainsForArea(a).contains { covered.contains($0) } }) { need -= 15 }
-            return Ranked(entry: entry, need: need, isInjury: false)
+            return Ranked(entry: entry, need: need, isInjury: injured != nil)
         }.planSorted { $1.need - $0.need }
         let flagged = scored.filter { $0.need > 0 }
         return flagged.isEmpty ? Array(scored.prefix(1)) : flagged

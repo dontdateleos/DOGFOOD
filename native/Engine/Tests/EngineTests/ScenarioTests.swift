@@ -11,9 +11,7 @@ final class ScenarioTests: XCTestCase {
     static let today = PlanTests.today
 
     /// Scenarios the port cannot run yet, with what stops each. Skipped, not failed.
-    static let pendingScenarios: [String: String] = [
-        "unticked_skills_are_not_programmed": "its 60-minute setup leaves finishers on, and finishers are not ported (generateStrengthProgram stops at fatalError)",
-    ]
+    static let pendingScenarios: [String: String] = [:]
 
     /// Storage for one scenario, with the app's scenario helpers.
     final class World {

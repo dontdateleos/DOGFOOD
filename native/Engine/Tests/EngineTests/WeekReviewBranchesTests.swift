@@ -7,9 +7,7 @@ final class WeekReviewBranchesTests: XCTestCase {
     static let file = "golden-reviewBranches.json"
 
     /// Cases whose answer this port does not reach yet, by the part that is skipped.
-    static let pendingDeload: [String: String] = [
-        "main lifts stalled": "liftStallReport's recovery read (computeSystemicReadiness over the last few days) stops in Deload.swift with a fatalError when two or more main lifts are stuck",
-    ]
+    static let pendingDeload: [String: String] = [:]
 
     static func trees(_ category: String) -> [(key: String, tree: WeekReview.SkillTree)] {
         let all = PlanTests.libraries["PROGRESSION_TREES"]

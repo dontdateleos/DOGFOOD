@@ -108,27 +108,4 @@ extension Plan.Planner {
         return ints + pairs.filter { intKey($0.0) == nil }
     }
 
-    /// Finishers and metcons are the only thing it tunes, and the port places neither.
-    func tuneConditioningForRecovery(_ dates: [String]) -> Int {
-        for d in dates where d >= today {
-            for slot in ["am", "pm"] {
-                if let b = sget("weekplan:\(d):\(slot)"), b["type"] == "strength", b["details"]["finisher"].truthy || (b["details"]["metcon"].truthy && !b["details"]["metcon"]["benchmark"].truthy) {
-                    fatalError("conditioning tuning is not ported")
-                }
-            }
-        }
-        return 0
-    }
-
-    func benchmarkDueOn(_ date: String) -> (key: String, overdue: Bool)? {
-        if isDeloadWeek(date) { return nil }
-        if !slist("condresult:").isEmpty || !slist("condResult:").isEmpty { fatalError("conditioning results are not ported") }
-        var lastDate: String? = nil
-        if let p = sget("settings:benchmarkPlanned"), let d = p["date"].str, !d.isEmpty, d >= today { lastDate = d }
-        if let l = lastDate, Double(Day.between(l, date)) < cn("BENCHMARK_EVERY_DAYS") { return nil }
-        let from = shift(date, -28)
-        let n = allSessions().filter { $0.truthy && $0["date"].text >= from && $0["date"].text < date }.count
-        if n < 6 { return nil }
-        return (c("BENCHMARK_ORDER")[0].text, false)
-    }
 }

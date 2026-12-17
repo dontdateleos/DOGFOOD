@@ -34,11 +34,11 @@ final class PlanTests: XCTestCase {
         }
     }
 
-    static func run(_ c: Plan.V) -> (weeks: Plan.V, plan: Plan.V) {
+    static func run(_ c: Plan.V, numWeeks: Int = 2) -> (weeks: Plan.V, plan: Plan.V) {
         var stored: [String: Plan.V] = [:]
         for k in c["stored"].keys { stored[k] = c["stored"][k] }
         let p = Plan.Planner(constants: constants, libraries: libraries, stored: stored, today: today)
-        let weeks = p.generateMultiWeekProgram(2, "auto")
+        let weeks = p.generateMultiWeekProgram(numWeeks, "auto")
         let wv: Plan.V = .arr(weeks.map { w in
             ["weekNum": Plan.V(w.weekNum), "isDeload": .bool(w.isDeload), "blockPhase": Plan.V(w.blockPhase), "weekStart": .str(w.weekStart), "result": w.result]
         })

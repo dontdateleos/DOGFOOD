@@ -42,7 +42,13 @@ extension Plan.Planner {
 
     func generateProgramFromGoals(_ week: [String], _ volumeWaveNote: String?, _ blockPhaseIn: String?, _ splitOverride: String?, _ options: Options) -> PV {
         // warmMobilityTargets: the assessment scores (none stored in what the port supports).
-        let blockPhase = blockPhaseIn   // generateMultiWeekProgram always passes it (null on a deload)
+        var blockPhase = blockPhaseIn
+        if blockPhase == nil {   // a deload week comes in as null and resolves to 'deload' here
+            let pos = getBlockPosition(week[0])
+            let dl = isDeloadPosition(pos.weekInBlock, pos.length)
+            blockPhase = dl ? "deload" : blockPhaseFor(pos.weekInBlock, dl, pos.length)
+            if dl { sset("weekmeta:\(week[0])", ["deload": true, "auto": true]) }
+        }
         let includeStrength = options.includeStrength, includeMobility = options.includeMobility, includeRunning = options.includeRunning
         guard let setup = setup(), setup["availableDays"].count > 0 else { return ["error": "no-setup"] }
         guard let goals = currentGoals(), goals["list"].count > 0 else { return ["error": "no-goals"] }
@@ -177,14 +183,33 @@ extension Plan.Planner {
             result["runnerLiftPlaced"] = PV(placeRunnerLifts(Int(p["strengthSessions"].number), week, setup["multiSessionOk"].truthy))
         }
         if metconDays > 0 {
-            fatalError("metcon days are not ported (no answer-file case reaches them)")
+            var free = getAvailableEmptyDates(week)
+            let weekIdx = Int((localMs(week[0]) / (7 * 864e5)).rounded(.down))
+            let bw = equipmentPrefs().bodyweightAll
+            let mflags = injuryMovementFlags()
+            var k = 0
+            while Double(k) < metconDays && !free.isEmpty {
+                let date = free.removeLast()
+                let bm = k == 0 ? benchmarkDueOn(date) : nil
+                let block = buildMetconBlock(weekIdx + k, bw, blockType, mflags, bm?.key, CondOpts(skill: condSwingKnown()))
+                if block["details"]["metcon"]["benchmark"].truthy { markBenchmarkPlanned(date, block["details"]["metcon"]["key"].text) }
+                sset("weekplan:\(date):am", block)
+                sset("planned_session:\(date)", ["date": .str(date), "exercises": block["details"]["exercises"], "workoutTag": "metcon"])
+                result["metconPlaced"] = PV(result["metconPlaced"].n0 + 1)
+                k += 1
+            }
         } else if p["strengthSessions"].number >= 2 && !p["runnerLift"].truthy {
             let freeB = getAvailableEmptyDates(week).filter { $0 >= today }
             if freeB.count >= 1 && blockPhase != "deload" {
                 let date = freeB.last!
                 if let bm = benchmarkDueOn(date), freeB.count >= 2 || bm.overdue {
-                    _ = bm
-                    fatalError("benchmark metcons are not ported (no answer-file case reaches them)")
+                    let block = buildMetconBlock(0, equipmentPrefs().bodyweightAll, nil, injuryMovementFlags(), bm.key)
+                    if block["details"]["metcon"]["key"] == .str(bm.key) {
+                        markBenchmarkPlanned(date, bm.key)
+                        sset("weekplan:\(date):am", block)
+                        sset("planned_session:\(date)", ["date": .str(date), "exercises": block["details"]["exercises"], "workoutTag": "metcon"])
+                        result["benchmarkPlaced"] = .str(date)
+                    }
                 }
             }
         }

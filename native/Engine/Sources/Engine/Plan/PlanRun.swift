@@ -25,7 +25,24 @@ extension Plan.Planner {
     }
     func suggestRunTier() -> String? {
         let rs = runs()
-        if sget("settings:runStartingPoint") != nil { fatalError("a stated running starting point is not ported") }
+        if let sp = sget("settings:runStartingPoint"), sp.truthy, let tier = runTierFromSelfReport(sp["longestKm"], sp["perWeek"]) {
+            let ceilingNow = runningCapacityCeiling()
+            var stated = tier
+            if stated == "beginner" && runProgressionLevel().graduated { stated = "consolidation" }
+            if stated != "beginner" && !rs.isEmpty {
+                let lastR = rs.map { $0["date"].text }.sorted().last!
+                if Double(Day.between(lastR, today)) <= 21 {
+                    var sumS = 0.0, full = 0
+                    for w in 1...4 { let k = weekRunKm(shiftWeekBack(weekDates(), w)); if k > 0 { sumS += k; full += 1 } }
+                    if full == 4 {
+                        let avg = sumS / 4, T = L["RUN_PLAN_TEMPLATES"]
+                        let vt = avg >= T["advanced"]["minKm"].number ? "advanced" : avg >= T["intermediate"]["minKm"].number ? "intermediate" : avg >= T["base"]["minKm"].number ? "base" : "consolidation"
+                        if c("RUN_TIER_RANK")[vt].number > c("RUN_TIER_RANK")[stated].number { stated = vt }
+                    }
+                }
+            }
+            return applyRunTierCeiling(stated, ceilingNow)
+        }
         if rs.isEmpty { return "beginner" }
         let dates = rs.map { $0["date"].text }.sorted()
         let sinceLast = Double(Day.between(dates.last!, today))
@@ -56,20 +73,39 @@ extension Plan.Planner {
         let R = c("RUN_TIER_RANK")
         return applyRunTierCeiling(R[gt].number <= R[vt].number ? gt : vt, ceiling)
     }
-    /// getRunningCapacityCeiling: injuries are not ported, so only the return-to-run restart can set one.
+    /// getRunningCapacityCeiling: the return-to-run restart first, then the worst injury on a running area.
     func runningCapacityCeiling() -> PV? {
+        let byArea = matchInjuryToArea(activeInjuries())
+        var worst: PV? = nil
+        for area in c("RUNNING_INJURY_AREAS").strs {
+            if let inj = byArea[area], worst == nil || inj["currentSeverity"].number > worst!["currentSeverity"].number { worst = inj.with(["area": .str(area)]) }
+        }
+        if returnToRunRestart() {
+            return ["tierCap": "base", "qualityCap": 0, "dropLong": true, "reason": "Return-to-run restart — easy running only while rebuilding from zero"]
+        }
+        guard let w = worst else { return nil }
+        let sev = w["currentSeverity"].number
+        let sevS = String(format: "%.1f", sev)
+        if sev >= c("REC_THRESH")["injurySevereBlock"].number {
+            return ["tierCap": "base", "qualityCap": 0, "dropLong": true, "reason": .str("\(w["part"].text) at severity \(sevS) — easy running only, no quality or long work")]
+        }
+        if sev >= c("REC_THRESH")["injurySeverityFlag"].number {
+            return ["tierDrop": 1, "qualityCap": 0, "dropLong": false, "reason": .str("\(w["part"].text) at severity \(sevS) — quality sessions dropped, volume scaled back a tier")]
+        }
+        return nil
+    }
+    /// checkReturnToRunRule() gives mode 'restart'.
+    func returnToRunRestart() -> Bool {
         let rs = allSessions().filter { $0["type"] == "run" && $0["distanceKm"].truthy }.planSorted { utcMs($0["date"].text) - utcMs($1["date"].text) }
-        guard let recent = rs.last else { return nil }
+        guard let recent = rs.last else { return false }
         let prior = rs.dropLast().filter { let d = Double(Day.between($0["date"].text, recent["date"].text)); return d > 0 && d <= 35 }
         if prior.isEmpty {
             let anyRecent = allSessions().contains { let d = Double(Day.between($0["date"].text, recent["date"].text)); return d > 0 && d <= 35 }
-            if anyRecent { return nil }
-            if Double(Day.between(recent["date"].text, today)) > cn("LONGEST_RUN_FLAG_WINDOW_DAYS_FRESH") { return nil }
-            if recent["distanceKm"].number > 1.2 {
-                return ["tierCap": "base", "qualityCap": 0, "dropLong": true, "reason": "Return-to-run restart — easy running only while rebuilding from zero"]
-            }
+            if anyRecent { return false }
+            if Double(Day.between(recent["date"].text, today)) > cn("LONGEST_RUN_FLAG_WINDOW_DAYS_FRESH") { return false }
+            if recent["distanceKm"].number > 1.2 { return true }
         }
-        return nil
+        return false
     }
     /// The tier as a mutable record, with the frequency, goal-rank and block-type rules applied.
     func runTier(_ tierKey: String, _ maxSessions: Int?, _ blockType: String?) -> (tier: PV, rotation: [String], goalNote: String?) {
@@ -259,20 +295,40 @@ extension Plan.Planner {
     }
 
     // MARK: the runs
-    func runProgressionLevel() -> (level: Int, label: String, detail: PV, levelCount: Int) {
+    func runStartLevelFromSelfReport(_ longestKm: PV) -> Int {
+        if longestKm.isNullish || longestKm.number < 1 { return 0 }
+        if longestKm.number < 2 { return 3 }
+        return 0
+    }
+    func runTierFromSelfReport(_ longestKm: PV, _ perWeek: PV) -> String? {
+        if longestKm.isNullish { return nil }
+        let l = longestKm.number, p = perWeek.number
+        if l < 2 { return "beginner" }
+        if l < 5 { return "consolidation" }
+        if l >= 10 && p >= 5 { return "intermediate" }
+        if l >= 18 { return perWeek == PV(0) ? "base" : "intermediate" }
+        return perWeek == PV(0) ? "consolidation" : "base"
+    }
+    func runProgressionLevel() -> (level: Int, label: String, detail: PV, levelCount: Int, graduated: Bool) {
         let tree = L["PROGRESSION_TREES"]["run"]["c25k"]
         let top = tree["levels"].count - 1
         var start: (date: String, startLevel: Int)
         if let v = sget("settings:runProgressionStart") { start = (v["date"].text, Int(v["startLevel"].n0)) }
         else {
-            if sget("settings:runStartingPoint") != nil { fatalError("a stated running starting point is not ported") }
-            start = (today, 0)
-            sset("settings:runProgressionStart", ["date": .str(today), "startLevel": 0])
+            var date = today, startLevel = 0
+            if let v = sget("settings:runStartingPoint"), v.truthy {
+                if v["date"].truthy { date = v["date"].text }
+                startLevel = runStartLevelFromSelfReport(v["longestKm"])
+            }
+            start = (date, startLevel)
+            sset("settings:runProgressionStart", ["date": .str(date), "startLevel": PV(startLevel)])
         }
         let completed = allSessions().filter { $0["type"] == "run" && $0["date"].truthy && $0["date"].text >= start.date }.count
         let startLevel = min(top, start.startLevel)
         let level = min(top, startLevel + Int((Double(completed) / cn("RUN_SESSIONS_PER_LEVEL")).rounded(.down)))
-        return (level, tree["levels"][level].text, tree["levelDetails"][level], tree["levels"].count)
+        let levelsToClear = tree["levels"].count - startLevel
+        return (level, tree["levels"][level].text, tree["levelDetails"][level], tree["levels"].count,
+                level >= top && Double(completed) >= Double(levelsToClear) * cn("RUN_SESSIONS_PER_LEVEL"))
     }
     func parseRunLevel(_ text: String) -> PV? {
         func groups(_ p: String) -> [String]? {
@@ -420,8 +476,9 @@ extension Plan.Planner {
                 "notes": .str("Level \(prog.level + 1)/\(prog.levelCount) — 5 min walk to warm up · \(body) · 5 min walk to cool down (~\(JS.str(totalMin)) min). \(crit)")]])
             placeCompanion(idx)
         }
-        if !tpl["walkRun"].truthy && !toPlace.isEmpty { shapeRunWeek(tierKey, tpl, &toPlace, runSlotOverride, personalPace, sessionLength, budgetKm) }
-        return (toPlace.count, goalNote)
+        var raceAdded = false
+        if !tpl["walkRun"].truthy && !toPlace.isEmpty { raceAdded = shapeRunWeek(tierKey, tpl, &toPlace, runSlotOverride, personalPace, sessionLength, budgetKm) }
+        return (toPlace.count + (raceAdded ? 1 : 0), goalNote)
     }
 }
 
@@ -529,28 +586,99 @@ extension Plan.Planner {
                 "easyPace": PV(easy), "warmKm": PV(warm), "coolKm": PV(cool), "km": PV(jsRoundD(km * 10) / 10), "estMin": PV(jsRoundD(mins()))]
     }
     /// The week's volume, the quality runs' reps and the long run's length, once the runs are placed.
-    func shapeRunWeek(_ tierKey: String, _ tpl: PV, _ toPlace: inout [(date: String, runType: String)], _ override: PV, _ personalPace: PV, _ sessionLength: Double, _ budgetKm: [Int: Double]) {
+    /// runRaceWeekFactor(raceKm, wk): the taper (wk >= 0, weeks to race week) or the easy weeks after it (wk < 0).
+    func runRaceWeekFactor(_ raceKm: Double, _ wk: Int?) -> (f: Double, why: String, taper: Bool, recovery: Bool)? {
+        guard raceKm > 0, let wk else { return nil }
+        if wk >= 0 {
+            let kind = raceKm >= 30 ? "marathon" : raceKm >= 15 ? "half" : "short"
+            let f = c("RUN_TAPER_BY_DISTANCE")[kind][wk]
+            return f.isNullish ? nil : (f.number, wk == 0 ? "race week" : "taper", true, false)
+        }
+        let f = c("RUN_RECOVERY_AFTER_RACE")[raceKm <= 10 ? "short" : "long"][-wk - 1]
+        return f.isNullish ? nil : (f.number, "easy after the race", false, true)
+    }
+    func runLongMaxMin(_ raceKm: Double?) -> Double {
+        guard let r = raceKm, r > 0 else { return cn("RUN_LONG_MAX_MIN_DEFAULT") }
+        for row in c("RUN_LONG_MAX_MIN").arr {
+            let lim: Double = { if case .num(let v) = row[0] { return v }; return .infinity }()
+            if r <= lim { return row[1].number }
+        }
+        return cn("RUN_LONG_MAX_MIN_DEFAULT")
+    }
+    /// Returns whether the race itself was placed.
+    @discardableResult
+    func shapeRunWeek(_ tierKey: String, _ tpl: PV, _ toPlace: inout [(date: String, runType: String)], _ override: PV, _ personalPace: PV, _ sessionLength: Double, _ budgetKm: [Int: Double]) -> Bool {
         func keyOf(_ i: Int) -> String { let d = toPlace[i].date; return "weekplan:\(d):\(override[d].truthy ? override[d].text : "am")" }
         let planWeek = weekStartFor(toPlace[0].date), nowWeek = weekStartFor(today)
-        if let g = currentGoals()?["list"].arr.first(where: { $0["type"] == "running" }), g["targetDistance"].truthy || g["targetDate"].truthy {
-            fatalError("race taper and race week are not ported (no answer-file case sets a race)")
+        let runGoal = currentGoals()?["list"].arr.first(where: { $0["type"] == "running" })
+        let raceKm: Double? = runGoal.flatMap { $0["targetDistance"].truthy ? $0["targetDistance"].number : nil }
+        let raceDate: String? = runGoal.flatMap { $0["targetDate"].truthy ? $0["targetDate"].text : nil }
+        let wk: Int? = raceDate.map { Int(JS.round((localMs(weekStartFor($0)) - localMs(planWeek)) / (7 * 864e5))) }
+        let rw = raceKm.flatMap { runRaceWeekFactor($0, wk) }
+        var raceAdded = false
+        func easyBlock(_ blk: inout PV) {
+            var d = blk["details"]
+            d["runType"] = "easy"
+            d["targetPace"] = personalPace["easy"].truthy ? personalPace["easy"] : d["targetPace"]
+            d["warmup"] = c("RUN_WARMUP_BY_TYPE")["easy"]
+            d.remove("reps")
+            blk["details"] = d
         }
+        var active = Array(toPlace.indices)
+        let QT = c("QUALITY_RUN_TYPES").strs
+        if wk == 0, let rd = raceDate {
+            let after = (0..<7).map { shift(planWeek, $0) }.filter { $0 > rd && $0 >= today }
+            for d in after + (rd >= today ? [rd] : []) {
+                for sl in ["am", "pm"] {
+                    guard let bk = sget("weekplan:\(d):\(sl)") else { continue }
+                    if bk["type"] == "run" || bk["type"] == "strength" || d == rd {
+                        sdel("weekplan:\(d):\(sl)")
+                        if bk["type"] == "strength" { sdel("planned_session:\(d)") }
+                    }
+                }
+            }
+            active = active.filter { toPlace[$0].date < rd }
+            if rd >= today, let rk = raceKm {
+                let tt = runGoal!["targetTime"]
+                sset("weekplan:\(rd):am", ["type": "run", "details": ["runType": "race", "race": true, "distanceKm": PV(rk),
+                    "targetPace": tt.number > 0 ? PV(tt.number / rk) : .null, "warmup": c("RUN_WARMUP_BY_TYPE")["race"], "notes": "Race day. Start steady, finish strong."]])
+                raceAdded = true
+            }
+            for i in active {
+                guard var blk = sget(keyOf(i)), blk["type"] == "run", blk["details"].truthy else { continue }
+                let daysOut = (localMs(rd) - localMs(toPlace[i].date)) / 864e5
+                let rt = blk["details"]["runType"].text
+                if rt == "long" || (QT.contains(rt) && daysOut < cn("RUN_LAST_QUALITY_DAYS_BEFORE_RACE")) {
+                    easyBlock(&blk); toPlace[i].runType = "easy"
+                    sset(keyOf(i), blk)
+                }
+            }
+        } else if let r = rw, r.recovery {
+            for i in active {
+                guard var blk = sget(keyOf(i)), blk["type"] == "run", blk["details"].truthy, QT.contains(blk["details"]["runType"].text) else { continue }
+                easyBlock(&blk); toPlace[i].runType = "easy"
+                sset(keyOf(i), blk)
+            }
+        }
+        defer { toPlace = active.map { toPlace[$0] } }
         var blocks: [(i: Int, blk: PV)] = []
-        for i in toPlace.indices {
+        for i in active {
             if let b = sget(keyOf(i)), b["type"] == "run", b["details"].truthy, b["details"]["distanceKm"].truthy, b["details"]["runType"] != "race" { blocks.append((i, b)) }
         }
-        if blocks.isEmpty { return }
+        if blocks.isEmpty { return raceAdded }
         let built = blocks.reduce(0) { $0 + $1.blk["details"]["distanceKm"].number }
         let recent = recentWeeklyRunKm()
         let weeksAhead = max(0, Int(jsRoundD((localMs(planWeek) - localMs(nowWeek)) / (7 * 864e5))))
-        let deload = isDeloadWeek(toPlace[0].date)
+        let deload = isDeloadWeek(toPlace[active[0]].date)
         let builtFull = deload ? built / (1 - cn("DELOAD_CUT")) : built
         let base = (recent ?? 0) > 0 ? recent! : builtFull
         var target = min(base * pow(1 + cn("RUN_RAMP_WEEKLY"), Double(weeksAhead)), max(tpl["maxKm"].truthy ? tpl["maxKm"].number : base, base))
         var why: String? = weeksAhead > 0 ? "building about \(JS.str(jsRoundD(cn("RUN_RAMP_WEEKLY") * 100)))% a week" : nil
         var f = 1.0
         if deload { f = cn("RUN_CUTBACK_KEEP"); why = "cutback week" }
+        if let r = rw, r.f <= f { f = r.f; why = r.why }
         target *= f
+        let tapering = rw?.taper ?? false
         let longIdx = blocks.firstIndex { $0.blk["details"]["runType"] == "long" }
         let RP = c("RUN_REP_PLANS")
         let qualityIdx = blocks.indices.filter { $0 != longIdx && RP[blocks[$0].blk["details"]["runType"].text].truthy }
@@ -571,12 +699,15 @@ extension Plan.Planner {
         for sn in allSessions() where sn["type"] == "run" && sn["date"].text >= from && sn["distanceKm"].n0 > 0 { longest30 = max(longest30 ?? 0, sn["distanceKm"].number) }
         func r05(_ v: Double) -> Double { max(1, jsRoundD(v * 2) / 2) }
         var longKm = 0.0
-        let knownLong = longest30
-        let longCapKm = personalPace["long"].number > 0 ? cn("RUN_LONG_MAX_MIN_DEFAULT") / personalPace["long"].number : .infinity
+        var knownLong = longest30
+        if knownLong == nil || knownLong == 0, let sp = sget("settings:runStartingPoint"), sp["longestKm"].number > 0 { knownLong = sp["longestKm"].number }
+        let longCapKm = personalPace["long"].number > 0 ? runLongMaxMin(raceKm) / personalPace["long"].number : .infinity
         if longIdx != nil {
             longKm = max(target * cn("LONG_RUN_WEEKLY_SHARE"), maxOther * 1.25, knownLong.map { $0 * pow(1.05, Double(weeksAhead)) * (deload ? cn("RUN_CUTBACK_KEEP") : 1) } ?? 0)
             longKm = min(longKm, target * (blocks.count <= 2 ? cn("RUN_LONG_SHARE_MAX_TWO_RUNS") : cn("RUN_LONG_SHARE_MAX")))
-            if let k = knownLong { longKm = min(longKm, k * pow(1.10, Double(weeksAhead + 1))) }
+            if let rk = raceKm { longKm = min(longKm, rk <= 5 ? 10 : rk <= 10 ? 16 : rk <= 21.1 ? 21 : 32) }
+            if let k = knownLong, k != 0 { longKm = min(longKm, k * pow(1.10, Double(weeksAhead + 1))) }
+            if tapering { longKm = min(longKm, target * 0.35) }
             longKm = r05(min(longKm, longCapKm))
         }
         let rest = max(0, target - longKm - qualityKm)
@@ -590,7 +721,7 @@ extension Plan.Planner {
             let maxNow = (otherIdx + qualityIdx).reduce(0.0) { max($0, dist($1)) }
             blocks[l].blk["details"]["distanceKm"] = PV(max(longKm, min(r05(maxNow + 1), r05(longCapKm))))
         }
-        if qualityIdx.isEmpty && blocks.count <= 2 && tierKey != "consolidation", let o = otherIdx.first {
+        if qualityIdx.isEmpty && blocks.count <= 2 && tierKey != "consolidation" && !(rw?.recovery ?? false), let o = otherIdx.first {
             blocks[o].blk["details"]["strides"] = ["n": c("RUN_STRIDES")["n"], "sec": c("RUN_STRIDES")["sec"]]
         }
         let total = jsRoundD(blocks.indices.reduce(0.0) { $0 + dist($1) } * 10) / 10
@@ -601,6 +732,7 @@ extension Plan.Planner {
             blocks[k].blk["details"]["weekKm"] = PV(total)
             sset(keyOf(blocks[k].i), blocks[k].blk)
         }
+        return raceAdded
     }
 
     func buildRunnerLiftBlock(_ idx: Int, _ bodyweightOnly: Bool) -> PV {

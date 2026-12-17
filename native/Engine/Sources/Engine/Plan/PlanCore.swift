@@ -21,6 +21,8 @@ extension Plan {
         var glNorm: [(a: String, id: String)] = []
         var mobilityQualityTally: PV = .undef
         var _timeLibrary: ExerciseLibrary? = nil
+        /// _spineAltRotation (module state in the app; one planner here).
+        var spineAltRotation = 0
 
         public init(constants: Plan.V, libraries: Plan.V, stored: [String: Plan.V], today: String) {
             K = constants; L = libraries
@@ -280,9 +282,7 @@ extension Plan.Planner {
         guard let s = sget(cn_str("SPORTS_KEY")) else { return 0 }
         return c("SPORT_ORDER").strs.filter { s[$0]["on"].truthy && c("SPORTS").has($0) }.count
     }
-    /// getActiveInjuries -> getInjuryMovementFlags. Injuries are not ported: no case logs one.
-    func injuryMovementFlags() -> PV { [:] }
-    // applyInjurySafety lives in Injury.swift.
+    // getInjuryMovementFlags and applyInjurySafety live in Injury.swift.
 
     func isDayOff(_ d: String) -> Bool { sexists(cn_str("DAY_OFF_PREFIX") + d) }
     func hasBlock(_ d: String) -> Bool { sexists("weekplan:\(d):am") || sexists("weekplan:\(d):pm") }

@@ -9,7 +9,8 @@ extension Plan.Planner {
         list.count < 2 ? (list.first ?? "") : "\(list.dropLast().joined(separator: ", ")) and \(list.last!)"
     }
     struct LiftStall { var name: String; var status: String; var sessions: Int }
-    struct StallReport { var pos: BlockPos; var lifts: [LiftStall] = []; var stuck: [String] = []; var trigger = false }
+    struct StallReport { var pos: BlockPos; var lifts: [LiftStall] = []; var stuck: [String] = []; var trigger = false
+        var recoveryKnown = false; var recoveryAvg: Double? = nil; var recoveryPoor = false }
     func liftStallReport() -> StallReport {
         let pos = getBlockPosition(today)
         var out = StallReport(pos: pos)
@@ -44,11 +45,52 @@ extension Plan.Planner {
             if status != "moving" { out.stuck.append(name) }
         }
         let stuckEnough = out.stuck.count >= 2 && out.stuck.count * 2 >= out.lifts.count
-        if stuckEnough {
-            // The second signal reads Systemic Readiness over the last REACTIVE_RECOVERY_DAYS days.
-            fatalError("the reactive deload's recovery read is not ported (no scenario has two main lifts stuck)")
+        // A stall alone is not fatigue: recovery over the last few days has to be poor too, and
+        // with no readiness to read only a lift going backwards is the second signal.
+        var recent: [Double] = []
+        if !slist("entry:").isEmpty {
+            let inp = readinessInputs()
+            for k in 0..<Int(cn("REACTIVE_RECOVERY_DAYS")) {
+                let r = Readiness.compute(asOf: shift(today, -k), inp)
+                if r.available { recent.append(r.shown) }
+            }
         }
+        if recent.count >= 2 {
+            let avg = recent.reduce(0, +) / Double(recent.count)
+            out.recoveryKnown = true; out.recoveryAvg = JS.round(avg); out.recoveryPoor = avg < cn("REACTIVE_DELOAD_CHARGE_BELOW")
+        }
+        let goingBackwards = out.lifts.contains { $0.status == "backwards" }
+        out.trigger = stuckEnough && (out.recoveryKnown ? out.recoveryPoor : goingBackwards)
         return out
+    }
+    /// What computeSystemicReadiness reads, from the planner's store.
+    func readinessInputs() -> SignalInputs {
+        var inp = SignalInputs(today: today, library: timeLibrary)
+        func dec<T: Decodable>(_ v: PV?, _ t: T.Type) -> T? { v.flatMap { try? JSONDecoder().decode(T.self, from: Data($0.json.utf8)) } }
+        for k in slist("entry:") { if let e = dec(sget(k), SignalEntry.self) { inp.entries[String(k.dropFirst(6))] = e } }
+        for k in slist("weekplan:") { if let b = dec(sget(k), Block.self) { inp.weekplan[String(k.dropFirst(9))] = b } }
+        inp.sessions = TrainingRecord.chronological(slist("training:").compactMap { dec(sget($0), TrainingRecord.self) })
+        if let sn = sget("settings:sleepNeed"), sn["h"].truthy { inp.sleepNeedLearned = sn["h"].number }
+        if let by = sget("settings:birthYear"), by.truthy { inp.birthYear = by.number }
+        for k in slist("weekmeta:") where sget(k)?["deload"].truthy == true { inp.deloadWeeks.insert(String(k.dropFirst(9))) }
+        if let cfg = sget("settings:blockConfig"), cfg.isObj {
+            let bc = getBlockConfig()
+            inp.blockAnchor = bc.anchor; inp.blockAuto = bc.auto; inp.blockLength = bc.length; inp.blockLengths = bc.lengths
+            for k in bc.early.keys { inp.blockEarly[k] = Int(bc.early[k].number) }
+        }
+        inp.injurySeverities = activeInjuries().map { $0["currentSeverity"].number }
+        inp.weighIns = BodyweightLine(slist("bodymetrics:").compactMap { k in
+            guard let w = sget(k)?["weight"], w.number > 0 else { return nil }
+            return (String(k.dropFirst(12)), w.number)
+        })
+        inp.condCosts = listCondResults().compactMap { r in
+            guard let it = condItem(r["key"].text) else { return nil }
+            let base = c("COND_CHARGE_COST")[it["c"].text].truthy ? c("COND_CHARGE_COST")[it["c"].text].number : 4
+            let k = (r["rpe"].number > 0 && it["r"].number > 0) ? max(0.6, min(1.4, r["rpe"].number / it["r"].number)) : 1
+            return (r["date"].text, JS.round(base * k))
+        }
+        inp.guess = { [unowned self] name in let t = self.guessTags(name); return t.truthy ? (t["exerciseId"].str, t["primary"].str) : nil }
+        return inp
     }
 
     func checkDeloadSignal() -> PV? {
