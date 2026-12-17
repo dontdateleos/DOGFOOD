@@ -35,12 +35,15 @@ struct SettingsView: View {
 
     var body: some View {
         let theme = app.theme
-        var s = SettingsScreen(records: app.records)
         let page = app.settingsPath.last ?? ""
-        if page == "about" {
-            s.scoreLogSummary = ScoreReadouts.summary(app.scoreLog)
-            s.weightsSummary = weightsReadout.summary
-        }
+        let s: SettingsScreen = {
+            var s = SettingsScreen(records: app.records)
+            if page == "about" {
+                s.scoreLogSummary = ScoreReadouts.summary(app.scoreLog)
+                s.weightsSummary = weightsReadout.summary
+            }
+            return s
+        }()
         Group {
             switch page {
             case "": mainPage(theme)

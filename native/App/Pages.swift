@@ -59,6 +59,11 @@ struct BigPage<Content: View>: View {
                 }
             }
             .scrollIndicators(.hidden)
+            .onAppear {
+                guard let id = scrollTo else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { proxy.scrollTo(id, anchor: .bottom) }
+            }
+          }
         }
         .background(theme.paper)
     }
