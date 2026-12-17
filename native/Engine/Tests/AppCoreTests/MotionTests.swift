@@ -1,0 +1,154 @@
+import XCTest
+@testable import AppCore
+
+/* Motion, confetti and haptics against the current app's own numbers: the expected values come
+   from running index.html's functions (countUp, confettiRand and celebrate's loop, the sheet
+   spring) under node with the screenshot clock (2026-06-17 07:30 Brisbane). */
+final class MotionTests: XCTestCase {
+    func testCubicBezierMatchesTheBrowserCurve() {
+        let f = CubicBezier.fall
+        for (x, y) in [(0.1, 0.039341), (0.25, 0.147150), (0.5, 0.426125), (0.75, 0.759638), (0.9, 0.930884)] {
+            XCTAssertEqual(f(x), y, accuracy: 1e-5)
+        }
+        let g = CubicBezier.navPop   // overshoots
+        for (x, y) in [(0.2, 0.799529), (0.5, 1.110044), (0.8, 1.029364)] { XCTAssertEqual(g(x), y, accuracy: 1e-5) }
+        XCTAssertEqual(CubicBezier.studio(0), 0); XCTAssertEqual(CubicBezier.studio(1), 1)
+        XCTAssertEqual(CubicBezier.linear(0.37), 0.37, accuracy: 1e-6)
+    }
+
+    func testCountUpIsTheWebsCountUp() {
+        let cases: [(String, Double, String)] = [
+            ("72", 0.5, "63"), ("72", 0, "0"), ("7h 42", 0.3, "5h 42"), ("12,480 kg", 0.25, "7,215 kg"),
+            ("4.5 km", 0.6, "4.2 km"), ("Charge 64", 0.5, "Charge 56"), ("0", 0.5, "0"), ("-3.2", 0.5, "-2.8"),
+            ("1,234.5", 0.9, "1,233.3"), ("no digits", 0.5, "no digits"), (".5", 0.5, "0.4"), ("72", 1, "72"),
+        ]
+        for (t, k, want) in cases { XCTAssertEqual(Motion.countUp(t, k), want, "\(t) at \(k)") }
+        XCTAssertFalse(Motion.counts("0")); XCTAssertFalse(Motion.counts("—")); XCTAssertTrue(Motion.counts("64"))
+    }
+
+    func testSequencing() {
+        // Tab change: 30 ms apart, the stagger stops at the sixth row.
+        XCTAssertEqual((0..<8).map { Motion.tabRiseDelayMs($0) }, [0, 30, 60, 90, 120, 150, 150, 150])
+        XCTAssertEqual(Motion.pageRiseDelayMs(3, base: 380), 500)
+        // Bars: 200 ms in, min(18, 400/n) apart.
+        XCTAssertEqual(Motion.barDelayMs(0, of: 7), 200)
+        XCTAssertEqual(Motion.barDelayMs(2, of: 7), 236)
+        XCTAssertEqual(Motion.barDelayMs(10, of: 28), 200 + 10 * 400 / 28, accuracy: 1e-9)
+        // The gauge fills with the count-up.
+        XCTAssertEqual(Motion.gaugeTicks(32, atMs: 0), 0)
+        XCTAssertEqual(Motion.gaugeTicks(32, atMs: 400), 28)
+        XCTAssertEqual(Motion.gaugeTicks(32, atMs: 800), 32)
+        // Sweep direction follows the tab bar.
+        XCTAssertEqual(Motion.sweepDirection(from: "train", to: "recover"), 1)
+        XCTAssertEqual(Motion.sweepDirection(from: "track", to: "fuel"), -1)
+        XCTAssertEqual(Motion.sweepDirection(from: "build", to: "settings"), 1)
+        // The rest countdown waits for the tick.
+        XCTAssertEqual(Motion.restDelayMs(sinceTapMs: 40), 280)
+        XCTAssertEqual(Motion.restDelayMs(sinceTapMs: 500), 0)
+        // Toast steps.
+        XCTAssertEqual(Motion.steps(0.49, 2), 0); XCTAssertEqual(Motion.steps(0.5, 2), 0.5); XCTAssertEqual(Motion.steps(0.7, 3), 2.0 / 3)
+        XCTAssertEqual(Motion.toastOffset(lastTapY: 100, screenHeight: 844), -22)
+        XCTAssertEqual(Motion.toastOffset(lastTapY: 700, screenHeight: 844), 22)
+        XCTAssertEqual(Motion.toastOffset(lastTapY: nil, screenHeight: 844), 20)
+    }
+
+    func testSheetSpringIsTheWebsLinearPoints() {
+        // linear() points 3, 16 and 18 of 32 as the app writes them (toFixed(4)).
+        XCTAssertEqual(Motion.sheetSpring(3.0 / 32), 0.2265, accuracy: 5e-5)
+        XCTAssertEqual(Motion.sheetSpring(16.0 / 32), 1.0162, accuracy: 5e-5)
+        XCTAssertEqual(Motion.sheetSpring(18.0 / 32), 1.0199, accuracy: 5e-5)
+        XCTAssertEqual(Motion.sheetSpring(1), 1)
+        // SwiftUI spring: ω = (7/.78)/0.44 s.
+        XCTAssertEqual(Motion.sheetStiffness, 416.0, accuracy: 0.5)
+        XCTAssertEqual(Motion.sheetSpringDamping, 31.8, accuracy: 0.1)
+    }
+
+    func testKeyframedMoves() {
+        // Log set: closed by 30 % of the eased run, open and gone by the end.
+        XCTAssertEqual(Motion.logMorphFrame(0).closed, 0)
+        XCTAssertEqual(Motion.logMorphFrame(0.25).closed, 1)
+        XCTAssertEqual(Motion.logMorphFrame(1).tickOpacity, 0)
+        XCTAssertEqual(Motion.logMorphFrame(1).pillOpacity, 1, accuracy: 1e-9)
+        XCTAssertEqual(Motion.drillPopScale(0), 0.82, accuracy: 1e-9)
+        XCTAssertEqual(Motion.drillPopScale(1), 1, accuracy: 1e-9)
+        XCTAssertLessThanOrEqual((0...100).map { Motion.drillPopScale(Double($0) / 100) }.max()!, 1.06 + 1e-9)
+        let pop = Motion.navPopFrame(0), end = Motion.navPopFrame(1)
+        XCTAssertEqual(pop.scale, 0.88, accuracy: 1e-9); XCTAssertEqual(end.scale, 1, accuracy: 1e-9); XCTAssertEqual(end.dy, 0, accuracy: 1e-9)
+    }
+
+    func testConfettiIsTheWebsRain() {
+        // celebrate() with the screenshot clock: Date.now() = 1781645400000.
+        let seed = 1_781_645_400_000.0
+        let cols: [UInt32] = [0x0082FD, 0xFFC24D, 0x151515, 0xFF3E9E, 0xC8F031]
+        let r = Confetti.rain(seed: seed, colours: cols)
+        XCTAssertEqual(r.count, 40)
+        // [size, left %, duration, delay, dx, rotation] from the web's loop
+        let want: [(Double, Double, Double, Double, Double, Double)] = [
+            (13.4, 62.3, 1706, 185, -18, 388), (8.6, 14.9, 1704, 212, 16, -340), (14.4, 35.4, 1395, 313, 18, -569),
+        ]
+        for (i, w) in want.enumerated() {
+            XCTAssertEqual(r[i].width, w.0, accuracy: 1e-9); XCTAssertEqual(r[i].left * 100, w.1, accuracy: 1e-9)
+            XCTAssertEqual(r[i].durationMs, w.2); XCTAssertEqual(r[i].delayMs, w.3)
+            XCTAssertEqual(r[i].dx, w.4); XCTAssertEqual(r[i].rotation, w.5)
+        }
+        XCTAssertTrue(r[0].round); XCTAssertFalse(r[1].round)
+        XCTAssertEqual(r[1].height, 13.8, accuracy: 1e-9)   // 8.6 × 1.6, to one place
+        XCTAssertEqual(r[39].width, 11.6, accuracy: 1e-9); XCTAssertEqual(r[39].left * 100, 87.5, accuracy: 1e-9)
+        XCTAssertEqual(r[39].durationMs, 1901); XCTAssertEqual(r[39].delayMs, 90); XCTAssertEqual(r[39].dx, -24); XCTAssertEqual(r[39].rotation, 606)
+        XCTAssertEqual(r.map { $0.colour }.prefix(6), [0x0082FD, 0xFFC24D, 0x151515, 0xFF3E9E, 0xC8F031, 0x0082FD])
+        XCTAssertEqual(Confetti.rain(count: 200, seed: seed, colours: cols).count, 60)
+        XCTAssertEqual(Confetti.rain(count: 2, seed: seed, colours: cols).count, 8)
+
+        // Frames: waiting above the top before the delay, half way down at half the eased run,
+        // past the bottom and clear at the end.
+        let p = r[0], H = 844.0
+        XCTAssertEqual(Confetti.frame(p, atMs: 0, height: H), .init(x: 0, y: -30, rotation: 0, opacity: 1))
+        let half = Confetti.frame(p, atMs: p.delayMs + p.durationMs * 0.54, height: H)   // fall(.54) ≈ .47
+        XCTAssertLessThan(half.y, H * 0.5); XCTAssertGreaterThan(half.y, H * 0.4)
+        let end = Confetti.frame(p, atMs: p.delayMs + p.durationMs, height: H)
+        XCTAssertEqual(end, .init(x: -18, y: H + 40, rotation: 388, opacity: 0))
+        // The keyframe at .5 rounds like Math.round: -9, 422, 194.
+        let k5 = r.first { $0.dx == -18 }!
+        let mid = Confetti.frame(k5, atMs: k5.delayMs + k5.durationMs * 0.5689, height: H)
+        XCTAssertEqual(mid.opacity, 1)
+        XCTAssertEqual(Confetti.lastMs(r), r.map { $0.durationMs + $0.delayMs }.max()! + 120)
+    }
+
+    func testBannerConfetti() {
+        let b = Confetti.bannerPieces()
+        XCTAssertEqual(b.count, 18)
+        XCTAssertEqual(b[0].width, 7.0, accuracy: 1e-9); XCTAssertEqual(b[0].left * 100, 39.3, accuracy: 1e-9)
+        XCTAssertEqual(b[0].durationS, 9.90); XCTAssertEqual(b[0].delayS, -7.24); XCTAssertEqual(b[0].dx, 24); XCTAssertEqual(b[0].rotation, 630); XCTAssertEqual(b[0].y0, 167)
+        XCTAssertEqual(b[1].width, 13.8, accuracy: 1e-9); XCTAssertEqual(b[1].dx, -30); XCTAssertEqual(b[1].rotation, -321)
+        let f = Confetti.bannerFrame(b[0], atS: b[0].delayS)
+        XCTAssertEqual(f.y, -30, accuracy: 1e-9)
+    }
+
+    func testCelebrationRules() {
+        XCTAssertEqual(Celebration.bestKey(lift: "Back Squat ", day: "2026-06-17"), "pr:2026-06-17:back squat")
+        XCTAssertEqual(Celebration.storageKey(Celebration.weekKey(monday: "2026-06-15")), "celebrated:week:2026-06-15")
+        XCTAssertEqual(Celebration.chargeKey(day: "2026-06-17"), "morning-green:2026-06-17")
+        XCTAssertEqual(Celebration.bestLine(lift: "Back squat", kg: 102.5, reps: 5), "New best \u{00b7} Back squat 102.5 kg \u{00d7} 5")
+        XCTAssertTrue(Celebration.fuelTargetHit(cal: 2000, protein: 0, hasProtein: false, targetCal: 2100, targetProtein: 150))
+        XCTAssertFalse(Celebration.fuelTargetHit(cal: 2000, protein: 100, hasProtein: true, targetCal: 2100, targetProtein: 150))
+        XCTAssertFalse(Celebration.fuelTargetHit(cal: 1800, protein: 0, hasProtein: false, targetCal: 2100, targetProtein: 0))
+        XCTAssertTrue(Celebration.weekAllPlannedDone(planned: ["a", "b"], done: ["a", "b"], today: "b", yesterday: "x"))
+        XCTAssertFalse(Celebration.weekAllPlannedDone(planned: ["a", "b"], done: ["a", "b"], today: "c", yesterday: "x"))
+        XCTAssertFalse(Celebration.weekAllPlannedDone(planned: [], done: ["a"], today: "a", yesterday: "x"))
+        XCTAssertEqual(Celebration.goalStep(prev: nil, done: true).celebrate, false)
+        XCTAssertEqual(Celebration.goalStep(prev: "open", done: true).celebrate, true)
+        XCTAssertEqual(Celebration.goalStep(prev: "done", done: false).next, "done")
+    }
+
+    func testHapticGate() {
+        var g = HapticGate()
+        XCTAssertTrue(g.allow(.tap, nowMs: 0))
+        XCTAssertFalse(g.allow(.tick, nowMs: 50))        // one press, one buzz
+        XCTAssertTrue(g.allow(.success, nowMs: 60))      // a notice still says it
+        XCTAssertFalse(g.allow(.success, nowMs: 300))    // the same notice again so soon
+        XCTAssertFalse(g.allow(.tap, nowMs: 150))        // within 120 ms of the last buzz
+        XCTAssertTrue(g.allow(.tap, nowMs: 200))
+        XCTAssertTrue(g.allow(.error, nowMs: 250))       // a different notice
+        XCTAssertTrue(g.allow(.error, nowMs: 700))
+    }
+}
