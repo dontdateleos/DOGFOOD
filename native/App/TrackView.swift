@@ -49,7 +49,7 @@ struct TrackView: View {
                     BandBackground(color: theme.band(.track), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
                 }
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.hidden).contourScroll()
         }
         .background(theme.paper)
         .onAppear { if !MotionShots.still { app.checkGoals() } }

@@ -54,7 +54,7 @@ struct RecoverView: View {
                     BandBackground(color: theme.band(.recover), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
                 }
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.hidden).contourScroll()
         }
         .background(theme.paper)
         .task(id: app.day.today) {

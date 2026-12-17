@@ -75,6 +75,10 @@ struct BandSweep: Equatable {
 }
 
 struct BandSweepLayer: View {
+    /// The status bar's height (env(safe-area-inset-top)): the layer is drawn from the screen's top edge.
+    static var statusBar: CGFloat {
+        (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.keyWindow?.safeAreaInsets.top ?? 0
+    }
     let sweep: BandSweep
     let theme: Theme
     /// The layer's height: the band's 375 pt plus the status bar.
@@ -106,6 +110,10 @@ struct BandSweepLayer: View {
                     m.blendMode = .destinationIn
                     m.fill(Path(rect), with: .linearGradient(Gradient(stops: maskStops), startPoint: CGPoint(x: rect.minX, y: 0), endPoint: CGPoint(x: rect.maxX, y: 0)))
                 }
+                // The status bar's strip (body::before) is the new colour already and fades up over
+                // the sweep in 240 ms, ease-out, so the colour there turns rather than slides.
+                let top = Self.statusBar
+                if top > 0 { g.fill(Path(CGRect(x: 0, y: 0, width: W, height: top)), with: .color(theme.band(sweep.to).opacity(Motion.bandFade.progress(atMs: ms)))) }
             }
         }
         .frame(height: height)

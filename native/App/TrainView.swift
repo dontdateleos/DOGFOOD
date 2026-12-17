@@ -77,7 +77,7 @@ struct TrainView: View {
         .coordinateSpace(name: "trainScroll")
         .onPreferenceChange(TrainScrollKey.self) { scrolled = $0 }
         .onPreferenceChange(HeroButtonKey.self) { heroButtonY = $0 }
-        .scrollIndicators(.hidden)
+        .scrollIndicators(.hidden).contourScroll()
         .background(theme.paper)
         .overlay(alignment: .bottom) { if firstRun { Colophon(theme: theme).padding(.bottom, 81) } }
         .overlay(alignment: .top) { if !firstRun { stickyBar(theme) } }

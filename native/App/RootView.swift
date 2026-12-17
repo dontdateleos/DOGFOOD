@@ -12,6 +12,8 @@ struct RootView: View {
     @State private var swipeLock: Bool? = nil
     @State private var swipeOver = false
     @State private var swipeBusy = false
+    /// The lines drift with the dragged page at 0.22 of its travel (tabFx contour), easing back as it settles.
+    @State private var contourX: CGFloat = 0
 
     var body: some View {
         let theme = app.theme
@@ -22,22 +24,27 @@ struct RootView: View {
                     if app.settingsOpen {
                         SettingsView(topInset: geo.safeAreaInsets.top)
                     } else {
-                        switch app.tab {
-                        case .train: TrainView(topInset: geo.safeAreaInsets.top)
-                        case .fuel: FuelView(topInset: geo.safeAreaInsets.top)
-                        case .recover: RecoverView(topInset: geo.safeAreaInsets.top)
-                        case .build: BuildView(topInset: geo.safeAreaInsets.top)
-                        case .track: TrackView(topInset: geo.safeAreaInsets.top)
-                        }
+                        tabPage(app.tab, top: geo.safeAreaInsets.top)
                     }
                 }
                 .ignoresSafeArea(edges: .top)
                 .offset(x: swipeX)
                 .simultaneousGesture(tabSwipe(width: geo.size.width + 28))
+                // The next tab, peeking in beside this one while the page is dragged (.tab-peek):
+                // the start of its page, one width and the 28 pt gap away, taking no taps.
+                if swipeX != 0, !app.settingsOpen, let n = peekTab {
+                    tabPage(n, top: geo.safeAreaInsets.top)
+                        .ignoresSafeArea(edges: .top)
+                        .offset(x: swipeX + (swipeX < 0 ? 1 : -1) * (geo.size.width + 28))
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
                 // The contour lines over every screen (#stContours): a landscape per tab, no taps.
                 let lines = ContourRules.mode(app.records.string("studio:contours"))
                 if lines != "off" {
-                    ContourLayer(theme: theme, seed: ContourRules.seed(app.settingsOpen ? "settings" : app.tab.rawValue), amp: app.contourAmp, mode: lines)
+                    ContourLayer(theme: theme, seed: ContourRules.seed(app.settingsOpen ? "settings" : app.tab.rawValue), amp: app.contourAmp, mode: lines,
+                                 shift: CGSize(width: 0, height: app.settingsOpen ? 0 : ContourScroll.shared.y))
+                        .offset(x: contourX)
                         .launchIn(.lines)
                 }
                 TabBar(theme: theme, tab: app.tab) { app.switchTab($0) }.launchIn(.nav)
@@ -89,6 +96,8 @@ struct RootView: View {
             }
         }
         .celebrationLayer(app)
+        // Week in review opening itself on Sunday (WeekReviewAuto.swift).
+        .weekReviewAuto(app)
         .overlay { LaunchCurtain() }
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
         .task {
@@ -112,6 +121,22 @@ struct RootView: View {
 }
 
 extension RootView {
+    @ViewBuilder func tabPage(_ t: Tab, top: CGFloat) -> some View {
+        switch t {
+        case .train: TrainView(topInset: top)
+        case .fuel: FuelView(topInset: top)
+        case .recover: RecoverView(topInset: top)
+        case .build: BuildView(topInset: top)
+        case .track: TrackView(topInset: top)
+        }
+    }
+
+    /// The tab the drag is heading for, if there is one that way.
+    var peekTab: Tab? {
+        let order = Tab.allCases, at = order.firstIndex(of: app.tab) ?? 0, n = at + (swipeX < 0 ? 1 : -1)
+        return n >= 0 && n < order.count ? order[n] : nil
+    }
+
     /// Swipe between tabs: the page follows the finger once the drag is clearly sideways; let go
     /// past a third, or flicked, it carries on out and the next tab opens; otherwise it comes back.
     private func tabSwipe(width W: CGFloat) -> some Gesture {
@@ -124,12 +149,14 @@ extension RootView {
                 guard swipeLock == true, !reduce else { return }
                 let order = Tab.allCases, at = order.firstIndex(of: app.tab) ?? 0
                 swipeX = CGFloat(TabSwipe.offset(dx: dx, at: at, count: order.count))
+                if peekTab != nil { contourX = swipeX * 0.22 }
                 let over = TabSwipe.over(dx: dx, at: at, count: order.count, width: Double(W))
                 if over != swipeOver { swipeOver = over; if over { Haptics.play(.tick) } }
             }
             .onEnded { v in
                 defer { swipeLock = nil; swipeOver = false }
                 guard swipeLock == true else { return }
+                if contourX != 0 { withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.3)) { contourX = 0 } }
                 let order = Tab.allCases, at = order.firstIndex(of: app.tab) ?? 0
                 let dx = Double(v.translation.width), vel = Double(v.velocity.width) / 1000
                 let to = TabSwipe.target(dx: dx, velocity: vel, at: at, count: order.count, width: Double(W), reduced: reduce)

@@ -93,6 +93,8 @@ struct ContourLayer: View {
     var opacity: Double? = nil
     var drawIn = ContourRules.drawIn
     var staggerMs = ContourRules.staggerMs
+    /// Where the landscape sits: the scroll's parallax (y) and the tab swipe's drift (x).
+    var shift: CGSize = .zero
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var start: Date? = nil
     @State private var breathe = false
@@ -136,7 +138,10 @@ struct ContourLayer: View {
 
     private func lines(k: CGFloat, w: CGFloat, ms: Double) -> some View {
         let ls = Contours.levels(seed: seed, amp: amp), color = ink ?? theme.ink
-        return Canvas { gc, _ in
+        let shift = shift
+        return Canvas { base, _ in
+            var gc = base
+            if shift != .zero { gc.translateBy(x: shift.width, y: shift.height) }
             for (idx, l) in ls.enumerated() {
                 let p = ms.isInfinite ? 1 : drawIn.progress(atMs: ms - Double(Contours.n - 1 - idx) * staggerMs)
                 if p <= 0 { continue }

@@ -383,3 +383,30 @@ public struct ShareCard: Equatable {
         return "\(days[(Day.weekdayMon0(d) + 1) % 7]) \(p[2]) \(months[p[1] - 1])"
     }
 }
+
+/// Week in review on its own, once a week (__weeklyReview.tick): Sunday shows the week now
+/// ending; Monday and Tuesday catch a missed Sunday. Waits, on Sunday before 5 pm, while a
+/// session planned today is not logged; never for someone who has logged nothing ever.
+public enum WeekReviewAuto {
+    public static let types = ["strength", "run", "mobility"]
+
+    /// The weekreview:seen:<monday> key to write as it opens, or nil when it should not open now.
+    public static func due(day: AppDay, records: RecordBag) -> String? {
+        let t = day.today, dow = (Day.weekdayMon0(t) + 1) % 7
+        guard dow == 0 || dow == 1 || dow == 2 else { return nil }
+        let dates = ReviewPage.dates(today: t)
+        let key = "weekreview:seen:\(dates[0])"
+        guard records[key] == nil else { return nil }
+        let all = records.keys(prefix: "training:").compactMap { records.object($0) }
+        if dates.last == t && hour(day) < 17 {
+            let due = ["am", "pm"].compactMap { records.object("weekplan:\(t):\($0)")?.string("type") }.filter { types.contains($0) }
+            if due.contains(where: { ty in !all.contains { $0.string("date") == t && $0.string("type") == ty } }) { return nil }
+        }
+        return all.isEmpty ? nil : key
+    }
+
+    static func hour(_ day: AppDay) -> Int {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = day.timeZone
+        return cal.component(.hour, from: Date(timeIntervalSince1970: day.nowMs / 1000))
+    }
+}

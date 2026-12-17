@@ -101,4 +101,28 @@ extension BuildMoreTests {
         XCTAssertEqual(ShareCard.longDay("2026-06-17"), "Wednesday 17 Jun")
         XCTAssertEqual(ShareCard.longDay("2026-06-21"), "Sunday 21 Jun")
     }
+
+    /// Week in review opening itself: Sunday (after the day's planned sessions or 5 pm), Monday, Tuesday.
+    func testWeekReviewAuto() {
+        let tz = TimeZone(identifier: "Australia/Brisbane")!
+        func at(_ d: String, _ h: Int) -> AppDay {
+            var cal = Calendar(identifier: .gregorian); cal.timeZone = tz
+            let p = d.split(separator: "-").map { Int($0)! }
+            let date = cal.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: h))!
+            return AppDay(today: d, nowMs: date.timeIntervalSince1970 * 1000, timeZone: tz)
+        }
+        let r = TrainTests.records
+        XCTAssertNil(WeekReviewAuto.due(day: at("2026-06-17", 9), records: r))
+        XCTAssertEqual(WeekReviewAuto.due(day: at("2026-06-21", 18), records: r), "weekreview:seen:2026-06-15")
+        XCTAssertEqual(WeekReviewAuto.due(day: at("2026-06-22", 8), records: r), "weekreview:seen:2026-06-15")
+        XCTAssertEqual(WeekReviewAuto.due(day: at("2026-06-23", 8), records: r), "weekreview:seen:2026-06-15")
+        XCTAssertNil(WeekReviewAuto.due(day: at("2026-06-24", 8), records: r))
+        var seen = r; seen.set("weekreview:seen:2026-06-15", .string("2026-06-21"))
+        XCTAssertNil(WeekReviewAuto.due(day: at("2026-06-22", 8), records: seen))
+        XCTAssertNil(WeekReviewAuto.due(day: at("2026-06-21", 18), records: RecordBag()))
+        // Sunday morning with a run planned and not logged: it waits.
+        var planned = r; planned.set("weekplan:2026-06-21:am", .object(JSONObject([("type", .string("run"))])))
+        XCTAssertNil(WeekReviewAuto.due(day: at("2026-06-21", 10), records: planned))
+        XCTAssertEqual(WeekReviewAuto.due(day: at("2026-06-21", 17), records: planned), "weekreview:seen:2026-06-15")
+    }
 }
