@@ -31,6 +31,11 @@ extension AppModel {
     /// run(): one pass. What went wrong, if anything, is left in backupMessage.
     func backupRun() async {
         let c = SyncClient.shared
+        // Off in test builds until the side-by-side test (PLAN step 5): the account is shared with
+        // the current app, so nothing is pulled or pushed unless Info.plist's PMBackupOn is true.
+        guard (Bundle.main.object(forInfoDictionaryKey: "PMBackupOn") as? Bool) == true else {
+            backupMessage = "Account backup is off in this test build"; return
+        }
         guard let s = c.session, let uid = s.user_id, !backupBusy, cloudAsk == nil else { return }
         if c.backup.uid != uid { await firstLink(uid); return }
         backupBusy = true; backupMessage = ""

@@ -65,6 +65,8 @@ targets:
         # Keychain, never here.
         PMSyncURL: "https://ytrrtjujfcxrvrjnhrpw.supabase.co"
         PMSyncKey: "sb_publishable_PZahMMg-ZT2Ii36FYeZRVg_hAQdZUIU"
+        # Account backup shares the current app's account: off until the side-by-side test.
+        PMBackupOn: false
     entitlements:
       path: Pacemade.entitlements
       properties:
