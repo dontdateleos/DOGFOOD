@@ -264,7 +264,8 @@ private struct MetricDetailPage: View {
             VStack(alignment: .leading, spacing: 0) {
                 if let big = d.big {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(big).studio(96, 300, tracking: -7.2).lineLimit(1).minimumScaleFactor(0.5)
+                        // Fixed: the 81 pt line box is shorter than the type, and must not shrink it.
+                        Text(big).studio(96, 300, tracking: -7.2).lineLimit(1).fixedSize()
                         if let u = d.unit { Text(u).studio(24, 400) }
                     }
                     .foregroundStyle(theme.mode == .black ? theme.accent(.track) : theme.ink).frame(height: 81).padding(.leading, -4)
@@ -300,7 +301,7 @@ private struct MetricDetailPage: View {
                 if let n = d.note {
                     Text(n).studio(13, 500).foregroundStyle(theme.ink.opacity(0.8)).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
                 }
-                if let dr = d.drivers { DriversPanel(drivers: dr, theme: theme).padding(.top, 16) }
+                if let dr = d.drivers { DriversPanel(drivers: dr, theme: theme) }
             }
             .padding(.horizontal, gutter).padding(.top, 20)
             .rise(0)
@@ -375,8 +376,8 @@ private struct DriversPanel: View {
                 Text("LAST 7 MORNINGS, IN POINTS").studio(11, 500)
             }
             .foregroundStyle(theme.ink)
-            .padding(.vertical, 18)
-            .overlay(alignment: .top) { Rectangle().fill(theme.hair).frame(height: 1) }
+            // The head sits on the chart's own bottom rule (the web's group-head top border is the same line).
+            .padding(.top, 20).padding(.bottom, 14)
             .overlay(alignment: .bottom) { Rectangle().fill(theme.hair).frame(height: 1) }
             if drivers.dropping.isEmpty {
                 Text("Nothing has been costing you more than a point this week.").studio(13, 500).foregroundStyle(theme.ink).padding(.top, 16)
@@ -651,8 +652,9 @@ private struct LiftPageView: View {
                 HStack(alignment: .center, spacing: 12) {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         CountUp(text: big) { Text($0).studio(96, 500, tracking: -7.2).fixedSize() }
-                        Text("kg").studio(22, 500)
+                        Text("kg").studio(22, 500).fixedSize()
                     }
+                    .fixedSize()
                     .foregroundStyle(theme.mode == .black ? theme.accent(.track) : theme.ink)
                     if let c = l.chip {
                         Text(c.text).studio(12, 500).foregroundStyle(c.good ? theme.paper : theme.ink)
@@ -663,7 +665,7 @@ private struct LiftPageView: View {
                 }
                 .foregroundStyle(theme.ink).frame(height: 81).padding(.top, 16).padding(.leading, -3)
                 Text("EST. MAX").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).padding(.top, 12)
-                if let line = l.line { Text(line).studio(14, 500).foregroundStyle(theme.ink).padding(.top, 6) }
+                if let line = l.line { Text(line).studio(14, 500).foregroundStyle(theme.ink).padding(.top, 6).padding(.leading, 6) }
                 if let c = l.chart {
                     PageChartView(chart: c, theme: theme)
                         .padding(.top, 10).padding(.horizontal, 8).padding(.bottom, 6)

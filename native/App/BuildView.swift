@@ -21,7 +21,6 @@ struct BuildView: View {
             switch app.buildPage {
             case .block: BlockPageView(topInset: topInset)
             case .body: BodyPageView(topInset: topInset)
-            case .weight: WeightSheetView()
             case .skills(let c): SkillPageView(category: c, topInset: topInset)
             default: main(s, theme)
             }
@@ -36,6 +35,10 @@ struct BuildView: View {
         }
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .goals }, set: { if !$0 { app.buildPage = nil } })) {
             GoalsView().environment(app)
+        }
+        // The weight sheet covers the tab bar, as the old app's planWeightSheet does.
+        .fullScreenCover(isPresented: Binding(get: { app.buildPage == .weight }, set: { if !$0 { app.buildPage = nil } })) {
+            WeightSheetView().environment(app)
         }
         // The guide covers the tab bar, as the old app's #s3guide does.
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .guide }, set: { if !$0 { app.buildPage = nil } })) {
@@ -138,17 +141,17 @@ struct BlockPageView: View {
     var body: some View {
         let theme = app.theme
         let b = BlockPage(day: app.day, records: app.records, content: app.content)
-        ZStack {
-            page(b, theme)
-            if let i = openWeek, i < b.weeks.count {
-                let w = b.weeks[i]
-                BlockWeekSheet(week: BlockWeek(day: app.day, records: app.records, content: app.content, start: w.start, week: i + 1, deload: w.easy)) {
-                    withAnimation(Motion.sheetOut.animation) { openWeek = nil }
+        page(b, theme)
+            // The week sheet covers the tab bar, as the old app's openBlockWeek does.
+            .fullScreenCover(isPresented: Binding(get: { openWeek.map { $0 < b.weeks.count } ?? false }, set: { if !$0 { openWeek = nil } })) {
+                if let i = openWeek, i < b.weeks.count {
+                    let w = b.weeks[i]
+                    BlockWeekSheet(week: BlockWeek(day: app.day, records: app.records, content: app.content, start: w.start, week: i + 1, deload: w.easy)) {
+                        openWeek = nil
+                    }
+                    .environment(app)
                 }
-                .transition(UIAccessibility.isReduceMotionEnabled ? .identity : .move(edge: .bottom))
-                .zIndex(1)
             }
-        }
         .onAppear {
             #if DEBUG
             if UserDefaults.standard.string(forKey: "PMScreen") == "blockweek" { openWeek = 0 }
