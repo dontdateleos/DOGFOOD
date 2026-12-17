@@ -1127,7 +1127,10 @@
     "y": 1
    }
   },
-  "EYE_SAVE_TEXT": {},
+  "EYE_SAVE_TEXT": {
+   "regex": "save|add|log|update|generate",
+   "flags": "i"
+  },
   "UI_ANIM": {
    "traceDraw": {
     "on": true,
@@ -16811,7 +16814,10 @@
     "k": "weight",
     "label": "Can’t put weight on it",
     "say": "Can’t bear weight",
-    "re": {}
+    "re": {
+     "regex": "knee|ankle|foot|heel|leg|hip|calf|shin|achilles|toe",
+     "flags": "i"
+    }
    },
    {
     "k": "numb",
@@ -16829,13 +16835,19 @@
     "k": "saddle",
     "label": "Bladder or groin numb",
     "say": "Bladder or groin changes",
-    "re": {}
+    "re": {
+     "regex": "back|spine|lumbar|sacro|hip|glute",
+     "flags": "i"
+    }
    },
    {
     "k": "calf",
     "label": "Calf hot and swollen",
     "say": "A hot, swollen calf",
-    "re": {}
+    "re": {
+     "regex": "calf|leg|shin|achilles|knee|ankle",
+     "flags": "i"
+    }
    }
   ],
   "INJURY_GATE_MIN_FLAG": 3,
@@ -17815,8 +17827,14 @@
     "hinge"
    ]
   },
-  "UPPER_VERTICAL_PRESS_RE": {},
-  "UPPER_VERTICAL_PULL_RE": {},
+  "UPPER_VERTICAL_PRESS_RE": {
+   "regex": "overhead|shoulder press|military|push press|arnold|pike|handstand|landmine press|z press",
+   "flags": "i"
+  },
+  "UPPER_VERTICAL_PULL_RE": {
+   "regex": "pull-?\\s?up|chin|pulldown|pull-down|lat pull",
+   "flags": "i"
+  },
   "VARIATION_ROTATION_WEEKS": 6,
   "GOAL_LIFT_MAX_DAYS": 2,
   "TAG_TO_AREAS": {
@@ -17980,7 +17998,10 @@
    "partner",
    "other"
   ],
-  "MOBILITY_NEEDS_EQUIPMENT": {},
+  "MOBILITY_NEEDS_EQUIPMENT": {
+   "regex": "^(weighted|loaded)\\b|barbell|kettlebell|dumbbell|goblet|cable|machine|plate|bar on the back|\\bcarr(?:y|ies)\\b|\\bring\\b|\\bhandles?\\b|pull-up|full-rom rdl|jefferson curl progression",
+   "flags": "i"
+  },
   "ACCESSORY_EXCLUDED_CATEGORIES": [
    "main_strength",
    "power",
@@ -18404,8 +18425,14 @@
    "wrists": "forearms"
   },
   "MOBILITY_SCALE_VERSION": 2,
-  "MOBILITY_REP_PATTERNS": {},
-  "MOBILITY_HOLD_PATTERNS": {},
+  "MOBILITY_REP_PATTERNS": {
+   "regex": "circles|CARs|switches|transitions|rock|rocks|slides|push-up|pull-up|raise|curl|shrug|press|walk|crawl|flow|sweep|dislocates|lift-off|lift-offs|eccentric|descent|lower|step-down|cat-cow|open book|thread the needle|angels|Y-T-W|rollout|distraction|reach-through",
+   "flags": "i"
+  },
+  "MOBILITY_HOLD_PATTERNS": {
+   "regex": "hold|stretch|plank|sit\b|carry|carries|fold|pose|hang|compression|split squat|deep squat|squat hold|bridge|prayer",
+   "flags": "i"
+  },
   "MOBILITY_TYPE_OVERRIDE": {
    "Bridge preparation": "reps",
    "Deep squat to overhead reach": "reps",
@@ -18442,7 +18469,10 @@
    "60": 10
   },
   "MOBILITY_SECONDS_PER_REP": 4,
-  "MOBILITY_UNILATERAL_RE": {},
+  "MOBILITY_UNILATERAL_RE": {
+   "regex": "half-kneeling|single-leg|single leg|single-arm|one-arm|figure-4|pigeon|couch|lunge|split squat|side-lying|sleeper|cross-body|90\\/90|knee-to-wall|calf stretch|heel drop|copenhagen|cossack|lateral rock|thread the needle|open book|doorway|corner pec|kneeling hip|tibialis",
+   "flags": "i"
+  },
   "SKILL_TO_INTEGRATE": {
    "deepsquat": "Deep squat to overhead reach",
    "overheadsquat": "Deep squat to overhead reach",
@@ -18496,7 +18526,10 @@
    "sets": 2,
    "holdSeconds": 60
   },
-  "MOBILITY_ECCENTRIC_RE": {},
+  "MOBILITY_ECCENTRIC_RE": {
+   "regex": "eccentric|heel drop|nordic|slow lower|step-down",
+   "flags": "i"
+  },
   "MOBILITY_ECCENTRIC_DOSE": {
    "1": {
     "sets": 2,
@@ -18559,7 +18592,10 @@
    "upper": "Upper body",
    "full": "Full body"
   },
-  "MORNING_AVOID_RE": {},
+  "MORNING_AVOID_RE": {
+   "regex": "jefferson|loaded pike|weighted forward fold",
+   "flags": "i"
+  },
   "REST_HIDDEN": [
    "todaySessionTypePills",
    "todayWorkoutArea"
@@ -18617,7 +18653,10 @@
    "foam_roll",
    "dynamic"
   ],
-  "STRETCH_SIDES_RE": {},
+  "STRETCH_SIDES_RE": {
+   "regex": "\\/side|each side|per side|each leg|each arm|both sides|a side\\b",
+   "flags": "i"
+  },
   "ROM_LOADED_CATEGORIES": [
    "load",
    "eccentric",
@@ -26709,23 +26748,38 @@
   "INJURY_LIGHTER_RIR": 3,
   "INJURY_PART_MOVEMENT": [
    [
-    {},
+    {
+     "regex": "knee|patell|quad",
+     "flags": "i"
+    },
     "squat"
    ],
    [
-    {},
+    {
+     "regex": "shoulder|rotator|delt|pec",
+     "flags": "i"
+    },
     "push"
    ],
    [
-    {},
+    {
+     "regex": "back|spine|lumbar|sacro|hamstring",
+     "flags": "i"
+    },
     "hinge"
    ],
    [
-    {},
+    {
+     "regex": "hip|groin|adductor|glute",
+     "flags": "i"
+    },
     "squat"
    ],
    [
-    {},
+    {
+     "regex": "elbow|bicep",
+     "flags": "i"
+    },
     "pull"
    ]
   ],
@@ -26741,7 +26795,10 @@
   },
   "INJURY_PART_ISO_AREAS": [
    [
-    {},
+    {
+     "regex": "shoulder|rotator|delt",
+     "flags": ""
+    },
     [
      "shoulders",
      "side_delts",
@@ -26751,7 +26808,10 @@
     ]
    ],
    [
-    {},
+    {
+     "regex": "elbow|bicep|tricep|forearm|wrist",
+     "flags": ""
+    },
     [
      "biceps",
      "triceps",
@@ -26759,26 +26819,38 @@
     ]
    ],
    [
-    {},
+    {
+     "regex": "knee|patell|quad",
+     "flags": ""
+    },
     [
      "quads_knees"
     ]
    ],
    [
-    {},
+    {
+     "regex": "hamstring",
+     "flags": ""
+    },
     [
      "hamstrings"
     ]
    ],
    [
-    {},
+    {
+     "regex": "calf|achilles|ankle",
+     "flags": ""
+    },
     [
      "calves",
      "ankles"
     ]
    ],
    [
-    {},
+    {
+     "regex": "hip|groin|adductor|glute",
+     "flags": ""
+    },
     [
      "hips",
      "glutes",
@@ -26786,13 +26858,19 @@
     ]
    ],
    [
-    {},
+    {
+     "regex": "back|spine|lumbar",
+     "flags": ""
+    },
     [
      "lower_back"
     ]
    ],
    [
-    {},
+    {
+     "regex": "neck",
+     "flags": ""
+    },
     [
      "neck"
     ]
@@ -26814,7 +26892,10 @@
    "side_delts",
    "rear_delts"
   ],
-  "SMALL_SHOULDER_RE": {},
+  "SMALL_SHOULDER_RE": {
+   "regex": "lateral raise|side raise|rear delt|reverse fly|reverse pec|face pull|y[- ]raise",
+   "flags": "i"
+  },
   "TIMED_HOLD_SECONDS": {
    "plank": [
     20,
@@ -27417,44 +27498,77 @@
   "LOAD_RATIO_THRESH_RUN": 1.3,
   "LOAD_RATIO_THRESH_AREA": 1.2,
   "COOLDOWN_FOCUS_AREAS": 2,
-  "WARMUP_INJURY_EXCLUDE_RE": {},
-  "WARMUP_INJURY_GENTLE_RE": {},
+  "WARMUP_INJURY_EXCLUDE_RE": {
+   "regex": "pogo|hop|jump|bound|plyo|skip|eccentric|heel drop|single-leg calf|nordic|sprint",
+   "flags": "i"
+  },
+  "WARMUP_INJURY_GENTLE_RE": {
+   "regex": "circle|cars\\b|rock|hold|wall-sit|isometric|cat-cow|dorsiflexion|plantarflexion|alphabet|slide|swing|bridge|bird dog|dead bug|pull-apart|external rotation|terminal knee|raise, bodyweight|distraction|balance",
+   "flags": "i"
+  },
   "WARMUP_INJURY_GENTLE_FROM": 5,
   "INJURY_PART_AREA": [
    [
-    {},
+    {
+     "regex": "calf|calves|achilles|soleus|gastroc|shin",
+     "flags": ""
+    },
     "calves"
    ],
    [
-    {},
+    {
+     "regex": "ankle|foot|feet|plantar|heel|arch|toe",
+     "flags": ""
+    },
     "ankles"
    ],
    [
-    {},
+    {
+     "regex": "hamstring",
+     "flags": ""
+    },
     "hamstrings"
    ],
    [
-    {},
+    {
+     "regex": "knee|patell|quad|it band|itb|iliotibial|menisc|acl|mcl",
+     "flags": ""
+    },
     "quads_knees"
    ],
    [
-    {},
+    {
+     "regex": "hip|groin|adductor|glute|piriformis",
+     "flags": ""
+    },
     "hips"
    ],
    [
-    {},
+    {
+     "regex": "shoulder|rotator|delt",
+     "flags": ""
+    },
     "shoulders"
    ],
    [
-    {},
+    {
+     "regex": "neck|thoracic|upper back",
+     "flags": ""
+    },
     "thoracic"
    ],
    [
-    {},
+    {
+     "regex": "lower back|back|lumbar|spine|sacro|\\bsi\\b",
+     "flags": ""
+    },
     "lower_back"
    ],
    [
-    {},
+    {
+     "regex": "elbow|wrist|forearm",
+     "flags": ""
+    },
     "forearms"
    ]
   ],
@@ -27740,9 +27854,15 @@
    }
   },
   "DRILL_TRANSITION_S": 18,
-  "DRILL_DOSE_TAIL": {},
+  "DRILL_DOSE_TAIL": {
+   "regex": "((?:[\\u00d7x]\\s*)?\\d+(?:\\s*[-\\u2013]\\s*\\d+)?(?:\\s*[\\u00d7x]\\s*\\d+(?:\\s*[-\\u2013]\\s*\\d+)?)?\\s*(?:s|min|m)?(?:\\/(?:side|leg|arm))?(?:\\s*\\u00b7\\s*[^<\\u00b7]+)?)(\\s*(?:<\\/[a-z]+>\\s*)*)$",
+   "flags": "i"
+  },
   "DRILL_LIST_MAX": 5,
-  "SET_LIST_SEP": {},
+  "SET_LIST_SEP": {
+   "regex": "[,\\s/\\u2013\\u2014-]+",
+   "flags": ""
+  },
   "EFFORT_DROPOFF": {
    "nearFailure": 0.25,
    "moderate": 0.1

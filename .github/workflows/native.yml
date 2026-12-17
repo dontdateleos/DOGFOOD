@@ -1,0 +1,33 @@
+# The Swift engine (native/Engine) on one of GitHub's Macs: builds it and runs its tests, which
+# check every answer against the files in spec/. Runs on any push that touches the engine or the
+# spec, on any branch, and by hand. Builds and tests only: nothing is signed or uploaded.
+name: Swift engine
+on:
+  push:
+    paths: [native/**, spec/**, .github/workflows/native.yml]
+  workflow_dispatch:
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  engine:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode on the runner
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          swift --version
+      - name: Build and test the engine
+        working-directory: native/Engine
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tee ../../engine-test.log | tail -120
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-test-log
+          path: engine-test.log

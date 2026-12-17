@@ -277,7 +277,12 @@
       const win = await buildSignalWindow(todayStr, 60);
       const radar = await safe(() => illnessRadar(win));
       const sr = await safe(() => computeSystemicReadiness(todayStr));
-      cases.push({ name, description: desc, radar, gate: sr && !sr.threw ? { available: sr.available, gate: sr.gate, gateReason: sr.gateReason, shown: sr.shown } : sr });
+      /* What the radar reads from the window, so a port can test the radar on its own before
+         it has built the window. */
+      const pick = e => e ? { restingHR: e.restingHR ?? null, respiratoryRate: e.respiratoryRate ?? null, temperatureDeviation: e.temperatureDeviation ?? null,
+        spo2: e.spo2 ?? null, hrvApple: e.hrvApple ?? null, hrvGarmin: e.hrvGarmin ?? null, hrvOura: e.hrvOura ?? null } : null;
+      const window = { dates: win.dates, baselineMask: win.baselineMask, hrvSource: win.hrvSource || null, hrvSourceSince: win.hrvSourceSince || null, entries: win.entries.map(pick) };
+      cases.push({ name, description: desc, window, radar, gate: sr && !sr.threw ? { available: sr.available, gate: sr.gate, gateReason: sr.gateReason, shown: sr.shown } : sr });
     };
     await one('empty', 'No mornings', async () => {});
     await one('too short', 'Nine mornings: not enough for a channel', async () => { await seedMornings(9, 5); });

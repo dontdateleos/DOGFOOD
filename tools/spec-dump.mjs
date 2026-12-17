@@ -51,8 +51,10 @@ const dump = async page => page.evaluate(ns => {
     try {
       const v = eval(n);
       if(typeof v === 'function'){ missing.push(n + ' (function)'); continue; }
+      /* A pattern is written as its source and flags, not as the {} JSON would make of it. */
       out[n] = JSON.parse(JSON.stringify(v, (k, val) =>
-        typeof val === 'function' ? '[fn]' : val === Infinity ? '[Infinity]' : val));
+        typeof val === 'function' ? '[fn]' : val === Infinity ? '[Infinity]'
+        : val instanceof RegExp ? { regex: val.source, flags: val.flags } : val));
     } catch(e){ missing.push(n + ' (' + e.message.slice(0, 40) + ')'); }
   }
   return { out, missing };
