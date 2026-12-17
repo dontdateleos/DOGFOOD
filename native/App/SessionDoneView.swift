@@ -24,6 +24,11 @@ struct SessionDoneView: View {
             let ms = MotionShots.still || reduce ? 1e9 : ctx.date.timeIntervalSince(start) * 1000
             ZStack(alignment: .bottom) {
                 tone.ignoresSafeArea()
+                // .st-celeb: the lines swell out again behind the page (seed 5, #111 at 30%), unless they are off.
+                if app.records.string("studio:contours") != "off" {
+                    ContourLayer(theme: app.theme, seed: 5, mode: "on", ink: ink, opacity: 0.3,
+                                 drawIn: MotionTiming(1300, CubicBezier(0.2, 0.7, 0.2, 1)), staggerMs: 70)
+                }
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         banner(ms)

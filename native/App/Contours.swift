@@ -1,4 +1,5 @@
 import SwiftUI
+import AppCore
 
 /* The Studio contour lines (stContourSVG): eleven levels of a field of gaussian hills, traced by
    marching squares on a 5-pt grid, 300 wide and 1500 tall, drawn at the screen's width in ink at
@@ -25,16 +26,30 @@ enum Contours {
         }
     }
 
+    nonisolated(unsafe) private static var levelCache: [String: [Path]] = [:]
+
     /// All eleven levels as one path in the 300-wide space.
     static func path(seed: Int, amp: Double = 1) -> Path {
         let key = "\(seed)|\(amp)"
         if let p = cache[key] { return p }
+        var path = Path()
+        for l in levels(seed: seed, amp: amp) { path.addPath(l) }
+        cache[key] = path
+        return path
+    }
+
+    /// One path per level, lowest first. The draw-in delays them by the web's --i (11 - level), so the
+    /// highest level comes first and the lowest last.
+    static func levels(seed: Int, amp: Double = 1) -> [Path] {
+        let key = "\(seed)|\(amp)"
+        if let p = levelCache[key] { return p }
         let f = field(Double(seed), amp)
         let s = 5.0, cols = Int((300 / s).rounded(.up)) + 1, rows = Int((Double(H) / s).rounded(.up)) + 1
         var v = [Float](repeating: 0, count: cols * rows)
         for j in 0..<rows { for i in 0..<cols { v[j * cols + i] = Float(f(Double(i) * s, Double(j) * s)) } }
-        var path = Path()
+        var out: [Path] = []
         for li in 1...n {
+            var path = Path()
             let lv = mn + (mx - mn) * Double(li) / Double(n + 1)
             for j in 0..<(rows - 1) { for c in 0..<(cols - 1) {
                 let x = Double(c) * s, y = Double(j) * s
@@ -57,26 +72,79 @@ enum Contours {
                 }
                 for k in stride(from: 0, to: m.count, by: 2) { path.move(to: m[k]); path.addLine(to: m[k + 1]) }
             } }
+            out.append(path)
         }
-        cache[key] = path
-        return path
+        levelCache[key] = out
+        return out
     }
 }
 
-/// The lines over the screen, as the old app's fixed #stContours layer: no taps, ink at 13%.
+/// The lines over the screen, as the old app's fixed #stContours layer: no taps, ink at 13%. Each
+/// time it is painted (the first show, every tab) the levels draw in (stContourIn: from 82% size at
+/// the top-right corner, 55 ms apart); on "on" it then breathes between 13% and 17% every 11 s.
+/// "subtle" is 7% and still. Shots and Reduce Motion get the still lines.
 struct ContourLayer: View {
     let theme: Theme
     var seed = 0
     var amp = 1.0
+    var mode = "on"
+    var ink: Color? = nil
+    var opacity: Double? = nil
+    var drawIn = ContourRules.drawIn
+    var staggerMs = ContourRules.staggerMs
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var start: Date? = nil
+    @State private var breathe = false
+
+    private var animated: Bool { !reduce && !MotionShots.still && mode == "on" }
+
     var body: some View {
         GeometryReader { geo in
             let k = geo.size.width / 300
-            Contours.path(seed: seed, amp: amp)
-                .applying(CGAffineTransform(scaleX: k, y: k))
-                .stroke(theme.ink, lineWidth: 1)
-                .opacity(0.13)
+            Group {
+                if animated, let start {
+                    TimelineView(.animation) { ctx in
+                        lines(k: k, w: geo.size.width, ms: ctx.date.timeIntervalSince(start) * 1000)
+                    }
+                } else {
+                    lines(k: k, w: geo.size.width, ms: .infinity)
+                }
+            }
         }
+        .opacity(opacity ?? (animated && breathe ? 0.17 : ContourRules.opacity(mode)))
+        .animation(animated && breathe ? .easeInOut(duration: 5.5).repeatForever(autoreverses: true).delay(1.8) : nil, value: breathe)
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
         .ignoresSafeArea()
+        .onAppear { paint(first: true) }
+        .onChange(of: seed) { paint(first: false) }
+    }
+
+    private func paint(first: Bool) {
+        guard animated else { start = nil; return }
+        let now = Date()
+        start = now
+        if !first { Haptics.play(.tick) }
+        // Once every level is in, the still lines again (no frame clock left running).
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(Int(drawIn.ms + staggerMs * Double(Contours.n)) + 50))
+            if start == now { start = nil }
+        }
+        if opacity == nil, !breathe { breathe = true }
+    }
+
+    private func lines(k: CGFloat, w: CGFloat, ms: Double) -> some View {
+        let ls = Contours.levels(seed: seed, amp: amp), color = ink ?? theme.ink
+        return Canvas { gc, _ in
+            for (idx, l) in ls.enumerated() {
+                let p = ms.isInfinite ? 1 : drawIn.progress(atMs: ms - Double(Contours.n - 1 - idx) * staggerMs)
+                if p <= 0 { continue }
+                var g = gc
+                let sc = 0.82 + 0.18 * p
+                g.opacity = p
+                g.translateBy(x: w, y: 0); g.scaleBy(x: sc, y: sc); g.translateBy(x: -w, y: 0)
+                g.stroke(l.applying(CGAffineTransform(scaleX: k, y: k)), with: .color(color), lineWidth: 1 / sc)
+            }
+        }
     }
 }

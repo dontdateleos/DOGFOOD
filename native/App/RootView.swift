@@ -27,6 +27,11 @@ struct RootView: View {
                     }
                 }
                 .ignoresSafeArea(edges: .top)
+                // The contour lines over every screen (#stContours): a landscape per tab, no taps.
+                let lines = ContourRules.mode(app.records.string("studio:contours"))
+                if lines != "off" {
+                    ContourLayer(theme: theme, seed: ContourRules.seed(app.settingsOpen ? "settings" : app.tab.rawValue), amp: app.contourAmp, mode: lines)
+                }
                 TabBar(theme: theme, tab: app.tab) { app.switchTab($0) }
                 if let s = app.sheet {
                     SheetScrim { app.sheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)

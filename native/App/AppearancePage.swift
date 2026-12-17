@@ -1,0 +1,72 @@
+import SwiftUI
+import AppCore
+
+/* Settings › Display › Appearance, as the current app's #appearanceGroup: Theme and Contour lines
+   as select rows with a note under each, and the native-only Haptics switch. Banner, Calm mode,
+   Text size and High contrast are cut (docs/swift/CUTS.md #1 and #17). */
+struct AppearancePage: View {
+    @Environment(AppModel.self) private var app
+    let topInset: CGFloat
+    let back: () -> Void
+
+    var body: some View {
+        let theme = app.theme
+        let s = SettingsScreen(records: app.records)
+        BigPage(theme: theme, band: settingsBand, title: "Appearance", topInset: topInset, back: back) {
+            VStack(alignment: .leading, spacing: 0) {
+                Rule(theme: theme)
+                select("Theme", [("white", "White"), ("black", "Studio Black")], s.theme, theme) { v in
+                    app.themeOverride = nil; app.write([("studio:mode", .string(v))])
+                }
+                note("White or black pages. Colours stay the same.", theme)
+                select("Contour lines", [("on", "On"), ("subtle", "Subtle"), ("off", "Off")], s.contours, theme) { v in
+                    app.write([("studio:contours", .string(v))])
+                }
+                .padding(.top, 22)
+                note("The fine map lines behind every screen.", theme)
+                Button {
+                    let on = !s.haptics
+                    app.write([("settings:haptics", .string(on ? "on" : "off"))])
+                    // The tick on the tap came before it was on, so a thud says it is.
+                    if on { Haptics.enabled = true; Haptics.play(.thud) }
+                } label: {
+                    HStack(spacing: 18) {
+                        TickCircle(on: s.haptics, theme: theme)
+                        Text("Haptics \u{2014} feel taps, swipes and wheel rows").studio(15, 500, tracking: -0.3).foregroundStyle(theme.ink)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.studio).padding(.top, 19)
+                .accessibilityAddTraits(s.haptics ? .isSelected : [])
+            }
+            .padding(.horizontal, gutter).padding(.top, 98)
+        }
+    }
+
+    /// A label in capitals, then the value on a hairline with a chevron, as the web's select rows.
+    private func select(_ label: String, _ opts: [(String, String)], _ now: String, _ theme: Theme, _ set: @escaping (String) -> Void) -> some View {
+        HStack(spacing: 0) {
+            Text(label.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).frame(width: 122, alignment: .leading)
+            Menu {
+                ForEach(opts, id: \.0) { o in Button(o.1) { Haptics.play(.tick); set(o.0) } }
+            } label: {
+                VStack(spacing: 0) {
+                    HStack {
+                        Text(opts.first { $0.0 == now }?.1 ?? now).studio(16, 500).foregroundStyle(theme.ink)
+                        Spacer()
+                        Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.ink)
+                    }
+                    .padding(.leading, 14).padding(.trailing, 4).frame(height: 47)
+                    Rectangle().fill(theme.ink.opacity(0.3)).frame(height: 1)
+                }
+            }
+            .accessibilityLabel(label)
+        }
+        .frame(height: 48)
+    }
+
+    private func note(_ t: String, _ theme: Theme) -> some View {
+        Text(t).studio(14, 500).foregroundStyle(theme.ink).padding(.top, 18)
+    }
+}

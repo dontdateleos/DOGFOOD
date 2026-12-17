@@ -55,7 +55,6 @@ struct TrainView: View {
         }
         .scrollIndicators(.hidden)
         .background(theme.paper)
-        .overlay { if firstRun { ContourLayer(theme: theme) } }
         .overlay(alignment: .bottom) { if firstRun { Colophon(theme: theme).padding(.bottom, 81) } }
     }
 

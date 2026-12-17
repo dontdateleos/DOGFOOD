@@ -174,3 +174,24 @@ final class MotionTests: XCTestCase {
         XCTAssertFalse(LogSheet.isNewBest(weight: 60, best: 0))
     }
 }
+
+final class ContourRulesTests: XCTestCase {
+    func testRules() {
+        XCTAssertEqual(ContourRules.seed("train"), 0)
+        XCTAssertEqual(ContourRules.seed("build"), 3)
+        XCTAssertEqual(ContourRules.seed("settings"), 0)
+        XCTAssertEqual(ContourRules.amp(charge: 12), 0.8)
+        XCTAssertEqual(ContourRules.amp(charge: 100), 1.4)
+        XCTAssertEqual(ContourRules.amp(charge: nil), 1)
+        XCTAssertEqual(ContourRules.amp(charge: 0), 1)
+        XCTAssertEqual(ContourRules.mode(nil), "on")
+        XCTAssertEqual(ContourRules.mode("subtle"), "subtle")
+        XCTAssertEqual(ContourRules.opacity("off"), 0)
+        XCTAssertEqual(ContourRules.breath(atS: 1), 0.13)
+        XCTAssertEqual(ContourRules.breath(atS: 1.8 + 5.5), 0.17, accuracy: 1e-9)
+        XCTAssertEqual(ContourRules.breath(atS: 1.8 + 11), 0.13, accuracy: 1e-9)
+        XCTAssertEqual(ContourRules.levelIn(0, atMs: 0), 0)
+        XCTAssertEqual(ContourRules.levelIn(10, atMs: 550), 0)
+        XCTAssertEqual(ContourRules.levelIn(10, atMs: 1650), 1)
+    }
+}

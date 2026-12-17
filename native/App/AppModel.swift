@@ -63,6 +63,8 @@ final class AppModel {
     var rain: ConfettiRain.Run? = nil
     /// The Session done page, after a session is saved.
     var sessionDone: SessionDone? = nil
+    /// stAmp: how far the contour lines' main hill swells with today's Charge (worked out off the main thread).
+    var contourAmp = 1.0
 
     enum LogStage: String { case warmup, lifts, cooldown }
 
@@ -108,6 +110,7 @@ final class AppModel {
             case "about": tab = .build; settingsOpen = true; settingsPath = ["about"]
             case "scorelog": tab = .build; settingsOpen = true; settingsPath = ["about", "scorelog"]
             case "weights": tab = .build; settingsOpen = true; settingsPath = ["about", "weights"]
+            case "appearance": tab = .build; settingsOpen = true; settingsPath = ["display", "appearance"]
             case "block": tab = .build; buildPage = .block
             case "onboarding": tab = .train
             case "meal": tab = .fuel; sheet = .meal
@@ -288,8 +291,10 @@ final class AppModel {
         Task.detached(priority: .utility) {
             let inp = Readings.inputs(day: d, records: recs, content: content)
             let s = ScoreReadouts.sample(Readiness.compute(asOf: d.today, inp), today: d.today)
+            let amp = ContourRules.amp(charge: Readings(day: d, records: recs, content: content).charge?.charge)
             await MainActor.run {
                 guard self.day.today == d.today else { return }
+                if self.contourAmp != amp { self.contourAmp = amp }
                 if let next = ScoreReadouts.record(self.loadScoreLog(), s, atMs: d.nowMs, load: Self.scoreLoadId) { self.saveScoreLog(next) }
                 else { self.scoreLog = self.loadScoreLog() }
             }

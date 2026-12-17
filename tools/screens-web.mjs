@@ -74,6 +74,8 @@ const SCREENS = {
   bodymetrics: async pg => { await SCREENS.devices(pg); await clickText(pg, '#panel-settings .group-head', 'Body metrics'); },
   health:   async pg => { await SCREENS.devices(pg); await clickText(pg, '#panel-settings .group-head', 'Connect devices'); },
   account:  async pg => { await SCREENS.backup(pg); await clickText(pg, '#panel-settings .group-head', 'Account & backup'); },
+  /* Settings › Display › Appearance, as the iPhone app shows it (the native-only Haptics row). */
+  appearance: async pg => { await pg.evaluate(() => document.documentElement.classList.add('native-app')); await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[1].click()); await pg.waitForTimeout(1200); await clickText(pg, '#panel-settings .group-head', 'Appearance'); },
   devices:  async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[0].click()); await pg.waitForTimeout(1200); },
   /* Settings › About's score readouts, and Program's More opened, scrolled to the end of the sheet. */
   about:    async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[4].click()); await pg.waitForTimeout(1200); },
