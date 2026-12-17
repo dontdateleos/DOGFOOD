@@ -120,3 +120,33 @@ final class BigHistoryTests: XCTestCase {
         XCTAssertLessThan(total, 30)
     }
 }
+
+/* ModelCache on the two-year history: the first redraw builds the tab's model, the next ones
+   find it; a new records version or a new minute builds it again. */
+final class ModelCacheTests: XCTestCase {
+    func testRedrawsAfterTheFirstAreFree() {
+        let (_, bag) = BigHistoryTests.longHistory(copies: 26)
+        let d = TrainTests.day, c = OddDataTests.content, cache = ModelCache()
+        let stamp = ModelCache.stamp(d)
+        var t = Date()
+        _ = cache.value("recover", version: 1, stamp: stamp) { RecoverScreen(day: d, records: bag, content: c) }
+        _ = cache.value("track", version: 1, stamp: stamp) { TrackScreen(day: d, records: bag, content: c) }
+        let first = Date().timeIntervalSince(t)
+        t = Date()
+        for _ in 0..<100 {
+            _ = cache.value("recover", version: 1, stamp: stamp) { RecoverScreen(day: d, records: bag, content: c) }
+            _ = cache.value("track", version: 1, stamp: stamp) { TrackScreen(day: d, records: bag, content: c) }
+        }
+        let next = Date().timeIntervalSince(t) / 100
+        print("model cache: first \(String(format: "%.3f", first)) s, each redraw after \(String(format: "%.6f", next)) s")
+        XCTAssertEqual(cache.builds, 2)
+        XCTAssertLessThan(next, 0.005)
+        _ = cache.value("recover", version: 2, stamp: stamp) { RecoverScreen(day: d, records: bag, content: c) }
+        XCTAssertEqual(cache.builds, 3)
+        _ = cache.value("recover", version: 2, stamp: stamp + "x") { RecoverScreen(day: d, records: bag, content: c) }
+        XCTAssertEqual(cache.builds, 4)
+        // Two keys never share a value, even of the same type.
+        XCTAssertEqual(cache.value("a", version: 2, stamp: "s") { 1 }, 1)
+        XCTAssertEqual(cache.value("b", version: 2, stamp: "s") { 2 }, 2)
+    }
+}

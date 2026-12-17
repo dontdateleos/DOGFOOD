@@ -2,7 +2,7 @@
 
 2026-12-17, before the first TestFlight build that replaces the current app. Train and the log
 sheet were left out (another worker was still on them). Everything here was checked in the code,
-not taken from earlier notes. Tests: `cd native/Engine && swift test` (261 on Linux, 1 skipped),
+not taken from earlier notes. Tests: `cd native/Engine && swift test` (263 on Linux, 1 skipped),
 `node tools/engine-tests.mjs` 312/312.
 
 ## Fixed in this audit
@@ -29,7 +29,7 @@ not taken from earlier notes. Tests: `cd native/Engine && swift test` (261 on Li
 5. **Smart rest showed off on a phone that never set it.** The rest timer had it on (the web's
    `!== 'off'`). Settings now reads it the same way.
 
-New tests: `AuditTests`, `FirstLaunchMergeTests`, `WebKitStorageTests.testAnEmptyNewerFileDoesNotHideTheData`,
+New tests: `AuditTests`, `RestoreUndoTests`, `ModelCacheTests`, `FirstLaunchMergeTests`, `WebKitStorageTests.testAnEmptyNewerFileDoesNotHideTheData`,
 `OddDataTests` (every tab's model on an empty store and on the sample bent: numbers as text,
 nulls, empty objects, wrong kinds, negative and huge numbers; none traps), `BigHistoryTests`.
 The macOS `StoreTests` first-launch test was updated for the merge and Start fresh (runs on CI).
@@ -38,36 +38,42 @@ The macOS `StoreTests` first-launch test was updated for the merge and Start fre
 
 None found outside Train and the log sheet.
 
-## Should fix (not changed: bigger or a call for the owner)
+## Should fix: done in a second pass
 
-1. **Delete account works in a build where backup is off.** The account is the old app's cloud
-   copy of the real data, the only one off the phone once the switch happens, and native never
-   pushes to it (PMBackupOn false). Delete account (Settings › Backup › Account) still deletes it,
-   after one confirmation. Suggest hiding it while PMBackupOn is false.
-2. **Restore has no undo.** The web snapshots everything (`snapshot:<ms>`) before Bulk Import.
-   Native writes the file's keys over the store straight away. A wrong or old file silently
-   replaces newer days. Suggest a confirmation and an undo (the `before` bag is already there).
-3. **Speed on a long history.** Every tab's model is rebuilt in the view's body from all records.
-   On a made-up two-year history (1,981 records) in a release build on Linux: Readings 0.48 s,
-   Recover 0.53 s, Track 0.76 s, Train week 0.34 s (the sample alone is a fraction of that).
-   On a phone with a year or more of data, Recover and Track may stutter on each redraw. Worth
-   timing on the owner's phone; the fix is to cache the models per records version.
-4. **`try!` on the SwiftData container** (`AppModel.init`). If a later build changes
-   `StoredRecord` without a migration plan, or the store file is damaged, the app crashes at
-   launch every time. Fine for this build (new schema); needs a `SchemaMigrationPlan` or a
-   fallback before the model changes.
-5. **Import failure is silent.** `importOldApp` swallows the error and the first run shows. With
-   fix 1 the data comes over at a later launch, but the owner would not know. Suggest a line on
-   the first run when old files exist but could not be read.
-6. **Workout reminders toggle does nothing** natively (no reminder is scheduled from it). It now
-   stores what the web stores, but has no effect.
+1. **Delete account** is hidden while `PMBackupOn` is false (`AppModel.backupOn`). The account is
+   the old app's cloud copy of the real data, and this build never writes to it.
+2. **Restore** now asks first ("Restore from this file?", saying a copy is kept). Before importing,
+   everything on the phone is written to `restore-undo.json` in Application Support, as the web's
+   `snapshot:<ms>`; no copy, no restore. Backup shows **Undo last restore** while the copy is
+   there; it puts the store back exactly (`RestoreUndo.writes`: values back, added keys removed).
+   Start fresh deletes the copy with everything else. A failed import is rolled back.
+3. **Speed.** Each tab's model is kept per records version and minute (`ModelCache`,
+   `AppModel.model(_:_:)`): Recover, Fuel, Build, Track, Muscles, Body guide, Week in review, the
+   check-in sheet, See why and the metric page. On the two-year made-up history the first build
+   of Recover and Track is about 0.5 and 0.75 s (release, Linux); each redraw after it takes about
+   2 µs (`ModelCacheTests`). Still costing: the first redraw after each save or each new minute.
+   **Train is not switched** (its files belong to another worker): `TrainView` builds `TrainWeek`
+   (0.3 s on that history) and `Readings` (0.5 s) in its body, and `LogSheetView` builds `Readings`.
+   `app.trainWeekModel` and `app.readings` are ready for them.
+4. **The store's `try!` is gone.** If the store will not open, the file is left as it is, the app
+   opens on an error page (`StoreErrorView`: what happened, nothing deleted, Copy details) over an
+   empty store that is not kept, writes nothing and does not import. No crash at every launch.
+5. **A failed first-launch import** now shows a quiet note above the tab bar (closable): the old
+   app's data could not be brought over this time, nothing is lost, it will try again next launch.
+   The half-done import is rolled back so a later save cannot keep part of it.
+6. **Workout reminders** now do what the web's toggle does: turning it on asks for notifications,
+   it stays on only if they are allowed (`1`, else `0`), and says "Workout reminders enabled" or
+   "are off". **The web schedules nothing from this switch** (no code reads it but the toggle and
+   the backup's device list), so neither does native. A real nudge would be new behaviour.
+8. **testflight-native.yml** now runs testflight.yml's checks as they are: `APPLE_TEAM_ID` among
+   the secrets, the `.p8` holding its BEGIN line, and "Ask Apple whether it accepts the key".
+
+## Should fix later
+
 7. **Start fresh** deletes every record and signs out, but leaves device state in UserDefaults
    (Health connected, score log, last export) and the backup's change list (tombstones for every
    key). If account backup is later turned on and the same account linked with "Keep both", those
    tombstones could delete the account's rows. Check before PMBackupOn goes true.
-8. **testflight-native.yml** skips testflight.yml's "Ask Apple whether it accepts the key" and
-   `APPLE_TEAM_ID`/`BEGIN PRIVATE KEY` checks. Not needed to work, but a bad key fails later and
-   less clearly.
 
 ## Fine (checked)
 
@@ -109,5 +115,5 @@ None found outside Train and the log sheet.
   Empty and bent records build every tab's model without trapping (OddDataTests).
 - **Destructive actions.** Clear everything: tap twice within 3 s, Undo offered, deletes planned
   weeks only. Start fresh: a confirmation naming what it deletes, then every record, and sign-out.
-  Delete account: a confirmation; deletes the server account only, not the phone's data (see
-  should-fix 1).
+  Delete account: hidden while account backup is off; otherwise a confirmation, and it deletes
+  the server account only, not the phone's data.

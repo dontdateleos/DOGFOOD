@@ -14,12 +14,12 @@ struct PacemadeApp: App {
             Group {
                 #if DEBUG
                 // -PMScreen figures: the figure contact sheets (FigureSheet.swift).
-                if FigureSheet.requested { FigureSheetScreen() } else {
+                if FigureSheet.requested { FigureSheetScreen() } else if app.storeError != nil { StoreErrorView().environment(app) } else {
                     RootView().environment(app)
                         .onAppear { if FigureSheet.heroShot { app.logStage = .lifts; app.logOpen = true } }
                 }
                 #else
-                RootView().environment(app)
+                if app.storeError != nil { StoreErrorView().environment(app) } else { RootView().environment(app) }
                 #endif
             }
             .onAppear { Reminders.shared.app = app }

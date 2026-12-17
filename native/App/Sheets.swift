@@ -461,7 +461,7 @@ struct ChargeWhyView: View {
     @Environment(AppModel.self) private var app
     var body: some View {
         let theme = app.theme
-        let w = ChargeWhy(Readings(day: app.day, records: app.records, content: app.content))
+        let w = ChargeWhy(app.readings)
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("Today's charge").studio(30, 300, tracking: -1.2).foregroundStyle(theme.ink)
@@ -614,7 +614,7 @@ struct CheckInView: View {
 
     var body: some View {
         let theme = app.theme
-        let m = MorningCheckIn(day: app.day, records: app.records, content: app.content, editNight: editNight)
+        let m = app.model("checkin:\(editNight)") { MorningCheckIn(day: app.day, records: app.records, content: app.content, editNight: editNight) }
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {

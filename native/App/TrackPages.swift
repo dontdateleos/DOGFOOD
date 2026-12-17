@@ -242,7 +242,7 @@ private struct MetricDetailPage: View {
 
     var body: some View {
         let theme = app.theme
-        let d = MetricDetail(day: app.day, records: app.records, content: app.content, metric: metric, period: period)
+        let d = app.model("metric:\(metric.rawValue):\(period)") { MetricDetail(day: app.day, records: app.records, content: app.content, metric: metric, period: period) }
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: d.title, sub: nil, size: 54)
             HStack(spacing: 20) {

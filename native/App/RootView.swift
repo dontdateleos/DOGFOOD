@@ -84,6 +84,16 @@ struct RootView: View {
                                                                     removal: AnyTransition.move(edge: .trailing).animation(Motion.sheetOut.animation)))
                         .zIndex(2.6)
                 }
+                // The first-launch import could not read the old app's data: a quiet note until
+                // closed (it is tried again at the next launch).
+                if app.toast == nil, let n = app.importNote {
+                    ToastPill(text: n, theme: theme) {
+                        Button { app.importNote = nil } label: { Text("\u{00D7}").studio(17, 400).foregroundStyle(theme.paper) }
+                            .buttonStyle(.studio).accessibilityLabel("Close")
+                    }
+                    .padding(.bottom, 90)
+                    .zIndex(3)
+                }
                 if let t = app.toast {
                     ToastPill(text: t, theme: theme) {
                         if let u = app.toastUndo {

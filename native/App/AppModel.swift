@@ -95,17 +95,31 @@ final class AppModel {
 
     enum LogStage: String { case warmup, lifts, cooldown }
 
+    /// Set when the store would not open: the app shows StoreErrorView and writes nothing.
+    let storeError: String?
+    /// A quiet note when the old app's data could not be brought over this launch (it is tried
+    /// again at the next one). Cleared when closed.
+    var importNote: String? = nil
+
     init(launch: Launch) {
         clock = launch.clock
         themeOverride = launch.theme
         let libURL = Bundle.main.url(forResource: "libraries", withExtension: "json")!
         let constURL = Bundle.main.url(forResource: "constants", withExtension: "json")
         content = try! EngineContent(librariesJSON: Data(contentsOf: libURL), constantsJSON: constURL.flatMap { try? Data(contentsOf: $0) })
-        container = try! DataStore.container(inMemory: launch.inMemory)
+        // The store. If it will not open (a damaged file, or a later build's model it cannot
+        // read), the file is left exactly as it is and the app opens on an error page over an
+        // empty store that is not kept, rather than crashing at every launch.
+        var opened: ModelContainer? = nil, failure: String? = nil
+        do { opened = try DataStore.container(inMemory: launch.inMemory) } catch { failure = String(describing: error) }
+        if opened == nil, let mem = try? DataStore.container(inMemory: true) { opened = mem }
+        guard let opened else { fatalError("no store at all, not even in memory: \(failure ?? "")") }
+        container = opened
+        storeError = failure
         let ctx = container.mainContext
         // The switch: the first launch under com.touringgroup.dogfood brings the old app's data
         // over from WebKit's files (read from a copy, never changed), once.
-        if !launch.inMemory && !launch.sample { Self.importOldApp(ctx, today: launch.clock.day.today) }
+        if failure == nil && !launch.inMemory && !launch.sample { importNote = Self.importOldApp(ctx, today: launch.clock.day.today) }
         #if DEBUG
         if launch.sample, let url = Bundle.main.url(forResource: "backup-sample", withExtension: "json"),
            let file = try? BackupFile(contentsOf: url) {
@@ -198,10 +212,12 @@ final class AppModel {
     }
 
     /// The old app's localStorage into the store, and the device state the import leaves out
-    /// into this app's own (OldAppDevice). A failure is tried again at the next launch.
-    private static func importOldApp(_ ctx: ModelContext, today: String) {
+    /// into this app's own (OldAppDevice). A failure is tried again at the next launch; what to
+    /// say about it (nil when it worked or there was nothing to do).
+    private static func importOldApp(_ ctx: ModelContext, today: String) -> String? {
         let d = UserDefaults.standard
-        _ = try? StoreImporter(context: ctx).importFromOldAppOnFirstLaunch(carry: { file in
+        do {
+            try StoreImporter(context: ctx).importFromOldAppOnFirstLaunch(carry: { file in
             for (k, v) in OldAppDevice.carry(file, today: today) {
                 switch v {
                 case .bool(let b): d.set(b, forKey: k)
@@ -211,7 +227,12 @@ final class AppModel {
             }
             // Personal sync's Files folder, as the old plugin kept it (its key is left in place).
             if d.data(forKey: "pm.sync.folder") == nil, let b = d.data(forKey: "dogfood.sync.folderBookmark") { d.set(b, forKey: "pm.sync.folder") }
-        })
+            })
+            return nil
+        } catch {
+            ctx.rollback()
+            return ImportNote.failed
+        }
     }
 
     /// Picks a tab: the colour sweeps in from its side, the rows rise and the hero plays.
@@ -294,17 +315,43 @@ final class AppModel {
     }
 
     /// Restore: imports a backup file over what is here (keys in the file win). What to say.
+    /// Everything here first is kept as an undo copy (the web's snapshot "before import"); no copy,
+    /// no restore.
     func importBackup(_ url: URL) -> String {
         let ok = url.startAccessingSecurityScopedResource()
         defer { if ok { url.stopAccessingSecurityScopedResource() } }
+        let file: BackupFile
+        do { file = try BackupFile(contentsOf: url) } catch { return "That file is not a backup" }
+        let before = records
         do {
-            let file = try BackupFile(contentsOf: url)
-            let before = records
+            try StoreExporter(context: container.mainContext).backupFile().data().write(to: Self.restoreUndoURL, options: .atomic)
+        } catch { return "Could not keep a copy of this phone's data, so nothing was restored" }
+        canUndoRestore = true
+        do {
             let r = try StoreImporter(context: container.mainContext).importBackup(file, source: "file")
             reload()
             noteBackup(Array(Set(before.keys).union(records.keys)), before: before)
             return "Restored \(r.imported) item\(r.imported == 1 ? "" : "s")"
-        } catch { return "That file is not a backup" }
+        } catch { container.mainContext.rollback(); reload(); return "That file could not be restored" }
+    }
+
+    /// The undo copy the last restore kept (Application Support, this phone only).
+    nonisolated static var restoreUndoURL: URL {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("restore-undo.json")
+    }
+    /// True while there is a restore to undo.
+    var canUndoRestore: Bool = FileManager.default.fileExists(atPath: AppModel.restoreUndoURL.path)
+
+    /// Puts the store back as it was before the last restore, and drops the copy.
+    func undoRestore() -> String {
+        guard let snap = try? BackupFile(contentsOf: Self.restoreUndoURL) else { canUndoRestore = false; return "Nothing to undo" }
+        let w = RestoreUndo.writes(current: records, snapshot: snap)
+        if !w.isEmpty { write(w) }
+        try? FileManager.default.removeItem(at: Self.restoreUndoURL)
+        canUndoRestore = false
+        return "Restore undone"
     }
 
     /// Start fresh: every record deleted.
@@ -313,8 +360,11 @@ final class AppModel {
         let before = records
         try? ctx.delete(model: StoredRecord.self)
         try? ctx.save()
-        // The first-launch import never brings the old app's data back after this.
+        // The first-launch import never brings the old app's data back after this, and an undo
+        // copy from a restore goes with everything else.
         try? StoreImporter(context: ctx).noteStartFresh()
+        try? FileManager.default.removeItem(at: Self.restoreUndoURL)
+        canUndoRestore = false
         reload()
         noteBackup(before.keys, before: before)
         // The old app's Clear all data deletes the login with everything else.
@@ -324,6 +374,7 @@ final class AppModel {
     func reload() {
         let recs = (try? StoreExporter(context: container.mainContext).records()) ?? []
         records = RecordBag(recs.map { ($0.key, $0.value) })
+        recordsVersion += 1
         Haptics.enabled = records.string("settings:haptics") != "off"
         recordScoreSample()
     }
@@ -376,6 +427,20 @@ final class AppModel {
     }
 
     var day: AppDay { clock.day }
+
+    // MARK: models, kept per records version (ModelCache)
+
+    /// Moves each time the records are read back from the store. Observed: a view that finds its
+    /// model in the cache still redraws when the records change, because model() reads this.
+    private(set) var recordsVersion = 0
+    @ObservationIgnored let models = ModelCache()
+    /// A tab's model, built once per records version and minute rather than on every redraw.
+    func model<T>(_ key: String, _ make: () -> T) -> T {
+        models.value(key, version: recordsVersion, stamp: ModelCache.stamp(day), make)
+    }
+    /// This morning's readiness and Charge, from the records.
+    var readings: Readings { model("readings") { Readings(day: day, records: records, content: content) } }
+    var trainWeekModel: TrainWeek { model("trainWeek") { TrainWeek(day: day, records: records, content: content) } }
     var today: Today { var t = Today(day: day, records: records, content: content, sessionType: trainType); t.charge = chargeNow; t.readiness = srNow; return t }
     /// Start, Resume, Edit: the log sheet from the warm-up.
     func openLog() { logStage = .warmup; logOpen = true }
@@ -390,6 +455,7 @@ final class AppModel {
     /// Writes records (nil deletes), then reads the store back. Changes are noted for the account
     /// backup unless they came from the account.
     func write(_ changes: [(key: String, value: JSONValue?)], fromAccount: Bool = false) {
+        guard storeError == nil else { return }      // a store that would not open is never written
         let before = records
         let ctx = container.mainContext
         let all = (try? ctx.fetch(FetchDescriptor<StoredRecord>())) ?? []

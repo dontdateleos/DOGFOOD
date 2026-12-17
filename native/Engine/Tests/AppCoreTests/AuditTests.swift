@@ -43,3 +43,20 @@ final class AuditTests: XCTestCase {
         XCTAssertFalse(SettingsScreen(records: RecordBag()).workoutReminders)
     }
 }
+
+/* Restore's undo copy puts the store back exactly as it was. */
+final class RestoreUndoTests: XCTestCase {
+    func testUndoPutsTheStoreBack() throws {
+        let before = RecoverFuelTests.records
+        let snapshot = BackupFile(entries: JSONObject(before.keys.map { ($0, before[$0]!) }))
+        // A restore: one key changed, one added; the undo must undo both and nothing else.
+        var after = before
+        after.set("entry:2026-06-16", .object(JSONObject([("durationHrs", .number(4))])))
+        after.set("entry:2020-01-01", .object(JSONObject([("durationHrs", .number(8))])))
+        let w = RestoreUndo.writes(current: after, snapshot: snapshot)
+        XCTAssertEqual(Set(w.map(\.key)), ["entry:2026-06-16", "entry:2020-01-01"])
+        for (k, v) in w { after.set(k, v) }
+        XCTAssertEqual(after.values, before.values)
+        XCTAssertTrue(RestoreUndo.writes(current: before, snapshot: snapshot).isEmpty)
+    }
+}

@@ -16,7 +16,7 @@ struct BuildView: View {
 
     var body: some View {
         let theme = app.theme
-        let s = BuildScreen(day: app.day, records: app.records, content: app.content)
+        let s = app.model("build") { BuildScreen(day: app.day, records: app.records, content: app.content) }
         Group {
             switch app.buildPage {
             case .block: BlockPageView(topInset: topInset)

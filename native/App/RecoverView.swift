@@ -13,7 +13,7 @@ struct RecoverView: View {
 
     var body: some View {
         let theme = app.theme
-        let s = RecoverScreen(day: app.day, records: app.records, content: app.content)
+        let s = app.model("recover") { RecoverScreen(day: app.day, records: app.records, content: app.content) }
         let c = RecoverScreen.Chip.allCases[chip]
         GeometryReader { geo in
             ScrollView {
