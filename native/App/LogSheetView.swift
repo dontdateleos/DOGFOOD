@@ -22,7 +22,7 @@ struct LogSheetView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
                             head(s, theme)
-                            stages(s, theme).padding(.top, 36)
+                            stages(s, theme).padding(.top, 19)
                             switch app.logStage {
                             case .warmup: if let w = s.warmup { prep(w, theme, list: "warmup") }
                             case .cooldown: if let c = s.cooldown { prep(c, theme, list: "cooldown") }
@@ -173,7 +173,7 @@ struct LogSheetView: View {
                     }
                 }
             }
-            .padding(.vertical, 17)
+            .padding(.vertical, 14)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

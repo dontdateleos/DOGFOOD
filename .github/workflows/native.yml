@@ -4,7 +4,7 @@
 #  - screens: generates the Xcode project (XcodeGen), builds "Pacemade β" for the simulator,
 #    opens each screen on an iPhone 14 (390 x 844 points, the web reference shots' size) with the
 #    made-up sample on 2026-06-17 07:30 Brisbane, in White and Studio Black, and keeps the
-#    screenshots as an artifact (native-screens). Small copies are printed into the log too.
+#    screenshots as an artifact (native-screens). Copies at 780 wide are printed into the log too.
 # Runs on any push that touches native/ or spec/, on any branch, and by hand. Nothing is signed
 # or uploaded anywhere.
 name: Swift engine
@@ -79,11 +79,13 @@ jobs:
               xcrun simctl io "$DEV" screenshot "native-screens/$SCREEN-$THEME.png"
             done
           done
-          for f in native-screens/train-white native-screens/log-white native-screens/loglifts-white native-screens/train-black native-screens/log-black native-screens/loglifts-black; do
-            sips -Z 520 -s format jpeg -s formatOptions 50 "$f.png" --out "$f-small.jpg" >/dev/null
-            echo "----- SCREENSHOT $f BEGIN -----"; base64 -i "$f-small.jpg" | fold -w 76; echo "----- SCREENSHOT $f END -----"
-            rm "$f-small.jpg"
+          # The artifact store may be out of reach for whoever reads this run, so every shot is also
+          # printed here, 780 wide like the web reference shots.
+          for f in native-screens/*.png; do
+            sips -Z 1688 "$f" --out half.png >/dev/null
+            echo "----- SCREENSHOT ${f%.png} BEGIN -----"; base64 -i half.png | fold -w 76; echo "----- SCREENSHOT ${f%.png} END -----"
           done
+          rm -f half.png
       - name: Keep the screenshots and the build log
         if: always()
         uses: actions/upload-artifact@v4
