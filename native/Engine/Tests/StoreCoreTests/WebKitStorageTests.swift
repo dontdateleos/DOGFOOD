@@ -148,4 +148,17 @@ final class WebKitStorageTests: XCTestCase {
         XCTAssertFalse(carry.values.contains { if case .string(let s) = $0 { return s.contains("access_token") }; return false })
         XCTAssertTrue(OldAppDevice.carry(BackupFile(), today: "2026-06-17").isEmpty)
     }
+
+    /// An empty database in the newer layout (origin matched, so it comes first) must not stand
+    /// in for the older file that still holds the data.
+    func testAnEmptyNewerFileDoesNotHideTheData() throws {
+        try LocalStorageFixture.write(Self.sampleItems(), library: library, layout: .legacy)
+        try LocalStorageFixture.write([], library: library, layout: .current)
+        XCTAssertEqual(WebKitLocalStorage.candidates(library: library).count, 2)
+        XCTAssertEqual(try WebKitLocalStorage.oldAppFile(library: library)?.entries, Fixtures.sample.entries)
+        // Only files with nothing the import keeps: nothing to import.
+        try FileManager.default.removeItem(at: library.appendingPathComponent("WebKit"))
+        try LocalStorageFixture.write([("sync:cloud:session", "secret"), ("eyes:calm", "1")], library: library, layout: .current)
+        XCTAssertNil(try WebKitLocalStorage.oldAppFile(library: library))
+    }
 }

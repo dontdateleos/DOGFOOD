@@ -137,8 +137,7 @@ public struct StoreImporter {
         let done = try context.fetch(FetchDescriptor<ImportRun>()).contains { $0.source == "webkit" || $0.source == Self.freshSource }
         guard !done else { return nil }
         guard let lib = library ?? FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first,
-              let url = WebKitLocalStorage.candidates(library: lib).first else { return nil }
-        let file = try WebKitLocalStorage.backupFile(at: url)
+              let file = try WebKitLocalStorage.oldAppFile(library: lib) else { return nil }
         let existing = try context.fetch(FetchDescriptor<StoredRecord>())
         if existing.isEmpty {
             carry?(file)
