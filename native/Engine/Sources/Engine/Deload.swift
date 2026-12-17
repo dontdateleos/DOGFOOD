@@ -126,11 +126,48 @@ extension Plan.Planner {
         return nil
     }
 
-    /// isLocalDeloadFor: only a main lift can be on a localised deload.
+    /// Days from one date string to another as new Date(b) - new Date(a) in days; NaN when either does not parse.
+    func dayDiff(_ from: String, _ to: String) -> Double {
+        guard let a = Day.number(from), let b = Day.number(to) else { return .nan }
+        return Double(b - a)
+    }
+    /// readLocalDeloads: settings:localDeloads, or {}.
+    func readLocalDeloads() -> PV {
+        guard let m = sget(cn_str("LOCAL_DELOAD_KEY")), m.truthy else { return [:] }
+        return m
+    }
+    /// localDeloadCandidates(rep, active, today): the lifts going backwards while another still moves,
+    /// each at most once per LOCAL_DELOAD_COOLDOWN_DAYS.
+    func localDeloadCandidates(_ rep: StallReport, _ active: PV, _ today: String) -> [String] {
+        if rep.trigger || rep.lifts.count < 2 { return [] }
+        if !rep.lifts.contains(where: { $0.status == "moving" }) { return [] }
+        return rep.lifts.filter { $0.status == "backwards" }.map(\.name).filter { n in
+            let rec = active[n]
+            return !rec.truthy || dayDiff(rec["start"].text, today) >= cn("LOCAL_DELOAD_COOLDOWN_DAYS")
+        }
+    }
+    /// ensureLocalDeloadCheck: once a day, outside a deload week, start a localised deload for each candidate.
+    func ensureLocalDeloadCheck() -> PV {
+        if let c = localDeloadCheck, c.day == today { return c.map }
+        var map = readLocalDeloads()
+        if !isDeloadWeek(today) {
+            let names = localDeloadCandidates(liftStallReport(), map, today)
+            if !names.isEmpty {
+                for n in names { map[n] = ["start": .str(today)] }
+                sset(cn_str("LOCAL_DELOAD_KEY"), map)
+            }
+        }
+        localDeloadCheck = (today, map)
+        return map
+    }
+    /// isLocalDeloadFor: a main lift inside the LOCAL_DELOAD_DAYS of its localised deload.
     func isLocalDeloadFor(_ ex: PV) -> Bool {
         let le = ex["exerciseId"].truthy ? lib[ex["exerciseId"].text] : .undef
         guard le.truthy, le["category"] == "main_strength" else { return false }
-        fatalError("the localised deload check is not ported (ensureLocalDeloadCheck)")
+        let rec = ensureLocalDeloadCheck()[le["name"].text]
+        guard rec.truthy else { return false }
+        let age = JS.round(dayDiff(rec["start"].text, today))
+        return age >= 0 && age < cn("LOCAL_DELOAD_DAYS")
     }
 
     /// The sets each row of a strength block shows today: the stored prescription (or the
@@ -138,7 +175,8 @@ extension Plan.Planner {
     /// was not generated for, then today's accepted adjustment if its lever is sets.
     func displayedSets(_ block: PV) -> [Double] {
         guard block["type"] == "strength" else { return [] }
-        if block["details"]["metcon"].truthy { fatalError("metcon blocks are not ported") }
+        // A metcon is drawn as a conditioning card, with no sets column.
+        if block["details"]["metcon"].truthy { return [] }
         let exercises = block["details"]["exercises"].arr
         if exercises.isEmpty { return [] }
         let isDeload = isDeloadWeek(today)

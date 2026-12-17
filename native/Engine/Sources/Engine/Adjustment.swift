@@ -18,6 +18,56 @@ extension Plan.Planner {
                                                  "weight": ["reduce": -10, "add": 5], "pace": ["reduce": 8, "add": -5]]
         return table[lever]![direction]!
     }
+    /// getMobilityPins(date): mobilityPin:<date>.areas as a set, in stored order.
+    func getMobilityPins(_ date: String? = nil) -> [PV] {
+        guard let rec = sget("mobilityPin:\(date ?? today)"), rec.truthy, rec["areas"].truthy else { return [] }
+        guard rec["areas"].isArr else { return [] }   // new Set(non-iterable) throws: no pins
+        var out: [PV] = []
+        for a in rec["areas"].arr where !out.contains(a) { out.append(a) }
+        return out
+    }
+    /// pinMobilityArea(area): the area joins today's pins (warm-up and post-session work).
+    func pinMobilityArea(_ area: PV) {
+        guard area.truthy else { return }
+        var pins = getMobilityPins()
+        if !pins.contains(area) { pins.append(area) }
+        sset("mobilityPin:\(today)", ["date": .str(today), "areas": .arr(pins)])
+    }
+    /// saveBlockConfig({ early }): the record rewritten whole, with the early-deload map replaced.
+    func saveBlockConfigEarly(_ early: PV) {
+        let cur = getBlockConfig()
+        sset("settings:blockConfig", ["length": PV(cur.length), "anchor": .str(cur.anchor), "blockIndex": PV(cur.blockIndex), "auto": .bool(cur.auto),
+                                      "lengths": PV(cur.lengths.map(Double.init)), "early": early])
+    }
+    /// endBlockAtThisWeek(true): from week BLOCK_LENGTH_MIN on, the block ends on this week.
+    /// Unticking (on = false) is the Deload week box's and is not ported.
+    func endBlockAtThisWeek(_ on: Bool) -> Bool {
+        let pos = getBlockPosition(today)
+        if !pos.started { return false }
+        guard on else { return false }   // not ported: unticking the Deload week box
+        if Double(pos.weekInBlock) < cn("BLOCK_LENGTH_MIN") || pos.weekInBlock >= pos.length { return false }
+        return pullDeloadForward(pos, pos.weekInBlock, ["manual": true])
+    }
+    /// pullDeloadForward(pos, newLength, why): the block shortened to end on the new deload week.
+    /// The undo toast is the screen's; weeks after this one are rebuilt only when the deload moved past it.
+    func pullDeloadForward(_ pos: BlockPos, _ newLength: Int, _ why: PV) -> Bool {
+        if pos.start.isEmpty || Double(newLength) < cn("BLOCK_LENGTH_MIN") || newLength >= pos.length { return false }
+        let cfg = getBlockConfig()
+        let newDeload = shift(pos.start, (newLength - 1) * 7)
+        let oldDeload = shift(pos.start, (pos.length - 1) * 7)
+        saveBlockConfigEarly((cfg.early.isObj ? cfg.early : [:]).with([pos.start: PV(newLength)]))
+        sset("weekmeta:\(newDeload)", ["deload": true, "pulled": true])
+        if let m = sget("weekmeta:\(oldDeload)"), m.truthy, m["deload"].truthy { sset("weekmeta:\(oldDeload)", m.with(["deload": false])) }
+        var log: PV = sget(cn_str("EARLY_DELOAD_KEY")) ?? [:]
+        if !log.truthy { log = [:] }
+        let entry: PV = ["week": PV(newLength), "was": PV(pos.length), "on": .str(today)]
+        log[pos.start] = entry.merged(why)
+        sset(cn_str("EARLY_DELOAD_KEY"), log)
+        // Only weeks after this one are rebuilt. From endBlockAtThisWeek the new deload is this week, so there
+        // are none. not ported: rebuildPlannedWeeksFrom(offset) for offset >= 1 (maybePullDeloadForward's case).
+        _ = weeksBetween(weekStartFor(today), newDeload)
+        return true
+    }
     func applyTodayAdjustment(_ lever: String, _ delta: Double) {
         sset("todayAdjustment:\(today)", ["date": .str(today), "lever": .str(lever), "delta": PV(delta)])
     }
@@ -29,11 +79,15 @@ extension Plan.Planner {
     /// `sessionType` is todaySessionType; `id` is Date.now(), which keys the record.
     func logRecDecision(_ type: String, _ meta: PV, _ decision: String, title: PV = .undef, sessionType: String?, id: Double) {
         sset("rec:\(today):\(JS.str(id))", ["date": .str(today), "type": .str(type), "title": title, "meta": meta, "decision": .str(decision), "timestamp": PV(id)])
-        if decision == "accepted" && meta.truthy && meta["mobilityArea"].truthy { fatalError("pinning a mobility area is not ported") }
+        // refreshMobilityPlacements (rebuilding the warm-up and stretch cards) is the screen's.
+        if decision == "accepted" && meta.truthy && meta["mobilityArea"].truthy { pinMobilityArea(meta["mobilityArea"]) }
         if type == "return_break" && meta.truthy && meta["since"].truthy {
             sset(cn_str("RETURN_REASON_KEY"), ["since": meta["since"], "reason": .str(decision == "accepted" ? "ill" : "none"), "date": .str(today)])
         }
-        if type == "deload_suggest" && decision == "accepted" { fatalError("accepting a deload suggestion (endBlockAtThisWeek) is not ported") }
+        if type == "deload_suggest" && decision == "accepted" {
+            sset("weekmeta:\(weekStartFor(today))", ["deload": true, "manual": true])
+            _ = endBlockAtThisWeek(true)
+        }
         let direction: String? = type == "reduce" || type == "prescription_reduce" ? "reduce" : type == "add" || type == "prescription_add" ? "add" : nil
         if decision == "accepted", let direction, !(meta.truthy && meta["noAdjust"].truthy) {
             let count: Double = meta.truthy && meta["signalCount"].truthy ? meta["signalCount"].number

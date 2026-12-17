@@ -9,9 +9,7 @@ final class PlanBranchesTests: XCTestCase {
     static let golden: Plan.V = try! Plan.V.parse(data: Data(contentsOf: Spec.root.appendingPathComponent("spec/golden-planBranches.json")))
 
     /// Cases the port does not reach yet: skipped, not failed, so the package stays green.
-    static let pending: [String: String] = [
-        "tennis in season": "sports not ported (settings:sports, in-season block, sport work, game days/eves, placeSportSessions)",
-    ]
+    static let pending: [String: String] = [:]
 
     func check(_ name: String) {
         guard let c = Self.golden["cases"].arr.first(where: { $0["name"] == .str(name) }) else { return XCTFail("no case \(name)") }

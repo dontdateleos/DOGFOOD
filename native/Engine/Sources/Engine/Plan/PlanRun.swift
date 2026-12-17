@@ -749,7 +749,7 @@ extension Plan.Planner {
         return ["type": "strength", "details": ["workoutTag": "runner_lift", "plannedFocus": "strength", "runnerLift": true, "exercises": .arr(exs),
                                                 "notes": "Runner’s lift. Heavy and short, 2 reps in reserve."]]
     }
-    func placeRunnerLifts(_ n: Int, _ week: [String], _ multi: Bool) -> Int {
+    func placeRunnerLifts(_ n: Int, _ week: [String], _ multi: Bool, _ blocked: Set<String> = []) -> Int {
         if n <= 0 { return 0 }
         var runOn: [String: String] = [:], taken: [String: [String: Bool]] = [:]
         for d in week {
@@ -768,6 +768,7 @@ extension Plan.Planner {
         let empty = getAvailableEmptyDates(week)
         var cands: [(d: String, slot: String, score: Double)] = []
         for d in week where d >= today {
+            if blocked.contains(d) { continue }
             let next = runOn[shift(d, 1)], prev = runOn[shift(d, -1)]
             if isHard(next) || runOn[d] == "long" || runOn[d] == "race" { continue }
             if isQ(runOn[d]) && multi && taken[d]!["pm"] != true { cands.append((d, "pm", 0)) }

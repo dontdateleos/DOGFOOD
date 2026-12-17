@@ -691,7 +691,25 @@ extension Plan.Planner {
         var powerLeadDays = 0.0
         var powerUsed = Set<String>()
         let bt: PV = blockType.map { BT[$0] } ?? .undef
-        let golfOn = false   // sportPowerIds: no sport is on
+        /* Each sport on puts its own work on every lift day: one fast movement from its power list and one
+           from its prehab list, cycling through each; with two sports the lists are dealt alternately. */
+        let sportsForWeek = activeSports()
+        func interleave(_ lists: [[String]]) -> [String] {
+            var out: [String] = []
+            var i = 0
+            while lists.contains(where: { i < $0.count }) {
+                for l in lists where i < l.count && !out.contains(l[i]) { out.append(l[i]) }
+                i += 1
+            }
+            return out
+        }
+        let sportPowerIds = interleave(sportsForWeek.map { $0.def["power"].arr.map(\.text) })
+        let sportPrehabIds = interleave(sportsForWeek.map { $0.def["prehab"].arr.map(\.text) })
+        func sportKeyFor(_ id: String) -> String {
+            sportsForWeek.first { $0.def["power"].arr.contains(.str(id)) || $0.def["prehab"].arr.contains(.str(id)) }?.key ?? "sport"
+        }
+        let golfOn = !sportPowerIds.isEmpty
+        var golfRotIdx = 0, sportPrehabIdx = 0
         let finishersWanted = bt["finishersAll"].truthy || (finishersPref && !bt["maxLiftDays"].truthy)
         var finisherIdx = 0
         let condSkill = condSwingKnown()
@@ -814,7 +832,30 @@ extension Plan.Planner {
                     }
                 }
             }
-            // Sport work: no sport is on.
+            /* The sport's work, straight after the main lift; matched to the day's half where the list allows. */
+            let dayHalf: String? = (tag == "lower" || tag == "legs") ? "lower" : (tag == "upper" || tag == "push" || tag == "pull") ? "upper" : nil
+            func halfOf(_ l: PV) -> String? {
+                if l["movement"] == "core" || l["area"] == "core" { return nil }
+                return (["squat", "lunge", "hinge"].contains(l["movement"].text) || c("LOWER_BODY_AREAS").strs.contains(l["area"].text)) ? "lower" : "upper"
+            }
+            func addSportWork(_ ids: [String], _ start: Int, _ prehab: Bool = false) -> Int {
+                func fits(_ id: String) -> Bool { dayHalf == nil || !lib[id].truthy || [nil, dayHalf].contains(halfOf(lib[id])) }
+                let anyFits = ids.contains(where: fits)
+                for k in 0..<ids.count {
+                    let id = ids[(start + k) % ids.count]
+                    let l = lib[id]
+                    if !l.truthy || exercises.contains(where: { $0["name"] == l["name"] }) { continue }
+                    if anyFits && !fits(id) { continue }
+                    if equipment.bodyweightAll && !isBodyweightExercise(l) { continue }
+                    let ex: PV = ["name": l["name"], "area": l["area"], "secondaryArea": l["secondaryArea"], "movement": l["movement"], "exerciseId": .str(id),
+                                  "sportWork": .str(sportKeyFor(id)), "sportPrehab": .bool(prehab),
+                                  "sportTrunk": .bool(!prehab && l["category"] != "power" && (l["movement"] == "core" || l["area"] == "core"))]
+                    if let safe = applyInjurySafety(ex, flags), !safe["skippedForInjury"].truthy { exercises.append(safe); return (start + k + 1) % ids.count }
+                }
+                return start
+            }
+            if !sportPowerIds.isEmpty && !hypertrophyFirst { golfRotIdx = addSportWork(sportPowerIds, golfRotIdx) }
+            if !sportPrehabIds.isEmpty && ["lower", "legs", "full_body"].contains(tag) { sportPrehabIdx = addSportWork(sportPrehabIds, sportPrehabIdx, true) }
             var secondaryMovements = isFull ? dayPlan.secondaries : (pairedSecondary.map { [$0] } ?? [])
             if tag == "upper" && !equipment.bodyweightAll {
                 let lead = exercises.first { $0["isMainLift"].truthy && !$0["isPowerLead"].truthy && !$0["skippedForInjury"].truthy }
@@ -1075,7 +1116,7 @@ extension Plan.Planner {
                 if exercises[pi]["sportPrehab"].truthy && pi != exercises.count - 1 { exercises.append(exercises.remove(at: pi)) }
                 pi -= 1
             }
-            let roundEve = isGameEve(date)
+            let roundEve = isGameEve(date, sportsForWeek)
             let finisherFits = finishersWanted && sessionLength >= cn("FINISHER_MIN_SESSION") && blockPhase != "deload" && !powerLeadIsPrimary
                 && !exercises.contains { $0["isPowerLead"].truthy } && !comboDates.contains(date) && !roundEve
             var finisher: PV? = nil
@@ -1323,8 +1364,6 @@ extension Plan.Planner {
         }
         return pairs
     }
-    /// isGameEve(date, sportsForWeek): the day before a match or round of a sport that is on.
-    func isGameEve(_ date: String) -> Bool { false }
     /// applyExerciseSwaps(exercises, loadExerciseSwaps()): a lift swapped out the same way twice is
     /// swapped at write time, keeping the original's area, movement and prescription.
     func applyExerciseSwaps(_ exercises: [PV]) -> [PV] {

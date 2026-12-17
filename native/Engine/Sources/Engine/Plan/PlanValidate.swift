@@ -81,7 +81,18 @@ extension Plan.Planner {
                 notes.append(["kind": "spacing", "date": .str(days[i + 1].date), "text": .str("Heavy lower-body work two days running (\(dn(days[i].date)), \(dn(days[i + 1].date))).")])
             }
         }
-        // Sport load note: no sport blocks in what the port places.
+        var sd: [SportDay] = []
+        for d in days where !d.carried {
+            for sl in ["am", "pm"] {
+                if let b = sget("weekplan:\(d.date):\(sl)"), b.truthy, b["details"].truthy, b["details"]["sport"].truthy {
+                    sd.append(SportDay(date: d.date, key: b["details"]["sport"].text, kind: b["details"]["kind"].text))
+                }
+            }
+        }
+        let sportLoad = sportWeekLoad(sd)
+        if sportLoad.lower + sportLoad.impact >= cn("SPORT_LOWER_NOTE_AT") && days.filter({ !$0.carried && $0.lowerHeavy }).count >= 2 {
+            notes.append(["kind": "load", "text": "Your sport already loads your legs this week — keep the heavy leg days to the minimum you need."])
+        }
         let hard = days.filter { !$0.carried && ($0.lowerHeavy || $0.quality) }.count
         if Double(hard) > cn("VALIDATOR_MAX_HARD_DAYS_PER_WEEK") { notes.append(["kind": "load", "text": .str("\(hard) demanding days in one week is a lot — treat the lightest as optional.")]) }
         if Double(days.filter { !$0.carried && $0.lowerHeavy }.count) > cn("VALIDATOR_MAX_LOWER_HEAVY_DAYS") { notes.append(["kind": "load", "text": "More than three heavy lower-body days this week."]) }

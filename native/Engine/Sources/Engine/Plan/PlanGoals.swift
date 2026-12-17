@@ -53,10 +53,17 @@ extension Plan.Planner {
         guard let setup = setup(), setup["availableDays"].count > 0 else { return ["error": "no-setup"] }
         guard let goals = currentGoals(), goals["list"].count > 0 else { return ["error": "no-goals"] }
         let goalList = goals["list"].arr
-        // Sports: none on (see activeSportsCount); no game days, no eves.
+        // Sport days go in first, so everything after sees those days as taken.
+        let sportsOn = activeSports()
+        let sportDays = sportDaysIn(week, sportsOn)
+        let gameDays = sportDays.filter { $0.kind == "game" }
+        if !gameDays.isEmpty { placeSportDays(gameDays) }
+        var roundDates: [String] = []
+        for sd in gameDays where !roundDates.contains(sd.date) { roundDates.append(sd.date) }
+        let gameEve = heavyLegsEveSet(sportDays)
         let bt = getBlockTypeFor(week[0], goalList)
         let blockType: String? = blockPhase == "deload" ? nil : bt
-        let daysLeft = max(0, availableDaysRemaining(week))
+        let daysLeft = max(0, availableDaysRemaining(week) - trainableDatesIn(roundDates).count)
         if daysLeft == 0 { return ["weekPassed": true, "goalsUsed": .arr(goalList.map { $0["type"] })] }
         let athlete = getAthleteState(goalList)
         currentExperience = athlete.experience
@@ -65,7 +72,11 @@ extension Plan.Planner {
         let BT = c("BLOCK_TYPES")
         let liftCap: Double? = blockType.flatMap { BT[$0]["maxLiftDays"].truthy ? BT[$0]["maxLiftDays"].number : nil }
         if plan != nil, let cap = liftCap, plan!["strengthSessions"].number > cap { plan = plan!.with(["strengthSessions": PV(cap)]) }
-        // Sport cardio trim: no sport load.
+        // The week's sport already carries cardio: past the threshold one run comes off (never the only one).
+        let sportLoad = sportWeekLoad(sportDays)
+        if plan != nil, plan!["runningSessions"].number > 1, sportLoad.cardio >= cn("SPORT_CARDIO_TRIM_AT") {
+            plan = plan!.with(["runningSessions": PV(plan!["runningSessions"].number - 1), "sportTrimmedRun": true])
+        }
         let metconWanted = blockType.map { BT[$0]["metconDays"].n0 } ?? 0
         var metconDays = 0.0
         if plan != nil, metconWanted > 0, plan!["strengthSessions"].number >= 3 {
@@ -106,6 +117,8 @@ extension Plan.Planner {
         var p = plan!
         var result: PV = ["plan": p, "goalsUsed": .arr(goalList.map { $0["type"] })]
         result["blockType"] = PV(bt)
+        if !roundDates.isEmpty { result["golfRounds"] = PV(Double(roundDates.count)) }
+        if !sportDays.isEmpty { result["sportDays"] = PV(Double(sportDays.count)) }
         let topGoalTypeForSplit = goalList.first?["type"].str
         let emptyDates = getAvailableEmptyDates(week)
         var splitType = splitOverride ?? "auto"
@@ -127,6 +140,7 @@ extension Plan.Planner {
         var strengthDates = emptyDates, runDates = emptyDates
         var runSlotByDate: PV = .null, runSlotOverride: PV = .null
         var comboDates = Set<String>(), strengthDateTags: [String]? = nil
+        var strengthDatesArePlain = true   // strengthDates === emptyDates in the app
         let runTierForSlots = suggestRunTier() ?? "base"
         let flipUL = p["strengthSessions"].number > 0 && !p["runnerLift"].truthy && splitType == "upper_lower"
             && Int(p["strengthSessions"].number) % 2 == 1 && weekIndexLocal(week[0]) % 2 == 1
@@ -146,6 +160,7 @@ extension Plan.Planner {
             let rs = buildRunSlots(runTierForSlots, Int(p["runningSessions"].number), blockType)
             let placement = assignSlotsWithAdjacency(emptyDates, strengthSlots, rs.slots, setup["multiSessionOk"].truthy)
             strengthDates = placement.strengthDates
+            strengthDatesArePlain = false
             strengthDateTags = placement.strengthDateTags
             runDates = placement.runDates
             runSlotByDate = placement.runSlotByDate
@@ -157,6 +172,26 @@ extension Plan.Planner {
             result["runGoalNote"] = PV(rs.goalNote)
         }
         if flipUL && strengthDateTags == nil { strengthDateTags = splitTags("upper_lower", Int(p["strengthSessions"].number)).map(flipTag) }
+        // With days to spare the lifts take the days that are not a game's eve (lift-only path), in date order.
+        if p["strengthSessions"].number > 0 && !gameEve.isEmpty && strengthDatesArePlain {
+            let n = Int(p["strengthSessions"].number)
+            strengthDates = Array((emptyDates.filter { !gameEve.contains($0) } + emptyDates.filter { gameEve.contains($0) }).prefix(n)).sorted()
+        }
+        if p["strengthSessions"].number > 0 && !gameEve.isEmpty {
+            let tags = strengthDateTags ?? splitTags(splitType, Int(p["strengthSessions"].number))
+            let moved = keepHeavyOffRoundEve(tags, Array(strengthDates.prefix(tags.count)), gameEve)
+            strengthDateTags = moved.tags
+            if moved.stuck {
+                let g = sportDays.first { $0.kind == "game" }
+                let gw = g.map { c("SPORTS")[$0.key]["gameWord"] } ?? .undef
+                let word = (gw.truthy ? gw.text : "game").lowercased()
+                result["golfNote"] = .str("Full-body days all carry legs, so the day before a \(word) keeps its lift. Go lighter on the legs that day.")
+            }
+            let upperEve = heavyUpperEveSet(sportDays)
+            if !upperEve.isEmpty {
+                strengthDateTags = keepHeavyUpperOffEve(strengthDateTags!, Array(strengthDates.prefix(strengthDateTags!.count)), upperEve, gameEve).tags
+            }
+        }
         if p["strengthSessions"].number > 0 && !p["runnerLift"].truthy {
             let focusSequence = distributeSessionFocuses(goalList, Int(p["strengthSessions"].number), blockPhase, blockType)
             let gen = generateStrengthProgram(Int(p["strengthSessions"].number), splitType, includeMobility, strengthDates, volumeWaveNote,
@@ -180,10 +215,10 @@ extension Plan.Planner {
             result["runGoalNote"] = result["runGoalNote"].or(PV(gen.goalNote))
         }
         if p["runnerLift"].truthy && p["strengthSessions"].number > 0 {
-            result["runnerLiftPlaced"] = PV(placeRunnerLifts(Int(p["strengthSessions"].number), week, setup["multiSessionOk"].truthy))
+            result["runnerLiftPlaced"] = PV(placeRunnerLifts(Int(p["strengthSessions"].number), week, setup["multiSessionOk"].truthy, gameEve))
         }
         if metconDays > 0 {
-            var free = getAvailableEmptyDates(week)
+            var free = getAvailableEmptyDates(week).filter { !gameEve.contains($0) }
             let weekIdx = Int((localMs(week[0]) / (7 * 864e5)).rounded(.down))
             let bw = equipmentPrefs().bodyweightAll
             let mflags = injuryMovementFlags()
@@ -199,7 +234,7 @@ extension Plan.Planner {
                 k += 1
             }
         } else if p["strengthSessions"].number >= 2 && !p["runnerLift"].truthy {
-            let freeB = getAvailableEmptyDates(week).filter { $0 >= today }
+            let freeB = getAvailableEmptyDates(week).filter { !gameEve.contains($0) && $0 >= today }
             if freeB.count >= 1 && blockPhase != "deload" {
                 let date = freeB.last!
                 if let bm = benchmarkDueOn(date), freeB.count >= 2 || bm.overdue {
@@ -213,6 +248,9 @@ extension Plan.Planner {
                 }
             }
         }
+        // Sport training days, now the lifts and runs have theirs.
+        let sessionDays = sportDays.filter { $0.kind == "session" && !roundDates.contains($0.date) }
+        if !sessionDays.isEmpty { placeSportSessions(sessionDays) }
         let skillMobility = goals["skillGoals"].arr.contains { $0["category"] == "mobility" }
         result["mobilityHandled"] = .bool((p["strengthSessions"].number > 0 && !p["runnerLift"].truthy && includeMobility) || skillMobility)
         if includeMobility && (mobilityDayWanted > 0 || !result["mobilityHandled"].truthy) {

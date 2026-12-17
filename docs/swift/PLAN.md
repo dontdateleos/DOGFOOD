@@ -105,3 +105,12 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
     ported). 96 tests, green on Linux and macOS.
   - The warm-up's opener ramp reads injury flags left by the last `getInjuryMovementFlags()` call, not
     storage; the Swift side derives them from stored injuries.
+- 2026-12-17: step 1, fourth pass. Sports ported (`Plan/PlanSports.swift`): `settings:sports`, game and
+  session days, heavy-legs and heavy-upper eves, the in-season and off-season block orders, sport power and
+  prehab work in lifts, the cardio trim, `placeSportSessions` and the validator's sport-load note. "tennis
+  in season" passes; no plan case is pending. The last `fatalError`s are gone: pinning a mobility area,
+  accepting a deload suggestion (`endBlockAtThisWeek(true)`), the localised deload, a metcon's sets. 101
+  tests, green on Linux.
+  - Not ported: unticking the Deload week box (`endBlockAtThisWeek(false)`) and `rebuildPlannedWeeksFrom`
+    (only the automatic early-deload trigger needs it). Only one sport case exists; golf, climbing and two
+    sports at once have no answer case yet.

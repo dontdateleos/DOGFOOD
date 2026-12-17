@@ -23,6 +23,8 @@ extension Plan {
         var _timeLibrary: ExerciseLibrary? = nil
         /// _spineAltRotation (module state in the app; one planner here).
         var spineAltRotation = 0
+        /// _localDeloadCheck: today's localised-deload map, checked once a day.
+        var localDeloadCheck: (day: String, map: PV)? = nil
 
         public init(constants: Plan.V, libraries: Plan.V, stored: [String: Plan.V], today: String) {
             K = constants; L = libraries
@@ -255,8 +257,13 @@ extension Plan.Planner {
     }
     func blockSequenceFor(_ list: [PV]) -> [String]? {
         let seqs = c("BLOCK_SEQUENCES")
-        // A sport would take over here; no sport is on in what the port supports (activeSports).
-        guard let lead = list.first(where: { !$0["isMaintenance"].truthy && seqs.has($0["type"].text) }) else { return nil }
+        let lead = list.first(where: { !$0["isMaintenance"].truthy && seqs.has($0["type"].text) })
+        // A sport takes over from a lifting goal, not from a running goal that leads.
+        if let main = mainSportOf(activeSports()), !(lead?["type"] == "running") {
+            let own = main.def["sequences"][main.season]
+            return (own.truthy ? own : c("SPORTS")["golf"]["sequences"][main.season]).strs
+        }
+        guard let lead else { return nil }
         return seqs[lead["type"].text].strs
     }
     func getBlockTypeFor(_ date: String, _ goalList: [PV]) -> String? {
@@ -276,11 +283,6 @@ extension Plan.Planner {
     func timeEfficiencyPrefs() -> (supersets: Bool, dropSets: Bool) {
         guard let s = setup() else { return (false, false) }
         return (s["useSupersets"].truthy, s["useDropSets"].truthy)
-    }
-    /// Sports: none of what the port supports turns one on (settings:sports is not read further).
-    func activeSportsCount() -> Int {
-        guard let s = sget(cn_str("SPORTS_KEY")) else { return 0 }
-        return c("SPORT_ORDER").strs.filter { s[$0]["on"].truthy && c("SPORTS").has($0) }.count
     }
     // getInjuryMovementFlags and applyInjurySafety live in Injury.swift.
 
