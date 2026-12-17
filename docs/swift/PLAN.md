@@ -114,3 +114,16 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   - Not ported: unticking the Deload week box (`endBlockAtThisWeek(false)`) and `rebuildPlannedWeeksFrom`
     (only the automatic early-deload trigger needs it). Only one sport case exists; golf, climbing and two
     sports at once have no answer case yet.
+- 2026-12-17: step 2 started. Data layer in `native/Engine` (see `docs/swift/DATA.md`): `StoreCore` (a
+  JSON value that keeps key order and number text, the export file read and written byte for byte, a key
+  catalog with what is kept or dropped, typed views that only change the field written, import and export
+  without SwiftData), `WebKitStorage` (reads the old app's localStorage file, both WebKit layouts, with
+  SQLite), `Store` (SwiftData records and the importer and exporter, Apple only). Sample:
+  `spec/backup-sample.json`, a made-up history exported by the app's own button (`tools/spec-backup.js`,
+  `node tools/spec-dump.mjs --backup-only`). 125 tests green on Linux (24 new); `StoreTests` (SwiftData)
+  run only on macOS CI.
+  - Found in the app's plan blocks: `injuryLighter` is an object (`{part}`), `plannedPattern` a boolean,
+    and strength blocks carry `cooldown` and `cooldownNote`. None of these are in STORAGE.md.
+  - Not done: a real phone's export (drop it at `native/Engine/Tests/Private/export.json`, gitignored, and
+    run `testPrivateExportRoundTrip`); mapping the five device UI prefs into native preferences (screens
+    step).

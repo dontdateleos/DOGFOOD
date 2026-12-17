@@ -14,3 +14,7 @@ _proof.html
 # The web bundle Capacitor copies into the iPhone app; rebuilt by tools/build-web.mjs.
 www
 native/Engine/.build/
+
+# A real phone's export, for the data layer's private round-trip tests (docs/swift/DATA.md).
+# It holds the owner's own data: never commit it.
+native/Engine/Tests/Private/

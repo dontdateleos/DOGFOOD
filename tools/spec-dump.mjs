@@ -10,9 +10,12 @@
      golden-<area>.json  answer files for plan generation, progression, load and Charge, time
                      estimates, warm-up and cool-down, the illness check and the weekly review,
                      from the made-up histories in tools/spec-cases.js, on a frozen clock
+     backup-sample.json  a made-up export file, exactly as the app's Export button writes it
+                     (tools/spec-backup.js), for the Swift data layer's round-trip tests
 
    A native port is conformant when it reproduces golden.json exactly and passes the same
    scenarios. Regenerate with:  node tools/spec-dump.mjs
+   Only the backup sample:       node tools/spec-dump.mjs --backup-only
 */
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
@@ -43,6 +46,29 @@ const RUNTIME = new Set(['SCORE_LOAD_ID', 'SCORE_SAMPLES', 'EYE_ANIM_DEFAULTS',
 /* One frozen day for everything, so nothing in spec/ depends on the day the tool is run. */
 const SPEC_TODAY = '2026-06-17T07:30:00+10:00';   // a Wednesday, Brisbane time
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/opt/pw-browsers/chromium' });
+/* THE SAMPLE EXPORT. A fresh page on the frozen clock, a made-up history covering every key
+   family, then the app's own Export button; done twice and the two files must be identical. */
+const backupSrc = readFileSync('tools/spec-backup.js', 'utf8');
+async function runBackup(){
+  const ctx = await b.newContext({ viewport:{ width:390, height:844 }, timezoneId:'Australia/Brisbane' });
+  const pg = await ctx.newPage();
+  const berrs = []; pg.on('pageerror', e => berrs.push(String(e)));
+  await pg.clock.setFixedTime(new Date(SPEC_TODAY));
+  await pg.goto(`http://127.0.0.1:${PORT}/index.html`);
+  await pg.waitForTimeout(3500);
+  const text = await pg.evaluate(backupSrc);
+  await ctx.close();
+  if(berrs.length) console.log('backup page errors:', berrs.slice(0,3));
+  return text;
+}
+async function writeBackup(){
+  const one = await runBackup(), two = await runBackup();
+  if(one !== two){ console.error('NOT DETERMINISTIC — the sample export differed between two runs'); process.exit(1); }
+  mkdirSync('spec', { recursive:true });
+  writeFileSync('spec/backup-sample.json', one);
+  console.log('backup    :', Object.keys(JSON.parse(one)).length, 'keys in backup-sample.json');
+}
+if(process.argv.includes('--backup-only')){ await writeBackup(); await b.close(); process.exit(0); }
 const p = await (await b.newContext({ viewport:{ width:390, height:844 }, timezoneId:'Australia/Brisbane' })).newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 await p.clock.setFixedTime(new Date(SPEC_TODAY));
@@ -187,6 +213,7 @@ for(const mode of ['white', 'black']){
     tokens.tabs[t]['gutter_' + mode] = x.gutter;
   }
 }
+await writeBackup();
 await b.close();
 
 mkdirSync('spec', { recursive:true });
