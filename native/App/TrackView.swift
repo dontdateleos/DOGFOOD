@@ -21,7 +21,7 @@ struct TrackView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     TabHeader(theme: theme, tab: .track, dateLine: "")
-                    chips(chip, theme)
+                    chips(chip, theme).rise(0)
                     if chip == 0 {
                         if s.isEmpty {
                             VStack(alignment: .leading, spacing: 10) {
@@ -31,13 +31,13 @@ struct TrackView: View {
                             }
                             .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 60)
                         } else {
-                            hero(s, theme)
-                            groups(s, theme)
+                            hero(s, theme).rise(1)
+                            groups(s, theme).rise(2)
                         }
                     } else if chip == 1 {
-                        TrackHistoryView(h: TrackHistory(day: app.day, records: app.records, content: app.content))
+                        TrackHistoryView(h: TrackHistory(day: app.day, records: app.records, content: app.content)).rise(1)
                     } else {
-                        MusclesView(m: MusclesScreen(day: app.day, records: app.records, content: app.content))
+                        MusclesView(m: MusclesScreen(day: app.day, records: app.records, content: app.content)).rise(1)
                     }
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 80)
@@ -58,14 +58,14 @@ struct TrackView: View {
             ForEach(Array(["Trends", "History", "Muscles"].enumerated()), id: \.offset) { i, c in
                 let on = i == chip
                 let col = on && theme.mode == .black ? theme.accent(.track) : theme.ink
-                Button { app.trackView = ["trends", "history", "muscles"][i] } label: {
+                Button { app.trackView = ["trends", "history", "muscles"][i]; app.markFresh() } label: {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(c).studio(12, 500, tracking: 0.24).frame(height: 14.4).foregroundStyle(col).opacity(on ? 1 : 0.8)
                         Rectangle().fill(on ? col : .clear).frame(height: 2).padding(.top, 4)
                     }
                     .fixedSize()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.studio)
             }
         }
         .padding(.leading, gutter).padding(.top, 14)
@@ -75,15 +75,15 @@ struct TrackView: View {
         let h = s.hero(pick)
         let shown = s.shown(pick)
         return VStack(alignment: .leading, spacing: 0) {
-            Text(h.kicker.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
+            Text(h.kicker.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).heroIntro(0)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(h.figure).studio(h.large ? 97 : 106, 200, tracking: h.large ? -6.5 : -6).fixedSize()
+                CountUp(text: h.figure, ms: Motion.trackCountUpMs) { Text($0).studio(h.large ? 97 : 106, 200, tracking: h.large ? -6.5 : -6).fixedSize() }
                 if let u = h.unit { Text(u).studio(24, 400) }
             }
             .frame(height: 80)
             .foregroundStyle(theme.mode == .black ? theme.accent(.track) : theme.ink)
-            .padding(.leading, -5).padding(.top, 10)
-            Text(h.caption).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).fixedSize(horizontal: false, vertical: true).padding(.top, 12)
+            .padding(.leading, -5).padding(.top, 10).heroIntro(1)
+            Text(h.caption).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).fixedSize(horizontal: false, vertical: true).padding(.top, 12).heroIntro(2)
             if h.dots > 1 {
                 HStack(spacing: 7) {
                     ForEach(0..<h.dots, id: \.self) { i in
@@ -92,7 +92,7 @@ struct TrackView: View {
                 }
                 .frame(maxWidth: .infinity).padding(.top, 15)
             }
-            Text(h.label.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 27)
+            Text(h.label.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 27).heroIntro(3)
             bars(h.bars, theme).padding(.top, 15.5)
         }
         .padding(.horizontal, gutter).padding(.top, 54)
@@ -101,7 +101,7 @@ struct TrackView: View {
             let all = s.withData
             guard let i = all.firstIndex(of: shown), abs(g.translation.width) > abs(g.translation.height) else { return }
             let j = g.translation.width < 0 ? min(all.count - 1, i + 1) : max(0, i - 1)
-            pick = all[j]
+            pick = all[j]; app.markFresh()
         })
     }
 
@@ -113,6 +113,7 @@ struct TrackView: View {
             ForEach(v.indices, id: \.self) { i in
                 Rectangle().fill(i == v.count - 1 ? Tab.track.band : theme.ink)
                     .frame(height: max(3, CGFloat((v[i] - lo) / (hi - lo)) * H)).frame(maxWidth: .infinity)
+                    .growBar(i, of: v.count)
             }
         }
         .frame(height: H, alignment: .bottom)
@@ -136,7 +137,7 @@ struct TrackView: View {
                 .foregroundStyle(theme.ink).padding(.top, 38).padding(.bottom, 13)
                 ForEach(g.2, id: \.title) { r in
                     row(r, selected: r.key == shown, theme) {
-                        if let m = TrackScreen.Metric(rawValue: r.key) { withAnimation(.easeOut(duration: 0.2)) { pick = m } }
+                        if let m = TrackScreen.Metric(rawValue: r.key) { withAnimation(.easeOut(duration: 0.2)) { pick = m }; app.markFresh() }
                     }
                 }
             }
@@ -185,7 +186,7 @@ struct TrackView: View {
             .overlay(alignment: .leading) { if selected { Rectangle().fill(theme.ink).frame(width: 4).padding(.vertical, 0).offset(x: -8) } }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.studio)
     }
 }
 
@@ -318,7 +319,7 @@ struct MusclesView: View {
                 Button { showIdle.toggle() } label: {
                     Text("NOT TRAINED \u{00B7} \(m.idle.count)").studio(11, 500, tracking: 1.1).underline().foregroundStyle(theme.ink)
                 }
-                .buttonStyle(.plain).padding(.leading, 18).padding(.top, 24)
+                .buttonStyle(.studio).padding(.leading, 18).padding(.top, 24)
                 if showIdle { Text(m.idle.joined(separator: ", ")).studio(13, 500).foregroundStyle(theme.dim).padding(.top, 8) }
             }
             if m.rows.isEmpty {

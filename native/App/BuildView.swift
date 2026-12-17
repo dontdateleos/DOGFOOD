@@ -54,8 +54,8 @@ struct BuildView: View {
                         .padding(.leading, 16).padding(.trailing, 14).frame(height: 40)
                         .background(Capsule().fill(theme.ink))
                     }
-                    .buttonStyle(.plain).padding(.leading, 20).padding(.top, -6)
-                    if s.isEmpty { empty(s, theme) } else { hero(s, theme) }
+                    .buttonStyle(.studio).padding(.leading, 20).padding(.top, -6).rise(0)
+                    Group { if s.isEmpty { empty(s, theme) } else { hero(s, theme) } }.rise(1)
                     VStack(spacing: 0) {
                         ForEach(Array(s.rows.enumerated()), id: \.offset) { i, r in
                             ChevronRow(theme: theme, title: r.title, sub: r.sub) {
@@ -64,7 +64,7 @@ struct BuildView: View {
                         }
                         Rule(theme: theme)
                     }
-                    .padding(.horizontal, gutter).padding(.top, s.isEmpty ? 40 : 43)
+                    .padding(.horizontal, gutter).padding(.top, s.isEmpty ? 40 : 43).rise(2)
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 80)
                 }
@@ -81,12 +81,12 @@ struct BuildView: View {
 
     private func hero(_ s: BuildScreen, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("SESSIONS \u{00B7} LAST 4 WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
-            Text("\(s.lastFour)").studio(132, 200, tracking: -7.9).fixedSize().frame(height: 106)
+            Text("SESSIONS \u{00B7} LAST 4 WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).heroIntro(0)
+            CountUp(text: "\(s.lastFour)") { Text($0).studio(132, 200, tracking: -7.9).fixedSize().frame(height: 106) }
                 .foregroundStyle(theme.mode == .black ? theme.accent(.build) : theme.ink)
-                .padding(.leading, -6).padding(.top, 8)
-            Text(s.insight).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 13)
-            Text("SESSIONS \u{00B7} LAST 8 WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 29)
+                .padding(.leading, -6).padding(.top, 8).heroIntro(1)
+            Text(s.insight).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 13).heroIntro(2)
+            Text("SESSIONS \u{00B7} LAST 8 WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 29).heroIntro(3)
             bars(s.weeks, theme).padding(.top, 11)
         }
         .padding(.horizontal, gutter).padding(.top, 95)
@@ -100,6 +100,7 @@ struct BuildView: View {
                 Rectangle().fill(i == v.count - 1 ? Tab.build.band : theme.ink)
                     .frame(height: max(3, CGFloat(v[i]) / CGFloat(hi) * (H - 6)))
                     .frame(maxWidth: .infinity)
+                    .growBar(i, of: v.count * 2)
             }
         }
         .frame(height: H, alignment: .bottom)
@@ -247,7 +248,7 @@ struct ProgramView: View {
                                 Text(d.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.studio)
                     }
                 }
                 .padding(.leading, 6).padding(.top, 30)
@@ -266,11 +267,11 @@ struct ProgramView: View {
                         Text("TWO SESSIONS ON ONE DAY IS FINE").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
                     }
                 }
-                .buttonStyle(.plain).padding(.leading, 22).padding(.top, 43)
+                .buttonStyle(.studio).padding(.leading, 22).padding(.top, 43)
                 Button { more.toggle() } label: {
                     Text("MORE OPTIONS " + (more ? "\u{25B4}" : "\u{25BE}")).studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain).padding(.top, 57)
+                .buttonStyle(.studio).padding(.top, 57)
                 if more {
                     VStack(alignment: .leading, spacing: 16) {
                         ForEach(ProgramSetup.options, id: \.key) { o in
@@ -280,7 +281,7 @@ struct ProgramView: View {
                                     Text(o.label).studio(13, 500).foregroundStyle(theme.ink)
                                 }
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.studio)
                         }
                     }
                     .padding(.leading, 22).padding(.top, 20)
@@ -312,7 +313,7 @@ struct ProgramView: View {
                         }
                         .foregroundStyle(theme.ink).frame(height: 44).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.studio)
                 }
                 .padding(.horizontal, 18)
                 PillButton(title: "Generate", theme: theme, height: 48, tracking: 1.65, fullWidth: true) { generate(setup) }
@@ -320,7 +321,7 @@ struct ProgramView: View {
                 Button { moreWeeks.toggle() } label: {
                     Text("MORE " + (moreWeeks ? "\u{25B4}" : "\u{25BE}")).studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.plain).padding(.top, 30)
+                .buttonStyle(.studio).padding(.top, 30)
                 if moreWeeks {
                     HStack(spacing: 10) {
                         Text("WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
@@ -330,7 +331,7 @@ struct ProgramView: View {
                                     .frame(width: 44, height: 30).background(Capsule().fill(setup.weeks == n ? theme.ink : .clear))
                                     .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.studio)
                         }
                     }
                     .frame(maxWidth: .infinity).padding(.top, 14)
@@ -390,7 +391,7 @@ struct ProgramView: View {
                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1))
                 .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.studio)
     }
 
     private func edit(_ f: (inout ProgramSetup) -> Void) {
@@ -463,7 +464,7 @@ struct ProgramView: View {
             .foregroundStyle(theme.ink).padding(.horizontal, 13).frame(height: 47)
             .overlay(Capsule().strokeBorder(theme.ink.opacity(0.4), lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.studio)
     }
 }
 
@@ -492,7 +493,7 @@ struct GoalsView: View {
                             .foregroundStyle(theme.ink).padding(.leading, 19).padding(.trailing, 18).frame(height: 47)
                             .overlay(Capsule().strokeBorder(theme.ink.opacity(0.4), lineWidth: 1))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.studio)
                         if editing == g.id { editor(g, list, theme).padding(.top, 10) }
                     }
                 }
@@ -503,7 +504,7 @@ struct GoalsView: View {
                         Text("+ add goal").studio(12, 500).foregroundStyle(theme.ink).frame(maxWidth: .infinity).frame(height: 48)
                             .overlay(Capsule().strokeBorder(theme.ink.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
                     }
-                    .buttonStyle(.plain).padding(.top, 8)
+                    .buttonStyle(.studio).padding(.top, 8)
                 }
                 PillButton(title: "Save goals", theme: theme, height: 48, tracking: 1.65, fullWidth: true) {
                     let r = Goals.record(list, day: app.day, records: app.records)

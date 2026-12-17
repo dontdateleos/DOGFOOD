@@ -23,7 +23,7 @@ struct RestView: View {
                             .overlay(CloseMark().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round)).frame(width: 20, height: 20))
                             .contentShape(Circle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.studio)
                     .padding(.leading, 16).padding(.top, 16)
                     Text("REST").studio(12, 500, tracking: 1.68).frame(height: 15).padding(.top, 52).padding(.leading, gutter)
                     Text(timer.clock(nowMs)).studio(132.6, 200, tracking: -7.956)
@@ -53,7 +53,7 @@ struct RestView: View {
                                 .background(Capsule().fill(theme.ink))
                         }
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.studio)
                     .padding(.top, 22)
                 }
                 .foregroundStyle(theme.ink)

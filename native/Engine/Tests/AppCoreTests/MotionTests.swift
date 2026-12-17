@@ -1,5 +1,6 @@
 import XCTest
 @testable import AppCore
+import StoreCore
 
 /* Motion, confetti and haptics against the current app's own numbers: the expected values come
    from running index.html's functions (countUp, confettiRand and celebrate's loop, the sheet
@@ -150,5 +151,17 @@ final class MotionTests: XCTestCase {
         XCTAssertTrue(g.allow(.tap, nowMs: 200))
         XCTAssertTrue(g.allow(.error, nowMs: 250))       // a different notice
         XCTAssertTrue(g.allow(.error, nowMs: 700))
+    }
+
+    func testNewBestReadsEarlierSessions() throws {
+        func rec(_ d: String, _ w: Double, _ name: String = "Back Squat") throws -> (key: String, value: JSONValue) {
+            ("training:\(d)", try JSONParser.parse("{\"date\":\"\(d)\",\"type\":\"strength\",\"exercises\":[{\"name\":\"\(name)\",\"sets\":3,\"reps\":5,\"weight\":\(w)}]}"))
+        }
+        let r = RecordBag([try rec("2026-06-01", 100), try rec("2026-06-08", 95), try rec("2026-06-10", 120, "Bench"), try rec("2026-06-17", 130)])
+        XCTAssertEqual(LogSheet.bestKg(" back squat", records: r, before: "2026-06-17"), 100)
+        XCTAssertEqual(LogSheet.bestKg("Deadlift", records: r, before: "2026-06-17"), 0)
+        XCTAssertTrue(LogSheet.isNewBest(weight: 102.5, best: 100))
+        XCTAssertFalse(LogSheet.isNewBest(weight: 100, best: 100))
+        XCTAssertFalse(LogSheet.isNewBest(weight: 60, best: 0))
     }
 }

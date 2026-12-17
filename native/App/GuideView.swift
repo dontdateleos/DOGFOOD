@@ -39,7 +39,7 @@ struct GuideView: View {
                     .overlay(BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 20, height: 20))
                     .contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.studio)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).studio(16, 500, tracking: -0.3)
                 if let sub, !sub.isEmpty { Text(sub).studio(14, 500) }
@@ -79,7 +79,7 @@ struct GuideView: View {
                                     .background(Capsule().fill(on ? theme.ink : Color.clear))
                                     .overlay(Capsule().stroke(on ? Color.clear : theme.ink.opacity(0.4), lineWidth: 1))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.studio)
                         }
                     }
                 }
@@ -99,7 +99,7 @@ struct GuideView: View {
                         .padding(.leading, 16).padding(.vertical, 13).frame(minHeight: 63)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.studio)
                     .overlay(alignment: .bottom) { Rectangle().fill(sep(theme)).frame(height: i == g.areas.count - 1 ? 0 : 1) }
                     .padding(.horizontal, 16)
                 }
@@ -122,7 +122,7 @@ struct GuideView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16).padding(.vertical, 12).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.studio)
                 .overlay(alignment: .bottom) { Rectangle().fill(sep(theme)).frame(height: 1) }
                 .padding(.horizontal, 16)
             }
@@ -213,7 +213,7 @@ struct GuideView: View {
                 }
                 .padding(.horizontal, 18).frame(height: 52).contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.studio)
             .padding(.top, 14)
             if on { c() }
         }
@@ -240,7 +240,7 @@ struct GuideView: View {
                                             .background(Capsule().fill(pinned ? theme.ink : Color.clear))
                                             .overlay(Capsule().stroke(pinned ? Color.clear : theme.ink.opacity(0.4), lineWidth: 1))
                                     }
-                                    .buttonStyle(.plain)
+                                    .buttonStyle(.studio)
                                 }
                             }
                             Text(e.meta).studio(13, 500).opacity(0.75).fixedSize(horizontal: false, vertical: true)

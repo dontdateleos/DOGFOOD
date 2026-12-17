@@ -17,14 +17,14 @@ struct TrainView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 TabHeader(theme: theme, tab: .train, dateLine: s.dateLine, onBand: firstRun && theme.mode == .black)
-                segment(theme).padding(.top, 13)
+                segment(theme).padding(.top, 13).rise(0)
                 if !Onboarding.isSetUp(app.records) {
                     OnboardingPanel()
                 } else if app.trainWeek {
                     weekView(TrainWeek(day: app.day, records: app.records, content: app.content), theme)
                 } else {
-                hero(s, theme)
-                typePills(s, theme).padding(.top, 40)
+                hero(s, theme).rise(1)
+                typePills(s, theme).padding(.top, 40).rise(2)
                 if let h = s.heading {
                     VStack(alignment: .leading, spacing: 0) {
                         Rule(theme: theme)
@@ -39,6 +39,7 @@ struct TrainView: View {
                     }
                     .padding(.horizontal, gutter)
                     .padding(.top, 14)
+                    .rise(3)
                 }
                 }
                 Spacer(minLength: 120)
@@ -61,7 +62,7 @@ struct TrainView: View {
                 let on = (w == "Week") == app.trainWeek
                 // On the full pink of the first run in Black the band colour would vanish: ink there.
                 let accent = theme.mode == .black && !firstRun ? theme.accent(.train) : theme.ink
-                Button { app.trainWeek = (w == "Week") } label: {
+                Button { app.trainWeek = (w == "Week"); app.markFresh() } label: {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(w).studio(12, 500, tracking: 0.24)
                             .foregroundStyle(on ? accent : theme.ink.opacity(0.8))
@@ -70,7 +71,7 @@ struct TrainView: View {
                     }
                     .fixedSize()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.studio)
             }
         }
         .padding(.leading, gutter)
@@ -78,22 +79,22 @@ struct TrainView: View {
 
     private func hero(_ s: TrainScreen, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(s.label.uppercased()).studio(10, 500, tracking: 0.9).foregroundStyle(theme.ink)
+            Text(s.label.uppercased()).studio(10, 500, tracking: 0.9).foregroundStyle(theme.ink).heroIntro(0)
             Text(s.title).studio(58, 300, tracking: -1.74).foregroundStyle(theme.title(.train))
-                .lineLimit(2).padding(.leading, -2).padding(.top, 2.9)
+                .lineLimit(2).padding(.leading, -2).padding(.top, 2.9).heroIntro(1)
             if let big = s.bigMinutes {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(big).studio(117, 200, tracking: -7.02)
+                    CountUp(text: big) { Text($0).studio(117, 200, tracking: -7.02) }
                     Text("min").studio(22, 400, tracking: -0.22)
                 }
                 .foregroundStyle(theme.ink).padding(.leading, -4)
                 if let l = s.line { TickLine(theme: theme, tall: l.tall, on: Array(repeating: false, count: l.tall.count), left: l.left, right: l.right).padding(.top, 16) }
             }
             if let c = s.caption {
-                Text(c).studio(13, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 7.8)
+                Text(c).studio(13, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 7.8).heroIntro(2)
             }
             PillButton(title: s.button, theme: theme) { app.logStage = .warmup; app.logOpen = true }
-                .padding(.top, 48.3)
+                .padding(.top, 48.3).heroIntro(3)
         }
         .padding(.horizontal, gutter)
         .padding(.top, 55.6)
@@ -175,7 +176,7 @@ struct TrainView: View {
                     }
                     .foregroundStyle(theme.ink).frame(height: 56).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.studio)
                 Rule(theme: theme)
                 Rule(theme: theme).padding(.top, 36)
                 Button { app.tab = .build; app.buildPage = .block } label: {
@@ -199,7 +200,7 @@ struct TrainView: View {
                     }
                     .foregroundStyle(theme.ink).padding(.vertical, 14).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.studio)
             }
             .padding(.horizontal, gutter).padding(.top, 40)
         }

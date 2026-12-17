@@ -19,7 +19,7 @@ struct FuelView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 TabHeader(theme: theme, tab: .fuel, dateLine: "")
-                PillarTop(theme: theme, tab: .fuel, chips: ["Nutrition", "Hydration"], chip: chip, week: $week)
+                PillarTop(theme: theme, tab: .fuel, chips: ["Nutrition", "Hydration"], chip: chip, week: $week).rise(0)
                 if week {
                     VStack(spacing: 36) {
                         ForEach(s.weekBars.filter { hydra ? $0.title == "Water" : $0.title != "Water" }, id: \.title) { b in
@@ -27,18 +27,18 @@ struct FuelView: View {
                                      line: b.target, text: b.text, today: b.values.count - 1)
                         }
                     }
-                    .padding(.horizontal, gutter).padding(.top, 36)
+                    .padding(.horizontal, gutter).padding(.top, 36).rise(1)
                 } else {
                     let ins = s.insight(hydration: hydra)
                     InsightLine(text: ins.text, mark: ins.band, theme: theme)
-                        .padding(.horizontal, gutter).padding(.top, 36)
+                        .padding(.horizontal, gutter).padding(.top, 36).heroIntro(0).rise(1)
                     PillButton(title: hydra ? "Add water" : "Log meal", theme: theme, padding: 18) { app.sheet = hydra ? .water : .meal }
-                        .padding(.leading, gutter).padding(.top, 34)
+                        .padding(.leading, gutter).padding(.top, 34).heroIntro(1).rise(1)
                     figure(label: hydra ? s.waterTitle : "Calories", big: hydra ? s.waterDrunk : s.calories,
                            of: hydra ? nil : s.calorieTarget, fraction: hydra ? s.waterFraction : s.calorieFraction,
                            sub: hydra ? nil : s.calorieSub, theme: theme)
-                        .padding(.horizontal, gutter).padding(.top, 46)
-                    if !hydra { protein(s, theme).padding(.horizontal, gutter).padding(.top, 20) }
+                        .padding(.horizontal, gutter).padding(.top, 46).rise(2)
+                    if !hydra { protein(s, theme).padding(.horizontal, gutter).padding(.top, 20).rise(3) }
                     VStack(spacing: 0) {
                         ForEach(s.rows(hydration: hydra, more: more, health: HealthReader.shared.connected), id: \.key) { r in
                             PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value) {
@@ -52,7 +52,7 @@ struct FuelView: View {
                             }
                         }
                     }
-                    .padding(.horizontal, gutter).padding(.top, 20)
+                    .padding(.horizontal, gutter).padding(.top, 20).rise(4)
                     if more && !hydra { macroCard(s.macros, theme).padding(.horizontal, gutter + 4).padding(.top, 16) }
                 }
                 Spacer(minLength: 140)
@@ -105,12 +105,12 @@ struct FuelView: View {
     /// The label, the big number with the target beside it, the bar and what is left.
     private func figure(label: String, big: String, of: String?, fraction: Double, sub: String?, theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(label.uppercased()).studio(11, 500, tracking: 1.32).frame(height: 11)
+            Text(label.uppercased()).studio(11, 500, tracking: 1.32).frame(height: 11).heroIntro(2)
             HStack(alignment: .lastTextBaseline, spacing: 8) {
-                Text(big).studio(74.1, 300, tracking: -5.56).frame(height: 66.69)
+                CountUp(text: big) { Text($0).studio(74.1, 300, tracking: -5.56).frame(height: 66.69) }
                 if let of { Text(of).studio(27.3, 300, tracking: -1.09).opacity(0.55) }
             }
-            .padding(.leading, -3).padding(.top, 8)
+            .padding(.leading, -3).padding(.top, 8).heroIntro(3)
             bar(fraction, theme).padding(.top, 16)
             if let sub { Text(sub).studio(12, 400).opacity(0.55).frame(height: 12).padding(.top, 7) }
         }

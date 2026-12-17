@@ -127,6 +127,6 @@ struct PillButton: View {
                 .frame(height: height)
                 .background(Capsule().fill(theme.ink))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.studioPill)
     }
 }

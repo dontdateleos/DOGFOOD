@@ -18,7 +18,7 @@ struct OnboardingPanel: View {
                 Text(o.progress.uppercased()).studio(13, 500).foregroundStyle(theme.ink)
                 Spacer()
                 if o.step != .goal {
-                    Button { o.back() } label: { Text("Back").studio(12.5, 500).underline().foregroundStyle(theme.ink) }.buttonStyle(.plain)
+                    Button { o.back() } label: { Text("Back").studio(12.5, 500).underline().foregroundStyle(theme.ink) }.buttonStyle(.studio)
                 }
             }
             if o.step == .done { done(theme) } else { question(theme) }
@@ -41,7 +41,7 @@ struct OnboardingPanel: View {
                         .foregroundStyle(theme.ink).opacity(o.picked[o.step] == nil || on ? 1 : 0.45)
                         .frame(height: 33.5)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.studio)
                 }
             }
             .padding(.top, 22).padding(.leading, 2)
@@ -63,13 +63,13 @@ struct OnboardingPanel: View {
                             .frame(width: 43, height: 34).background(Capsule().fill(on ? theme.ink : .clear))
                             .overlay(Capsule().strokeBorder(theme.ink.opacity(on ? 1 : 0.4), lineWidth: 1))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.studio)
                 }
             }
             Button { o.twoSessionOk.toggle() } label: {
                 HStack(spacing: 12) { TickCircle(on: o.twoSessionOk, theme: theme); Text("Two sessions in one day is fine").studio(14, 500).foregroundStyle(theme.ink) }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.studio)
             PillButton(title: "Continue", theme: theme) { o.next() }
         }
     }

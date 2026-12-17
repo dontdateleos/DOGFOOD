@@ -332,3 +332,23 @@ public struct LiftSummary: Equatable {
         button = nextName.map { "Next \u{00B7} " + $0 } ?? "Done"
     }
 }
+
+extension LogSheet {
+    /// The best load logged for a lift before `day` (loadExerciseHistory's bestBefore carried to
+    /// the last session: the heaviest exercise weight in any earlier strength session), 0 when
+    /// there is none. Names match as the web's exHistKey does: trimmed, lower case.
+    public static func bestKg(_ name: String, records: RecordBag, before day: String) -> Double {
+        let k = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !k.isEmpty else { return 0 }
+        var best = 0.0
+        for s in Readings.sessions(records) where s.type == "strength" && s.date < day {
+            for ex in s.exercises ?? [] where (ex.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == k {
+                guard (ex.weight ?? 0) != 0 || (ex.reps ?? 0) != 0 || !(ex.repsPerSet ?? []).isEmpty else { continue }
+                best = max(best, ex.weight ?? 0)
+            }
+        }
+        return best
+    }
+    /// A set just ticked is a new best when there is a best to beat and its weight is over it.
+    public static func isNewBest(weight: Double?, best: Double) -> Bool { best > 0 && (weight ?? 0) > best }
+}

@@ -89,6 +89,20 @@ public struct TrainWeek: Equatable {
         }
     }
 
+    /// CELEBRATE: every planned day of this week has a session, said the day it happens (or the
+    /// day after). The Monday names the week (celebrated:week:<monday>).
+    public static func weekDone(day: AppDay, records: RecordBag) -> String? {
+        let t = day.today, ws = Engine.Day.weekStart(t)
+        let dates = (0..<7).map { Engine.Day.shift(ws, $0) }
+        let planned = Set(dates.filter { d in ["am", "pm"].contains { records["weekplan:\(d):\($0)"] != nil } })
+        var done = Set<String>()
+        for k in records.keys(prefix: "training:") {
+            let parts = k.split(separator: ":")
+            if parts.count >= 2, dates.contains(String(parts[1])) { done.insert(String(parts[1])) }
+        }
+        return Celebration.weekAllPlannedDone(planned: planned, done: done, today: t, yesterday: Engine.Day.shift(t, -1)) ? ws : nil
+    }
+
     /// trainIns.
     public var insight: String {
         if sets == 0 && lastWeek == 0 { return "No sessions logged yet. Start one when you are ready." }

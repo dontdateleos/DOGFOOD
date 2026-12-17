@@ -35,7 +35,7 @@ struct BigPage<Content: View>: View {
                             Circle().fill(theme.mode == .white ? theme.paper : Color(hex: 0x111111)).frame(width: 44, height: 44)
                                 .overlay(BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 22, height: 22))
                         }
-                        .buttonStyle(.plain).offset(x: 14, y: 12)
+                        .buttonStyle(.studio).offset(x: 14, y: 12)
                         LogoMark().fill(theme.ink).frame(width: 46, height: 28).offset(x: 324, y: 9)
                     }
                     .frame(width: 390, height: 58, alignment: .topLeading)
@@ -88,7 +88,7 @@ struct SheetPage<Content: View>: View {
                         Circle().strokeBorder(theme.ink.opacity(0.45), lineWidth: 1).frame(width: 41, height: 47)
                             .overlay(BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 20, height: 20))
                     }
-                    .buttonStyle(.plain).padding(.leading, 14).padding(.top, 12)
+                    .buttonStyle(.studio).padding(.leading, 14).padding(.top, 12)
                     Text(title).studio(40, 300, tracking: -1.2).foregroundStyle(theme.ink).padding(.leading, gutter + 1).padding(.top, 2)
                         .frame(height: 50)
                     Rule(theme: theme).padding(.top, 2)
@@ -160,7 +160,7 @@ struct ChevronRow: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.studio)
     }
 }
 
@@ -186,10 +186,8 @@ struct TickCircle: View {
 struct Toast: View {
     let text: String
     let theme: Theme
+    var error = false
     var body: some View {
-        Text(text).studio(13, 500).foregroundStyle(theme.paper)
-            .padding(.horizontal, 18).padding(.vertical, 11)
-            .background(Capsule().fill(theme.ink))
-            .padding(.bottom, 90)
+        ToastPill(text: text, theme: theme, error: error).id(text).padding(.bottom, 90)
     }
 }

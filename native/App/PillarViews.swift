@@ -7,6 +7,7 @@ import AppCore
 
 /// The chips (Charge, Sleep, …) with the Today / Week pill at the right.
 struct PillarTop: View {
+    @Environment(AppModel.self) private var app
     let theme: Theme
     let tab: Tab
     let chips: [String]
@@ -18,7 +19,7 @@ struct PillarTop: View {
             HStack(alignment: .top, spacing: 20) {
                 ForEach(Array(chips.enumerated()), id: \.offset) { i, c in
                     let on = i == chip
-                    Button { chip = i } label: {
+                    Button { chip = i; app.markFresh() } label: {
                         VStack(alignment: .leading, spacing: 0) {
                             Text(c).studio(12, 500, tracking: 0.24).frame(height: 14.4)
                                 .foregroundStyle(on ? (theme.mode == .black ? theme.accent(tab) : theme.ink) : theme.ink)
@@ -28,7 +29,7 @@ struct PillarTop: View {
                         }
                         .fixedSize()
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.studio)
                 }
             }
             .padding(.leading, gutter).padding(.top, 14)
@@ -40,6 +41,7 @@ struct PillarTop: View {
 
 /// Today / Week: a hairline pill, the open half filled.
 struct DaySeg: View {
+    @Environment(AppModel.self) private var app
     let theme: Theme
     let tab: Tab
     @Binding var week: Bool
@@ -48,13 +50,13 @@ struct DaySeg: View {
         HStack(spacing: 0) {
             ForEach(["Today", "Week"], id: \.self) { w in
                 let on = (w == "Week") == week
-                Button { week = (w == "Week") } label: {
+                Button { week = (w == "Week"); app.markFresh() } label: {
                     Text(w.uppercased()).studio(10, 500, tracking: 1)
                         .foregroundStyle(on ? (theme.mode == .black ? Color(hex: 0x0B0B0B) : theme.paper) : theme.ink)
                         .frame(width: w == "Today" ? 57 : 51, height: 20)
                         .background(Capsule().fill(on ? edge : .clear))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.studio)
             }
         }
         .padding(1)
@@ -119,7 +121,7 @@ struct PillarRow: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.studio)
     }
 }
 
@@ -151,6 +153,7 @@ struct WeekBars: View {
                             Text(text[i]).studio(9.5, 500).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
                             Rectangle().fill(theme.ink).opacity(i == today ? 1 : 0.6)
                                 .frame(height: max(v > 0 ? 2 : 0, CGFloat(v / top) * 120))
+                                .growBar(i, of: values.count)
                         }
                         .frame(maxWidth: .infinity)
                     }

@@ -47,6 +47,21 @@ final class AppModel {
     var cloudAsk: (phone: Int, account: Int)? = nil
     @ObservationIgnored var backupTask: Task<Void, Never>? = nil
 
+    // MARK: motion (MotionKit.swift, docs/swift/MOTION.md)
+
+    /// The rows of a tab rise while this is in the future (set as a tab opens, for 500 ms).
+    @ObservationIgnored var riseUntil = Date.distantPast
+    var rising: Bool { Date() < riseUntil }
+    /// The hero's intro, count-ups, the gauge and the bars play while the tab or view is fresh:
+    /// for 1.8 s after a tab, chip or segment is picked. `freshToken` moves each time.
+    @ObservationIgnored var freshUntil = Date.distantPast
+    var freshToken = 0
+    var fresh: Bool { Date() < freshUntil }
+    /// The tab colour sweep under way (MOTION 7).
+    var sweep: BandSweep? = nil
+    /// The confetti falling, if any (CELEBRATE). One at a time.
+    var rain: ConfettiRain.Run? = nil
+
     enum LogStage: String { case warmup, lifts, cooldown }
 
     init(launch: Launch) {
@@ -100,15 +115,55 @@ final class AppModel {
             case "bodymetrics": tab = .build; settingsOpen = true; settingsPath = ["devices", "bodymetrics"]
             case "health": tab = .build; settingsOpen = true; settingsPath = ["devices", "health"]
             case "account": tab = .build; settingsOpen = true; settingsPath = ["backup", "account"]
+            // The celebration rain on Train, seeded by the fixed clock as the web's is, held at
+            // 600 ms (confetti) and 1,300 ms (confettilate).
+            case "confetti", "confettilate":
+                tab = .train
+                rain = ConfettiRain.Run(seed: launch.clock.now.timeIntervalSince1970 * 1000, theme: theme, frozenMs: s == "confetti" ? 600 : 1300)
             default: tab = Tab(rawValue: s) ?? .train
             }
         }
     }
 
-    func showToast(_ t: String, undo: (() -> Void)? = nil) {
+    /// Picks a tab: the colour sweeps in from its side, the rows rise and the hero plays.
+    func switchTab(_ t: Tab) {
+        let from: String = settingsOpen ? "settings" : tab.rawValue, prev = tab
+        settingsOpen = false; settingsPath = []; buildPage = nil
+        guard from != t.rawValue else { return }
+        sweep = BandSweep(from: prev, to: t, dir: Motion.sweepDirection(from: from, to: t.rawValue), start: Date())
+        riseUntil = Date().addingTimeInterval(0.5)
+        markFresh()
+        tab = t
+        let started = sweep?.start
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(700))
+            if self.sweep?.start == started { self.sweep = nil }
+        }
+    }
+    /// A chip, segment or view picked inside a tab: its hero plays again.
+    func markFresh() { freshUntil = Date().addingTimeInterval(1.8); freshToken += 1 }
+
+    /// celebrate(): the rain over the whole screen, the success buzz and the line, if there is one.
+    /// Off with Reduce Motion (the line and the buzz still say it); a second call while one falls
+    /// only says its line.
+    func celebrate(say: String? = nil) {
+        Haptics.play(.success)
+        if let say { showToast(say, long: true) }
+        guard rain == nil, !UIAccessibility.isReduceMotionEnabled else { return }
+        rain = ConfettiRain.Run(seed: Date().timeIntervalSince1970 * 1000, theme: theme)
+    }
+    /// celebrateOnce(): each milestone once, by a celebrated:<key> record (the web's keys).
+    func celebrateOnce(_ key: String, say: String? = nil) {
+        let k = Celebration.storageKey(key)
+        guard records[k] == nil else { return }
+        write([(key: k, value: .string(day.today))])
+        celebrate(say: say)
+    }
+
+    func showToast(_ t: String, undo: (() -> Void)? = nil, long: Bool = false) {
         toast = t; toastUndo = undo
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: undo != nil ? 5_000_000_000 : 2_400_000_000)
+            try? await Task.sleep(nanoseconds: undo != nil ? 5_000_000_000 : UInt64((long ? Motion.toastLongMs : Motion.toastMs) * 1_000_000))
             if toast == t { toast = nil; toastUndo = nil }
         }
     }
@@ -159,6 +214,7 @@ final class AppModel {
     func reload() {
         let recs = (try? StoreExporter(context: container.mainContext).records()) ?? []
         records = RecordBag(recs.map { ($0.key, $0.value) })
+        Haptics.enabled = records.string("settings:haptics") != "off"
         recordScoreSample()
     }
 

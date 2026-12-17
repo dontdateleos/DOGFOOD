@@ -87,6 +87,11 @@ public struct FuelScreen {
 
     /// The big figure: calories eaten, the day's target, what is left.
     public var calories: String { groupedNumber(eff.cal) }
+    /// The day's Fuel target hit (CELEBRATE's fuelTargetHit), and the calories it counts.
+    public var targetHit: Bool {
+        Celebration.fuelTargetHit(cal: eff.cal, protein: eff.protein, hasProtein: eff.hasProtein, targetCal: targets.cal, targetProtein: targets.protein)
+    }
+    public var caloriesEaten: Double { eff.cal }
     public var calorieTarget: String { "/ " + groupedNumber(targets.cal) }
     public var calorieFraction: Double { min(1, eff.cal / max(1, targets.cal)) }
     public var calorieSub: String { eff.cal > targets.cal ? "\(groupedNumber(eff.cal - targets.cal)) over" : "\(groupedNumber(max(0, targets.cal - eff.cal))) left" }

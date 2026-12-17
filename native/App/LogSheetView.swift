@@ -9,6 +9,9 @@ import StoreCore
    Studio log sheet, measured off its screenshots at 390 pt wide. */
 struct LogSheetView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    /// MOTION 13: when Log set was last tapped (its pill closes into a tick).
+    @State private var morphAt: Date? = nil
     @State private var sheet: LogSheet?
     @State private var openedAt = Date()
     @State private var editing: (lift: Int, set: Int, field: String)? = nil
@@ -69,20 +72,23 @@ struct LogSheetView: View {
                                  addThirty: { rest?.addThirty() },
                                  skip: { rest = nil; restClosed = false })
                     }
-                    .transition(.opacity.combined(with: .offset(y: 24)))
+                    // It waits for the Log set tick (320 ms from the tap), then rises 24 pt over 260 ms.
+                    .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(
+                        insertion: .opacity.combined(with: .offset(y: Motion.restInFrom)).animation(Motion.restIn.animation.delay(Motion.restWaitMs / 1000)),
+                        removal: .identity))
                 }
             }
             .overlay {
                 if let sm = summary {
-                    LiftSummaryView(theme: theme, s: sm) { withAnimation(.easeOut(duration: 0.3)) { summary = nil } }
-                        .transition(.move(edge: .bottom))
+                    LiftSummaryView(theme: theme, s: sm) { withAnimation(Motion.liftSummaryIn.animation) { summary = nil } }
+                        .transition(reduce ? AnyTransition.opacity : AnyTransition.move(edge: .bottom))
                 }
             }
         }
         .task(id: summary?.kicker) {
             guard summary != nil else { return }
             try? await Task.sleep(for: .milliseconds(4500))
-            if !Task.isCancelled { withAnimation(.easeOut(duration: 0.3)) { summary = nil } }
+            if !Task.isCancelled { withAnimation(Motion.liftSummaryIn.animation) { summary = nil } }
         }
         .task(id: rest?.endsAtMs) {
             // The rest ends on its own when the time is up.
@@ -113,7 +119,7 @@ struct LogSheetView: View {
                     BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
                         .frame(width: 20, height: 20).frame(width: 38, height: 38).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.studio)
                 .padding(.leading, 16).padding(.top, 14)
                 Spacer()
                 Text("Hurt something".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
@@ -122,7 +128,7 @@ struct LogSheetView: View {
             .frame(height: 54, alignment: .top)
             Text(s.title).studio(46, 300, tracking: -0.92).foregroundStyle(theme.ink).padding(.leading, gutter)
             HStack(spacing: 9) {
-                Circle().fill(theme.ink).frame(width: 6, height: 6)
+                BreathingDot(color: theme.ink)
                 TimelineView(.periodic(from: openedAt, by: 1)) { _ in
                     Text(elapsed()).studio(14, 500, tracking: 0.56).foregroundStyle(theme.dim)
                 }
@@ -154,7 +160,7 @@ struct LogSheetView: View {
                         .fixedSize(horizontal: true, vertical: false)
                         .frame(height: 34)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.studio)
                 }
             }
             .padding(.bottom, 1)
@@ -244,7 +250,8 @@ struct LogSheetView: View {
             .padding(.vertical, 14)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.studio)
+        .popWhen(done)
     }
 
     // MARK: lifts
@@ -256,7 +263,7 @@ struct LogSheetView: View {
                 ForEach(Array(s.lifts.enumerated()), id: \.offset) { _, l in
                     HStack(alignment: .bottom, spacing: 2) {
                         ForEach(Array(l.sets.enumerated()), id: \.offset) { _, x in
-                            Rectangle().fill(theme.ink).frame(width: 22, height: x.done ? 16 : 6).opacity(x.done ? 1 : 0.22)
+                            StickMark(done: x.done, color: theme.ink)
                         }
                     }
                 }
@@ -311,7 +318,7 @@ struct LogSheetView: View {
                                 .background(Capsule().fill(on ? theme.ink : .clear))
                                 .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.studio)
                     }
                 }
                 .padding(.top, 12)
@@ -349,14 +356,17 @@ struct LogSheetView: View {
             Spacer(minLength: 0)
             Button { toggleSet(li, si) } label: {
                 ZStack {
-                    Circle().fill(x.done ? theme.ink : .clear)
+                    Circle().fill(theme.ink).scaleEffect(x.done ? 1 : 0.001)
+                        .animation(reduce ? nil : Motion.rowTick.animation, value: x.done)
                     Circle().strokeBorder(theme.ink, lineWidth: 1)
                     TickMark().stroke(x.done ? theme.paper : theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                         .frame(width: 16, height: 16)
+                        .animation(reduce ? nil : .easeInOut(duration: 0.15).delay(0.1), value: x.done)
                 }
                 .frame(width: 40, height: 40)
+                .popWhen(x.done)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.studio)
         }
         .frame(height: 68)
     }
@@ -367,7 +377,7 @@ struct LogSheetView: View {
                 .frame(width: 78, height: 44)
                 .background(RoundedRectangle(cornerRadius: 10).fill(theme.field))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.studio)
     }
 
     private func logBar(_ s: LogSheet, _ n: (lift: Int, set: Int), _ theme: Theme) -> some View {
@@ -378,13 +388,13 @@ struct LogSheetView: View {
             }
             .foregroundStyle(theme.paper)
             .frame(maxWidth: .infinity, alignment: .leading)
-            Button { toggleSet(n.lift, n.set) } label: {
-                Text("Log set".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
-                    .frame(width: 100, height: 44)
-                    .background(Capsule().fill(theme.paper))
-                    .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
+            Button {
+                if !reduce { morphAt = Date() }
+                toggleSet(n.lift, n.set)
+            } label: {
+                LogSetPill(theme: theme, morphAt: morphAt)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.studio)
         }
         .padding(.leading, 20).padding(.trailing, 10)
         .frame(height: 64)
@@ -424,7 +434,7 @@ struct LogSheetView: View {
                     if running { rest = nil; restClosed = false }
                     else { rest = RestTimer(seconds: chosen, nowMs: nowMs); restClosed = false }
                 } label: { Text(running ? "STOP" : "REST").studio(12, 500, tracking: 1.44).foregroundStyle(theme.ink) }
-                .buttonStyle(.plain)
+                .buttonStyle(.studio)
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     Text(rest.map { $0.clock(nowMs) } ?? RestTimer.clockText(chosen * 1000)).studio(28, 300).monospacedDigit().foregroundStyle(theme.ink)
                 }
@@ -437,7 +447,7 @@ struct LogSheetView: View {
                         Text(Int(sec) % 60 == 0 ? "\(Int(sec) / 60)M" : "\(Int(sec))S").studio(12, 500, tracking: 0.72)
                             .foregroundStyle(sec == chosen ? theme.ink : theme.dim).padding(.vertical, 7)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.studio)
                 }
             }
             .padding(.top, 14)
@@ -451,10 +461,15 @@ struct LogSheetView: View {
         writeDraft(s)
         // Ticking a set starts the rest it calls for (restNow); unticking leaves the clock alone.
         if s.lifts[li].sets[si].done {
+            let l = s.lifts[li], w = l.sets[si].weight
+            if LogSheet.isNewBest(weight: w, best: LogSheet.bestKg(l.name, records: app.records, before: app.day.today)) {
+                app.celebrateOnce(Celebration.bestKey(lift: l.name, day: app.day.today),
+                                  say: Celebration.bestLine(lift: l.name, kg: w ?? 0, reps: Int(l.sets[si].reps ?? 0)))
+            }
             rest = RestTimer(seconds: s.restSeconds(lift: li, picked: restPicked), nowMs: nowMs)
             restClosed = false
             if let sm = LiftSummary(s, lift: li) {
-                Task { try? await Task.sleep(for: .milliseconds(350)); withAnimation(.easeOut(duration: 0.35)) { summary = sm } }
+                Task { try? await Task.sleep(for: .milliseconds(350)); withAnimation(Motion.liftSummaryIn.animation) { summary = sm } }
             }
         }
     }
@@ -487,6 +502,10 @@ struct LogSheetView: View {
         let sr = Readings(day: app.day, records: app.records, content: app.content).sr
         app.write(s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: sr.available ? sr.shown : nil))
         app.logOpen = false
+        // CELEBRATE: the last planned session of the week, once a week.
+        if let monday = TrainWeek.weekDone(day: app.day, records: app.records) {
+            app.celebrateOnce(Celebration.weekKey(monday: monday), say: "Every planned session done this week")
+        }
     }
 }
 
@@ -509,6 +528,8 @@ struct LiftSummaryView: View {
     let s: LiftSummary
     let done: () -> Void
     @State private var shrink = false
+    @State private var grown = false
+    @Environment(\.accessibilityReduceMotion) private var reduce
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(s.kicker.uppercased()).studio(11, 500, tracking: 1.0).foregroundStyle(theme.dim)
@@ -533,6 +554,7 @@ struct LiftSummaryView: View {
                         GeometryReader { g in
                             ZStack(alignment: .bottom) {
                                 Rectangle().fill(theme.ink).frame(width: 34, height: max(g.size.height * 0.03, g.size.height * b.value / s.top))
+                                    .scaleEffect(x: 1, y: grown ? 1 : 0, anchor: .bottom)
                                 if let l = b.last {
                                     DashLine().stroke(theme.dim, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).frame(width: 50, height: 1)
                                         .offset(y: -g.size.height * l / s.top)
@@ -566,11 +588,100 @@ struct LiftSummaryView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { done() }
-        .onAppear { withAnimation(.linear(duration: 4.5)) { shrink = true } }
+        .onAppear {
+            withAnimation(.linear(duration: Motion.liftSummaryAutoMs / 1000)) { shrink = true }
+            // lfgrow: the bars grow from the baseline (600 ms).
+            if reduce { grown = true } else { withAnimation(Motion.liftSummaryBars.animation) { grown = true } }
+        }
     }
 }
 
 /// A horizontal line across its frame.
 struct DashLine: Shape {
     func path(in r: CGRect) -> Path { var p = Path(); p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)); return p }
+}
+
+// MARK: motion pieces (MOTION 13)
+
+/// Log set: the pill closes up into a tick at its right end and opens back out (480 ms); the tick
+/// draws in 90 ms after the tap.
+struct LogSetPill: View {
+    let theme: Theme
+    let morphAt: Date?
+    var body: some View {
+        TimelineView(.animation(minimumInterval: nil, paused: !running)) { ctx in
+            let ms = morphAt.map { ctx.date.timeIntervalSince($0) * 1000 } ?? 1e9
+            let f = ms < Motion.logMorph.ms ? Motion.logMorphFrame(ms / Motion.logMorph.ms) : (closed: 0, tickOpacity: 0, pillOpacity: 1)
+            let W: CGFloat = 100, H: CGFloat = 44
+            ZStack(alignment: .trailing) {
+                Text("Log set".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                    .frame(width: W, height: H)
+                    .background(Capsule().fill(theme.paper))
+                    .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
+                    .opacity(f.pillOpacity)
+                // The paper dot the pill closes into, with its tick.
+                Capsule().fill(theme.paper)
+                    .frame(width: W - (W - H) * f.closed, height: H)
+                    .overlay(alignment: .trailing) {
+                        TickMark().trim(from: 0, to: Motion.logTickDraw.progress(atMs: ms))
+                            .stroke(theme.ink, style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
+                            .frame(width: H - 20, height: H - 20).padding(.trailing, 10)
+                    }
+                    .opacity(f.tickOpacity)
+            }
+            .frame(width: W, height: H)
+        }
+    }
+    private var running: Bool { morphAt.map { Date().timeIntervalSince($0) * 1000 < Motion.logMorph.ms + 50 } ?? false }
+}
+
+/// A set's mark in the ticks row: grows to full height and fills left to right when done.
+struct StickMark: View {
+    let done: Bool
+    let color: Color
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    var body: some View {
+        ZStack(alignment: .leading) {
+            Rectangle().fill(color).opacity(0.22)
+            Rectangle().fill(color).scaleEffect(x: done ? 1 : 0, y: 1, anchor: .leading)
+                .animation(reduce ? nil : Motion.stickFill.animation, value: done)
+        }
+        .frame(width: 22, height: done ? 16 : 6)
+        .animation(reduce ? nil : .timingCurve(0.2, 0.7, 0.2, 1, duration: 0.28), value: done)
+    }
+}
+
+/// The log sheet's clock dot breathes: scale .5 and 40 % at the middle of 2.4 s.
+struct BreathingDot: View {
+    let color: Color
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    var body: some View {
+        if reduce || MotionShots.still {
+            Circle().fill(color).frame(width: 6, height: 6)
+        } else {
+            TimelineView(.animation) { ctx in
+                let k = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: Motion.timerBreathMs / 1000) / (Motion.timerBreathMs / 1000)
+                let e = CubicBezier.easeInOut(k < 0.5 ? k / 0.5 : (1 - k) / 0.5)
+                Circle().fill(color).frame(width: 6, height: 6).scaleEffect(1 - 0.5 * e).opacity(1 - 0.6 * e)
+            }
+        }
+    }
+}
+
+/// A tick or a ticked row pops as it is ticked: .82, then 1.06 at 55 %, then rest (380 ms).
+private struct PopWhen: ViewModifier {
+    let on: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var trigger = 0
+    func body(content: Content) -> some View {
+        content
+            .keyframeAnimator(initialValue: 1.0, trigger: trigger) { c, k in c.scaleEffect(Motion.drillPopScale(k)) } keyframes: { _ in
+                KeyframeTrack { MoveKeyframe(0.0); LinearKeyframe(1.0, duration: Motion.drillPop.seconds) }
+            }
+            .onChange(of: on) { was, now in if now && !was && !reduce { trigger += 1 } }
+    }
+}
+
+extension View {
+    func popWhen(_ on: Bool) -> some View { modifier(PopWhen(on: on)) }
 }

@@ -64,6 +64,8 @@ struct SettingsView: View {
             default: textPage(page, theme)
             }
         }
+        // An opened section slides 44 pt in from the side it opens to (340 ms).
+        .sectionSlide(depth: app.settingsPath.count)
         .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
         .fileExporter(isPresented: $exporting, document: exportDoc, contentType: .json, defaultFilename: "dogfood-backup-\(app.day.today).json") { r in
             if case .success = r { app.lastExportMs = app.day.nowMs; show("Exported") }
@@ -144,7 +146,7 @@ struct SettingsView: View {
             Button(action: tap) {
                 HStack(spacing: 18) { TickCircle(on: on, theme: theme); Text(title).studio(14, 500).foregroundStyle(theme.ink) }
             }
-            .buttonStyle(.plain).padding(.top, 14)
+            .buttonStyle(.studio).padding(.top, 14)
             Text(note).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 26)
         }
     }
@@ -172,7 +174,7 @@ struct SettingsView: View {
                 Rule(theme: theme)
                 HStack(spacing: 10) {
                     Button { confirmFresh = true } label: { Text("Start fresh\u{2026}").studio(13.5, 500).underline().foregroundStyle(Color(hex: 0xD4301C)) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.studio)
                     Text(s.counts).studio(13.5, 400).foregroundStyle(theme.ink.opacity(0.7)).fixedSize()
                 }
                 .padding(.top, 14)
@@ -232,7 +234,7 @@ struct SettingsView: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.studio)
     }
 
     // MARK: Body metrics, Apple Health, Account & backup
@@ -369,7 +371,7 @@ struct SettingsView: View {
                         Button { Task { await accountSignIn(create: true) } } label: {
                             Text("Create account").studio(15, 500).underline().foregroundStyle(theme.ink)
                         }
-                        .buttonStyle(.plain).padding(.trailing, 27)
+                        .buttonStyle(.studio).padding(.trailing, 27)
                     }
                     .padding(.top, 20)
                     Text("The app works fully without one.").studio(11, 500).foregroundStyle(theme.ink.opacity(0.8)).padding(.top, 8)
@@ -537,7 +539,7 @@ struct SettingsView: View {
             Text(t).studio(13, 500).foregroundStyle(theme.ink).padding(.horizontal, 14).frame(height: 34)
                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.5), lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.studio)
     }
 
     private func signIn(create: Bool) async {

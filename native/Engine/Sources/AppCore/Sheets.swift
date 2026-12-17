@@ -303,6 +303,8 @@ public struct MorningCheckIn {
     public let summary: Summary?
     /// The check-in streak, as the card counts it.
     public let streak: Int
+    /// Today's check-in is already in (Done then does not count up).
+    public let todayDone: Bool
     /// Your usual night, the median of the last fourteen: hours (to the quarter) and wake time.
     public let usualHours: Double?
     public let usualWake: String?
@@ -315,6 +317,7 @@ public struct MorningCheckIn {
         askNight = editNight || e == nil || blank("durationHrs")
         let st = RecoverScreen.checkins(records, day)
         streak = st.todayDone ? st.n : max(st.n, 0)
+        todayDone = st.todayDone
         // usualNight
         let keys = records.keys(prefix: "entry:").filter { $0 != "entry:\(day.today)" }.sorted().reversed().prefix(14)
         var hrs: [Double] = [], wake: [Double] = []

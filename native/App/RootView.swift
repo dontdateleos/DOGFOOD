@@ -6,6 +6,7 @@ import AppCore
    one in the tab's colour with a dot under it. */
 struct RootView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
         let theme = app.theme
@@ -26,23 +27,26 @@ struct RootView: View {
                     }
                 }
                 .ignoresSafeArea(edges: .top)
-                TabBar(theme: theme, tab: app.tab) { app.settingsOpen = false; app.settingsPath = []; app.buildPage = nil; app.tab = $0 }
-                if let s = app.sheet { SheetHost(sheet: s).transition(.move(edge: .bottom)) }
+                TabBar(theme: theme, tab: app.tab) { app.switchTab($0) }
+                if let s = app.sheet {
+                    SheetScrim { app.sheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
+                    SheetHost(sheet: s).transition(.sheet(reduce: reduce)).zIndex(2)
+                }
                 if let t = app.toast {
-                    HStack(spacing: 14) {
-                        Text(t).studio(13, 500).foregroundStyle(theme.paper)
+                    ToastPill(text: t, theme: theme) {
                         if let u = app.toastUndo {
                             Button { u(); app.toast = nil; app.toastUndo = nil } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.studio)
                         }
                     }
-                    .padding(.horizontal, 18).padding(.vertical, 11)
-                    .background(Capsule().fill(theme.ink))
+                    .id(t)
                     .padding(.bottom, 90)
+                    .zIndex(3)
                 }
             }
             .ignoresSafeArea(edges: .bottom)
         }
+        .celebrationLayer(app)
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
         .task {
             // Apple Health, once connected: read again each time the app opens.
@@ -61,13 +65,15 @@ struct RootView: View {
             Text("Both this phone and your account already have data. This phone: \(a?.phone ?? 0) days and sessions. Your account: \(a?.account ?? 0) days and sessions. Settings \u{2192} Backup can export a file first.")
         }
         .fullScreenCover(isPresented: Binding(get: { app.logOpen }, set: { app.logOpen = $0 })) {
-            LogSheetView().environment(app)
+            LogSheetView().environment(app).celebrationLayer(app)
         }
     }
 }
 
 /// The band at the top of a tab: solid, then fading into the paper.
 struct BandBackground: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduce
     let color: Color
     let paper: Color
     /// Solid down to here, paper from `fadeEnd` on.
@@ -78,6 +84,9 @@ struct BandBackground: View {
             color.frame(height: solidEnd)
             LinearGradient(colors: [color, paper], startPoint: .top, endPoint: .bottom).frame(height: fadeEnd - solidEnd)
             Spacer(minLength: 0)
+        }
+        .overlay(alignment: .top) {
+            if let sw = app.sweep, !reduce { BandSweepLayer(sweep: sw, theme: app.theme, height: fadeEnd) }
         }
     }
 }
@@ -102,7 +111,7 @@ struct TabHeader: View {
                 Circle().fill(theme.gear).frame(width: 34, height: 34)
                     .overlay(SlidersIcon().fill(Color.white).frame(width: 23, height: 23))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.studio)
             .offset(x: 342, y: 6)
         }
         .frame(width: 390, height: 58, alignment: .topLeading)
@@ -113,29 +122,57 @@ struct TabBar: View {
     let theme: Theme
     let tab: Tab
     let pick: (Tab) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduce
     var body: some View {
         VStack(spacing: 0) {
             Rectangle().fill(theme.navLine).frame(height: 1)
-            HStack(spacing: 0) {
-                ForEach(Tab.allCases) { t in
-                    Button { pick(t) } label: {
-                        VStack(spacing: 0) {
-                            Text(t.label).studio(12, 500, tracking: 0.24)
-                                .foregroundStyle(t == tab ? theme.accent(t) : theme.ink.opacity(0.45))
-                                .padding(.top, 28)
-                            Circle().fill(theme.ink).frame(width: 4.5, height: 4.5).padding(.top, 17)
-                                .opacity(t == tab ? 1 : 0)
-                            Spacer(minLength: 0)
+            GeometryReader { geo in
+                let w = (geo.size.width - 12) / CGFloat(Tab.allCases.count)
+                let i = CGFloat(Tab.allCases.firstIndex(of: tab) ?? 0)
+                ZStack(alignment: .topLeading) {
+                    HStack(spacing: 0) {
+                        ForEach(Tab.allCases) { t in
+                            Button { pick(t) } label: {
+                                VStack(spacing: 0) {
+                                    Text(t.label).studio(12, 500, tracking: 0.24)
+                                        .foregroundStyle(t == tab ? theme.accent(t) : theme.ink.opacity(0.45))
+                                        .animation(Motion.navLabel.animation, value: tab)
+                                        .modifier(NavPop(on: t == tab, tab: tab))
+                                        .padding(.top, 28)
+                                    Spacer(minLength: 0)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.studioNav)
                         }
-                        .frame(maxWidth: .infinity)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    // The dot glides to the open tab (320 ms).
+                    Circle().fill(theme.ink).frame(width: 4.5, height: 4.5)
+                        .offset(x: 6 + w * (i + 0.5) - 2.25, y: 28 + 14.5 + 17)
+                        .animation(reduce ? nil : Motion.navDot.animation, value: tab)
                 }
             }
-            .padding(.horizontal, 6)
         }
         .frame(height: 66)
         .background(theme.paper)
+    }
+}
+
+/// tfPop: the label of the tab just picked pops (.88, then 1.08 lifted 3 pt, then rest, 450 ms).
+private struct NavPop: ViewModifier {
+    let on: Bool
+    let tab: Tab
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var trigger = 0
+    func body(content: Content) -> some View {
+        content
+            .keyframeAnimator(initialValue: 1.0, trigger: trigger) { c, k in
+                let f = Motion.navPopFrame(k)
+                c.scaleEffect(f.scale).offset(y: f.dy)
+            } keyframes: { _ in
+                KeyframeTrack { MoveKeyframe(0.0); LinearKeyframe(1.0, duration: Motion.navPop.seconds) }
+            }
+            .onChange(of: tab) { if on && !reduce { trigger += 1 } }
     }
 }

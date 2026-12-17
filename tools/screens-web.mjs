@@ -77,6 +77,11 @@ const SCREENS = {
   devices:  async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[0].click()); await pg.waitForTimeout(1200); },
   /* Settings › About's score readouts, and Program's More opened, scrolled to the end of the sheet. */
   about:    async pg => { await SCREENS.settings(pg); await pg.evaluate(() => document.querySelectorAll('#panel-settings .s2-menu .row')[4].click()); await pg.waitForTimeout(1200); },
+  /* The celebration rain (celebrate(), CELEBRATE) on Train, held still part way down: the fixed
+     clock seeds it, so it is the same rain every run and the same one the Swift app draws for
+     -PMScreen confetti. 600 ms in (confetti) and 1,300 ms in (confettilate). */
+  confetti: async pg => { await tab('insights')(pg); await holdRain(pg, 600); },
+  confettilate: async pg => { await tab('insights')(pg); await holdRain(pg, 1300); },
   scorelog: async pg => { await SCREENS.about(pg); await clickText(pg, '#panel-settings .group-head', 'Why the score moved'); },
   weights:  async pg => { await SCREENS.about(pg); await clickText(pg, '#panel-settings .group-head', 'What the score is made of'); },
   programmore: async pg => { await SCREENS.program(pg); await pg.evaluate(() => { const d = document.querySelector('details.week-more'); d.open = true; }); await pg.waitForTimeout(500);
@@ -92,6 +97,13 @@ async function clickText(pg, sel, text) {
   if (!ok) console.log(`  no "${text}" under ${sel}`);
   await pg.waitForTimeout(1000);
 }
+/* Starts the rain and stops every piece `ms` into it (each piece's own delay counts from the start). */
+async function holdRain(pg, ms) {
+  await pg.evaluate(ms => { celebrate({ haptic: false }); document.querySelectorAll('.celebrate-rain i').forEach(e => e.getAnimations().forEach(a => { a.pause(); a.currentTime = ms; })); }, ms);
+  await pg.waitForTimeout(300);
+}
+/* Shots of motion held part way: no fast-forwarding of running animations for these. */
+const HELD = new Set(['confetti', 'confettilate']);
 /* Screens shot with nothing stored (only the theme and text size), not the sample. */
 const EMPTY = new Set(['onboarding']);
 
@@ -138,7 +150,7 @@ async function shoot(theme, name) {
   /* No blinking caret, no running animation in the shot. */
   await pg.addStyleTag({ content: '*,*::before,*::after{caret-color:transparent !important;animation-play-state:paused !important;transition:none !important}' });
   await pg.waitForTimeout(300);
-  const png = await pg.screenshot({ animations: 'disabled' });
+  const png = await pg.screenshot(HELD.has(name) ? {} : { animations: 'disabled' });
   await ctx.close();
   if (errs.length) console.log(`${name}-${theme} page errors:`, errs.slice(0, 3));
   return png;
