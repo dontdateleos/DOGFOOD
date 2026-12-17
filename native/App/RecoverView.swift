@@ -18,7 +18,7 @@ struct RecoverView: View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    TabHeader(theme: theme, tab: .recover, dateLine: app.day.dateLine)
+                    TabHeader(theme: theme, tab: .recover, dateLine: "")
                     PillarTop(theme: theme, tab: .recover, chips: ["Charge", "Sleep", "Streak", "Mind"], chip: $chip, week: $week)
                     if week, let b = s.week(c) {
                         WeekBars(theme: theme, title: b.title, note: b.note, values: b.values, labels: b.labels, line: b.line, text: b.text, today: b.today)
@@ -33,7 +33,7 @@ struct RecoverView: View {
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 80)
                 }
-                .frame(minHeight: geo.size.height, alignment: .top)
+                .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
                 .background(alignment: .top) {
                     BandBackground(color: theme.band(.recover), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
@@ -53,7 +53,7 @@ struct RecoverView: View {
         let h = s.hero(c)
         return VStack(alignment: .leading, spacing: 0) {
             Text(h.title.uppercased()).studio(11, 500, tracking: 0.99).frame(height: 10.45).foregroundStyle(theme.ink)
-            Text(h.figure).studio(80, 300, tracking: -6).frame(height: 72).lineLimit(1).minimumScaleFactor(0.5)
+            Text(h.figure).studio(80, 300, tracking: -6).fixedSize().frame(height: 72)
                 .foregroundStyle(theme.mode == .black ? theme.accent(.recover) : theme.ink)
                 .padding(.leading, -4).padding(.top, 3.95)
             if c == .charge, let g = s.gauge {
@@ -62,7 +62,7 @@ struct RecoverView: View {
             } else {
                 InsightLine(text: s.insight(c), mark: h.band, theme: theme).frame(minHeight: 23.2).padding(.top, 24)
             }
-            PillButton(title: h.button, theme: theme) {}.padding(.top, 16)
+            PillButton(title: h.button, theme: theme, padding: 18) {}.padding(.top, 16)
         }
         .padding(.horizontal, gutter).padding(.top, 26)
     }

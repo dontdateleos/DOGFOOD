@@ -57,7 +57,7 @@ struct TabHeader: View {
             LogoMark().fill(theme.ink).frame(width: 46, height: 28).offset(x: 20, y: 9)
             Text(dateLine.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).offset(x: 80, y: 15)
             Text(tab.mark.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
-                .frame(width: 328 - 253 + 75, alignment: .leading).offset(x: 253, y: 12.5)
+                .frame(width: 228, alignment: .trailing).offset(x: 100, y: 12.5)
             Circle().fill(theme.gear).frame(width: 34, height: 34)
                 .overlay(SlidersIcon().fill(Color.white).frame(width: 23, height: 23))
                 .offset(x: 342, y: 6)

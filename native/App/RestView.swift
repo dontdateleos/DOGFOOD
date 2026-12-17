@@ -26,7 +26,7 @@ struct RestView: View {
                     .buttonStyle(.plain)
                     .padding(.leading, 16).padding(.top, 16)
                     Text("REST").studio(12, 500, tracking: 1.68).frame(height: 15).padding(.top, 52).padding(.leading, gutter)
-                    Text(timer.clock(nowMs)).studio(132.6, 200, tracking: -7.956).monospacedDigit()
+                    Text(timer.clock(nowMs)).studio(132.6, 200, tracking: -7.956)
                         .frame(height: 132.6).padding(.top, 4).padding(.leading, gutter - 1)
                     ticks.padding(.top, 22).padding(.horizontal, gutter)
                     Spacer(minLength: 0)

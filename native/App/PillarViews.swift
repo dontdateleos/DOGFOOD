@@ -85,8 +85,8 @@ struct InsightLine: View {
     var body: some View {
         HStack(alignment: .center, spacing: 13) {
             if let m = mark { BandPill(mark: m, theme: theme) }
-            Text(text).studio(14, 500).lineSpacing(2.6).foregroundStyle(theme.ink)
-                .fixedSize(horizontal: false, vertical: true)
+            Text(text).studio(14, 500).lineSpacing(2.7).foregroundStyle(theme.ink)
+                .fixedSize(horizontal: false, vertical: true).padding(.vertical, 1.35)
         }
         .frame(maxWidth: 318, alignment: .leading)
     }

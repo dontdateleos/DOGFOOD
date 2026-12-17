@@ -18,7 +18,7 @@ struct FuelView: View {
         let hydra = chip == 1
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                TabHeader(theme: theme, tab: .fuel, dateLine: app.day.dateLine)
+                TabHeader(theme: theme, tab: .fuel, dateLine: "")
                 PillarTop(theme: theme, tab: .fuel, chips: ["Nutrition", "Hydration"], chip: $chip, week: $week)
                 if week {
                     VStack(spacing: 36) {
@@ -32,13 +32,13 @@ struct FuelView: View {
                     let ins = s.insight(hydration: hydra)
                     InsightLine(text: ins.text, mark: ins.band, theme: theme)
                         .padding(.horizontal, gutter).padding(.top, 36)
-                    PillButton(title: hydra ? "Add water" : "Log meal", theme: theme) {}
+                    PillButton(title: hydra ? "Add water" : "Log meal", theme: theme, padding: 18) {}
                         .padding(.leading, gutter).padding(.top, 34)
                     figure(label: hydra ? s.waterTitle : "Calories", big: hydra ? s.waterDrunk : s.calories,
                            of: hydra ? nil : s.calorieTarget, fraction: hydra ? s.waterFraction : s.calorieFraction,
                            sub: hydra ? nil : s.calorieSub, theme: theme)
                         .padding(.horizontal, gutter).padding(.top, 46)
-                    if !hydra { protein(s, theme).padding(.horizontal, gutter).padding(.top, 30) }
+                    if !hydra { protein(s, theme).padding(.horizontal, gutter).padding(.top, 20) }
                     VStack(spacing: 0) {
                         ForEach(s.rows(hydration: hydra, more: more), id: \.key) { r in
                             PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value) {
@@ -76,14 +76,13 @@ struct FuelView: View {
 
     private func protein(_ s: FuelScreen, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .bottom, spacing: 0) {
-                Text("PROTEIN").studio(11, 500, tracking: 1.32).frame(height: 11).padding(.bottom, 1)
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Text("PROTEIN").studio(11, 500, tracking: 1.32)
                 Spacer()
                 Text(s.protein).studio(20, 300, tracking: -0.4)
                 Text(s.proteinTarget).studio(20, 300).opacity(0.55)
             }
-            .frame(height: 22, alignment: .bottom)
-            bar(s.proteinFraction, theme).padding(.top, 10)
+            bar(s.proteinFraction, theme).padding(.top, 8)
         }
         .foregroundStyle(theme.ink)
     }
