@@ -255,7 +255,14 @@ struct StretchLogPanel: View {
                 .accessibilityLabel("Remove \(r.displayName)")
             }
             if let sk = r.skill {
-                Text("\(sk.string("skillLabel") ?? "") \u{2014} Level \((sk.int("levelIndex") ?? 0) + 1)").studio(12, 500, tracking: 0.36).foregroundStyle(theme.dim)
+                Text(StretchLog.skillLine(sk)).studio(12, 500, tracking: 0.36).foregroundStyle(theme.dim)
+                if sk.bool("isReadinessTest") == true {
+                    // Held it, or not yet: the answer is what moves the level (two across sessions).
+                    HStack(spacing: 10) {
+                        passButton(i, sk, true, "Held it")
+                        passButton(i, sk, false, "Not yet")
+                    }
+                }
             } else {
                 HStack(alignment: .lastTextBaseline, spacing: 12) {
                     box("\(r.sets)", unit: "sets") { editText = "\(r.sets)"; editing = (i, "sets") }
@@ -290,6 +297,19 @@ struct StretchLogPanel: View {
             .padding(.top, 6)
         }
         .padding(.vertical, 16)
+    }
+
+    private func passButton(_ i: Int, _ sk: JSONObject, _ p: Bool, _ label: String) -> some View {
+        let on = sk.bool("passed") == p
+        return Button { log.setPassed(i, p) } label: {
+            Text(label).studio(13, 500)
+                .foregroundStyle(on ? theme.paper : theme.ink)
+                .padding(.horizontal, 16).frame(height: 36)
+                .background(Capsule().fill(on ? theme.ink : Color.clear))
+                .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
+        }
+        .buttonStyle(.studio)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func box(_ v: String, unit: String, tap: @escaping () -> Void) -> some View {

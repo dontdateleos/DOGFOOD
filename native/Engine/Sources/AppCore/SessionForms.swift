@@ -253,6 +253,29 @@ public struct StretchLog {
         guard rows.indices.contains(i), rows[i].ticks.indices.contains(j) else { return }
         rows[i].ticks[j].toggle()
     }
+    /// A readiness test row's answer: Held it (true) or Not yet (false), kept on the row as the web's dataset.passed.
+    public mutating func setPassed(_ i: Int, _ p: Bool) {
+        guard rows.indices.contains(i), rows[i].skill?.bool("isReadinessTest") == true else { return }
+        rows[i].skill?["passed"] = .bool(p)
+    }
+    /// mobilityDoseLabel.
+    public static func dose(_ st: JSONObject) -> String {
+        if let t = st.string("doseText"), !t.isEmpty { return t }
+        let sets = st.number("sets").map { JS.str($0) } ?? "2"
+        let side = st.bool("perSide") == true ? "/side" : ""
+        if let r = st.number("reps") { return "\(sets)\u{00D7}\(JS.str(r))\(side)" }
+        return "\(sets)\u{00D7}\(st.number("holdSeconds").map { JS.str($0) } ?? "30")s\(side)"
+    }
+    /// The line under a skill row's name, as the web's row: a test names the next level; else the level.
+    public static func skillLine(_ sk: JSONObject) -> String {
+        let label = sk.string("skillLabel") ?? ""
+        if sk.bool("isReadinessTest") == true {
+            return "\(label) readiness test \u{2014} next: \(sk.string("nextLevelLabel") ?? "") \u{00B7} \(dose(sk))"
+        }
+        let n = sk.number("levelCount").map { "/" + JS.str($0) } ?? ""
+        return "\(label) \u{2014} Level \((sk.int("levelIndex") ?? 0) + 1)\(n) \u{00B7} \(dose(sk))"
+    }
+
     /// The next unticked set of a row (tickSet).
     public mutating func tickNext(_ i: Int) {
         guard rows.indices.contains(i), let j = rows[i].ticks.firstIndex(of: false) else { return }
