@@ -61,6 +61,7 @@ struct RecoverView: View {
             // What the panel keeps as it is drawn: the charge you woke with, a learned sleep need.
             let w = s.writes.filter { app.records[$0.key] != $0.value }
             if !w.isEmpty { app.write(w.map { (key: $0.key, value: Optional($0.value)) }) }
+            MindTimerView.resume(app)
         }
     }
 
@@ -82,7 +83,8 @@ struct RecoverView: View {
                 case "See why": app.sheet = .why
                 case "Edit night": app.sheet = .checkin(editNight: true)
                 case "Check in", "Done today": app.sheet = .checkin(editNight: false)
-                default: break      // Mind's Start: the meditation timer is not built yet
+                case "Start": app.sheet = .mind
+                default: break
                 }
             }
             .padding(.top, 16)

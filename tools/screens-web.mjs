@@ -60,6 +60,7 @@ const SCREENS = {
   water:    async pg => { await tab('fuel')(pg); await clickText(pg, '#panel-fuel button', 'Hydration'); await pg.evaluate(() => document.querySelector('#panel-fuel .s3-hero .go').click()); await pg.waitForTimeout(1200); },
   why:      async pg => { await tab('recover')(pg); await pg.evaluate(() => document.querySelector('#panel-recover .s3-hero .go').click()); await pg.waitForTimeout(1500); },
   checkin:  async pg => { await tab('recover')(pg); await pg.evaluate(() => maybeAskMorning(true)); await pg.waitForTimeout(1200); },
+  mind:     async pg => { await tab('recover')(pg); await clickText(pg, '#panel-recover button', 'Mind'); await pg.evaluate(() => document.querySelector('#panel-recover .s3-hero .go').click()); await pg.waitForTimeout(1200); },
   /* Train's Week, Track's History and Muscles. */
   trainweek: async pg => { await tab('insights')(pg); await clickText(pg, 'button', 'Week'); },
   history:  async pg => { await tab('data')(pg); await pg.evaluate(() => activateDataSubView('history')); await pg.waitForTimeout(1000); },
