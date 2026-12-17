@@ -150,7 +150,7 @@ public enum HealthMerge {
                 put("training:\(date):\(JS.str(ts))", .object(session))
                 sessions.append(session)
                 if date >= Day.shift(day.today, -1) {
-                    out.freshRun = "Logged your " + (km.map { String(format: "%.1f", $0) + " km " } ?? "") + "run from " + (r.string("source") ?? "Apple Health")
+                    out.freshRun = "Logged your " + (km.map { toFixed($0, 1) + " km " } ?? "") + "run from " + (r.string("source") ?? "Apple Health")
                 }
                 if date == day.today && bag["sessionSummary:\(date)"] == nil { put("sessionSummary:\(date)", .object(session)) }
             }

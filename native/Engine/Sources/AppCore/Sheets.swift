@@ -15,7 +15,7 @@ public typealias RecordWrite = (key: String, value: JSONValue?)
 
 public enum WaterSheet {
     /// "0.25 L today".
-    public static func say(_ ml: Double) -> String { String(format: "%.2f", ml / 1000) + " L today" }
+    public static func say(_ ml: Double) -> String { toFixed(ml / 1000, 2) + " L today" }
     public static let picks: [Double] = [-250, 250, 500, 750]
 
     /// The day's water after a tap (never under 0), and the fuel record with it, from what is stored.

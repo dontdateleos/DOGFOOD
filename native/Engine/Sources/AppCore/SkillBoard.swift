@@ -26,6 +26,8 @@ public struct SkillBoard {
         public var subBar: Double?, subFloor: Double?, subNote: String?
         /// The rung "Advance to …" moves to, when the app says you are ready.
         public var advance: String?
+        /// Strength only (skillForecast): "Muscle-up in about 12 weeks" and its dim tail.
+        public var forecast: WeekReview.SkillForecast? = nil
     }
     public struct Sheet: Equatable {
         public var key: String, title: String, tier: String
@@ -44,47 +46,139 @@ public struct SkillBoard {
     ]
     public static let deloadText = "Deload week for lifting \u{2014} mobility carries on as normal. ROM work isn\u{2019}t what accumulates the fatigue a deload exists to clear, and the freed-up time is well spent here."
 
+    /// The picker's working copy (skillPickerState): what is ticked and which skills are active,
+    /// held until "Save skill goals & assessment" writes it. Seeded from the goals standing today.
+    public struct Draft: Equatable {
+        public struct Entry: Equatable {
+            public var active = false
+            public var levelIndex: Int? = nil
+            public var seq = 0
+            /// The saved goal this came from, handed back on save with its other fields.
+            public var saved: JSONObject? = nil
+        }
+        public var category: String
+        public var entries: [String: Entry]
+        public var seq = 1
+        /// The skill the sheet is on, by its place in the picker's order.
+        public var index = 0
+
+        /// seedSkillPicker: every ladder unticked, then the saved goals of this category.
+        public static func seed(category: String, records: RecordBag, today: String, content: EngineContent) -> Draft {
+            let keys = content.planLibraries["PROGRESSION_TREES"][category].keys
+            var d = Draft(category: category, entries: Dictionary(uniqueKeysWithValues: keys.map { ($0, Entry()) }))
+            let raw = currentGoalsKey(records, today: today).flatMap { records.object($0)?.objects("skillGoals") } ?? []
+            for sg in raw where sg.string("category") == category {
+                guard let k = sg.string("skill"), d.entries[k] != nil else { continue }
+                let maint: Bool
+                switch sg["isMaintenance"] {
+                case .bool(let b)?: maint = b
+                case .number(let n)?: maint = n.double != 0
+                case .string(let x)?: maint = !x.isEmpty
+                case .array?, .object?: maint = true
+                default: maint = false
+                }
+                d.entries[k] = Entry(active: !maint, levelIndex: sg.number("levelIndex").map { max(0, Int($0)) },
+                                     seq: maint ? 0 : d.seq, saved: sg)
+                if !maint { d.seq += 1 }
+            }
+            return d
+        }
+        var activeCount: Int { entries.values.filter(\.active).count }
+    }
+
     public let category: String
     public let lanes: [Lane]
     /// The section head when shut: "Deep Squat L3/5", or "none set".
     public let summary: String
+    /// The draft the board was drawn from.
+    public let draft: Draft
     let day: AppDay, records: RecordBag, content: EngineContent
     let trees: Plan.V, saved: [String: WeekReview.SkillGoal], order: [String]
 
-    public init(category: String, day: AppDay, records: RecordBag, content: EngineContent) {
+    public init(category: String, day: AppDay, records: RecordBag, content: EngineContent, draft: Draft? = nil) {
         self.category = category; self.day = day; self.records = records; self.content = content
         let all = content.planLibraries["PROGRESSION_TREES"]
         trees = all[category]
         let keys = trees.keys
-        var sv: [String: WeekReview.SkillGoal] = [:], seq: [String] = []
-        for sg in Self.goals(records, today: day.today) where sg.category == category && keys.contains(sg.skill) {
-            sv[sg.skill] = sg
-            if !sg.isMaintenance { seq.append(sg.skill) }
-        }
+        var sv: [String: WeekReview.SkillGoal] = [:]
+        for sg in Self.goals(records, today: day.today) where sg.category == category && keys.contains(sg.skill) { sv[sg.skill] = sg }
         saved = sv
+        let d = draft ?? Draft.seed(category: category, records: records, today: day.today, content: content)
+        self.draft = d
         let byTier = keys.enumerated().sorted { a, b in
             let ta = Self.tier(all[category][a.element]), tb = Self.tier(all[category][b.element])
             return ta != tb ? ta < tb : a.offset < b.offset
         }.map(\.element)
-        // The wheel's order: actives first in the order ticked, then the rest by tier.
+        // skillPickerOrder: actives first in the order ticked, then the rest by tier.
+        let seq = byTier.filter { d.entries[$0]?.active == true }.sorted { (d.entries[$0]?.seq ?? 0) < (d.entries[$1]?.seq ?? 0) }
         order = seq + byTier.filter { !seq.contains($0) }
-        let here = order.first
+        let here = order.isEmpty ? nil : order[max(0, min(order.count - 1, d.index))]
         lanes = byTier.map { k in
             let t = all[category][k], gate = Self.gate(t)
             let rungs = max(0, t["levels"].count - gate)
-            let sg = sv[k]
-            let done = sg.map { max(0, min(rungs, $0.levelIndex + 1 - gate)) } ?? 0
-            let rung = sg.flatMap { s in s.levelIndex < t["levels"].count ? t["levels"].arr[s.levelIndex].text : nil } ?? ""
+            let e = d.entries[k] ?? Draft.Entry()
+            let done = e.levelIndex.map { max(0, min(rungs, $0 + 1 - gate)) } ?? 0
+            let rung = e.levelIndex.flatMap { li in li < t["levels"].count ? t["levels"].arr[li].text : nil } ?? ""
             let tierWord = Self.tiers[Self.tier(t)] ?? ""
-            let active = sg.map { !$0.isMaintenance } ?? false
-            let spoken = "\(t["label"].text), \(active ? "training, " : "")\(tierWord.isEmpty ? "" : tierWord.lowercased() + ", ")\(done) of \(rungs)\(rung.isEmpty ? ", not started" : " \u{2014} " + rung)"
-            return Lane(key: k, label: t["label"].text, tier: tierWord, rungs: rungs, done: done, active: active, here: k == here, spoken: spoken)
+            let spoken = "\(t["label"].text), \(e.active ? "training, " : "")\(tierWord.isEmpty ? "" : tierWord.lowercased() + ", ")\(done) of \(rungs)\(rung.isEmpty ? ", not started" : " \u{2014} " + rung)"
+            return Lane(key: k, label: t["label"].text, tier: tierWord, rungs: rungs, done: done, active: e.active, here: k == here, spoken: spoken)
         }
         let parts = seq.map { k -> String in
-            let t = all[category][k], lvl = sv[k]!.levelIndex + 1 - Self.gate(t)
-            return t["label"].text + (lvl >= 1 ? " L\(lvl)/\(t["levels"].count - Self.gate(t))" : "")
+            let t = all[category][k], gate = Self.gate(t)
+            let lvl = d.entries[k]?.levelIndex.map { $0 + 1 - gate }
+            return t["label"].text + ((lvl ?? 0) >= 1 ? " L\(lvl!)/\(t["levels"].count - gate)" : "")
         }
         summary = parts.isEmpty ? "none set" : parts.joined(separator: " \u{00B7} ")
+    }
+
+    /// A lane tapped: the sheet goes to that skill (the draft's index follows the order).
+    public func pick(_ key: String) -> Draft {
+        var d = draft
+        if let i = order.firstIndex(of: key) { d.index = i }
+        return d
+    }
+
+    /// A rung tapped. Ticking the rung you are on steps back one, and off the first real rung
+    /// clears it, so "not assessed" stays reachable. Gates are not tickable.
+    public func tick(_ key: String, level: Int) -> Draft {
+        let t = trees[key], gate = Self.gate(t)
+        guard !t.isNullish, level >= gate, level < t["levels"].count else { return draft }
+        var d = draft
+        let cur = d.entries[key]?.levelIndex
+        d.entries[key, default: Draft.Entry()].levelIndex = level == cur ? (level > gate ? level - 1 : nil) : level
+        return d
+    }
+
+    /// The Working on box. Nil when a third would go over the cap of two (the web's toast says so).
+    public func toggleActive(_ key: String) -> Draft? {
+        var d = draft
+        var e = d.entries[key] ?? Draft.Entry()
+        let on = !e.active
+        if on && d.activeCount >= Self.activeCap { return nil }
+        e.active = on
+        e.seq = on ? d.seq : 0
+        if on { d.seq += 1 }
+        d.entries[key] = e
+        // Ticking moves it to the front of the order; the sheet follows it there.
+        let b = SkillBoard(category: category, day: day, records: records, content: content, draft: d)
+        if let i = b.order.firstIndex(of: key) { d.index = i }
+        return d
+    }
+
+    /// skillPickerGoals: a skill is saved when it is active or has a level, with its saved fields
+    /// kept (advancedOn only while the level is the one it was recorded for).
+    public static func goals(_ d: Draft, content: EngineContent) -> [JSONValue] {
+        content.planLibraries["PROGRESSION_TREES"][d.category].keys.compactMap { k -> JSONValue? in
+            guard let e = d.entries[k], e.active || e.levelIndex != nil else { return nil }
+            let li = e.levelIndex ?? 0
+            var o = e.saved ?? JSONObject()
+            if o.number("levelIndex") != Double(li) { o["advancedOn"] = nil }
+            o.setString("category", d.category)
+            o.setString("skill", k)
+            o["levelIndex"] = .number(Double(li))
+            o.setBool("isMaintenance", !e.active)
+            return .object(o)
+        }
     }
 
     static func tier(_ t: Plan.V) -> Int { t["tier"].isNullish ? 9 : Int(t["tier"].number) }
@@ -113,17 +207,19 @@ public struct SkillBoard {
         }
     }
 
-    /// The sheet for one lane.
+    /// The sheet for the lane the draft is on.
+    public var current: String? { order.isEmpty ? nil : order[max(0, min(order.count - 1, draft.index))] }
+
+    /// The sheet for one lane: the ladder as the draft has it, the progress box as saved.
     public func sheet(_ key: String) -> Sheet? {
         let t = trees[key]
         guard !t.isNullish else { return nil }
         let all = content.planLibraries["PROGRESSION_TREES"]
-        let sg = saved[key], gate = Self.gate(t)
-        let active = sg.map { !$0.isMaintenance } ?? false
+        let e = draft.entries[key] ?? Draft.Entry(), gate = Self.gate(t)
         let label = t["label"].text
         let needs = t["prereq"]["needs"].arr
         let wants = needs.map { n -> String in let t2 = all[category][n["skill"].text]; return t2.isNullish ? n["skill"].text : t2["label"].text }.joined(separator: ", ")
-        let met = !needs.isEmpty && needs.allSatisfy { n in saved[n["skill"].text].map { Double($0.levelIndex) >= n["minLevel"].number } ?? false }
+        let met = !needs.isEmpty && needs.allSatisfy { n in draft.entries[n["skill"].text]?.levelIndex.map { Double($0) >= n["minLevel"].number } ?? false }
         let levels = t["levels"].strs, details = t["levelDetails"].arr
         let rungs = levels.enumerated().map { i, name -> Rung in
             let target = i < details.count ? details[i]["holdOrRepTarget"].str.flatMap { $0.isEmpty ? nil : $0 } : nil
@@ -132,20 +228,19 @@ public struct SkillBoard {
                 let first = name.replacingOccurrences(of: "\\s*\\(prerequisite\\)$", with: "", options: .regularExpression)
                 return Rung(num: "", text: "First: " + first, target: state, done: !wants.isEmpty && met, gate: true)
             }
-            return Rung(num: String(i + 1 - gate), text: name, target: target, done: sg.map { i <= $0.levelIndex } ?? false, gate: false)
+            return Rung(num: String(i + 1 - gate), text: name, target: target, done: e.levelIndex.map { i <= $0 } ?? false, gate: false)
         }
-        let activeCount = saved.values.filter { !$0.isMaintenance }.count
-        let note = "Tick the hardest level you can do \u{00B7} \(activeCount) of \(Self.activeCap) skills active"
+        let note = "Tick the hardest level you can do \u{00B7} \(draft.activeCount) of \(Self.activeCap) skills active"
         let aside = [sameMovement(), assessment(key)].compactMap { $0 }.joined(separator: " \u{00B7} ")
         var deload: String? = nil
         var progress: Progress? = nil
-        if let sg {
+        if let sg = saved[key] {
             let p = PlanBridge.planner(records, content: content, today: day.today)
             if category == "mobility" && p.position(day.today).isDeload { deload = Self.deloadText }
             progress = self.progress(sg, t)
         }
-        return Sheet(key: key, title: label, tier: Self.tiers[Self.tier(t)] ?? "", active: active,
-                     activeLabel: active ? "Working on \(label)" : "Work on \(label)", rungs: rungs,
+        return Sheet(key: key, title: label, tier: Self.tiers[Self.tier(t)] ?? "", active: e.active,
+                     activeLabel: e.active ? "Working on \(label)" : "Work on \(label)", rungs: rungs,
                      note: note, aside: aside.isEmpty ? nil : aside, deloadNote: deload, progress: progress)
     }
 
@@ -169,7 +264,7 @@ public struct SkillBoard {
     /// sameMovementNote: two active strength skills of one movement pattern.
     func sameMovement() -> String? {
         guard category == "exercise" else { return nil }
-        let actives = trees.keys.filter { saved[$0].map { !$0.isMaintenance } ?? false }
+        let actives = trees.keys.filter { draft.entries[$0]?.active == true }
         guard actives.count >= 2 else { return nil }
         let moves = actives.compactMap { trees[$0]["movement"].str }
         guard moves.count >= 2, Set(moves).count == 1 else { return nil }
@@ -201,7 +296,9 @@ public struct SkillBoard {
         let gate = Self.gate(t)
         let need = Double(WeekReview.exerciseSkillSessionsToAdvance)
         let sub = adv.action != "top" ? adv.atLevel.flatMap { $0 > 0 ? Double($0) / need * 100 : nil } : nil
-        return box(sg.levelIndex - gate, levels.count - gate, levels[min(sg.levelIndex, levels.count - 1)], adv, subBar: sub, subFloor: nil, subNote: nil)
+        var b = box(sg.levelIndex - gate, levels.count - gate, levels[min(sg.levelIndex, levels.count - 1)], adv, subBar: sub, subFloor: nil, subNote: nil)
+        b.forecast = WeekReview.skillForecast(skill: sg.skill, levelIndex: sg.levelIndex, trees: skillTrees("exercise"), sessions: sessions, today: day.today)
+        return b
     }
 
     func box(_ li: Int, _ count: Int, _ text: String, _ adv: WeekReview.SkillAdvice, subBar: Double?, subFloor: Double?, subNote: String?) -> Progress {

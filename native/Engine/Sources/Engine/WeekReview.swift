@@ -162,17 +162,49 @@ public enum WeekReview {
         }
         return nil
     }
-    /// suggestExerciseAdvance, from getExerciseSkillProgress over every logged lift.
-    public static func exerciseAdvance(_ sg: SkillGoal, trees: [(key: String, tree: SkillTree)], sessions: [SkillSession]) -> SkillAdvice? {
-        guard let tree = trees.first(where: { $0.key == sg.skill })?.tree else { return nil }
+    /// skillForecast's window: the last eight weeks of practice set the rate.
+    public static let skillForecastWindowWeeks = 8
+    public struct SkillForecast: Equatable {
+        public var weeks: Int, rungsLeft: Int, perWeek: Double, top: String
+        /// "Muscle-up in about 12 weeks" and its dim tail "at 1.5 sessions a week, the rate of the last 8".
+        public var lead: String { "\(top) in about \(weeks) week\(weeks == 1 ? "" : "s")" }
+        public var tail: String { "at \(JS.str(JS.round(perWeek * 10) / 10)) sessions a week, the rate of the last \(skillForecastWindowWeeks)" }
+    }
+    /// skillForecast: rungs left at the rate this skill was practised over the last eight weeks.
+    /// Credit counts only against the rung you are on; nothing when the rate is zero.
+    public static func skillForecast(skill: String, levelIndex: Int, trees: [(key: String, tree: SkillTree)], sessions: [SkillSession], today: String) -> SkillForecast? {
+        guard let tree = trees.first(where: { $0.key == skill })?.tree else { return nil }
+        let rungsLeft = tree.levels.count - 1 - levelIndex
+        guard rungsLeft > 0 else { return nil }
+        let atThis = max(0, exerciseSkillSessionsToAdvance - levelProgress(skill, levelIndex, tree, trees, sessions).atLevel)
+        let sessionsLeft = max(1, atThis + (rungsLeft - 1) * exerciseSkillSessionsToAdvance)
+        let cutoff = Day.shift(today, -skillForecastWindowWeeks * 7)
+        var days = Set<String>()
+        for s in sessions where s.type == "strength" && !s.date.isEmpty && s.date >= cutoff {
+            if s.exercises.contains(where: { skillWork($0.name ?? "", trees)?.skill == skill }) { days.insert(s.date) }
+        }
+        let perWeek = Double(days.count) / Double(skillForecastWindowWeeks)
+        guard perWeek > 0 else { return nil }
+        let weeks = Int((Double(sessionsLeft) / perWeek).rounded(.up))
+        guard weeks > 0, weeks <= 260 else { return nil }
+        return SkillForecast(weeks: weeks, rungsLeft: rungsLeft, perWeek: perWeek, top: tree.levels.last ?? "")
+    }
+    /// getExerciseSkillProgress: distinct days on target at this level, and days logged at it.
+    static func levelProgress(_ skill: String, _ levelIndex: Int, _ tree: SkillTree, _ trees: [(key: String, tree: SkillTree)], _ sessions: [SkillSession]) -> (atLevel: Int, logged: Int) {
         var levelDays = Set<String>(), loggedDays = Set<String>()
-        let tg = levelTarget(tree, sg.levelIndex)
+        let tg = levelTarget(tree, levelIndex)
         for s in sessions where s.type == "strength" && !s.date.isEmpty {
-            let here = s.exercises.filter { e in skillWork(e.name ?? "", trees).map { $0.skill == sg.skill && $0.levelIndex == sg.levelIndex } ?? false }
+            let here = s.exercises.filter { e in skillWork(e.name ?? "", trees).map { $0.skill == skill && $0.levelIndex == levelIndex } ?? false }
             if !here.isEmpty { loggedDays.insert(s.date) }
             if here.contains(where: { e in tg.map { t in e.values.contains { $0 >= t } } ?? true }) { levelDays.insert(s.date) }
         }
-        let atLevel = levelDays.count
+        return (levelDays.count, loggedDays.count)
+    }
+    /// suggestExerciseAdvance, from getExerciseSkillProgress over every logged lift.
+    public static func exerciseAdvance(_ sg: SkillGoal, trees: [(key: String, tree: SkillTree)], sessions: [SkillSession]) -> SkillAdvice? {
+        guard let tree = trees.first(where: { $0.key == sg.skill })?.tree else { return nil }
+        let lp = levelProgress(sg.skill, sg.levelIndex, tree, trees, sessions)
+        let atLevel = lp.atLevel, logged = lp.logged
         let lvl = sg.levelIndex + 1 - tree.gateLevels, total = tree.levels.count - tree.gateLevels
         if lvl < 1 {
             let wants = tree.prereqNeeds.joined(separator: " and ")
@@ -183,7 +215,7 @@ public enum WeekReview {
         if sg.isMaintenance { return SkillAdvice(label: tree.label, action: "hold", note: "On maintenance — held at level \(lvl) while you focus elsewhere.") }
         let tgt = (sg.levelIndex < tree.targets.count ? tree.targets[sg.levelIndex] : nil) ?? ""
         if atLevel == 0 {
-            return SkillAdvice(label: tree.label, action: "hold", note: !loggedDays.isEmpty ? "Not on target yet\(tgt.isEmpty ? "" : " — aim for \(tgt)")" : "Not logged yet — placed up to 3\u{00d7} a week")
+            return SkillAdvice(label: tree.label, action: "hold", note: logged > 0 ? "Not on target yet\(tgt.isEmpty ? "" : " — aim for \(tgt)")" : "Not logged yet — placed up to 3\u{00d7} a week")
         }
         if atLevel < exerciseSkillSessionsToAdvance {
             return SkillAdvice(label: tree.label, action: "hold", note: "\(atLevel) of \(exerciseSkillSessionsToAdvance) sessions on target at level \(lvl)", atLevel: atLevel)

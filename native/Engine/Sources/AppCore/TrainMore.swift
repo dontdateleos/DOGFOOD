@@ -281,7 +281,7 @@ public enum TrainMore {
                 : p.contains("hip") ? "hips" : p.contains("hamstring") ? "hamstrings" : p.contains("shoulder") ? "shoulders"
                 : p.contains("back") ? "lower_back" : (p.contains("neck") || p.contains("thoracic")) ? "thoracic" : nil
             let tier = sev >= 6 ? "high" : sev >= 3 ? "mid" : "low"
-            var s = ["Current severity \(String(format: "%.1f", sev)) (onset \(inj.date ?? ""))", "Avoid movements loading this area directly today"]
+            var s = ["Current severity \(toFixed(sev, 1)) (onset \(inj.date ?? ""))", "Avoid movements loading this area directly today"]
             if let a = area, let names = areas[a], !names.isEmpty {
                 s.append("Planned exercises affected: \(names.joined(separator: ", ")) \u{2014} consider reducing load/volume or substituting")
             }
