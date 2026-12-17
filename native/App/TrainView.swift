@@ -9,6 +9,8 @@ struct TrainView: View {
     @Environment(AppModel.self) private var app
     let topInset: CGFloat
 
+    private var firstRun: Bool { !Onboarding.isSetUp(app.records) }
+
     var body: some View {
         let theme = app.theme
         let s = TrainScreen(app.today)
@@ -43,11 +45,14 @@ struct TrainView: View {
             }
             .padding(.top, topInset)
             .background(alignment: .top) {
-                BandBackground(color: theme.band(.train), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
+                // First run keeps the band at full strength in Black too, as the old app's setup screen does.
+                BandBackground(color: firstRun ? Tab.train.band : theme.band(.train), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
             }
         }
         .scrollIndicators(.hidden)
         .background(theme.paper)
+        .overlay { if firstRun { ContourLayer(theme: theme) } }
+        .overlay(alignment: .bottom) { if firstRun { Colophon(theme: theme).padding(.bottom, 108) } }
     }
 
     private func segment(_ theme: Theme) -> some View {
