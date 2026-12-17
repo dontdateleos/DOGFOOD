@@ -457,7 +457,7 @@ struct LogSheetView: View {
                     menuRow("Swap lift", theme) { moreOpen = nil; withAnimation { pick = .swap(li) } }
                     menuRow("Edit tags", theme) { moreOpen = nil; withAnimation { pick = .tags(li) } }
                     menuRow("Add a lift", theme) { moreOpen = nil; withAnimation { pick = .add } }
-                    menuRow("Remove lift", theme, color: Color(hex: 0xB3261E)) {
+                    menuRow("Remove lift", theme) {
                         moreOpen = nil
                         guard var s = sheet, let gone = s.removeLift(li) else { return }
                         sheet = s; writeDraft(s); removed = (gone, li)
@@ -471,11 +471,10 @@ struct LogSheetView: View {
 
     private func menuRow(_ t: String, _ theme: Theme, color: Color? = nil, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
-            VStack(spacing: 0) {
-                Text(t).studio(15, 400).foregroundStyle(color ?? theme.ink).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                Rule(theme: theme)
-            }
-            .contentShape(Rectangle())
+            // lf-menu: small capitals, no rules between, as the old app.
+            Text(t.uppercased()).studio(12, 500, tracking: 1.44).foregroundStyle(color ?? theme.ink)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.studio)
     }

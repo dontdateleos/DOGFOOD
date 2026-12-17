@@ -13,6 +13,8 @@ struct StudioSheetFrame<Content: View>: View {
     @Environment(AppModel.self) private var app
     let title: String
     var gap: CGFloat = 0
+    /// A day's options: the date sits small, on the close button's line.
+    var compact = false
     let close: () -> Void
     @ViewBuilder var content: () -> Content
 
@@ -21,12 +23,18 @@ struct StudioSheetFrame<Content: View>: View {
         GeometryReader { geo in
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
+                    if compact {
+                        Text(title).studio(22, 300, tracking: -0.44).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.7)
+                    }
                     Spacer()
                     CloseButton(theme: theme, size: 42, action: close)
                 }
-                .padding(.top, gap > 0 ? 22 : geo.safeAreaInsets.top + 14)
-                Text(title).studio(40, 300, tracking: -1.2).foregroundStyle(theme.ink).lineLimit(2).minimumScaleFactor(0.7)
-                    .sheetTitleRise().padding(.top, gap > 0 ? -38 : 0)
+                // Full height, the button clears the status bar.
+                .padding(.top, gap > 0 ? 22 : max(geo.safeAreaInsets.top, 50) + 8)
+                if !compact {
+                    Text(title).studio(40, 300, tracking: -1.2).foregroundStyle(theme.ink).lineLimit(2).minimumScaleFactor(0.7)
+                        .sheetTitleRise().padding(.top, gap > 0 ? -38 : 0)
+                }
                 Rule(theme: theme).padding(.top, 14).padding(.bottom, 10)
                 content()
                 Spacer(minLength: 0)
@@ -233,7 +241,7 @@ struct DayOptionsSheet: View {
     var body: some View {
         let theme = app.theme
         let o = TrainMore.dayOptions(date, day: app.day, records: app.records, content: app.content, charge: app.chargeNow)
-        StudioSheetFrame(title: o.title, gap: 105, close: close) {
+        StudioSheetFrame(title: o.title, gap: 105, compact: true, close: close) {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(Array(o.now.enumerated()), id: \.offset) { _, n in
                     HStack(spacing: 10) {
