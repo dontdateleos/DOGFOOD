@@ -231,7 +231,7 @@ struct SettingsView: View {
     /// A label in capitals on the left, the value on a hairline to the right.
     private func formRow<C: View>(_ label: String, _ theme: Theme, @ViewBuilder _ field: () -> C) -> some View {
         HStack(alignment: .center, spacing: 0) {
-            Text(label.uppercased()).studio(11, 500, tracking: 1.0).foregroundStyle(theme.ink).frame(width: 113, alignment: .leading)
+            Text(label.uppercased()).studio(12, 500, tracking: 1.0).foregroundStyle(theme.ink).frame(width: 122, alignment: .leading)
             VStack(spacing: 0) {
                 field().frame(maxWidth: .infinity, minHeight: 40, alignment: .leading).padding(.leading, 8)
                 Rule(theme: theme)
@@ -246,39 +246,40 @@ struct SettingsView: View {
         let std = r.string("settings:strengthStandardSex") ?? "male"
         return page("Body metrics", theme) {
             VStack(alignment: .leading, spacing: 0) {
+                Rule(theme: theme)
                 formRow("Height (cm)", theme) {
-                    TextField("", text: $bmHeight).keyboardType(.decimalPad).font(Inter.font(15, 500)).foregroundStyle(theme.ink)
+                    TextField("", text: $bmHeight).keyboardType(.decimalPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)
                 }
                 formRow("Year born", theme) {
                     TextField("", text: $bmYear, prompt: Text("optional").foregroundColor(theme.ink.opacity(0.35)))
-                        .keyboardType(.numberPad).font(Inter.font(15, 500)).foregroundStyle(theme.ink)
+                        .keyboardType(.numberPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)
                         .onChange(of: bmYear) { if let y = Int(bmYear), y > 1900, String(y) != r.string("settings:birthYear") { app.write([("settings:birthYear", .string(String(y)))]) } }
                 }
-                .padding(.top, 2)
+                .padding(.top, 4)
                 formRow("Strength\nstandard", theme) {
                     Menu {
                         Button("Male") { app.write([("settings:strengthStandardSex", .string("male"))]) }
                         Button("Female") { app.write([("settings:strengthStandardSex", .string("female"))]) }
                     } label: {
-                        HStack { Text(std == "female" ? "Female" : "Male").studio(15, 500); Spacer(); Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)) }
+                        HStack { Text(std == "female" ? "Female" : "Male").studio(16.5, 500); Spacer(); Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)) }
                             .foregroundStyle(theme.ink)
                     }
                 }
-                .padding(.top, 2)
+                .padding(.top, 4)
                 Text("Used to size a goal you leave blank.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
                 formRow("Body fat %", theme) {
                     TextField("", text: $bmFat, prompt: Text("optional").foregroundColor(theme.ink.opacity(0.35)))
-                        .keyboardType(.decimalPad).font(Inter.font(15, 500)).foregroundStyle(theme.ink)
+                        .keyboardType(.decimalPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)
                 }
                 .padding(.top, 8)
                 Text(bmNote ?? BodyMetrics.note(r, today: today)).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
-                PillButton(title: "Save", theme: theme, height: 44, padding: 22, size: 11.5, tracking: 2.3) {
+                PillButton(title: "Save", theme: theme, height: 48, padding: 24, size: 11.5, tracking: 2.3) {
                     guard let w = BodyMetrics.save(height: bmHeight, bodyFat: bmFat, records: r, today: today) else { show("Enter your height"); return }
                     app.write([w]); bmNote = nil; show("Body metrics updated")
                 }
                 .padding(.top, 18)
             }
-            .padding(.horizontal, gutter).padding(.top, 76)
+            .padding(.horizontal, gutter).padding(.top, 100)
             .onAppear {
                 let l = BodyMetrics.latest(r, asOf: today)
                 bmHeight = l?.number("height").map(JS.str) ?? ""
@@ -293,6 +294,7 @@ struct SettingsView: View {
         let last = h.lastSync.map { Date(timeIntervalSince1970: $0 / 1000).formatted(.dateTime.weekday(.abbreviated).hour().minute()) }
         return page("Devices", theme) {
             VStack(alignment: .leading, spacing: 12) {
+                Rule(theme: theme).padding(.bottom, 10)
                 Image(systemName: "apple.logo").font(.system(size: 24)).foregroundStyle(theme.ink)
                     .overlay(alignment: .topTrailing) { Circle().fill(h.connected ? Color(hex: 0x2F9A62) : theme.line).frame(width: 7, height: 7).offset(x: 6, y: -4) }
                 if h.connected {
@@ -312,7 +314,7 @@ struct SettingsView: View {
                 if let m = h.message { Text(m).studio(12, 400).foregroundStyle(theme.dim) }
             }
             .foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, gutter).padding(.top, 70)
+            .padding(.horizontal, gutter).padding(.top, 84)
         }
     }
 
@@ -351,18 +353,18 @@ struct SettingsView: View {
                     accountField("Password (8+ characters)", $password, secure: true, theme).padding(.top, 6)
                     if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(Color(hex: 0xC0392B)).padding(.top, 8) }
                     HStack(spacing: 0) {
-                        PillButton(title: "Sign in", theme: theme, height: 44, padding: 46, size: 11.5, tracking: 2.3) { Task { await accountSignIn(create: false) } }
+                        PillButton(title: "Sign in", theme: theme, height: 48, padding: 50, size: 11.5, tracking: 2.3) { Task { await accountSignIn(create: false) } }
                         Spacer()
                         Button { Task { await accountSignIn(create: true) } } label: {
-                            Text("Create account").studio(14, 500).underline().foregroundStyle(theme.ink)
+                            Text("Create account").studio(15, 500).underline().foregroundStyle(theme.ink)
                         }
-                        .buttonStyle(.plain).padding(.trailing, 12)
+                        .buttonStyle(.plain).padding(.trailing, 27)
                     }
                     .padding(.top, 20)
                     Text("The app works fully without one.").studio(11, 500).foregroundStyle(theme.ink.opacity(0.8)).padding(.top, 8)
                 }
             }
-            .padding(.horizontal, gutter).padding(.top, 76)
+            .padding(.horizontal, gutter).padding(.top, 83)
         }
     }
 
@@ -372,7 +374,7 @@ struct SettingsView: View {
                 if secure { SecureField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.45))) }
                 else { TextField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.45))).keyboardType(.emailAddress).textInputAutocapitalization(.never).textContentType(.emailAddress) }
             }
-            .font(Inter.font(15, 500)).foregroundStyle(theme.ink).padding(.leading, 10).frame(height: 38)
+            .font(Inter.font(15, 500)).foregroundStyle(theme.ink).padding(.leading, 10).frame(height: 42)
             Rule(theme: theme)
         }
     }

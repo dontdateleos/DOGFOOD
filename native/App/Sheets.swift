@@ -107,7 +107,7 @@ struct WaterSheetView: View {
         let theme = app.theme
         let water = app.records.object("fuel:\(app.day.today)")?.number("water") ?? 0
         VStack(alignment: .leading, spacing: 0) {
-            Text(WaterSheet.say(water)).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 21)
+            Text(WaterSheet.say(water)).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 11)
             HStack(spacing: 8) {
                 ForEach(WaterSheet.picks, id: \.self) { a in
                     Button {
@@ -471,7 +471,7 @@ struct ChargeWhyView: View {
                             .foregroundStyle(theme.ink).frame(height: 30)
                         }
                     }
-                    .padding(.leading, 31).padding(.trailing, 35).padding(.top, 22)
+                    .padding(.leading, 31).padding(.trailing, 35).padding(.top, 8)
                     if w.hasWhy {
                         HStack(alignment: .top, spacing: 22) {
                             column("Pushing it up", w.up, theme)
@@ -510,7 +510,7 @@ struct ChargeWhyView: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title.uppercased()).studio(10, 500, tracking: 0.3).foregroundStyle(theme.ink).frame(height: 18)
             if ds.isEmpty {
-                Text("Nothing much").studio(13, 500).foregroundStyle(theme.ink).padding(.top, 12)
+                Text("Nothing much").studio(13, 500).foregroundStyle(theme.ink).padding(.top, 5)
             } else {
                 ForEach(ds, id: \.k) { d in
                     VStack(spacing: 0) {
@@ -600,7 +600,7 @@ struct CheckInView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack { Spacer(); CloseButton(theme: theme, size: 42, bold: true) { close() } }
-                        .padding(.trailing, 22).padding(.top, 14)
+                        .padding(.top, 14)
                     Text("This morning").studio(34, 300, tracking: -1.36).foregroundStyle(theme.ink).padding(.top, 1)
                     Rule(theme: theme).padding(.top, 9)
                     if let s = m.summary { summary(s, theme).padding(.top, 25) }

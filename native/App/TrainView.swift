@@ -52,7 +52,7 @@ struct TrainView: View {
         .scrollIndicators(.hidden)
         .background(theme.paper)
         .overlay { if firstRun { ContourLayer(theme: theme) } }
-        .overlay(alignment: .bottom) { if firstRun { Colophon(theme: theme).padding(.bottom, 108) } }
+        .overlay(alignment: .bottom) { if firstRun { Colophon(theme: theme).padding(.bottom, 81) } }
     }
 
     private func segment(_ theme: Theme) -> some View {
