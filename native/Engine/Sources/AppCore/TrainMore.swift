@@ -291,7 +291,9 @@ public enum TrainMore {
             } else if let a = area, let line = lib[a][tier].str {
                 s.append(line)
             }
-            out.append(Card(type: "modify", title: "Modify around: \(inj.part)", signals: s))
+            var c = Card(type: "modify", title: "Modify around: \(inj.part)", signals: s)
+            c.meta = JSONObject([("injuryId", .string(inj.id ?? "")), ("part", .string(inj.part))])
+            out.append(c)
         }
         out += spacingCards(t)
 

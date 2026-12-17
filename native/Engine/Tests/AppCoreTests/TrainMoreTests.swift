@@ -112,6 +112,17 @@ final class TrainMoreTests: XCTestCase {
 
     /// Each option as the old app wrote it on the sample (moveDayPlan, the day menu's acts,
     /// swapDayForBest, chargeTrimBtn, skipTodayWorkoutBtn).
+    /// Accept on each card under the injury check writes the old app's rec: record (by its probe).
+    func testCardRecords() {
+        let t = Self.today
+        let cards = TrainMore.cards(t)
+        let want = [#"{"date":"2026-06-17","type":"prescription_reduce","title":"Take today down","meta":{"taxonomy":"Reduce","signalCount":4},"decision":"accepted","timestamp":1781645400000}"#, #"{"date":"2026-06-17","type":"modify","title":"Modify around: left knee","meta":{"injuryId":"1778189400000","part":"left knee"},"decision":"accepted","timestamp":1781645400000}"#, #"{"date":"2026-06-17","type":"modify","title":"A heavy leg day is close to a hard run","meta":{},"decision":"accepted","timestamp":1781645400000}"#]
+        for (c, w) in zip(cards.dropFirst(), want) {
+            let out = TrainMore.decide(c, accepted: true, today: "2026-06-17", nowMs: t.day.nowMs)
+            XCTAssertEqual(out.first?.value?.description, w, c.title)
+        }
+    }
+
     func testPlaceBlock() {
         XCTAssertEqual(TrainMore.placeBlock(date: "2026-06-18", slot: "pm", type: "run").value?.description, #"{"type":"run","details":{"distanceKm":null,"notes":""}}"#)
         XCTAssertEqual(TrainMore.placeBlock(date: "2026-06-18", slot: "pm", type: "strength").key, "weekplan:2026-06-18:pm")
