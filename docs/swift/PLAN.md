@@ -299,3 +299,20 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
     with hold to log, the strip, the sticky bar, the week's day sheet and drag; `TrainSheets.swift`.
   - Screens trainrows, dayopts, injurycheck, logmenu in both runs. Still open: the readiness cards,
     the Flow bar (stretch session form), Edit from day options goes to Build, skill advance (Build).
+- **Track, Build, Settings, Share and motion, parity rows closed**
+  - AppCore: `TrackPages.swift` (metric detail with Daily / Weekly and drivers, a workout's page, its
+    edit form and Delete, a lift's page, Lifts, Blocks), `BuildMore.swift` (a block week's sheet, the
+    Weight sheet's guidance and save, the running starting point, the share card's words, Week in
+    review's Sunday rule), `SkillBoard.swift` (Body's Strength and Mobility boards, the skill sheet,
+    the progress box and Advance). Each checked against the web on the sample in Linux tests.
+  - SwiftUI: `TrackPages.swift`, `BarTip.swift`, `SkillViews.swift`, `ShareCardView.swift` (the card is
+    drawn as the web's canvas draws it and goes through the share sheet as a PNG),
+    `WeekReviewAuto.swift`, `ContourParallax.swift`; the Block week sheet, Weight sheet and running
+    start panel in BuildView; Legal's full Terms and Privacy policy with Read more; the tab swipe's
+    peek, the lines' drift and scroll parallax, and the status strip's 240 ms fade in RootView.
+  - Charge's chip "↑ 1.3" is kept: the web writes it and only its CSS hides it (a deliberate difference).
+  - Screens metric, workout, workoutedit, lift, lifts, blocks, blockweek, weight, legal, privacy,
+    runstart, strength, mobility, skillsheet, sharecard in both runs.
+  - Still open: the skill sheet's ticks, Working on and Save skill goals (read-only here), the Mobility
+    assessment section, the strength forecast line; the band blends between colours during a swipe on
+    the web, natively each page brings its own band; parallax needs iOS 18; Train's hero bar labels.

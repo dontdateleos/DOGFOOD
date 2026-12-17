@@ -12,19 +12,19 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Item | Status | Note |
 |---|---|---|
 | Five tabs, nav bar, dot glide, nav pop | built | |
-| Band per tab, tone change, band sweep | part | sweep's 240 ms ::before fade skipped |
+| Band per tab, tone change, band sweep | built | the status bar's strip fades to the new colour over 240 ms as the band sweeps |
 | White and Studio Black themes | built | |
-| Contour lines: draw-in, breath, Charge amplitude, seed per tab, redraw tick | part | no scroll parallax |
+| Contour lines: draw-in, breath, Charge amplitude, seed per tab, redraw tick | built | the lines follow a tab's scroll at half speed, a flick pushing them up to 60 pt (iOS 18 and later; iOS 17 keeps them still) |
 | Launch curtain (lockup, slabs split, letters) and launch-in (wash, rows, nav, lines) | built | launch ground is light in Black |
 | Rows rise on tab change and first show | built | |
-| Swipe between tabs, its ticks | part | no peek of the next tab while dragging |
+| Swipe between tabs, its ticks | part | the next tab peeks in beside the dragged page and the lines drift at 0.22; each page brings its own band, so the band slides with it instead of blending between the two colours |
 | Toasts rising from the tap point, Undo toasts | built | |
 | Press feedback (rows .97, pills .95, nav .92), tap haptic on a completed press | built | |
 | Sheets: scrim, spring in, quick out, title rise | built | |
-| Confetti rain and celebrateOnce rules | part | skill-level rule missing (no native skill advance) |
+| Confetti rain and celebrateOnce rules | built | skill:<category>:<skill>:<level> on Advance |
 | Pull to sync | built | system refresh control |
 | Mood marks on caps (stblink, stbob, stpop, stsleep) | cut | dead in Studio: its CSS retires the eyes on every cap (CUTS, Dead code) |
-| Bar tap label (tooltip with tick) | missing | |
+| Bar tap label (tooltip with tick) | part | Build's hero bars and Fuel / Recover week bars; Train's hero bars are the Train worker's |
 | Deep links today / session / review / recover | built | review opens Week in review |
 | Account backup | built | stays behind the PMBackupOn gate |
 | Old header, mark, piñata, banner setting | cut | CUTS 1, 2, 3 |
@@ -55,7 +55,7 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Week: day options sheet (tap a day) | built | the same sheet as Change today's plan |
 | Week: Weekly focus opens Build | built | opens the Block page |
 | Week: board hold and drag | built | hold a day on the strip and drag it onto another (system drag and drop) |
-| Week in review page (verdict strip, figures, bests, next week, Done / Plan next week, Share) | part | Share sends text, not the contour share card; does not open itself on Sunday (the reminder links to it) |
+| Week in review page (verdict strip, figures, bests, next week, Done / Plan next week, Share) | built | Share sends the contour card as a PNG; opens itself Sunday (after the day's planned sessions or 5 pm), Monday or Tuesday, once a week |
 | Training load chart | cut | CUTS 8 |
 | Recommendation history | cut | CUTS 9 |
 | Old Sunday review panel | cut | CUTS 10 |
@@ -86,7 +86,7 @@ Counts are at the end (`python3` one-liner there recounts them).
 |---|---|---|
 | Page slide, title hop, count-ups, rows rise, best row shake, banner candy, success buzz | built | |
 | Contour swell behind the page | built | |
-| Share and Done | part | Share sends text, not the share card |
+| Share and Done | built | Share sends the contour card as a PNG |
 
 ## Fuel
 
@@ -112,16 +112,16 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Item | Status | Note |
 |---|---|---|
 | Figure, insight, empty state, rows (Block, Program, Goals, Body) | built | |
-| Block page | part | "Open the week" missing |
+| Block page | built | a week chip opens the week's days and scores |
 | Plan the week: setup, Generate, the week as planned | built | |
 | More: Weeks select, Unavailable dates row and list | built | placeholder dd/mm/yyyy |
 | More: Rebalance week, Top up, Clear everything, Undo | built | CUTS 24 kept |
 | Goals list and editor (type, running fields, power, how much it matters, remove, save) | built | |
-| Goal editor: running start panel | missing | |
+| Goal editor: running start panel | built | |
 | Goal reached celebration | built | |
 | Body: skills, injuries, tests; Body guide | built | |
-| Skill level advance and its celebration | missing | Build's Body skills (Advance to …); nothing on Train or the log sheet triggers it |
-| Weight row and weight sheet | missing | |
+| Skill level advance and its celebration | built | Body › Strength / Mobility boards and the skill sheet, with Advance; the sheet's ticks, Working on and Save skill goals are read-only, the Mobility assessment section and the strength forecast line are not ported |
+| Weight row and weight sheet | built | |
 | Plan check | cut | CUTS 12 |
 | Export calendar | cut | CUTS 13 |
 | "Why this week" note | cut | CUTS 11 |
@@ -131,12 +131,12 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Item | Status | Note |
 |---|---|---|
 | Hero, metric rows, sparks that draw | built | |
-| Metric detail page (Daily / Weekly trend, chart draw) | missing | |
-| History: bars, workouts, PRs, recent | part | rows do not open their pages (below) |
-| History: All workouts page (See all) | part | its rows do not open a workout yet |
-| History: a workout's page, its edit form and Delete | missing | |
-| History: PRs set feed | part | its rows do not open the lift yet |
-| History: Lifts and Blocks pages, a lift's page | missing | |
+| Metric detail page (Daily / Weekly trend, chart draw) | built | |
+| History: bars, workouts, PRs, recent | built | |
+| History: All workouts page (See all) | built | |
+| History: a workout's page, its edit form and Delete | built | |
+| History: PRs set feed | built | |
+| History: Lifts and Blocks pages, a lift's page | built | |
 | Muscles | built | |
 | Show idle collapsible | built | |
 
@@ -148,10 +148,10 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Display › Appearance: theme, contour lines, haptics switch | built | |
 | Units, notifications, how hard to push | built | |
 | Connect devices: Apple Health, connected state, details collapsible | built | |
-| Body metrics | part | Strength standard select missing |
+| Body metrics | built | |
 | Account & backup, file backup, personal sync | built | CUTS 21, 22 kept |
 | About: score readouts (why it moved, what it is made of) | built | CUTS 23 kept |
-| Legal | part | "Privacy policy" and "Read more" links missing |
+| Legal | built | Terms and Privacy policy open in place; long paragraphs fold behind Read more |
 | Report a problem, copy diagnostics | built | |
 | Version | built | |
 | Dev mode | cut | CUTS 3 |
@@ -166,9 +166,11 @@ Counts are at the end (`python3` one-liner there recounts them).
 - "Top up priority muscles": the native label is right; the web's is stale.
 - Week in review's Share outline is ink in Black (the web draws it #111 on black, nearly invisible).
 - Unavailable dates use a date picker under a dd/mm/yyyy field.
+- Charge's Daily / Weekly chip shows "↑ 1.3": the web writes the same text and its active chip's CSS paints it ink on ink.
+- Session done's share card puts a space between a lift and its figure ("Back Squat 125.5 kg est. max"); the web's textContent runs them together.
 
 ## Counts
 
-Built 68, part 15, missing 8, cut 18 (rows; some cut rows cover several CUTS items).
+Built 85, part 5, missing 1, cut 18 (rows; some cut rows cover several CUTS items).
 
 Recount: `python3 -c "import re;t=open('docs/swift/PARITY.md').read();print({k:len(re.findall(r'^\|[^|]+\| '+k+r' \|',t,re.M)) for k in ['built','part','missing','cut']})"`

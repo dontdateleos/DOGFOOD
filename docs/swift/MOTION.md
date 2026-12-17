@@ -35,7 +35,7 @@ ported on purpose) · **System** (iOS does it the platform way).
 | # | What | Web | Native | Status |
 |---|---|---|---|---|
 | 1 | Tab tone change | body background-color 320 ms ease | `Motion.toneChange` on the band colour | Done |
-| 2 | Tab band sweep | new band slides in 340 ms (.3,.7,.2,1), feather .35, direction by tab order; body::before fades 240 ms | `BandSweepLayer`: new colour layer with a feathered mask over 340 ms, direction from `Motion.sweepDirection` | Part: band gradient shape is the native band's; the 240 ms ::before fade is skipped |
+| 2 | Tab band sweep | new band slides in 340 ms (.3,.7,.2,1), feather .35, direction by tab order; body::before fades 240 ms | `BandSweepLayer`: new colour layer with a feathered mask over 340 ms, direction from `Motion.sweepDirection`; the status bar strip fades to the new colour with `Motion.bandFade` (240 ms ease-out) | Done |
 | 3 | Rows rise on a tab change | 300 ms, 30 ms stagger, first 5 rows staggered, from 10 px, (.2,.8,.2,1) | `.rise(i)` | Done |
 | 4 | Page rise on first show | 480 ms, 40 ms stagger, from 14 px | `.rise(i)` also plays `.launchIn(.row(i))` after the launch curtain (`LaunchMotion.rowUp`, 550 ms, 240 + 60·min(i,4) ms) | Done |
 | 5 | Nav dot glides | #nvDot transform .32 s | one dot, `offset` animated with `navDot` | Done |
@@ -47,7 +47,7 @@ ported on purpose) · **System** (iOS does it the platform way).
 | 11 | Hero count-ups | 800 ms (Track 600 ms) ease-out-cubic, numbers in text counted (`countUp`) | `CountUp` with `Motion.countUp(text,k)` (same regex, same commas) | Done |
 | 12 | Charge gauge fills | 50 ticks, `floor(n·e)` with the 800 ms count-up | `FreshTimeline` + `gaugeTicks` | Done |
 | 13 | Bars grow | scaleY 560 ms, delay 200 + i·min(18, 400/n) | `.growBar(i, of:)` on week, Build and Track bars | Done |
-| 14 | Track spark and trend line draw (tcDraw, tcBand) | 700 ms (.3,.7,.2,1); chart 900 ms, dots after | Track sparks draw with `sparkDraw` (`FreshTimeline` + trim); no metric detail chart yet | Part |
+| 14 | Track spark and trend line draw (tcDraw, tcBand) | 700 ms (.3,.7,.2,1); chart 900 ms, dots after | Track sparks draw with `sparkDraw` (`FreshTimeline` + trim); the metric page's chart with `chartDraw`, its last dot with `chartDots` | Done |
 | 15 | Sheet scrim | in .24 s ease-out, out .18 s, rgba(12,13,11,.35) + 6 px blur | `SheetScrim` (.ultraThinMaterial + .35 dim), `.scrim` transition | Done |
 | 16 | Sheet panel | spring in .44 s (z .78), out .2 s (.4,0,1,1) | `Animation.sheetIn` (interpolatingSpring k≈416, c≈31.8), `.sheet` transition | Done |
 | 17 | Sheet title (moTi) | .3 s rise, .14 s delay | `.sheetTitleRise()` | Done |
@@ -76,13 +76,13 @@ ported on purpose) · **System** (iOS does it the platform way).
 | 40 | Mood marks on caps (stblink, stbob, stpop, stsleep) | small loops on `.cap::before` | — | Not built |
 | 41 | Mind timer bar | width .5 s linear | bar follows the clock | Done |
 | 42 | Flow bar (s2-flow) | width .25 s linear | — | Not built |
-| 43 | Contours (stContourIn, stContourBreath, stDotBreath) | draw-in and breath | `ContourLayer`: draw-in per level (1100 ms, 55 ms stagger), breath, amp from Charge | Part: no scroll parallax |
+| 43 | Contours (stContourIn, stContourBreath, stDotBreath) | draw-in and breath | `ContourLayer`: draw-in per level (1100 ms, 55 ms stagger), breath, amp from Charge; `ContourScroll` moves the root layer at half a tab's scroll, a flick adding up to 60 pt that settles by 0.9 a frame (iOS 18+); the tab swipe drifts it 0.22 of the drag | Done |
 | 44 | Overscroll bounce | main transform 480 ms (.2,1.4,.4,1) | ScrollView bounce | System |
 | 45 | Pull to sync pill | opacity/translate by finger | system refresh control | System |
 | 46 | Card in (cardIn) | .rec-card .3 s | `.rise(i)` | Done |
 | 47 | Skeleton rows (shimmer, skeletonPulse) | loading shimmer | native loads before the screen draws | Cut |
 | 48 | Disclaimer overlay | fade | first-run sheet uses the sheet motion | Done |
-| 49 | Bar tap label | tooltip fade | — | Not built |
+| 49 | Bar tap label | tooltip fade | `.barTip` (BarTip.swift): 150 ms fade, tick, gone after 2.6 s; Build hero, Fuel and Recover week bars | Done |
 
 ## 2 · CSS keyframes (50)
 
@@ -100,9 +100,9 @@ ported on purpose) · **System** (iOS does it the platform way).
 | s2sfall | check-in streak confetti | Done as the confetti rain on streak milestones |
 | tfWash, tfLines, tfShim | launch-in | Done (row 39) |
 | prLineIn, psGrow, s2fall, s2ripple | Session done page and banner | Done (row 38) |
-| tcBand, tcDraw | Track trend chart | Part (row 14: sparks only) |
+| tcBand, tcDraw | Track trend chart | Done (row 14) |
 | stblink, stbob, stpop, stsleep | mood marks | Not built (row 40) |
-| stContourIn, stContourBreath, stDotBreath, stLogoWave | contours, logo | Part (row 43) |
+| stContourIn, stContourBreath, stDotBreath, stLogoWave | contours, logo | Done (row 43) |
 | weekScorePop, skgNear, staleBreath, blcTick, panelSnap | old week score, gauge, stale data, block tick, snap | Cut |
 | shimmer, skeletonPulse | skeleton rows | Cut |
 | glyphIrisA–E (5) | old glyph header | Cut |
@@ -192,11 +192,10 @@ Call sites (24: 23 `haptic()` calls plus the one inside `showToast`):
 
 | Kind | Done | Part | Not built | Cut / System |
 |---|---|---|---|---|
-| Live Studio motion (49 rows) | 37 | 6 | 3 | 2 system, 1 cut |
-| Keyframes (50) | 17 | 6 | 4 | 23 cut |
+| Live Studio motion (49 rows) | 41 | 3 | 2 | 2 system, 1 cut |
+| Keyframes (50) | 19 | 4 | 4 | 23 cut |
 | Haptic call sites (24) | 14 | 0 | 7 | 3 system |
-| Confetti (rain, rules, banner) | rain, banner, 6 of 7 rules | | skill level rule | tick bits cut |
+| Confetti (rain, rules, banner) | rain, banner, 7 of 7 rules | | | tick bits cut |
 
-What is left: mood marks and the flow bar (rows 40, 42), the bar tap label (49), the metric detail chart
-draw, contour parallax, and the hold and drag gestures (hold to log, confirm hold, week board) with
+What is left: mood marks and the flow bar (rows 40, 42), and the hold and drag gestures (hold to log, confirm hold, week board) with
 their thuds.
