@@ -55,6 +55,7 @@ struct TrainView: View {
                     .rise(3)
                 }
                 trainRows(theme).rise(4)
+                logStrip(theme)
                 }
                 Spacer(minLength: 120)
             }
@@ -100,17 +101,12 @@ struct TrainView: View {
 
     /// logFab: once the hero's button has gone under the top, the button floats bottom right
     /// (Start, Resume, Edit, Log). Held on a planned lift not yet started, it logs the session as
-    /// planned. With logging under way, the strip beside it opens the sheet on a pull down.
+    /// planned.
     @ViewBuilder private func fab(_ s: TrainScreen, _ theme: Theme) -> some View {
         let t = app.today
         let show = heroButtonY < topInset + 60
         HStack(alignment: .bottom) {
-            if let strip = TrainMore.strip(t) {
-                Text(strip.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
-                    .onTapGesture { app.openLog() }
-                    .gesture(DragGesture(minimumDistance: 10).onEnded { g in if g.translation.height > 46 { Haptics.play(.thud); app.openLog() } })
-            } else { Spacer() }
+            Spacer()
             if show {
                 let armed = TrainMore.holdArmed(t)
                 Text(TrainMore.fabWord(t).uppercased()).studio(13, 500, tracking: 1.56).foregroundStyle(theme.paper)
@@ -132,6 +128,17 @@ struct TrainView: View {
         }
         .padding(.leading, gutter).padding(.trailing, 20)
         .animation(Motion.collapse.animation, value: show)
+    }
+
+    /// The strip past the end of Today: a tap or a drag either way opens the log sheet.
+    @ViewBuilder private func logStrip(_ theme: Theme) -> some View {
+        if let strip = TrainMore.strip(app.today) {
+            Text(strip.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.dim)
+                .frame(maxWidth: .infinity, minHeight: 64).contentShape(Rectangle())
+                .onTapGesture { app.openLog() }
+                .gesture(DragGesture(minimumDistance: 10).onEnded { g in if abs(g.translation.height) > 46 { Haptics.play(.thud); app.openLog() } })
+                .padding(.horizontal, gutter).padding(.top, 40)
+        }
     }
 
     /// logTodayAsPlanned: today's lifts saved as they stand, every set done.
