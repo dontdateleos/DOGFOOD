@@ -137,6 +137,14 @@ const SCREENS = {
   logstretch: async pg => { await tab('insights')(pg); await pg.evaluate(() => document.querySelector('#todaySessionTypePills .type-btn[data-type="mobility"]').click()); await pg.waitForTimeout(1000);
     await pg.evaluate(() => document.querySelector('.s2-hero .go').click()); await pg.waitForTimeout(1500);
     await pg.evaluate(() => document.querySelector('.s2-flow [data-fl="done"]').click()); await pg.waitForTimeout(600); },
+  /* The launch curtain held on its settled frame (900 ms: the letters are in by 840, the push
+     starts at 940), which is the launch image's picture. Its timers past 900 ms are not set, and
+     the sample's calm setting (which skips the curtain) is set aside for the call. */
+  launch:   async pg => { await pg.evaluate(() => { const st = window.setTimeout, calm = localStorage.getItem('eyes:calm');
+      window.setTimeout = (f, ms, ...a) => ms > 900 ? 0 : st(f, ms, ...a); localStorage.removeItem('eyes:calm');
+      try { window.__curtain(); } finally { window.setTimeout = st; if (calm != null) localStorage.setItem('eyes:calm', calm); }
+      document.querySelectorAll('#curtain, #curtain *').forEach(e => e.getAnimations().forEach(a => { a.pause(); a.currentTime = 900; })); });
+    await pg.waitForTimeout(300); },
   programmore: async pg => { await SCREENS.program(pg); await pg.evaluate(() => { const d = document.querySelector('details.week-more'); d.open = true; }); await pg.waitForTimeout(500);
     await pg.evaluate(() => { let p = document.querySelector('details.week-more'); while (p && !(p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
       if (p) p.scrollTop = p.scrollHeight; else window.scrollTo(0, document.body.scrollHeight); }); await pg.waitForTimeout(600); },
@@ -156,7 +164,7 @@ async function holdRain(pg, ms) {
   await pg.waitForTimeout(300);
 }
 /* Shots of motion held part way: no fast-forwarding of running animations for these. */
-const HELD = new Set(['confetti', 'confettilate', 'done']);
+const HELD = new Set(['confetti', 'confettilate', 'done', 'launch']);
 /* Screens shot with nothing stored (only the theme and text size), not the sample. */
 const EMPTY = new Set(['onboarding']);
 

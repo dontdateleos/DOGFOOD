@@ -23,8 +23,11 @@ extension Animation {
 enum MotionShots {
     #if DEBUG
     static let still = UserDefaults.standard.string(forKey: "PMScreen") != nil
+    /// -PMScreen launch: the launch curtain held on its settled frame, the launch image's picture.
+    static let launchStill = UserDefaults.standard.string(forKey: "PMScreen") == "launch"
     #else
     static let still = false
+    static let launchStill = false
     #endif
 }
 

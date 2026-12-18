@@ -361,7 +361,7 @@ struct SettingsView: View {
                     .accessibilityAddTraits(healthDetails ? .isSelected : [])
                     if healthDetails {
                     Text("Apple Health \u{00B7} connected" + (last.map { " \u{00B7} last read \($0)" } ?? "")).studio(13.5, 500)
-                    Text("Read every time you open the app. To change what Pacemade can see, go to the Health app \u{2192} your profile \u{2192} Apps \u{2192} Pacemade.").studio(13.5, 400)
+                    Text("Read every time you open the app. To change what Uptempo can see, go to the Health app \u{2192} your profile \u{2192} Apps \u{2192} Uptempo.").studio(13.5, 400)
                     if let src = healthSources() { Text(src).studio(13.5, 400) }
                     if let scale = HealthMerge.scaleNote(app.records, seen: h.weightSeen, day: app.day) { Text(scale).studio(13.5, 400) }
                     // healthWriteToggle: settings:healthWrite, "on" or "off" (HealthWriter.swift).
@@ -377,7 +377,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.studio)
                     if HealthWriter.shared.denied {
-                        Text("Health is not letting Pacemade save workouts. Turn on Workouts and Active Energy in the Health app \u{2192} your profile \u{2192} Apps \u{2192} Pacemade.").studio(13.5, 400)
+                        Text("Health is not letting Uptempo save workouts. Turn on Workouts and Active Energy in the Health app \u{2192} your profile \u{2192} Apps \u{2192} Uptempo.").studio(13.5, 400)
                     }
                     PillButton(title: h.busy ? "Reading\u{2026}" : "Read Apple Health now", theme: theme, height: 40, padding: 18) {
                         Task { let say = await h.sync(app, days: 14); show(say ?? "Read Apple Health") }
@@ -385,7 +385,7 @@ struct SettingsView: View {
                     }
                 } else {
                     Text("Apple Health").studio(13.5, 500)
-                    Text("Let Pacemade read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your Oura and Garmin apps put there. It fills days you have not logged yourself, and saves the workouts you log here to Health so they count toward your rings.").studio(13.5, 400)
+                    Text("Let Uptempo read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your Oura and Garmin apps put there. It fills days you have not logged yourself, and saves the workouts you log here to Health so they count toward your rings.").studio(13.5, 400)
                     PillButton(title: "Connect Apple Health", theme: theme, height: 40, padding: 18) {
                         Task { await h.connect(); if h.connected { await h.sync(app, days: 30) } }
                     }
@@ -615,7 +615,7 @@ struct SettingsView: View {
             switch id {
             case "datagoes": return ("Where your data goes", SettingsScreen.dataGoes.map { (String?.none, $0) })
             case "legal": return ("Legal", legal())
-            case "version": return ("Version", [(nil, "Pacemade \u{03B2} \(app.version)"), (nil, "The Swift app, built beside the current one.")])
+            case "version": return ("Version", [(nil, "Uptempo \u{03B2} \(app.version)"), (nil, "The Swift app, built beside the current one.")])
             case "account": return ("Account & backup", [(nil, "Optional. Keeps a copy for a new phone.")])
             case "health": return ("Connect devices", [(nil, "Apple Health is not connected in the Swift app yet. Your mornings come from what you log.")])
             case "bodymetrics": return ("Body metrics", [(nil, "Height, year born and body fat are kept from your backup. Editing them is not in the Swift app yet.")])

@@ -1,10 +1,10 @@
 {
   "appId": "com.touringgroup.dogfood",
-  "appName": "Pacemade",
+  "appName": "Uptempo",
   "webDir": "www",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#E9E7E2",
+    "backgroundColor": "#0A0A0A",
     "preferredContentMode": "mobile"
   }
 }

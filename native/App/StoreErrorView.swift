@@ -16,7 +16,7 @@ struct StoreErrorView: View {
                 Text(ImportNote.storeBody).studio(15, 400).foregroundStyle(theme.ink.opacity(0.8))
                     .fixedSize(horizontal: false, vertical: true)
                 PillButton(title: copied ? "Copied" : "Copy details", theme: theme, height: 48, padding: 24, size: 11.5, tracking: 2.3) {
-                    UIPasteboard.general.string = "Pacemade \(app.version)\nStore would not open: \(app.storeError ?? "")"
+                    UIPasteboard.general.string = "Uptempo \(app.version)\nStore would not open: \(app.storeError ?? "")"
                     copied = true
                 }
             }

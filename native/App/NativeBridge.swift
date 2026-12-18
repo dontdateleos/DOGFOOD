@@ -159,7 +159,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         let interval = Date(timeIntervalSince1970: atMs / 1000).timeIntervalSinceNow
         guard interval > 1 else { return false }
         let content = UNMutableNotificationContent()
-        content.title = title.isEmpty ? "Pacemade" : title
+        content.title = title.isEmpty ? "Uptempo" : title
         content.body = body
         content.sound = .default
         if let link { content.userInfo = ["link": link] }
@@ -195,7 +195,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     /// schedules tonight's. What to say.
     func turnOnBedtime(_ app: AppModel) async -> String {
         let r = await permission(ask: true)
-        guard r.granted else { return r.denied ? "Notifications are off for Pacemade: turn them on in the iPhone\u{2019}s Settings" : "No reminder set" }
+        guard r.granted else { return r.denied ? "Notifications are off for Uptempo: turn them on in the iPhone\u{2019}s Settings" : "No reminder set" }
         app.write([(key: ReminderTimes.bedtimeKey, value: .object(JSONObject([("on", .bool(true)), ("at", .number((Date().timeIntervalSince1970 * 1000).rounded()))])))])
         NativeBridge.refresh(app, now: true)
         return "Reminder set, and before each hard day from now on"

@@ -1,4 +1,4 @@
-# Pacemade in Swift: the plan
+# Uptempo in Swift: the plan
 
 Decided 2026-12-17: **option A**. Build a native SwiftUI app alongside the current one, reach parity, then
 switch once. The current app (index.html in Capacitor) keeps shipping to TestFlight until the switch.
@@ -16,19 +16,21 @@ updating the **Progress** log at the bottom.
 | Minimum iOS | iOS 17 (Observation, SwiftData, Swift Charts, TipKit) | decided 2026-12-17 |
 | Storage | SwiftData, a store file that can be exported and imported | proposed |
 | Side by side | dropped: no separate β id | decided 2026-12-17 |
+| Name | Uptempo (was Pacemade, before that Dogfood), wordmark UPTEMPO, the volt mark (three rounded parallelograms rising left to right; volt #D8FA36 on ink #0A0A0A, cream #F3F0E8). A side-by-side build, if ever made, is "Uptempo β". Bundle id, storage keys, widget kind and target names unchanged | decided 2026-12-18 |
 | The switch | the Swift app replaces the current app under `com.touringgroup.dogfood` (App Store Connect app "Dogfood", version 2.0, builds from 1000) once it matches, and imports the old app's data on first launch | decided 2026-12-17 |
 
 ## Where things live
 
 ```
 native/                     the Swift app (new)
-  Pacemade.xcodeproj         or project.yml (XcodeGen), so the project file is generated, not hand-merged
+  Pacemade.xcodeproj         from project.yml (XcodeGen), so the project file is generated, not hand-merged
+                             (targets keep the Pacemade name; the app shows as Uptempo)
   Engine/                    Swift package: pure logic, no UI. Unit tests check it against spec/golden*.json
   App/                       SwiftUI screens, design tokens, motion
   Health/                    HealthKit reading and writing (ported from ios/App/App/HealthBridgePlugin.swift)
 spec/                       the written rules and answer files the Swift engine must match
 .github/workflows/native.yml   build + engine tests + simulator screenshots on GitHub's Macs
-.github/workflows/native-testflight.yml   upload "Pacemade β" (only when told to ship)
+.github/workflows/testflight.yml   upload (app = swift; only when told to ship)
 ```
 
 There is no Mac in the cloud session. Compiles, tests and simulator screenshots run on GitHub Actions macOS
@@ -400,6 +402,18 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   current app's 1.0 (371). Fixed (Info.plist versions from the build settings; the upload checks them) and
   re-sent: 2.0 (1275), processed, in testing for the internal group. testflight.yml app = status reads
   App Store Connect's build states without changing anything.
+- 2026-12-18: renamed to **Uptempo**, with the volt mark, in both apps (not shipped). Visible names, Health
+  texts, notifications, widget text, legal copy, the colophon ("uptempo (adj.) - at a quicker pace than
+  before."), calendar and backup file names. The mark is drawn once (`tools/uptempo-mark.mjs`, copied from
+  348958d with `build-icon.mjs`, `build-launch.mjs` and Unbounded 800, OFL); the name is outlines in
+  `tools/art/uptempo-word.json` (`tools/uptempo-word.py`, which also writes `native/App/CurtainArt.swift`), so
+  the launch images, the web curtain and the Swift curtain are one drawing. App icon (light, dark, tinted),
+  launch images (ink in both themes, storyboards on ink) and the web icons regenerated. The header mark,
+  share card and both widgets draw the three leaves (Swift: `UptempoMarkShape` in native/Shared, checked by
+  `UptempoMarkTests` against the JS and the rendered mark). The curtain plays the same three beats on the new
+  lockup. New screen `launch` (web and native) holds the curtain on its settled frame. Kept: bundle id,
+  storage keys, widget kind, `Pacemade`/`PacemadeWidget` targets, scheme and project (the workflows build
+  them by name). Web v.342.
 - 2026-12-18: the pause on a tab switch. Cause: each tab's model was built on the main thread on the first
   redraw after a save or a new minute (the minute rolled over between switches, so it looked random). On a
   three-year made-up history (2,891 records) that was Readings 0.93 s, Recover 1.0 s, Track 1.7 s, the week

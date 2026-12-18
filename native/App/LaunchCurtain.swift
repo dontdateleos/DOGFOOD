@@ -2,8 +2,8 @@ import SwiftUI
 import AppCore
 
 /* THE LAUNCH CURTAIN and the launch-in (LaunchMotion has the times). It starts where the launch
-   image leaves off, the same ground and rings: the logo and "pacemade" settle, push in, then split
-   and leave left and right; as they go, AppModel.launchToken ticks and the band comes down, the
+   image leaves off, the same picture: Uptempo's mark over UPTEMPO on ink. They settle, push in,
+   then split and leave left and right; as they go, AppModel.launchToken ticks and the band comes down, the
    contour lines draw in and the first screen's rows and the tab bar rise. A touch skips it. Not
    with Reduce Motion, nor in screenshots. */
 struct LaunchCurtain: View {
@@ -14,7 +14,10 @@ struct LaunchCurtain: View {
     @State private var gone = false
 
     var body: some View {
-        if !gone && !reduce && !MotionShots.still {
+        if MotionShots.launchStill {
+            // For the screenshot: settled (the letters are in by 840 ms), not yet pushed (940 ms).
+            Canvas { gc, size in draw(&gc, size, 900) }.ignoresSafeArea().accessibilityHidden(true)
+        } else if !gone && !reduce && !MotionShots.still {
             TimelineView(.animation) { ctx in
                 let ms = ctx.date.timeIntervalSince(start) * 1000
                 let fade = tapped.map { max(0, 1 - ctx.date.timeIntervalSince($0) * 1000 / LaunchMotion.tapFadeMs) } ?? 1
@@ -46,46 +49,38 @@ struct LaunchCurtain: View {
 
     private func draw(_ gc: inout GraphicsContext, _ size: CGSize, _ ms: Double) {
         let W = size.width, H = size.height
-        let dark = app.theme.mode == .black
-        let paper = dark ? Color(hex: 0x0B0B0B) : Color(hex: 0xE9E7E2), ink = dark ? Color(hex: 0xEFEDE8) : Color(hex: 0x111111)
-
-        // The ground: paper and the launch image's rings, centred top right of a 2732 square.
+        // Ink in both themes, as the launch image is.
         var g = gc
         g.opacity = LaunchMotion.ground(atMs: ms)
-        g.fill(Path(CGRect(origin: .zero, size: size)), with: .color(paper))
-        let sc0 = max(W, H) / 2732, ox0 = (W - 2732 * sc0) / 2, oy0 = (H - 2732 * sc0) / 2
-        var rings = Path()
-        for k in 1...16 {
-            let rx = 224 * CGFloat(k) * sc0, ry = 187 * CGFloat(k) * sc0
-            rings.addEllipse(in: CGRect(x: ox0 + 2397 * sc0 - rx, y: oy0 + 418 * sc0 - ry, width: rx * 2, height: ry * 2))
-        }
-        g.stroke(rings, with: .color(ink.opacity(dark ? 0.07 : 0.05)), lineWidth: max(0.8, 2 * sc0))
+        g.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: UptempoMark.ink)))
 
-        // The lockup, 24 % of the height wide, centred; pushed in to 118 %.
-        let lw = H * LaunchMotion.lockupShare
+        // The lockup, 1000 of its units to 56 % of the width, centred, lifted 2 % of the height; pushed in to 118 %.
+        let LW = LaunchMotion.lockupW, LH = LaunchMotion.lockupH
+        let lw = LaunchMotion.lockupWidth(screenW: W)
         let w = lw * (1 + (LaunchMotion.pushScale - 1) * LaunchMotion.push.progress(atMs: ms))
-        let s = w / LaunchMotion.lockupW
+        let s = w / LW
         var l = gc
-        l.translateBy(x: W / 2 - w / 2, y: H / 2 - w * LaunchMotion.lockupH / LaunchMotion.lockupW / 2)
+        l.translateBy(x: W / 2 - w / 2, y: H / 2 - H * LaunchMotion.lift - w * LH / LW / 2)
         l.scaleBy(x: s, y: s)
-        let farUnits = LaunchMotion.far(screenW: W, lockup: lw) * LaunchMotion.lockupW / (lw * LaunchMotion.pushScale)
+        let farUnits = LaunchMotion.far(screenW: W, lockup: lw) * LW / (lw * LaunchMotion.pushScale)
 
         let settle = LaunchMotion.settle.progress(atMs: ms), split = LaunchMotion.split.progress(atMs: ms)
-        for (piece, dir) in [(CurtainArt.slabA, 1.0), (CurtainArt.slabB, -1.0)] {
+        let mb = LaunchMotion.markBox, v = UptempoMarkShape.viewBox, k = mb.w / v.width
+        for i in UptempoMarkShape.leaves.indices {
             var p = l
-            let b = piece.boundingRect, sc = 0.96 + 0.04 * settle
             p.opacity = settle
-            p.translateBy(x: dir * farUnits * split, y: 0)
+            p.translateBy(x: LaunchMotion.leafSide(i) * farUnits * split, y: 0)
+            p.translateBy(x: mb.x, y: mb.y); p.scaleBy(x: k, y: k); p.translateBy(x: -v.minX, y: -v.minY)
+            let leaf = UptempoMarkShape.leaf(i), b = leaf.boundingRect, sc = 0.96 + 0.04 * settle
             p.translateBy(x: b.midX, y: b.midY); p.scaleBy(x: sc, y: sc); p.translateBy(x: -b.midX, y: -b.midY)
-            p.fill(piece, with: .color(ink))
+            p.fill(leaf, with: .color(Color(hex: UptempoMark.volt)))
         }
         let lin = LaunchMotion.letters.progress(atMs: ms), lout = LaunchMotion.splitLetters.progress(atMs: ms)
         for (i, piece) in CurtainArt.letters.enumerated() {
             var p = l
             p.opacity = lin
-            let x = (Double(i) - 3.5) * 14 * (1 - lin) + (i < 4 ? -1 : 1) * farUnits * lout
-            p.translateBy(x: x, y: 0)
-            p.fill(piece, with: .color(ink))
+            p.translateBy(x: (Double(i) - 3) * 14 * (1 - lin) + LaunchMotion.letterSide(i) * farUnits * lout, y: 0)
+            p.fill(piece, with: .color(Color(hex: UptempoMark.cream)))
         }
     }
 }

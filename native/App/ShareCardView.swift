@@ -6,7 +6,7 @@ import AppCore
 /* The share card (stShareCard), drawn as the old app's canvas draws it: 1080 x 1350, paper, the
    contour lines of the card's seed at 40% (the field sampled 700 deep, scaled from 300 wide), the
    label in spaced capitals, the big words light and as large as fit, up to four lines under them,
-   and the mark with PACEMADE at the bottom left. Share hands the PNG to the share sheet. */
+   and the mark with UPTEMPO at the bottom left. Share hands the PNG to the share sheet. */
 enum ShareCardArt {
     static let W: CGFloat = 1080, H: CGFloat = 1350
 
@@ -38,9 +38,9 @@ enum ShareCardArt {
             y += 40
             for t in c.lines.prefix(4) { text(t, font("Inter-Regular", 44), ink.withAlphaComponent(0.85), kern: 0, x: 80, baseline: y); y += 64 }
             // The mark and the name, bottom left.
-            let mark = LogoMark().path(in: CGRect(x: 80, y: H - 215, width: 130, height: 130 * 482 / 799))
+            let mark = LogoMark().path(in: CGRect(x: 80, y: H - 207, width: 150, height: 150 * 330 / 706))
             g.addPath(mark.cgPath); g.setFillColor(ink.cgColor); g.fillPath()
-            text("PACEMADE", font("Inter-Medium", 30), dim, kern: 4, x: 80, baseline: H - 80)
+            text("UPTEMPO", font("Inter-Medium", 30), dim, kern: 4, x: 80, baseline: H - 80)
         }
         return img.pngData()
     }
@@ -70,7 +70,7 @@ struct ShareCardItem: Transferable {
             guard let d = await ShareCardArt.png(item.card, black: item.black) else { throw CocoaError(.fileWriteUnknown) }
             return d
         }
-        .suggestedFileName("pacemade.png")
+        .suggestedFileName("uptempo.png")
     }
 }
 

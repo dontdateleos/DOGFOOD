@@ -3,34 +3,10 @@ import SwiftUI
 /* The Studio pieces the screens share: the mark, the settings button, the session-type icons,
    the black pill button, a hairline rule. Drawn from the current app's own SVGs. */
 
-/// The Pacemade mark (two stacked waves), viewBox 799 × 482.
+/// The Uptempo mark (UptempoMarkShape, native/Shared), fitted into the rect and centred. The header
+/// gives it 46 × 28, so the mark is 46 × 21.5 from 3.25 down, as the web's .st-logo (46 × 22 at 12).
 struct LogoMark: Shape {
-    func path(in r: CGRect) -> Path {
-        let sx = r.width / 799, sy = r.height / 482
-        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * sx, y: r.minY + y * sy) }
-        var path = Path()
-        for (dx, dy) in [(CGFloat(0), CGFloat(0)), (-145, 260)] {
-            func q(_ x: CGFloat, _ y: CGFloat) -> CGPoint { p(x + dx, y + dy) }
-            path.move(to: q(161, 222))
-            path.addQuadCurve(to: q(152.9, 208.1), control: q(145, 222))
-            path.addLine(to: q(242.5, 48.8))
-            path.addQuadCurve(to: q(326, 0), control: q(270, 0))
-            path.addLine(to: q(783, 0))
-            path.addQuadCurve(to: q(791.1, 13.9), control: q(799, 0))
-            path.addLine(to: q(682.8, 206.3))
-            path.addQuadCurve(to: q(660.3, 210.3), control: q(674, 222))
-            path.addLine(to: q(583.3, 144.5))
-            path.addQuadCurve(to: q(572.7, 144.5), control: q(578, 140))
-            path.addLine(to: q(498.7, 207.7))
-            path.addQuadCurve(to: q(465.3, 207.7), control: q(482, 222))
-            path.addLine(to: q(391.3, 144.5))
-            path.addQuadCurve(to: q(380.7, 144.5), control: q(386, 140))
-            path.addLine(to: q(306.7, 207.7))
-            path.addQuadCurve(to: q(268, 222), control: q(290, 222))
-            path.closeSubpath()
-        }
-        return path
-    }
+    func path(in r: CGRect) -> Path { UptempoMarkShape().path(in: r) }
 }
 
 /// The settings button's sliders, viewBox 24 × 24.

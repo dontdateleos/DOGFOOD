@@ -45,20 +45,22 @@ const DARK_GROUND = '#0c0d0b', LIGHT_GROUND = '#fbfaf6';
    lit from the top left like the masthead's own ground. The option picked from six.
      any       he fills most of the tile, ears in, the bottom of his fringe running off the edge
      maskable  scaled into the central 80% circle a launcher's mask always keeps */
-const ART = join(ROOT, 'tools/art/pinata-full.png');
-const PEACH_LIT = '#fbe9d3', PEACH = '#f3cfa6';
-const GROUND = 'peach', SHELL = 'peach (maskable fit)';
-const ART_B64 = readFileSync(ART).toString('base64');
-const ART_ASPECT = 578 / 701;
+/* UPTEMPO (2026.12.18). The app is Uptempo now and the icon is its mark: the three volt
+   parallelograms on ink, from tools/uptempo-mark.mjs, the same drawing the launch screen and
+   the header use. The piñata stays the mascot inside the app; the icon is the brand.
+     any       the mark across 66% of the tile, a touch above centre
+     maskable  scaled into the central 80% circle a launcher's mask always keeps */
+import { markGroup, MARK_VIEWBOX as MV, VOLT, INK } from './uptempo-mark.mjs';
+const GROUND = 'ink', SHELL = 'ink (maskable fit)';
+const PEACH = INK;
 const browser = await chromium.launch({ executablePath: EXEC });
 const S = 512;
-const tile = (maskable)=>{
-  const w = (maskable ? 0.56 : 0.78) * S, h = w / ART_ASPECT;
-  const x = (maskable ? 0.22 : 0.12) * S, y = (maskable ? 0.15 : 0.09) * S;
+const tile = (maskable, fill = VOLT)=>{
+  const w = (maskable ? 0.56 : 0.66) * S, k = w / MV.w, h = MV.h * k;
+  const x = (S - w) / 2, y = (S - h) / 2 - S * 0.01;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}">`
-    + `<defs><radialGradient id="g" cx="30%" cy="20%" r="110%"><stop offset="0" stop-color="${PEACH_LIT}"/><stop offset="1" stop-color="${PEACH}"/></radialGradient></defs>`
-    + `<rect width="${S}" height="${S}" fill="url(#g)"/>`
-    + `<image href="data:image/png;base64,${ART_B64}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/></svg>`;
+    + `<rect width="${S}" height="${S}" fill="${INK}"/>`
+    + `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(4)}) translate(${-MV.x} ${-MV.y})">${markGroup(fill)}</g></svg>`;
 };
 async function png(svg, size) {
   const p = await browser.newPage({ viewport: { width: size, height: size }, deviceScaleFactor: 1 });
@@ -74,6 +76,9 @@ const maskPng = await png(tile(true), 512);
 const touchPng = await png(tile(false), 180);
 // The iPhone app's one 1024 icon; Xcode makes the rest. Opaque: the App Store refuses alpha.
 const appIconPng = await png(tile(false), 1024);
+/* Its dark-appearance slot is the same picture (it is already ink). The tinted slot is the mark
+   in white on black: iOS reads that one's lightness and paints it in the chosen tint. */
+const tintedPng = await png(tile(false, '#FFFFFF').replace(`fill="${INK}"`, 'fill="#000000"'), 1024);
 // The tab favicon stays inline.
 const b32 = (await png(tile(false), 32)).toString('base64');
 await browser.close();
@@ -88,7 +93,11 @@ writeFileSync(join(ROOT, 'icon-512.png'), anyPng);
 writeFileSync(join(ROOT, 'icon-512-maskable.png'), maskPng);
 writeFileSync(join(ROOT, 'apple-touch-icon.png'), touchPng);
 const IOS_ICON = join(ROOT, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png');
-if (existsSync(dirname(IOS_ICON))) writeFileSync(IOS_ICON, appIconPng);
+if (existsSync(dirname(IOS_ICON))) {
+  writeFileSync(IOS_ICON, appIconPng);
+  writeFileSync(join(dirname(IOS_ICON), 'AppIcon-dark.png'), appIconPng);
+  writeFileSync(join(dirname(IOS_ICON), 'AppIcon-tinted.png'), tintedPng);
+}
 
 const file = join(ROOT, 'index.html');
 let html = readFileSync(file, 'utf8');

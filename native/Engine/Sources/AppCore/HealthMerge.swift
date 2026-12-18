@@ -196,7 +196,7 @@ public enum HealthMerge {
         if let l = seen.object("latest"), let d = l.string("date"), let kg = l.number("kg") {
             return "Apple Health has \(JS.str(kg)) kg on \(name(d)), but you entered a weight for that day yourself, so yours is kept. Delete that entry to use the scale."
         }
-        return "No weight came from Apple Health in the last two weeks. Check Health \u{2192} your profile \u{2192} Apps \u{2192} Pacemade that Weight is on, and that your scale\u{2019}s own app is set to write to Apple Health."
+        return "No weight came from Apple Health in the last two weeks. Check Health \u{2192} your profile \u{2192} Apps \u{2192} Uptempo that Weight is on, and that your scale\u{2019}s own app is set to write to Apple Health."
     }
 
     static func date(_ s: String?, _ a: ISO8601DateFormatter, _ b: ISO8601DateFormatter) -> Date? { s.flatMap { a.date(from: $0) ?? b.date(from: $0) } }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PACEMADE</title>
+<title>UPTEMPO</title>
 <script>document.documentElement.classList.add("s2");</script>
 <script>
 /* PERFORMANCE: the app polls the screen on several timers (look passes, banner stats, cards). They did the same work whether or not
@@ -43,7 +43,7 @@ try{ (function(){ var MO=window.MutationObserver; if(!MO) return;
      Chrome has no name, no icon and no display mode to install with, so the app opened as a
      browser tab. start_url is index.html rather than "./" so the launcher and the service
      worker agree on which spelling of the address they are caching and launching. -->
-<link rel="manifest" href="manifest.webmanifest?v=07ad2f55">
+<link rel="manifest" href="manifest.webmanifest?v=0b04873e">
 <meta name="theme-color" content="#0c0d0b">
 <!-- The ground is stamped before anything paints. It has to run here, in the head, off
      localStorage rather than the app's async storage, because the alternative is the page
@@ -57,7 +57,7 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
 <script>try{ if(document.documentElement.classList.contains("studio")){ if(document.documentElement.getAttribute("data-studio")==="black") delete document.documentElement.dataset.ground; else document.documentElement.dataset.ground="bone"; } }catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Pacemade">
+<meta name="apple-mobile-web-app-title" content="Uptempo">
 <meta name="theme-color" content="#0a0a0a">
 <!-- The mark itself, drawn by tools/build-icon.mjs from the running page so it cannot drift
      from the header's. The sphere runs off all four edges — the crescent and the eyes are what
@@ -68,20 +68,20 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
      Home Screen — it falls through to the manifest or to a screenshot — and it holds whatever
      it did install harder than any max-age, so new bytes at the old name is a change nobody
      sees. ?v= is a hash of the art: same drawing, same URL; new drawing, new fetch. -->
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=07ad2f55">
-<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1320x2868.png?v=55215abc">
-<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1290x2796.png?v=55215abc">
-<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1284x2778.png?v=55215abc">
-<link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1260x2736.png?v=55215abc">
-<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1242x2688.png?v=55215abc">
-<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/splash-828x1792.png?v=55215abc">
-<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1242x2208.png?v=55215abc">
-<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1206x2622.png?v=55215abc">
-<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1179x2556.png?v=55215abc">
-<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1170x2532.png?v=55215abc">
-<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1125x2436.png?v=55215abc">
-<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/splash-750x1334.png?v=55215abc">
-<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAACN0lEQVR4AexUzYu5URT+NZT4DWVBytLa3sIKWfi2YGNH2SBRUuRjw0ph5SspC8kfwAKRhYUNJUulyIaSTERiTnPrNvS+XjXNYsrtdHvOeZ97n3vPOe99+//L4+3fL4+XAGWCXyn6IylSqVStVuvj6RGLxfDNqIus1+trtZpEIsFrHoPz+VwoFDCHQoDJZCaTScx+BmSz2dlshpkUAl6vl8/nYzYl2Gw23/MD/EcCAoEABICEbTwedzod7AIYDofdbhcAsng8vtvtEEbzI4FoNMpgMBAPZqizTCbT6XSVSgVcsEajoVAotFptJpMBdzqd5nI5AN+NVIDH41ksFkTdbreJRMJoNB4Oh+v1arfbQ6FQOp02mUzH4xEiPp/P5XLBdS+XC1qCZ1KB1WrFZrPfv4ZQKITbwEZ4GVQ+GAxiF0CpVGq32wDujFgAtoUDzufzJ1sf8s5ise62Ri6BAJ1ObzabNpuNy+UiEuVcLpf3+z0hjUDA4XCIxWJCNmEQto5EIoSfIHgvAKf2+/3w4XmD+q/XazL+vUAgEOBwOJgNhc3n89AqOAJ9UiwW4T1AkeVymUqlECacbwREIhG0IObB3Q0GAzSfXC5HZ4SaazQat9sNcWhZYIbD4dPpBIDMbgQ8Hg+NRkPUfr8P+7a/Om80Gkml0nq9DpFerwcE+HvVajU8gtVqFdwHdiPgdDqhQZEplUp4GPDKxWJhNpsnkwmODAYDq9WKXTJwI0BG+kn8JUCZvVeKKFP0CQAA///FpqV7AAAABklEQVQDAPLyJ3CmjdGlAAAAAElFTkSuQmCC">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=0b04873e">
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1320x2868.png?v=a0e2888e">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1290x2796.png?v=a0e2888e">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1284x2778.png?v=a0e2888e">
+<link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1260x2736.png?v=a0e2888e">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1242x2688.png?v=a0e2888e">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/splash-828x1792.png?v=a0e2888e">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1242x2208.png?v=a0e2888e">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1206x2622.png?v=a0e2888e">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1179x2556.png?v=a0e2888e">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1170x2532.png?v=a0e2888e">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1125x2436.png?v=a0e2888e">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/splash-750x1334.png?v=a0e2888e">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAB6klEQVR4AexSSUgCYRQ2bTFHbadVKowWT+1G+16XwEMEdeuWp+rQOYKIIjoEQYeKViiINoKggjAqomghiKaihaIilFRywVKzN4z82DioId7m5/H43vvfe98/3zw2z8eHzfLxYQjcCsxIxEjkVgFUEMT1C4/ioBABb7fIP4BVUs/vGY3fvE5rkUeguQh4RSDJ4q6dpQ4vJDU0hwlD/e/xLzQXgf8RRMVymtvC6xtDoJ/Ntg3NJcaKAgGTdqTQk8DRe0qQW8KbU4g38Yyu/jhhKNElrRBExwegWfe4Sa2yohABohQFf4FNWo7VyISQ5HBYfeMiSWYwYLCTPSN4aRkGHtnytBphR0BPUFjN37hMG11NLq4TQHVWIS8y2v5Y5Zv54YbQOs+B4HBHtzjhMUEw5jcwKYpJIMQ93TcAQX4pHzxpY4NKEqRIuFar7Uih6+14bW96spjJNNXTfEFOEYYJiI2G/v0tHXRkFxFqXBwbuuUvS5MayIC11j5UiXG57Gl5SmOxQILeaAgyC3hQq3o393W+kf9tdkRVKcZbax/X57VwRdrVuelT+0NiF56G4GBbL8u9rUu/WZmxP3Z3Q6/9oNkQF3PRFQ3B+aHx+e4bVXgJaAi8nEhpZwgogjiHjETOmlAyjEQUQZzDXwAAAP//M6WNHAAAAAZJREFUAwADHogBNjJoLwAAAABJRU5ErkJggg==">
 <!-- THE FONT DOES NOT HOLD THE PAGE UP ANY MORE.
      It was pulled by @import from inside the stylesheet, which is the slowest way there is
      to load one: discovered only after the CSS has parsed, render-blocking once it is, and
@@ -651,6 +651,8 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
   header h1 .tm{ display:inline-block; width:0.2em; height:0.2em; margin-left:0.025em; vertical-align:top;
     position:relative; top:0.04em; color:inherit; }
   header h1 .tm svg{ display:block; width:100%; height:100%; }
+  /* Uptempo's three leaves are wider than the old dot: same cap-top alignment, its own width. */
+  header h1 .tm.tm-up{ width:0.86em; height:0.4em; margin-left:0.08em; margin-top:0.02em; }
   /* THE BANNER TAKES THE TAB'S TINT. It was the ground, which made the masthead the same
      surface as the page under it and left the tab's colour to arrive only once you had
      scrolled to a section band. --field is the tint that already exists for exactly this —
@@ -7850,14 +7852,15 @@ html.studio #s2banner .st-mark{ position:absolute; z-index:4; right:20px; top:ca
 html.studio #s2banner:is(.has-back,.is-sub) .st-mark{ display:none; }
 /* The logo: the little piñata in the corner, ink on white and paper on black. */
 html.studio #s2banner .st-mark:not(#_){ right:76px; }
-html.studio #s2banner .st-logo{ position:absolute; z-index:4; right:20px; top:calc(var(--s2-top) + 9px); width:46px; height:28px; pointer-events:none; }
-/* The logo is two slabs so it can move like a loading mark. While Apple Health is being read (html.logo-busy) they rise and fall in a wave, the lower one a beat behind; otherwise it is still. */
+html.studio #s2banner .st-logo{ position:absolute; z-index:4; right:20px; top:calc(var(--s2-top) + 12px); width:46px; height:22px; pointer-events:none; }
+/* The logo is Uptempo's three leaves (tools/uptempo-mark.mjs) so it can move like a loading mark. While Apple Health is being read (html.logo-busy) they rise and fall in a wave, left to right, each a beat behind the last; otherwise it is still. */
 html.studio #s2banner .st-logo svg{ display:block; width:100%; height:100%; fill:var(--st-ink); overflow:visible; }
-html.studio #s2banner .st-logo path{ transform-box:fill-box; transform-origin:50% 50%; }
+html.studio #s2banner .st-logo :is(.pa,.pb,.pc){ transform-box:fill-box; transform-origin:50% 50%; }
 html.logo-busy.studio #s2banner .st-logo .pa{ animation:stLogoWave 1.4s ease-in-out infinite; }
-html.logo-busy.studio #s2banner .st-logo .pb{ animation:stLogoWave 1.4s ease-in-out .35s infinite; }
+html.logo-busy.studio #s2banner .st-logo .pb{ animation:stLogoWave 1.4s ease-in-out .23s infinite; }
+html.logo-busy.studio #s2banner .st-logo .pc{ animation:stLogoWave 1.4s ease-in-out .46s infinite; }
 @keyframes stLogoWave{ 0%,100%{ transform:translateY(0) scale(1); } 50%{ transform:translateY(-14%) scale(1.06); } }
-@media (prefers-reduced-motion:reduce){ html.logo-busy.studio #s2banner .st-logo path{ animation:none !important; } }
+@media (prefers-reduced-motion:reduce){ html.logo-busy.studio #s2banner .st-logo :is(.pa,.pb,.pc){ animation:none !important; } }
 /* LOGO TOP LEFT, SETTINGS TOP RIGHT. The tab mark ("02 — Fuel") sits just left of settings. On pages with a back
    button the back arrow keeps the left, so the logo goes to the right there (settings is hidden on those pages). */
 html.studio #s2banner .st-logo:not(#_){ left:20px; right:auto; }
@@ -8698,32 +8701,30 @@ window.__curtain=function(){
     const prefs = JSON.parse(localStorage.getItem('eyes:anim') || 'null');
     if(prefs && prefs.launchCurtain === false) return;
   }catch(e){}
-  /* The launch: paper (or black) with the two-slab logo. It settles, pushes in, then splits, the pieces
-     leaving left and right. It starts exactly where the native launch image leaves off: the same ground. */
-  const A = 'M161.0 222.0Q145.0 222.0 152.9 208.1L242.5 48.8Q270.0 0.0 326.0 0.0L783.0 0.0Q799.0 0.0 791.1 13.9L682.8 206.3Q674.0 222.0 660.3 210.3L583.3 144.5Q578.0 140.0 572.7 144.5L498.7 207.7Q482.0 222.0 465.3 207.7L391.3 144.5Q386.0 140.0 380.7 144.5L306.7 207.7Q290.0 222.0 268.0 222.0Z';
-  const B = 'M16.0 482.0Q0.0 482.0 7.9 468.1L97.5 308.8Q125.0 260.0 181.0 260.0L638.0 260.0Q654.0 260.0 646.1 273.9L537.8 466.3Q529.0 482.0 515.3 470.3L438.3 404.5Q433.0 400.0 427.7 404.5L353.7 467.7Q337.0 482.0 320.3 467.7L246.3 404.5Q241.0 400.0 235.7 404.5L161.7 467.7Q145.0 482.0 123.0 482.0Z';
-  /* "pacemade" under the logo, one path per letter so they can leave one after another. Drawn from Inter ExtraLight
-     outlines (tools/art/wordmark.json), so no font has to be loaded when the curtain runs. */
-  const WORD = ["M-79.9 776.8H-70.5V707.5H-69.5C-64.1 722.6 -51.6 735.6 -31.6 735.6C-3.5 735.6 14.9 710.3 14.9 674.8C14.9 639.5 -3.8 614.4 -31.7 614.4C-51.7 614.4 -64.3 627.2 -69.5 642.1H-70.7V616H-79.9ZM-32.6 726.8C-56.3 726.8 -70.5 704.6 -70.5 674.7C-70.5 645.1 -56.2 623.2 -32.6 623.2C-8.8 623.2 5.3 645.6 5.3 674.7C5.3 704.2 -8.8 726.8 -32.6 726.8Z", "M69.1 735.7C87.4 735.7 100.7 725.2 106.8 712H107.6V733.1H117.1V651.4C117.1 625.9 98.2 614.4 77.2 614.4C58.9 614.4 42 622.6 35.3 639.4L44.4 642.7C48.9 631.2 60.7 623.1 77.4 623.1C96.1 623.1 107.5 633.8 107.5 650.7V655.6C107.5 664.5 94.3 665.5 76.6 667.6C45.4 671.4 31.9 681.3 31.9 700.9C31.9 723.1 48.9 735.7 69.1 735.7ZM70.3 726.9C53.9 726.9 41.4 716.9 41.4 701.2C41.4 686.8 52 679 77.6 676C88.9 674.6 102.7 672.5 107.5 668.4V685.6C107.5 709.3 91.9 726.9 70.3 726.9Z", "M192.9 735.1C217.9 735.1 232.7 715.7 235.5 707.4L226.7 704.2C224.8 709.6 213.6 726.2 192.9 726.2C168.7 726.2 152.3 703.9 152.3 674.7C152.3 645.5 168.7 623.2 192.9 623.2C213.4 623.2 224.2 639.5 226.2 644.9L235 641.5C232 633.5 217.8 614.4 192.9 614.4C163.8 614.4 142.7 639.5 142.7 674.7C142.7 709.8 163.8 735.1 192.9 735.1Z", "M305.8 735.6C329.1 735.6 343.2 722 348.6 710.1L339.9 706.7C335.5 715.4 324.9 726.8 305.8 726.8C279.4 726.8 263.6 705.4 263.2 676.7H352.4V672.3C352.4 636 330 614.4 303.5 614.4C274.4 614.4 253.6 640.2 253.6 675C253.6 710 274.1 735.6 305.8 735.6ZM263.3 668.2C264.7 642.8 281.4 623.2 303.5 623.2C326.2 623.2 341.7 642.6 342.9 668.2Z", "M377.3 733.1H386.8V656.1C386.8 636.2 401 623.1 418.7 623.1C435.4 623.1 446.5 634.5 446.5 653.9V733.1H456V655.2C456 635.2 469.3 623.1 487.2 623.1C504 623.1 515.6 633.9 515.6 654.5V733.1H525.1V654.4C525.1 628.7 510.5 614.2 489.1 614.2C472 614.2 457.9 623.7 452.5 639.9C448.3 623.8 436.5 614.2 420.8 614.2C406.8 614.2 392.7 621.5 386.6 637.9V616H377.3Z", "M586 735.7C604.4 735.7 617.7 725.2 623.7 712H624.6V733.1H634V651.4C634 625.9 615.1 614.4 594.1 614.4C575.9 614.4 558.9 622.6 552.2 639.4L561.3 642.7C565.8 631.2 577.6 623.1 594.3 623.1C613.1 623.1 624.5 633.8 624.5 650.7V655.6C624.5 664.5 611.3 665.5 593.6 667.6C562.4 671.4 548.8 681.3 548.8 700.9C548.8 723.1 565.8 735.7 586 735.7ZM587.2 726.9C570.8 726.9 558.4 716.9 558.4 701.2C558.4 686.8 569 679 594.5 676C605.8 674.6 619.7 672.5 624.5 668.4V685.6C624.5 709.3 608.9 726.9 587.2 726.9Z", "M706.2 735.6C726.2 735.6 738.7 722.6 744 707.5H745.2V733.1H754.5V577H745V642.1H744C738.8 627.2 726.2 614.4 706.2 614.4C678.3 614.4 659.6 639.5 659.6 674.8C659.6 710.3 678.1 735.6 706.2 735.6ZM707.2 726.8C683.4 726.8 669.3 704.2 669.3 674.7C669.3 645.6 683.3 623.2 707.2 623.2C730.8 623.2 745.1 645.1 745.1 674.7C745.1 704.6 730.8 726.8 707.2 726.8Z", "M832.3 735.6C855.5 735.6 869.7 722 875 710.1L866.3 706.7C861.9 715.4 851.4 726.8 832.3 726.8C805.9 726.8 790.1 705.4 789.7 676.7H878.9V672.3C878.9 636 856.5 614.4 830 614.4C800.9 614.4 780 640.2 780 675C780 710 800.6 735.6 832.3 735.6ZM789.8 668.2C791.1 642.8 807.9 623.2 830 623.2C852.6 623.2 868.1 642.6 869.4 668.2Z"];
-  const dark = document.documentElement.getAttribute('data-studio') === 'black';
-  const paper = dark ? '#0B0B0B' : '#E9E7E2', ink = dark ? '#EFEDE8' : '#111111';
+  /* The launch: Uptempo's mark over its name on ink, the native launch image exactly (tools/build-launch.mjs draws
+     the same lockup, tools/art/uptempo-word.json). It settles, pushes in, then splits, the pieces leaving left and
+     right. Ink in both themes, as the launch image is. */
+  const LW = 1033.2, LH = 509.8;
+  /* The three leaves (tools/uptempo-mark.mjs), placed in the lockup's units. The svg is .st-shape so the Studio
+     sweep (SHELL2) leaves its volt alone: it inks every saturated fill it finds, and the curtain is up while it runs. */
+  const MARK = '<g transform="translate(206.6 0.0) scale(0.878187) translate(-22 -22)" fill="#D8FA36"><g class="cu-m"><g transform="translate(127 262) rotate(-19) skewX(-34)"><rect x="-66.1" y="-59.0" width="132.2" height="118" rx="30.7"/></g></g><g class="cu-m"><g transform="translate(337 210) rotate(-19) skewX(-34)"><rect x="-81.8" y="-73.0" width="163.5" height="146" rx="38.0"/></g></g><g class="cu-m"><g transform="translate(585 150) rotate(-19) skewX(-34)"><rect x="-99.7" y="-89.0" width="199.4" height="178" rx="46.3"/></g></g></g>';
+  /* "UPTEMPO" under the mark, one path per letter so they can leave one after another: Unbounded 800 outlines
+     (tools/uptempo-word.py), so no font has to be loaded when the curtain runs. */
+  const WORD = ["M46.1 435.4Q46.1 442.9 48.8 448.2Q51.5 453.5 57 456.4Q62.4 459.4 70.6 459.4Q79 459.4 84.5 456.5Q89.9 453.6 92.6 448.3Q95.2 442.9 95.2 435.4V369.8H132.5V437.5Q132.5 454 124.8 466.4Q117.1 478.8 103.2 485.6Q89.3 492.5 70.6 492.5Q52.2 492.5 38.2 485.6Q24.3 478.8 16.6 466.4Q8.8 454 8.8 437.5V369.8H46.1Z", "M222.1 369.8Q237.7 369.8 249 375.1Q260.3 380.4 266.2 389.9Q272.1 399.4 272.1 412.4Q272.1 425.2 266.2 434.8Q260.3 444.4 249 449.6Q237.7 454.9 222.1 454.9H170.7V425.5H219.7Q226.7 425.5 230.6 422Q234.5 418.4 234.5 412.4Q234.5 406 230.6 402.6Q226.7 399.2 219.7 399.2H173.9L190.7 382.3V489.8H153.4V369.8Z", "M323.8 386H361.1V489.8H323.8ZM279.3 369.8H405.6V402.9H279.3Z", "M525.6 416.7V442.9H436.4V416.7ZM461.9 429.8 454.4 476.2 439.8 460H531.1V489.8H417.4L426.4 429.8L417.4 369.8H530.4V399.6H439.8L454.4 383.4Z", "M731 369.8V489.8H695.5V383.6L702.8 384.4L659.5 489.8H622.3L578.8 384.7L586.2 383.7V489.8H550.8V369.8H608.3L647.8 470.1H634.2L673.4 369.8Z", "M821.8 369.8Q837.5 369.8 848.8 375.1Q860.1 380.4 866 389.9Q871.9 399.4 871.9 412.4Q871.9 425.2 866 434.8Q860.1 444.4 848.8 449.6Q837.5 454.9 821.8 454.9H770.5V425.5H819.4Q826.5 425.5 830.4 422Q834.3 418.4 834.3 412.4Q834.3 406 830.4 402.6Q826.5 399.2 819.4 399.2H773.7L790.5 382.3V489.8H753.2V369.8Z", "M954 492.5Q932.4 492.5 916.2 484.7Q899.9 476.8 890.9 462.8Q881.8 448.7 881.8 429.8Q881.8 410.9 890.9 396.8Q899.9 382.8 916.2 374.9Q932.4 367.1 954 367.1Q975.6 367.1 991.8 374.9Q1008.1 382.8 1017.1 396.8Q1026.2 410.9 1026.2 429.8Q1026.2 448.7 1017.1 462.8Q1008.1 476.8 991.8 484.7Q975.6 492.5 954 492.5ZM954 459.4Q964.7 459.4 972.5 455.8Q980.2 452.2 984.4 445.6Q988.6 438.9 988.6 429.8Q988.6 420.7 984.4 414Q980.2 407.4 972.5 403.8Q964.7 400.2 954 400.2Q943.3 400.2 935.5 403.8Q927.8 407.4 923.6 414Q919.4 420.7 919.4 429.8Q919.4 438.9 923.6 445.6Q927.8 452.2 935.5 455.8Q943.3 459.4 954 459.4Z"];
   const cu = document.createElement('div'); cu.id = 'curtain'; cu.setAttribute('aria-hidden', 'true');
-  const W0 = innerWidth, H0 = innerHeight, sc0 = Math.max(W0, H0) / 2732, ox0 = (W0 - 2732 * sc0) / 2, oy0 = (H0 - 2732 * sc0) / 2;
-  // The same rings as the native launch image: ellipses 224 wide and 187 tall to the step, centred top right of the 2732 square.
-  let rings = ''; for(let k = 1; k <= 16; k++) rings += `<ellipse cx="${ox0 + 2397 * sc0}" cy="${oy0 + 418 * sc0}" rx="${224 * k * sc0}" ry="${187 * k * sc0}"/>`;
-  cu.innerHTML = `<div class="cu-ground" style="background:${paper}"><svg width="${W0}" height="${H0}" style="position:absolute;inset:0" fill="none" stroke="${ink}" stroke-opacity="${dark ? .07 : .05}" stroke-width="${Math.max(.8, 2 * sc0)}">${rings}</svg></div>`
-    + `<svg class="cu-logo" viewBox="0 0 799 776.8" style="position:fixed;left:0;top:0;transform-origin:0 0;overflow:visible;fill:${ink};will-change:transform"><path class="cu-a" d="${A}"/><path class="cu-b" d="${B}"/>${WORD.map(d=>`<path class="cu-l" d="${d}"/>`).join('')}</svg>`;
+  cu.innerHTML = `<div class="cu-ground" style="background:#0A0A0A"></div>`
+    + `<svg class="cu-logo st-shape nsg" viewBox="0 0 ${LW} ${LH}" style="position:fixed;left:0;top:0;transform-origin:0 0;overflow:visible;will-change:transform">${MARK}<g fill="#F3F0E8">${WORD.map(d=>`<path class="cu-l" d="${d}"/>`).join('')}</g></svg>`;
   document.documentElement.classList.add('curtain-on');
   document.body.appendChild(cu);
-  const ground = cu.querySelector('.cu-ground'), svg = cu.querySelector('.cu-logo'), pa = cu.querySelector('.cu-a'), pb = cu.querySelector('.cu-b');
+  const ground = cu.querySelector('.cu-ground'), svg = cu.querySelector('.cu-logo');
+  const leaves = [...cu.querySelectorAll('.cu-m')];
   const W = innerWidth, H = innerHeight;
-  // Same size and place as the native launch image: the lockup is 24 per cent of the screen's height wide, centred.
-  const GH = 776.8, lw = H * 0.24;
-  svg.setAttribute('width', 799); svg.setAttribute('height', GH);
-  const pose = (cx, cy, w)=> `translate(${cx - w/2}px,${cy - w*GH/799/2}px) scale(${w/799})`;
-  // The flight lands the LOGO (not the lockup) on the header mark, so it is positioned by the logo's own centre, 241 units down.
-  const poseLogo = (cx, cy, w)=> `translate(${cx - w/2}px,${cy - w*241/799}px) scale(${w/799})`;
-  const mid = pose(W/2, H/2, lw);
+  // Same size and place as the launch image: 1000 lockup units are 56 per cent of the width, centred, lifted 2 per cent of the height.
+  const lw = W * 0.56 * LW / 1000;
+  svg.setAttribute('width', LW); svg.setAttribute('height', LH);
+  const pose = (cx, cy, w)=> `translate(${cx - w/2}px,${cy - w*LH/LW/2}px) scale(${w/LW})`;
+  const cy = H/2 - H * 0.02;
+  const mid = pose(W/2, cy, lw);
   svg.style.transform = mid;
   let done = false;
   const play = (el, kf, o)=> el.animate(kf, Object.assign({ fill:'both' }, o));
@@ -8735,17 +8736,16 @@ window.__curtain=function(){
   }
   cu.addEventListener('pointerdown', ()=>{ cu.style.transition = 'opacity 160ms'; cu.style.opacity = '0';
     document.documentElement.classList.remove('curtain-on'); setTimeout(finish, 170); }, { once:true });
-  /* The launch, in three beats: the logo settles in, pushes toward you, then splits. The top slab and the
-     right half of the name shoot off to the right, the bottom slab and the left half to the left, and the
-     app is there behind them. Clean and quick, nothing flies to the corner. */
+  /* The launch, in three beats: the lockup settles in, pushes toward you, then splits. The two left leaves and
+     UPTE leave to the left, the big leaf and MPO to the right, and the app is there behind them. */
   const letters = [...cu.querySelectorAll('.cu-l')];
   const soft = 'cubic-bezier(.16,1,.3,1)';
   // 1. Settle.
-  [pa, pb].forEach(el=>{ el.style.transformBox = 'fill-box'; el.style.transformOrigin = '50% 50%';
+  leaves.forEach(el=>{ el.style.transformBox = 'fill-box'; el.style.transformOrigin = '50% 50%';
     play(el, [{ opacity:0, transform:'scale(.96)' }, { opacity:1, transform:'none' }], { duration:620, easing:soft }); });
-  letters.forEach((el, i)=> play(el, [{ opacity:0, transform:`translateX(${(i - 3.5) * 14}px)` }, { opacity:1, transform:'none' }], { duration:700, delay:140, easing:soft }));
+  letters.forEach((el, i)=> play(el, [{ opacity:0, transform:`translateX(${(i - 3) * 14}px)` }, { opacity:1, transform:'none' }], { duration:700, delay:140, easing:soft }));
   // 2. Push in.
-  const pushed = pose(W/2, H/2, lw * 1.18);
+  const pushed = pose(W/2, cy, lw * 1.18);
   setTimeout(()=>{ if(done) return;
     play(svg, [{ transform:mid }, { transform:pushed }], { duration:460, easing:'cubic-bezier(.33,0,.15,1)' });
   }, 940);
@@ -8754,10 +8754,11 @@ window.__curtain=function(){
     if(done) return;
     const host = document.querySelector('#s2banner .st-logo');
     if(host) host.style.opacity = '0';
-    const unit = 799 / (lw * 1.18), far = (W * 0.75 + lw) * unit;   // screen pixels to logo units, far enough to clear the edge
+    const unit = LW / (lw * 1.18), far = (W * 0.75 + lw) * unit;   // screen pixels to lockup units, far enough to clear the edge
+    // The leaves sit in the mark's own scaled frame, so their distance is that frame's.
+    const farMark = far * 706 / 620.0;
     const out = 'cubic-bezier(.62,0,.78,.18)', ms = 460;
-    play(pa, [{ transform:'none' }, { transform:`translateX(${far}px)` }], { duration:ms, easing:out });
-    play(pb, [{ transform:'none' }, { transform:`translateX(${-far}px)` }], { duration:ms, easing:out });
+    leaves.forEach((el, i)=> play(el, [{ transform:'none' }, { transform:`translateX(${i < 2 ? -farMark : farMark}px)` }], { duration:ms, easing:out }));
     letters.forEach((el, i)=> play(el, [{ transform:'none' }, { transform:`translateX(${i < 4 ? -far : far}px)` }], { duration:ms, delay:40, easing:out }));
     play(ground, [{ opacity:1 }, { opacity:1, offset:.62 }, { opacity:0 }], { duration:ms + 140, easing:'ease-out' });
     if(host) setTimeout(()=>{ host.style.transition = 'opacity 240ms ease-out'; host.style.opacity = ''; }, ms);
@@ -8787,7 +8788,7 @@ if(!window.__pnHold)window.__curtain();
          can measure the word alone — eyePerchSpot ranges over #currentTabWord, not the label,
          or the mark would fly out past the end of the line and land on the date. -->
     <div id="currentTabLabel" class="tab-label"><span id="currentTabWord">Today</span><span id="currentTabInsight" class="tab-insight" aria-live="polite"></span></div>
-    <h1><div class="logo-line"><span style="margin-right:-0.01em;">D</span><span style="margin-right:-0.03em;">o</span><span>g</span><span style="margin-right:-0.04em;">f</span><span style="margin-right:0.005em;">o</span><span style="margin-right:-0.025em;">o</span><span>d</span><i class="tm" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" style="fill:var(--mark-shell)"/></svg></i></div></h1>
+    <h1><div class="logo-line"><span>U</span><span>p</span><span style="margin-right:-0.01em;">t</span><span>e</span><span>m</span><span>p</span><span>o</span><i class="tm tm-up" aria-hidden="true"><svg viewBox="22 22 706 330"><g fill="currentColor"><g transform="translate(127 262) rotate(-19) skewX(-34)"><rect x="-66.1" y="-59.0" width="132.2" height="118" rx="30.7"/></g><g transform="translate(337 210) rotate(-19) skewX(-34)"><rect x="-81.8" y="-73.0" width="163.5" height="146" rx="38.0"/></g><g transform="translate(585 150) rotate(-19) skewX(-34)"><rect x="-99.7" y="-89.0" width="199.4" height="178" rx="46.3"/></g></g></svg></i></div></h1>
     <!-- The mark: a solid, drawn face on, which is the same two capsules on the same square
          it has always been until it turns. The .eye-gaze pair stays in the DOM and stays
          hidden here — every other copy of the mark still uses it, and the trip down to the
@@ -10274,24 +10275,24 @@ if(!window.__pnHold)window.__curtain();
       <div class="fields collapsible-body" data-collapse="datagoes" style="display:none;">
         <div class="score-note" style="color:var(--bg);">Everything you log stays on this device. You don’t need an account, and nothing is copied online unless you turn on personal sync. Nobody else can see it.</div>
         <div class="score-note">Two things do leave the device, and only if you set them up:</div>
-        <div class="score-note"><b>Apple Health.</b> In the iPhone app, Pacemade reads Apple Health on your phone and saves the workouts you log here back to it. Nothing is sent anywhere else.</div>
+        <div class="score-note"><b>Apple Health.</b> In the iPhone app, Uptempo reads Apple Health on your phone and saves the workouts you log here back to it. Nothing is sent anywhere else.</div>
         <div class="score-note"><b>Health Shortcut and personal sync.</b> Both are off until you turn them on. A Shortcut you set up sends the numbers you choose to your own server. Personal sync stores a copy of your plans and summary in your own cloud account.</div>
         <div class="score-note">No analytics, no ads, nothing sold. Clearing the app’s data deletes everything for good, so export a backup now and then.</div>
       </div>
     </div>
     <div class="group">
       <div class="group-head collapsible" data-collapse="legal" style="cursor:pointer;"><div class="group-title">Legal</div><span class="collapse-chevron" data-collapse="legal">▾</span></div><div class="fields collapsible-body" data-collapse="legal" style="display:none;">
-        <div class="score-note">Pacemade is not medical advice. Check with a doctor before you train hard.</div>
+        <div class="score-note">Uptempo is not medical advice. Check with a doctor before you train hard.</div>
         <details>
           <summary>Terms</summary>
           <div style="font-size:var(--fs-sm); line-height:1.5; margin-top:8px; max-height:400px; overflow-y:auto; padding:10px; border:1px solid var(--dim); border-radius:2px;">
 <div style="font-style:italic; opacity:0.7; font-size:var(--fs-tag); margin:4px 0;">Effective 10 December 2026</div>
 <h4 style="margin:16px 0 6px;">1. Licence</h4>
-<p style="margin:6px 0;">Pacemade is licensed to you under Apple’s standard licence agreement for apps, which you accept when you download it: <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">apple.com/legal/internet-services/itunes/dev/stdeula</a>.</p>
+<p style="margin:6px 0;">Uptempo is licensed to you under Apple’s standard licence agreement for apps, which you accept when you download it: <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">apple.com/legal/internet-services/itunes/dev/stdeula</a>.</p>
 <h4 style="margin:16px 0 6px;">2. Not medical advice</h4>
-<p style="margin:6px 0;">Pacemade gives general training and recovery information. It is not medical advice, and it does not replace a doctor, physiotherapist or other qualified professional. Check with a doctor before you start or push hard, especially if you have an injury, a health condition, or are pregnant. Stop and get advice if you feel chest pain, dizziness or unusual pain. Scores such as Charge are estimates, not diagnoses.</p>
+<p style="margin:6px 0;">Uptempo gives general training and recovery information. It is not medical advice, and it does not replace a doctor, physiotherapist or other qualified professional. Check with a doctor before you start or push hard, especially if you have an injury, a health condition, or are pregnant. Stop and get advice if you feel chest pain, dizziness or unusual pain. Scores such as Charge are estimates, not diagnoses.</p>
 <h4 style="margin:16px 0 6px;">3. Training is your call</h4>
-<p style="margin:6px 0;">You choose what to do and how hard. Pacemade’s suggestions, including those that work around an injury, are general and may not suit you. You train at your own risk.</p>
+<p style="margin:6px 0;">You choose what to do and how hard. Uptempo’s suggestions, including those that work around an injury, are general and may not suit you. You train at your own risk.</p>
 <h4 style="margin:16px 0 6px;">4. Subscriptions</h4>
 <p style="margin:6px 0;">If you subscribe, Apple bills you and renews the subscription automatically unless you cancel at least 24 hours before the period ends. You can manage or cancel it in iOS Settings under your Apple ID, then Subscriptions.</p>
 <h4 style="margin:16px 0 6px;">5. Your rights</h4>
@@ -10305,11 +10306,11 @@ if(!window.__pnHold)window.__curtain();
           <div style="font-size:var(--fs-sm); line-height:1.5; margin-top:8px; max-height:400px; overflow-y:auto; padding:10px; border:1px solid var(--dim); border-radius:2px;">
 <div style="font-style:italic; opacity:0.7; font-size:var(--fs-tag); margin:4px 0;">Effective 10 December 2026</div>
 <h4 style="margin:16px 0 6px;">1. Who this is from</h4>
-<p style="margin:6px 0;">Pacemade is made by an independent developer in Australia. In this policy, “we” means that developer. Contact details are at the bottom.</p>
+<p style="margin:6px 0;">Uptempo is made by an independent developer in Australia. In this policy, “we” means that developer. Contact details are at the bottom.</p>
 <h4 style="margin:16px 0 6px;">2. What the app handles</h4>
-<p style="margin:6px 0;"><b>What you type in:</b> morning check-ins, workouts and sets, runs, meals and water, body measurements, goals, injuries and notes.<br><b>What it reads from Apple Health, if you allow it:</b> sleep, heart rate, resting heart rate, respiratory rate, sleeping wrist temperature, body weight, body fat, VO2 max, steps, active energy and workouts. This includes data that devices such as Oura write into Apple Health.<br><b>What it saves to Apple Health:</b> the workouts you log in Pacemade (type, start and end time, estimated active calories, and distance for runs), so they count toward your Activity rings. You can turn this off in Settings, under Apple Health.</p>
+<p style="margin:6px 0;"><b>What you type in:</b> morning check-ins, workouts and sets, runs, meals and water, body measurements, goals, injuries and notes.<br><b>What it reads from Apple Health, if you allow it:</b> sleep, heart rate, resting heart rate, respiratory rate, sleeping wrist temperature, body weight, body fat, VO2 max, steps, active energy and workouts. This includes data that devices such as Oura write into Apple Health.<br><b>What it saves to Apple Health:</b> the workouts you log in Uptempo (type, start and end time, estimated active calories, and distance for runs), so they count toward your Activity rings. You can turn this off in Settings, under Apple Health.</p>
 <h4 style="margin:16px 0 6px;">3. Where it is kept</h4>
-<p style="margin:6px 0;">On your iPhone, in the app’s own storage. A small summary (today’s Charge) is shared with the Pacemade widget on your lock screen and home screen through an app group on the same phone. You do not need an account, and none of this is sent to us.</p>
+<p style="margin:6px 0;">On your iPhone, in the app’s own storage. A small summary (today’s Charge) is shared with the Uptempo widget on your lock screen and home screen through an app group on the same phone. You do not need an account, and none of this is sent to us.</p>
 <h4 style="margin:16px 0 6px;">4. What it is used for</h4>
 <p style="margin:6px 0;">To work out how recovered you are, plan and adjust your training, and show your history back to you. Nothing else.</p>
 <h4 style="margin:16px 0 6px;">5. What we never do</h4>
@@ -10319,9 +10320,9 @@ if(!window.__pnHold)window.__curtain();
 <h4 style="margin:16px 0 6px;">7. Notifications</h4>
 <p style="margin:6px 0;">Reminders are scheduled on your phone. They are off until you ask for one. Nothing is pushed from a server.</p>
 <h4 style="margin:16px 0 6px;">8. Your choices</h4>
-<p style="margin:6px 0;">Export all your data, or erase it, from Settings. Erasing is permanent. You can switch off Pacemade’s Apple Health access at any time in iOS Settings under Health, Data Access &amp; Devices. You can turn off notifications in iOS Settings.</p>
+<p style="margin:6px 0;">Export all your data, or erase it, from Settings. Erasing is permanent. You can switch off Uptempo’s Apple Health access at any time in iOS Settings under Health, Data Access &amp; Devices. You can turn off notifications in iOS Settings.</p>
 <h4 style="margin:16px 0 6px;">9. Children</h4>
-<p style="margin:6px 0;">Pacemade is not aimed at children under 16.</p>
+<p style="margin:6px 0;">Uptempo is not aimed at children under 16.</p>
 <h4 style="margin:16px 0 6px;">10. Privacy law</h4>
 <p style="margin:6px 0;">We handle personal information in line with the Australian Privacy Principles, and apply the same care to everyone wherever they live.</p>
 <h4 style="margin:16px 0 6px;">11. Changes</h4>
@@ -10534,7 +10535,7 @@ if(!window.__pnHold)window.__curtain();
   </div>
 </div>
 
-<div class="app-colophon"><div class="app-colophon-inner"><b>pacemade</b> — training, paced to you.</div></div>
+<div class="app-colophon"><div class="app-colophon-inner"><b>uptempo</b> <i>(adj.)</i> — at a quicker pace than before.</div></div>
 <!-- Today ends in the thing you do next rather than in a joke about the app. Same black
      block, same place; the definition still closes every other tab. -->
 <!-- The session, put away but not gone. Fixed to the bottom so it survives scrolling and tab
@@ -16069,7 +16070,7 @@ tabs.forEach(t=>{
     // Not over the launch curtain: wait until the logo has left.
     if(document.getElementById('curtain')){ setTimeout(show, 200); return; }
     const o=document.createElement('div'); o.id='discOverlay'; o.setAttribute('role','dialog'); o.setAttribute('aria-modal','true'); o.setAttribute('aria-label','Before you start');
-    o.innerHTML='<div class="disc-card"><div class="disc-k">Before you start</div><h2>Pacemade is not medical advice.</h2>'
+    o.innerHTML='<div class="disc-card"><div class="disc-k">Before you start</div><h2>Uptempo is not medical advice.</h2>'
       +'<p>It gives general training guidance and can’t replace a doctor. Check with one before you train hard, especially with an injury or health condition. Stop and get advice if you feel chest pain, dizziness or unusual pain.</p>'
       +'<p class="disc-s">Your data stays on this phone. No account, no ads. Full policy: Settings, Legal.</p>'
       +'<button type="button" class="disc-ok">I understand</button></div>';
@@ -16793,7 +16794,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.30.341';
+const APP_VERSION = '2026.11.30.342';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -17189,6 +17190,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.11.30.342': 'Pacemade is now Uptempo: a new name and a new icon, three volt leaves on black, on the home screen, the launch screen, the widget, notifications and the legal text. Your data and your widget carry straight over. If you added the web app to your home screen, add it again once for the new name and icon.',
   '2026.11.30.341': 'Workout screens show big minutes and a tick per set. Sunday opens a week in review. 88 new exercise figures. Logged workouts go to Apple Health for your Activity rings (Settings to turn off). Rides, classes and sport from your watch count as training load. Heart rate sizes runs and lifts. Overnight blood oxygen joins the illness check. Run warm-up time no longer counts the jog twice.',
   '2026.11.30.340': 'Leg press and any lift with no weight yet: tapping Kg opens weight. Toasts wait for the rest timer and check-in. PR badge sits under the set number. Hurt something is top right of the log sheet. One buzz per tap. Done button readable on the older done screen.',
   '2026.11.30.339': 'Rest timer in White and Black: a big number and one line of ticks, with the next exercise above the buttons. No ring, no eyes.',
@@ -18417,7 +18419,7 @@ function renderNativeHealthStatus(message){
   const lastTxt = last ? new Date(last).toLocaleString([], { weekday:'short', hour:'2-digit', minute:'2-digit' }) : null;
   el.innerHTML = nativeHealthOn()
     ? `<div class="score-note">Apple Health \u00b7 connected${lastTxt ? ` \u00b7 last read ${lastTxt}` : ''}</div>
-       <div class="score-note">Read every time you open the app. To change what Pacemade can see, go to the Health app \u2192 your profile \u2192 Apps \u2192 Pacemade.</div>
+       <div class="score-note">Read every time you open the app. To change what Uptempo can see, go to the Health app \u2192 your profile \u2192 Apps \u2192 Uptempo.</div>
        ${message ? `<div class="score-note" style="font-family:var(--mono); font-size:var(--fs-tag);">${message}</div>` : ''}
        <div class="score-note" id="nativeHealthSources"></div>
        <div class="score-note" id="nativeHealthScale"></div>
@@ -18425,10 +18427,10 @@ function renderNativeHealthStatus(message){
          <input type="checkbox" id="healthWriteToggle" style="width:auto; flex:none;"${(()=>{ try{ return localStorage.getItem('settings:healthWrite') !== 'off'; } catch(e){ return true; } })() ? ' checked' : ''}>
          <span style="font-size:var(--fs-sm);">Send my workouts to Apple Health (counts toward Activity rings)</span>
        </label>
-       ${(()=>{ try{ return localStorage.getItem('settings:healthWriteDenied') === '1'; } catch(e){ return false; } })() ? '<div class="score-note">Health is not letting Pacemade save workouts. Turn on Workouts and Active Energy in the Health app \u2192 your profile \u2192 Apps \u2192 Pacemade.</div>' : ''}
+       ${(()=>{ try{ return localStorage.getItem('settings:healthWriteDenied') === '1'; } catch(e){ return false; } })() ? '<div class="score-note">Health is not letting Uptempo save workouts. Turn on Workouts and Active Energy in the Health app \u2192 your profile \u2192 Apps \u2192 Uptempo.</div>' : ''}
        <button id="nativeHealthSyncBtn" class="small">Read Apple Health now</button>`
     : `<div class="score-note">Apple Health</div>
-       <div class="score-note">Let Pacemade read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your Oura and Garmin apps put there. It fills days you have not logged yourself, and saves the workouts you log here to Health so they count toward your rings.</div>
+       <div class="score-note">Let Uptempo read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your Oura and Garmin apps put there. It fills days you have not logged yourself, and saves the workouts you log here to Health so they count toward your rings.</div>
        ${message ? `<div class="score-note" style="font-family:var(--mono); font-size:var(--fs-tag);">${message}</div>` : ''}
        <button id="nativeHealthConnectBtn" class="small">Connect Apple Health</button>`;
   const say = r => r.error ? `Failed: ${r.error}` : r.synced ? `Filled ${r.synced} day${r.synced === 1 ? '' : 's'}` : 'Nothing new to fill';
@@ -18467,7 +18469,7 @@ function renderNativeHealthStatus(message){
       const dayName = d => new Date(d + 'T12:00:00').toLocaleDateString([], { weekday:'short', day:'numeric', month:'short' });
       if(ah) wOut.textContent = `Scale: ${ah.w} kg on ${dayName(ah.d)}, from Apple Health.`;
       else if(seen && seen.latest) wOut.textContent = `Apple Health has ${seen.latest.kg} kg on ${dayName(seen.latest.date)}, but you entered a weight for that day yourself, so yours is kept. Delete that entry to use the scale.`;
-      else if(seen) wOut.textContent = 'No weight came from Apple Health in the last two weeks. Check Health \u2192 your profile \u2192 Apps \u2192 Pacemade that Weight is on, and that your scale\u2019s own app is set to write to Apple Health.';
+      else if(seen) wOut.textContent = 'No weight came from Apple Health in the last two weeks. Check Health \u2192 your profile \u2192 Apps \u2192 Uptempo that Weight is on, and that your scale\u2019s own app is set to write to Apple Health.';
     } catch(err){}
   })().catch(()=>{});
   const conn = document.getElementById('nativeHealthConnectBtn');
@@ -18475,7 +18477,7 @@ function renderNativeHealthStatus(message){
   const hw = document.getElementById('healthWriteToggle');
   if(hw) hw.addEventListener('change', ()=>{
     try{ localStorage.setItem('settings:healthWrite', hw.checked ? 'on' : 'off'); } catch(e){}
-    showToast(hw.checked ? 'Workouts will go to Apple Health' : 'Workouts stay in Pacemade');
+    showToast(hw.checked ? 'Workouts will go to Apple Health' : 'Workouts stay in Uptempo');
   });
   const sync = document.getElementById('nativeHealthSyncBtn');
   if(sync) sync.addEventListener('click', async ()=>{ renderNativeHealthStatus('Reading...'); renderNativeHealthStatus(say(await syncNativeHealth(14))); });
@@ -23884,7 +23886,7 @@ function renderWidgetStatus(){
   if(!WidgetBridge){
     let note = document.getElementById('widgetStatus');
     if(!note){ note = document.createElement('div'); note.id = 'widgetStatus'; note.className = 'score-note'; host.appendChild(note); }
-    note.textContent = 'This is the web version. The widget, haptics, Live Activity and Apple Health need the Pacemade app from TestFlight.';
+    note.textContent = 'This is the web version. The widget, haptics, Live Activity and Apple Health need the Uptempo app from TestFlight.';
     /* What the page itself can see, so a copy of the app that thinks it is the web version
        can say why: its address, whether Capacitor's bridge script arrived, the platform it
        reports, whether the iOS message channel is there, and the plugins it lists. */
@@ -24057,7 +24059,7 @@ async function renderBedtimeNote(){
         showToast(`Reminder set for ${hm}, and before each hard day from now on`);
         renderBedtimeNote().catch(()=>{});
       } else {
-        showToast(r && r.denied ? 'Notifications are off for Pacemade: turn them on in the iPhone\u2019s Settings' : 'No reminder set');
+        showToast(r && r.denied ? 'Notifications are off for Uptempo: turn them on in the iPhone\u2019s Settings' : 'No reminder set');
       }
     });
   }
@@ -27320,7 +27322,7 @@ const ICS_SLOT_HOUR = { am: 7, pm: 17 };
 const ICS_DEFAULT_DURATION_MIN = 45;
 document.getElementById('exportCalendarBtn').addEventListener('click', async ()=>{
   const stamp = icsStamp(new Date());
-  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//PACEMADE//Training Plan//EN'];
+  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//UPTEMPO//Training Plan//EN'];
   // Same inputs the Today estimate itself uses (see the comment on that call) — your own
   // pace and set counts, not the placeholder table, so the exported length matches what the
   // app would tell you about the same session if you looked at it on Today.
@@ -27341,13 +27343,13 @@ document.getElementById('exportCalendarBtn').addEventListener('click', async ()=
         let mins = estimateSessionDuration(block, personalPace, personalSets, sessionLength);
         if(mins == null || mins <= 0) mins = ICS_DEFAULT_DURATION_MIN;
         const end = new Date(start.getTime() + mins * 60000);
-        lines.push('BEGIN:VEVENT',`UID:dogfood-${date}-${slot}@local`,`DTSTAMP:${stamp}`,`DTSTART:${icsLocalStamp(start)}`,`DTEND:${icsLocalStamp(end)}`,`SUMMARY:${icsEscapeText('Dogfood — ' + sessionTitle(block))}`,'END:VEVENT');
+        lines.push('BEGIN:VEVENT',`UID:dogfood-${date}-${slot}@local`,`DTSTAMP:${stamp}`,`DTSTART:${icsLocalStamp(start)}`,`DTEND:${icsLocalStamp(end)}`,`SUMMARY:${icsEscapeText('Uptempo — ' + sessionTitle(block))}`,'END:VEVENT');
       }catch(e){}
     }
   }
   lines.push('END:VCALENDAR');
   const url = URL.createObjectURL(new Blob([lines.join('\r\n')], {type:'text/calendar'}));
-  const a = document.createElement('a'); a.href = url; a.download = 'pacemade-training-plan.ics'; a.click();
+  const a = document.createElement('a'); a.href = url; a.download = 'uptempo-training-plan.ics'; a.click();
   // Safari cancels an in-flight download if the object URL is revoked in the same tick as
   // the click that started it — the revoke has to outlive the click handler, not follow it
   // immediately. A timeout, not a load/click event on `a`, because a downloaded (not
@@ -55850,7 +55852,7 @@ document.getElementById('exportAllBtn').addEventListener('click', async ()=>{
     /* AS A FILE. In the iPhone app a download link does nothing, so the backup goes to the share
        sheet as a file: Save to Files puts it in iCloud Drive, which outlives the app and the
        phone. In a browser it downloads as before. */
-    const filename = `dogfood-backup-${todayStr}.json`;
+    const filename = `uptempo-backup-${todayStr}.json`;
     if(BackupNative){
       try{
         const r = await BackupNative.share({ text: json, filename });
@@ -55886,7 +55888,7 @@ const BackupNative = (()=>{ try{ return nativePlugin('Backup'); } catch(e){ retu
       if(!r || r.cancelled || !r.text) return;
       document.getElementById('bulkImportInput').value = r.text;
       let n = null; try{ n = Object.keys(JSON.parse(r.text)).length; } catch(e){}
-      result.textContent = n != null ? `${r.name || 'Backup'} loaded: ${n} keys. Tap Import to restore it (what is here now is kept as a snapshot first).` : 'That file is not a Dogfood backup.';
+      result.textContent = n != null ? `${r.name || 'Backup'} loaded: ${n} keys. Tap Import to restore it (what is here now is kept as a snapshot first).` : 'That file is not an Uptempo backup.';
       result.style.color = '';
     } catch(e){ result.textContent = 'Could not open that file.'; }
   });
@@ -56738,7 +56740,8 @@ document.addEventListener('click', function(e){
     else new MutationObserver(function(m,ob){ var d=document.getElementById('s2done'); if(d){ hook(d); ob.disconnect(); } }).observe(document.body,{childList:true});
   })();
   /* SHARE CARD: a picture of a moment (a new best, a finished session, the week) on a contour background, drawn on a canvas and handed to the share sheet. Falls back to a picture you can press and hold. */
-  var ST_LOGO=["M161.0 222.0Q145.0 222.0 152.9 208.1L242.5 48.8Q270.0 0.0 326.0 0.0L783.0 0.0Q799.0 0.0 791.1 13.9L682.8 206.3Q674.0 222.0 660.3 210.3L583.3 144.5Q578.0 140.0 572.7 144.5L498.7 207.7Q482.0 222.0 465.3 207.7L391.3 144.5Q386.0 140.0 380.7 144.5L306.7 207.7Q290.0 222.0 268.0 222.0Z","M16.0 482.0Q0.0 482.0 7.9 468.1L97.5 308.8Q125.0 260.0 181.0 260.0L638.0 260.0Q654.0 260.0 646.1 273.9L537.8 466.3Q529.0 482.0 515.3 470.3L438.3 404.5Q433.0 400.0 427.7 404.5L353.7 467.7Q337.0 482.0 320.3 467.7L246.3 404.5Q241.0 400.0 235.7 404.5L161.7 467.7Q145.0 482.0 123.0 482.0Z"];
+  /* Uptempo's mark (tools/uptempo-mark.mjs): each leaf's centre and height in its 22 22 706 330 viewBox; a rounded rectangle 1.12 times as wide, corners 0.26 of the height, skewed -34 degrees and turned -19. */
+  var ST_MARK=[[127,262,118],[337,210,146],[585,150,178]];
   async function stShareCard(o){
     try{ await document.fonts.load('300 100px Inter'); }catch(e){}
     var W=1080,H=1350,c=document.createElement('canvas'); c.width=W; c.height=H; var x=c.getContext('2d');
@@ -56759,10 +56762,10 @@ document.addEventListener('click', function(e){
     x.font='400 44px '+FONT; x.fillStyle=ink; y+=40;
     (o.lines||[]).slice(0,4).forEach(function(t){ x.globalAlpha=.85; x.fillText(String(t),80,y); y+=64; }); x.globalAlpha=1;
     /* the mark and the name, bottom left */
-    x.save(); x.translate(80,H-215); var ks=130/799; x.scale(ks,ks); x.fillStyle=ink; ST_LOGO.forEach(function(p){ x.fill(new Path2D(p)); }); x.restore();
-    x.font='500 30px '+FONT; x.fillStyle=dim; if('letterSpacing' in x) x.letterSpacing='4px'; x.fillText('PACEMADE',80,H-80);
+    x.save(); x.translate(80,H-207); var ks=150/706; x.scale(ks,ks); x.translate(-22,-22); x.fillStyle=ink; ST_MARK.forEach(function(l){ var h=l[2], w=h*1.12; x.save(); x.translate(l[0],l[1]); x.rotate(-19*Math.PI/180); x.transform(1,0,Math.tan(-34*Math.PI/180),1,0,0); x.beginPath(); if(x.roundRect) x.roundRect(-w/2,-h/2,w,h,h*.26); else x.rect(-w/2,-h/2,w,h); x.fill(); x.restore(); }); x.restore();
+    x.font='500 30px '+FONT; x.fillStyle=dim; if('letterSpacing' in x) x.letterSpacing='4px'; x.fillText('UPTEMPO',80,H-80);
     var blob=await new Promise(function(r){ c.toBlob(r,'image/png'); }); if(!blob) return;
-    var file=null; try{ file=new File([blob],'dogfood.png',{type:'image/png'}); }catch(e){}
+    var file=null; try{ file=new File([blob],'uptempo.png',{type:'image/png'}); }catch(e){}
     if(file&&navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file]}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
     var url=URL.createObjectURL(blob), ov=document.createElement('div');
     ov.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px';
@@ -56888,7 +56891,7 @@ document.addEventListener('click', function(e){
       return;
     }
     if(STUDIO){ var mk=banner.querySelector('.st-mark'); if(!mk){ mk=document.createElement('span'); mk.className='st-mark'; mk.setAttribute('aria-hidden','true'); banner.appendChild(mk); }
-      if(!banner.querySelector('.st-logo')){ var lg=document.createElement('span'); lg.className='st-logo'; lg.setAttribute('role','img'); lg.setAttribute('aria-label','Pacemade'); lg.innerHTML='<svg viewBox="0 0 799 482" aria-hidden="true"><path class="pa" d="M161.0 222.0Q145.0 222.0 152.9 208.1L242.5 48.8Q270.0 0.0 326.0 0.0L783.0 0.0Q799.0 0.0 791.1 13.9L682.8 206.3Q674.0 222.0 660.3 210.3L583.3 144.5Q578.0 140.0 572.7 144.5L498.7 207.7Q482.0 222.0 465.3 207.7L391.3 144.5Q386.0 140.0 380.7 144.5L306.7 207.7Q290.0 222.0 268.0 222.0Z"/><path class="pb" d="M16.0 482.0Q0.0 482.0 7.9 468.1L97.5 308.8Q125.0 260.0 181.0 260.0L638.0 260.0Q654.0 260.0 646.1 273.9L537.8 466.3Q529.0 482.0 515.3 470.3L438.3 404.5Q433.0 400.0 427.7 404.5L353.7 467.7Q337.0 482.0 320.3 467.7L246.3 404.5Q241.0 400.0 235.7 404.5L161.7 467.7Q145.0 482.0 123.0 482.0Z"/></svg>'; banner.appendChild(lg); }
+      if(!banner.querySelector('.st-logo')){ var lg=document.createElement('span'); lg.className='st-logo'; lg.setAttribute('role','img'); lg.setAttribute('aria-label','Uptempo'); lg.innerHTML='<svg viewBox="22 22 706 330" aria-hidden="true"><g class="pa"><g transform="translate(127 262) rotate(-19) skewX(-34)"><rect x="-66.1" y="-59.0" width="132.2" height="118" rx="30.7"/></g></g><g class="pb"><g transform="translate(337 210) rotate(-19) skewX(-34)"><rect x="-81.8" y="-73.0" width="163.5" height="146" rx="38.0"/></g></g><g class="pc"><g transform="translate(585 150) rotate(-19) skewX(-34)"><rect x="-99.7" y="-89.0" width="199.4" height="178" rx="46.3"/></g></g></svg>'; banner.appendChild(lg); }
       mk.textContent=({insights:'01 — Train',fuel:'02 — Fuel',recover:'03 — Recover',plan:'04 — Build',data:'05 — Track'})[name]||''; }
     if(STUDIO&&!PN){ stFresh(); setTimeout(function(){ var h=document.querySelector('#panel-'+name+' .s3-hero'); if(h) stIntro(h,'hero'); },20); paintStudio(t.art,name); setTimeout(function(){ try{ stRefresh(); }catch(e){} },250); return; }
     if(PN){ stFresh(); setTimeout(function(){ var h=document.querySelector('#panel-'+name+' .s3-hero'); if(h) stIntro(h,'hero'); },20); setTimeout(function(){ try{ stRefresh(); }catch(e){} },250); [300,900,2000].forEach(function(d){ setTimeout(pnFit,d); }); }
@@ -60718,7 +60721,7 @@ document.addEventListener('click', function(e){
   async function makeKey(scope){
     try{
       var raw=await (await sbFetch('/rest/v1/rpc/create_agent_token',{method:'POST',body:JSON.stringify({p_scope:scope,p_label:scope==='read'?'coach (plans + data)':'coach (plans)'})})).json();
-      var how='PACEMADE coach access\nKey: '+raw+'\nSend a plan:  POST '+SB+'/rest/v1/rpc/submit_plan\n  headers: apikey: '+SBK+' ; Content-Type: application/json\n  body: {"p_token":"'+raw+'","p_plan":<plan.json contents>}\nRead current plan: POST '+SB+'/rest/v1/rpc/read_plan  body {"p_token":"'+raw+'"}'+(scope==='read'?'\nRead data: POST '+SB+'/rest/v1/rpc/read_export  body {"p_token":"'+raw+'"}':'')+'\nPlans are proposals; the app asks before applying.';
+      var how='UPTEMPO coach access\nKey: '+raw+'\nSend a plan:  POST '+SB+'/rest/v1/rpc/submit_plan\n  headers: apikey: '+SBK+' ; Content-Type: application/json\n  body: {"p_token":"'+raw+'","p_plan":<plan.json contents>}\nRead current plan: POST '+SB+'/rest/v1/rpc/read_plan  body {"p_token":"'+raw+'"}'+(scope==='read'?'\nRead data: POST '+SB+'/rest/v1/rpc/read_export  body {"p_token":"'+raw+'"}':'')+'\nPlans are proposals; the app asks before applying.';
       var o=sheet('<h3>Coach key</h3><p class="sx-note">Shown once. Copy it now and give it to your coach.</p><textarea readonly style="width:100%;height:220px;font-size:12px;background:transparent;color:inherit;border-radius:10px;padding:8px;">'+esc(how)+'</textarea><div class="sx-btns"><button type="button" data-a="copy" class="go">Copy</button><button type="button" data-a="close">Done</button></div>');
       o.addEventListener('click',function(ev){ var a=ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-a'); if(a==='close') closeSheet(); if(a==='copy'){ try{ navigator.clipboard.writeText(how); toast('Copied'); }catch(e){ o.querySelector('textarea').select(); toast('Select and copy'); } } });
       await loadTokens(); var g=document.getElementById('syncGroup'); if(g) g.dataset.h=''; paintSettings();

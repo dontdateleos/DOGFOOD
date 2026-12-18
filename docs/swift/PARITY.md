@@ -15,7 +15,7 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Band per tab, tone change, band sweep | built | the status bar's strip fades to the new colour over 240 ms as the band sweeps |
 | White and Studio Black themes | built | |
 | Contour lines: draw-in, breath, Charge amplitude, seed per tab, redraw tick | built | the lines follow a tab's scroll at half speed, a flick pushing them up to 60 pt (iOS 18 and later; iOS 17 keeps them still) |
-| Launch curtain (lockup, slabs split, letters) and launch-in (wash, rows, nav, lines) | built | launch ground is light in Black |
+| Launch curtain (the mark over UPTEMPO on ink: settle, push, split; leaves and letters leave left and right) and launch-in (wash, rows, nav, lines) | built | ink in both themes, as the launch image |
 | Rows rise on tab change and first show | built | |
 | Swipe between tabs, its ticks | built | the next tab peeks in beside the dragged page and the lines drift at 0.22; the band blends between the two tabs' colours with the finger, and no sweep or rise follows a landed swipe |
 | Toasts rising from the tap point, Undo toasts | built | |

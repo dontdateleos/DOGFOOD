@@ -179,11 +179,11 @@ struct WeekBars: View {
     }
 }
 
-/// "Pacemade — training, paced to you." at the foot of a panel.
+/// "uptempo (adj.) — at a quicker pace than before." at the foot of a panel.
 struct Colophon: View {
     let theme: Theme
     var body: some View {
-        Text("PACEMADE \u{2014} TRAINING, PACED TO YOU.").studio(10, 500, tracking: 1.6)
+        Text("UPTEMPO (ADJ.) \u{2014} AT A QUICKER PACE THAN BEFORE.").studio(10, 500, tracking: 1.6)
             .foregroundStyle(theme.ink).opacity(0.32).frame(height: 12).frame(maxWidth: .infinity)
     }
 }

@@ -1,5 +1,5 @@
 {
- "generatedFrom": "2026.11.30.341",
+ "generatedFrom": "2026.11.30.342",
  "generatedBy": "tools/spec-dump.mjs",
  "constants": {
   "EYE_ANIM": {
@@ -1610,7 +1610,7 @@
    "DEC"
   ],
   "EPOCH_SANE": 946684800000,
-  "APP_VERSION": "2026.11.30.341",
+  "APP_VERSION": "2026.11.30.342",
   "APP_NOTES": {
    "2026.08.31.229": "A chart with nothing in it says why, and names the tab to log it on.",
    "2026.08.31.232": "Recent entries moved next to the form it fills, and repaints when you open it.",
@@ -1988,6 +1988,7 @@
    "2026.10.20.001": "New tab: Plan, between Today and Body. Three rows, one line each — which block you are in and what comes next, your goals, and your sport — and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.",
    "2026.10.20.002": "Icons. The week calendar shows each session as a shape instead of a letter — a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.",
    "2026.10.20.003": "Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport — a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks — and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today’s weight. When you are off target, Today says so under the block line.",
+   "2026.11.30.342": "Pacemade is now Uptempo: a new name and a new icon, three volt leaves on black, on the home screen, the launch screen, the widget, notifications and the legal text. Your data and your widget carry straight over. If you added the web app to your home screen, add it again once for the new name and icon.",
    "2026.11.30.341": "Workout screens show big minutes and a tick per set. Sunday opens a week in review. 88 new exercise figures. Logged workouts go to Apple Health for your Activity rings (Settings to turn off). Rides, classes and sport from your watch count as training load. Heart rate sizes runs and lifts. Overnight blood oxygen joins the illness check. Run warm-up time no longer counts the jog twice.",
    "2026.11.30.340": "Leg press and any lift with no weight yet: tapping Kg opens weight. Toasts wait for the rest timer and check-in. PR badge sits under the set number. Hurt something is top right of the log sheet. One buzz per tap. Done button readable on the older done screen.",
    "2026.11.30.339": "Rest timer in White and Black: a big number and one line of ticks, with the next exercise above the buttons. No ring, no eyes.",
@@ -2520,7 +2521,7 @@
   },
   "HEADER_MARK": "medium",
   "TAB_TITLES": {},
-  "WORDMARK_HTML": "<div class=\"logo-line\"><span style=\"margin-right:-0.01em;\">D</span><span style=\"margin-right:-0.03em;\">o</span><span>g</span><span style=\"margin-right:-0.04em;\">f</span><span style=\"margin-right:0.005em;\">o</span><span style=\"margin-right:-0.025em;\">o</span><span>d</span><i class=\"tm\" aria-hidden=\"true\"><svg viewBox=\"0 0 20 20\"><circle cx=\"10\" cy=\"10\" r=\"10\" style=\"fill:var(--mark-shell)\"></circle></svg></i></div>",
+  "WORDMARK_HTML": "<div class=\"logo-line\"><span>U</span><span>p</span><span style=\"margin-right:-0.01em;\">t</span><span>e</span><span>m</span><span>p</span><span>o</span><i class=\"tm tm-up\" aria-hidden=\"true\"><svg viewBox=\"22 22 706 330\"><g fill=\"currentColor\"><g transform=\"translate(127 262) rotate(-19) skewX(-34)\"><rect x=\"-66.1\" y=\"-59.0\" width=\"132.2\" height=\"118\" rx=\"30.7\"></rect></g><g transform=\"translate(337 210) rotate(-19) skewX(-34)\"><rect x=\"-81.8\" y=\"-73.0\" width=\"163.5\" height=\"146\" rx=\"38.0\"></rect></g><g transform=\"translate(585 150) rotate(-19) skewX(-34)\"><rect x=\"-99.7\" y=\"-89.0\" width=\"199.4\" height=\"178\" rx=\"46.3\"></rect></g></g></svg></i></div>",
   "SHIFT_MS": 560,
   "CONFIRM_FILL_STEPS": 14,
   "SIG_TAU": 7,

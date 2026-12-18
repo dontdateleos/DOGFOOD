@@ -85,7 +85,7 @@ public struct SettingsScreen {
     public func diagnostics(version: String, day: AppDay) -> String {
         var fam: [String: Int] = [:]
         for k in records.keys { fam[String(k.split(separator: ":").first ?? ""), default: 0] += 1 }
-        return (["Pacemade \u{03B2} \(version)", "Day \(day.today) (\(day.timeZone.identifier))", "Records \(records.keys.count)"]
+        return (["Uptempo \u{03B2} \(version)", "Day \(day.today) (\(day.timeZone.identifier))", "Records \(records.keys.count)"]
                 + fam.keys.sorted().map { "\($0): \(fam[$0]!)" }).joined(separator: "\n")
     }
 
@@ -94,31 +94,31 @@ public struct SettingsScreen {
     public static let dataGoes = [
         "Everything you log stays on this device. You don\u{2019}t need an account, and nothing is copied online unless you turn on personal sync. Nobody else can see it.",
         "Two things do leave the device, and only if you set them up:",
-        "Apple Health. Pacemade reads Apple Health on your phone and saves the workouts you log here back to it. Nothing is sent anywhere else.",
+        "Apple Health. Uptempo reads Apple Health on your phone and saves the workouts you log here back to it. Nothing is sent anywhere else.",
         "Personal sync. Off until you turn it on. It stores a copy of your plans and summary in your own cloud account, or in a folder you choose.",
         "No analytics, no ads, nothing sold. Clearing the app\u{2019}s data deletes everything for good, so export a backup now and then.",
     ]
-    public static let legalNote = "Pacemade is not medical advice. Check with a doctor before you train hard."
+    public static let legalNote = "Uptempo is not medical advice. Check with a doctor before you train hard."
     /// Legal › Terms and Privacy policy, word for word from the old app (each opens as its own fold).
     public static let legalEffective = "Effective 10 December 2026"
     public static let terms: [(String, String)] = [
-        ("1. Licence", "Pacemade is licensed to you under Apple\u{2019}s standard licence agreement for apps, which you accept when you download it: apple.com/legal/internet-services/itunes/dev/stdeula."),
-        ("2. Not medical advice", "Pacemade gives general training and recovery information. It is not medical advice, and it does not replace a doctor, physiotherapist or other qualified professional. Check with a doctor before you start or push hard, especially if you have an injury, a health condition, or are pregnant. Stop and get advice if you feel chest pain, dizziness or unusual pain. Scores such as Charge are estimates, not diagnoses."),
-        ("3. Training is your call", "You choose what to do and how hard. Pacemade\u{2019}s suggestions, including those that work around an injury, are general and may not suit you. You train at your own risk."),
+        ("1. Licence", "Uptempo is licensed to you under Apple\u{2019}s standard licence agreement for apps, which you accept when you download it: apple.com/legal/internet-services/itunes/dev/stdeula."),
+        ("2. Not medical advice", "Uptempo gives general training and recovery information. It is not medical advice, and it does not replace a doctor, physiotherapist or other qualified professional. Check with a doctor before you start or push hard, especially if you have an injury, a health condition, or are pregnant. Stop and get advice if you feel chest pain, dizziness or unusual pain. Scores such as Charge are estimates, not diagnoses."),
+        ("3. Training is your call", "You choose what to do and how hard. Uptempo\u{2019}s suggestions, including those that work around an injury, are general and may not suit you. You train at your own risk."),
         ("4. Subscriptions", "If you subscribe, Apple bills you and renews the subscription automatically unless you cancel at least 24 hours before the period ends. You can manage or cancel it in iOS Settings under your Apple ID, then Subscriptions."),
         ("5. Your rights", "The app is provided as it is. Nothing in these terms limits any right you have under the Australian Consumer Law or other law that cannot be excluded."),
         ("Contact", "Questions, or a request to delete data we hold: open an issue at github.com/dontdateleos/dogfood/issues (public, so please leave out personal details). Your data lives only on your phone, so there is nothing on our side to delete."),
     ]
     public static let privacy: [(String, String)] = [
-        ("1. Who this is from", "Pacemade is made by an independent developer in Australia. In this policy, \u{201C}we\u{201D} means that developer. Contact details are at the bottom."),
-        ("2. What the app handles", "What you type in: morning check-ins, workouts and sets, runs, meals and water, body measurements, goals, injuries and notes.\nWhat it reads from Apple Health, if you allow it: sleep, heart rate, resting heart rate, respiratory rate, sleeping wrist temperature, body weight, body fat, VO2 max, steps, active energy and workouts. This includes data that devices such as Oura write into Apple Health.\nWhat it saves to Apple Health: the workouts you log in Pacemade (type, start and end time, estimated active calories, and distance for runs), so they count toward your Activity rings. You can turn this off in Settings, under Apple Health."),
-        ("3. Where it is kept", "On your iPhone, in the app\u{2019}s own storage. A small summary (today\u{2019}s Charge) is shared with the Pacemade widget on your lock screen and home screen through an app group on the same phone. You do not need an account, and none of this is sent to us."),
+        ("1. Who this is from", "Uptempo is made by an independent developer in Australia. In this policy, \u{201C}we\u{201D} means that developer. Contact details are at the bottom."),
+        ("2. What the app handles", "What you type in: morning check-ins, workouts and sets, runs, meals and water, body measurements, goals, injuries and notes.\nWhat it reads from Apple Health, if you allow it: sleep, heart rate, resting heart rate, respiratory rate, sleeping wrist temperature, body weight, body fat, VO2 max, steps, active energy and workouts. This includes data that devices such as Oura write into Apple Health.\nWhat it saves to Apple Health: the workouts you log in Uptempo (type, start and end time, estimated active calories, and distance for runs), so they count toward your Activity rings. You can turn this off in Settings, under Apple Health."),
+        ("3. Where it is kept", "On your iPhone, in the app\u{2019}s own storage. A small summary (today\u{2019}s Charge) is shared with the Uptempo widget on your lock screen and home screen through an app group on the same phone. You do not need an account, and none of this is sent to us."),
         ("4. What it is used for", "To work out how recovered you are, plan and adjust your training, and show your history back to you. Nothing else."),
         ("5. What we never do", "No ads. No analytics or tracking. No selling or sharing your data. Health data is never used for advertising or passed to anyone."),
         ("6. Things that can leave your phone, only if you turn them on", "Backups. When you export your data, the file goes where you choose in the iOS share sheet.\nHealth Shortcut. Off by default. If you set up a Shortcut to send numbers to your own server, they go where you point it.\nPersonal sync. An advanced setting that is off by default. If you turn it on and create an account, your email address and the plan and summary data the app exports are stored with our cloud provider, Supabase, so that a coach tool you control can read them. You can sign out at any time."),
         ("7. Notifications", "Reminders are scheduled on your phone. They are off until you ask for one. Nothing is pushed from a server."),
-        ("8. Your choices", "Export all your data, or erase it, from Settings. Erasing is permanent. You can switch off Pacemade\u{2019}s Apple Health access at any time in iOS Settings under Health, Data Access & Devices. You can turn off notifications in iOS Settings."),
-        ("9. Children", "Pacemade is not aimed at children under 16."),
+        ("8. Your choices", "Export all your data, or erase it, from Settings. Erasing is permanent. You can switch off Uptempo\u{2019}s Apple Health access at any time in iOS Settings under Health, Data Access & Devices. You can turn off notifications in iOS Settings."),
+        ("9. Children", "Uptempo is not aimed at children under 16."),
         ("10. Privacy law", "We handle personal information in line with the Australian Privacy Principles, and apply the same care to everyone wherever they live."),
         ("11. Changes", "If this policy changes in a way that matters, the app will say so before the change takes effect. The date at the top is the date of the latest version."),
         ("Contact", "Questions, or a request to delete data we hold: open an issue at github.com/dontdateleos/dogfood/issues (public, so please leave out personal details). Your data lives only on your phone, so there is nothing on our side to delete."),

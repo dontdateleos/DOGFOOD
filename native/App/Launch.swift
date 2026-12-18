@@ -10,6 +10,7 @@ import AppCore
      -PMScreen train|fuel|recover|build|track|log|loglifts|logcooldown|rest|settings|backup|program|block|onboarding
                                    open on this screen (onboarding: Train, launched without -PMSample
                                    and with -PMInMemory, so the store is empty and the first run shows)
+                                   launch: the launch curtain held on its settled frame
      -PMInMemory YES               a store that is not kept
 
    The screenshot job passes the first four, so the screens show the sample on the day the web

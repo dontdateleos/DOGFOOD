@@ -1,9 +1,13 @@
-# Pacemade, the Swift app. XcodeGen makes Pacemade.xcodeproj from this file, so the project file
+# Uptempo, the Swift app. XcodeGen makes Pacemade.xcodeproj from this file, so the project file
 # is generated, never hand-merged:  cd native && xcodegen generate
 #
 # It REPLACES the current Capacitor app (ios/App) on TestFlight, under the same id,
 # com.touringgroup.dogfood, and on its first launch imports that app's data from WebKit's files
 # (AppModel.init; the old files are only read, so an older build still finds them).
+#
+# The app shows as Uptempo (CFBundleDisplayName). The targets, the scheme, Pacemade.xcodeproj and
+# Pacemade.app keep the name they had when the app was called Pacemade: the workflows build them by
+# that name, and nobody sees it.
 #
 # Two targets:
 #   Pacemade        the app (App/, Shared/, Support/; the icon and launch image are the current
@@ -74,7 +78,7 @@ targets:
     info:
       path: Pacemade-Info.plist
       properties:
-        CFBundleDisplayName: "Pacemade"
+        CFBundleDisplayName: "Uptempo"
         # XcodeGen writes 1.0 and 1 unless told: take the build settings, so the upload carries
         # MARKETING_VERSION and the workflow's CURRENT_PROJECT_VERSION (build 1.0 (1) went up without).
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
@@ -86,7 +90,7 @@ targets:
           - Inter-Light.ttf
           - Inter-Regular.ttf
           - Inter-Medium.ttf
-        # The current app's launch screen: its Splash image on the paper colour.
+        # The launch screen: its Splash image (the mark over UPTEMPO) on ink, as the current app's.
         UILaunchStoryboardName: LaunchScreen
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
@@ -103,8 +107,8 @@ targets:
         NSSupportsLiveActivities: true
         # Apple Health, read as the current app's HealthBridge reads it, and the workouts logged
         # here written back (HealthWriter.swift). The same words as the current app.
-        NSHealthShareUsageDescription: "Pacemade reads your sleep, heart rate, resting heart rate, breathing rate, wrist temperature, weight, body fat, VO2 max, steps, runs, mindful minutes from meditation apps, and the calories, protein, carbs, fat and water you log in food apps from Apple Health to work out how ready you are to train and to plan your training. It writes only the workouts you log in Pacemade, and your health data stays on this iPhone."
-        NSHealthUpdateUsageDescription: "Pacemade saves the workouts you log in it (lifts, runs, mobility, conditioning) to Apple Health, with an estimate of the calories burned, so they count toward your Activity rings. You can turn this off in Pacemade's Settings."
+        NSHealthShareUsageDescription: "Uptempo reads your sleep, heart rate, resting heart rate, breathing rate, wrist temperature, weight, body fat, VO2 max, steps, runs, mindful minutes from meditation apps, and the calories, protein, carbs, fat and water you log in food apps from Apple Health to work out how ready you are to train and to plan your training. It writes only the workouts you log in Uptempo, and your health data stays on this iPhone."
+        NSHealthUpdateUsageDescription: "Uptempo saves the workouts you log in it (lifts, runs, mobility, conditioning) to Apple Health, with an estimate of the calories burned, so they count toward your Activity rings. You can turn this off in Uptempo's Settings."
         # Personal sync's cloud: its address and publishable (public) key, the same as the web
         # app's SB and SBK. Empty either one to switch the cloud part off. Sign-in tokens go to the
         # Keychain, never here.
@@ -150,7 +154,7 @@ targets:
     info:
       path: PacemadeWidget-Info.plist
       properties:
-        CFBundleDisplayName: "Pacemade"
+        CFBundleDisplayName: "Uptempo"
         # XcodeGen writes 1.0 and 1 unless told: take the build settings, so the upload carries
         # MARKETING_VERSION and the workflow's CURRENT_PROJECT_VERSION (build 1.0 (1) went up without).
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
