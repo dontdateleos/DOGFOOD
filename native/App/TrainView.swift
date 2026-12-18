@@ -324,25 +324,13 @@ struct TrainView: View {
         "\(app.recordsVersion)|\(app.day.today)|\(app.srNow?.shown ?? -1)|\(app.chargeNow ?? -1)|\(app.trainType ?? "")"
     }
 
+    /// Today / Week: the same hairline pill as the other tabs, in the same place.
     private func segment(_ theme: Theme) -> some View {
-        HStack(alignment: .top, spacing: 19.7) {
-            ForEach(["Today", "Week"], id: \.self) { w in
-                let on = (w == "Week") == app.trainWeek
-                // On the full pink of the first run in Black the band colour would vanish: ink there.
-                let accent = theme.mode == .black && !firstRun ? theme.accent(.train) : theme.ink
-                Button { app.trainWeek = (w == "Week"); app.markFresh() } label: {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(w).studio(12, 500, tracking: 0.24)
-                            .foregroundStyle(on ? accent : theme.ink.opacity(0.8))
-                        Rectangle().fill(on ? accent : .clear)
-                            .frame(height: 2).padding(.top, 4.9)
-                    }
-                    .fixedSize()
-                }
-                .buttonStyle(.studio)
-            }
-        }
-        .padding(.leading, gutter)
+        // On the full pink of the first run in Black the band colour would vanish: ink there.
+        DaySeg(theme: theme, tab: .train, week: Binding(get: { app.trainWeek }, set: { app.trainWeek = $0 }),
+               edge: theme.mode == .black && firstRun ? theme.ink : nil)
+            .padding(.leading, 258)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func hero(_ s: TrainScreen, _ theme: Theme) -> some View {

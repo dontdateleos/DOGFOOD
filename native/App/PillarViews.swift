@@ -45,8 +45,10 @@ struct DaySeg: View {
     let theme: Theme
     let tab: Tab
     @Binding var week: Bool
+    /// The pill's colour when the band's own would vanish (Train's first run in Black).
+    var edge: Color? = nil
     var body: some View {
-        let edge = theme.mode == .black ? theme.accent(tab) : theme.ink
+        let edge = self.edge ?? (theme.mode == .black ? theme.accent(tab) : theme.ink)
         HStack(spacing: 0) {
             ForEach(["Today", "Week"], id: \.self) { w in
                 let on = (w == "Week") == week
