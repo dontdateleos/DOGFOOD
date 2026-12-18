@@ -28,15 +28,28 @@ def changed(a, b, y0, y1, level=24, share=0.002):
 def main():
     video, log = sys.argv[1], sys.argv[2]
     out = sys.argv[3] if len(sys.argv) > 3 else None
-    names = [l.split("\t")[0] for l in open(log) if l.strip() and not l.startswith("#")]
+    steps = [l.rstrip("\n").split("\t") for l in open(log) if l.strip() and not l.startswith("#")]
+    names, times = [x[0] for x in steps], [float(x[1]) for x in steps]
     f = frames(video)
     mark = f[:, 1:5, 1:5].mean(axis=(1, 2))
     flips = [i for i in range(1, len(f)) if (mark[i] > 128) != (mark[i - 1] > 128)]
-    print(f"{len(f)} frames, {len(flips)} marks, {len(names)} steps")
+    print(f"{len(f)} frames, {len(flips)} marks at {flips}, {len(names)} steps")
+    # Each step to its mark by the app's own times (a mark can be missed): the pairing of a step
+    # and a mark that puts the most other steps within 100 ms of a mark.
+    best = (-1, None)
+    for k0 in range(len(times)):
+        for j0 in flips:
+            want = [j0 + (times[k] - times[k0]) * FPS for k in range(len(times))]
+            got = [min(flips, key=lambda j: abs(j - w)) for w in want]
+            n = sum(1 for g, w in zip(got, want) if abs(g - w) <= 6)
+            if n > best[0]: best = (n, [g if abs(g - w) <= 6 else None for g, w in zip(got, want)])
+    marks = best[1] or []
     bar = (int(H * 778 / 844), H)
     page = (int(H * 60 / 844), int(H * 770 / 844))
     rows = []
-    for k, m in enumerate(flips[:len(names)]):
+    for k, m in enumerate(marks):
+        if m is None:
+            rows.append((names[k], None, None, None, None)); continue
         i0 = m + round(LEAD * FPS)
         base = f[i0 - 1]
         tb = next((i for i in range(i0, min(len(f), i0 + 60)) if changed(f[i], f[i - 1], *bar)), None)

@@ -168,10 +168,39 @@ struct CountUp<Label: View>: View {
 /// Buttons press down under the finger (scale .97, 82 %, 140 ms); the tab bar's to .92; pills
 /// and the big buttons to .95 and 86 % over 120 ms. A press is felt as a light tap when it completes
 /// as a tap (the web buzzes on click), a tab bar press too.
-struct StudioPress: ButtonStyle {
+///
+/// The buzz goes in the button's own action: an inner Button whose action buzzes, then triggers
+/// the real one. (It was a TapGesture beside the button; on iOS 18 that gesture takes the tap and
+/// the button's action never runs, so no button worked on the phone.)
+struct StudioPress: PrimitiveButtonStyle {
     enum Kind { case plain, pill, nav }
     var kind: Kind = .plain
     var feel: Haptic = .tap
+    func makeBody(configuration: Configuration) -> some View {
+        #if DEBUG
+        if Self.oldTap {
+            // -PMOldPress YES (CI's tap check): the buzz as a TapGesture beside the button, as before.
+            return AnyView(Button { configuration.trigger() } label: { configuration.label }
+                .buttonStyle(StudioPressLook(kind: kind, oldTapFeel: feel)))
+        }
+        #endif
+        return AnyView(Button {
+            Haptics.play(feel)
+            configuration.trigger()
+        } label: {
+            configuration.label
+        }
+        .buttonStyle(StudioPressLook(kind: kind)))
+    }
+    #if DEBUG
+    static let oldTap = UserDefaults.standard.bool(forKey: "PMOldPress")
+    #endif
+}
+
+/// How a Studio button looks while pressed (StudioPress).
+struct StudioPressLook: ButtonStyle {
+    var kind: StudioPress.Kind = .plain
+    var oldTapFeel: Haptic? = nil
     @Environment(\.accessibilityReduceMotion) private var reduce
     func makeBody(configuration: Configuration) -> some View {
         let p = configuration.isPressed
@@ -180,17 +209,19 @@ struct StudioPress: ButtonStyle {
         case .pill: (Motion.pillPressScale, Motion.pillPressOpacity, Motion.pillPress)
         case .nav: (Motion.navPressScale, 1, Motion.press)
         }
-        configuration.label
+        let look = configuration.label
             .scaleEffect(p && !reduce ? scale : 1)
             .opacity(p ? op : 1)
             .animation(t.animation, value: p)
-            // Felt only when the press completes as a tap: a finger that slides off, or a press
-            // that turns into a scroll, gives nothing (the web buzzes on click, not on pointerdown).
-            .simultaneousGesture(TapGesture().onEnded { Haptics.play(feel) })
+        if let f = oldTapFeel {
+            look.simultaneousGesture(TapGesture().onEnded { Haptics.play(f) })
+        } else {
+            look
+        }
     }
 }
 
-extension ButtonStyle where Self == StudioPress {
+extension PrimitiveButtonStyle where Self == StudioPress {
     static var studio: StudioPress { StudioPress() }
     static var studioPill: StudioPress { StudioPress(kind: .pill) }
     static var studioNav: StudioPress { StudioPress(kind: .nav) }

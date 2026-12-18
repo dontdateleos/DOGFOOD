@@ -197,6 +197,56 @@ jobs:
             tabs/
             native-build.log
 
+  # Real taps (XCUITest, native/UITests, scheme TapCheck): the tab bar, a page button, after the
+  # launch curtain and after skipping it. Run twice: the buttons as they are, and as they were
+  # before the fix (-PMOldPress, a TapGesture beside each button), which should fail.
+  taps:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[taps]')
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode on the runner
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$X"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate the project
+        working-directory: native
+        run: xcodegen generate
+      - name: Tap on the simulator
+        working-directory: native
+        run: |
+          RT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['isAvailable'] and x['platform']=='iOS']; print(sorted(r, key=lambda x: [int(p) for p in x['version'].split('.')])[-1]['identifier'])")
+          DEV=$(xcrun simctl create "Taps iPhone 14" com.apple.CoreSimulator.SimDeviceType.iPhone-14 "$RT")
+          echo "simulator $DEV on $RT"
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          set -o pipefail
+          xcodebuild build-for-testing -project Pacemade.xcodeproj -scheme TapCheck -destination "id=$DEV" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee ../taps-build.log | grep -E "error:|BUILD|SUCCEEDED|FAILED" | tail -30
+          set +e
+          for RUN in now before; do
+            if [ $RUN = before ]; then export TEST_RUNNER_TAPCHECK_OLD=1; else unset TEST_RUNNER_TAPCHECK_OLD; fi
+            xcodebuild test-without-building -project Pacemade.xcodeproj -scheme TapCheck -destination "id=$DEV" \
+              -derivedDataPath build -resultBundlePath ../taps-$RUN.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 \
+              | grep -E "Test Case|error:|passed|failed|TEST " | tail -30
+            echo "== taps $RUN: exit ${PIPESTATUS[0]}"
+            mkdir -p ../taps/$RUN
+            xcrun xcresulttool export attachments --path ../taps-$RUN.xcresult --output-path ../taps/$RUN >/dev/null 2>&1 || true
+            for f in ../taps/$RUN/*.png; do
+              [ -f "$f" ] || continue
+              sips -Z 900 "$f" --out half.png >/dev/null
+              echo "----- SCREENSHOT taps/$RUN-$(basename "${f%.png}") BEGIN -----"; base64 -i half.png | fold -w 76; echo "----- SCREENSHOT taps/$RUN-$(basename "${f%.png}") END -----"
+            done
+            cat ../taps/$RUN/manifest.json 2>/dev/null | head -60
+          done
+          # The job passes only if the taps work now.
+          set -o pipefail
+          xcodebuild test-without-building -project Pacemade.xcodeproj -scheme TapCheck -destination "id=$DEV" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "Test Case|TEST " | tail -10
+
   release:
     # The Release build for a real iPhone, unsigned: catches what only breaks outside Debug
     # before testflight.yml (app = swift) signs and uploads it. Built twice, as that workflow can build

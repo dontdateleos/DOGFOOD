@@ -136,6 +136,21 @@ targets:
           if [ "$CONFIGURATION" = "Debug" ]; then
             cp "$SRCROOT/../spec/backup-sample.json" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/backup-sample.json"
           fi
+  # Real taps on the simulator (XCUITest), run by CI's taps job through the TapCheck scheme only;
+  # the Pacemade scheme and the release builds do not build it.
+  PacemadeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: Pacemade
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.touringgroup.dogfood.uitests
+        TEST_TARGET_NAME: Pacemade
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
   # widget:begin
   PacemadeWidget:
     type: app-extension
@@ -167,3 +182,13 @@ targets:
         com.apple.security.application-groups:
           - group.com.touringgroup.dogfood
   # widget:end
+schemes:
+  TapCheck:
+    build:
+      targets:
+        Pacemade: all
+        PacemadeUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - PacemadeUITests
