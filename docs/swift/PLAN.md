@@ -385,3 +385,8 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
     records version. `TrainOddDataTests` added. No blockers.
   - Still open: personal sync's revert (restoreSnap) is not ported, so it needs no mirror; a second
     lift session on the same day opens the first.
+- 2026-12-18: shipped to TestFlight on the owner's word ("push to TestFlight" once it matches, replacing the
+  current app): the Swift app as version 2.0, build 1273, under com.touringgroup.dogfood, with the widget
+  (App Group found). The upload is now a job of testflight.yml (app = swift; app = web still sends the
+  Capacitor app), since only workflows also on main can be started by hand. Account backup stays off
+  (PMBackupOn false) until the owner has checked their data came across. Next: step 5, both phones.
