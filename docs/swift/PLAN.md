@@ -473,4 +473,4 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   up to 0.5 h), and body (HRV, resting HR) or training still gaining with longer three-night stretches
   (a quarter hour each). Under 7 h only when confirmed; 6 to 10 h; a look a week, a quarter hour a step;
   "Still learning your need." until settled. Simulated sleepers come out 0.1 to 0.4 h over their need.
-  Train's Today / Week is the other tabs' pill. Not yet on TestFlight.
+  Train's Today / Week is the other tabs' pill. Sent as 2.0 (1281) on the owner's yes (run 281, 89a89c9).
