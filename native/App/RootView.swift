@@ -14,6 +14,8 @@ struct RootView: View {
     @State private var swipeBusy = false
     /// The lines drift with the dragged page at 0.22 of its travel (tabFx contour), easing back as it settles.
     @State private var contourX: CGFloat = 0
+    /// -PMTabDemo's corner square (TabDemo.swift).
+    @State private var demoMark = false
 
     var body: some View {
         let theme = app.theme
@@ -121,6 +123,10 @@ struct RootView: View {
         // Week in review opening itself on Sunday (WeekReviewAuto.swift).
         .weekReviewAuto(app)
         .overlay { LaunchCurtain() }
+        #if DEBUG
+        .overlay { if TabDemo.on { TabDemoMark(on: demoMark) } }
+        .task { await runTabDemo() }
+        #endif
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
         .task {
             TapTracker.install()
@@ -174,46 +180,61 @@ extension RootView {
     /// past a third, or flicked, it carries on out and the next tab opens; otherwise it comes back.
     private func tabSwipe(width W: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 10, coordinateSpace: .global)
-            .onChanged { v in
-                guard !swipeBusy, !app.settingsOpen, app.sheet == nil, app.trainSheet == nil, !app.logOpen, app.sessionDone == nil, !app.reviewOpen, app.trackPage == nil, app.buildPage == nil,
-                      !(app.ownSwipe?.contains(v.startLocation) ?? false) else { return }
-                let dx = Double(v.translation.width), dy = Double(v.translation.height)
-                if swipeLock == nil { swipeLock = TabSwipe.lock(dx: dx, dy: dy) }
-                guard swipeLock == true, !reduce else { return }
-                let order = Tab.allCases, at = order.firstIndex(of: app.tab) ?? 0
-                swipeX = CGFloat(TabSwipe.offset(dx: dx, at: at, count: order.count))
-                if peekTab != nil { contourX = swipeX * 0.22 }
-                let over = TabSwipe.over(dx: dx, at: at, count: order.count, width: Double(W))
-                if over != swipeOver { swipeOver = over; if over { Haptics.play(.tick) } }
-            }
-            .onEnded { v in
-                defer { swipeLock = nil; swipeOver = false }
-                guard swipeLock == true else { return }
-                if contourX != 0 { withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.3)) { contourX = 0 } }
-                let order = Tab.allCases, at = order.firstIndex(of: app.tab) ?? 0
-                let dx = Double(v.translation.width), vel = Double(v.velocity.width) / 1000
-                let to = TabSwipe.target(dx: dx, velocity: vel, at: at, count: order.count, width: Double(W), reduced: reduce)
-                guard let to else {
-                    let ms = TabSwipe.settleMs(left: abs(Double(swipeX)), velocity: vel)
-                    withAnimation(.timingCurve(0.18, 0.8, 0.25, 1, duration: ms / 1000)) { swipeX = 0 }
-                    return
-                }
-                Haptics.play(.tick)
-                if reduce { app.switchTab(order[to]); return }
-                let dir: CGFloat = to > at ? 1 : -1
-                let ms = TabSwipe.settleMs(left: abs(Double(-dir * W - swipeX)), velocity: vel)
-                swipeBusy = true
-                withAnimation(.timingCurve(0.18, 0.8, 0.25, 1, duration: ms / 1000)) { swipeX = -dir * W }
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(Int(ms)))
-                    var t = Transaction(); t.disablesAnimations = true
-                    // The page has already slid in under the finger: no colour sweep or rise on top of it
-                    // (the web holds both off with __noIntroUntil after a swipe lands).
-                    withTransaction(t) { swipeX = 0; app.switchTab(order[to]); app.sweep = nil; app.riseUntil = .distantPast }
-                    swipeBusy = false
-                }
-            }
+            .onChanged { v in dragChanged(dx: Double(v.translation.width), dy: Double(v.translation.height), start: v.startLocation, width: W) }
+            .onEnded { v in dragEnded(dx: Double(v.translation.width), velocity: Double(v.velocity.width) / 1000, width: W) }
     }
+
+    func dragChanged(dx: Double, dy: Double, start: CGPoint, width W: CGFloat) {
+        guard !swipeBusy, !app.settingsOpen, app.sheet == nil, app.trainSheet == nil, !app.logOpen, app.sessionDone == nil, !app.reviewOpen, app.trackPage == nil, app.buildPage == nil,
+              !(app.ownSwipe?.contains(start) ?? false) else { return }
+        if swipeLock == nil { swipeLock = TabSwipe.lock(dx: dx, dy: dy) }
+        guard swipeLock == true, !reduce else { return }
+        let order = Tab.allCases, at = order.firstIndex(of: app.tab) ?? 0
+        swipeX = CGFloat(TabSwipe.offset(dx: dx, at: at, count: order.count))
+        if peekTab != nil { contourX = swipeX * 0.22 }
+        let over = TabSwipe.over(dx: dx, at: at, count: order.count, width: Double(W))
+        if over != swipeOver { swipeOver = over; if over { Haptics.play(.tick) } }
+    }
+
+    /// `vel` in pt per ms.
+    func dragEnded(dx: Double, velocity vel: Double, width W: CGFloat) {
+        defer { swipeLock = nil; swipeOver = false }
+        guard swipeLock == true else { return }
+        if contourX != 0 { withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.3)) { contourX = 0 } }
+        let order = Tab.allCases, at = order.firstIndex(of: app.tab) ?? 0
+        let to = TabSwipe.target(dx: dx, velocity: vel, at: at, count: order.count, width: Double(W), reduced: reduce)
+        guard let to else {
+            let ms = TabSwipe.settleMs(left: abs(Double(swipeX)), velocity: vel)
+            withAnimation(.timingCurve(0.18, 0.8, 0.25, 1, duration: ms / 1000)) { swipeX = 0 }
+            return
+        }
+        Haptics.play(.tick)
+        if reduce { app.switchTab(order[to]); return }
+        let dir: CGFloat = to > at ? 1 : -1
+        let ms = TabSwipe.settleMs(left: abs(Double(-dir * W - swipeX)), velocity: vel)
+        swipeBusy = true
+        withAnimation(.timingCurve(0.18, 0.8, 0.25, 1, duration: ms / 1000)) { swipeX = -dir * W }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(Int(ms)))
+            var t = Transaction(); t.disablesAnimations = true
+            // The page has already slid in under the finger: no colour sweep or rise on top of it
+            // (the web holds both off with __noIntroUntil after a swipe lands).
+            withTransaction(t) { swipeX = 0; app.switchTab(order[to]); app.sweep = nil; app.riseUntil = .distantPast }
+            swipeBusy = false
+        }
+    }
+
+    #if DEBUG
+    /// -PMTabDemo: the tab bar's and the swipe's own code, driven by TabDemo.
+    func runTabDemo() async {
+        guard TabDemo.on else { return }
+        let W = UIScreen.main.bounds.width + 28, mid = CGPoint(x: UIScreen.main.bounds.width / 2, y: 420)
+        await TabDemo.run(.init(tap: { app.switchTab($0) },
+                                drag: { dragChanged(dx: $0, dy: 0, start: mid, width: W) },
+                                release: { dragEnded(dx: $0, velocity: $1, width: W) },
+                                mark: { demoMark.toggle() }))
+    }
+    #endif
 }
 
 private struct BandOverrideKey: EnvironmentKey { static let defaultValue: Color? = nil }
