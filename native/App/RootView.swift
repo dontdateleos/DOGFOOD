@@ -52,7 +52,10 @@ struct RootView: View {
                             ForEach(livePages, id: \.self) { t in
                                 tabPage(t, top: geo.safeAreaInsets.top)
                                     // A glance: its models are looked up, never built, and it writes nothing.
-                                    .environment(\.tabPeek, t != app.tab)
+                                    // The page swiped in stays one until it has landed, so what it
+                                    // starts as the open tab (writes, goal check) waits for the slide,
+                                    // as the web's activateTab runs as the page lands.
+                                    .environment(\.tabPeek, t != app.tab || leftTab != nil)
                                     .offset(x: pageX(t))
                                     .allowsHitTesting(t == app.tab)
                                     .accessibilityHidden(t != app.tab)
@@ -297,7 +300,7 @@ extension RootView {
     /// -PMTabDemo: the tab bar's and the swipe's own code, driven by TabDemo.
     func runTabDemo() async {
         guard TabDemo.on else { return }
-        let W = UIScreen.main.bounds.width + 28, mid = CGPoint(x: UIScreen.main.bounds.width / 2, y: 420)
+        let W = UIScreen.main.bounds.width + 28, mid = CGPoint(x: UIScreen.main.bounds.width / 2, y: 700)
         await TabDemo.run(.init(tap: { app.switchTab($0) },
                                 drag: { dragChanged(dx: $0, dy: 0, start: mid, width: W) },
                                 release: { dragEnded(dx: $0, velocity: $1, width: W) },

@@ -12,6 +12,8 @@ import AppCore
 struct TrackView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.tabPeek) private var peek
+    /// The hero's place on screen, for the tab swipe to keep off (AppModel.ownSwipe).
+    @State private var heroFrame: CGRect = .zero
     let topInset: CGFloat
     @State private var pick: TrackScreen.Metric = .charge
 
@@ -102,8 +104,10 @@ struct TrackView: View {
         }
         .padding(.horizontal, gutter).padding(.top, 54)
         .contentShape(Rectangle())
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { app.ownSwipe = $0 }
-        .onDisappear { app.ownSwipe = nil }
+        // Only the open Track's hero keeps the tab swipe off (not a peek, nor a page sliding out).
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { heroFrame = $0; if !peek { app.ownSwipe = $0 } }
+        .onChange(of: peek) { app.ownSwipe = peek ? nil : heroFrame }
+        .onDisappear { if !peek { app.ownSwipe = nil } }
         .gesture(DragGesture(minimumDistance: 30).onEnded { g in
             let all = s.withData
             guard let i = all.firstIndex(of: shown), abs(g.translation.width) > abs(g.translation.height) else { return }
