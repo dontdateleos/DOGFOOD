@@ -396,3 +396,7 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   follow the web's slot rules, and a day with two sessions shows both names in the sheet to switch between.
   New answer file `spec/golden-slots.json` (the sample with an evening lift added, from `tools/spec-cases.js`)
   and `SlotTests`. AUDIT.md item updated.
+- 2026-12-18: build 1273 had gone up as 1.0 (1) (XcodeGen wrote fixed Info.plist versions), below the
+  current app's 1.0 (371). Fixed (Info.plist versions from the build settings; the upload checks them) and
+  re-sent: 2.0 (1275), processed, in testing for the internal group. testflight.yml app = status reads
+  App Store Connect's build states without changing anything.
