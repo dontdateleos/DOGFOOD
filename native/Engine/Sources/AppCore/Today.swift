@@ -12,12 +12,18 @@ public struct Today {
     public let content: EngineContent
 
     /// todaySessionType: the kind of today's first planned block (am, then pm); strength when none.
+    /// With a slot given, the kind of the block in that slot.
     public let sessionType: String
     /// The planned block of that kind and its slot.
     public let block: JSONObject?
     public let slot: String
-    /// A session of that kind already saved today.
+    /// True when the slot was asked for (openBlockEditor(date, slot, block)) rather than found.
+    public let slotGiven: Bool
+    /// The session the log sheet edits: findLoggedSession(date, slot, type). Save writes back to it.
     public let loggedKey: String?
+    /// A session of that kind saved on the day in either slot (findLoggedSession(date, null, type)):
+    /// what Train's card, the floating button and the warm-up rows read.
+    public let anyLoggedKey: String?
     /// logging:<today>.at — when today's session was started, if it is under way.
     public let startedAtMs: Double?
     public let activeInjuries: [(injury: InjuryRecord, currentSeverity: Double)]
@@ -30,22 +36,70 @@ public struct Today {
     /// What the score has learned (chargeCalib), for the weights Charge moves.
     public var learned: Readiness.Learned? = nil
 
-    public init(day: AppDay, records: RecordBag, content: EngineContent, sessionType: String? = nil) {
+    /// `slot`: the session in that slot (the day options' Edit, Add a second session, the floating
+    /// button's todaysBlockAnySlot). nil: the first block of the kind, else a free slot (the card's Start).
+    public init(day: AppDay, records: RecordBag, content: EngineContent, sessionType: String? = nil, slot: String? = nil) {
         self.day = day; self.records = records; self.content = content
         let t = day.today
         let blocks = ["am", "pm"].compactMap { s in records.object("weekplan:\(t):\(s)").map { (s, $0) } }
-        let type = sessionType ?? blocks.first?.1.string("type") ?? "strength"
-        self.sessionType = type
-        let hit = blocks.first { $0.1.string("type") == type }
-        block = hit?.1
-        // None of that kind planned: the first free slot, as the card's Start opens one (the evening
-        // when both are taken).
-        slot = hit?.0 ?? (blocks.contains { $0.0 == "am" } ? "pm" : "am")
-        loggedKey = records.keys(prefix: "training:\(t):").first { records.object($0)?.string("type") == type }
+        if let given = slot {
+            let b = records.object("weekplan:\(t):\(given)")
+            self.sessionType = b?.string("type") ?? sessionType ?? blocks.first?.1.string("type") ?? "strength"
+            block = b
+            self.slot = given
+            slotGiven = true
+        } else {
+            let type = sessionType ?? blocks.first?.1.string("type") ?? "strength"
+            self.sessionType = type
+            let hit = blocks.first { $0.1.string("type") == type }
+            block = hit?.1
+            // None of that kind planned: the first free slot, as the card's Start opens one (the evening
+            // when both are taken).
+            self.slot = hit?.0 ?? (blocks.contains { $0.0 == "am" } ? "pm" : "am")
+            slotGiven = false
+        }
+        loggedKey = Self.findLoggedSession(records, date: t, slot: self.slot, type: self.sessionType)
+        anyLoggedKey = Self.findLoggedSession(records, date: t, slot: nil, type: self.sessionType)
         startedAtMs = records.object("logging:\(t)")?.number("at")
         let injuries = records.keys(prefix: "injury:").compactMap { records.decode($0, as: InjuryRecord.self) }
         activeInjuries = InjuryRecord.active(injuries, today: t, nowMs: day.nowMs, timeZone: day.timeZone)
         liftSessions = records.keys(prefix: "training:").compactMap { records.decode($0, as: Warmup.LiftSession.self) }
+    }
+
+    /// findLoggedSession: the session saved for this day, slot and kind. No slot: any of the kind.
+    /// A record with no slot (saved before sessions carried one) stands in for the slot asked for,
+    /// unless that is the evening and the morning holds a block of the same kind: then it is the
+    /// morning's.
+    public static func findLoggedSession(_ records: RecordBag, date: String, slot: String?, type: String) -> String? {
+        var fallback: String? = nil
+        for k in records.keys(prefix: "training:\(date)") {
+            guard let sn = records.object(k), sn.string("type") == type, sn.string("date") == date else { continue }
+            let s = sn.string("slot")
+            if slot == nil || s == slot { return k }
+            if (s == nil || s == "") && fallback == nil { fallback = k }
+        }
+        if fallback != nil, let slot, slot != "am", records.object("weekplan:\(date):am")?.string("type") == type { return nil }
+        return fallback
+    }
+
+    /// todaysBlockAnySlot: today's block of the kind, else the first block of any kind, with its slot.
+    public static func anySlot(_ records: RecordBag, today: String, type: String) -> (slot: String, block: JSONObject)? {
+        let blocks = ["am", "pm"].compactMap { s in records.object("weekplan:\(today):\(s)").map { (slot: s, block: $0) } }
+        return blocks.first { $0.block.string("type") == type } ?? blocks.first
+    }
+    /// freeSlotOn: the first slot with nothing planned, else the morning.
+    public static func freeSlot(_ records: RecordBag, date: String) -> String {
+        ["am", "pm"].first { records["weekplan:\(date):\($0)"] == nil } ?? "am"
+    }
+    /// What the floating button and the strip open (openLogFromAnywhere): todaysBlockAnySlot, else a free slot.
+    public var fabSlot: String { Self.anySlot(records, today: day.today, type: sessionType)?.slot ?? Self.freeSlot(records, date: day.today) }
+    /// The two sessions on the day, for the log sheet's AM and PM (renderLogSlotNames): each slot's
+    /// session name, or its letters when empty.
+    public static func slotNames(_ records: RecordBag, date: String) -> [(slot: String, label: String, empty: Bool)] {
+        ["am", "pm"].map { s in
+            guard let b = records.object("weekplan:\(date):\(s)") else { return (s, s.uppercased(), true) }
+            return (s, title(b, sessionType: b.string("type") ?? "strength"), false)
+        }
     }
 
     public var details: JSONObject { block?.object("details") ?? JSONObject() }
@@ -53,9 +107,10 @@ public struct Today {
     public var injuryFlags: [(movement: String, flag: Warmup.InjuryFlag)] { Warmup.injuryMovementFlags(activeInjuries) }
 
     /// sessionTitle: what the day is called ("Full body", "Tempo run", "Mobility").
-    public var title: String {
+    public var title: String { Self.title(block, sessionType: sessionType) }
+    public static func title(_ block: JSONObject?, sessionType: String) -> String {
         guard let b = block else { return ["strength": "Strength", "run": "Running", "mobility": "Mobility"][sessionType] ?? "Workout" }
-        let d = details
+        let d = b.object("details") ?? JSONObject()
         switch b.string("type") {
         case "strength":
             return ["full_body": "Full body", "upper": "Upper body", "lower": "Lower body", "push": "Push", "pull": "Pull",

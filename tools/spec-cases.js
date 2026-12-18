@@ -777,6 +777,106 @@
     out.topup = { description: 'Top up (topUpSmallMuscleWork) and Rebalance week (its button, confirmed), on hand-made weeks: what each returns or says and every key it changed', cases };
   }
 
+  /* =============== TWO SESSIONS ON ONE DAY =============== */
+  /* The made-up sample (spec/backup-sample.json, handed in by spec-dump as window.__specSample)
+     with an upper-body lift added in today's evening slot. Each case lists the records it changed
+     on top of the sample, then asks the app which session each way in finds (findLoggedSession,
+     todaysBlockAnySlot, freeSlotOn, the floating button and the strip), or opens a session in the
+     log sheet and presses Save, and records every key that changed. */
+  if (window.__specSample) {
+    const cases = [];
+    const sample = JSON.parse(window.__specSample);
+    const T = todayStr;
+    const raw = async () => { const r = await window.storage.list(''); const o = {}; for (const k of (r && r.keys) || []) o[k] = (await window.storage.get(k)).value; return o; };
+    const diffRaw = (a, b) => { const o = {}; for (const k of [...new Set([...Object.keys(a), ...Object.keys(b)])].sort()) if (!/^bk:|^df_sess0$|^firstLightSeen$|^scoreLog:|^celebrate-state:/.test(k) && a[k] !== b[k]) o[k] = b[k] === undefined ? null : b[k]; return o; };
+    const lift = (name, sets, lo, hi) => { const g = guessTags(name) || {}; return { name, area: g.primary || '', secondaryArea: g.secondary || '', movement: g.movement || '', exerciseId: g.exerciseId || null, sets, repLow: lo, repHigh: hi }; };
+    const upper = { type: 'strength', details: { workoutTag: 'upper', plannedFocus: 'strength', exercises: [lift('Bench Press', 3, 5, 8), lift('Pull-up', 3, 6, 10)] } };
+    const run = { type: 'run', details: { runType: 'easy', distanceKm: 5, notes: '' } };
+    const done = (slot, ts, tag, extra = {}) => ({ date: T, ...(slot ? { slot } : {}), type: 'strength', timestamp: ts, workoutTag: tag, notes: '',
+      exercises: [{ name: 'Bench Press', sets: 3, reps: 6, weight: 70, area: 'chest', volume: 1260 }], totalVolume: 1260, ...extra });
+    const base = { [`weekplan:${T}:pm`]: upper, [`logging:${T}`]: null, [`logdraft:${T}:am`]: null };
+    const seed = async (changes) => {
+      await wipe();
+      for (const k of Object.keys(sample)) await window.storage.set(k, storageValueFor(sample[k]));
+      for (const [k, v] of Object.entries(changes)) { if (v === null) await window.storage.delete(k); else await put(k, v); }
+      try { invalidateTrainingSessions(); } catch (e) {}
+      todaySessionType = 'strength';
+      /* This morning's score and Charge, as a launch on these records works them out: Charge moves
+         a lift's weight from history (chargeAdjustFor reads lastSrResult). */
+      try { const sr = await computeSystemicReadiness(T); if (sr && sr.available) sr.charge = await computeCharge(sr); lastSrResult = sr; } catch (e) { lastSrResult = null; }
+    };
+    const ways = async () => {
+      const f = async (slot, type) => { const x = await findLoggedSession(T, slot, type); return x ? x.key : null; };
+      let fab = null, strip = null;
+      try { await refreshHeaderLogBtn(); const b = document.getElementById('logFab'); fab = b ? { word: (b.querySelector('.fab-word') || {}).textContent || '', armed: b.classList.contains('hold-armed') } : null; } catch (e) { fab = { threw: String(e) }; }
+      try { await refreshLogStripWord(); strip = (document.getElementById('logStripWord') || {}).textContent || null; } catch (e) { strip = { threw: String(e) }; }
+      const any = await todaysBlockAnySlot(), typed = await getTodaysBlockAndSlotForType('strength');
+      return { find: { am: await f('am', 'strength'), pm: await f('pm', 'strength'), any: await f(null, 'strength') },
+               anySlot: any ? any.slot : null, typeSlot: typed ? typed.slot : null, freeSlot: await freeSlotOn(T), fab, strip };
+    };
+    /* Opens (date, slot) in the log sheet as its block stands, waits for the rows, presses Save. */
+    const saveSlot = async (date, slot) => {
+      const before = await raw();
+      const block = await blockOn(date, slot);
+      await openBlockEditor(date, slot, block);
+      for (let i = 0; i < 40; i++) { if (document.querySelector('#weekExerciseRows .edit-row .week-ex-name') || document.getElementById('weekRunDistance')) break; await new Promise(r => setTimeout(r, 50)); }
+      document.getElementById('logWeekSessionBtn').click();
+      await new Promise(r => setTimeout(r, 1500));
+      try { closeBlockEditor(); } catch (e) {}
+      return { date, slot, writes: diffRaw(before, await raw()) };
+    };
+    const add = async (name, desc, changes, act) => {
+      await seed(changes);
+      cases.push({ name, description: desc, changes, ...(await act()) });
+    };
+    await add('both planned', 'A lift in each slot, nothing saved or started', base, async () => ({ ways: await ways() }));
+    await add('morning saved', 'The morning lift saved with its slot, the evening one planned', { ...base, [`training:${T}:1781600000000`]: done('am', 1781600000000, 'full_body') }, async () => ({ ways: await ways() }));
+    await add('evening saved', 'Only the evening lift saved', { ...base, [`training:${T}:1781600000000`]: done('pm', 1781600000000, 'upper') }, async () => ({ ways: await ways() }));
+    await add('slotless, morning lift', 'A session saved before sessions carried a slot, with a lift in the morning: it is the morning\u2019s', { ...base, [`training:${T}:1781600000000`]: done(null, 1781600000000, 'full_body') }, async () => ({ ways: await ways() }));
+    await add('slotless, morning run', 'The same record with a run in the morning and the lift in the evening: it is the evening\u2019s', { ...base, [`weekplan:${T}:am`]: run, [`training:${T}:1781600000000`]: done(null, 1781600000000, 'upper') }, async () => ({ ways: await ways() }));
+    await add('save evening', 'The evening lift opened in the log sheet and saved as it stands', base, async () => ({ saves: [await saveSlot(T, 'pm')] }));
+    await add('save evening again', 'The evening lift already saved; opened and saved again, it corrects that record', { ...base, [`training:${T}:1781600000000`]: done('pm', 1781600000000, 'upper') }, async () => ({ saves: [await saveSlot(T, 'pm')] }));
+    await add('save morning after evening', 'The evening lift already saved; the morning one opened and saved as it stands', { ...base, [`training:${T}:1781600000000`]: done('pm', 1781600000000, 'upper') }, async () => ({ saves: [await saveSlot(T, 'am')] }));
+    await add('save evening, morning run', 'A run in the morning and the lift in the evening: the lift saved, the day\u2019s mirror follows it', { ...base, [`weekplan:${T}:am`]: run }, async () => ({ saves: [await saveSlot(T, 'pm')] }));
+    await add('hold to log', 'Both planned, nothing saved or started: Hold logs today\u2019s lift as planned', base, async () => {
+      const before = await raw();
+      await logTodayAsPlanned();
+      await new Promise(r => setTimeout(r, 600));
+      try { closeBlockEditor(); } catch (e) {}
+      return { writes: diffRaw(before, await raw()) };
+    });
+    const skip = async (type) => {
+      todaySessionType = type;
+      const before = await raw();
+      document.getElementById('skipTodayWorkoutBtn').click();
+      await new Promise(r => setTimeout(r, 600));
+      return { writes: diffRaw(before, await raw()) };
+    };
+    await add('skip today', 'Both planned, the card on lifting: Skip today clears the first lift', base, async () => skip('strength'));
+    await add('skip today, run picked', 'A lift in the morning and a run in the evening, the card on running: Skip today clears the run', { ...base, [`weekplan:${T}:pm`]: run }, async () => skip('run'));
+    await add('day options', 'Today with both slots taken, and Friday with a morning session: the day\u2019s menu, then Add a second session on Friday and Lifted', base, async () => {
+      const menu = async (d) => { await openDayActions(d); await new Promise(r => setTimeout(r, 200));
+        const acts = [...document.querySelectorAll('#dayActBody [data-act]')].map(b => ({ act: b.dataset.act, slot: b.dataset.slot || null, label: b.textContent.trim() }));
+        const now = [...document.querySelectorAll('#dayActBody .day-act-now > div')].map(x => x.textContent.trim());
+        return { date: d, now, acts }; };
+      const today = await menu(T);
+      const fri = shiftDateStr(T, 2);
+      const friday = await menu(fri);
+      const before = await raw();
+      const addBtn = document.querySelector('#dayActBody [data-act="add"]');
+      if (addBtn) addBtn.click();
+      await new Promise(r => setTimeout(r, 600));
+      const pick = document.querySelector('#blockEditPanel [data-pick-type="strength"]');
+      if (pick) pick.click();
+      await new Promise(r => setTimeout(r, 900));
+      const opened = { date: blockEditDate, slot: blockEditSlot };
+      try { closeBlockEditor(); } catch (e) {}
+      try { dayActionSheet && dayActionSheet.close(); } catch (e) {}
+      return { menus: [today, friday], added: { opened, writes: diffRaw(before, await raw()) } };
+    });
+    out.slots = { description: 'Two sessions on one day: which session each way in finds, and what Save writes, on the made-up sample with a lift added in today\u2019s evening slot', cases };
+  }
+
   await wipe();
   return out;
 })()

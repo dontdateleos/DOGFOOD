@@ -110,9 +110,15 @@ Checked and fine:
 
 Debatable, not changed:
 
-- **Two lift sessions on one day:** native's Today and log sheet take the day's first lift slot,
-  so a second lift session that day opens the first one. The web's `findLoggedSession` matches
-  the slot. Rare for these two testers.
+- **Two lift sessions on one day:** fixed 2026-12-18. The log sheet now opens one slot
+  (`Today(slot:)`) and edits that slot's own record (`findLoggedSession`, with the web's rule for
+  old records with no slot); Save writes that slot's block and record and never the other one; a
+  saved session's numbers come back into the sheet (`applyLoggedSession`), so a second save
+  corrects it instead of writing the plan over it. The day's menu (Edit, Add a second session),
+  the floating button, the strip, Start as planned and Hold to log (`todaysBlockAnySlot`), Skip
+  today (the card's kind), Train's done state (either slot) and the sheet's AM/PM names
+  (`renderLogSlotNames`) follow the web. The planned_session mirror already matched (the first
+  lift of the day). Checked against `spec/golden-slots.json` (13 cases, `SlotTests`).
 - **Numbers past about 1e18** in a record (someone typing 1e300 in a box) can still trap in
   places such as the score's inputs. Not realistic, so not chased.
 - **Every set tick saves a draft.** Each save reworks the score sample and the card stack in the

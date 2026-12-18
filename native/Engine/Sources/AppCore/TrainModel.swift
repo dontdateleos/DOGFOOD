@@ -34,7 +34,7 @@ public struct TrainScreen: Equatable {
         sessionType = t.sessionType
         title = t.title
         let empty = t.block == nil
-        let done = t.loggedKey != nil
+        let done = t.anyLoggedKey != nil
         let resume = !done && !empty ? t.startedAtMs.map { t.day.clock($0) } : nil
         state = done ? .done : resume != nil ? .inProgress : empty ? .empty : .planned
         label = done ? "Today \u{00B7} done" : resume != nil ? "Today \u{00B7} in progress"

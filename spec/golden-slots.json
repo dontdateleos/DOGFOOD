@@ -1,0 +1,805 @@
+{
+ "generatedFrom": "2026.11.30.341",
+ "generatedBy": "tools/spec-dump.mjs",
+ "frozenAt": "2026-06-17T07:30:00+10:00",
+ "description": "Two sessions on one day: which session each way in finds, and what Save writes, on the made-up sample with a lift added in today’s evening slot",
+ "cases": [
+  {
+   "name": "both planned",
+   "description": "A lift in each slot, nothing saved or started",
+   "changes": {
+    "weekplan:2026-06-17:pm": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "exerciseId": "bench_press",
+        "sets": 3,
+        "repLow": 5,
+        "repHigh": 8
+       },
+       {
+        "name": "Pull-up",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "exerciseId": "pull_up",
+        "sets": 3,
+        "repLow": 6,
+        "repHigh": 10
+       }
+      ]
+     }
+    },
+    "logging:2026-06-17": null,
+    "logdraft:2026-06-17:am": null
+   },
+   "ways": {
+    "find": {
+     "am": null,
+     "pm": null,
+     "any": null
+    },
+    "anySlot": "am",
+    "typeSlot": "am",
+    "freeSlot": "am",
+    "fab": {
+     "word": "Start",
+     "armed": true
+    },
+    "strip": "Swipe down to log workout"
+   }
+  },
+  {
+   "name": "morning saved",
+   "description": "The morning lift saved with its slot, the evening one planned",
+   "changes": {
+    "weekplan:2026-06-17:pm": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "exerciseId": "bench_press",
+        "sets": 3,
+        "repLow": 5,
+        "repHigh": 8
+       },
+       {
+        "name": "Pull-up",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "exerciseId": "pull_up",
+        "sets": 3,
+        "repLow": 6,
+        "repHigh": 10
+       }
+      ]
+     }
+    },
+    "logging:2026-06-17": null,
+    "logdraft:2026-06-17:am": null,
+    "training:2026-06-17:1781600000000": {
+     "date": "2026-06-17",
+     "slot": "am",
+     "type": "strength",
+     "timestamp": 1781600000000,
+     "workoutTag": "full_body",
+     "notes": "",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "sets": 3,
+       "reps": 6,
+       "weight": 70,
+       "area": "chest",
+       "volume": 1260
+      }
+     ],
+     "totalVolume": 1260
+    }
+   },
+   "ways": {
+    "find": {
+     "am": "training:2026-06-17:1781600000000",
+     "pm": null,
+     "any": "training:2026-06-17:1781600000000"
+    },
+    "anySlot": "am",
+    "typeSlot": "am",
+    "freeSlot": "am",
+    "fab": {
+     "word": "Edit",
+     "armed": false
+    },
+    "strip": "Swipe down to edit today’s session"
+   }
+  },
+  {
+   "name": "evening saved",
+   "description": "Only the evening lift saved",
+   "changes": {
+    "weekplan:2026-06-17:pm": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "exerciseId": "bench_press",
+        "sets": 3,
+        "repLow": 5,
+        "repHigh": 8
+       },
+       {
+        "name": "Pull-up",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "exerciseId": "pull_up",
+        "sets": 3,
+        "repLow": 6,
+        "repHigh": 10
+       }
+      ]
+     }
+    },
+    "logging:2026-06-17": null,
+    "logdraft:2026-06-17:am": null,
+    "training:2026-06-17:1781600000000": {
+     "date": "2026-06-17",
+     "slot": "pm",
+     "type": "strength",
+     "timestamp": 1781600000000,
+     "workoutTag": "upper",
+     "notes": "",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "sets": 3,
+       "reps": 6,
+       "weight": 70,
+       "area": "chest",
+       "volume": 1260
+      }
+     ],
+     "totalVolume": 1260
+    }
+   },
+   "ways": {
+    "find": {
+     "am": null,
+     "pm": "training:2026-06-17:1781600000000",
+     "any": "training:2026-06-17:1781600000000"
+    },
+    "anySlot": "am",
+    "typeSlot": "am",
+    "freeSlot": "am",
+    "fab": {
+     "word": "Edit",
+     "armed": false
+    },
+    "strip": "Swipe down to edit today’s session"
+   }
+  },
+  {
+   "name": "slotless, morning lift",
+   "description": "A session saved before sessions carried a slot, with a lift in the morning: it is the morning’s",
+   "changes": {
+    "weekplan:2026-06-17:pm": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "exerciseId": "bench_press",
+        "sets": 3,
+        "repLow": 5,
+        "repHigh": 8
+       },
+       {
+        "name": "Pull-up",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "exerciseId": "pull_up",
+        "sets": 3,
+        "repLow": 6,
+        "repHigh": 10
+       }
+      ]
+     }
+    },
+    "logging:2026-06-17": null,
+    "logdraft:2026-06-17:am": null,
+    "training:2026-06-17:1781600000000": {
+     "date": "2026-06-17",
+     "type": "strength",
+     "timestamp": 1781600000000,
+     "workoutTag": "full_body",
+     "notes": "",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "sets": 3,
+       "reps": 6,
+       "weight": 70,
+       "area": "chest",
+       "volume": 1260
+      }
+     ],
+     "totalVolume": 1260
+    }
+   },
+   "ways": {
+    "find": {
+     "am": "training:2026-06-17:1781600000000",
+     "pm": null,
+     "any": "training:2026-06-17:1781600000000"
+    },
+    "anySlot": "am",
+    "typeSlot": "am",
+    "freeSlot": "am",
+    "fab": {
+     "word": "Edit",
+     "armed": false
+    },
+    "strip": "Swipe down to edit today’s session"
+   }
+  },
+  {
+   "name": "slotless, morning run",
+   "description": "The same record with a run in the morning and the lift in the evening: it is the evening’s",
+   "changes": {
+    "weekplan:2026-06-17:pm": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "exerciseId": "bench_press",
+        "sets": 3,
+        "repLow": 5,
+        "repHigh": 8
+       },
+       {
+        "name": "Pull-up",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "exerciseId": "pull_up",
+        "sets": 3,
+        "repLow": 6,
+        "repHigh": 10
+       }
+      ]
+     }
+    },
+    "logging:2026-06-17": null,
+    "logdraft:2026-06-17:am": null,
+    "weekplan:2026-06-17:am": {
+     "type": "run",
+     "details": {
+      "runType": "easy",
+      "distanceKm": 5,
+      "notes": ""
+     }
+    },
+    "training:2026-06-17:1781600000000": {
+     "date": "2026-06-17",
+     "type": "strength",
+     "timestamp": 1781600000000,
+     "workoutTag": "upper",
+     "notes": "",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "sets": 3,
+       "reps": 6,
+       "weight": 70,
+       "area": "chest",
+       "volume": 1260
+      }
+     ],
+     "totalVolume": 1260
+    }
+   },
+   "ways": {
+    "find": {
+     "am": "training:2026-06-17:1781600000000",
+     "pm": "training:2026-06-17:1781600000000",
+     "any": "training:2026-06-17:1781600000000"
+    },
+    "anySlot": "pm",
+    "typeSlot": "pm",
+    "freeSlot": "am",
+    "fab": {
+     "word": "Edit",
+     "armed": false
+    },
+    "strip": "Swipe down to edit today’s session"
+   }
+  },
+  {
+   "name": "save evening",
+   "description": "The evening lift opened in the log sheet and saved as it stands",
+   "changes": {
+    "weekplan:2026-06-17:pm": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "exerciseId": "bench_press",
+        "sets": 3,
+        "repLow": 5,
+        "repHigh": 8
+       },
+       {
+        "name": "Pull-up",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "exerciseId": "pull_up",
+        "sets": 3,
+        "repLow": 6,
+        "repHigh": 10
+       }
+      ]
+     }
+    },
+    "logging:2026-06-17": null,
+    "logdraft:2026-06-17:am": null
+   },
+   "saves": [
+    {
+     "date": "2026-06-17",
+     "slot": "pm",
+     "writes": {
+      "sessionSummary:2026-06-17": "{\"date\":\"2026-06-17\",\"slot\":\"pm\",\"type\":\"strength\",\"timestamp\":1781645400000,\"morningScore\":12,\"workoutTag\":\"upper\",\"focus\":\"strength\",\"notes\":\"\",\"exercises\":[{\"repsPrefilled\":true,\"name\":\"Bench Press\",\"sets\":3,\"reps\":5,\"repsPerSet\":null,\"effort\":null,\"weight\":75,\"weightPerSet\":null,\"area\":\"chest\",\"secondaryArea\":\"triceps\",\"movement\":\"push\",\"volume\":1125,\"primaryVolume\":1125,\"secondaryVolume\":562.5,\"exerciseId\":\"bench_press\",\"toFailure\":false,\"wasReintroSet\":false},{\"repsPrefilled\":true,\"name\":\"Pull-up\",\"sets\":3,\"reps\":6,\"repsPerSet\":null,\"effort\":null,\"weight\":0,\"weightPerSet\":null,\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"volume\":0,\"primaryVolume\":0,\"secondaryVolume\":0,\"exerciseId\":\"pull_up\",\"toFailure\":false,\"wasReintroSet\":false}],\"totalVolume\":1125}",
+      "training:2026-06-17:1781645400000": "{\"date\":\"2026-06-17\",\"slot\":\"pm\",\"type\":\"strength\",\"timestamp\":1781645400000,\"morningScore\":12,\"workoutTag\":\"upper\",\"focus\":\"strength\",\"notes\":\"\",\"exercises\":[{\"repsPrefilled\":true,\"name\":\"Bench Press\",\"sets\":3,\"reps\":5,\"repsPerSet\":null,\"effort\":null,\"weight\":75,\"weightPerSet\":null,\"area\":\"chest\",\"secondaryArea\":\"triceps\",\"movement\":\"push\",\"volume\":1125,\"primaryVolume\":1125,\"secondaryVolume\":562.5,\"exerciseId\":\"bench_press\",\"toFailure\":false,\"wasReintroSet\":false},{\"repsPrefilled\":true,\"name\":\"Pull-up\",\"sets\":3,\"reps\":6,\"repsPerSet\":null,\"effort\":null,\"weight\":0,\"weightPerSet\":null,\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"volume\":0,\"primaryVolume\":0,\"secondaryVolume\":0,\"exerciseId\":\"pull_up\",\"toFailure\":false,\"wasReintroSet\":false}],\"totalVolume\":1125}"
+     }
+    }
+   ]
+  },
+  {
+   "name": "save evening again",
+   "description": "The evening lift already saved; opened and saved again, it corrects that record",
+   "changes": {
+    "weekplan:2026-06-17:pm": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "exerciseId": "bench_press",
+        "sets": 3,
+        "repLow": 5,
+        "repHigh": 8
+       },
+       {
+        "name": "Pull-up",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "exerciseId": "pull_up",
+        "sets": 3,
+        "repLow": 6,
+        "repHigh": 10
+       }
+      ]
+     }
+    },
+    "logging:2026-06-17": null,
+    "logdraft:2026-06-17:am": null,
+    "training:2026-06-17:1781600000000": {
+     "date": "2026-06-17",
+     "slot": "pm",
+     "type": "strength",
+     "timestamp": 1781600000000,
+     "workoutTag": "upper",
+     "notes": "",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "sets": 3,
+       "reps": 6,
+       "weight": 70,
+       "area": "chest",
+       "volume": 1260
+      }
+     ],
+     "totalVolume": 1260
+    }
+   },
+   "saves": [
+    {
+     "date": "2026-06-17",
+     "slot": "pm",
+     "writes": {
+      "sessionSummary:2026-06-17": "{\"date\":\"2026-06-17\",\"slot\":\"pm\",\"type\":\"strength\",\"timestamp\":1781600000000,\"morningScore\":13,\"workoutTag\":\"upper\",\"focus\":\"strength\",\"notes\":\"\",\"exercises\":[{\"name\":\"Bench Press\",\"sets\":3,\"reps\":6,\"repsPerSet\":null,\"effort\":null,\"weight\":70,\"weightPerSet\":null,\"area\":\"chest\",\"secondaryArea\":\"triceps\",\"movement\":\"push\",\"volume\":1260,\"primaryVolume\":1260,\"secondaryVolume\":630,\"exerciseId\":\"bench_press\",\"toFailure\":false,\"wasReintroSet\":false},{\"repsPrefilled\":true,\"name\":\"Pull-up\",\"sets\":3,\"reps\":6,\"repsPerSet\":null,\"effort\":null,\"weight\":0,\"weightPerSet\":null,\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"volume\":0,\"primaryVolume\":0,\"secondaryVolume\":0,\"exerciseId\":\"pull_up\",\"toFailure\":false,\"wasReintroSet\":false}],\"totalVolume\":1260}",
+      "training:2026-06-17:1781600000000": "{\"date\":\"2026-06-17\",\"slot\":\"pm\",\"type\":\"strength\",\"timestamp\":1781600000000,\"morningScore\":13,\"workoutTag\":\"upper\",\"focus\":\"strength\",\"notes\":\"\",\"exercises\":[{\"name\":\"Bench Press\",\"sets\":3,\"reps\":6,\"repsPerSet\":null,\"effort\":null,\"weight\":70,\"weightPerSet\":null,\"area\":\"chest\",\"secondaryArea\":\"triceps\",\"movement\":\"push\",\"volume\":1260,\"primaryVolume\":1260,\"secondaryVolume\":630,\"exerciseId\":\"bench_press\",\"toFailure\":false,\"wasReintroSet\":false},{\"repsPrefilled\":true,\"name\":\"Pull-up\",\"sets\":3,\"reps\":6,\"repsPerSet\":null,\"effort\":null,\"weight\":0,\"weightPerSet\":null,\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"volume\":0,\"primaryVolume\":0,\"secondaryVolume\":0,\"exerciseId\":\"pull_up\",\"toFailure\":false,\"wasReintroSet\":false}],\"totalVolume\":1260}"
+     }
+    }
+   ]
+  },
+  {
+   "name": "save morning after evening",
+   "description": "The evening lift already saved; the morning one opened and saved as it stands",
+   "changes": {
+    "weekplan:2026-06-17:pm": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "exerciseId": "bench_press",
+        "sets": 3,
+        "repLow": 5,
+        "repHigh": 8
+       },
+       {
+        "name": "Pull-up",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "exerciseId": "pull_up",
+        "sets": 3,
+        "repLow": 6,
+        "repHigh": 10
+       }
+      ]
+     }
+    },
+    "logging:2026-06-17": null,
+    "logdraft:2026-06-17:am": null,
+    "training:2026-06-17:1781600000000": {
+     "date": "2026-06-17",
+     "slot": "pm",
+     "type": "strength",
+     "timestamp": 1781600000000,
+     "workoutTag": "upper",
+     "notes": "",
+     "exercises": [
+      {
+       "name": "Bench Press",
+       "sets": 3,
+       "reps": 6,
+       "weight": 70,
+       "area": "chest",
+       "volume": 1260
+      }
+     ],
+     "totalVolume": 1260
+    }
+   },
+   "saves": [
+    {
+     "date": "2026-06-17",
+     "slot": "am",
+     "writes": {
+      "planned_session:2026-06-17": "{\"date\":\"2026-06-17\",\"exercises\":[{\"name\":\"Back Squat\",\"area\":\"quads_knees\",\"secondaryArea\":\"hips\",\"movement\":\"squat\",\"exerciseId\":\"back_squat\",\"goalNamed\":true,\"injuryFlagged\":true,\"injuryLighter\":{\"part\":\"left knee\"},\"isMainLift\":true,\"sets\":5,\"repLow\":3,\"repHigh\":6,\"weekSetBump\":true},{\"name\":\"Medicine Ball Rotational Throw\",\"area\":\"core\",\"secondaryArea\":\"hips\",\"movement\":\"core\",\"exerciseId\":\"med_ball_rotational_throw\",\"sportWork\":\"tennis\",\"sportPrehab\":false,\"sportTrunk\":false,\"sets\":3,\"repLow\":1,\"repHigh\":5},{\"name\":\"Barbell Row\",\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"plannedPattern\":true,\"sets\":3,\"repLow\":6,\"repHigh\":10,\"exerciseId\":\"barbell_row\"},{\"name\":\"90/90 External Rotation\",\"area\":\"shoulders\",\"secondaryArea\":\"rear_delts\",\"movement\":\"isolation\",\"exerciseId\":\"ninety_ninety_external_rotation\",\"sportWork\":\"tennis\",\"sportPrehab\":true,\"sportTrunk\":false,\"sets\":3,\"repLow\":8,\"repHigh\":12}],\"workoutTag\":\"full_body\"}",
+      "sessionSummary:2026-06-17": "{\"date\":\"2026-06-17\",\"slot\":\"am\",\"type\":\"strength\",\"timestamp\":1781645400000,\"morningScore\":13,\"workoutTag\":\"full_body\",\"focus\":\"strength\",\"notes\":\"\",\"exercises\":[{\"repsPrefilled\":true,\"name\":\"Back Squat\",\"sets\":5,\"reps\":3,\"repsPerSet\":null,\"effort\":null,\"weight\":85,\"weightPerSet\":null,\"area\":\"quads_knees\",\"secondaryArea\":\"hips\",\"movement\":\"squat\",\"volume\":1275,\"primaryVolume\":1275,\"secondaryVolume\":637.5,\"exerciseId\":\"back_squat\",\"toFailure\":false,\"wasReintroSet\":false},{\"repsPrefilled\":true,\"name\":\"Medicine Ball Rotational Throw\",\"sets\":3,\"reps\":1,\"repsPerSet\":null,\"effort\":null,\"weight\":null,\"weightPerSet\":null,\"area\":\"core\",\"secondaryArea\":\"hips\",\"movement\":\"core\",\"volume\":0,\"primaryVolume\":0,\"secondaryVolume\":0,\"exerciseId\":\"med_ball_rotational_throw\",\"toFailure\":false,\"wasReintroSet\":false,\"result\":null,\"resultUnit\":\"m\"},{\"repsPrefilled\":true,\"name\":\"Barbell Row\",\"sets\":3,\"reps\":6,\"repsPerSet\":null,\"effort\":null,\"weight\":20,\"weightPerSet\":null,\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"volume\":360,\"primaryVolume\":360,\"secondaryVolume\":180,\"exerciseId\":\"barbell_row\",\"toFailure\":false,\"wasReintroSet\":false},{\"repsPrefilled\":true,\"name\":\"90/90 External Rotation\",\"sets\":3,\"reps\":8,\"repsPerSet\":null,\"effort\":null,\"weight\":0,\"weightPerSet\":null,\"area\":\"shoulders\",\"secondaryArea\":\"rear_delts\",\"movement\":\"isolation\",\"volume\":0,\"primaryVolume\":0,\"secondaryVolume\":0,\"exerciseId\":\"ninety_ninety_external_rotation\",\"toFailure\":false,\"wasReintroSet\":false}],\"totalVolume\":1635}",
+      "training:2026-06-17:1781645400000": "{\"date\":\"2026-06-17\",\"slot\":\"am\",\"type\":\"strength\",\"timestamp\":1781645400000,\"morningScore\":13,\"workoutTag\":\"full_body\",\"focus\":\"strength\",\"notes\":\"\",\"exercises\":[{\"repsPrefilled\":true,\"name\":\"Back Squat\",\"sets\":5,\"reps\":3,\"repsPerSet\":null,\"effort\":null,\"weight\":85,\"weightPerSet\":null,\"area\":\"quads_knees\",\"secondaryArea\":\"hips\",\"movement\":\"squat\",\"volume\":1275,\"primaryVolume\":1275,\"secondaryVolume\":637.5,\"exerciseId\":\"back_squat\",\"toFailure\":false,\"wasReintroSet\":false},{\"repsPrefilled\":true,\"name\":\"Medicine Ball Rotational Throw\",\"sets\":3,\"reps\":1,\"repsPerSet\":null,\"effort\":null,\"weight\":null,\"weightPerSet\":null,\"area\":\"core\",\"secondaryArea\":\"hips\",\"movement\":\"core\",\"volume\":0,\"primaryVolume\":0,\"secondaryVolume\":0,\"exerciseId\":\"med_ball_rotational_throw\",\"toFailure\":false,\"wasReintroSet\":false,\"result\":null,\"resultUnit\":\"m\"},{\"repsPrefilled\":true,\"name\":\"Barbell Row\",\"sets\":3,\"reps\":6,\"repsPerSet\":null,\"effort\":null,\"weight\":20,\"weightPerSet\":null,\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"volume\":360,\"primaryVolume\":360,\"secondaryVolume\":180,\"exerciseId\":\"barbell_row\",\"toFailure\":false,\"wasReintroSet\":false},{\"repsPrefilled\":true,\"name\":\"90/90 External Rotation\",\"sets\":3,\"reps\":8,\"repsPerSet\":null,\"effort\":null,\"weight\":0,\"weightPerSet\":null,\"area\":\"shoulders\",\"secondaryArea\":\"rear_delts\",\"movement\":\"isolation\",\"volume\":0,\"primaryVolume\":0,\"secondaryVolume\":0,\"exerciseId\":\"ninety_ninety_external_rotation\",\"toFailure\":false,\"wasReintroSet\":false}],\"totalVolume\":1635}",
+      "weekplan:2026-06-17:am": "{\"type\":\"strength\",\"details\":{\"exercises\":[{\"name\":\"Back Squat\",\"area\":\"quads_knees\",\"secondaryArea\":\"hips\",\"movement\":\"squat\",\"exerciseId\":\"back_squat\",\"goalNamed\":true,\"injuryFlagged\":true,\"injuryLighter\":{\"part\":\"left knee\"},\"isMainLift\":true,\"sets\":5,\"repLow\":3,\"repHigh\":6,\"weekSetBump\":true},{\"name\":\"Medicine Ball Rotational Throw\",\"area\":\"core\",\"secondaryArea\":\"hips\",\"movement\":\"core\",\"exerciseId\":\"med_ball_rotational_throw\",\"sportWork\":\"tennis\",\"sportPrehab\":false,\"sportTrunk\":false,\"sets\":3,\"repLow\":1,\"repHigh\":5},{\"name\":\"Barbell Row\",\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"plannedPattern\":true,\"sets\":3,\"repLow\":6,\"repHigh\":10,\"exerciseId\":\"barbell_row\"},{\"name\":\"90/90 External Rotation\",\"area\":\"shoulders\",\"secondaryArea\":\"rear_delts\",\"movement\":\"isolation\",\"exerciseId\":\"ninety_ninety_external_rotation\",\"sportWork\":\"tennis\",\"sportPrehab\":true,\"sportTrunk\":false,\"sets\":3,\"repLow\":8,\"repHigh\":12}],\"workoutTag\":\"full_body\",\"plannedFocus\":\"strength\",\"deloadApplied\":false,\"supersetPairs\":0,\"dropSetCount\":0,\"densityMultiplier\":1,\"blockType\":\"strength\",\"finisher\":null,\"notes\":\"Auto-generated — adjust weights/reps freely, this is a starting structure — Week 3 of 5 — one more set on your main lift. — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Bicep Curl, Lateral Raise, Preacher Curl, Cable Lateral Raise, Dumbbell Row, Incline Bench Press, Squat Jump, Dip, Lat Pulldown, Sliding Leg Curl, Romanian Deadlift, Dumbbell Bench Press to fit your 60min session length — added to guarantee weekly hamstring/calf coverage\",\"cooldown\":[{\"name\":\"Unassisted deep squat\",\"area\":\"\",\"skill\":\"deepsquat\",\"skillLabel\":\"Deep Squat\",\"levelIndex\":2,\"levelCount\":5,\"sets\":4,\"holdSeconds\":45,\"reps\":null,\"perSide\":false,\"isReadinessTest\":false,\"evidence\":\"coaching_consensus\",\"reducedNote\":null,\"category\":\"goal\"},{\"name\":\"Deep squat to overhead reach\",\"area\":\"\",\"category\":\"integrate\",\"sets\":1,\"holdSeconds\":null,\"reps\":8,\"prescriptionType\":\"reps\"}],\"cooldownNote\":\"Complementary mobility — today's strength focus is full body, so mobility targets upper body\"}}"
+     }
+    }
+   ]
+  },
+  {
+   "name": "save evening, morning run",
+   "description": "A run in the morning and the lift in the evening: the lift saved, the day’s mirror follows it",
+   "changes": {
+    "weekplan:2026-06-17:pm": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "exerciseId": "bench_press",
+        "sets": 3,
+        "repLow": 5,
+        "repHigh": 8
+       },
+       {
+        "name": "Pull-up",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "exerciseId": "pull_up",
+        "sets": 3,
+        "repLow": 6,
+        "repHigh": 10
+       }
+      ]
+     }
+    },
+    "logging:2026-06-17": null,
+    "logdraft:2026-06-17:am": null,
+    "weekplan:2026-06-17:am": {
+     "type": "run",
+     "details": {
+      "runType": "easy",
+      "distanceKm": 5,
+      "notes": ""
+     }
+    }
+   },
+   "saves": [
+    {
+     "date": "2026-06-17",
+     "slot": "pm",
+     "writes": {
+      "planned_session:2026-06-17": "{\"date\":\"2026-06-17\",\"exercises\":[{\"name\":\"Bench Press\",\"area\":\"chest\",\"secondaryArea\":\"triceps\",\"movement\":\"push\",\"exerciseId\":\"bench_press\",\"sets\":3,\"repLow\":5,\"repHigh\":8},{\"name\":\"Pull-up\",\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"exerciseId\":\"pull_up\",\"sets\":3,\"repLow\":6,\"repHigh\":10}],\"workoutTag\":\"upper\"}",
+      "sessionSummary:2026-06-17": "{\"date\":\"2026-06-17\",\"slot\":\"pm\",\"type\":\"strength\",\"timestamp\":1781645400000,\"morningScore\":12,\"workoutTag\":\"upper\",\"focus\":\"strength\",\"notes\":\"\",\"exercises\":[{\"repsPrefilled\":true,\"name\":\"Bench Press\",\"sets\":3,\"reps\":5,\"repsPerSet\":null,\"effort\":null,\"weight\":75,\"weightPerSet\":null,\"area\":\"chest\",\"secondaryArea\":\"triceps\",\"movement\":\"push\",\"volume\":1125,\"primaryVolume\":1125,\"secondaryVolume\":562.5,\"exerciseId\":\"bench_press\",\"toFailure\":false,\"wasReintroSet\":false},{\"repsPrefilled\":true,\"name\":\"Pull-up\",\"sets\":3,\"reps\":6,\"repsPerSet\":null,\"effort\":null,\"weight\":0,\"weightPerSet\":null,\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"volume\":0,\"primaryVolume\":0,\"secondaryVolume\":0,\"exerciseId\":\"pull_up\",\"toFailure\":false,\"wasReintroSet\":false}],\"totalVolume\":1125}",
+      "training:2026-06-17:1781645400000": "{\"date\":\"2026-06-17\",\"slot\":\"pm\",\"type\":\"strength\",\"timestamp\":1781645400000,\"morningScore\":12,\"workoutTag\":\"upper\",\"focus\":\"strength\",\"notes\":\"\",\"exercises\":[{\"repsPrefilled\":true,\"name\":\"Bench Press\",\"sets\":3,\"reps\":5,\"repsPerSet\":null,\"effort\":null,\"weight\":75,\"weightPerSet\":null,\"area\":\"chest\",\"secondaryArea\":\"triceps\",\"movement\":\"push\",\"volume\":1125,\"primaryVolume\":1125,\"secondaryVolume\":562.5,\"exerciseId\":\"bench_press\",\"toFailure\":false,\"wasReintroSet\":false},{\"repsPrefilled\":true,\"name\":\"Pull-up\",\"sets\":3,\"reps\":6,\"repsPerSet\":null,\"effort\":null,\"weight\":0,\"weightPerSet\":null,\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"volume\":0,\"primaryVolume\":0,\"secondaryVolume\":0,\"exerciseId\":\"pull_up\",\"toFailure\":false,\"wasReintroSet\":false}],\"totalVolume\":1125}"
+     }
+    }
+   ]
+  },
+  {
+   "name": "hold to log",
+   "description": "Both planned, nothing saved or started: Hold logs today’s lift as planned",
+   "changes": {
+    "weekplan:2026-06-17:pm": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "exerciseId": "bench_press",
+        "sets": 3,
+        "repLow": 5,
+        "repHigh": 8
+       },
+       {
+        "name": "Pull-up",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "exerciseId": "pull_up",
+        "sets": 3,
+        "repLow": 6,
+        "repHigh": 10
+       }
+      ]
+     }
+    },
+    "logging:2026-06-17": null,
+    "logdraft:2026-06-17:am": null
+   },
+   "writes": {
+    "planned_session:2026-06-17": "{\"date\":\"2026-06-17\",\"exercises\":[{\"name\":\"Back Squat\",\"area\":\"quads_knees\",\"secondaryArea\":\"hips\",\"movement\":\"squat\",\"exerciseId\":\"back_squat\",\"goalNamed\":true,\"injuryFlagged\":true,\"injuryLighter\":{\"part\":\"left knee\"},\"isMainLift\":true,\"sets\":5,\"repLow\":3,\"repHigh\":6,\"weekSetBump\":true},{\"name\":\"Medicine Ball Rotational Throw\",\"area\":\"core\",\"secondaryArea\":\"hips\",\"movement\":\"core\",\"exerciseId\":\"med_ball_rotational_throw\",\"sportWork\":\"tennis\",\"sportPrehab\":false,\"sportTrunk\":false,\"sets\":3,\"repLow\":1,\"repHigh\":5},{\"name\":\"Barbell Row\",\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"plannedPattern\":true,\"sets\":3,\"repLow\":6,\"repHigh\":10,\"exerciseId\":\"barbell_row\"},{\"name\":\"90/90 External Rotation\",\"area\":\"shoulders\",\"secondaryArea\":\"rear_delts\",\"movement\":\"isolation\",\"exerciseId\":\"ninety_ninety_external_rotation\",\"sportWork\":\"tennis\",\"sportPrehab\":true,\"sportTrunk\":false,\"sets\":3,\"repLow\":8,\"repHigh\":12}],\"workoutTag\":\"full_body\"}",
+    "sessionSummary:2026-06-17": "{\"date\":\"2026-06-17\",\"slot\":\"am\",\"type\":\"strength\",\"timestamp\":1781645400000,\"morningScore\":12,\"workoutTag\":\"full_body\",\"focus\":\"strength\",\"notes\":\"\",\"exercises\":[{\"repsPrefilled\":true,\"name\":\"Back Squat\",\"sets\":5,\"reps\":3,\"repsPerSet\":null,\"effort\":null,\"weight\":85,\"weightPerSet\":null,\"area\":\"quads_knees\",\"secondaryArea\":\"hips\",\"movement\":\"squat\",\"volume\":1275,\"primaryVolume\":1275,\"secondaryVolume\":637.5,\"exerciseId\":\"back_squat\",\"toFailure\":false,\"wasReintroSet\":false},{\"repsPrefilled\":true,\"name\":\"Medicine Ball Rotational Throw\",\"sets\":3,\"reps\":1,\"repsPerSet\":null,\"effort\":null,\"weight\":null,\"weightPerSet\":null,\"area\":\"core\",\"secondaryArea\":\"hips\",\"movement\":\"core\",\"volume\":0,\"primaryVolume\":0,\"secondaryVolume\":0,\"exerciseId\":\"med_ball_rotational_throw\",\"toFailure\":false,\"wasReintroSet\":false,\"result\":null,\"resultUnit\":\"m\"},{\"repsPrefilled\":true,\"name\":\"Barbell Row\",\"sets\":3,\"reps\":6,\"repsPerSet\":null,\"effort\":null,\"weight\":20,\"weightPerSet\":null,\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"volume\":360,\"primaryVolume\":360,\"secondaryVolume\":180,\"exerciseId\":\"barbell_row\",\"toFailure\":false,\"wasReintroSet\":false},{\"repsPrefilled\":true,\"name\":\"90/90 External Rotation\",\"sets\":3,\"reps\":8,\"repsPerSet\":null,\"effort\":null,\"weight\":0,\"weightPerSet\":null,\"area\":\"shoulders\",\"secondaryArea\":\"rear_delts\",\"movement\":\"isolation\",\"volume\":0,\"primaryVolume\":0,\"secondaryVolume\":0,\"exerciseId\":\"ninety_ninety_external_rotation\",\"toFailure\":false,\"wasReintroSet\":false}],\"totalVolume\":1635}",
+    "training:2026-06-17:1781645400000": "{\"date\":\"2026-06-17\",\"slot\":\"am\",\"type\":\"strength\",\"timestamp\":1781645400000,\"morningScore\":12,\"workoutTag\":\"full_body\",\"focus\":\"strength\",\"notes\":\"\",\"exercises\":[{\"repsPrefilled\":true,\"name\":\"Back Squat\",\"sets\":5,\"reps\":3,\"repsPerSet\":null,\"effort\":null,\"weight\":85,\"weightPerSet\":null,\"area\":\"quads_knees\",\"secondaryArea\":\"hips\",\"movement\":\"squat\",\"volume\":1275,\"primaryVolume\":1275,\"secondaryVolume\":637.5,\"exerciseId\":\"back_squat\",\"toFailure\":false,\"wasReintroSet\":false},{\"repsPrefilled\":true,\"name\":\"Medicine Ball Rotational Throw\",\"sets\":3,\"reps\":1,\"repsPerSet\":null,\"effort\":null,\"weight\":null,\"weightPerSet\":null,\"area\":\"core\",\"secondaryArea\":\"hips\",\"movement\":\"core\",\"volume\":0,\"primaryVolume\":0,\"secondaryVolume\":0,\"exerciseId\":\"med_ball_rotational_throw\",\"toFailure\":false,\"wasReintroSet\":false,\"result\":null,\"resultUnit\":\"m\"},{\"repsPrefilled\":true,\"name\":\"Barbell Row\",\"sets\":3,\"reps\":6,\"repsPerSet\":null,\"effort\":null,\"weight\":20,\"weightPerSet\":null,\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"volume\":360,\"primaryVolume\":360,\"secondaryVolume\":180,\"exerciseId\":\"barbell_row\",\"toFailure\":false,\"wasReintroSet\":false},{\"repsPrefilled\":true,\"name\":\"90/90 External Rotation\",\"sets\":3,\"reps\":8,\"repsPerSet\":null,\"effort\":null,\"weight\":0,\"weightPerSet\":null,\"area\":\"shoulders\",\"secondaryArea\":\"rear_delts\",\"movement\":\"isolation\",\"volume\":0,\"primaryVolume\":0,\"secondaryVolume\":0,\"exerciseId\":\"ninety_ninety_external_rotation\",\"toFailure\":false,\"wasReintroSet\":false}],\"totalVolume\":1635}",
+    "weekplan:2026-06-17:am": "{\"type\":\"strength\",\"details\":{\"exercises\":[{\"name\":\"Back Squat\",\"area\":\"quads_knees\",\"secondaryArea\":\"hips\",\"movement\":\"squat\",\"exerciseId\":\"back_squat\",\"goalNamed\":true,\"injuryFlagged\":true,\"injuryLighter\":{\"part\":\"left knee\"},\"isMainLift\":true,\"sets\":5,\"repLow\":3,\"repHigh\":6,\"weekSetBump\":true},{\"name\":\"Medicine Ball Rotational Throw\",\"area\":\"core\",\"secondaryArea\":\"hips\",\"movement\":\"core\",\"exerciseId\":\"med_ball_rotational_throw\",\"sportWork\":\"tennis\",\"sportPrehab\":false,\"sportTrunk\":false,\"sets\":3,\"repLow\":1,\"repHigh\":5},{\"name\":\"Barbell Row\",\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"plannedPattern\":true,\"sets\":3,\"repLow\":6,\"repHigh\":10,\"exerciseId\":\"barbell_row\"},{\"name\":\"90/90 External Rotation\",\"area\":\"shoulders\",\"secondaryArea\":\"rear_delts\",\"movement\":\"isolation\",\"exerciseId\":\"ninety_ninety_external_rotation\",\"sportWork\":\"tennis\",\"sportPrehab\":true,\"sportTrunk\":false,\"sets\":3,\"repLow\":8,\"repHigh\":12}],\"workoutTag\":\"full_body\",\"plannedFocus\":\"strength\",\"deloadApplied\":false,\"supersetPairs\":0,\"dropSetCount\":0,\"densityMultiplier\":1,\"blockType\":\"strength\",\"finisher\":null,\"notes\":\"Auto-generated — adjust weights/reps freely, this is a starting structure — Week 3 of 5 — one more set on your main lift. — planned focus: Strength (3-6 reps) — trimmed Band External Rotation, Bicep Curl, Lateral Raise, Preacher Curl, Cable Lateral Raise, Dumbbell Row, Incline Bench Press, Squat Jump, Dip, Lat Pulldown, Sliding Leg Curl, Romanian Deadlift, Dumbbell Bench Press to fit your 60min session length — added to guarantee weekly hamstring/calf coverage\",\"cooldown\":[{\"name\":\"Unassisted deep squat\",\"area\":\"\",\"skill\":\"deepsquat\",\"skillLabel\":\"Deep Squat\",\"levelIndex\":2,\"levelCount\":5,\"sets\":4,\"holdSeconds\":45,\"reps\":null,\"perSide\":false,\"isReadinessTest\":false,\"evidence\":\"coaching_consensus\",\"reducedNote\":null,\"category\":\"goal\"},{\"name\":\"Deep squat to overhead reach\",\"area\":\"\",\"category\":\"integrate\",\"sets\":1,\"holdSeconds\":null,\"reps\":8,\"prescriptionType\":\"reps\"}],\"cooldownNote\":\"Complementary mobility — today's strength focus is full body, so mobility targets upper body\"}}"
+   }
+  },
+  {
+   "name": "skip today",
+   "description": "Both planned, the card on lifting: Skip today clears the first lift",
+   "changes": {
+    "weekplan:2026-06-17:pm": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "exerciseId": "bench_press",
+        "sets": 3,
+        "repLow": 5,
+        "repHigh": 8
+       },
+       {
+        "name": "Pull-up",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "exerciseId": "pull_up",
+        "sets": 3,
+        "repLow": 6,
+        "repHigh": 10
+       }
+      ]
+     }
+    },
+    "logging:2026-06-17": null,
+    "logdraft:2026-06-17:am": null
+   },
+   "writes": {
+    "planned_session:2026-06-17": "{\"date\":\"2026-06-17\",\"exercises\":[{\"name\":\"Bench Press\",\"area\":\"chest\",\"secondaryArea\":\"triceps\",\"movement\":\"push\",\"exerciseId\":\"bench_press\",\"sets\":3,\"repLow\":5,\"repHigh\":8},{\"name\":\"Pull-up\",\"area\":\"thoracic\",\"secondaryArea\":\"biceps\",\"movement\":\"pull\",\"exerciseId\":\"pull_up\",\"sets\":3,\"repLow\":6,\"repHigh\":10}],\"workoutTag\":\"upper\"}",
+    "weekplan:2026-06-17:am": null
+   }
+  },
+  {
+   "name": "skip today, run picked",
+   "description": "A lift in the morning and a run in the evening, the card on running: Skip today clears the run",
+   "changes": {
+    "weekplan:2026-06-17:pm": {
+     "type": "run",
+     "details": {
+      "runType": "easy",
+      "distanceKm": 5,
+      "notes": ""
+     }
+    },
+    "logging:2026-06-17": null,
+    "logdraft:2026-06-17:am": null
+   },
+   "writes": {
+    "weekplan:2026-06-17:pm": null
+   }
+  },
+  {
+   "name": "day options",
+   "description": "Today with both slots taken, and Friday with a morning session: the day’s menu, then Add a second session on Friday and Lifted",
+   "changes": {
+    "weekplan:2026-06-17:pm": {
+     "type": "strength",
+     "details": {
+      "workoutTag": "upper",
+      "plannedFocus": "strength",
+      "exercises": [
+       {
+        "name": "Bench Press",
+        "area": "chest",
+        "secondaryArea": "triceps",
+        "movement": "push",
+        "exerciseId": "bench_press",
+        "sets": 3,
+        "repLow": 5,
+        "repHigh": 8
+       },
+       {
+        "name": "Pull-up",
+        "area": "thoracic",
+        "secondaryArea": "biceps",
+        "movement": "pull",
+        "exerciseId": "pull_up",
+        "sets": 3,
+        "repLow": 6,
+        "repHigh": 10
+       }
+      ]
+     }
+    },
+    "logging:2026-06-17": null,
+    "logdraft:2026-06-17:am": null
+   },
+   "menus": [
+    {
+     "date": "2026-06-17",
+     "now": [
+      "Full bodyAM",
+      "Upper bodyPM"
+     ],
+     "acts": [
+      {
+       "act": "edit",
+       "slot": "am",
+       "label": "Edit Full body"
+      },
+      {
+       "act": "edit",
+       "slot": "pm",
+       "label": "Edit Upper body"
+      },
+      {
+       "act": "best",
+       "slot": null,
+       "label": "⇄Swap for the best session"
+      },
+      {
+       "act": "clear",
+       "slot": null,
+       "label": "–Clear the day"
+      },
+      {
+       "act": "off",
+       "slot": null,
+       "label": "×Not training this day"
+      }
+     ]
+    },
+    {
+     "date": "2026-06-19",
+     "now": [
+      "Easy run"
+     ],
+     "acts": [
+      {
+       "act": "edit",
+       "slot": "am",
+       "label": "Edit Easy run"
+      },
+      {
+       "act": "add",
+       "slot": "pm",
+       "label": "+Add a second session"
+      },
+      {
+       "act": "best",
+       "slot": null,
+       "label": "⇄Swap for the best session"
+      },
+      {
+       "act": "clear",
+       "slot": null,
+       "label": "–Clear the day"
+      },
+      {
+       "act": "off",
+       "slot": null,
+       "label": "×Not training this day"
+      }
+     ]
+    }
+   ],
+   "added": {
+    "opened": {
+     "date": "2026-06-19",
+     "slot": "pm"
+    },
+    "writes": {
+     "weekplan:2026-06-19:pm": "{\"type\":\"strength\",\"details\":{\"exercises\":[]}}"
+    }
+   }
+  }
+ ]
+}

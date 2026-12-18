@@ -155,6 +155,8 @@ async function runCases(){
   await pg.clock.setFixedTime(new Date(SPEC_TODAY));
   await pg.goto(`http://127.0.0.1:${PORT}/index.html`);
   await pg.waitForTimeout(3500);
+  /* The made-up sample, for the cases that start from it (two sessions on one day). */
+  await pg.evaluate(t => { window.__specSample = t; }, readFileSync('spec/backup-sample.json', 'utf8'));
   const res = await pg.evaluate(casesSrc);
   await ctx.close();
   if(cerrs.length) console.log('case page errors:', cerrs.slice(0,3));

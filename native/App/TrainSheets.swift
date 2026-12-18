@@ -355,7 +355,7 @@ struct DayOptionsSheet: View {
                     }
                     if o.startAsPlanned {
                         PillButton(title: "Start as planned", theme: theme, height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) {
-                            close(); app.openLog()
+                            close(); app.openLogAnySlot()
                         }
                         .padding(.top, 18)
                     }
@@ -419,7 +419,9 @@ struct DayOptionsSheet: View {
         app.showToast("\(type) scheduled")
         Haptics.play(.tick)
         close()
-        if date == app.day.today { app.trainType = type; app.openLog() } else { app.openLog(date: date, type: type) }
+        // placeBlock then openBlockEditor(date, slot, block): the sheet on the session just placed,
+        // in its own slot (a second session does not open the first).
+        app.openLog(date: date, slot: slot)
         if type == "strength" { app.logStage = .lifts }
     }
 
@@ -435,12 +437,12 @@ struct DayOptionsSheet: View {
             close()
             // The log sheet logs today, so today's sessions open there, on the picked session.
             // Another day opens there too, on that day's session (openBlockEditor(date, slot, block)).
-            if let slot = s.slot, let type = app.records.object("weekplan:\(date):\(slot)")?.string("type") {
-                if date == app.day.today { app.trainType = type; app.openLog() } else { app.openLog(date: date, type: type) }
+            if let slot = s.slot, app.records.object("weekplan:\(date):\(slot)") != nil {
+                app.openLog(date: date, slot: slot)
             } else { app.openBuildDay(date) }
             return
         }
-        guard let out = TrainMore.dayAction(s.act, date: date, slot: s.slot, day: app.day, records: app.records, content: app.content, charge: app.chargeNow) else { return }
+        guard let out = TrainMore.dayAction(s.act, date: date, slot: s.slot, sessionType: app.trainType, day: app.day, records: app.records, content: app.content, charge: app.chargeNow) else { return }
         close()
         apply(out)
     }

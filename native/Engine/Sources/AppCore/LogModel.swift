@@ -138,8 +138,10 @@ public struct LogSheet {
                                             minutes: nil, doneCount: cIds.count)
         plateJump = rec.string("df_plates") == "home" ? 5 : 2.5
 
-        // The draft, by lift name.
-        let draft = rec.object("logdraft:\(t.day.today):\(t.slot)")?.objects("rows") ?? []
+        // The draft, by lift name, over the session already saved in this slot (applyLoggedSession,
+        // then applyLogDraft): going back into a saved session finds its numbers, and Save corrects
+        // that record rather than writing the plan over it.
+        let draft = Self.loggedRows(t) + (rec.object("logdraft:\(t.day.today):\(t.slot)")?.objects("rows") ?? [])
         let focus = t.details.string("plannedFocus")
         func list(_ s: String?) -> [Double] {
             (s ?? "").split(whereSeparator: { ",/ \u{2013}\u{2014}-".contains($0) }).compactMap { Double($0) }.filter { $0.isFinite }
@@ -160,7 +162,7 @@ public struct LogSheet {
             var sets: [SetRow] = []
             var rir: Int? = nil
             var draftBoxes: (sets: String, reps: String, weight: String)? = nil
-            if let d = draft.first(where: { Today.histKey($0.string("name") ?? "") == Today.histKey(name) }), !list(d.string("reps")).isEmpty {
+            if let d = draft.last(where: { Today.histKey($0.string("name") ?? "") == Today.histKey(name) && !list($0.string("reps")).isEmpty }) {
                 let r = list(d.string("reps")), w = list(d.string("weight"))
                 let n = max(r.count, Int(d.string("sets") ?? "") ?? 0)
                 sets = (0..<max(1, n)).map { i in SetRow(reps: r[min(i, r.count - 1)], weight: w.isEmpty ? nil : w[min(i, w.count - 1)], done: true) }
@@ -185,6 +187,21 @@ public struct LogSheet {
             let eq = t.content.library[id]?.equipment ?? []
             return Lift(name: name, exercise: e, repLow: lo, repHigh: hi, sets: sets, lastReps: lr, lastWeight: lw, rir: rir,
                         isBarbell: eq.isEmpty || eq.contains("barbell"), planName: name, draftBoxes: draftBoxes, restoredSets: draftBoxes == nil ? nil : sets)
+        }
+    }
+
+    /// applyLoggedSession: a saved lift session's lifts as the boxes it puts back (sets, reps per
+    /// set or reps, weight per set or weight), in the draft's shape.
+    static func loggedRows(_ t: Today) -> [JSONObject] {
+        guard t.sessionType == "strength", let k = t.loggedKey, let s = t.records.object(k) else { return [] }
+        func truthy(_ v: JSONValue?) -> Bool { v?.jsTruthy ?? false }
+        func text(_ v: JSONValue?) -> String { v.map { $0.lenientNumber.map(JS.str) ?? $0.string ?? "" } ?? "" }
+        return (s.objects("exercises") ?? []).map { ex in
+            let rps = ex["repsPerSet"]?.array ?? [], wps = ex["weightPerSet"]?.array ?? []
+            let reps = !rps.isEmpty ? rps.map { text($0) }.joined(separator: ",") : (truthy(ex["reps"]) ? text(ex["reps"]) : "")
+            let weight = truthy(ex["weight"]) || !wps.isEmpty ? (!wps.isEmpty ? wps.map { text($0) }.joined(separator: ",") : text(ex["weight"])) : ""
+            return JSONObject([("name", .string(ex.string("name") ?? "")), ("sets", .string(truthy(ex["sets"]) ? text(ex["sets"]) : "")),
+                               ("reps", .string(reps)), ("weight", .string(weight))])
         }
     }
 

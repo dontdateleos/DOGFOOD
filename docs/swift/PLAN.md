@@ -390,3 +390,9 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   (App Group found). The upload is now a job of testflight.yml (app = swift; app = web still sends the
   Capacitor app), since only workflows also on main can be started by hand. Account backup stays off
   (PMBackupOn false) until the owner has checked their data came across. Next: step 5, both phones.
+- 2026-12-18: two sessions on one day now behave as the web's. The log sheet opens a slot and edits that
+  slot's own record; Save never touches the other session; a saved lift's numbers come back into the sheet,
+  so saving again corrects it. The day's menu, the floating button, Hold to log, Skip today and Train's card
+  follow the web's slot rules, and a day with two sessions shows both names in the sheet to switch between.
+  New answer file `spec/golden-slots.json` (the sample with an evening lift added, from `tools/spec-cases.js`)
+  and `SlotTests`. AUDIT.md item updated.

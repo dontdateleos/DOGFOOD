@@ -20,11 +20,11 @@ public enum TrainMore {
 
     /// Warm-up and Cooldown: hidden on an empty day and once today's session of the kind is saved.
     public static func warmupRow(_ t: Today, _ l: LogSheet) -> Row? {
-        guard t.block != nil, t.loggedKey == nil, let w = l.warmup, w.total > 0 else { return nil }
+        guard t.block != nil, t.anyLoggedKey == nil, let w = l.warmup, w.total > 0 else { return nil }
         return Row(title: "Warm-up", sub: nMoves(w.total), meta: w.minutes.map { "~\(JS.str(JS.round($0))) min" } ?? "")
     }
     public static func cooldownRow(_ t: Today, _ l: LogSheet) -> Row? {
-        guard t.block != nil, t.loggedKey == nil, let c = l.cooldown, c.total > 0 else { return nil }
+        guard t.block != nil, t.anyLoggedKey == nil, let c = l.cooldown, c.total > 0 else { return nil }
         let m = Warmup.cooldownMinutes(t.warmupDay(), content: t.content.warmup)
         return Row(title: "Cooldown", sub: nMoves(c.total), meta: m > 0 ? "~\(JS.str(JS.round(m))) min" : "")
     }
@@ -58,18 +58,31 @@ public enum TrainMore {
 
     // MARK: the floating button and the strip
 
-    /// logFab's word.
+    /// logFab's word: Edit once a session of the kind is saved today, Resume while one is under way,
+    /// Log on a day with nothing planned (todaysBlockAnySlot finds no block), else Start.
     public static func fabWord(_ t: Today) -> String {
-        t.loggedKey != nil ? "Edit" : t.startedAtMs != nil ? "Resume" : t.block == nil ? "Log" : "Start"
+        t.anyLoggedKey != nil ? "Edit" : t.startedAtMs != nil ? "Resume" : fabTarget(t) == nil ? "Log" : "Start"
     }
-    /// Hold to log is armed while today's lift is planned and not started.
+    /// todaysBlockAnySlot: what the floating button, the strip and Hold to log open.
+    public static func fabTarget(_ t: Today) -> (slot: String, block: JSONObject)? {
+        Today.anySlot(t.records, today: t.day.today, type: t.sessionType)
+    }
+    /// Hold to log is armed while nothing is saved or started and the session it would open is a lift.
     public static func holdArmed(_ t: Today) -> Bool {
-        t.block?.string("type") == "strength" && t.loggedKey == nil && t.startedAtMs == nil
+        t.anyLoggedKey == nil && t.startedAtMs == nil && fabTarget(t)?.block.string("type") == "strength"
     }
-    /// The strip under the rows, only once logging has started.
+    /// The strip under the rows, only once logging has started. It asks after a lift saved today
+    /// in either slot (findLoggedSession(today, null, 'strength')), whatever kind the card shows.
     public static func strip(_ t: Today) -> String? {
-        guard t.startedAtMs != nil || t.loggedKey != nil else { return nil }
-        return t.loggedKey != nil ? "Swipe down to edit today\u{2019}s session" : "Swipe down to resume logging"
+        let logged = Today.findLoggedSession(t.records, date: t.day.today, slot: nil, type: "strength") != nil
+        guard t.startedAtMs != nil || logged else { return nil }
+        return logged ? "Swipe down to edit today\u{2019}s session" : "Swipe down to resume logging"
+    }
+    /// The card's Start with nothing of its kind planned and both slots taken: the session goes in
+    /// the evening, over what is there, and the web says so first.
+    public static func bothTakenNote(_ t: Today) -> String? {
+        guard t.block == nil, ["am", "pm"].allSatisfy({ t.records["weekplan:\(t.day.today):\($0)"] != nil }) else { return nil }
+        return "Both sessions today are planned. Saving this replaces the evening one."
     }
 
     // MARK: Charge and the weights (chargeAdjustFor)
@@ -628,7 +641,8 @@ public enum TrainMore {
     }
 
     /// What a day option does: the records to write, the records as they were (Undo) and the toast.
-    public static func dayAction(_ act: DayOptions.Act, date: String, slot: String? = nil, day: AppDay, records: RecordBag, content: EngineContent, charge: Double?) -> ProgramMore.Outcome? {
+    /// `sessionType`: the kind Train's card shows (todaySessionType), whose slot Skip today clears.
+    public static func dayAction(_ act: DayOptions.Act, date: String, slot: String? = nil, sessionType: String? = nil, day: AppDay, records: RecordBag, content: EngineContent, charge: Double?) -> ProgramMore.Outcome? {
         let p = PlanBridge.planner(records, content: content, today: day.today)
         let r: Plan.Planner.DayOpResult
         switch act {
@@ -636,7 +650,9 @@ public enum TrainMore {
         case .liftFirst: r = p.liftFirst()
         case .best: r = p.swapDayForBest(date, charge: date == day.today ? charge : nil, nowMs: day.nowMs)
         case .skip:
-            let t = Today(day: day, records: records, content: content)
+            // getTodaysBlockAndSlotForType(todaySessionType): nothing of the kind, nothing skipped.
+            let t = Today(day: day, records: records, content: content, sessionType: sessionType)
+            guard t.block != nil else { return nil }
             r = p.skipToday(slot: t.slot)
         case .clear, .off, .on: r = p.dayAct(act.rawValue, date: date, nowMs: day.nowMs)
         case .edit, .add: return nil

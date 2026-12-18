@@ -126,7 +126,7 @@ struct TrainView: View {
                     .scaleEffect(holding ? 0.94 : 1)
                     .animation(.easeOut(duration: 0.65), value: holding)
                     .contentShape(Capsule())
-                    .onTapGesture { app.openLog() }
+                    .onTapGesture { app.openLogAnySlot() }
                     .onLongPressGesture(minimumDuration: 0.65, perform: {
                         guard armed else { return }
                         Haptics.play(.thud)
@@ -147,8 +147,8 @@ struct TrainView: View {
             // On the left, clear of the floating button on the same line (.log-strip-word).
             Text(strip.uppercased()).studio(12, 500).foregroundStyle(theme.ink)
                 .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading).contentShape(Rectangle())
-                .onTapGesture { app.openLog() }
-                .gesture(DragGesture(minimumDistance: 10).onEnded { g in if abs(g.translation.height) > 46 { Haptics.play(.thud); app.openLog() } })
+                .onTapGesture { app.openLogAnySlot() }
+                .gesture(DragGesture(minimumDistance: 10).onEnded { g in if abs(g.translation.height) > 46 { Haptics.play(.thud); app.openLogAnySlot() } })
                 .padding(.horizontal, gutter).padding(.top, 40)
         }
     }
@@ -156,7 +156,11 @@ struct TrainView: View {
     /// logTodayAsPlanned: the sheet opened silently on today's session and saved as it stands
     /// (Save logs an untouched lift as planned).
     private func logAsPlanned() {
-        let s = LogSheet(app.today)
+        // logTodayAsPlanned opens todaysBlockAnySlot's session, which is the lift Hold is armed on.
+        guard let slot = TrainMore.fabTarget(app.today)?.slot else { return }
+        var t = Today(day: app.day, records: app.records, content: app.content, sessionType: app.trainType, slot: slot)
+        t.charge = app.chargeNow; t.readiness = app.srNow; t.learned = app.learned
+        let s = LogSheet(t)
         let sr = app.readings.sr
         app.write(s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: sr.available ? sr.shown : nil))
         app.showToast("Logged as planned")
@@ -355,7 +359,10 @@ struct TrainView: View {
             if let c = s.caption {
                 Text(c).studio(13, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 7.8).heroIntro(2)
             }
-            PillButton(title: s.button, theme: theme) { app.logStage = .warmup; app.logOpen = true }
+            PillButton(title: s.button, theme: theme) {
+                if let n = TrainMore.bothTakenNote(app.today) { app.showToast(n) }
+                app.openLog()
+            }
                 .background(GeometryReader { g in Color.clear.preference(key: HeroButtonKey.self, value: g.frame(in: .global).maxY) })
                 .padding(.top, 48.3).heroIntro(3)
         }

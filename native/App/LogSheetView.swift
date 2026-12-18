@@ -209,11 +209,14 @@ struct LogSheetView: View {
             // A typed change to a row (not a tick, an added or a removed row).
             if let old, let new, old.count == new.count, old != new, let st = stretchLog { app.write(st.draftRecords()) }
         }
-        .onDisappear { app.logDate = nil; app.logType = nil }
+        .onDisappear { app.logDate = nil; app.logType = nil; app.logSlot = nil }
         .onAppear {
             if sheet == nil {
                 let t = app.logToday
                 sheet = makeSheet(); openedAt = app.clock.now; drillFigs = Self.figures(sheet!)
+                // The session actually opened stays put, so a rebuild (a drill ticked) keeps it. (An
+                // empty card's Start is not pinned: that sheet is the card's kind, whatever the slot holds.)
+                if t.block != nil { app.logSlot = t.slot }
                 if t.sessionType == "run" { runLog = RunLog(t) } else if t.sessionType == "mobility" { stretchLog = StretchLog(t) }
                 #if DEBUG
                 // -PMScreen logrun / logstretch: the run typed in, the first stretch done.
@@ -278,7 +281,43 @@ struct LogSheetView: View {
                 }
             }
             .padding(.leading, gutter).padding(.top, 0)
+            // A day with two sessions: each by its name, the open one in ink (the old app's AM and PM
+            // in the date row). The other re-opens the sheet there (goToLogSession).
+            let names = Today.slotNames(app.records, date: s.today.day.today)
+            if names.allSatisfy({ !$0.empty }) {
+                HStack(spacing: 18) {
+                    ForEach(names.indices, id: \.self) { i in
+                        let n = names[i]
+                        Button { if n.slot != s.today.slot { switchSlot(n.slot) } } label: {
+                            Text(n.label.uppercased()).studio(12, 500, tracking: 1.08)
+                                .foregroundStyle(n.slot == s.today.slot ? theme.ink : theme.dim)
+                                .lineLimit(1).padding(.vertical, 8).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.studio)
+                        .accessibilityLabel("\(n.label), \(n.slot == "pm" ? "afternoon" : "morning")")
+                        .accessibilityAddTraits(n.slot == s.today.slot ? .isSelected : [])
+                    }
+                }
+                .padding(.leading, gutter).padding(.top, 6)
+            }
         }
+    }
+
+    /// goToLogSession(date, slot): the sheet built again for the other session on the day. The
+    /// draft is already written on every change, so nothing typed is lost.
+    private func switchSlot(_ slot: String) {
+        if app.logDate == nil { app.logDate = app.day.today }
+        app.logSlot = slot
+        app.logType = nil
+        rest = nil; restClosed = false; summary = nil; jump = nil; moreOpen = nil; openRow = nil
+        undoSet = nil; note = nil; pick = nil; removed = nil; typeMenu = nil; editing = nil
+        let t = app.logToday
+        let st = makeSheet()
+        sheet = st; drillFigs = Self.figures(st)
+        runLog = t.sessionType == "run" ? RunLog(t) : nil
+        stretchLog = t.sessionType == "mobility" ? StretchLog(t) : nil
+        if t.sessionType == "strength", app.logStage != .lifts { app.logStage = .lifts }
+        Haptics.play(.tick)
     }
 
     private func elapsed() -> String {
