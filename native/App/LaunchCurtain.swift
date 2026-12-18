@@ -32,6 +32,10 @@ struct LaunchCurtain: View {
             .ignoresSafeArea()
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { _ in skip() })
+            // Takes touches only while the lockup is on its beats: from the exit (when the ink
+            // starts to open), after a skip, and all through the Reduce Motion fade, every touch
+            // goes to the app; once it is done the curtain leaves the view tree altogether.
+            .allowsHitTesting(!reduce && tapped == nil && played < 4)
             .accessibilityHidden(true)
             .task {
                 start = Date()

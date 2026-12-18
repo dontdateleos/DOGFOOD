@@ -15,7 +15,7 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Band per tab, tone change, band sweep | built | the status bar's strip fades to the new colour over 240 ms as the band sweeps |
 | White and Studio Black themes | built | |
 | Contour lines: draw-in, breath, Charge amplitude, seed per tab, redraw tick | built | the lines follow a tab's scroll at half speed, a flick pushing them up to 60 pt (iOS 18 and later; iOS 17 keeps them still) |
-| Launch curtain (the mark over UPTEMPO on ink: settle, push, split; leaves and letters leave left and right) and launch-in (wash, rows, nav, lines) | built | ink in both themes, as the launch image |
+| Launch curtain and launch-in (wash, rows, nav, lines) | built | the curtain is the Swift app's own ("uptempo", see Deliberate differences); the launch-in is the web's |
 | Rows rise on tab change and first show | built | |
 | Swipe between tabs, its ticks | built | the next tab peeks in beside the dragged page and the lines drift at 0.22; the band blends between the two tabs' colours with the finger, and no sweep or rise follows a landed swipe |
 | Toasts rising from the tap point, Undo toasts | built | |
@@ -177,6 +177,9 @@ Counts are at the end (`python3` one-liner there recounts them).
 - Charge's Daily / Weekly chip shows "↑ 1.3": the web writes the same text and its active chip's CSS paints it ink on ink.
 - The Mobility assessment's knee-to-wall fields show the saved values; the web's open empty though its draft holds them.
 - The skill sheet's draft follows an Advance; the web's keeps the old level until the sheet reopens.
+- The launch curtain: the web keeps the old settle, push and split on the new lockup; the Swift app plays
+  "uptempo" (the leaves pop on a quickening beat with a haptic tick each, then the lockup leaves up and to
+  the right and the ink opens along the slant; MOTION.md row 39). The web app is legacy and keeps its own.
 - Session done's share card puts a space between a lift and its figure ("Back Squat 125.5 kg est. max"); the web's textContent runs them together.
 
 ## Records written from Train and the log sheet (round three check)

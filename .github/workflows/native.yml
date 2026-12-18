@@ -96,45 +96,6 @@ jobs:
             echo "----- SCREENSHOT ${f%.png} BEGIN -----"; base64 -i half.png | fold -w 76; echo "----- SCREENSHOT ${f%.png} END -----"
           done
           rm -f half.png
-      # The launch curtain, frame by frame (-PMScreen launch -PMCurtainMs n holds it n ms in) and as
-      # a recording of a real cold start, printed under curtain/ for tools/screens-from-log.py
-      # (it writes them into docs/swift/screens/curtain/; tools/curtain-sheet.py makes the sheet).
-      - name: Film the launch curtain
-        run: |
-          DEV=$(xcrun simctl list devices | grep "Screens iPhone 14" | head -1 | grep -oE '[0-9A-F]{8}-[0-9A-F-]{27}')
-          ARGS="-PMSample YES -PMNow 2026-06-17T07:30:00+10:00 -PMTimeZone Australia/Brisbane -PMTheme white"
-          mkdir -p native-screens/curtain
-          for MS in 0 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400; do
-            xcrun simctl terminate "$DEV" com.touringgroup.dogfood 2>/dev/null || true
-            xcrun simctl launch "$DEV" com.touringgroup.dogfood $ARGS -PMScreen launch -PMCurtainMs $MS > /dev/null
-            sleep 4
-            xcrun simctl io "$DEV" screenshot "native-screens/curtain/f$(printf %04d $MS).png"
-          done
-          # A real launch (no -PMScreen, so nothing is held), filmed. Twice: the first warms the app.
-          for RUN in 1 2; do
-            xcrun simctl terminate "$DEV" com.touringgroup.dogfood 2>/dev/null || true
-            sleep 2
-            xcrun simctl io "$DEV" recordVideo --codec=h264 --force "native-screens/curtain/launch-$RUN.mp4" &
-            REC=$!
-            sleep 2
-            xcrun simctl launch "$DEV" com.touringgroup.dogfood $ARGS > /dev/null
-            sleep 4
-            kill -INT $REC; wait $REC || true
-          done
-          ls -la native-screens/curtain
-          V=native-screens/curtain/launch-2.mp4
-          if command -v ffmpeg >/dev/null; then
-            ffmpeg -loglevel error -y -i "$V" -vf "scale=390:-2,fps=60" -c:v libx264 -pix_fmt yuv420p -crf 26 -movflags +faststart native-screens/curtain/launch.mp4 || cp "$V" native-screens/curtain/launch.mp4
-          else
-            avconvert --preset Preset960x540 --source "$V" --output native-screens/curtain/launch.mp4 --replace || cp "$V" native-screens/curtain/launch.mp4
-          fi
-          ls -la native-screens/curtain/launch.mp4
-          for f in native-screens/curtain/f*.png; do
-            sips -Z 1688 "$f" --out half.png >/dev/null
-            echo "----- SCREENSHOT curtain/$(basename "${f%.png}") BEGIN -----"; base64 -i half.png | fold -w 76; echo "----- SCREENSHOT curtain/$(basename "${f%.png}") END -----"
-          done
-          rm -f half.png
-          echo "----- SCREENSHOT curtain/launch BEGIN -----"; base64 -i native-screens/curtain/launch.mp4 | fold -w 76; echo "----- SCREENSHOT curtain/launch END -----"
       # The exercise figures' contact sheets (FigureSheet.swift): the app draws every figure into
       # Documents/figures, 6 pages per theme; printed here like the shots, under figures/, for
       # tools/screens-from-log.py (it writes them into docs/swift/screens/figures/).
@@ -297,8 +258,8 @@ jobs:
           X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
           sudo xcode-select -s "$X"
           xcodebuild -version
-      - name: Install XcodeGen and ffmpeg
-        run: brew install xcodegen ffmpeg
+      - name: Install XcodeGen
+        run: brew install xcodegen
       - name: Generate the project
         working-directory: native
         run: xcodegen generate
@@ -321,37 +282,30 @@ jobs:
           xcrun simctl launch "$DEV" com.touringgroup.dogfood -PMSample YES -PMScreen train > /dev/null; sleep 12
           ARGS="-PMSample YES -PMNow 2026-06-17T07:30:00+10:00 -PMTimeZone Australia/Brisbane -PMTheme white"
           mkdir -p native-screens/curtain
-          for MS in 0 100 200 230 300 400 500 530 600 700 750 800 900 1000 1100 1200 1300 1400; do
+          # Every 30 ms of the curtain, each frame held (-PMScreen launch -PMCurtainMs n).
+          for MS in $(seq 0 30 1440); do
             xcrun simctl terminate "$DEV" com.touringgroup.dogfood 2>/dev/null || true
             xcrun simctl launch "$DEV" com.touringgroup.dogfood $ARGS -PMScreen launch -PMCurtainMs $MS > /dev/null
-            sleep 4
+            sleep 3.5
             xcrun simctl io "$DEV" screenshot "native-screens/curtain/f$(printf %04d $MS).png"
           done
-          # A real launch (no -PMScreen, so nothing is held), filmed. Twice: the first warms the app.
-          for RUN in 1 2; do
-            xcrun simctl terminate "$DEV" com.touringgroup.dogfood 2>/dev/null || true
-            sleep 2
-            xcrun simctl io "$DEV" recordVideo --codec=h264 --force "native-screens/curtain/launch-$RUN.mp4" &
-            REC=$!
-            sleep 2
-            xcrun simctl launch "$DEV" com.touringgroup.dogfood $ARGS > /dev/null
-            sleep 4
-            kill -INT $REC; wait $REC || true
-          done
-          ls -la native-screens/curtain
-          V=native-screens/curtain/launch-2.mp4
-          if command -v ffmpeg >/dev/null; then
-            ffmpeg -loglevel error -y -i "$V" -vf "scale=390:-2,fps=60" -c:v libx264 -pix_fmt yuv420p -crf 26 -movflags +faststart native-screens/curtain/launch.mp4 || cp "$V" native-screens/curtain/launch.mp4
-          else
-            avconvert --preset Preset960x540 --source "$V" --output native-screens/curtain/launch.mp4 --replace || cp "$V" native-screens/curtain/launch.mp4
-          fi
-          ls -la native-screens/curtain/launch.mp4
+          # A real launch too (no -PMScreen, so nothing is held), recorded for the artifact only: the
+          # runner has no GPU and the recorder drops full-screen frames, so the film for the owner is
+          # made from the held frames (tools/curtain-sheet.py --film).
+          xcrun simctl terminate "$DEV" com.touringgroup.dogfood 2>/dev/null || true
+          sleep 2
+          xcrun simctl io "$DEV" recordVideo --codec=h264 --force native-screens/curtain/recorded.mp4 &
+          REC=$!
+          sleep 2
+          xcrun simctl launch "$DEV" com.touringgroup.dogfood $ARGS > /dev/null
+          sleep 5
+          kill -INT $REC; wait $REC || true
+          ls -la native-screens/curtain | tail -5
           for f in native-screens/curtain/f*.png; do
             sips -Z 1688 "$f" --out half.png >/dev/null
             echo "----- SCREENSHOT curtain/$(basename "${f%.png}") BEGIN -----"; base64 -i half.png | fold -w 76; echo "----- SCREENSHOT curtain/$(basename "${f%.png}") END -----"
           done
           rm -f half.png
-          echo "----- SCREENSHOT curtain/launch BEGIN -----"; base64 -i native-screens/curtain/launch.mp4 | fold -w 76; echo "----- SCREENSHOT curtain/launch END -----"
       - name: Keep the frames and the film
         if: always()
         uses: actions/upload-artifact@v4
