@@ -372,3 +372,16 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   - Still open: the generator's "trimmed …" note on a rebuilt week differs (Build's planner); Trim's
     recovery-time reason; a stretch save closes the sheet where the web stays open; the web rewrites
     drills:warmup as it draws the warm-up.
+- **Last pass before TestFlight** (`docs/swift/AUDIT.md`, third pass; PARITY.md updated)
+  - Build's planned_session callers: accepting a coach plan now rebuilds each date's mirror;
+    purgeStalePlans is ported (`PlanPurge.swift`) and runs a few seconds after launch; the Exercise
+    library's swapPlannedLift is Body guide › Swap a lift in your plan (`LiftSwap.swift`,
+    `LiftSwapView.swift`). Rebalance, Clear everything and the goal rebuild already matched. Each
+    checked against the web on the sample.
+  - The rebuilt deload week's "trimmed …" note already matched the current web: the fixture was
+    stale and is refreshed, so StackTests compares the whole rebuild again.
+  - Train audit: a corrected session keeps its note; a non-number block setting no longer traps;
+    the card stack 1.7 s to 0.04 s on two years of history; Train keeps Today and its rows per
+    records version. `TrainOddDataTests` added. No blockers.
+  - Still open: personal sync's revert (restoreSnap) is not ported, so it needs no mirror; a second
+    lift session on the same day opens the first.
