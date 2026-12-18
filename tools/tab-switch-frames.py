@@ -21,6 +21,13 @@ def frames(path):
                           "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.uint8).reshape(-1, H, W).astype(np.int16)
 
+def mark_frames(path):
+    """The corner square's red channel per frame (44 pt square: 6 x 6 px at the middle of 130 px wide)."""
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-vf", f"fps={FPS},scale={W}:{H},crop=6:6:4:4,format=rgb24",
+                          "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+    a = np.frombuffer(raw, np.uint8).reshape(-1, 6, 6, 3)
+    return a[..., 0].mean(axis=(1, 2))
+
 def changed(a, b, y0, y1, level=24, share=0.002):
     d = np.abs(a[y0:y1] - b[y0:y1]) > level
     return d.mean() > share
@@ -31,8 +38,9 @@ def main():
     steps = [l.rstrip("\n").split("\t") for l in open(log) if l.strip() and not l.startswith("#")]
     names, times = [x[0] for x in steps], [float(x[1]) for x in steps]
     f = frames(video)
-    mark = f[:, 1:5, 1:5].mean(axis=(1, 2))
-    flips = [i for i in range(1, len(f)) if (mark[i] > 128) != (mark[i - 1] > 128)]
+    # The square: green or magenta, read from the red channel of its middle.
+    m = mark_frames(video)
+    flips = [i for i in range(1, len(m)) if (m[i] > 128) != (m[i - 1] > 128)]
     print(f"{len(f)} frames, {len(flips)} marks at {flips}, {len(names)} steps")
     # Each step to its mark by the app's own times (a mark can be missed): the pairing of a step
     # and a mark that puts the most other steps within 100 ms of a mark.

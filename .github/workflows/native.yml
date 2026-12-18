@@ -227,12 +227,14 @@ jobs:
           xcodebuild build-for-testing -project Pacemade.xcodeproj -scheme TapCheck -destination "id=$DEV" \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee ../taps-build.log | grep -E "error:|BUILD|SUCCEEDED|FAILED" | tail -30
           set +e
-          for RUN in now before; do
+          # The old buttons first (expected to fail), then the buttons as they are, which the job needs to pass.
+          for RUN in before now; do
             if [ $RUN = before ]; then export TEST_RUNNER_TAPCHECK_OLD=1; else unset TEST_RUNNER_TAPCHECK_OLD; fi
             xcodebuild test-without-building -project Pacemade.xcodeproj -scheme TapCheck -destination "id=$DEV" \
-              -derivedDataPath build -resultBundlePath ../taps-$RUN.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 \
-              | grep -E "Test Case|error:|passed|failed|TEST " | tail -30
-            echo "== taps $RUN: exit ${PIPESTATUS[0]}"
+              -derivedDataPath build -resultBundlePath ../taps-$RUN.xcresult CODE_SIGNING_ALLOWED=NO > ../taps-$RUN.log 2>&1
+            CODE=$?
+            grep -E "Test Case|error:|Testing failed|TEST |Reason|Underlying" ../taps-$RUN.log | grep -v "^ *export " | tail -40
+            echo "== taps $RUN: exit $CODE"
             mkdir -p ../taps/$RUN
             xcrun xcresulttool export attachments --path ../taps-$RUN.xcresult --output-path ../taps/$RUN >/dev/null 2>&1 || true
             for f in ../taps/$RUN/*.png; do
@@ -240,12 +242,10 @@ jobs:
               sips -Z 900 "$f" --out half.png >/dev/null
               echo "----- SCREENSHOT taps/$RUN-$(basename "${f%.png}") BEGIN -----"; base64 -i half.png | fold -w 76; echo "----- SCREENSHOT taps/$RUN-$(basename "${f%.png}") END -----"
             done
-            cat ../taps/$RUN/manifest.json 2>/dev/null | head -60
+            grep -o '"suggestedHumanReadableName" : "[^"]*png"' ../taps/$RUN/manifest.json 2>/dev/null
           done
           # The job passes only if the taps work now.
-          set -o pipefail
-          xcodebuild test-without-building -project Pacemade.xcodeproj -scheme TapCheck -destination "id=$DEV" \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "Test Case|TEST " | tail -10
+          exit $CODE
 
   release:
     # The Release build for a real iPhone, unsigned: catches what only breaks outside Debug

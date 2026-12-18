@@ -5,8 +5,8 @@ import AppCore
 /* TAB SWITCH CHECK (debug builds; launch argument -PMTabDemo YES, with -PMSample YES).
    Once the launch curtain has gone, the app switches tabs by itself, by tap and by swipe, through
    the same code the tab bar and the swipe use, while CI records the simulator
-   (.github/workflows/native.yml, job tabs). Before each input a 20 pt square in the top left
-   corner turns from black to white or back, and the input follows exactly `lead` later, so the
+   (.github/workflows/native.yml, job tabs). Before each input a 44 pt square in the top left
+   corner turns from green to magenta or back, and the input follows exactly `lead` later, so the
    recording shows when it happened (tools/tab-switch-frames.py measures from there). A display
    link notes every frame, and each step's longest frame and late frames go to
    Documents/tabdemo.txt. */
@@ -104,7 +104,7 @@ enum TabDemo {
 struct TabDemoMark: View {
     let on: Bool
     var body: some View {
-        Rectangle().fill(on ? Color.white : Color.black).frame(width: 20, height: 20)
+        Rectangle().fill(on ? Color(red: 1, green: 0, blue: 1) : Color(red: 0, green: 1, blue: 0)).frame(width: 44, height: 44)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
     }
