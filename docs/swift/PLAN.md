@@ -463,3 +463,6 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-18: 2.0 (1279) sent to TestFlight on the owner's yes (run 279, fe1b4aa): the tap fix, the
   uptempo launch curtain (status bar hidden while it plays), the swipe fix. Open: keep tab views alive so
   taps are instant; check taps and swipes on a phone.
+- 2026-12-18: 2.0 (1280) sent to TestFlight on the owner's yes (run 280, de8eccc). Owner: taps keep their
+  own animation (a tap-slide was tried and reverted); a swipe that goes through redraws the lines at the
+  release, as a tap does.
