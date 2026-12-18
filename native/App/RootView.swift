@@ -7,11 +7,22 @@ import AppCore
 struct RootView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
-    /// The tab swipe (TabSwipe): how far the page is drawn, whether the drag is ours, past the line.
-    @State private var swipeX: CGFloat = 0
+    /// The tab swipe (TabSwipe): whether the drag is ours, past the line, settling.
     @State private var swipeLock: Bool? = nil
     @State private var swipeOver = false
     @State private var swipeBusy = false
+    /// The page beside the open one while it settles after a release: the tab just left (the swipe
+    /// went through) or the peek (it came back). Drawn until the settle ends.
+    @State private var held: Tab? = nil
+    /// The tab a swipe just left, until its settle ends.
+    @State private var leftTab: Tab? = nil
+    /// The pages sit side by side on a strip, each one width and the 28 pt gap on from the last;
+    /// `trackX` is the strip's place while paging (a drag or its settle).
+    @State private var paging = false
+    @State private var trackX: CGFloat = 0
+    @State private var pageW: CGFloat = 418
+    @State private var swipeGen = 0
+    @GestureState private var dragging = false
     /// The lines drift with the dragged page at 0.22 of its travel (tabFx contour), easing back as it settles.
     @State private var contourX: CGFloat = 0
     /// -PMTabDemo's corner square (TabDemo.swift).
@@ -29,38 +40,51 @@ struct RootView: View {
                     BandBackground(color: blend, paper: theme.paper, solidEnd: geo.safeAreaInsets.top + 192, fadeEnd: geo.safeAreaInsets.top + 377)
                         .ignoresSafeArea(edges: .top).allowsHitTesting(false)
                 }
+                // The open tab and, while a page is dragged or settling, the one beside it (.tab-peek):
+                // one width and the 28 pt gap away, taking no taps. Each page keeps its identity by
+                // tab, so the page you swipe in is the same view once it is open (nothing drawn
+                // again, nothing replayed) and the one going out stays as it was.
                 Group {
                     if app.settingsOpen {
                         SettingsView(topInset: geo.safeAreaInsets.top)
                     } else {
-                        tabPage(app.tab, top: geo.safeAreaInsets.top)
+                        ZStack {
+                            ForEach(livePages, id: \.self) { t in
+                                tabPage(t, top: geo.safeAreaInsets.top)
+                                    // A glance: its models are looked up, never built, and it writes nothing.
+                                    .environment(\.tabPeek, t != app.tab)
+                                    .offset(x: pageX(t))
+                                    .allowsHitTesting(t == app.tab)
+                                    .accessibilityHidden(t != app.tab)
+                            }
+                        }
                     }
                 }
                 .ignoresSafeArea(edges: .top)
                 .environment(\.bandOverride, blend)
-                .offset(x: swipeX)
                 .simultaneousGesture(tabSwipe(width: geo.size.width + 28))
-                // The next tab, peeking in beside this one while the page is dragged (.tab-peek):
-                // the start of its page, one width and the 28 pt gap away, taking no taps.
-                if swipeX != 0, !app.settingsOpen, let n = peekTab {
-                    tabPage(n, top: geo.safeAreaInsets.top)
-                        .ignoresSafeArea(edges: .top)
-                        .environment(\.bandOverride, blend)
-                        // A glance: its models are looked up, never built, and it writes nothing.
-                        .environment(\.tabPeek, true)
-                        .offset(x: swipeX + (swipeX < 0 ? 1 : -1) * (geo.size.width + 28))
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
+                // A drag the system cancels never ends: the page goes back to its place.
+                .onChange(of: dragging) {
+                    guard !dragging else { return }
+                    Task { @MainActor in
+                        await Task.yield()
+                        // onEnded clears the lock; still set, the drag was cancelled.
+                        guard swipeLock != nil, !swipeBusy else { return }
+                        swipeLock = nil; swipeOver = false
+                        guard paging else { return }
+                        held = swipeX != 0 ? peekTab : nil
+                        settle(at: index(app.tab), ms: 240)
+                    }
                 }
                 // The contour lines over every screen (#stContours): a landscape per tab, no taps.
                 let lines = ContourRules.mode(app.records.string("studio:contours"))
                 if lines != "off" {
-                    ContourLayer(theme: theme, seed: ContourRules.seed(app.settingsOpen ? "settings" : app.tab.rawValue), amp: app.contourAmp, mode: lines,
+                    ContourLayer(theme: theme, seed: ContourRules.seed(app.settingsOpen ? "settings" : linesTab.rawValue), amp: app.contourAmp, mode: lines,
                                  shift: CGSize(width: 0, height: app.settingsOpen ? 0 : ContourScroll.shared.y))
                         .offset(x: contourX)
                         .launchIn(.lines)
                 }
-                TabBar(theme: theme, tab: app.tab) { app.switchTab($0) }.launchIn(.nav)
+                TabBar(theme: theme, tab: app.tab) { pick($0) }.launchIn(.nav)
                     .opacity(app.barCovered ? 0 : 1).allowsHitTesting(!app.barCovered)
                 if let s = app.sheet {
                     SheetScrim { app.sheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
@@ -163,16 +187,50 @@ extension RootView {
         }
     }
 
+    private func index(_ t: Tab) -> Int { Tab.allCases.firstIndex(of: t) ?? 0 }
+
+    /// How far the open tab's page is drawn from its place (0 at rest).
+    var swipeX: CGFloat { paging ? trackX + CGFloat(index(app.tab)) * pageW : 0 }
+
+    /// The pages drawn: the open tab, and the one beside it while dragged or settling.
+    var livePages: [Tab] {
+        if let h = held, h != app.tab { return [app.tab, h] }
+        if swipeX != 0, let n = peekTab { return [app.tab, n] }
+        return [app.tab]
+    }
+
+    /// Where tab `t`'s page is drawn: on the strip of tabs side by side (one width and the gap
+    /// apart) at the drag. Only the strip's place moves, so opening the tab at a release moves
+    /// no page.
+    func pageX(_ t: Tab) -> CGFloat { paging ? CGFloat(index(t)) * pageW + trackX : 0 }
+
+    /// The tab the lines are drawn for: the one left keeps its lines until the swipe has settled
+    /// (the web's fieldDrift runs as the page lands), so they are not redrawn under the slide.
+    var linesTab: Tab { leftTab ?? app.tab }
+
+    /// A tab picked in the tab bar, also while a swipe is settling (that settle stops where it is).
+    func pick(_ t: Tab) {
+        if paging {
+            var tr = Transaction(); tr.disablesAnimations = true
+            withTransaction(tr) { paging = false; trackX = 0; held = nil; leftTab = nil; contourX = 0 }
+            swipeBusy = false; swipeGen += 1
+        }
+        app.switchTab(t)
+    }
+
     /// The band's colour while a page is dragged: this tab's and the next one's mixed by how far
     /// the page has gone (color-mix in sRGB, to the whole percent). Nil when nothing is dragged.
+    /// While a swipe that went through settles, the new tab's colour (the mix has reached it).
     func bandBlend(width W: CGFloat) -> Color? {
-        guard swipeX != 0, !app.settingsOpen, let n = peekTab, W > 0 else { return nil }
+        guard !app.settingsOpen, W > 0 else { return nil }
+        if leftTab != nil { return app.theme.band(app.tab) }
+        guard swipeX != 0, let n = peekTab else { return nil }
         return Color.mixed(app.theme.band(app.tab), app.theme.band(n), Double(min(1, abs(swipeX) / W)))
     }
 
     /// The tab the drag is heading for, if there is one that way.
     var peekTab: Tab? {
-        let order = Tab.allCases, at = order.firstIndex(of: app.tab) ?? 0, n = at + (swipeX < 0 ? 1 : -1)
+        let order = Tab.allCases, at = index(app.tab), n = at + (swipeX < 0 ? 1 : -1)
         return n >= 0 && n < order.count ? order[n] : nil
     }
 
@@ -180,6 +238,7 @@ extension RootView {
     /// past a third, or flicked, it carries on out and the next tab opens; otherwise it comes back.
     private func tabSwipe(width W: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 10, coordinateSpace: .global)
+            .updating($dragging) { _, d, _ in d = true }
             .onChanged { v in dragChanged(dx: Double(v.translation.width), dy: Double(v.translation.height), start: v.startLocation, width: W) }
             .onEnded { v in dragEnded(dx: Double(v.translation.width), velocity: Double(v.velocity.width) / 1000, width: W) }
     }
@@ -189,38 +248,48 @@ extension RootView {
               !(app.ownSwipe?.contains(start) ?? false) else { return }
         if swipeLock == nil { swipeLock = TabSwipe.lock(dx: dx, dy: dy) }
         guard swipeLock == true, !reduce else { return }
-        let order = Tab.allCases, at = order.firstIndex(of: app.tab) ?? 0
-        swipeX = CGFloat(TabSwipe.offset(dx: dx, at: at, count: order.count))
+        let order = Tab.allCases, at = index(app.tab)
+        pageW = W; paging = true
+        trackX = CGFloat(TabSwipe.offset(dx: dx, at: at, count: order.count)) - CGFloat(at) * W
         if peekTab != nil { contourX = swipeX * 0.22 }
         let over = TabSwipe.over(dx: dx, at: at, count: order.count, width: Double(W))
         if over != swipeOver { swipeOver = over; if over { Haptics.play(.tick) } }
     }
 
-    /// `vel` in pt per ms.
+    /// `vel` in pt per ms. A swipe that goes through opens the tab at the release: the tab bar
+    /// moves then, and the page already under the finger finishes sliding in as the open tab.
     func dragEnded(dx: Double, velocity vel: Double, width W: CGFloat) {
         defer { swipeLock = nil; swipeOver = false }
         guard swipeLock == true else { return }
         if contourX != 0 { withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.3)) { contourX = 0 } }
-        let order = Tab.allCases, at = order.firstIndex(of: app.tab) ?? 0
+        let order = Tab.allCases, at = index(app.tab)
         let to = TabSwipe.target(dx: dx, velocity: vel, at: at, count: order.count, width: Double(W), reduced: reduce)
         guard let to else {
+            // Back to its place; the peek stays drawn beside it until it is there.
             let ms = TabSwipe.settleMs(left: abs(Double(swipeX)), velocity: vel)
-            withAnimation(.timingCurve(0.18, 0.8, 0.25, 1, duration: ms / 1000)) { swipeX = 0 }
+            held = swipeX != 0 ? peekTab : nil
+            settle(at: at, ms: ms)
             return
         }
         Haptics.play(.tick)
         if reduce { app.switchTab(order[to]); return }
         let dir: CGFloat = to > at ? 1 : -1
         let ms = TabSwipe.settleMs(left: abs(Double(-dir * W - swipeX)), velocity: vel)
-        swipeBusy = true
-        withAnimation(.timingCurve(0.18, 0.8, 0.25, 1, duration: ms / 1000)) { swipeX = -dir * W }
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(Int(ms)))
-            var t = Transaction(); t.disablesAnimations = true
-            // The page has already slid in under the finger: no colour sweep or rise on top of it
-            // (the web holds both off with __noIntroUntil after a swipe lands).
-            withTransaction(t) { swipeX = 0; app.switchTab(order[to]); app.sweep = nil; app.riseUntil = .distantPast }
-            swipeBusy = false
+        // The tab opens now (the tab bar with it): the page under the finger is already the new
+        // tab's own view and the one left stays beside it, both where they are, then the strip
+        // settles. No colour sweep, rise or intro on top (the web's __noIntroUntil after a swipe lands).
+        held = app.tab; leftTab = app.tab
+        app.switchTab(order[to], landed: true)
+        settle(at: to, ms: ms)
+    }
+
+    /// Slides the strip until tab `i` is in place over `ms` on the swipe's curve, then lets the page beside go.
+    private func settle(at i: Int, ms: Double) {
+        swipeBusy = true; swipeGen += 1
+        let gen = swipeGen
+        withAnimation(.timingCurve(0.18, 0.8, 0.25, 1, duration: ms / 1000)) { trackX = -CGFloat(i) * pageW } completion: {
+            guard gen == swipeGen else { return }
+            paging = false; trackX = 0; held = nil; leftTab = nil; swipeBusy = false
         }
     }
 

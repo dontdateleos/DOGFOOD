@@ -26,7 +26,7 @@ struct BuildView: View {
             default: main(s, theme)
             }
         }
-        .task(id: "\(app.day.today)|\(app.recordsVersion)|\(app.modelsTick)") {
+        .task(id: "\(app.day.today)|\(app.recordsVersion)|\(app.modelsTick)|\(peek)") {
             // What the tab keeps as it is drawn: the block it is on (blockConfig). Only from a model
             // of the records as they are, and as the app's own change.
             guard !peek, let s = app.currentModel("build", as: BuildScreen.self) else { return }

@@ -76,7 +76,7 @@ struct TrainView: View {
                 BandBackground(color: firstRun ? Tab.train.band : theme.band(.train), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
             }
         }
-        .task(id: stackKey) { await buildStack() }
+        .task(id: "\(stackKey)|\(peek)") { await buildStack() }
         .fullScreenCover(isPresented: $retesting) { MobilityAssessmentView { retesting = false }.environment(app) }
         .task {
             #if DEBUG

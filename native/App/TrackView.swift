@@ -54,6 +54,8 @@ struct TrackView: View {
         }
         .background(theme.paper)
         .onAppear { if !MotionShots.still && !peek { app.checkGoals() } }
+        // A swiped-in page was the peek until it landed: the same view, now the open tab.
+        .onChange(of: peek) { if !MotionShots.still && !peek { app.checkGoals() } }
     }
 
     private func chips(_ chip: Int, _ theme: Theme) -> some View {

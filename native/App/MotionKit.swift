@@ -38,10 +38,13 @@ enum MotionShots {
 private struct RiseValue { var opacity: Double = 1; var y: Double = 0 }
 
 /// The tab's rows rise as it opens (MOTION 7): 300 ms, 30 ms apart, from 10 pt; the first nine
-/// rows only. A row that appears while the tab is not changing does not move.
+/// rows only. A row that appears while the tab is not changing does not move. Here and in the
+/// hero's intro, the bars and the count-ups: nothing plays on the swipe's peek, and nothing plays
+/// again when that page lands (the same view stays; switchTab(landed:) marks nothing fresh).
 private struct Rise: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.tabPeek) private var peek
     let index: Int
     @State private var trigger = 0
     func body(content: Content) -> some View {
@@ -57,7 +60,7 @@ private struct Rise: ViewModifier {
                     MoveKeyframe(Motion.tabRiseFrom); LinearKeyframe(Motion.tabRiseFrom, duration: d); LinearKeyframe(0, duration: t.seconds, timingCurve: t.curve.unitCurve)
                 }
             }
-            .onAppear { if !reduce, index < Motion.riseRows, app.rising { trigger += 1 } }
+            .onAppear { if !reduce, !peek, index < Motion.riseRows, app.rising { trigger += 1 } }
             .launchIn(.row(index))
     }
 }
@@ -67,6 +70,7 @@ private struct Rise: ViewModifier {
 private struct HeroIntro: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.tabPeek) private var peek
     let index: Int
     @State private var trigger = 0
     func body(content: Content) -> some View {
@@ -84,8 +88,8 @@ private struct HeroIntro: ViewModifier {
                     LinearKeyframe(0, duration: t.seconds, timingCurve: t.curve.unitCurve)
                 }
             }
-            .onAppear { if !reduce, app.fresh { trigger += 1 } }
-            .onChange(of: app.freshToken) { if !reduce, app.fresh { trigger += 1 } }
+            .onAppear { if !reduce, !peek, app.fresh { trigger += 1 } }
+            .onChange(of: app.freshToken) { if !reduce, !peek, app.fresh { trigger += 1 } }
     }
 }
 
@@ -93,6 +97,7 @@ private struct HeroIntro: ViewModifier {
 private struct GrowBar: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.tabPeek) private var peek
     let index: Int, count: Int
     @State private var trigger = 0
     func body(content: Content) -> some View {
@@ -105,8 +110,8 @@ private struct GrowBar: ViewModifier {
                     MoveKeyframe(0.0); LinearKeyframe(0.0, duration: d); LinearKeyframe(1.0, duration: t.seconds, timingCurve: t.curve.unitCurve)
                 }
             }
-            .onAppear { if !reduce, app.fresh { trigger += 1 } }
-            .onChange(of: app.freshToken) { if !reduce, app.fresh { trigger += 1 } }
+            .onAppear { if !reduce, !peek, app.fresh { trigger += 1 } }
+            .onChange(of: app.freshToken) { if !reduce, !peek, app.fresh { trigger += 1 } }
     }
 }
 
@@ -124,6 +129,7 @@ extension View {
 struct FreshTimeline<Content: View>: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.tabPeek) private var peek
     var ms: Double = Motion.countUpMs
     @ViewBuilder let content: (Double) -> Content
     @State private var start: Date? = nil
@@ -139,7 +145,7 @@ struct FreshTimeline<Content: View>: View {
             if start == s { start = nil }
         }
     }
-    private func play() { if !reduce, app.fresh { start = Date() } }
+    private func play() { if !reduce, !peek, app.fresh { start = Date() } }
 }
 
 /// A number that counts up from 0 as its tab opens (800 ms, 1 - (1 - k)³), the text exactly as

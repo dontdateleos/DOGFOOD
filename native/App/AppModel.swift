@@ -241,10 +241,19 @@ final class AppModel {
     }
 
     /// Picks a tab: the colour sweeps in from its side, the rows rise and the hero plays.
-    func switchTab(_ t: Tab) {
+    /// `landed`: a swipe brought the page in under the finger, already drawn, so none of that plays
+    /// on it, nor on a chip picked in the next 2.2 s (the web's __noIntroUntil).
+    func switchTab(_ t: Tab, landed: Bool = false) {
         let from: String = settingsOpen ? "settings" : tab.rawValue, prev = tab
         settingsOpen = false; settingsPath = []; buildPage = nil; trackPage = nil; reviewOpen = false
         guard from != t.rawValue else { return }
+        if landed {
+            sweep = nil; riseUntil = .distantPast; freshUntil = .distantPast
+            noIntroUntil = Date().addingTimeInterval(2.2)
+            tab = t
+            return
+        }
+        noIntroUntil = .distantPast
         sweep = BandSweep(from: prev, to: t, dir: Motion.sweepDirection(from: from, to: t.rawValue), start: Date())
         riseUntil = Date().addingTimeInterval(0.5)
         markFresh()
@@ -264,7 +273,12 @@ final class AppModel {
     }
     func closeSessionDone() { sessionDone = nil }
     /// A chip, segment or view picked inside a tab: its hero plays again.
-    func markFresh() { freshUntil = Date().addingTimeInterval(1.8); freshToken += 1 }
+    func markFresh() {
+        guard Date() >= noIntroUntil else { return }
+        freshUntil = Date().addingTimeInterval(1.8); freshToken += 1
+    }
+    /// Until when a swiped-in tab plays no intro (switchTab(landed:)).
+    @ObservationIgnored var noIntroUntil = Date.distantPast
 
     /// celebrate(): the rain over the whole screen, the success buzz and the line, if there is one.
     /// Off with Reduce Motion (the line and the buzz still say it); a second call while one falls

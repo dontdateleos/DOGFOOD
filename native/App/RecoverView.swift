@@ -58,14 +58,14 @@ struct RecoverView: View {
             .scrollIndicators(.hidden).contourScroll()
         }
         .background(theme.paper)
-        .task(id: "\(app.day.today)|\(app.recordsVersion)|\(app.modelsTick)") {
+        .task(id: "\(app.day.today)|\(app.recordsVersion)|\(app.modelsTick)|\(peek)") {
             // What the panel keeps as it is drawn: the charge you woke with, a learned sleep need.
             // Only from a model of the records as they are, and as the app's own change.
             guard !peek, let s = app.currentModel("recover", as: RecoverScreen.self) else { return }
             let w = s.writes.filter { app.records[$0.key] != $0.value }
             if !w.isEmpty { app.write(w.map { (key: $0.key, value: Optional($0.value)) }, quiet: true) }
         }
-        .task(id: app.day.today) { if !peek { MindTimerView.resume(app) } }
+        .task(id: "\(app.day.today)|\(peek)") { if !peek { MindTimerView.resume(app) } }
     }
 
     private func hero(_ s: RecoverScreen, _ c: RecoverScreen.Chip, _ theme: Theme) -> some View {
