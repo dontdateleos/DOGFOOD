@@ -264,8 +264,13 @@ jobs:
                         if f"PRODUCT_BUNDLE_IDENTIFIER = {bundle_id};" in m.group(0)]
               assert len(blocks) == 1, (bundle_id, len(blocks))
               b = blocks[0]
+              # XcodeGen sets "CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer" on app
+              # targets, which outranks a plain CODE_SIGN_IDENTITY: take out every signing line first.
+              nb = re.sub(r'\n\t+"?(CODE_SIGN_IDENTITY|CODE_SIGN_STYLE|PROVISIONING_PROFILE_SPECIFIER)(\[[^\]]*\])?"? = [^\n]*;', "", b)
+              s = s.replace(b, nb); b = nb
               s = s.replace(b, b.replace("buildSettings = {", 'buildSettings = {\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n'
                   '\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n'
+                  '\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";\n'
                   f'\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "{profile}";', 1))
           manual(os.environ["BUNDLE_ID"], os.environ["ASC_PROFILE_NAME"])
           if os.environ.get("DOGFOOD_WIDGET") == "1":
