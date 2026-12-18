@@ -76,7 +76,5 @@ final class UptempoMarkTests: XCTestCase {
         XCTAssertTrue(html.contains(letters[0]) && html.contains(letters[6]))
         // On an iPhone 14 (390 wide) the lockup is 225.65 pt across.
         XCTAssertEqual(LaunchMotion.lockupWidth(screenW: 390), 390 * 0.56 * 1.0332, accuracy: 1e-9)
-        XCTAssertEqual((0..<3).map(LaunchMotion.leafSide), [-1, -1, 1])
-        XCTAssertEqual((0..<7).map(LaunchMotion.letterSide), [-1, -1, -1, -1, 1, 1, 1])
     }
 }

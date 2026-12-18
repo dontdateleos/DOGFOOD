@@ -207,17 +207,118 @@ final class FigureStageTests: XCTestCase {
 }
 
 final class LaunchMotionTests: XCTestCase {
-    func testCurtain() {
-        XCTAssertEqual(LaunchMotion.ground(atMs: 1500), 1)
-        XCTAssertEqual(LaunchMotion.ground(atMs: 1420 + 372), 1, accuracy: 1e-9)
-        XCTAssertEqual(LaunchMotion.ground(atMs: 2020), 0)
-        XCTAssertLessThan(LaunchMotion.ground(atMs: 1900), 1)
-        XCTAssertEqual(LaunchMotion.far(screenW: 390, lockup: 202.56), 495.06, accuracy: 1e-9)
+    func testTheBeatQuickens() {
+        XCTAssertEqual((0...3).map(LaunchMotion.beatMs), [140, 440, 660, 820])
+        XCTAssertEqual(LaunchMotion.exitMs, 820)
+        // Each gap shorter than the one before, by about a quarter.
+        let g = LaunchMotion.beatGapsMs
+        for i in 1..<g.count { XCTAssertLessThan(g[i], g[i - 1]); XCTAssertEqual(g[i] / g[i - 1], 0.73, accuracy: 0.03) }
+        XCTAssertEqual(LaunchMotion.beatIntensity.count, 4)
+    }
+
+    func testOnePop() {
+        XCTAssertEqual(LaunchMotion.pop(atMs: 0), 0)
+        XCTAssertEqual(LaunchMotion.pop(atMs: 90), 1, accuracy: 1e-9)
+        XCTAssertGreaterThan(LaunchMotion.pop(atMs: 45), 0.7)                        // fast out
+        XCTAssertEqual(LaunchMotion.pop(atMs: 240), -0.16, accuracy: 1e-9)            // the overshoot
+        XCTAssertEqual(LaunchMotion.pop(atMs: 370), 0, accuracy: 1e-9)
+        XCTAssertEqual(LaunchMotion.popMs, 370)
+        let low = stride(from: 0.0, through: 400, by: 5).map(LaunchMotion.pop).min()!
+        XCTAssertEqual(low, -0.16, accuracy: 0.01)
+        // Up the slant: up and a little right.
+        XCTAssertEqual(LaunchMotion.slant.x, 0.2588, accuracy: 1e-4)
+        XCTAssertEqual(LaunchMotion.slant.y, -0.9659, accuracy: 1e-4)
+    }
+
+    func testTheSlantIsTheLeaves() {
+        // A leaf's side (0, 1) through skewX(−34°) then rotate(−19°) leans 15° from upright.
+        let k = tan(-34 * Double.pi / 180), t = -19 * Double.pi / 180
+        let x = cos(t) * k - sin(t), y = sin(t) * k + cos(t)
+        XCTAssertEqual(atan2(-x, y) * 180 / .pi, LaunchMotion.slantDegrees, accuracy: 0.3)
+    }
+
+    func testTheExitAndTheWipe() {
+        // The big leaf (right) goes first, U last; letters a touch after.
+        XCTAssertEqual(LaunchMotion.exitDelayMs(x: LaunchMotion.lockupW, letter: false), 0)
+        XCTAssertEqual(LaunchMotion.exitDelayMs(x: 0, letter: true), 60)
+        XCTAssertEqual(LaunchMotion.exitProgress(atMs: 0, delayMs: 0), 0)
+        XCTAssertEqual(LaunchMotion.exitProgress(atMs: 320, delayMs: 0), 1)
+        XCTAssertLessThan(LaunchMotion.exitProgress(atMs: 160, delayMs: 0), 0.3)    // speeding up
+        XCTAssertEqual(LaunchMotion.letterOpacity(0), 1); XCTAssertEqual(LaunchMotion.letterOpacity(0.5), 0)
+        // The ink covers the screen until 70 ms in, and has left its far corner by the end.
+        let far = LaunchMotion.wipeNormal.x * 390 + LaunchMotion.wipeNormal.y * 844
+        XCTAssertEqual(far, 595.1, accuracy: 0.1)
+        XCTAssertEqual(LaunchMotion.wipeEdge(atMs: 70, screenW: 390, screenH: 844), -40)
+        XCTAssertEqual(LaunchMotion.wipeEdge(atMs: 470, screenW: 390, screenH: 844) - LaunchMotion.wipeBand, far + 40, accuracy: 1e-9)
+        XCTAssertEqual(LaunchMotion.exitTotalMs, 480)
+        // About 1.3 s in all.
+        XCTAssertEqual(LaunchMotion.exitMs + LaunchMotion.exitTotalMs, 1300)
+    }
+
+    func testTheClockOnTime() {
+        var c = CurtainClock()
+        var stages: [Int] = []
+        for f in 0...200 { c.tick(nowMs: 5000 + Double(f) * 1000 / 60); stages.append(c.stage) }
+        XCTAssertEqual(c.exitAt, 820)
+        XCTAssertTrue(c.done)
+        XCTAssertEqual(Array(Set(stages)).sorted(), [0, 1, 2, 3, 4, 5, 6])
+        XCTAssertEqual(c.holdMs, 0)
+    }
+
+    func testAHitchPausesInsteadOfJumping() {
+        var c = CurtainClock()
+        c.tick(nowMs: 0); c.tick(nowMs: 16)
+        c.tick(nowMs: 916)                       // the main thread was busy for 0.9 s
+        XCTAssertEqual(c.ms, 66)                 // counted as 50 ms
+        XCTAssertEqual(c.stage, 0)
+    }
+
+    func testSlowLaunchHoldsOnTheBeat() {
+        var c = CurtainClock()
+        var now = 0.0
+        c.tick(nowMs: now)
+        // Frames every 16 ms, but a 40 ms hitch every fourth frame from 600 ms to 2000 ms (curtain time).
+        var i = 0
+        while !c.done && c.ms < 6000 {
+            i += 1
+            now += (c.ms > 600 && c.ms < 2000 && i % 4 == 0) ? 40 : 16
+            c.tick(nowMs: now)
+            if c.ms > 1000 && c.exitAt == nil { XCTAssertGreaterThan(c.holdMs, 0) }
+        }
+        // It left at the end of a breathing cycle, after 2000.
+        let e = try! XCTUnwrap(c.exitAt)
+        XCTAssertGreaterThan(e, 2000)
+        XCTAssertEqual((e - 820).truncatingRemainder(dividingBy: 720), 0, accuracy: 1e-9)
+        // At a cycle's end every leaf is at rest.
+        for leaf in 0..<3 { XCTAssertEqual(LaunchMotion.breath(leaf: leaf, holdMs: 720), 0, accuracy: 1e-9) }
+        XCTAssertGreaterThan(LaunchMotion.breath(leaf: 0, holdMs: 252), 0.99)
+    }
+
+    func testNeverHoldsForever() {
+        var c = CurtainClock()
+        var now = 0.0
+        c.tick(nowMs: now)
+        // Every frame late: never "ready".
+        while !c.done && c.ms < 10000 { now += 45; c.tick(nowMs: now) }
+        XCTAssertEqual(c.exitAt, 820 + 4 * 720)
+        XCTAssertTrue(c.done)
+    }
+
+    func testAHeldFrame() {
+        XCTAssertNil(CurtainClock(fixedAt: 500).exitAt)
+        XCTAssertEqual(CurtainClock(fixedAt: 500).stage, 2)
+        XCTAssertEqual(CurtainClock(fixedAt: 1000).sinceExit, 180)
+        var c = CurtainClock(fixedAt: 300); c.tick(nowMs: 1); c.tick(nowMs: 99)
+        XCTAssertEqual(c.ms, 300)
+    }
+
+    func testTheLaunchIn() {
         XCTAssertEqual(LaunchMotion.rowDelayMs(0), 240)
         XCTAssertEqual(LaunchMotion.rowDelayMs(3), 420)
         XCTAssertEqual(LaunchMotion.rowDelayMs(9), 480)
-        XCTAssertEqual(LaunchMotion.push.progress(atMs: 900), 0)
-        XCTAssertEqual(LaunchMotion.split.progress(atMs: 1880), 1)
+        XCTAssertEqual(LaunchMotion.launchInAtMs, 70)
+        XCTAssertEqual(LaunchMotion.reducedFade.progress(atMs: 500), 1)
+        XCTAssertEqual(LaunchMotion.reducedFade.progress(atMs: 200), 0)
     }
 }
 

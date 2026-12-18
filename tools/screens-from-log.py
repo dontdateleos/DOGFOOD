@@ -14,12 +14,13 @@ for line in open(log, errors='replace'):
     body=line[29:] if re.match(r'^\d{4}-\d\d-\d\dT', line) else line
     m=re.match(r'----- SCREENSHOT (\S+) (BEGIN|END) -----', body)
     if m:
-        if m.group(2)=='BEGIN': cur=m.group(1) if m.group(1).startswith('figures/') else os.path.basename(m.group(1)); buf=[]
+        if m.group(2)=='BEGIN': cur=m.group(1) if m.group(1).startswith(('figures/', 'curtain/')) else os.path.basename(m.group(1)); buf=[]
         else:
             data=base64.b64decode(''.join(buf))
-            ext='png' if data[:4]==b'\x89PNG' else 'jpg'
-            # Figure contact sheets (figures/<name>) go beside the web's, in docs/swift/screens/figures/.
-            dest=os.path.join(out,'..',cur+'.'+ext) if cur.startswith('figures/') else os.path.join(out,cur+'.'+ext)
+            ext='png' if data[:4]==b'\x89PNG' else 'mp4' if data[4:8]==b'ftyp' else 'jpg'
+            # Figure contact sheets (figures/<name>) go beside the web's, in docs/swift/screens/figures/;
+            # the launch curtain's frames and film (curtain/<name>) in docs/swift/screens/curtain/.
+            dest=os.path.join(out,'..',cur+'.'+ext) if cur.startswith(('figures/', 'curtain/')) else os.path.join(out,cur+'.'+ext)
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             open(dest,'wb').write(data); print(cur, ext, len(data)); cur=None
     elif cur: buf.append(body.strip())

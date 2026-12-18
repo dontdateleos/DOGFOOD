@@ -1,28 +1,33 @@
 import SwiftUI
+import UIKit
 import AppCore
 
-/* THE LAUNCH CURTAIN and the launch-in (LaunchMotion has the times). It starts where the launch
-   image leaves off, the same picture: Uptempo's mark over UPTEMPO on ink. They settle, push in,
-   then split and leave left and right; as they go, AppModel.launchToken ticks and the band comes down, the
-   contour lines draw in and the first screen's rows and the tab bar rise. A touch skips it. Not
-   with Reduce Motion, nor in screenshots. */
+/* THE LAUNCH CURTAIN, "uptempo" (LaunchMotion has the times, CurtainClock the clock). It starts on
+   the launch image's picture, Uptempo's mark over UPTEMPO on ink. The leaves pop in turn, left to
+   right, each beat sooner than the last, with a light tick each (Settings › Haptics); on the fourth
+   beat the lockup shoots off up and to the right and the ink opens behind it along the leaves'
+   slant, a volt edge leading; as it opens, AppModel.launchToken ticks and the band, the contour
+   lines, the first screen's rows and the tab bar rise in. If the app is slow to draw, the leaves
+   breathe on the last beat until it is ready. A touch skips it. Reduce Motion: the picture
+   cross-fades to the app. Only at a cold start (the curtain lives once, in RootView). */
 struct LaunchCurtain: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @State private var clock = ClockBox()
     @State private var start = Date()
     @State private var tapped: Date? = nil
     @State private var gone = false
+    @State private var played = 0
+    @State private var tick = UIImpactFeedbackGenerator(style: .light)
 
     var body: some View {
         if MotionShots.launchStill {
-            // For the screenshot: settled (the letters are in by 840 ms), not yet pushed (940 ms).
-            Canvas { gc, size in draw(&gc, size, 900) }.ignoresSafeArea().accessibilityHidden(true)
-        } else if !gone && !reduce && !MotionShots.still {
-            TimelineView(.animation) { ctx in
-                let ms = ctx.date.timeIntervalSince(start) * 1000
-                let fade = tapped.map { max(0, 1 - ctx.date.timeIntervalSince($0) * 1000 / LaunchMotion.tapFadeMs) } ?? 1
-                Canvas { gc, size in draw(&gc, size, ms) }
-                    .opacity(fade)
+            // For the screenshots: one frame, held (-PMCurtainMs, 0 by default: the launch image).
+            let c = CurtainClock(fixedAt: MotionShots.curtainMs)
+            Canvas { gc, size in Self.draw(&gc, size, c) }.ignoresSafeArea().accessibilityHidden(true)
+        } else if !gone && !MotionShots.still {
+            Group {
+                if reduce { reduced } else { full }
             }
             .ignoresSafeArea()
             .contentShape(Rectangle())
@@ -30,12 +35,44 @@ struct LaunchCurtain: View {
             .accessibilityHidden(true)
             .task {
                 start = Date()
-                try? await Task.sleep(for: .milliseconds(Int(LaunchMotion.splitAt)))
-                if tapped == nil { app.launchToken += 1 }
-                try? await Task.sleep(for: .milliseconds(Int(LaunchMotion.endMs - LaunchMotion.splitAt)))
+                tick.prepare()
+                // Whatever happens (a stall the frames never show), gone in the end.
+                try? await Task.sleep(for: .milliseconds(Int(LaunchMotion.safetyMs)))
                 gone = true
             }
         }
+    }
+
+    private var full: some View {
+        TimelineView(.animation) { ctx in
+            let c = clock.tick(ctx.date)
+            let fade = tapped.map { max(0, 1 - ctx.date.timeIntervalSince($0) * 1000 / LaunchMotion.tapFadeMs) } ?? 1
+            Canvas { gc, size in Self.draw(&gc, size, c) }
+                .opacity(fade)
+                .onChange(of: c.stage, initial: true) { _, s in advance(to: s) }
+        }
+    }
+
+    private var reduced: some View {
+        TimelineView(.animation) { ctx in
+            let ms = ctx.date.timeIntervalSince(start) * 1000
+            let fade = tapped.map { max(0, 1 - ctx.date.timeIntervalSince($0) * 1000 / LaunchMotion.tapFadeMs) } ?? 1
+            Canvas { gc, size in Self.draw(&gc, size, CurtainClock(fixedAt: 0)) }
+                .opacity(min(fade, 1 - LaunchMotion.reducedFade.progress(atMs: ms)))
+                .onChange(of: ms >= LaunchMotion.reducedFade.delayMs + LaunchMotion.reducedFade.ms) { _, end in if end { gone = true } }
+        }
+    }
+
+    /// What each stage brings: a tick on each beat and on the exit, the launch-in as the ink opens.
+    private func advance(to stage: Int) {
+        guard tapped == nil else { return }
+        if stage > played, (1...4).contains(stage), Haptics.enabled {
+            tick.impactOccurred(intensity: LaunchMotion.beatIntensity[stage - 1])
+            tick.prepare()
+        }
+        if stage >= 5, played < 5 { app.launchToken += 1 }
+        if stage >= 6 { gone = true }
+        played = max(played, stage)
     }
 
     private func skip() {
@@ -47,41 +84,77 @@ struct LaunchCurtain: View {
         }
     }
 
-    private func draw(_ gc: inout GraphicsContext, _ size: CGSize, _ ms: Double) {
-        let W = size.width, H = size.height
-        // Ink in both themes, as the launch image is.
-        var g = gc
-        g.opacity = LaunchMotion.ground(atMs: ms)
-        g.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: UptempoMark.ink)))
+    /// The letters' middles across the lockup, for who leaves first.
+    private static let letterX: [Double] = CurtainArt.letters.map { Double($0.boundingRect.midX) }
 
-        // The lockup, 1000 of its units to 56 % of the width, centred, lifted 2 % of the height; pushed in to 118 %.
+    private static func draw(_ gc: inout GraphicsContext, _ size: CGSize, _ c: CurtainClock) {
+        let W = Double(size.width), H = Double(size.height)
+        let volt = Color(hex: UptempoMark.volt), ink = Color(hex: UptempoMark.ink), cream = Color(hex: UptempoMark.cream)
+        let t = c.sinceExit
+
+        // The ink (in both themes, as the launch image), opening along the slant behind a volt edge.
+        if t < 0 {
+            gc.fill(Path(CGRect(origin: .zero, size: size)), with: .color(ink))
+        } else {
+            let edge = LaunchMotion.wipeEdge(atMs: t, screenW: W, screenH: H)
+            gc.fill(halfPlane(edge - LaunchMotion.wipeBand, W, H), with: .color(volt))
+            gc.fill(halfPlane(edge, W, H), with: .color(ink))
+        }
+
+        // The lockup: 1000 of its units to 56 % of the width, centred, lifted 2 % of the height.
         let LW = LaunchMotion.lockupW, LH = LaunchMotion.lockupH
-        let lw = LaunchMotion.lockupWidth(screenW: W)
-        let w = lw * (1 + (LaunchMotion.pushScale - 1) * LaunchMotion.push.progress(atMs: ms))
-        let s = w / LW
+        let w = LaunchMotion.lockupWidth(screenW: W), s = w / LW
         var l = gc
         l.translateBy(x: W / 2 - w / 2, y: H / 2 - H * LaunchMotion.lift - w * LH / LW / 2)
         l.scaleBy(x: s, y: s)
-        let farUnits = LaunchMotion.far(screenW: W, lockup: lw) * LW / (lw * LaunchMotion.pushScale)
+        let dir = LaunchMotion.exitDirection, far = LaunchMotion.exitWidths * W / s
+        let sl = LaunchMotion.slant
 
-        let settle = LaunchMotion.settle.progress(atMs: ms), split = LaunchMotion.split.progress(atMs: ms)
-        let mb = LaunchMotion.markBox, v = UptempoMarkShape.viewBox, k = mb.w / v.width
-        for i in UptempoMarkShape.leaves.indices {
+        let mb = LaunchMotion.markBox, v = UptempoMark.viewBox, k = mb.w / v.w
+        for (i, leaf) in UptempoMark.leaves.enumerated() {
+            let p0 = LaunchMotion.pop(atMs: c.ms - LaunchMotion.beatMs(i))
+            let breath = LaunchMotion.breath(leaf: i, holdMs: c.holdMs) * LaunchMotion.holdScale
+            let x = mb.x + (leaf.cx - v.x) * k
+            let e = t < 0 ? 0 : LaunchMotion.exitProgress(atMs: t, delayMs: LaunchMotion.exitDelayMs(x: x, letter: false))
+            let lift = LaunchMotion.popLift * leaf.h * p0
+            let sc = (1 + LaunchMotion.popScale * p0 + breath) * (1 + LaunchMotion.exitGrow * e)
             var p = l
-            p.opacity = settle
-            p.translateBy(x: LaunchMotion.leafSide(i) * farUnits * split, y: 0)
-            p.translateBy(x: mb.x, y: mb.y); p.scaleBy(x: k, y: k); p.translateBy(x: -v.minX, y: -v.minY)
-            let leaf = UptempoMarkShape.leaf(i), b = leaf.boundingRect, sc = 0.96 + 0.04 * settle
-            p.translateBy(x: b.midX, y: b.midY); p.scaleBy(x: sc, y: sc); p.translateBy(x: -b.midX, y: -b.midY)
-            p.fill(leaf, with: .color(Color(hex: UptempoMark.volt)))
+            p.translateBy(x: dir.x * far * e, y: dir.y * far * e)
+            p.translateBy(x: mb.x, y: mb.y); p.scaleBy(x: k, y: k); p.translateBy(x: -v.x, y: -v.y)
+            p.translateBy(x: leaf.cx + sl.x * lift, y: leaf.cy + sl.y * lift)
+            p.scaleBy(x: sc, y: sc)
+            p.translateBy(x: -leaf.cx, y: -leaf.cy)
+            p.fill(UptempoMarkShape.leaf(i), with: .color(volt))
         }
-        let lin = LaunchMotion.letters.progress(atMs: ms), lout = LaunchMotion.splitLetters.progress(atMs: ms)
         for (i, piece) in CurtainArt.letters.enumerated() {
+            let e = t < 0 ? 0 : LaunchMotion.exitProgress(atMs: t, delayMs: LaunchMotion.exitDelayMs(x: letterX[i], letter: true))
             var p = l
-            p.opacity = lin
-            p.translateBy(x: (Double(i) - 3) * 14 * (1 - lin) + LaunchMotion.letterSide(i) * farUnits * lout, y: 0)
-            p.fill(piece, with: .color(Color(hex: UptempoMark.cream)))
+            p.opacity = LaunchMotion.letterOpacity(e)
+            p.translateBy(x: dir.x * far * e, y: dir.y * far * e)
+            p.fill(piece, with: .color(cream))
         }
+    }
+
+    /// The points p with n·p ≥ edge (n: LaunchMotion.wipeNormal), as a polygon past the screen.
+    private static func halfPlane(_ edge: Double, _ W: Double, _ H: Double) -> Path {
+        let n = LaunchMotion.wipeNormal, sl = LaunchMotion.slant, big = 4 * (W + H)
+        let a = CGPoint(x: n.x * edge, y: n.y * edge)
+        var p = Path()
+        p.move(to: CGPoint(x: a.x + sl.x * big, y: a.y + sl.y * big))
+        p.addLine(to: CGPoint(x: a.x - sl.x * big, y: a.y - sl.y * big))
+        p.addLine(to: CGPoint(x: a.x - sl.x * big + n.x * big, y: a.y - sl.y * big + n.y * big))
+        p.addLine(to: CGPoint(x: a.x + sl.x * big + n.x * big, y: a.y + sl.y * big + n.y * big))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// The curtain's clock, kept across redraws without causing them (TimelineView drives the frames).
+private final class ClockBox {
+    private var clock = CurtainClock()
+    func tick(_ date: Date) -> CurtainClock {
+        clock.tick(nowMs: date.timeIntervalSinceReferenceDate * 1000)
+        return clock
     }
 }
 
