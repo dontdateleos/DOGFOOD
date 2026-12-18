@@ -443,7 +443,12 @@ final class AppModel {
     /// This morning's readiness and Charge, from the records.
     var readings: Readings { model("readings") { Readings(day: day, records: records, content: content) } }
     var trainWeekModel: TrainWeek { model("trainWeek") { TrainWeek(day: day, records: records, content: content) } }
-    var today: Today { var t = Today(day: day, records: records, content: content, sessionType: trainType); t.charge = chargeNow; t.readiness = srNow; t.learned = learned; return t }
+    /// Today's session: the records part kept per records version and minute (it reads the whole
+    /// history), this morning's Charge and readiness laid on as they stand.
+    var today: Today {
+        var t = model("today:\(trainType ?? "")") { Today(day: day, records: records, content: content, sessionType: trainType) }
+        t.charge = chargeNow; t.readiness = srNow; t.learned = learned; return t
+    }
     /// The day the log sheet is on (nil: today) and the kind of session there. Edit on another
     /// day opens the sheet on that day's session, as the old app's openBlockEditor(date, slot, block).
     var logDate: String? = nil

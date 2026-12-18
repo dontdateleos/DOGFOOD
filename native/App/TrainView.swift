@@ -167,11 +167,14 @@ struct TrainView: View {
     /// The card on top of the stack, the change made to today, Warm-up, Cooldown and
     /// Change today's plan (the Studio rows).
     @ViewBuilder private func trainRows(_ theme: Theme) -> some View {
-        let t = app.today
-        let l = LogSheet(t)
+        // The three rows read the log sheet and the planner: worked out once per records version.
+        let rows = app.model("trainRows:\(app.trainType ?? "")") { () -> [TrainMore.Row?] in
+            let t = app.today, l = LogSheet(t)
+            return [TrainMore.alertRow(t), TrainMore.warmupRow(t, l), TrainMore.cooldownRow(t, l)]
+        }
         VStack(alignment: .leading, spacing: 0) {
             if let c = stackCards.first(where: { !($0.isReview && doneReviews.contains($0.title)) }) { card(c, theme).padding(.bottom, 30) }
-            if let a = TrainMore.alertRow(t) {
+            if let a = rows[0] {
                 Button {
                     if let r = a.undoRule { app.write(AutoAdjust.undo(r, date: app.day.today, records: app.records)) }
                     else { app.write(TrainMore.revertAdjustment(today: app.day.today)) }
@@ -195,8 +198,8 @@ struct TrainView: View {
                 .buttonStyle(.studio)
                 .accessibilityHint("Back to as planned")
             }
-            if let w = TrainMore.warmupRow(t, l) { stageRow(w, icon: "bolt.fill", theme) { app.logStage = .warmup; app.logOpen = true } }
-            if let c = TrainMore.cooldownRow(t, l) { stageRow(c, icon: "heart.fill", theme) { app.logStage = .cooldown; app.logOpen = true } }
+            if let w = rows[1] { stageRow(w, icon: "bolt.fill", theme) { app.logStage = .warmup; app.logOpen = true } }
+            if let c = rows[2] { stageRow(c, icon: "heart.fill", theme) { app.logStage = .cooldown; app.logOpen = true } }
             Rule(theme: theme)
             Button { app.trainSheet = .dayOptions(app.day.today) } label: {
                 HStack(spacing: 22) {

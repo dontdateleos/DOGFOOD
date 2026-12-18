@@ -155,7 +155,7 @@ extension LogSheet {
             if o.number("sets") == nil || o.number("repLow") == nil {
                 let b = boxes(i)
                 let r = Self.parseReps(b.reps)
-                let typedSets = Int(b.sets.trimmingCharacters(in: .whitespaces)) ?? Int(Double(b.sets.trimmingCharacters(in: .whitespaces)) ?? 0)
+                let typedSets = Int(b.sets.trimmingCharacters(in: .whitespaces)) ?? Int(exactly: (Double(b.sets.trimmingCharacters(in: .whitespaces)) ?? 0).rounded(.towardZero)) ?? 0
                 let sets = typedSets != 0 ? Double(typedSets) : Double(r.perSet?.count ?? 0)
                 if sets > 0 && r.reps > 0 {
                     if o.number("sets") == nil { o["sets"] = .number(sets) }
@@ -327,7 +327,8 @@ extension LogSheet {
                             ("timestamp", .number(logged?.number("timestamp") ?? nowMs)),
                             ("morningScore", morningScore.map { .number($0) } ?? .null), ("workoutTag", .string(d.string("workoutTag") ?? "")), ("focus", .string(d.string("plannedFocus") ?? ""))])
         if d.bool("deloadApplied") == true { s["deload"] = .bool(true) }
-        s["notes"] = .string("")
+        // applyLoggedSession puts a logged session's note back in the form, so a correction keeps it.
+        s["notes"] = .string(logged?.string("notes") ?? "")
         s["exercises"] = .array(ex.exercises)
         s["totalVolume"] = .number(ex.total)
         if let st = today.startedAtMs {

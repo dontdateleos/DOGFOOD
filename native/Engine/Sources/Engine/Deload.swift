@@ -48,7 +48,9 @@ extension Plan.Planner {
         // A stall alone is not fatigue: recovery over the last few days has to be poor too, and
         // with no readiness to read only a lift going backwards is the second signal.
         var recent: [Double] = []
-        if !slist("entry:").isEmpty {
+        // Recovery is read only for the trigger, which needs stuckEnough: recomputing Charge for
+        // the last few days is the slow part on a long history, so it waits for a stall.
+        if stuckEnough && !slist("entry:").isEmpty {
             let inp = readinessInputs()
             for k in 0..<Int(cn("REACTIVE_RECOVERY_DAYS")) {
                 let r = Readiness.compute(asOf: shift(today, -k), inp)
@@ -76,7 +78,7 @@ extension Plan.Planner {
         if let cfg = sget("settings:blockConfig"), cfg.isObj {
             let bc = getBlockConfig()
             inp.blockAnchor = bc.anchor; inp.blockAuto = bc.auto; inp.blockLength = bc.length; inp.blockLengths = bc.lengths
-            for k in bc.early.keys { inp.blockEarly[k] = Int(bc.early[k].number) }
+            for k in bc.early.keys { inp.blockEarly[k] = bc.early[k].int0 }
         }
         inp.injurySeverities = activeInjuries().map { $0["currentSeverity"].number }
         inp.weighIns = BodyweightLine(slist("bodymetrics:").compactMap { k in

@@ -61,7 +61,7 @@ extension JSONValue {
 
 extension JSONObject {
     public func number(_ k: String) -> Double? { self[k]?.lenientNumber }
-    public func int(_ k: String) -> Int? { number(k).flatMap { $0.isFinite && $0 == $0.rounded() ? Int($0) : nil } }
+    public func int(_ k: String) -> Int? { number(k).flatMap { Int(exactly: $0) } }
     public func string(_ k: String) -> String? { self[k]?.lenientString }
     public func bool(_ k: String) -> Bool? { self[k]?.lenientBool }
     public func numbers(_ k: String) -> [Double]? { self[k]?.array?.compactMap(\.lenientNumber) }

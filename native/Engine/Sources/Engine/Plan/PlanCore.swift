@@ -167,7 +167,7 @@ extension Plan.Planner {
         if let cfg = sget("settings:blockConfig"), cfg.isObj {
             if cfg["length"].truthy { let p = cfg["length"].number; length = min(bmax, max(bmin, p.isNaN || p == 0 ? bdef : Int(p))) }
             if let a = cfg["anchor"].str, !a.isEmpty { anchor = weekStartFor(a) }
-            if cfg["blockIndex"].truthy { blockIndex = Int(cfg["blockIndex"].number) }
+            if cfg["blockIndex"].truthy { blockIndex = cfg["blockIndex"].int0 }
             auto = cfg["auto"] != .bool(false)
             if cfg["lengths"].isArr { lengths = cfg["lengths"].arr.map { $0.number }.filter { $0 >= Double(bmin) && $0 <= Double(bmax) }.map { Int($0) } }
             if cfg["early"].isObj { early = cfg["early"] }
@@ -208,7 +208,7 @@ extension Plan.Planner {
             var left = elapsed, cum = 0, k = 0
             while true {
                 let start = shift(cfg.anchor, cum * 7)
-                let weeks = early[start].truthy ? Int(early[start].number) : cfg.length
+                let weeks = early[start].truthy ? max(1, early[start].int0) : cfg.length
                 spans.append(Span(i: k, start: start, weeks: weeks, type: nil))
                 if left < weeks || k > 400 { return (cfg, spans, left) }
                 left -= weeks; cum += weeks; k += 1
@@ -229,7 +229,7 @@ extension Plan.Planner {
             let n = i + cfg.blockIndex
             let type = typeAt(n)
             let start = shift(cfg.anchor, cum * 7)
-            let weeks = i < frozen.count ? frozen[i] : (early[start].truthy ? Int(early[start].number) : weeksForBlockType(type))
+            let weeks = i < frozen.count ? frozen[i] : (early[start].truthy ? max(1, early[start].int0) : weeksForBlockType(type))
             spans.append(Span(i: i, start: start, weeks: weeks, type: type))
             if rest < weeks || i > 400 { break }
             if i == frozen.count && cum + weeks <= nowWeeks { frozen.append(weeks); wroteNew = true }

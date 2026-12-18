@@ -52,9 +52,7 @@ None found outside Train and the log sheet.
    check-in sheet, See why and the metric page. On the two-year made-up history the first build
    of Recover and Track is about 0.5 and 0.75 s (release, Linux); each redraw after it takes about
    2 µs (`ModelCacheTests`). Still costing: the first redraw after each save or each new minute.
-   **Train is not switched** (its files belong to another worker): `TrainView` builds `TrainWeek`
-   (0.3 s on that history) and `Readings` (0.5 s) in its body, and `LogSheetView` builds `Readings`.
-   `app.trainWeekModel` and `app.readings` are ready for them.
+   Train now reads `app.trainWeekModel` and `app.readings` too (third pass below).
 4. **The store's `try!` is gone.** If the store will not open, the file is left as it is, the app
    opens on an error page (`StoreErrorView`: what happened, nothing deleted, Copy details) over an
    empty store that is not kept, writes nothing and does not import. No crash at every launch.
@@ -67,6 +65,58 @@ None found outside Train and the log sheet.
    the backup's device list), so neither does native. A real nudge would be new behaviour.
 8. **testflight-native.yml** now runs testflight.yml's checks as they are: `APPLE_TEAM_ID` among
    the secrets, the `.p8` holding its BEGIN line, and "Ask Apple whether it accepts the key".
+
+## Third pass: Train, the log sheet and the session forms
+
+Checked after the Train worker finished (c70dfa2). Tests: 293 on Linux (1 skipped),
+`node tools/engine-tests.mjs` 312/312.
+
+**Blockers:** none.
+
+Fixed:
+
+1. **A corrected session lost its note.** Saving a logged lift session again (to fix a weight)
+   wrote `notes: ""`. The web puts the logged note back in the form (`applyLoggedSession`), so
+   it stays. Native has no notes box for a lift, so it now keeps the logged note.
+   (`LogSheet.saveRecords`, `LogSaveTests.testCorrectionKeepsTheNote`)
+2. **A crash on a corrupt block setting.** A `settings:blockConfig` with `blockIndex` or an
+   early-deload length that is not a number trapped (`Int(NaN)`) in every tab that reads the
+   block. Those now read as 0 (or one week), as JS carries on (`Plan.V.int0`). `JSONObject.int`
+   uses `Int(exactly:)`, and the plan's typed set count can no longer trap on a huge draft value.
+3. **The card stack took 1.7 s on two years of history** (release, Mac; about 5 s in debug). It
+   is built off the main thread, but on every save, so the cards came late and the phone worked
+   hard. Nearly all of it was recomputing Charge for the last three days to decide a stall
+   deload, even when no lifts had stalled. That is now done only when lifts have stalled (the only
+   case that reads it), and the stack takes 0.04 s. The answer is the same in every case.
+4. **Train's body rebuilt Today and the log sheet on every redraw** (about 0.12 s each time on
+   that history, Mac release; slower on a phone). `app.today` keeps the records part per records
+   version and minute (Charge and readiness laid on fresh), and the Warm-up, Cooldown and alert
+   rows are kept the same way.
+
+New: `TrainOddDataTests`. It runs Train, the log sheet's Save, the run and stretch forms, Session
+done, the card stack, day options and every day action, the injury check and Move. Inputs: an
+empty store, the sample, and the sample bent (numbers as text or as words, nulls, empties, wrong
+kinds, negative, zero and large numbers). Nothing traps. Timings on the two-year history: Today
+0.012 s, log sheet 0.025 s, Save 0.005 s, card stack 0.04 s, day options 0.008 s (release).
+
+Checked and fine:
+
+- **Saves:** the lift save's key (the logged session's when there is one, so no duplicates),
+  boxes, per-set reps and weights, volume, effort, result units, swaps and reconcile. Also the run
+  form, the stretch form and Hold to log (tests against web output).
+- **Destructive actions:** day options (Clear, Skip, Not training, Move, Swap) all give Undo.
+  Remove lift and a swiped-away set give Undo. The rule the app applied itself gives Undo.
+  Logged as planned has no Undo, as on the web.
+
+Debatable, not changed:
+
+- **Two lift sessions on one day:** native's Today and log sheet take the day's first lift slot,
+  so a second lift session that day opens the first one. The web's `findLoggedSession` matches
+  the slot. Rare for these two testers.
+- **Numbers past about 1e18** in a record (someone typing 1e300 in a box) can still trap in
+  places such as the score's inputs. Not realistic, so not chased.
+- **Every set tick saves a draft.** Each save reworks the score sample and the card stack in the
+  background. That is fine at 0.04 s, but it is CPU on every tick.
 
 ## Should fix later
 

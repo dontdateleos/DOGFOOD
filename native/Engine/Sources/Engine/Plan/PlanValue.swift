@@ -89,6 +89,9 @@ extension Plan {
         }
         /// x || 0 for a number field.
         public var n0: Double { let d = number; return truthy && !d.isNaN ? d : 0 }
+        /// A stored count as a whole number: NaN or out of range (text that is not a number,
+        /// a corrupt record) reads as 0 rather than trapping, as JS would carry on with NaN.
+        public var int0: Int { let d = number; return d.isFinite && abs(d) < 1e9 ? Int(d) : 0 }
         public var str: String? { if case .str(let s) = self { return s }; return nil }
         /// String(x) for a value used as text.
         public var text: String {

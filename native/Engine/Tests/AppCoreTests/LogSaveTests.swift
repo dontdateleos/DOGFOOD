@@ -39,4 +39,17 @@ final class LogSaveTests: XCTestCase {
         XCTAssertEqual(d.map(\.key), ["logdraft:2026-06-17:am"])
         XCTAssertEqual(d.last?.value?.description, #"{"rows":[{"name":"Back Squat","sets":"4","reps":"5","weight":"107.5","fail":false,"rir":"2"},{"name":"Medicine Ball Rotational Throw","sets":"2","reps":"1,1","weight":"","fail":false,"rir":""},{"name":"Barbell Row","sets":"","reps":"","weight":"","fail":false,"rir":""},{"name":"90/90 External Rotation","sets":"","reps":"","weight":"","fail":false,"rir":""}],"runMin":""}"#)
     }
+
+    /// A logged session reopened and saved again (a corrected weight): the same record, and its
+    /// note kept, as the web's applyLoggedSession puts it back in the form.
+    func testCorrectionKeepsTheNote() {
+        var r = TrainMoreTests.records
+        r.set("training:2026-06-17:1781640000000", try! JSONParser.parse(#"{"date":"2026-06-17","slot":"am","type":"strength","timestamp":1781640000000,"notes":"gym was rammed","exercises":[{"name":"Back Squat","sets":3,"reps":5,"weight":100}]}"#))
+        var t = Today(day: TrainMoreTests.day, records: r, content: TrainMoreTests.content); t.charge = 12
+        let w = LogSheet(t).saveRecords(nowMs: t.day.nowMs)
+        let saved = w.first { $0.key == "training:2026-06-17:1781640000000" }?.value?.object
+        XCTAssertEqual(saved?.string("notes"), "gym was rammed")
+        XCTAssertEqual(saved?.number("timestamp"), 1781640000000)
+        XCTAssertFalse(w.contains { $0.key.hasPrefix("training:") && $0.key != "training:2026-06-17:1781640000000" })
+    }
 }
