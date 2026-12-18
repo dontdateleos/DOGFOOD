@@ -441,3 +441,22 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   cross-fade. Times in `LaunchMotion` / `CurtainClock` (AppCore, `LaunchMotionTests`); the web keeps its
   own curtain (PARITY.md). CI job `curtain` (`[curtain]`) holds a frame every 30 ms:
   `docs/swift/screens/curtain-sheet.png`, `docs/swift/screens/curtain/launch.mp4` and `launch.gif`.
+- 2026-12-18: **No tap worked on the phone** (1275 and 1277; only swipes). Every Studio button had a
+  TapGesture beside it for the press buzz; on iOS 18 and later it took the tap and the button's action
+  never ran. `StudioPress` is now a primitive style around an inner Button that buzzes, then triggers
+  (still only on a completed tap). CI job `taps` (`[taps]`, scheme `TapCheck`, native/UITests) taps the
+  tab bar and Body guide on the newest simulator (iOS 26.2): the old buttons (`-PMOldPress`) fail, the
+  new pass.
+- 2026-12-18: **Tab switch by swipe.** The owner's recording showed the tab bar moving about 250 ms after
+  the page landed, the swiped-in page drawn again on landing (count-up from 0, bars, a dim), and the peek
+  playing its intro. The pages now sit on one strip keyed by tab: the tab opens at the release (tab bar
+  then), the page under the finger is the same view once open (nothing drawn again or replayed), the
+  page left stays beside it until the settle ends, and a page that comes back keeps its peek. Nothing
+  plays on a peek; a swiped-in tab marks nothing fresh for 2.2 s (`switchTab(landed:)`, the web's
+  `__noIntroUntil`); it starts its own work (writes, goal check) as it lands; the lines redraw as it
+  lands. Track's hero keeps the swipe off only when open. A cancelled drag goes back. CI job `tabs`
+  (`[tabs]`): `-PMTabDemo` taps and swipes through the real handlers while simctl records;
+  `tools/tab-switch-frames.py` measures from a corner mark. Simulator, release to tab bar change: 200 to
+  450 ms before, 0 to 83 ms after; changes after landing (replays) 4 to 32 frames before, 0 after.
+  Taps still remount the tab (100 to 300 ms frames on the CI simulator, first visits worst): not yet
+  kept alive.
