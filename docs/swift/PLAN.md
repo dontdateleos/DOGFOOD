@@ -460,3 +460,6 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   450 ms before, 0 to 83 ms after; changes after landing (replays) 4 to 32 frames before, 0 after.
   Taps still remount the tab (100 to 300 ms frames on the CI simulator, first visits worst): not yet
   kept alive.
+- 2026-12-18: 2.0 (1279) sent to TestFlight on the owner's yes (run 279, fe1b4aa): the tap fix, the
+  uptempo launch curtain (status bar hidden while it plays), the swipe fix. Open: keep tab views alive so
+  taps are instant; check taps and swipes on a phone.
