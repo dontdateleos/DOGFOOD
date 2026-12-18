@@ -430,3 +430,6 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   thread" in Instruments' Points of Interest.
 - 2026-12-18: CI made quicker at the owner's request: the screens job runs only for a commit whose message
   has `[shots]` (or by hand); runs queue instead of cancelling each other (cancel-in-progress false).
+- 2026-12-18: 2.0 (1277) sent to TestFlight on the owner's yes: the Uptempo rename and Volt mark, the
+  tab-switch fix (models built in the background), and two sessions a day (with the fix for re-saving a
+  logged lift session).
