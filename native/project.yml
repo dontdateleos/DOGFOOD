@@ -12,7 +12,7 @@
 #                   and home screens, and the session's Live Activity (lock screen and Dynamic
 #                   Island). It reads what the app writes through the App Group
 #                   group.com.touringgroup.dogfood.
-# The lines between "widget:begin" and "widget:end" are the widget's: testflight-native.yml
+# The lines between "widget:begin" and "widget:end" are the widget's: testflight.yml (app = swift)
 # deletes them before generating the project when the App Group is not set up on both ids yet
 # (DOGFOOD_WIDGET=0), so the app builds alone, without the group entitlement, as testflight.yml
 # does for the current app.

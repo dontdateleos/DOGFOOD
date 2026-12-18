@@ -27,7 +27,7 @@ const APP_NAME = process.env.APP_NAME || "Dogfood";
 // NO_WIDGET=1: an app with no widget; no widget id, profile or App Group.
 const NO_WIDGET = process.env.NO_WIDGET === "1";
 // PROFILE_TAG: a word in this run's profile names ("Dogfood TestFlight Swift 12"), so two
-// workflows that sign the same id (testflight.yml and testflight-native.yml) never make two
+// workflows that sign the same id (testflight.yml and testflight.yml (app = swift)) never make two
 // profiles with one name. Unset, the names are exactly as they always were.
 const TAG = (process.env.PROFILE_TAG || "").trim();
 const runName = what => `${what} TestFlight ${TAG ? TAG + " " : ""}${GITHUB_RUN_NUMBER}`;

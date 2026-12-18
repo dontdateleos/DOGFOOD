@@ -13,12 +13,21 @@
 # And once, in App Store Connect → Apps → + → New App: iOS, "Dogfood", bundle ID
 # com.touringgroup.dogfood. The first run registers that bundle ID and stops to say so if the
 # app isn't there yet.
+# Run it with app = swift for the Swift app (native/), which replaces the Capacitor app as
+# version 2.0 and imports its data on first launch; app = web for the Capacitor app as before.
 name: Send to TestFlight
 on:
   workflow_dispatch:
+    inputs:
+      app:
+        description: "Which app: swift (native/, version 2.0) or web (the Capacitor app)"
+        type: choice
+        options: [swift, web]
+        default: swift
 concurrency: testflight
 jobs:
   upload:
+    if: inputs.app == 'web'
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -140,6 +149,158 @@ jobs:
           </dict></plist>
           PLIST
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Dogfood.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" | tail -40
+          echo "::notice::Uploaded. It appears in TestFlight once Apple has processed it, usually 10-20 minutes."
+      - name: Remove the temporary keychain
+        if: always()
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node tools/asc-sign.mjs cleanup
+      - name: Forget the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+  swift:
+    # The Swift app as the next build of the current app: same id, version 2.0, build 1000 + run
+    # number, the widget only with the App Group. (It was testflight-native.yml; it moved here
+    # because only a workflow that is also on main can be started by hand.)
+    if: inputs.app == 'swift'
+    env:
+      BUNDLE_ID: com.touringgroup.dogfood
+      APP_NAME: Dogfood
+      PROFILE_TAG: Swift
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the Apple secrets are set
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID || 'M6AXSFYX2W' }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          miss=""; for v in TEAM:APPLE_TEAM_ID KEY_ID:ASC_KEY_ID ISSUER:ASC_ISSUER_ID P8:ASC_KEY_P8; do
+            n=${v%%:*}; [ -z "${!n}" ] && miss="$miss ${v#*:}"; done
+          if [ -n "$miss" ]; then echo "::error::Missing repo secrets:$miss (see the top of .github/workflows/testflight.yml)"; exit 1; fi
+          grep -q "BEGIN PRIVATE KEY" <<<"$P8" || { echo "::error::ASC_KEY_P8 should be the whole .p8 file, BEGIN and END lines included"; exit 1; }
+      - name: Ask Apple whether it accepts the key
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          node - <<'JS'
+          const { KEY_ID, ISSUER, P8 } = process.env;
+          const b64u = b => Buffer.from(b).toString("base64url");
+          console.log(`Key ID: ${KEY_ID.trim().length} characters · Issuer ID: ${ISSUER.trim().length} characters (Apple's are 10 and 36)`);
+          (async () => {
+            let key; try { key = require("crypto").createPrivateKey(P8.trim()); }
+            catch { console.log("::error::ASC_KEY_P8 isn't a readable key. Paste the whole .p8 file again, BEGIN and END lines included."); process.exit(1); }
+            const now = Math.floor(Date.now() / 1000);
+            const head = b64u(JSON.stringify({ alg:"ES256", kid:KEY_ID.trim(), typ:"JWT" })), body = b64u(JSON.stringify({ iss:ISSUER.trim(), iat:now, exp:now + 600, aud:"appstoreconnect-v1" }));
+            const sig = require("crypto").sign("sha256", Buffer.from(`${head}.${body}`), { key, dsaEncoding:"ieee-p1363" });
+            const r = await fetch("https://api.appstoreconnect.apple.com/v1/apps?limit=50&fields[apps]=bundleId,name", { headers:{ Authorization:`Bearer ${head}.${body}.${b64u(sig)}` } });
+            const j = await r.json().catch(() => ({}));
+            if (r.status === 401) { console.log("::error::Apple didn't accept the key (401). Check that ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 all belong to the same Team Key in App Store Connect → Users and Access → Integrations."); process.exit(1); }
+            if (r.status === 403) { console.log("::error::Apple knows the key but it isn't allowed to do this (403). Use a Team Key with the Admin role."); process.exit(1); }
+            if (!r.ok) { console.log(`::error::App Store Connect answered ${r.status}: ${JSON.stringify(j).slice(0, 300)}`); process.exit(1); }
+            const apps = (j.data || []).map(a => `${a.attributes.name} (${a.attributes.bundleId})`);
+            console.log("The key works. Apps it can see:", apps.join(", ") || "none");
+            if (!(j.data || []).some(a => a.attributes.bundleId === "com.touringgroup.dogfood")) console.log("::warning::No app with the bundle id com.touringgroup.dogfood in App Store Connect yet; the next step registers the id and then asks you to make the app.");
+          })();
+          JS
+      - name: Use the newest Xcode on the runner
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$X"; xcodebuild -version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Make this run's signing certificate and profiles
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+        run: node tools/asc-sign.mjs make
+      - name: Make the Xcode project, with or without the widget
+        working-directory: native
+        run: |
+          brew install xcodegen
+          if [ "$DOGFOOD_WIDGET" = "1" ]; then
+            echo "building with the widget"
+          else
+            python3 - <<'PY'
+          import re
+          s = open("project.yml").read()
+          s, n = re.subn(r"\n[ \t]*# widget:begin\n.*?\n[ \t]*# widget:end", "", s, flags=re.S)
+          assert n == 3, n
+          assert "target: PacemadeWidget" not in s and "PacemadeWidget:" not in s and "application-groups" not in s
+          open("project.yml", "w").write(s)
+          PY
+            echo "building without the widget (App Group not set up yet)"
+          fi
+          xcodegen generate
+      - name: Archive, signed for the App Store
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID || 'M6AXSFYX2W' }}
+        working-directory: native
+        run: |
+          set -o pipefail
+          BUILD=$((1000 + ${{ github.run_number }}))
+          echo "build $BUILD"
+          # Manual signing set on each target's Release settings in the project file: on the
+          # command line it would reach the Engine package's targets too and stop the build.
+          python3 - <<'PY'
+          import os, re
+          p = "Pacemade.xcodeproj/project.pbxproj"; s = open(p).read()
+          def manual(bundle_id, profile):
+              global s
+              blocks = [m.group(0) for m in re.finditer(r"\t\t[0-9A-F]{24} /\* Release \*/ = \{\n\t\t\tisa = XCBuildConfiguration;.*?\n\t\t\};", s, re.S)
+                        if f"PRODUCT_BUNDLE_IDENTIFIER = {bundle_id};" in m.group(0)]
+              assert len(blocks) == 1, (bundle_id, len(blocks))
+              b = blocks[0]
+              s = s.replace(b, b.replace("buildSettings = {", 'buildSettings = {\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n'
+                  '\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n'
+                  f'\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "{profile}";', 1))
+          manual(os.environ["BUNDLE_ID"], os.environ["ASC_PROFILE_NAME"])
+          if os.environ.get("DOGFOOD_WIDGET") == "1":
+              manual(os.environ["BUNDLE_ID"] + ".widget", os.environ["ASC_WIDGET_PROFILE_NAME"])
+          open(p, "w").write(s)
+          PY
+          xcodebuild archive -project Pacemade.xcodeproj -scheme Pacemade -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Pacemade.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$BUILD" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $DOGFOOD_KEYCHAIN" | tail -60
+      - name: Upload to App Store Connect
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID || 'M6AXSFYX2W' }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -o pipefail
+          printf '%s\n' "$P8" > "$RUNNER_TEMP/AuthKey.p8"
+          WIDGET_PROFILE=""
+          if [ "$DOGFOOD_WIDGET" = "1" ]; then WIDGET_PROFILE="<key>$BUNDLE_ID.widget</key><string>$ASC_WIDGET_PROFILE_NAME</string>"; fi
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>$BUNDLE_ID</key><string>$ASC_PROFILE_NAME</string>$WIDGET_PROFILE</dict>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Pacemade.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
             -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" | tail -40

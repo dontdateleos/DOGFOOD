@@ -10,7 +10,7 @@
 name: Swift engine
 on:
   push:
-    paths: [native/**, spec/**, .github/workflows/native.yml, .github/workflows/testflight-native.yml]
+    paths: [native/**, spec/**, .github/workflows/native.yml]
   workflow_dispatch:
 concurrency:
   group: native-${{ github.ref }}
@@ -120,7 +120,7 @@ jobs:
             native-build.log
   release:
     # The Release build for a real iPhone, unsigned: catches what only breaks outside Debug
-    # before testflight-native.yml signs and uploads it. Built twice, as that workflow can build
+    # before testflight.yml (app = swift) signs and uploads it. Built twice, as that workflow can build
     # it: with the widget extension (the App Group set up), and without it (the widget's lines in
     # project.yml deleted, DOGFOOD_WIDGET=0).
     runs-on: macos-15
