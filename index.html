@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DOGFOOD</title>
+<title>UPTEMPO</title>
 <!-- Home screen / "Add to Home Screen" support — makes the app launch fullscreen
      (no Safari address bar) with a proper icon and name, rather than opening as a
      plain bookmarked webpage. -->
@@ -12,7 +12,7 @@
      Chrome has no name, no icon and no display mode to install with, so the app opened as a
      browser tab. start_url is index.html rather than "./" so the launcher and the service
      worker agree on which spelling of the address they are caching and launching. -->
-<link rel="manifest" href="manifest.webmanifest?v=07ad2f55">
+<link rel="manifest" href="manifest.webmanifest?v=0b04873e">
 <meta name="theme-color" content="#0c0d0b">
 <!-- The ground is stamped before anything paints. It has to run here, in the head, off
      localStorage rather than the app's async storage, because the alternative is the page
@@ -25,7 +25,7 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
 <script>try{var g=localStorage.getItem('ground')||'bone';if(g==='bone')document.documentElement.dataset.ground='bone';var m=localStorage.getItem('masthead')||'bright';if(m!=='deep')document.documentElement.dataset.masthead=m;}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Dogfood">
+<meta name="apple-mobile-web-app-title" content="Uptempo">
 <meta name="theme-color" content="#0a0a0a">
 <!-- The mark itself, drawn by tools/build-icon.mjs from the running page so it cannot drift
      from the header's. The sphere runs off all four edges — the crescent and the eyes are what
@@ -36,20 +36,20 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
      Home Screen — it falls through to the manifest or to a screenshot — and it holds whatever
      it did install harder than any max-age, so new bytes at the old name is a change nobody
      sees. ?v= is a hash of the art: same drawing, same URL; new drawing, new fetch. -->
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=07ad2f55">
-<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1320x2868.png?v=bc5439c6">
-<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1290x2796.png?v=bc5439c6">
-<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1284x2778.png?v=bc5439c6">
-<link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1260x2736.png?v=bc5439c6">
-<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1242x2688.png?v=bc5439c6">
-<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/splash-828x1792.png?v=bc5439c6">
-<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1242x2208.png?v=bc5439c6">
-<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1206x2622.png?v=bc5439c6">
-<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1179x2556.png?v=bc5439c6">
-<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1170x2532.png?v=bc5439c6">
-<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1125x2436.png?v=bc5439c6">
-<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/splash-750x1334.png?v=bc5439c6">
-<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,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">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=0b04873e">
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1320x2868.png?v=0b0f8cee">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1290x2796.png?v=0b0f8cee">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1284x2778.png?v=0b0f8cee">
+<link rel="apple-touch-startup-image" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1260x2736.png?v=0b0f8cee">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1242x2688.png?v=0b0f8cee">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/splash-828x1792.png?v=0b0f8cee">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1242x2208.png?v=0b0f8cee">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1206x2622.png?v=0b0f8cee">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1179x2556.png?v=0b0f8cee">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1170x2532.png?v=0b0f8cee">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="splash/splash-1125x2436.png?v=0b0f8cee">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/splash-750x1334.png?v=0b0f8cee">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAB6klEQVR4AexSSUgCYRQ2bTFHbadVKowWT+1G+16XwEMEdeuWp+rQOYKIIjoEQYeKViiINoKggjAqomghiKaihaIilFRywVKzN4z82DioId7m5/H43vvfe98/3zw2z8eHzfLxYQjcCsxIxEjkVgFUEMT1C4/ioBABb7fIP4BVUs/vGY3fvE5rkUeguQh4RSDJ4q6dpQ4vJDU0hwlD/e/xLzQXgf8RRMVymtvC6xtDoJ/Ntg3NJcaKAgGTdqTQk8DRe0qQW8KbU4g38Yyu/jhhKNElrRBExwegWfe4Sa2yohABohQFf4FNWo7VyISQ5HBYfeMiSWYwYLCTPSN4aRkGHtnytBphR0BPUFjN37hMG11NLq4TQHVWIS8y2v5Y5Zv54YbQOs+B4HBHtzjhMUEw5jcwKYpJIMQ93TcAQX4pHzxpY4NKEqRIuFar7Uih6+14bW96spjJNNXTfEFOEYYJiI2G/v0tHXRkFxFqXBwbuuUvS5MayIC11j5UiXG57Gl5SmOxQILeaAgyC3hQq3o393W+kf9tdkRVKcZbax/X57VwRdrVuelT+0NiF56G4GBbL8u9rUu/WZmxP3Z3Q6/9oNkQF3PRFQ3B+aHx+e4bVXgJaAi8nEhpZwgogjiHjETOmlAyjEQUQZzDXwAAAP//M6WNHAAAAAZJREFUAwADHogBNjJoLwAAAABJRU5ErkJggg==">
 <!-- THE FONT DOES NOT HOLD THE PAGE UP ANY MORE.
      It was pulled by @import from inside the stylesheet, which is the slowest way there is
      to load one: discovered only after the CSS has parsed, render-blocking once it is, and
@@ -617,6 +617,8 @@ try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform(
   header h1 .tm{ display:inline-block; width:0.2em; height:0.2em; margin-left:0.025em; vertical-align:top;
     position:relative; top:0.04em; color:inherit; }
   header h1 .tm svg{ display:block; width:100%; height:100%; }
+  /* Uptempo's three leaves are wider than the old dot: same cap-top alignment, its own width. */
+  header h1 .tm.tm-up{ width:0.86em; height:0.4em; margin-left:0.08em; margin-top:0.02em; }
   /* THE BANNER TAKES THE TAB'S TINT. It was the ground, which made the masthead the same
      surface as the page under it and left the tab's colour to arrive only once you had
      scrolled to a section band. --field is the tint that already exists for exactly this —
@@ -5932,7 +5934,7 @@ if(!window.__pnHold)window.__curtain();
          can measure the word alone — eyePerchSpot ranges over #currentTabWord, not the label,
          or the mark would fly out past the end of the line and land on the date. -->
     <div id="currentTabLabel" class="tab-label"><span id="currentTabWord">Today</span><span id="currentTabInsight" class="tab-insight" aria-live="polite"></span></div>
-    <h1><div class="logo-line"><span style="margin-right:-0.01em;">D</span><span style="margin-right:-0.03em;">o</span><span>g</span><span style="margin-right:-0.04em;">f</span><span style="margin-right:0.005em;">o</span><span style="margin-right:-0.025em;">o</span><span>d</span><i class="tm" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" style="fill:var(--mark-shell)"/></svg></i></div></h1>
+    <h1><div class="logo-line"><span>U</span><span>p</span><span style="margin-right:-0.01em;">t</span><span>e</span><span>m</span><span>p</span><span>o</span><i class="tm tm-up" aria-hidden="true"><svg viewBox="22 22 706 330"><g fill="currentColor"><g transform="translate(127 262) rotate(-19) skewX(-34)"><rect x="-66.1" y="-59" width="132.2" height="118" rx="30.7"/></g><g transform="translate(337 210) rotate(-19) skewX(-34)"><rect x="-81.8" y="-73" width="163.5" height="146" rx="38"/></g><g transform="translate(585 150) rotate(-19) skewX(-34)"><rect x="-99.7" y="-89" width="199.4" height="178" rx="46.3"/></g></g></svg></i></div></h1>
     <!-- The mark: a solid, drawn face on, which is the same two capsules on the same square
          it has always been until it turns. The .eye-gaze pair stays in the DOM and stays
          hidden here — every other copy of the mark still uses it, and the trip down to the
@@ -7466,7 +7468,7 @@ if(!window.__pnHold)window.__curtain();
       <div class="fields collapsible-body" data-collapse="datagoes" style="display:none;">
         <div class="score-note" style="color:var(--bg);">Everything you log stays in this browser, on this device. There is no account, there is no copy on a server, and nobody else — including whoever gave you this app — can see your entries.</div>
         <div class="score-note">Two things do leave the device, and only if you set them up:</div>
-        <div class="score-note"><b>Apple Health.</b> In the iPhone app, Dogfood reads Apple Health on the phone itself. Nothing goes through a server, and it never writes anything back.</div>
+        <div class="score-note"><b>Apple Health.</b> In the iPhone app, Uptempo reads Apple Health on the phone itself. Nothing goes through a server, and it never writes anything back.</div>
         <div class="score-note"><b>Apple Health.</b> If you switch it on, a Shortcut you set up sends the numbers you chose to that same server, and the app collects them from it. It is off until you turn it on.</div>
         <div class="score-note">Nothing is analytics. Nothing is advertising. Nothing is sold. Clearing this browser's site data deletes the lot with no way back, so export a backup now and again.</div>
       </div>
@@ -7841,7 +7843,7 @@ if(!window.__pnHold)window.__curtain();
   </div>
 </div>
 
-<div class="app-colophon"><div class="app-colophon-inner"><b>dogfood</b> <i>(v.)</i> — to use the thing you built on yourself.</div></div>
+<div class="app-colophon"><div class="app-colophon-inner"><b>uptempo</b> <i>(adj.)</i> — at a quicker pace than before.</div></div>
 <!-- Today ends in the thing you do next rather than in a joke about the app. Same black
      block, same place; the definition still closes every other tab. -->
 <!-- The session, put away but not gone. Fixed to the bottom so it survives scrolling and tab
@@ -13865,7 +13867,7 @@ recoveryFieldIds.forEach(id=>{ document.getElementById(id).addEventListener('inp
    aggressively, and GitHub Pages serves index.html with its own cache headers on top.
    Neither is under this app's control, and a plain reload will often re-serve the cached
    document rather than fetching a new one. */
-const APP_VERSION = '2026.11.22.007';
+const APP_VERSION = '2026.12.18.001';
 /* What moved, in one line, for the builds worth naming. The banner has always been able to
    say a new version is available and never what is in it, which asks for a reload on faith.
    Only the current build needs an entry — anything older has already been read or missed. */
@@ -14261,6 +14263,7 @@ const APP_NOTES = {
   '2026.10.20.001': 'New tab: Plan, between Today and Body. Three rows, one line each \u2014 which block you are in and what comes next, your goals, and your sport \u2014 and a tap on any of them opens the detail. Blocks shows the ones behind you and the next few ahead, and is where This block and Block length live now; Sport is where golf is set up. Both moved out of Settings, which keeps the things about you and the app.',
   '2026.10.20.002': 'Icons. The week calendar shows each session as a shape instead of a letter \u2014 a bar for lifting, chevrons for a run, a quarter-circle for mobility, a stopwatch for a metcon, a flag for golf. Plan leads each row with one on a cut-corner tile, the block list marks each block (Muscle, Strength, Power and the rest have their own), and the Finisher, Metcon and Cool-down headings on Today carry theirs. One idea each, solid shapes, nothing drawn for its own sake.',
   '2026.10.20.003': 'Weight guidance is in, on Plan under the block. It reads your weigh-ins against what the current block wants for your goal and sport \u2014 a slow gain in a Muscle block, steady to slightly up in Strength and golf off-season, steady in Power, the running blocks, in-season and deload weeks \u2014 and says in one line whether you are on target, below or above. Judged on the last three weeks, not on any single weigh-in. Tap it to log today\u2019s weight. When you are off target, Today says so under the block line.',
+  '2026.12.18.001': 'Dogfood is now Uptempo. New name on every tab, the home screen and the launch screen, and a new icon: three volt leaves on black. Your data, your plan and your widget carry straight over. If you added the web app to your home screen, add it again once to pick up the new name and icon.',
   '2026.11.22.007': 'Workouts now opens by saying what today’s Charge means for the session, what is pulling it down most and what is helping. Trends has a new card showing what has dropped your score over the last week and how to raise each one. Warm-ups and cool-downs pick up ground work: crawls, hovers, crab reaches, hangs and a resting squat, chosen for what you are lifting, gentler on a low-Charge day and changed around an injury. And Skills has a daily practice for the resting squat and the hang that builds up a few minutes at a time.',
   '2026.11.22.006': 'Fixed the piñata glitching and bending. He no longer warps between angles: every angle is loaded up front and he steps cleanly from one to the next.',
   '2026.11.22.005': 'He turns like a solid thing now, not a flipbook. Between angles he rotates smoothly, his snout and eye sliding round, and he sways side to side while he waits so you can see it.',
@@ -15120,12 +15123,12 @@ function renderNativeHealthStatus(message){
   const lastTxt = last ? new Date(last).toLocaleString([], { weekday:'short', hour:'2-digit', minute:'2-digit' }) : null;
   el.innerHTML = nativeHealthOn()
     ? `<div class="score-note">Apple Health \u00b7 connected${lastTxt ? ` \u00b7 last read ${lastTxt}` : ''}</div>
-       <div class="score-note">Read every time you open the app. To change what Dogfood can see, go to the Health app \u2192 your profile \u2192 Apps \u2192 Dogfood.</div>
+       <div class="score-note">Read every time you open the app. To change what Uptempo can see, go to the Health app \u2192 your profile \u2192 Apps \u2192 Uptempo.</div>
        ${message ? `<div class="score-note" style="font-family:var(--mono); font-size:var(--fs-tag);">${message}</div>` : ''}
        <div class="score-note" id="nativeHealthSources"></div>
        <button id="nativeHealthSyncBtn" class="small">Read Apple Health now</button>`
     : `<div class="score-note">Apple Health</div>
-       <div class="score-note">Let Dogfood read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your Oura and Garmin apps put there. It only reads, and it fills days you have not logged yourself.</div>
+       <div class="score-note">Let Uptempo read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your Oura and Garmin apps put there. It only reads, and it fills days you have not logged yourself.</div>
        ${message ? `<div class="score-note" style="font-family:var(--mono); font-size:var(--fs-tag);">${message}</div>` : ''}
        <button id="nativeHealthConnectBtn" class="small">Connect Apple Health</button>`;
   const say = r => r.error ? `Failed: ${r.error}` : r.synced ? `Filled ${r.synced} day${r.synced === 1 ? '' : 's'}` : 'Nothing new to fill';
@@ -19448,7 +19451,7 @@ function renderWidgetStatus(){
   if(!WidgetBridge){
     let note = document.getElementById('widgetStatus');
     if(!note){ note = document.createElement('div'); note.id = 'widgetStatus'; note.className = 'score-note'; host.appendChild(note); }
-    note.textContent = 'This is the web version of Dogfood. The widget, haptics, the Live Activity and Apple Health only work in the Dogfood app installed from TestFlight.';
+    note.textContent = 'This is the web version of Uptempo. The widget, haptics, the Live Activity and Apple Health only work in the Uptempo app installed from TestFlight.';
     /* What the page itself can see, so a copy of the app that thinks it is the web version
        can say why: its address, whether Capacitor's bridge script arrived, the platform it
        reports, whether the iOS message channel is there, and the plugins it lists. */
@@ -19611,7 +19614,7 @@ async function renderBedtimeNote(){
         showToast(`Reminder set for ${hm}, and before each hard day from now on`);
         renderBedtimeNote().catch(()=>{});
       } else {
-        showToast(r && r.denied ? 'Notifications are off for Dogfood: turn them on in the iPhone\u2019s Settings' : 'No reminder set');
+        showToast(r && r.denied ? 'Notifications are off for Uptempo: turn them on in the iPhone\u2019s Settings' : 'No reminder set');
       }
     });
   }
@@ -22529,7 +22532,7 @@ const ICS_SLOT_HOUR = { am: 7, pm: 17 };
 const ICS_DEFAULT_DURATION_MIN = 45;
 document.getElementById('exportCalendarBtn').addEventListener('click', async ()=>{
   const stamp = icsStamp(new Date());
-  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//DOGFOOD//Training Plan//EN'];
+  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//UPTEMPO//Training Plan//EN'];
   // Same inputs the Today estimate itself uses (see the comment on that call) — your own
   // pace and set counts, not the placeholder table, so the exported length matches what the
   // app would tell you about the same session if you looked at it on Today.
@@ -22550,13 +22553,13 @@ document.getElementById('exportCalendarBtn').addEventListener('click', async ()=
         let mins = estimateSessionDuration(block, personalPace, personalSets, sessionLength);
         if(mins == null || mins <= 0) mins = ICS_DEFAULT_DURATION_MIN;
         const end = new Date(start.getTime() + mins * 60000);
-        lines.push('BEGIN:VEVENT',`UID:dogfood-${date}-${slot}@local`,`DTSTAMP:${stamp}`,`DTSTART:${icsLocalStamp(start)}`,`DTEND:${icsLocalStamp(end)}`,`SUMMARY:${icsEscapeText('Dogfood — ' + sessionTitle(block))}`,'END:VEVENT');
+        lines.push('BEGIN:VEVENT',`UID:dogfood-${date}-${slot}@local`,`DTSTAMP:${stamp}`,`DTSTART:${icsLocalStamp(start)}`,`DTEND:${icsLocalStamp(end)}`,`SUMMARY:${icsEscapeText('Uptempo — ' + sessionTitle(block))}`,'END:VEVENT');
       }catch(e){}
     }
   }
   lines.push('END:VCALENDAR');
   const url = URL.createObjectURL(new Blob([lines.join('\r\n')], {type:'text/calendar'}));
-  const a = document.createElement('a'); a.href = url; a.download = 'dogfood-training-plan.ics'; a.click();
+  const a = document.createElement('a'); a.href = url; a.download = 'uptempo-training-plan.ics'; a.click();
   // Safari cancels an in-flight download if the object URL is revoked in the same tick as
   // the click that started it — the revoke has to outlive the click handler, not follow it
   // immediately. A timeout, not a load/click event on `a`, because a downloaded (not
@@ -46356,7 +46359,7 @@ document.getElementById('exportAllBtn').addEventListener('click', async ()=>{
     /* AS A FILE. In the iPhone app a download link does nothing, so the backup goes to the share
        sheet as a file: Save to Files puts it in iCloud Drive, which outlives the app and the
        phone. In a browser it downloads as before. */
-    const filename = `dogfood-backup-${todayStr}.json`;
+    const filename = `uptempo-backup-${todayStr}.json`;
     if(BackupNative){
       try{
         const r = await BackupNative.share({ text: json, filename });
@@ -46392,7 +46395,7 @@ const BackupNative = (()=>{ try{ return nativePlugin('Backup'); } catch(e){ retu
       if(!r || r.cancelled || !r.text) return;
       document.getElementById('bulkImportInput').value = r.text;
       let n = null; try{ n = Object.keys(JSON.parse(r.text)).length; } catch(e){}
-      result.textContent = n != null ? `${r.name || 'Backup'} loaded: ${n} keys. Tap Import to restore it (what is here now is kept as a snapshot first).` : 'That file is not a Dogfood backup.';
+      result.textContent = n != null ? `${r.name || 'Backup'} loaded: ${n} keys. Tap Import to restore it (what is here now is kept as a snapshot first).` : 'That file is not an Uptempo backup.';
       result.style.color = '';
     } catch(e){ result.textContent = 'Could not open that file.'; }
   });

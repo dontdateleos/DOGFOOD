@@ -62,9 +62,9 @@ struct ChargeReading {
 
     init(_ snap: ChargeSnapshot?, at date: Date, unreadable: Bool = false) {
         let sameDay = snap?.day == ChargeReading.dayFormat.string(from: date)
-        empty = unreadable ? "Can't read Dogfood"
-            : snap == nil ? "Nothing from Dogfood yet"
-            : !sameDay ? "Open Dogfood for today"
+        empty = unreadable ? "Can't read Uptempo"
+            : snap == nil ? "Nothing from Uptempo yet"
+            : !sameDay ? "Open Uptempo for today"
             : "Waiting for this morning"
 
         let linkHost = sameDay ? (snap?.link ?? "today") : "today"

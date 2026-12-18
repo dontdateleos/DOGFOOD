@@ -1,5 +1,5 @@
-/* The launch screens, to match the icon (2026.11.22): the piñata on peach, so opening the app
- * carries straight on from the icon you tapped.
+/* The launch screens, to match the icon (2026.12.18): the Uptempo mark over its name, on ink, so opening the app
+ * carries straight on from the icon you tapped. (Was the piñata on peach, 2026.11.22.)
  *
  *   node tools/build-launch.mjs        (needs playwright; no server)
  *
@@ -16,18 +16,26 @@ import { dirname, join } from 'path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const EXEC = process.env.CHROME || '/opt/pw-browsers/chromium';
-const ART = readFileSync(join(ROOT, 'tools/art/pinata-full.png')).toString('base64');
-const ASPECT = 578 / 701;
-const PEACH_LIT = '#fbe9d3', PEACH = '#f3cfa6';
+/* UPTEMPO (2026.12.18): the mark over the name, cream on ink, as on the logo sheet, so
+   opening the app carries straight on from the icon. The name is set in Unbounded 800
+   (tools/art/fonts, OFL), embedded here only; the app itself does not load it. */
+import { markGroup, MARK_VIEWBOX as MV, VOLT, INK, CREAM } from './uptempo-mark.mjs';
+const FONT = readFileSync(join(ROOT, 'tools/art/fonts/Unbounded-800.woff2')).toString('base64');
 // Same sizes as build-splash.mjs: every iPhone screen iOS might match exactly.
 const SCREENS = [[440,956,3],[430,932,3],[428,926,3],[420,912,3],[414,896,3],[414,896,2],[414,736,3],[402,874,3],[393,852,3],[390,844,3],[375,812,3],[375,667,2]];
-/* He is 46% of the screen's width, a touch above the middle (the optical centre). On the
-   square image iOS crops to the screen, that width is taken from a phone-shaped centre slice. */
-const FRAC = 0.46;
-const page = (W, H, pinW)=> `<style>html,body{margin:0;height:100%}
-  body{background:radial-gradient(120% 70% at 30% 20%, ${PEACH_LIT}, ${PEACH});display:flex;align-items:center;justify-content:center}
-  img{width:${pinW}px;height:${Math.round(pinW / ASPECT)}px;display:block;margin-bottom:${Math.round(H * 0.04)}px}</style>
-  <img src="data:image/png;base64,${ART}" alt="">`;
+/* The lockup is 56% of the screen's width, a touch above the middle (the optical centre). On
+   the square image iOS crops to the screen, that width is taken from a phone-shaped centre slice. */
+const FRAC = 0.56;
+const page = (W, H, lockW)=>{
+  const mw = lockW * 0.62, mh = MV.h * mw / MV.w;
+  return `<style>@font-face{font-family:U;src:url(data:font/woff2;base64,${FONT}) format("woff2");font-weight:800}
+  html,body{margin:0;height:100%}
+  body{background:${INK};display:flex;align-items:center;justify-content:center}
+  .lock{display:flex;flex-direction:column;align-items:center;gap:${Math.round(lockW*0.06)}px;margin-bottom:${Math.round(H * 0.04)}px}
+  svg{width:${mw.toFixed(0)}px;height:${mh.toFixed(0)}px;display:block}
+  b{font:800 ${Math.round(lockW*0.16)}px/1 U,sans-serif;color:${CREAM};letter-spacing:0.01em}</style>
+  <div class="lock"><svg viewBox="${MV.x} ${MV.y} ${MV.w} ${MV.h}">${markGroup(VOLT)}</svg><b>UPTEMPO</b></div>`;
+};
 
 const browser = await chromium.launch({ executablePath: EXEC });
 const p = await browser.newPage({ deviceScaleFactor: 1 });

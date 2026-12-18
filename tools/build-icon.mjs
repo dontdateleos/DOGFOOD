@@ -45,20 +45,22 @@ const DARK_GROUND = '#0c0d0b', LIGHT_GROUND = '#fbfaf6';
    lit from the top left like the masthead's own ground. The option picked from six.
      any       he fills most of the tile, ears in, the bottom of his fringe running off the edge
      maskable  scaled into the central 80% circle a launcher's mask always keeps */
-const ART = join(ROOT, 'tools/art/pinata-full.png');
-const PEACH_LIT = '#fbe9d3', PEACH = '#f3cfa6';
-const GROUND = 'peach', SHELL = 'peach (maskable fit)';
-const ART_B64 = readFileSync(ART).toString('base64');
-const ART_ASPECT = 578 / 701;
+/* UPTEMPO (2026.12.18). The app is Uptempo now and the icon is its mark: the three volt
+   parallelograms on ink, from tools/uptempo-mark.mjs, the same drawing the launch screen and
+   the header use. The piñata stays the mascot inside the app; the icon is the brand.
+     any       the mark across 66% of the tile, a touch above centre
+     maskable  scaled into the central 80% circle a launcher's mask always keeps */
+import { markGroup, MARK_VIEWBOX as MV, VOLT, INK } from './uptempo-mark.mjs';
+const GROUND = 'ink', SHELL = 'ink (maskable fit)';
+const PEACH = INK;
 const browser = await chromium.launch({ executablePath: EXEC });
 const S = 512;
 const tile = (maskable)=>{
-  const w = (maskable ? 0.56 : 0.78) * S, h = w / ART_ASPECT;
-  const x = (maskable ? 0.22 : 0.12) * S, y = (maskable ? 0.15 : 0.09) * S;
+  const w = (maskable ? 0.56 : 0.66) * S, k = w / MV.w, h = MV.h * k;
+  const x = (S - w) / 2, y = (S - h) / 2 - S * 0.01;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}">`
-    + `<defs><radialGradient id="g" cx="30%" cy="20%" r="110%"><stop offset="0" stop-color="${PEACH_LIT}"/><stop offset="1" stop-color="${PEACH}"/></radialGradient></defs>`
-    + `<rect width="${S}" height="${S}" fill="url(#g)"/>`
-    + `<image href="data:image/png;base64,${ART_B64}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/></svg>`;
+    + `<rect width="${S}" height="${S}" fill="${INK}"/>`
+    + `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(4)}) translate(${-MV.x} ${-MV.y})">${markGroup(VOLT)}</g></svg>`;
 };
 async function png(svg, size) {
   const p = await browser.newPage({ viewport: { width: size, height: size }, deviceScaleFactor: 1 });
