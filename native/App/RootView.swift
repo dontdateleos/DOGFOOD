@@ -207,9 +207,9 @@ extension RootView {
     /// no page.
     func pageX(_ t: Tab) -> CGFloat { paging ? CGFloat(index(t)) * pageW + trackX : 0 }
 
-    /// The tab the lines are drawn for: the one left keeps its lines until the swipe has settled
-    /// (the web's fieldDrift runs as the page lands), so they are not redrawn under the slide.
-    var linesTab: Tab { leftTab ?? app.tab }
+    /// The tab the lines are drawn for: the open one. A swipe that goes through redraws them at
+    /// the release, as a tap does (the old lines go, the new tab's draw in), not as the page lands.
+    var linesTab: Tab { app.tab }
 
     /// A tab picked in the tab bar, also while a swipe is settling (that settle stops where it is).
     func pick(_ t: Tab) {
@@ -264,9 +264,13 @@ extension RootView {
     func dragEnded(dx: Double, velocity vel: Double, width W: CGFloat) {
         defer { swipeLock = nil; swipeOver = false }
         guard swipeLock == true else { return }
-        if contourX != 0 { withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.3)) { contourX = 0 } }
         let order = Tab.allCases, at = index(app.tab)
         let to = TabSwipe.target(dx: dx, velocity: vel, at: at, count: order.count, width: Double(W), reduced: reduce)
+        // Going through, the lines start again for the new tab where they belong; springing back, they ease home.
+        if contourX != 0 {
+            if to != nil { var tr = Transaction(); tr.disablesAnimations = true; withTransaction(tr) { contourX = 0 } }
+            else { withAnimation(.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.3)) { contourX = 0 } }
+        }
         guard let to else {
             // Back to its place; the peek stays drawn beside it until it is there.
             let ms = TabSwipe.settleMs(left: abs(Double(swipeX)), velocity: vel)
