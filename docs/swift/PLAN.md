@@ -428,3 +428,5 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   0.33 s, Recover 0.26 s, Track 0.28 s, Fuel 4 ms. `write` fetches only the keys it writes. Contours for
   every tab are traced ahead. To check on a phone: main-thread builds show as "Model built on the main
   thread" in Instruments' Points of Interest.
+- 2026-12-18: CI made quicker at the owner's request: the screens job runs only for a commit whose message
+  has `[shots]` (or by hand); runs queue instead of cancelling each other (cancel-in-progress false).

@@ -12,6 +12,9 @@ the chat ends.
   HealthBridge, Haptics). `IOS.md` explains the build.
 - Build the bundle: `node tools/build-web.mjs`, serve `www/` on port 8899
   (`cd www && python3 -m http.server 8899`), then `node tools/engine-tests.mjs` (all must pass).
+- Swift CI (`.github/workflows/native.yml`): engine and release run on every push to native/ or spec/; the
+  screenshot job runs only when the pushed commit's message contains `[shots]`. Runs queue, they don't
+  cancel each other: when several workers share a branch, merge before pushing and push in batches.
 - `spec/` is generated from the running app by `node tools/spec-dump.mjs`. Never edit it by hand.
 - Version: `APP_VERSION` and the changelog map near it in index.html (`2026.11.30.NNN`), bumped once per
   TestFlight release.

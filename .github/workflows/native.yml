@@ -7,6 +7,10 @@
 #    screenshots as an artifact (native-screens). Copies at 780 wide are printed into the log too.
 # Runs on any push that touches native/ or spec/, on any branch, and by hand. Nothing is signed
 # or uploaded anywhere.
+# The screens job (about 60 shots, the slowest part) runs only when asked: the pushed commit's
+# message contains [shots], or the workflow is started by hand. Engine and release run every time.
+# Runs queue rather than cancel: a push waits for the run in progress to finish, and only the
+# newest waiting push runs after it (GitHub drops older waiting ones).
 name: Swift engine
 on:
   push:
@@ -14,7 +18,7 @@ on:
   workflow_dispatch:
 concurrency:
   group: native-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   engine:
     runs-on: macos-15
@@ -39,6 +43,7 @@ jobs:
           path: engine-test.log
 
   screens:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]')
     runs-on: macos-15
     timeout-minutes: 45
     steps:
