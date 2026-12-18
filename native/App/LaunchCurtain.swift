@@ -36,6 +36,8 @@ struct LaunchCurtain: View {
             // starts to open), after a skip, and all through the Reduce Motion fade, every touch
             // goes to the app; once it is done the curtain leaves the view tree altogether.
             .allowsHitTesting(!reduce && tapped == nil && played < 4)
+            // No clock or battery over the ink (dark text there): back as the wipe shows the app.
+            .statusBarHidden(tapped == nil && played < 5)
             .accessibilityHidden(true)
             .task {
                 start = Date()

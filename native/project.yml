@@ -92,6 +92,7 @@ targets:
           - Inter-Medium.ttf
         # The launch screen: its Splash image (the mark over UPTEMPO) on ink, as the current app's.
         UILaunchStoryboardName: LaunchScreen
+        UIStatusBarHidden: true
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:
