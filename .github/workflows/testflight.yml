@@ -281,6 +281,17 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Pacemade.xcarchive" \
             DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$BUILD" \
             OTHER_CODE_SIGN_FLAGS="--keychain $DOGFOOD_KEYCHAIN" | tail -60
+      - name: Check the archive's version and build number before sending it
+        run: |
+          BUILD=$((1000 + ${{ github.run_number }}))
+          n=0
+          for P in "$RUNNER_TEMP"/Pacemade.xcarchive/Products/Applications/*.app/Info.plist "$RUNNER_TEMP"/Pacemade.xcarchive/Products/Applications/*.app/PlugIns/*.appex/Info.plist; do
+            [ -f "$P" ] || continue; n=$((n+1))
+            V=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$P"); B=$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$P")
+            echo "$P: $V ($B)"
+            [ "$V" = "2.0" ] && [ "$B" = "$BUILD" ] || { echo "::error::$P says $V ($B), not 2.0 ($BUILD)"; exit 1; }
+          done
+          [ "$n" -gt 0 ] || { echo "::error::no Info.plist found in the archive"; exit 1; }
       - name: Upload to App Store Connect
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID || 'M6AXSFYX2W' }}

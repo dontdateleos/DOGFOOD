@@ -75,6 +75,10 @@ targets:
       path: Pacemade-Info.plist
       properties:
         CFBundleDisplayName: "Pacemade"
+        # XcodeGen writes 1.0 and 1 unless told: take the build settings, so the upload carries
+        # MARKETING_VERSION and the workflow's CURRENT_PROJECT_VERSION (build 1.0 (1) went up without).
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDevelopmentRegion: en
         LSRequiresIPhoneOS: true
         UIAppFonts:
@@ -147,6 +151,10 @@ targets:
       path: PacemadeWidget-Info.plist
       properties:
         CFBundleDisplayName: "Pacemade"
+        # XcodeGen writes 1.0 and 1 unless told: take the build settings, so the upload carries
+        # MARKETING_VERSION and the workflow's CURRENT_PROJECT_VERSION (build 1.0 (1) went up without).
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
