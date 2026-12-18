@@ -34,7 +34,7 @@ struct TrainView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 TabHeader(theme: theme, tab: .train, dateLine: s.dateLine, onBand: firstRun && theme.mode == .black)
-                segment(theme).padding(.top, 13).rise(0)
+                segment(theme).padding(.top, 10).rise(0)
                 if !Onboarding.isSetUp(app.records) {
                     OnboardingPanel()
                 } else if app.trainWeek {
