@@ -433,3 +433,11 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-18: 2.0 (1277) sent to TestFlight on the owner's yes: the Uptempo rename and Volt mark, the
   tab-switch fix (models built in the background), and two sessions a day (with the fix for re-saving a
   logged lift session).
+- 2026-12-18: a new launch curtain for the Swift app, "uptempo" (not shipped): from the launch image's
+  picture the three leaves pop in turn on a quickening beat (140, 440, 660 ms; a light tick each), the
+  lockup shoots off up and to the right on the fourth (820 ms) and the ink opens along the leaves' slant
+  behind a volt edge as Train rises in; gone at 1.3 s. A hitch pauses it; a slow launch breathes on the
+  last beat (at most 4 × 720 ms). Touches go to the app from the exit on. Reduce Motion: a 300 ms
+  cross-fade. Times in `LaunchMotion` / `CurtainClock` (AppCore, `LaunchMotionTests`); the web keeps its
+  own curtain (PARITY.md). CI job `curtain` (`[curtain]`) holds a frame every 30 ms:
+  `docs/swift/screens/curtain-sheet.png`, `docs/swift/screens/curtain/launch.mp4` and `launch.gif`.
