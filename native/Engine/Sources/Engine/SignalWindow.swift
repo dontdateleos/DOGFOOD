@@ -449,7 +449,7 @@ public enum Signal {
         var damage: [String: Double] = [:]
         var exposures: [String: Int] = [:]
         for s in sessions { for ex in s.exercises { guard let n = ex.name, !n.isEmpty else { continue }
-            exposures[n.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), default: 0] += 1 } }
+            exposures[JS.trimLower(n), default: 0] += 1 } }
         func hours(_ s: TrainingRecord) -> Double? { Day.number(s.date).map { Double(now - $0) * 24 } }
         for s in sessions where s.type == "strength" {
             guard let dtH = hours(s), dtH >= 0, dtH <= Double(trWindowDays * 24) else { continue }
@@ -458,7 +458,7 @@ public enum Signal {
                 let half = (ecc ? trHalfLifeEccentric : trHalfLifeGeneral) * (ex.toFailure ? trFailureMult : 1)
                 let decay = pow(0.5, dtH / half)
                 let E = ecc ? trEccentricMult : 1
-                let k = (ex.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                let k = JS.trimLower(ex.name ?? "")
                 let N = 1 + exp(-trNoveltyK * Double(max(0, (exposures[k] ?? 1) - 1)))
                 let intensity = 0.5 + pct1RMFromReps(ex.reps)
                 func add(_ area: String?, _ vol: Double?) {
@@ -610,7 +610,7 @@ public enum Signal {
                         if let v = e1RM(w, n, ex.loggedRir), v != 0, best == nil || v > best! { best = v }
                     }
                     guard let b = best else { continue }
-                    let name = (ex.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    let name = JS.trimLower(ex.name ?? "")
                     lifts[name, default: []].append((sn.date, b))
                     names.append((name, b))
                 }

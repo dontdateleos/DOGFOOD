@@ -19,15 +19,33 @@ public struct Readings {
     /// learnedDrainFactor: how much a session really takes out of you (1 until learned).
     public private(set) var drainFactor: Double = 1
 
-    public init(day: AppDay, records: RecordBag, content: EngineContent) {
+    /// Every logged session (Readings.sessions), kept for a clock tick to reuse.
+    private let allSessions: [Session]?
+    /// True when the readiness window was taken from `reusing` (the inputs are the same as its).
+    public let reusedWindow: Bool
+
+    /// `reusing`: the readings of the same records (the same version) a minute or more ago. The
+    /// readiness window does not move with the clock, only with the day and the injuries' decay, so
+    /// when those are the same it is taken as it is and only Charge is worked out again (a clock
+    /// tick then costs milliseconds, not the whole history). The answer is the same either way.
+    public init(day: AppDay, records: RecordBag, content: EngineContent, reusing prev: Readings? = nil) {
         self.day = day; self.records = records; self.content = content
-        let inp = Readings.inputs(day: day, records: records, content: content)
+        let inp: SignalInputs, sr: Readiness.Result
+        var reused = false
+        if let prev, prev.day.today == day.today, prev.day.timeZone == day.timeZone,
+           Readings.injurySeverities(day: day, records: records) == prev.inputs.injurySeverities {
+            inp = prev.inputs; sr = prev.sr; reused = true
+        } else {
+            inp = Readings.inputs(day: day, records: records, content: content)
+            sr = Readiness.compute(asOf: day.today, inp)
+        }
         inputs = inp
-        let sr = Readiness.compute(asOf: day.today, inp)
         self.sr = sr
-        guard sr.available else { charge = nil; chargeWokeWrite = nil; return }
+        reusedWindow = reused
+        guard sr.available else { charge = nil; chargeWokeWrite = nil; allSessions = nil; return }
         let t = day.today
-        let sessions = Readings.sessions(records)
+        let sessions = (reused ? prev?.allSessions : nil) ?? Readings.sessions(records)
+        allSessions = sessions
         // What you woke with stays what you woke with: kept from before the day's first session.
         var start = sr.shown
         var wokeWrite: Double? = nil
@@ -43,7 +61,8 @@ public struct Readings {
         let conds = records.keys(prefix: "condresult:").compactMap { records.decode($0, as: Charge.CondResult.self) }
         let pillars = Pillars(day: day, records: records, content: content)
         let g = content.guess
-        let k = Readings.drainFactor(sr, inputs: inp, sessions: sessions, records: records, content: content)
+        let k = reused && prev?.charge != nil ? prev!.drainFactor
+            : Readings.drainFactor(sr, inputs: inp, sessions: sessions, records: records, content: content)
         drainFactor = k
         charge = Charge.compute(day: t, start: start, drainFactor: k,
                                 sessions: sessions, bodyweight: inp.bodyweight, entry: entry, usualSteps: usual,
@@ -73,14 +92,19 @@ public struct Readings {
             inp.blockLengths = (c.numbers("lengths") ?? []).map { Int($0) }
             if let e = c.object("early") { for m in e { if let n = m.value.lenientNumber { inp.blockEarly[m.key] = Int(n) } } }
         }
-        let injuries = records.keys(prefix: "injury:").compactMap { records.decode($0, as: InjuryRecord.self) }
-        inp.injurySeverities = InjuryRecord.active(injuries, today: day.today, nowMs: day.nowMs, timeZone: day.timeZone).map(\.currentSeverity)
+        inp.injurySeverities = injurySeverities(day: day, records: records)
         inp.weighIns = Pillars.weighIns(records)
         let conds = records.keys(prefix: "condresult:").compactMap { records.decode($0, as: Charge.CondResult.self) }
         inp.condCosts = Charge.CondResult.ordered(conds).map { ($0.date, Charge.condChargeCost($0, content.condItems)) }
         inp.useGuess(content.guess)
         inp.sessions = TrainingRecord.chronological(records.keys(prefix: "training:").compactMap { records.decode($0) })
         return inp
+    }
+
+    /// The active injuries' severities now (the one part of the inputs that moves with the clock).
+    static func injurySeverities(day: AppDay, records: RecordBag) -> [Double] {
+        let injuries = records.keys(prefix: "injury:").compactMap { records.decode($0, as: InjuryRecord.self) }
+        return InjuryRecord.active(injuries, today: day.today, nowMs: day.nowMs, timeZone: day.timeZone).map(\.currentSeverity)
     }
 
     /// Every logged session, in the app's order (trainingSortedRaw).

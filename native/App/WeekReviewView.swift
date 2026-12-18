@@ -12,7 +12,7 @@ struct WeekReviewView: View {
 
     var body: some View {
         let theme = app.theme
-        let m = app.model("review") { ReviewPage(day: app.day, records: app.records, content: app.content) }
+        let m = app.model("review") { ReviewPage(day: $0.day, records: $0.records, content: $0.content) }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ZStack(alignment: .topLeading) {

@@ -18,7 +18,7 @@ struct GuideView: View {
 
     var body: some View {
         let theme = app.theme
-        let g = app.model("guide") { BodyGuide(day: app.day, records: app.records, content: app.content) }
+        let g = app.model("guide") { BodyGuide(day: $0.day, records: $0.records, content: $0.content) }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let a = area { page(g, g.page(a), theme) } else { list(g, theme) }

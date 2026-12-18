@@ -69,7 +69,7 @@ final class HealthReader {
             writes.append((key: "health:vo2", value: HealthMerge.vo2Record(samples.map(Self.json), day: app.day)))
         }
         if let seen = r.weightSeen { weightSeen = seen }
-        if !writes.isEmpty { app.write(writes) }
+        if !writes.isEmpty { app.write(writes, quiet: true) }
         lastSync = Date().timeIntervalSince1970 * 1000
         // Heart rate for sessions logged here, from whatever was on the wrist.
         await HealthWriter.shared.fillSessionHR(app)

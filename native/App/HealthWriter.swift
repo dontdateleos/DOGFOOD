@@ -150,7 +150,7 @@ final class HealthWriter {
             let r = await readHR(startMs: w.startMs, endMs: w.endMs)
             guard let cur = app.records.object(w.id) else { continue }
             mute = true
-            app.write([(key: w.id, value: .object(HealthWorkout.withHeartRate(cur, n: r.n, avg: r.avg, max: r.max)))])
+            app.write([(key: w.id, value: .object(HealthWorkout.withHeartRate(cur, n: r.n, avg: r.avg, max: r.max)))], quiet: true)
             mute = false
         }
     }

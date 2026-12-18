@@ -7,13 +7,14 @@ import AppCore
    week as bars. The numbers come from AppCore's FuelScreen. */
 struct FuelView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.tabPeek) private var peek
     let topInset: CGFloat
     @State private var week = false
     @State private var more = false
 
     var body: some View {
         let theme = app.theme
-        let s = app.model("fuel") { FuelScreen(day: app.day, records: app.records, content: app.content) }
+        let s = app.fuelModel(peek: peek)
         let hydra = app.fuelChip == 1
         let chip = Binding(get: { app.fuelChip }, set: { app.fuelChip = $0 })
         ScrollView {

@@ -614,7 +614,7 @@ struct CheckInView: View {
 
     var body: some View {
         let theme = app.theme
-        let m = app.model("checkin:\(editNight)") { MorningCheckIn(day: app.day, records: app.records, content: app.content, editNight: editNight) }
+        let m = app.model("checkin:\(editNight)") { [editNight] inp in MorningCheckIn(day: inp.day, records: inp.records, content: inp.content, editNight: editNight) }
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {

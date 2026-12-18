@@ -70,9 +70,13 @@ public struct Pillars {
     /// A session as the fuel targets read it: logged, or planned from the week's plan.
     struct FuelSession { var type: String; var distanceKm: Double?; var durationMin: Double?; var runType: String?; var focus: String?; var date: String; var timestamp: Double? }
     /// Every logged session, in the app's order.
-    var logged: [FuelSession] {
+    /// Every logged session as fuel reads it. Worked out once per Pillars (the day's targets, types
+    /// and drains read it for every day of a week).
+    var logged: [FuelSession] { loggedMemo.get { Self.loggedSessions(records) } }
+    private let loggedMemo = Memo<[FuelSession]>()
+    static func loggedSessions(_ records: RecordBag) -> [FuelSession] {
         let pairs = records.keys(prefix: "training:").compactMap { k -> (Session, JSONObject)? in
-            guard let o = records.object(k), let s = RecordBag.decode(.object(o), as: Session.self) else { return nil }
+            guard let o = records.object(k), let s = records.decode(k, as: Session.self) else { return nil }
             return (s, o)
         }
         let order = Session.chronological(pairs.map(\.0)).map { s in pairs.firstIndex { $0.0.date == s.date && $0.0.timestamp == s.timestamp && $0.0.slot == s.slot && $0.0.type == s.type }! }
@@ -447,4 +451,15 @@ public func toFixed(_ v: Double, _ digits: Int) -> String {
     }
     let body = String(ip) + (digits > 0 ? "." + String(keep) : "")
     return (v < 0 ? "-" : "") + body
+}
+
+/// A value worked out the first time it is read (a struct's own lazy part; thread-safe).
+final class Memo<T>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var v: T?
+    func get(_ make: () -> T) -> T {
+        lock.lock(); defer { lock.unlock() }
+        if let v { return v }
+        let n = make(); v = n; return n
+    }
 }

@@ -7,6 +7,8 @@ import AppCore
 enum Contours {
     static let n = 11, mn = 0.08, mx = 2.3, H = 1500
     nonisolated(unsafe) private static var cache: [String: Path] = [:]
+    /// The caches are filled off the main thread too (prewarm), so they are read and written under this.
+    private static let lock = NSLock()
 
     static func field(_ seed: Double, _ amp: Double) -> (Double, Double) -> Double {
         let W = 300.0, H = 700.0
@@ -31,10 +33,11 @@ enum Contours {
     /// All eleven levels as one path in the 300-wide space.
     static func path(seed: Int, amp: Double = 1) -> Path {
         let key = "\(seed)|\(amp)"
-        if let p = cache[key] { return p }
+        lock.lock(); let hit = cache[key]; lock.unlock()
+        if let hit { return hit }
         var path = Path()
         for l in levels(seed: seed, amp: amp) { path.addPath(l) }
-        cache[key] = path
+        lock.lock(); cache[key] = path; lock.unlock()
         return path
     }
 
@@ -43,7 +46,8 @@ enum Contours {
     /// `height` is the grid's depth in the 300-wide space (the share card samples 700, stGrid(f, 700)).
     static func levels(seed: Int, amp: Double = 1, height: Int = H) -> [Path] {
         let key = "\(seed)|\(amp)|\(height)"
-        if let p = levelCache[key] { return p }
+        lock.lock(); let hit = levelCache[key]; lock.unlock()
+        if let hit { return hit }
         let f = field(Double(seed), amp)
         let s = 5.0, cols = Int((300 / s).rounded(.up)) + 1, rows = Int((Double(height) / s).rounded(.up)) + 1
         var v = [Float](repeating: 0, count: cols * rows)
@@ -75,8 +79,15 @@ enum Contours {
             } }
             out.append(path)
         }
-        levelCache[key] = out
+        lock.lock(); levelCache[key] = out; lock.unlock()
         return out
+    }
+
+    /// Every tab's landscape (and Settings') at this swell, traced ahead (call it off the main
+    /// thread): the swell moves with Charge after a save, and the first paint of each tab after
+    /// that would otherwise trace eleven levels on the main thread as the tab opens.
+    static func prewarm(amp: Double) {
+        for t in Tab.allCases.map(\.rawValue) + ["settings"] { _ = levels(seed: ContourRules.seed(t), amp: amp) }
     }
 }
 

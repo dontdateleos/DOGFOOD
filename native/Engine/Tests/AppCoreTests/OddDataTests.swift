@@ -121,32 +121,45 @@ final class BigHistoryTests: XCTestCase {
     }
 }
 
-/* ModelCache on the two-year history: the first redraw builds the tab's model, the next ones
-   find it; a new records version or a new minute builds it again. */
+/* ModelStore on the two-year history: the first look builds the tab's model, the next ones find
+   it; a save by the user is never served stale; anything else is served while it is redone. */
 final class ModelCacheTests: XCTestCase {
     func testRedrawsAfterTheFirstAreFree() {
         let (_, bag) = BigHistoryTests.longHistory(copies: 26)
-        let d = TrainTests.day, c = OddDataTests.content, cache = ModelCache()
-        let stamp = ModelCache.stamp(d)
+        let d = TrainTests.day, c = OddDataTests.content, store = ModelStore()
+        func inp(_ v: Int, _ day: AppDay = d) -> ModelInputs { ModelInputs(day: day, records: bag, content: c, version: v) }
+        let s1 = ModelStamp(version: 1, day: d)
         var t = Date()
-        _ = cache.value("recover", version: 1, stamp: stamp) { RecoverScreen(day: d, records: bag, content: c) }
-        _ = cache.value("track", version: 1, stamp: stamp) { TrackScreen(day: d, records: bag, content: c) }
+        _ = store.value("recover", at: s1, inputs: { inp(1) }) { RecoverScreen(day: $0.day, records: $0.records, content: $0.content) }
+        _ = store.value("track", at: s1, inputs: { inp(1) }) { TrackScreen(day: $0.day, records: $0.records, content: $0.content) }
         let first = Date().timeIntervalSince(t)
         t = Date()
         for _ in 0..<100 {
-            _ = cache.value("recover", version: 1, stamp: stamp) { RecoverScreen(day: d, records: bag, content: c) }
-            _ = cache.value("track", version: 1, stamp: stamp) { TrackScreen(day: d, records: bag, content: c) }
+            _ = store.value("recover", at: s1, inputs: { inp(1) }) { RecoverScreen(day: $0.day, records: $0.records, content: $0.content) }
+            _ = store.value("track", at: s1, inputs: { inp(1) }) { TrackScreen(day: $0.day, records: $0.records, content: $0.content) }
         }
         let next = Date().timeIntervalSince(t) / 100
         print("model cache: first \(String(format: "%.3f", first)) s, each redraw after \(String(format: "%.6f", next)) s")
-        XCTAssertEqual(cache.builds, 2)
+        XCTAssertEqual(store.builds, 2)
         XCTAssertLessThan(next, 0.005)
-        _ = cache.value("recover", version: 2, stamp: stamp) { RecoverScreen(day: d, records: bag, content: c) }
-        XCTAssertEqual(cache.builds, 3)
-        _ = cache.value("recover", version: 2, stamp: stamp + "x") { RecoverScreen(day: d, records: bag, content: c) }
-        XCTAssertEqual(cache.builds, 4)
+        // A change the app made itself (version 2, floor still 1): the old one is served, marked stale.
+        let s2 = ModelStamp(version: 2, day: d)
+        XCTAssertTrue(store.value("recover", at: s2, inputs: { inp(2) }) { RecoverScreen(day: $0.day, records: $0.records, content: $0.content) }.stale)
+        XCTAssertEqual(store.builds, 2)
+        // The user's save (floor 2): built where it is asked for.
+        store.floor = 2
+        XCTAssertFalse(store.value("recover", at: s2, inputs: { inp(2) }) { RecoverScreen(day: $0.day, records: $0.records, content: $0.content) }.stale)
+        XCTAssertEqual(store.builds, 3)
+        // A new minute: served as it is, then redone off the main thread.
+        var later = d; later.nowMs += 60_000
+        let s3 = ModelStamp(version: 2, day: later)
+        XCTAssertTrue(store.value("recover", at: s3, inputs: { inp(2, later) }) { RecoverScreen(day: $0.day, records: $0.records, content: $0.content) }.stale)
+        XCTAssertEqual(store.due(at: s3, also: ["recover"]), ["recover"])
+        store.refresh(["recover"], inp(2, later))
+        XCTAssertEqual(store.backgroundBuilds, 1)
+        XCTAssertFalse(store.value("recover", at: s3, inputs: { inp(2, later) }) { RecoverScreen(day: $0.day, records: $0.records, content: $0.content) }.stale)
         // Two keys never share a value, even of the same type.
-        XCTAssertEqual(cache.value("a", version: 2, stamp: "s") { 1 }, 1)
-        XCTAssertEqual(cache.value("b", version: 2, stamp: "s") { 2 }, 2)
+        XCTAssertEqual(store.value("a", at: s3, inputs: { inp(2, later) }) { _ in 1 }.value, 1)
+        XCTAssertEqual(store.value("b", at: s3, inputs: { inp(2, later) }) { _ in 2 }.value, 2)
     }
 }

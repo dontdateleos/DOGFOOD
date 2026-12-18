@@ -42,10 +42,11 @@ public struct RecoverScreen {
     /// Writes the app makes when it reads Recover: the morning Charge it kept, a newly learned sleep need.
     public let writes: [(key: String, value: JSONValue)]
 
-    public init(day: AppDay, records: RecordBag, content: EngineContent) {
+    /// `readings`: the same day's readings of the same records, when already worked out.
+    public init(day: AppDay, records: RecordBag, content: EngineContent, readings: Readings? = nil) {
         self.day = day
         var recs = records
-        let r0 = Readings(day: day, records: records, content: content)
+        let r0 = readings ?? Readings(day: day, records: records, content: content)
         var writes: [(String, JSONValue)] = []
         if let v = r0.chargeWokeWrite { writes.append(("chargeWoke:\(day.today)", .object(JSONObject([("v", .number(v))])))) }
         // Tonight, from your own nights (nightPlan): it can learn a new sleep need, which the
@@ -58,7 +59,7 @@ public struct RecoverScreen {
         }
         self.writes = writes
         self.records = recs
-        readings = r0
+        self.readings = r0
         let P = Pillars(day: day, records: recs, content: content)
         pillars = P.scores()
         balance = P.balance()

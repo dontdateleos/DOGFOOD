@@ -34,12 +34,39 @@ public enum JS {
 
 /* Calendar dates as the app uses them: local YYYY-MM-DD strings. `new Date('YYYY-MM-DD')`
    parses as UTC midnight, so differences between two such dates are whole days. */
+extension JS {
+    /// s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), without Foundation's
+    /// trimming when neither end is white space (nearly always: exercise names, read per set).
+    public static func trimLower(_ s: String) -> String {
+        guard let f = s.unicodeScalars.first, let l = s.unicodeScalars.last else { return "" }
+        let ws = CharacterSet.whitespacesAndNewlines
+        if ws.contains(f) || ws.contains(l) { return s.trimmingCharacters(in: ws).lowercased() }
+        return s.lowercased()
+    }
+}
+
 public enum Day {
     /// Days since 1970-01-01 for a YYYY-MM-DD string.
     public static func number(_ s: String) -> Int? {
+        // The usual "YYYY-MM-DD" read straight from its bytes (the readiness window reads dates
+        // hundreds of thousands of times); anything else goes the long way, with the same answer.
+        if let n = fastNumber(s) { return n }
         let p = s.split(separator: "-").compactMap { Int($0) }
         guard p.count == 3 else { return nil }
-        var y = p[0]; let m = p[1], d = p[2]
+        return civil(p[0], p[1], p[2])
+    }
+    @inline(__always) private static func fastNumber(_ s: String) -> Int? {
+        var s = s
+        return s.withUTF8 { b -> Int? in
+            guard b.count == 10, b[4] == 45, b[7] == 45 else { return nil }
+            func dg(_ i: Int) -> Int? { let c = b[i]; return c >= 48 && c <= 57 ? Int(c - 48) : nil }
+            guard let y0 = dg(0), let y1 = dg(1), let y2 = dg(2), let y3 = dg(3), let m0 = dg(5), let m1 = dg(6),
+                  let d0 = dg(8), let d1 = dg(9) else { return nil }
+            return civil(y0 * 1000 + y1 * 100 + y2 * 10 + y3, m0 * 10 + m1, d0 * 10 + d1)
+        }
+    }
+    private static func civil(_ year: Int, _ m: Int, _ d: Int) -> Int {
+        var y = year
         y -= m <= 2 ? 1 : 0
         let era = (y >= 0 ? y : y - 399) / 400
         let yoe = y - era * 400
@@ -57,6 +84,12 @@ public enum Day {
         let d = doy - (153 * mp + 2) / 5 + 1
         let m = mp + (mp < 10 ? 3 : -9)
         let y = yoe + era * 400 + (m <= 2 ? 1 : 0)
+        if y >= 0 && y <= 9999 {
+            // String(format:) is slow, and this runs for every day of every window.
+            let digits: [UInt8] = [UInt8(48 + y / 1000), UInt8(48 + y / 100 % 10), UInt8(48 + y / 10 % 10), UInt8(48 + y % 10), 45,
+                                   UInt8(48 + m / 10), UInt8(48 + m % 10), 45, UInt8(48 + d / 10), UInt8(48 + d % 10)]
+            return String(decoding: digits, as: UTF8.self)
+        }
         return String(format: "%04d-%02d-%02d", y, m, d)
     }
     public static func shift(_ s: String, _ days: Int) -> String { string(number(s)! + days) }

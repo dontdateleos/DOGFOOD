@@ -36,7 +36,8 @@ public struct TrackScreen {
     public let performance: [Row]
     public let goals: [(label: String, line: String)]
 
-    public init(day: AppDay, records: RecordBag, content: EngineContent) {
+    /// `readings`: the same day's readings of the same records, when already worked out.
+    public init(day: AppDay, records: RecordBag, content: EngineContent, readings: Readings? = nil) {
         var s: [Metric: [Double]] = [:]
         let entries = records.keys(prefix: "entry:").compactMap { k -> (String, JSONObject)? in
             records.object(k).map { (String(k.dropFirst(6)), $0) } }.sorted { $0.0 < $1.0 }
@@ -44,12 +45,12 @@ public struct TrackScreen {
         let dn = entries.filter { $0.1["durationHrs"].map { !$0.isNull } ?? false }
         s[.sleepHrs] = dn.compactMap { $0.1.number("durationHrs") }
         var debt: [Double] = []
-        for (ix, e) in dn.enumerated() {
-            let date = e.1.string("date") ?? e.0
+        // Each night's day number read once (Day.between on every pair made this quadratic in parses).
+        let dnDay = dn.map { Day.number($0.1.string("date") ?? $0.0) }
+        for (ix, _) in dn.enumerated() {
             var owed = 0.0
-            for f in dn[0...ix] {
-                let fd = f.1.string("date") ?? f.0
-                if Day.between(fd, date) > 13 { continue }
+            for (fx, f) in dn[0...ix].enumerated() {
+                if dnDay[ix]! - dnDay[fx]! > 13 { continue }
                 let sh = 8 - (f.1.number("durationHrs") ?? 0)
                 owed += sh > 0 ? sh : sh * 0.5
             }
@@ -63,7 +64,7 @@ public struct TrackScreen {
             if let x = b.number("bodyFat"), !(b["bodyFat"]?.isNull ?? true) { bf.append(x) }
         }
         s[.weight] = w; s[.bodyFat] = bf
-        let r = Readings(day: day, records: records, content: content)
+        let r = readings ?? Readings(day: day, records: records, content: content)
         var ser = r.sr.available ? r.sr.shownSeries : [:]
         if r.sr.available, r.sr.shown.isFinite { ser[day.today] = r.sr.shown }
         s[.charge] = ser.keys.sorted().map { JS.round(ser[$0]!) }

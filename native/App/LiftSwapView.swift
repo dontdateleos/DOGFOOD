@@ -60,7 +60,7 @@ struct LiftSwapView: View {
     }
 
     private func library(_ t: LiftSwap.Item, _ theme: Theme) -> some View {
-        let idx = app.model("liftIndex") { LiftSwap.index(records: app.records, content: app.content) }
+        let idx = app.model("liftIndex") { LiftSwap.index(records: $0.records, content: $0.content) }
         let rows = LiftSwap.choices(idx, for: t, query: query, content: app.content)
         return VStack(alignment: .leading, spacing: 0) {
             TextField("", text: $query, prompt: Text("Search exercises").foregroundStyle(theme.ink.opacity(0.5)))

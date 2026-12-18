@@ -46,7 +46,7 @@ public enum Performance {
         var ratios: [Double] = []
         for ex in sn.exercises {
             if ex.repsPrefilled { continue }
-            let name = (ex.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let name = JS.trimLower(ex.name ?? "")
             guard let pl = planned.first(where: { $0.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == name }) else { continue }
             let pw = pl.weight, pr = pl.reps
             guard pw > 0, pr >= 1, pr <= 12 else { continue }

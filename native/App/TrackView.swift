@@ -11,12 +11,13 @@ import AppCore
    rows open the workout, Lifts and Blocks (TrackPages.swift). */
 struct TrackView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.tabPeek) private var peek
     let topInset: CGFloat
     @State private var pick: TrackScreen.Metric = .charge
 
     var body: some View {
         let theme = app.theme
-        let s = app.model("track") { TrackScreen(day: app.day, records: app.records, content: app.content) }
+        let s = app.trackModel(peek: peek)
         let chip = ["trends", "history", "muscles"].firstIndex(of: app.trackView) ?? 0
         GeometryReader { geo in
             ScrollView {
@@ -36,9 +37,9 @@ struct TrackView: View {
                             groups(s, theme).rise(2)
                         }
                     } else if chip == 1 {
-                        TrackHistoryView(h: TrackHistory(day: app.day, records: app.records, content: app.content)).rise(1)
+                        TrackHistoryView(h: app.trackHistoryModel(peek: peek)).rise(1)
                     } else {
-                        MusclesView(m: app.model("muscles") { MusclesScreen(day: app.day, records: app.records, content: app.content) }).rise(1)
+                        MusclesView(m: app.musclesModel(peek: peek)).rise(1)
                     }
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 80)
@@ -52,7 +53,7 @@ struct TrackView: View {
             .scrollIndicators(.hidden).contourScroll()
         }
         .background(theme.paper)
-        .onAppear { if !MotionShots.still { app.checkGoals() } }
+        .onAppear { if !MotionShots.still && !peek { app.checkGoals() } }
     }
 
     private func chips(_ chip: Int, _ theme: Theme) -> some View {

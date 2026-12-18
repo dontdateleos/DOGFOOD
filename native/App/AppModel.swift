@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import SwiftData
 import SwiftUI
 import AppCore
@@ -135,7 +136,9 @@ final class AppModel {
             }
         }
         #endif
+        registerTabs()
         reload()
+        startClock()
         // What the first launch carried over from the old app (read before the import ran).
         lastExportMs = UserDefaults.standard.object(forKey: "pm.lastExport") as? Double
         if let s = launch.screen {
@@ -286,7 +289,7 @@ final class AppModel {
         for g in TrackScreen.goalChecks(day: day, records: records) {
             let sk = "celebrate-state:" + g.id, prev = records.string(sk)
             let st = Celebration.goalStep(prev: prev, done: g.done)
-            if st.next != prev { write([(key: sk, value: .string(st.next))]) }
+            if st.next != prev { write([(key: sk, value: .string(st.next))], quiet: true) }
             if st.celebrate { celebrateOnce(g.id, say: "Goal reached \u{00B7} " + g.label) }
         }
     }
@@ -376,9 +379,18 @@ final class AppModel {
     func reload() {
         let recs = (try? StoreExporter(context: container.mainContext).records()) ?? []
         records = RecordBag(recs.map { ($0.key, $0.value) })
+        recordsChanged(byUser: true)
+    }
+
+    /// After every change to the records: a new version, and every tab's model worked out again in
+    /// the background. A change the user made (a save, a restore) is never shown stale: a screen
+    /// that asks for its model before the background pass lands builds it there and then. One the
+    /// app made on its own (Apple Health, the account, a rule) is shown as it was until it lands.
+    private func recordsChanged(byUser: Bool) {
         recordsVersion += 1
+        if byUser { models.floor = recordsVersion }
         Haptics.enabled = records.string("settings:haptics") != "off"
-        recordScoreSample()
+        refreshModels(recordsChanged: true)
     }
 
     // MARK: why the score moved
@@ -402,53 +414,215 @@ final class AppModel {
         for k in d.dictionaryRepresentation().keys where k.hasPrefix("pm.scoreLog.") && String(k.dropFirst(12)) < cutoff { d.removeObject(forKey: k) }
     }
 
-    /// recordScoreSample: today's score is worked out again whenever the records change; a
-    /// sample that differs from the last one is kept. Off the main thread: it reads 365 days.
-    private func recordScoreSample() {
-        let d = day, recs = records, content = content
-        Task.detached(priority: .utility) {
-            let inp = Readings.inputs(day: d, records: recs, content: content)
-            let s = ScoreReadouts.sample(Readiness.compute(asOf: d.today, inp), today: d.today)
-            let rd = Readings(day: d, records: recs, content: content)
-            let amp = ContourRules.amp(charge: rd.charge?.charge)
-            let bed = BedtimeAdvice(day: d, records: recs, sr: rd.sr)
-            let ch = rd.sr.available ? (rd.charge?.charge ?? rd.sr.shown) : nil
-            let learned = rd.sr.learned
-            let srv = rd.sr
+    /// The background pass (replaces the old recordScoreSample, which it still does): this
+    /// morning's readings once, the score sample when the records changed, the numbers the screens
+    /// read beside their models (Charge, the contour swell, the bedtime note), then every kept model:
+    /// the open tab's first, the rest after. Nothing here runs on the main thread but the landing.
+    func refreshModels(recordsChanged: Bool = false, also: [String] = []) {
+        let d = day, recs = records, content = content, v = recordsVersion
+        let stamp = ModelStamp(version: v, day: d)
+        if !recordsChanged, let r = refreshStamp, r >= stamp {
+            // A pass for these records and this minute is under way: it takes these keys too.
+            pendingAlso.formUnion(also); return
+        }
+        refreshStamp = stamp
+        // A clock tick on the same records reuses the readiness window (Readings(reusing:)).
+        let prev = models.current("readings", version: v, as: Readings.self)
+        let first = Self.tabKeys(tab, trainType: trainType, trainWeek: trainWeek, trackView: trackView)
+        let extra = Array(pendingAlso.union(also)); pendingAlso = []
+        let (charge, readiness, learned) = (chargeNow, srNow, self.learned)
+        let models = models
+        refreshTask?.cancel()
+        refreshTask = Task.detached(priority: .userInitiated) {
+            var inp = ModelInputs(day: d, records: recs, content: content, version: v, reusing: prev,
+                                  charge: charge, readiness: readiness, learned: learned)
+            let rd = inp.readings
+            models.store("readings", rd, at: inp.stamp)
+            if recordsChanged {
+                // recordScoreSample: today's score again whenever the records change; a sample that
+                // differs from the last one is kept. And what the screens read beside the models.
+                let s = ScoreReadouts.sample(rd.sr, today: d.today)
+                let amp = ContourRules.amp(charge: rd.charge?.charge)
+                let bed = BedtimeAdvice(day: d, records: recs, sr: rd.sr)
+                let ch = rd.sr.available ? (rd.charge?.charge ?? rd.sr.shown) : nil
+                let lr = rd.sr.learned, srv = rd.sr
+                inp.charge = ch; inp.readiness = srv; inp.learned = lr
+                Contours.prewarm(amp: amp)
+                await MainActor.run {
+                    guard self.day.today == d.today, self.scoreStamp.map({ $0 <= stamp }) ?? true else { return }
+                    self.scoreStamp = stamp
+                    self.learned = lr
+                    self.srNow = srv
+                    if self.chargeNow != ch { self.chargeNow = ch }
+                    if self.contourAmp != amp { self.contourAmp = amp }
+                    if self.bedtime != bed { self.bedtime = bed }
+                    if let next = ScoreReadouts.record(self.loadScoreLog(), s, atMs: d.nowMs, load: Self.scoreLoadId) { self.saveScoreLog(next) }
+                    else { self.scoreLog = self.loadScoreLog() }
+                }
+            }
+            // The open tab's models first, landed at once; then the rest.
+            let due = models.due(at: inp.stamp, also: extra)
+            let now = due.filter { first.contains($0) }
+            if !now.isEmpty, !models.refresh(now, inp, cancelled: { Task.isCancelled }).isEmpty {
+                await MainActor.run { self.modelsTick += 1 }
+            }
+            let built = models.refresh(due.filter { !first.contains($0) }, inp, cancelled: { Task.isCancelled })
             await MainActor.run {
-                guard self.day.today == d.today else { return }
-                self.learned = learned
-                self.srNow = srv
-                if self.chargeNow != ch { self.chargeNow = ch }
-                if self.contourAmp != amp { self.contourAmp = amp }
-                if self.bedtime != bed { self.bedtime = bed }
-                if let next = ScoreReadouts.record(self.loadScoreLog(), s, atMs: d.nowMs, load: Self.scoreLoadId) { self.saveScoreLog(next) }
-                else { self.scoreLog = self.loadScoreLog() }
+                if !built.isEmpty { self.modelsTick += 1 }
+                if self.refreshStamp == stamp { self.refreshStamp = nil }
+                if !self.pendingAlso.isEmpty { self.refreshModels(also: []) }
             }
         }
     }
+    @ObservationIgnored private var refreshTask: Task<Void, Never>? = nil
+    /// The records and minute the pass under way is for, and keys asked for while it runs.
+    @ObservationIgnored private var refreshStamp: ModelStamp? = nil
+    @ObservationIgnored private var pendingAlso: Set<String> = []
+    /// The records and minute the numbers beside the models (chargeNow …) were last worked out for.
+    @ObservationIgnored private var scoreStamp: ModelStamp? = nil
+
+    /// The keys a tab shows (built first in a pass).
+    static func tabKeys(_ t: Tab, trainType: String?, trainWeek: Bool, trackView: String) -> [String] {
+        switch t {
+        case .train: return trainWeek ? ["trainWeek"] : ["today:\(trainType ?? "")", "trainRows:\(trainType ?? "")"]
+        case .fuel: return ["fuel"]
+        case .recover: return ["recover"]
+        case .build: return ["build"]
+        case .track: return trackView == "history" ? ["trackHistory"] : trackView == "muscles" ? ["muscles"] : ["track"]
+        }
+    }
+
+    /// A new minute moves Charge: every kept model is redone in the background (the readiness
+    /// window reused), and the screens keep the last ones until the new ones land. Only while the
+    /// app is in front, and not with a clock that stands still (screenshots).
+    private func startClock() {
+        guard clock.fixed == nil else { return }
+        clockTask = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                let t = Date().timeIntervalSince1970
+                try? await Task.sleep(for: .seconds(60 - t.truncatingRemainder(dividingBy: 60) + 0.05))
+                guard let self else { return }
+                if UIApplication.shared.applicationState == .active { self.refreshModels() }
+            }
+        }
+        activeObserver = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshModels() }
+        }
+    }
+    @ObservationIgnored private var clockTask: Task<Void, Never>? = nil
+    @ObservationIgnored private var activeObserver: NSObjectProtocol? = nil
 
     var day: AppDay { clock.day }
 
     // MARK: models, kept per records version (ModelCache)
 
-    /// Moves each time the records are read back from the store. Observed: a view that finds its
-    /// model in the cache still redraws when the records change, because model() reads this.
+    /// Moves each time the records change. Observed: a view redraws when the records change,
+    /// because model() reads this, and again when a model lands (modelsTick).
     private(set) var recordsVersion = 0
-    @ObservationIgnored let models = ModelCache()
-    /// A tab's model, built once per records version and minute rather than on every redraw.
-    func model<T>(_ key: String, _ make: () -> T) -> T {
-        models.value(key, version: recordsVersion, stamp: ModelCache.stamp(day), make)
+    private(set) var modelsTick = 0
+    /// Every screen's model, kept ready off the main thread (ModelCache.swift).
+    @ObservationIgnored let models = ModelStore()
+    /// A screen's model: looked up, never worked out on a tab switch (see ModelStore). `build` reads
+    /// only its inputs, so it can run off the main thread. `keep`: a tab's own model, redone in every
+    /// background pass. `peek`: the tab swipe's next page, which only glances.
+    func model<T>(_ key: String, keep: Bool = false, peek: Bool = false, _ build: @escaping @Sendable (ModelInputs) -> T) -> T {
+        _ = modelsTick
+        let built = models.syncBuilds, t0 = DispatchTime.now().uptimeNanoseconds
+        let r = models.value(key, at: ModelStamp(version: recordsVersion, day: day), keep: keep, peek: peek, inputs: { self.modelInputs() }, build: build)
+        if models.syncBuilds != built {
+            // Built on the main thread (a save on this screen, or the first seconds after launch):
+            // visible in Instruments (Points of Interest) and the console, to check on a phone.
+            let ms = Double(DispatchTime.now().uptimeNanoseconds - t0) / 1e6
+            Self.signposter.emitEvent("Model built on the main thread", "\(key) \(Int(ms)) ms")
+            if ms > 16 { Self.log.notice("model \(key, privacy: .public) built on the main thread: \(Int(ms)) ms") }
+        }
+        if r.stale { revalidate(key) }
+        return r.value
+    }
+    private static let signposter = OSSignposter(subsystem: "com.touringgroup.dogfood", category: .pointsOfInterest)
+    private static let log = Logger(subsystem: "com.touringgroup.dogfood", category: "models")
+    /// The model for `key` only if it was made from the records as they are now (what a screen
+    /// writes back must come from those).
+    func currentModel<T>(_ key: String, as: T.Type = T.self) -> T? {
+        _ = modelsTick
+        return models.current(key, version: recordsVersion, as: T.self)
+    }
+    /// The inputs as they stand, for a model built where it is asked for.
+    private func modelInputs() -> ModelInputs {
+        ModelInputs(day: day, records: records, content: content, version: recordsVersion,
+                    reusing: models.current("readings", version: recordsVersion, as: Readings.self),
+                    charge: chargeNow, readiness: srNow, learned: learned)
+    }
+    /// A model was served from an earlier minute or version: redo it in the background (after
+    /// this redraw, which must not change what it reads).
+    private func revalidate(_ key: String) {
+        pendingAlso.insert(key)
+        guard !revalidating else { return }
+        revalidating = true
+        Task { @MainActor in
+            self.revalidating = false
+            self.refreshModels()
+        }
+    }
+    @ObservationIgnored private var revalidating = false
+
+    // Each tab's model and how it is built (from its inputs only, so off the main thread). The
+    // tabs read them through these; registerTabs() lets the first pass after launch build them all.
+    static let buildRecover: @Sendable (ModelInputs) -> RecoverScreen = { RecoverScreen(day: $0.day, records: $0.records, content: $0.content, readings: $0.readings) }
+    static let buildFuel: @Sendable (ModelInputs) -> FuelScreen = { FuelScreen(day: $0.day, records: $0.records, content: $0.content) }
+    static let buildBuild: @Sendable (ModelInputs) -> BuildScreen = { BuildScreen(day: $0.day, records: $0.records, content: $0.content) }
+    static let buildTrack: @Sendable (ModelInputs) -> TrackScreen = { TrackScreen(day: $0.day, records: $0.records, content: $0.content, readings: $0.readings) }
+    static let buildTrackHistory: @Sendable (ModelInputs) -> TrackHistory = { TrackHistory(day: $0.day, records: $0.records, content: $0.content) }
+    static let buildMuscles: @Sendable (ModelInputs) -> MusclesScreen = { MusclesScreen(day: $0.day, records: $0.records, content: $0.content) }
+    static let buildTrainWeek: @Sendable (ModelInputs) -> TrainWeek = { TrainWeek(day: $0.day, records: $0.records, content: $0.content, readings: $0.readings) }
+    static func buildToday(_ type: String?) -> @Sendable (ModelInputs) -> Today {
+        { Today(day: $0.day, records: $0.records, content: $0.content, sessionType: type) }
+    }
+    /// Train's rows under the session (the alert, Warm-up, Cooldown): they read the log sheet and the planner.
+    static func buildTrainRows(_ type: String?) -> @Sendable (ModelInputs) -> [TrainMore.Row?] {
+        { inp in
+            var t = Today(day: inp.day, records: inp.records, content: inp.content, sessionType: type)
+            t.charge = inp.charge; t.readiness = inp.readiness; t.learned = inp.learned
+            let l = LogSheet(t)
+            return [TrainMore.alertRow(t), TrainMore.warmupRow(t, l), TrainMore.cooldownRow(t, l)]
+        }
+    }
+    private func registerTabs() {
+        models.register("readings") { $0.readings }
+        models.register("today:", build: Self.buildToday(nil))
+        models.register("trainRows:", build: Self.buildTrainRows(nil))
+        // The week board reads the day and the readiness inputs, not the minute.
+        models.register("trainWeek", clockFree: true, build: Self.buildTrainWeek)
+        models.register("recover", build: Self.buildRecover)
+        models.register("fuel", build: Self.buildFuel)
+        models.register("build", build: Self.buildBuild)
+        models.register("track", build: Self.buildTrack)
+        models.register("trackHistory", build: Self.buildTrackHistory)
+        models.register("muscles", build: Self.buildMuscles)
+    }
+    func recoverModel(peek: Bool = false) -> RecoverScreen { model("recover", keep: true, peek: peek, Self.buildRecover) }
+    func fuelModel(peek: Bool = false) -> FuelScreen { model("fuel", keep: true, peek: peek, Self.buildFuel) }
+    func buildModel(peek: Bool = false) -> BuildScreen { model("build", keep: true, peek: peek, Self.buildBuild) }
+    func trackModel(peek: Bool = false) -> TrackScreen { model("track", keep: true, peek: peek, Self.buildTrack) }
+    func trackHistoryModel(peek: Bool = false) -> TrackHistory { model("trackHistory", keep: true, peek: peek, Self.buildTrackHistory) }
+    func musclesModel(peek: Bool = false) -> MusclesScreen { model("muscles", keep: true, peek: peek, Self.buildMuscles) }
+    func trainRows(peek: Bool = false) -> [TrainMore.Row?] {
+        model("trainRows:\(trainType ?? "")", keep: true, peek: peek, Self.buildTrainRows(trainType))
     }
     /// This morning's readiness and Charge, from the records.
-    var readings: Readings { model("readings") { Readings(day: day, records: records, content: content) } }
-    var trainWeekModel: TrainWeek { model("trainWeek") { TrainWeek(day: day, records: records, content: content) } }
+    var readings: Readings { model("readings", keep: true) { $0.readings } }
+    var trainWeekModel: TrainWeek { model("trainWeek", keep: true, Self.buildTrainWeek) }
     /// Today's session: the records part kept per records version and minute (it reads the whole
     /// history), this morning's Charge and readiness laid on as they stand.
     var today: Today {
-        var t = model("today:\(trainType ?? "")") { Today(day: day, records: records, content: content, sessionType: trainType) }
+        let type = trainType
+        var t = model("today:\(type ?? "")", keep: true, Self.buildToday(type))
         t.charge = chargeNow; t.readiness = srNow; t.learned = learned; return t
     }
+    /// Train's card stack as last built (TrainView builds it off the main thread), kept here so a
+    /// return to Train shows it at once rather than after the build.
+    var stackCards: [TrainMore.Card] = []
+    @ObservationIgnored var stackKey: String? = nil
     /// The day the log sheet is on (nil: today), the kind of session there, and its slot (nil: the
     /// card's own: the first of the kind, else a free slot). Edit on another day, the second session
     /// of a day and the floating button open the sheet on one slot, as the old app's
@@ -487,16 +661,22 @@ final class AppModel {
         Theme(mode: themeOverride ?? (records.string("studio:mode") == "black" ? .black : .white))
     }
 
-    /// Writes records (nil deletes), then reads the store back. Changes are noted for the account
-    /// backup unless they came from the account.
-    func write(_ changes: [(key: String, value: JSONValue?)], fromAccount: Bool = false) {
+    /// Writes records (nil deletes), then reads back the keys written. Changes are noted for the
+    /// account backup unless they came from the account. `quiet`: a change the app makes on its own
+    /// (Apple Health, a write a screen keeps as it is drawn, a rule): the screens keep their models
+    /// until the background pass lands, rather than building them on the main thread.
+    func write(_ changes: [(key: String, value: JSONValue?)], fromAccount: Bool = false, quiet: Bool = false) {
         guard storeError == nil else { return }      // a store that would not open is never written
         let before = records
         let ctx = container.mainContext
-        let all = (try? ctx.fetch(FetchDescriptor<StoredRecord>())) ?? []
+        // Only the records written are fetched (a long history is thousands of rows).
+        let keys = Array(Set(changes.map(\.key)))
+        let found = (try? ctx.fetch(FetchDescriptor<StoredRecord>(predicate: #Predicate<StoredRecord> { keys.contains($0.key) }))) ?? []
         var byKey: [String: StoredRecord] = [:]
-        for r in all { byKey[r.key] = r }
-        var next = (all.map(\.position).max() ?? -1) + 1
+        for r in found { byKey[r.key] = r }
+        var last = FetchDescriptor<StoredRecord>(sortBy: [SortDescriptor(\.position, order: .reverse)])
+        last.fetchLimit = 1
+        var next = ((try? ctx.fetch(last))?.first?.position ?? -1) + 1
         for (key, value) in changes {
             var v = value.map(RecordBag.storedForm)
             // A training record goes through its typed view, as every screen's writes do.
@@ -511,7 +691,15 @@ final class AppModel {
             } else if let r = byKey[key] { ctx.delete(r) }
         }
         try? ctx.save()
-        reload()
+        // The records as the store now holds them: the keys written read back, the rest as they were
+        // (what reload() would give, without parsing every record again).
+        let after = (try? ctx.fetch(FetchDescriptor<StoredRecord>(predicate: #Predicate<StoredRecord> { keys.contains($0.key) }))) ?? []
+        var now: [String: JSONValue] = [:]
+        for r in after { now[r.key] = r.value }
+        var bag = records, seen = Set<String>()
+        for c in changes where seen.insert(c.key).inserted { bag.set(c.key, now[c.key]) }
+        records = bag
+        recordsChanged(byUser: !quiet && !fromAccount)
         if !fromAccount { noteBackup(changes.map(\.key), before: before) }
         // Saved sessions to Apple Health; the widget and tonight's reminder from the new records.
         HealthWriter.shared.noteWrites(changes, app: self)

@@ -44,6 +44,8 @@ struct RootView: View {
                     tabPage(n, top: geo.safeAreaInsets.top)
                         .ignoresSafeArea(edges: .top)
                         .environment(\.bandOverride, blend)
+                        // A glance: its models are looked up, never built, and it writes nothing.
+                        .environment(\.tabPeek, true)
                         .offset(x: swipeX + (swipeX < 0 ? 1 : -1) * (geo.size.width + 28))
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
@@ -129,7 +131,7 @@ struct RootView: View {
             // purgeStalePlans, three seconds after the app opens (the web's load + 3 s).
             try? await Task.sleep(for: .seconds(3))
             let stale = ProgramMore.purgeStale(day: app.day, records: app.records, content: app.content)
-            if !stale.isEmpty { app.write(stale) }
+            if !stale.isEmpty { app.write(stale, quiet: true) }
         }
         .confirmationDialog("Back up to your account", isPresented: Binding(get: { app.cloudAsk != nil }, set: { if !$0 && app.cloudAsk != nil { app.cloudAsk = nil } }),
                             titleVisibility: .visible) {
@@ -215,7 +217,14 @@ extension RootView {
 }
 
 private struct BandOverrideKey: EnvironmentKey { static let defaultValue: Color? = nil }
+private struct TabPeekKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues {
+    /// True on the tab swipe's next page (RootView): it shows the last models it finds and starts
+    /// nothing (no writes, no builds on the main thread, no goal check).
+    var tabPeek: Bool {
+        get { self[TabPeekKey.self] }
+        set { self[TabPeekKey.self] = newValue }
+    }
     /// The band's colour while the tabs are swiped (RootView.bandBlend); nil the rest of the time.
     var bandOverride: Color? {
         get { self[BandOverrideKey.self] }

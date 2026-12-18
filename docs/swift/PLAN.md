@@ -400,3 +400,17 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   current app's 1.0 (371). Fixed (Info.plist versions from the build settings; the upload checks them) and
   re-sent: 2.0 (1275), processed, in testing for the internal group. testflight.yml app = status reads
   App Store Connect's build states without changing anything.
+- 2026-12-18: the pause on a tab switch. Cause: each tab's model was built on the main thread on the first
+  redraw after a save or a new minute (the minute rolled over between switches, so it looked random). On a
+  three-year made-up history (2,891 records) that was Readings 0.93 s, Recover 1.0 s, Track 1.7 s, the week
+  board 0.65 s, Fuel 0.15 s (Linux, release). Now every tab's model is built in the background after each
+  change and each minute (`ModelStore`, AppModel.refreshModels) and a tab switch only looks it up (0.0 ms in
+  `TabSwitchTests`). A model older than the user's own save is never shown: that screen builds it at once;
+  the app's own writes (Health, the account, purge, the writes Recover and Build keep) are `quiet` and swap
+  in when ready. The swipe's peek only glances (`tabPeek`); Train's card stack is kept across switches.
+  Faster underneath, same answers (316 Linux tests): date parsing (`Day.number`/`string`), names without
+  Foundation trimming, one decode per record per bag, Pillars' sessions once, Track's sleep debt, readings
+  shared by Recover, Track and the week board, and a clock tick reuses the readiness window. Cold: Readings
+  0.33 s, Recover 0.26 s, Track 0.28 s, Fuel 4 ms. `write` fetches only the keys it writes. Contours for
+  every tab are traced ahead. To check on a phone: main-thread builds show as "Model built on the main
+  thread" in Instruments' Points of Interest.

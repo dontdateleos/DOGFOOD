@@ -9,6 +9,7 @@ import StoreCore
    look (stSessHero, previewWorkout), measured off its screenshots at 390 pt wide. */
 struct TrainView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.tabPeek) private var peek
     let topInset: CGFloat
     /// How far the page has scrolled, and where the hero's button is: the sticky bar and the
     /// floating button read them.
@@ -20,8 +21,9 @@ struct TrainView: View {
     /// Week and block reviews closed with Done (the web's queue index: they come back on the next build).
     @State private var doneReviews: Set<String> = []
     @State private var retesting = false
-    /// The card stack, built off the main thread once per change to the records (it reads the whole history).
-    @State private var stackCards: [TrainMore.Card] = []
+    /// The card stack, built off the main thread once per change to the records (it reads the whole
+    /// history). Kept on the app, so coming back to Train shows it at once.
+    private var stackCards: [TrainMore.Card] { app.stackCards }
 
     private var firstRun: Bool { !Onboarding.isSetUp(app.records) }
 
@@ -172,10 +174,7 @@ struct TrainView: View {
     /// Change today's plan (the Studio rows).
     @ViewBuilder private func trainRows(_ theme: Theme) -> some View {
         // The three rows read the log sheet and the planner: worked out once per records version.
-        let rows = app.model("trainRows:\(app.trainType ?? "")") { () -> [TrainMore.Row?] in
-            let t = app.today, l = LogSheet(t)
-            return [TrainMore.alertRow(t), TrainMore.warmupRow(t, l), TrainMore.cooldownRow(t, l)]
-        }
+        let rows = app.trainRows(peek: peek)
         VStack(alignment: .leading, spacing: 0) {
             if let c = stackCards.first(where: { !($0.isReview && doneReviews.contains($0.title)) }) { card(c, theme).padding(.bottom, 30) }
             if let a = rows[0] {
@@ -304,11 +303,14 @@ struct TrainView: View {
     /// The stack, and autoApplyAdvice: once today's check-in is in, the app makes the changes it
     /// can make itself and says so in the toast with Undo.
     private func buildStack() async {
-        guard Onboarding.isSetUp(app.records) else { stackCards = []; return }
-        let t = app.today
+        // The swipe's peek only shows the last stack; one already built for these records stands.
+        guard !peek, app.stackKey != stackKey else { return }
+        guard Onboarding.isSetUp(app.records) else { app.stackCards = []; return }
+        let t = app.today, key = stackKey
         let r = await Task.detached(priority: .userInitiated) { TrainMore.stackAndAuto(t) }.value
         if Task.isCancelled { return }
-        stackCards = r.cards
+        app.stackCards = r.cards
+        app.stackKey = key
         guard !r.writes.isEmpty else { return }
         app.write(r.writes)
         guard let first = r.fresh.first else { return }

@@ -182,7 +182,7 @@ private struct HistoryListPage: View {
 
     var body: some View {
         let theme = app.theme
-        let h = TrackHistory(day: app.day, records: app.records, content: app.content)
+        let h = app.trackHistoryModel()
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: prs ? "PRs" : "All workouts", sub: prs ? "\(h.prRows.count) in 12 weeks" : "\(h.all.count) logged")
             if prs {
@@ -242,7 +242,7 @@ private struct MetricDetailPage: View {
 
     var body: some View {
         let theme = app.theme
-        let d = app.model("metric:\(metric.rawValue):\(period)") { MetricDetail(day: app.day, records: app.records, content: app.content, metric: metric, period: period) }
+        let d = app.model("metric:\(metric.rawValue):\(period)") { [metric, period] inp in MetricDetail(day: inp.day, records: inp.records, content: inp.content, metric: metric, period: period) }
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: d.title, sub: nil, size: 54)
             HStack(spacing: 20) {

@@ -27,7 +27,8 @@ public struct TrainWeek: Equatable {
     public var focusTitle: String
     public var isEmpty: Bool { sets == 0 && lastWeek == 0 }
 
-    public init(day: AppDay, records: RecordBag, content: EngineContent) {
+    /// `readings`: this morning's readings of the same records, when already worked out (their inputs are read).
+    public init(day: AppDay, records: RecordBag, content: EngineContent, readings: Readings? = nil) {
         let t = day.today
         var byDay: [String: Int] = [:], sess: [String: Int] = [:]
         var all: [JSONObject] = []
@@ -53,7 +54,7 @@ public struct TrainWeek: Equatable {
         let names = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
         var pl = 0, dn = 0
         var out: [Day] = []
-        let inp = Readings.inputs(day: day, records: records, content: content)
+        let inp = readings?.inputs ?? Readings.inputs(day: day, records: records, content: content)
         let perf = Performance.forDates(dates, inp, plan: Readings.planLookup(records))
         for (i, d) in dates.enumerated() {
             let b = blocks[i]

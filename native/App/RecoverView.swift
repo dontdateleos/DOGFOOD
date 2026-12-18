@@ -7,13 +7,14 @@ import AppCore
    numbers come from AppCore's RecoverScreen (Engine readiness and Charge underneath). */
 struct RecoverView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.tabPeek) private var peek
     let topInset: CGFloat
     @State private var chip = 0
     @State private var week = false
 
     var body: some View {
         let theme = app.theme
-        let s = app.model("recover") { RecoverScreen(day: app.day, records: app.records, content: app.content) }
+        let s = app.recoverModel(peek: peek)
         let c = RecoverScreen.Chip.allCases[chip]
         GeometryReader { geo in
             ScrollView {
@@ -57,12 +58,14 @@ struct RecoverView: View {
             .scrollIndicators(.hidden).contourScroll()
         }
         .background(theme.paper)
-        .task(id: app.day.today) {
+        .task(id: "\(app.day.today)|\(app.recordsVersion)|\(app.modelsTick)") {
             // What the panel keeps as it is drawn: the charge you woke with, a learned sleep need.
+            // Only from a model of the records as they are, and as the app's own change.
+            guard !peek, let s = app.currentModel("recover", as: RecoverScreen.self) else { return }
             let w = s.writes.filter { app.records[$0.key] != $0.value }
-            if !w.isEmpty { app.write(w.map { (key: $0.key, value: Optional($0.value)) }) }
-            MindTimerView.resume(app)
+            if !w.isEmpty { app.write(w.map { (key: $0.key, value: Optional($0.value)) }, quiet: true) }
         }
+        .task(id: app.day.today) { if !peek { MindTimerView.resume(app) } }
     }
 
     private func hero(_ s: RecoverScreen, _ c: RecoverScreen.Chip, _ theme: Theme) -> some View {

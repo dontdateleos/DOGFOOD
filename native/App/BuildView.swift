@@ -11,12 +11,13 @@ import StoreCore
    from AppCore's BuildScreen and its pages (the Engine's planner underneath). */
 struct BuildView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.tabPeek) private var peek
     let topInset: CGFloat
     @State private var barTip: Int? = nil
 
     var body: some View {
         let theme = app.theme
-        let s = app.model("build") { BuildScreen(day: app.day, records: app.records, content: app.content) }
+        let s = app.buildModel(peek: peek)
         Group {
             switch app.buildPage {
             case .block: BlockPageView(topInset: topInset)
@@ -25,10 +26,12 @@ struct BuildView: View {
             default: main(s, theme)
             }
         }
-        .task(id: app.day.today) {
-            // What the tab keeps as it is drawn: the block it is on (blockConfig).
+        .task(id: "\(app.day.today)|\(app.recordsVersion)|\(app.modelsTick)") {
+            // What the tab keeps as it is drawn: the block it is on (blockConfig). Only from a model
+            // of the records as they are, and as the app's own change.
+            guard !peek, let s = app.currentModel("build", as: BuildScreen.self) else { return }
             let w = s.writes.filter { app.records[$0.key] != $0.value }
-            if !w.isEmpty { app.write(w) }
+            if !w.isEmpty { app.write(w, quiet: true) }
         }
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .program }, set: { if !$0 { app.buildPage = nil } })) {
             ProgramView().environment(app)

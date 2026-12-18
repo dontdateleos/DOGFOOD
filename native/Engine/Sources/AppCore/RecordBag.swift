@@ -16,8 +16,13 @@ public struct RecordBag {
         self.init(file.entries.members.map { ($0.key, $0.value) })
     }
 
+    /// What `decode` has decoded, shared by copies of this bag until one of them changes.
+    private var decoded = DecodeCache()
+
     public subscript(_ key: String) -> JSONValue? { values[key] }
     public mutating func set(_ key: String, _ value: JSONValue?) {
+        // A changed bag keeps what it decoded for every other key; its copies keep all of theirs.
+        if !decoded.isEmpty { decoded = decoded.copy(dropping: key) }
         if let value {
             if values[key] == nil { keys.append(key) }
             values[key] = value
@@ -36,8 +41,15 @@ public struct RecordBag {
     public func keys(prefix: String) -> [String] { keys.filter { $0.hasPrefix(prefix) }.sorted() }
 
     /// The value decoded as one of the Engine's input types.
+    /// Decoded once per bag (a value type decodes to the same answer every time; the screens'
+    /// models read the same records again and again, each read was a JSON round trip).
     public func decode<T: Decodable>(_ key: String, as: T.Type = T.self) -> T? {
-        values[key].flatMap { Self.decode($0, as: T.self) }
+        guard let v = values[key] else { return nil }
+        let id = DecodeCache.ID(key: key, type: ObjectIdentifier(T.self))
+        if let hit = decoded.get(id) { return hit as? T }
+        let t = Self.decode(v, as: T.self)
+        decoded.put(id, t as Any)
+        return t
     }
     /// A value as the old app would hold it after localStorage.setItem(key, value): a bare string
     /// at the top (the web stores `off`, `balanced`, `2026-06-17` unquoted) becomes what its export
@@ -51,5 +63,21 @@ public struct RecordBag {
 
     public static func decode<T: Decodable>(_ v: JSONValue, as: T.Type = T.self) -> T? {
         try? JSONDecoder().decode(T.self, from: Data(JSONWriter.compact(v).utf8))
+    }
+}
+
+/// RecordBag.decode's answers, by key and type. Thread-safe: the main thread and the background
+/// model builds read the same bag.
+final class DecodeCache: @unchecked Sendable {
+    struct ID: Hashable { let key: String; let type: ObjectIdentifier }
+    private let lock = NSLock()
+    private var map: [ID: Any] = [:]
+    init(_ map: [ID: Any] = [:]) { self.map = map }
+    var isEmpty: Bool { lock.lock(); defer { lock.unlock() }; return map.isEmpty }
+    func get(_ id: ID) -> Any? { lock.lock(); defer { lock.unlock() }; return map[id] }
+    func put(_ id: ID, _ v: Any) { lock.lock(); map[id] = v; lock.unlock() }
+    func copy(dropping key: String) -> DecodeCache {
+        lock.lock(); defer { lock.unlock() }
+        return DecodeCache(map.filter { $0.key.key != key })
     }
 }
