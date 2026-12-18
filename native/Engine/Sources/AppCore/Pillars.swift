@@ -284,10 +284,15 @@ public struct Pillars {
         }
         return o
     }
-    /// sleepNeed: the learned need, held between 7 and 9 h; 8 h until there is one.
-    public var sleepNeed: Double {
-        let v = records.object("settings:sleepNeed")?.number("h") ?? 0
-        return v > 0 ? max(7, min(9, v)) : 8
+    /// sleepNeed: the learned need (Signal.sleepNeed's range); 8 h until there is one.
+    public var sleepNeed: Double { Signal.sleepNeed(records.object("settings:sleepNeed")?.number("h")) }
+    /// The need as the sleep debt lines say it ("7.75 h a night"), and what follows while SleepNeed
+    /// has not settled on it.
+    public static func sleepNeedWords(_ records: RecordBag) -> (hours: String, learning: String) {
+        let o = records.object("settings:sleepNeed")
+        let need = Signal.sleepNeed(o?.number("h"))
+        let settled = o?.number("v") == 2 && o?.string("state") == "settled"
+        return (JS.str(JS.round(need * 4) / 4), settled ? "" : " Still learning your need.")
     }
 
     // MARK: the week's readouts

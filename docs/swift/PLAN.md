@@ -466,3 +466,11 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-18: 2.0 (1280) sent to TestFlight on the owner's yes (run 280, de8eccc). Owner: taps keep their
   own animation (a tap-slide was tried and reverted); a swipe that goes through redraws the lines at the
   release, as a tap does.
+- 2026-12-18: Sleep need, a new method (the owner's ask; differs from the web on purpose). The web took the
+  hours before the best quarter of Charge mornings, which fed on itself (Charge is partly sleep against
+  the need). `Engine/SleepNeed.swift` starts from what you sleep (the larger of mean and median over six
+  weeks, 21 nights at least) and moves up only on signs of debt: nights leaning long (catch-up, at 0.15,
+  up to 0.5 h), and body (HRV, resting HR) or training still gaining with longer three-night stretches
+  (a quarter hour each). Under 7 h only when confirmed; 6 to 10 h; a look a week, a quarter hour a step;
+  "Still learning your need." until settled. Simulated sleepers come out 0.1 to 0.4 h over their need.
+  Train's Today / Week is the other tabs' pill. Not yet on TestFlight.

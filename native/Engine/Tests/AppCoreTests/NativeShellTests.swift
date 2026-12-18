@@ -158,7 +158,7 @@ final class NativeShellTests: XCTestCase {
         XCTAssertNil(BedtimeNote(a, day: Self.day, nowMs: mid + 18 * 3_600_000, records: rec))
         let n = BedtimeNote(a, day: Self.day, nowMs: mid + 20 * 3_600_000, records: rec)!
         XCTAssertEqual(n.time, "In bed by 21:50"); XCTAssertEqual(n.forecast, "wake near 70"); XCTAssertEqual(n.remindAt, "21:20")
-        XCTAssertEqual(n.text, "Tomorrow is Upper body. Your best mornings come after 8h asleep, you usually wake at 06:30 and spend about 40 min of the night awake.")
+        XCTAssertEqual(n.text, "Tomorrow is Upper body. You need about 8h asleep, you usually wake at 06:30 and spend about 40 min of the night awake.")
         var on = rec; on.set(ReminderTimes.bedtimeKey, .object(obj(#"{"on":true}"#)))
         XCTAssertNil(BedtimeNote(a, day: Self.day, nowMs: mid + 20 * 3_600_000, records: on)!.remindAt)
         let late = BedtimeNote(a, day: Self.day, nowMs: mid + 22 * 3_600_000, records: rec)!

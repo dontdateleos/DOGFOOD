@@ -233,10 +233,8 @@ public struct BedtimeAdvice: Equatable {
             }
         }
         guard pairs.count >= 14, let wake = JS.median(wakesSame.count >= 3 ? wakesSame : wakes) else { return nil }
-        // learnSleepNeed (the caller keeps settings:sleepNeed as NightPlan does).
-        let sc = pairs.map(\.s).sorted(), q = sc[Int(Double(sc.count) * 0.75)]
-        let best = JS.median(pairs.filter { $0.s >= q }.map(\.h))!
-        let need = max(7, min(9, JS.round(best * 4) / 4))
+        // The need on record (NightPlan keeps settings:sleepNeed from the signs of debt: SleepNeed).
+        let need = Signal.sleepNeed(records.object("settings:sleepNeed")?.number("h"))
         let overhead = max(0, min(90, over.count >= 5 ? JS.median(over)! : 20))
         let bedRaw = ((wake - need * 60 - overhead).truncatingRemainder(dividingBy: 1440) + 1440).truncatingRemainder(dividingBy: 1440)
         let bed = (JS.round(bedRaw / 5) * 5).truncatingRemainder(dividingBy: 1440)
@@ -394,7 +392,7 @@ public struct BedtimeNote: Equatable {
         forecast = a.pred.map { "wake near \(JS.str($0))" }
         let h = a.need, m = Int(JS.round(h.truncatingRemainder(dividingBy: 1) * 60))
         let needText = "\(Int(h.rounded(.down)))h" + (m != 0 ? " " + String(format: "%02d", m) + "m" : "")
-        text = "Tomorrow is \(a.title). Your best mornings come after \(needText) asleep, you usually wake at \(a.wake)"
+        text = "Tomorrow is \(a.title). You need about \(needText) asleep, you usually wake at \(a.wake)"
             + (a.overhead != 0 ? " and spend about \(JS.str(a.overhead)) min of the night awake" : "") + "."
             + (past ? " Sooner is still better than later." : "")
         let at = ReminderTimes.bedtime(a, day: day)

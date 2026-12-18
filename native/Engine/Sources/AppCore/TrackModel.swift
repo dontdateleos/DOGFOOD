@@ -35,9 +35,12 @@ public struct TrackScreen {
     public let series: [Metric: [Double]]
     public let performance: [Row]
     public let goals: [(label: String, line: String)]
+    /// The sleep need as the sleep debt line says it (Pillars.sleepNeedWords).
+    public let sleepNeedWords: (hours: String, learning: String)
 
     /// `readings`: the same day's readings of the same records, when already worked out.
     public init(day: AppDay, records: RecordBag, content: EngineContent, readings: Readings? = nil) {
+        sleepNeedWords = Pillars.sleepNeedWords(records)
         var s: [Metric: [Double]] = [:]
         let entries = records.keys(prefix: "entry:").compactMap { k -> (String, JSONObject)? in
             records.object(k).map { (String(k.dropFirst(6)), $0) } }.sorted { $0.0 < $1.0 }
@@ -108,7 +111,7 @@ public struct TrackScreen {
             let ad = k == .charge ? JS.round(abs(dl)) : JS.round(abs(dl) * 10) / 10
             lead = ad < 0.1 ? "\(m.name) is steady on last week." : "\(m.name) is \(dl > 0 ? "up" : "down") \(JS.str(ad))\(k == .charge ? "" : " " + m.unit) on last week."
         }
-        if k == .sleepDebt { lead = "Hours of sleep owed against 8 h a night over the last 14 days. A long night pays back half." }
+        if k == .sleepDebt { lead = "Hours of sleep owed against \(sleepNeedWords.hours) h a night over the last 14 days. A long night pays back half.\(sleepNeedWords.learning)" }
         let fig = last.map(Self.one) ?? "\u{2013}"
         let ix = withData.firstIndex(of: k) ?? -1
         return Hero(kicker: kicker, figure: k == .charge && last != nil ? fig + " " + m.unit : fig,

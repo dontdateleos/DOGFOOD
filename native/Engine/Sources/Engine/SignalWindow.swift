@@ -333,9 +333,10 @@ public enum Signal {
 
     // MARK: sleep
 
-    /// sleepNeed(): the learned need held to 7-9 h, else 8.
+    /// sleepNeed(): the learned need, else 8. Held to 6-10 h (SleepNeed's range; the web held it
+    /// to 7-9, which sleepNeedMin and sleepNeedMax still record).
     public static func sleepNeed(_ learned: Double?) -> Double {
-        if let v = learned, v > 0 { return max(sleepNeedMin, min(sleepNeedMax, v)) }
+        if let v = learned, v > 0 { return max(SleepNeed.floorH, min(SleepNeed.ceilH, v)) }
         return sleepNeedDefault
     }
     static func lastNightZ(_ hrs: Double?, _ need: Double) -> Double? {

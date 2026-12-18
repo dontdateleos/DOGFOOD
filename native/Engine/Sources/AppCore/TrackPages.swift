@@ -185,8 +185,8 @@ public struct MetricDetail {
             }
             delta = d
             if k == .sleepDebt {
-                let need = Pillars(day: day, records: records, content: content).sleepNeed
-                captions = ["Sleep debt over the last 14 days", "Hours of sleep owed against \(JS.str(JS.round(need * 4) / 4)) h a night. A long night pays back half."]
+                let need = Pillars.sleepNeedWords(records)
+                captions = ["Sleep debt over the last 14 days", "Hours of sleep owed against \(need.hours) h a night. A long night pays back half.\(need.learning)"]
             } else {
                 captions = [m.name + (v.count > 1 ? " \u{00B7} vs last week" : "")]
             }

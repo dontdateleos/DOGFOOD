@@ -364,7 +364,7 @@ backups via `storage.list('')` unless device-only). **D** = device-only (not clo
 | `settings:exerciseSwaps` | W | `{<from, lowercased>:{from, to, count, at}}` | migrate |
 | `settings:swapsShown` | W | `{"<from>→<to>": 1}` | migrate |
 | `settings:hrvSource` | W D | `{source: hrvApple\|hrvGarmin\|hrvOura, since date?}` | rebuildable from entries |
-| `settings:sleepNeed` | W | `{h, at}` | rebuildable |
+| `settings:sleepNeed` | W | `{h, at, v: 2, state}` (the web: `{h, at}`, learned afresh) | rebuildable |
 | `settings:bodyGoalCheck` | W | `{d, delta kcal}` last auto calorie nudge | migrate |
 | `settings:lastExport` | W D | `{at ISO}` | drop |
 | `settings:updateValidator` | W | `{etag, lastModified, version}` web self-update | drop |

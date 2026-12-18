@@ -60,7 +60,7 @@ final class RecoverFuelTests: XCTestCase {
         XCTAssertEqual(s.rows(.charge), [
             .init(key: "sleep", icon: "moon", title: "Sleep", sub: "7 h last night", value: "80"),
             .init(key: "rhr", icon: "heart", title: "Resting heart rate", sub: "This morning", value: "53 bpm")])
-        XCTAssertEqual(s.writes.map(\.key), ["chargeWoke:2026-06-17"])
+        XCTAssertEqual(s.writes.map(\.key), ["chargeWoke:2026-06-17", "settings:sleepNeed"])
         let w = s.week(.charge)!
         XCTAssertEqual(w.note, "Average 19")
         XCTAssertEqual(w.text, ["29", "15", "12", "", "", "", ""])

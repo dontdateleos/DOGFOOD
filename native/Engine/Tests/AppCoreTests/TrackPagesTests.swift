@@ -60,7 +60,7 @@ final class TrackPagesTests: XCTestCase {
         XCTAssertNil(sl.delta)
         XCTAssertEqual(sl.chart(width: 346)!.ticks.map(\.text), ["7.8", "7.6", "7.5", "7.3", "7.1"])
         let debt = detail(.sleepDebt, .daily)
-        XCTAssertEqual(debt.captions, ["Sleep debt over the last 14 days", "Hours of sleep owed against 7.75 h a night. A long night pays back half."])
+        XCTAssertEqual(debt.captions, ["Sleep debt over the last 14 days", "Hours of sleep owed against 7.75 h a night. A long night pays back half. Still learning your need."])
         XCTAssertEqual(debt.chart(width: 346)!.ticks.map(\.text), ["8", "6", "4", "2", "0"])
         XCTAssertEqual(detail(.sleepDebt, .weekly).spoken, "Sleep debt over 5 points: 0.7, 3.1, 5.6, 6, 6.5")
         let wt = detail(.weight, .daily), wc = wt.chart(width: 346)!

@@ -51,10 +51,10 @@ public struct RecoverScreen {
         if let v = r0.chargeWokeWrite { writes.append(("chargeWoke:\(day.today)", .object(JSONObject([("v", .number(v))])))) }
         // Tonight, from your own nights (nightPlan): it can learn a new sleep need, which the
         // scores below then read.
-        let np = NightPlan(day: day, records: records, sr: r0.sr)
+        let np = NightPlan(day: day, records: records, sr: r0.sr, content: content)
         plan = np
-        if let need = np.learnedWrite {
-            let v = JSONValue.object(JSONObject([("h", .number(need)), ("at", .string(day.today))]))
+        if let s = np.learnedWrite {
+            let v = JSONValue.object(JSONObject([("h", .number(s.h)), ("at", .string(s.at)), ("v", .number(2)), ("state", .string(s.state))]))
             writes.append(("settings:sleepNeed", v)); recs.set("settings:sleepNeed", v)
         }
         self.writes = writes
@@ -338,10 +338,54 @@ public struct NightPlan {
     public var wake: String?
     public var bed: String?
     public var pred: Double?
-    /// A sleep need learned now that differs from the stored one (learnSleepNeed saves it).
-    public var learnedWrite: Double?
+    /// The sleep need to keep after this week's look at the signs of debt (SleepNeed), when there was one.
+    public var learnedWrite: SleepNeed.Stored?
 
-    init(day: AppDay, records: RecordBag, sr: Readiness.Result) {
+    /// The stored need as SleepNeed left it; nil for none, or one the old way learned (looked at afresh).
+    static func storedNeed(_ records: RecordBag) -> SleepNeed.Stored? {
+        guard let o = records.object("settings:sleepNeed"), o.number("v") == 2, let h = o.number("h"), h > 0, let at = o.string("at") else { return nil }
+        return SleepNeed.Stored(h: h, at: at, state: o.string("state") ?? "learning")
+    }
+
+    /// This week's look: the measured nights of the last six weeks, each morning's body reading
+    /// (HRV and resting heart rate against your own usual) and how the year's sessions went.
+    static func look(day: AppDay, records: RecordBag, sr: Readiness.Result, content: EngineContent?) -> SleepNeed.Stored? {
+        let stored = storedNeed(records)
+        // Within the week of the last look nothing is worked out at all.
+        if let s = stored, Day.number(s.at) != nil, (0..<SleepNeed.everyDays).contains(Day.between(s.at, day.today)) { return nil }
+        var nights: [String: Double] = [:]
+        for i in 0..<SleepNeed.windowDays {
+            let d = Day.shift(day.today, -i)
+            guard let e = records.object("entry:\(d)"), !(e.bool("sleepEst") ?? false), let h = e.number("durationHrs"), h > 0 else { continue }
+            nights[d] = h
+        }
+        var body: [String: Double] = [:]
+        if sr.available {
+            let win = sr.win
+            for (i, d) in win.dates.enumerated() where Day.between(d, day.today) < 60 {
+                let v = ["hrv", "rhr"].compactMap { k -> Double? in
+                    guard let ch = win.channels[k], ch.available, let a = ch.zAcuteSeries, i < a.count else { return nil }
+                    return a[i]
+                }
+                if !v.isEmpty { body[d] = v.reduce(0, +) / Double(v.count) }
+            }
+        }
+        var outcomes: [(date: String, y: Double)] = []
+        if let content, nights.count >= SleepNeed.minNights {
+            let from = Day.shift(day.today, -120)
+            outcomes = Readiness.outcomeSeries(asOf: day.today, Readings.inputs(day: day, records: records, content: content)).filter { $0.date >= from }
+            // The training test reads the nights before each session, further back than six weeks.
+            for o in outcomes { for k in 0..<3 {
+                let d = Day.shift(o.date, -k)
+                if nights[d] == nil, let e = records.object("entry:\(d)"), !(e.bool("sleepEst") ?? false), let h = e.number("durationHrs"), h > 0 { nights[d] = h }
+            } }
+        }
+        let recent = nights.filter { Day.between($0.key, day.today) < SleepNeed.windowDays }
+        guard let est = SleepNeed.estimate(nights: recent, stretchNights: nights, body: body, outcomes: outcomes) else { return nil }
+        return SleepNeed.next(today: day.today, stored: stored, estimate: est)
+    }
+
+    init(day: AppDay, records: RecordBag, sr: Readiness.Result, content: EngineContent? = nil) {
         let ser = sr.available ? sr.shownSeries : [:]
         var pairs: [(h: Double, s: Double)] = [], wakes: [Double] = []
         func toMin(_ c: String?) -> Double? {
@@ -357,16 +401,8 @@ public struct NightPlan {
             if i <= 28, h > 0, let s = ser[d], !(e.bool("sleepEst") ?? false) { pairs.append((h, s)) }
             if i <= 28, let w = toMin(e["wakeClock"]?.string) { wakes.append(w) }
         }
-        let stored = records.object("settings:sleepNeed")?.number("h").flatMap { $0 > 0 ? $0 : nil }
-        let storedNeed = stored.map { max(7, min(9, $0)) } ?? 8
-        var need = storedNeed
-        learnedWrite = nil
-        if pairs.count >= 7 {
-            let sc = pairs.map(\.s).sorted(), q = sc[Int(Double(sc.count) * 0.75)]
-            let best = JS.median(pairs.filter { $0.s >= q }.map(\.h))!
-            need = max(7, min(9, JS.round(best * 4) / 4))
-            if need != stored { learnedWrite = need }
-        }
+        learnedWrite = Self.look(day: day, records: records, sr: sr, content: content)
+        let need = Signal.sleepNeed(learnedWrite?.h ?? records.object("settings:sleepNeed")?.number("h"))
         self.need = need
         var pred: Double? = nil
         if pairs.count >= 7 {

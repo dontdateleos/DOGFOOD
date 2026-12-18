@@ -152,6 +152,24 @@ public enum Readiness {
     /// learnWeights: each session's outcome against the components that morning, moving each
     /// weight a little way from its prior. Nil (use the priors) when there is too little.
     public static func learnWeights(asOf date: String, _ inp: SignalInputs) -> Learned? { learnState(asOf: date, inp).learned }
+    /// How each session of the last year went against the others of its kind (lift, run), in
+    /// spreads from that kind's mean: the outcomes learnWeights reads, for SleepNeed's training test.
+    public static func outcomeSeries(asOf date: String, _ inp: SignalInputs) -> [(date: String, y: Double)] {
+        let win = Signal.build(asOf: date, span: 365, inp)
+        var idxOf: [String: Int] = [:]; for (i, d) in win.dates.enumerated() { idxOf[d] = i }
+        let raw = Signal.performanceOutcomes(inp.sessions, dates: win.dates, entry: { win.entries[$0] }, idxOf: idxOf,
+                                             skipWeeks: Signal.skipWeeks(inp.sessions, inp), inp)
+        var out: [(date: String, y: Double)] = []
+        for kind in ["lift", "run"] {
+            let these = raw.filter { $0.kind == kind }
+            let v = these.map(\.r)
+            guard v.count >= 4 else { continue }
+            let m = Signal.sum(v) / Double(v.count), sd = Signal.sd(v, m)
+            guard sd != 0, !sd.isNaN else { continue }
+            for o in these { out.append((o.date, max(-3, min(3, (o.r - m) / sd)))) }
+        }
+        return out
+    }
     /// learnWeights and, when it gives nil, how many sessions it had (the "6 so far" the
     /// settings readout shows: _learnedCache.n; 0 where the app leaves it unset).
     public static func learnState(asOf date: String, _ inp: SignalInputs) -> (learned: Learned?, n: Int) {
