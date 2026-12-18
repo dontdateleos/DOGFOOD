@@ -20,9 +20,9 @@ on:
   workflow_dispatch:
     inputs:
       app:
-        description: "Which app: swift (native/, version 2.0) or web (the Capacitor app)"
+        description: "swift (native/, version 2.0), web (the Capacitor app), or status (only reads what App Store Connect says about the latest builds; uploads nothing)"
         type: choice
-        options: [swift, web]
+        options: [swift, web, status]
         default: swift
 concurrency: testflight
 jobs:
@@ -320,3 +320,42 @@ jobs:
       - name: Forget the key
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+  status:
+    # Reads only: the latest builds of the app, their processing and TestFlight states, and why a
+    # build can't be tested (export compliance, beta review, expiry). Nothing is changed or sent.
+    if: inputs.app == 'status'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask App Store Connect about the latest builds
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          node - <<'JS'
+          const { KEY_ID, ISSUER, P8 } = process.env, c = require("crypto");
+          const b64u = b => Buffer.from(b).toString("base64url");
+          const now = Math.floor(Date.now() / 1000);
+          const head = b64u(JSON.stringify({ alg:"ES256", kid:KEY_ID.trim(), typ:"JWT" })), body = b64u(JSON.stringify({ iss:ISSUER.trim(), iat:now, exp:now + 600, aud:"appstoreconnect-v1" }));
+          const sig = c.sign("sha256", Buffer.from(`${head}.${body}`), { key:c.createPrivateKey(P8.trim()), dsaEncoding:"ieee-p1363" });
+          const H = { Authorization:`Bearer ${head}.${body}.${b64u(sig)}` };
+          const get = async u => { const r = await fetch("https://api.appstoreconnect.apple.com" + u, { headers:H }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(r.status + " " + JSON.stringify(j).slice(0, 400)); return j; };
+          (async () => {
+            const app = (await get("/v1/apps?filter[bundleId]=com.touringgroup.dogfood")).data[0];
+            console.log("app:", app.attributes.name, app.id);
+            const b = await get(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=6&include=preReleaseVersion,buildBetaDetail,betaAppReviewSubmission`);
+            const inc = Object.fromEntries((b.included || []).map(x => [x.type + ":" + x.id, x]));
+            for (const d of b.data) {
+              const a = d.attributes, rel = k => { const r = d.relationships?.[k]?.data; return r && inc[r.type + ":" + r.id]; };
+              const v = rel("preReleaseVersion")?.attributes?.version, bd = rel("buildBetaDetail")?.attributes || {}, rv = rel("betaAppReviewSubmission")?.attributes;
+              console.log(JSON.stringify({ version:v, build:a.version, uploaded:a.uploadedDate, processing:a.processingState, expired:a.expired,
+                usesNonExemptEncryption:a.usesNonExemptEncryption, minOS:a.minOsVersion, internal:bd.internalBuildState, external:bd.externalBuildState,
+                autoNotify:bd.autoNotifyEnabled, betaReview:rv?.betaReviewState ?? null }));
+            }
+            const groups = await get(`/v1/apps/${app.id}/betaGroups?limit=20`);
+            for (const g of groups.data) {
+              const gb = await get(`/v1/betaGroups/${g.id}/builds?limit=5&fields[builds]=version,uploadedDate`);
+              console.log("group:", g.attributes.name, g.attributes.isInternalGroup ? "internal" : "external", "allBuilds:", g.attributes.hasAccessToAllBuilds ?? "?", "latest builds:", gb.data.map(x => x.attributes.version).join(", ") || "none");
+            }
+          })().catch(e => { console.log("::error::" + e.message); process.exit(1); });
+          JS
