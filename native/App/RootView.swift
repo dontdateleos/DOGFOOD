@@ -16,9 +16,6 @@ struct RootView: View {
     @State private var held: Tab? = nil
     /// The tab a swipe just left, until its settle ends.
     @State private var leftTab: Tab? = nil
-    /// A tab picked in the tab bar slides in as a swipe does, from the side it lies on, set
-    /// right beside the open page however far away it is: each page's place on the strip then.
-    @State private var slots: [Tab: Int]? = nil
     /// The pages sit side by side on a strip, each one width and the 28 pt gap on from the last;
     /// `trackX` is the strip's place while paging (a drag or its settle).
     @State private var paging = false
@@ -36,8 +33,6 @@ struct RootView: View {
         GeometryReader { geo in
             ZStack(alignment: .bottom) {
                 theme.paper.ignoresSafeArea()
-                    .onAppear { pageW = geo.size.width + 28 }
-                    .onChange(of: geo.size.width) { _, w in pageW = w + 28 }
                 // While a page is dragged the band stays where it is and turns from this tab's colour
                 // to the next one's with the finger (tabFx.drag's --tb mix), under both pages and the gap.
                 let blend = bandBlend(width: geo.size.width + 28)
@@ -196,11 +191,9 @@ extension RootView {
     }
 
     private func index(_ t: Tab) -> Int { Tab.allCases.firstIndex(of: t) ?? 0 }
-    /// A page's place on the strip: its order, or beside the open page while a tapped tab slides in.
-    private func slot(_ t: Tab) -> Int { slots?[t] ?? index(t) }
 
     /// How far the open tab's page is drawn from its place (0 at rest).
-    var swipeX: CGFloat { paging ? trackX + CGFloat(slot(app.tab)) * pageW : 0 }
+    var swipeX: CGFloat { paging ? trackX + CGFloat(index(app.tab)) * pageW : 0 }
 
     /// The pages drawn: the open tab, and the one beside it while dragged or settling.
     var livePages: [Tab] {
@@ -212,7 +205,7 @@ extension RootView {
     /// Where tab `t`'s page is drawn: on the strip of tabs side by side (one width and the gap
     /// apart) at the drag. Only the strip's place moves, so opening the tab at a release moves
     /// no page.
-    func pageX(_ t: Tab) -> CGFloat { paging ? CGFloat(slot(t)) * pageW + trackX : 0 }
+    func pageX(_ t: Tab) -> CGFloat { paging ? CGFloat(index(t)) * pageW + trackX : 0 }
 
     /// The tab the lines are drawn for: the one left keeps its lines until the swipe has settled
     /// (the web's fieldDrift runs as the page lands), so they are not redrawn under the slide.
@@ -222,20 +215,10 @@ extension RootView {
     func pick(_ t: Tab) {
         if paging {
             var tr = Transaction(); tr.disablesAnimations = true
-            withTransaction(tr) { paging = false; trackX = 0; held = nil; leftTab = nil; contourX = 0; slots = nil }
+            withTransaction(tr) { paging = false; trackX = 0; held = nil; leftTab = nil; contourX = 0 }
             swipeBusy = false; swipeGen += 1
         }
-        // The same move as a swipe that goes through: the page slides in from its side, the tab
-        // bar moves at once, the band turns with the slide, the lines stay until it lands and
-        // then draw in. No colour sweep, rise or intro on top.
-        let from = app.tab
-        guard t != from, !reduce, !app.settingsOpen, app.buildPage == nil, app.trackPage == nil, !app.reviewOpen,
-              !MotionShots.still else { app.switchTab(t); return }
-        let dir = index(t) > index(from) ? 1 : -1
-        var tr = Transaction(); tr.disablesAnimations = true
-        withTransaction(tr) { slots = [from: 0, t: dir]; trackX = 0; paging = true; held = from; leftTab = from }
-        app.switchTab(t, landed: true)
-        settle(at: dir, ms: TabSwipe.settleMs(left: Double(pageW), velocity: 0))
+        app.switchTab(t)
     }
 
     /// The band's colour while a page is dragged: this tab's and the next one's mixed by how far
@@ -243,9 +226,6 @@ extension RootView {
     /// While a swipe that went through settles, the new tab's colour (the mix has reached it).
     func bandBlend(width W: CGFloat) -> Color? {
         guard !app.settingsOpen, W > 0 else { return nil }
-        if let s = slots, let from = s.first(where: { $0.value == 0 })?.key {
-            return Color.mixed(app.theme.band(from), app.theme.band(app.tab), Double(max(0, 1 - min(1, abs(swipeX) / W))))
-        }
         if leftTab != nil { return app.theme.band(app.tab) }
         guard swipeX != 0, let n = peekTab else { return nil }
         return Color.mixed(app.theme.band(app.tab), app.theme.band(n), Double(min(1, abs(swipeX) / W)))
@@ -312,7 +292,7 @@ extension RootView {
         let gen = swipeGen
         withAnimation(.timingCurve(0.18, 0.8, 0.25, 1, duration: ms / 1000)) { trackX = -CGFloat(i) * pageW } completion: {
             guard gen == swipeGen else { return }
-            paging = false; trackX = 0; held = nil; leftTab = nil; slots = nil; swipeBusy = false
+            paging = false; trackX = 0; held = nil; leftTab = nil; swipeBusy = false
         }
     }
 
