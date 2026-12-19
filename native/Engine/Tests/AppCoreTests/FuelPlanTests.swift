@@ -135,6 +135,7 @@ final class FuelPlanTests: XCTestCase {
         let m = MealSheet(day: Self.day(8), records: recs)
         XCTAssertEqual(m.usualNow.map(\.n), ["Oats"])
         XCTAssertEqual(MealSheet(day: Self.day(12), records: recs).usualNow.map(\.n), ["Wrap"])
+        XCTAssertEqual(MealSheet(day: Self.day(12), records: recs).recent.first?.n, "Wrap")
         XCTAssertEqual(m.healthLine("2026-06-17"), "Apple Health: 300 cal, 20 g protein. A meal logged here counts on top unless Health has food within 90 min of it.")
         // Logged today already: not offered again.
         var b = recs; var f = b.object("fuel:2026-06-17")!; f["meals"] = .array([.object(JSONObject([("n", .string("Oats")), ("cal", .number(420)), ("p", .number(18)), ("t", .number(Self.at(7.9)))]))]); b.set("fuel:2026-06-17", .object(f))
