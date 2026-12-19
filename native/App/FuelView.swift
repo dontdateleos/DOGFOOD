@@ -1,5 +1,6 @@
 import SwiftUI
 import AppCore
+import Engine
 
 /* Fuel: the old app's Fuel panel in its Studio look. Nutrition and Hydration as chips; the line
    for the day with the band's pill, Log meal (or Add water), calories against the day's target
@@ -33,14 +34,13 @@ struct FuelView: View {
                     let ins = s.insight(hydration: hydra)
                     InsightLine(text: ins.text, mark: ins.band, theme: theme)
                         .padding(.horizontal, gutter).padding(.top, 36).heroIntro(0).rise(1)
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 8) {
-                            PillButton(title: hydra ? "Add water" : "Log meal", theme: theme, padding: 18) { app.sheet = hydra ? .water : .meal }
-                            ForEach(quick(hydra), id: \.label) { q in QuickChip(label: q.label, theme: theme, action: q.tap) }
-                        }
-                        .padding(.horizontal, gutter)
+                    // No horizontal scroll here (it would fight the tab swipe): chips past the width shrink.
+                    HStack(spacing: 8) {
+                        PillButton(title: hydra ? "Add water" : "Log meal", theme: theme, padding: 18) { app.sheet = hydra ? .water : .meal }
+                            .fixedSize().layoutPriority(1)
+                        ForEach(quick(hydra), id: \.label) { q in QuickChip(label: q.label, theme: theme, action: q.tap) }
                     }
-                    .scrollIndicators(.hidden).scrollClipDisabled()
+                    .padding(.horizontal, gutter).frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 34).heroIntro(1).rise(1)
                     figure(label: hydra ? s.waterTitle : "Calories", big: hydra ? s.waterDrunk : s.calories,
                            of: hydra ? nil : s.calorieTarget, fraction: hydra ? s.waterFraction : s.calorieFraction,
@@ -165,12 +165,12 @@ struct FuelView: View {
             }
         }
         if !m.yesterday.isEmpty && m.meals(today).isEmpty {
-            out.append(Quick(label: "+ Same as yesterday") {
+            out.insert(Quick(label: "+ Yesterday") {
                 app.write([m.quick(m.yesterday, on: today, nowMs: Date().timeIntervalSince1970 * 1000)])
                 app.showToast("Yesterday\u{2019}s meals added.", undo: undo)
-            })
+            }, at: 0)
         }
-        return out
+        return Array(out.prefix(2))
     }
 
     /// A hairline with the part done drawn over it, 3 pt thick.
