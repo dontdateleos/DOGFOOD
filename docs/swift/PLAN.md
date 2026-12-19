@@ -486,4 +486,7 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   (`onChange(of: peek)` beside their `onAppear`); band sweep and lines are RootView's. Each tab keeps its
   scroll (the lines jump to the opened page's offset, `ContourScroll.jump`, `tabOpen`) and its own
   chips and segments. Hidden pages run no band sweep (`tabHidden`). Settings goes over the pages
-  instead of taking them down.
+  instead of taking them down. CI `tabs`, longest frame after a tap (display link, simulator): repeat
+  visits 33 to 90 ms (was 59 to 125), first visits of Recover and Build 34 to 124 (was 98 to 280). The
+  app's first tap of all still has one long frame (90 to 300 ms), not the page. The count-ups now show
+  on a tap (the old stall had swallowed most of them).
