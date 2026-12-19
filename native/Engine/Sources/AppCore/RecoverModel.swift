@@ -39,6 +39,12 @@ public struct RecoverScreen {
     public let trainStreak: (n: Int, thisWeek: Int, need: Int, frozen: Int)
     public let sleepStreak: Int
     public let mind: (today: Double, week: [Double], weekTotal: Double, streak: Int)
+    /// What would help most today, sleep timing, today's session as Charge changed it, and the
+    /// body (injuries, mobility): RecoverMore.swift.
+    public let help: Help?
+    public let timing: Timing?
+    public let session: Session?
+    public let body: [BodyRow]
     /// Writes the app makes when it reads Recover: the morning Charge it kept, a newly learned sleep need.
     public let writes: [(key: String, value: JSONValue)]
 
@@ -75,6 +81,13 @@ public struct RecoverScreen {
         trainStreak = Self.trainStreak(recs, day)
         sleepStreak = Self.sleepStreak(recs, day)
         mind = Self.mind(recs, day)
+        let drivers = ChargeWhy.drivers(r0.sr)
+        help = Self.help(drivers: drivers, plan: np, sessionDone: r0.sessionDone)
+        timing = Self.timing(recs, day: day)
+        let ch = r0.charge.map { JS.round($0.charge) }
+        session = Self.session(records: recs, day: day, charge: ch, band: Band.of(ch, early: r0.early, target: false),
+                               learned: r0.sr.available ? r0.sr.learned : nil, sessionDone: r0.sessionDone)
+        body = Self.body(records: recs, day: day, muscleFatigue: drivers.contains { $0.k == "localFatigue" && $0.pts <= -1 })
     }
 
     // MARK: Charge
@@ -141,9 +154,10 @@ public struct RecoverScreen {
                 let when = d == day.today ? "This morning" : d == Day.shift(day.today, -1) ? "From yesterday" : "From " + Self.weekdayName(d)
                 out.append(Row(key: "rhr", icon: "heart", title: "Resting heart rate", sub: when, value: "\(JS.str(h)) bpm"))
             }
+            out.append(Self.tomorrowRow(plan: plan, hm: hm))
             return out
         case .sleep:
-            var out: [Row] = []
+            var out: [Row] = [Self.timingRow(timing)]
             if let bed = plan.bed { out.append(Row(key: "bed", icon: "moon", title: "Lights out by \(bed)", sub: "For \(hm(plan.need)) of sleep", value: "")) }
             // The sleep need everything here measures against (SleepNeed), and how sure it is.
             let settled = Pillars.sleepNeedWords(records).learning.isEmpty
@@ -341,6 +355,10 @@ public struct NightPlan {
     public var wake: String?
     public var bed: String?
     public var pred: Double?
+    /// Nights the prediction stands on (of the last 28, measured, with a morning score), and
+    /// whether longer nights have clearly gone with higher mornings (the slope up, r over 0.15).
+    public var nights = 0
+    public var predSure = false
     /// The sleep need to keep after this week's look at the signs of debt (SleepNeed), when there was one.
     public var learnedWrite: SleepNeed.Stored?
 
@@ -408,11 +426,13 @@ public struct NightPlan {
         let need = Signal.sleepNeed(learnedWrite?.h ?? records.object("settings:sleepNeed")?.number("h"))
         self.need = need
         var pred: Double? = nil
+        nights = pairs.count
         if pairs.count >= 7 {
             let mh = pairs.reduce(0) { $0 + $1.h } / Double(pairs.count), ms = pairs.reduce(0) { $0 + $1.s } / Double(pairs.count)
-            var sxy = 0.0, sxx = 0.0
-            for p in pairs { sxy += (p.h - mh) * (p.s - ms); sxx += (p.h - mh) * (p.h - mh) }
+            var sxy = 0.0, sxx = 0.0, syy = 0.0
+            for p in pairs { sxy += (p.h - mh) * (p.s - ms); sxx += (p.h - mh) * (p.h - mh); syy += (p.s - ms) * (p.s - ms) }
             pred = max(0, min(100, JS.round(ms + (sxx > 0 ? sxy / sxx : 0) * (need - mh))))
+            predSure = sxx > 0 && syy > 0 && sxy > 0 && sxy / (sxx * syy).squareRoot() > 0.15
         }
         self.pred = pred
         let wake = JS.median(wakes)
