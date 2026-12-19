@@ -154,4 +154,12 @@ final class FuelPlanTests: XCTestCase {
         XCTAssertTrue(f.waterSub.hasSuffix("for your 95 min run at 25\u{00B0}"))
         XCTAssertEqual(MealSheet(day: RecoverFuelTests.day, records: b).usualNow.map(\.n), ["Flat white", "Oats"])
     }
+
+    func testMoreDetailsRows() {
+        // The sample has no week of meals: no energy availability row, and no body trend on Fuel.
+        let f = FuelScreen(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: Self.content)
+        let keys = f.rows(hydration: false, more: true).map(\.key)
+        XCTAssertFalse(keys.contains("ea")); XCTAssertFalse(keys.contains("body"))
+        XCTAssertNil(f.ea.ea)
+    }
 }
