@@ -11,6 +11,8 @@ import AppCore
                                    open on this screen (onboarding: Train, launched without -PMSample
                                    and with -PMInMemory, so the store is empty and the first run shows)
                                    launch: the launch curtain held on one frame (the launch image's picture)
+                                   planmid, planlow: Plan scrolled to its block, or its skills and tests;
+                                   metricweight: Progress › Weight with the body trend
      -PMCurtainMs 450              with -PMScreen launch: the frame this many ms into the curtain
      -PMInMemory YES               a store that is not kept
 
