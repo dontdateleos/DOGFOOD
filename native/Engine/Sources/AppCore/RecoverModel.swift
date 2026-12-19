@@ -2,13 +2,13 @@ import Foundation
 import Engine
 import StoreCore
 
-/* Recover (the old app's Recover tab, recPaint): Charge, Sleep, Streak and Mind, Today and Week.
+/* Recover (the old app's Recover tab, recPaint): Charge and Sleep, Today and Week.
    Charge shows the score out of 100 with its gauge of fifty ticks and your normal, the band's
    word and one sentence, and the two readings that feed it (sleep, resting heart rate). Sleep
-   shows last night against your need, a bedtime and training against sleep; Streak the
-   check-in, training and sleep streaks; Mind today's meditation minutes. */
+   shows last night against your need, a bedtime and training against sleep. The training
+   streak lives on Train's Week (`trainStreak`); Streak and Mind chips were cut (CUTS.md). */
 public struct RecoverScreen {
-    public enum Chip: String, CaseIterable { case charge, sleep, streak, mind }
+    public enum Chip: String, CaseIterable { case charge, sleep }
     public struct Row: Equatable { public var key: String, icon: String, title: String, sub: String, value: String? }
     public struct Hero: Equatable {
         public var title: String, figure: String, button: String
@@ -35,10 +35,6 @@ public struct RecoverScreen {
     public let rhr: Double?
     let rhrDate: String?
     public let plan: NightPlan
-    public let checkins: (n: Int, todayDone: Bool, week: [Bool])
-    public let trainStreak: (n: Int, thisWeek: Int, need: Int, frozen: Int)
-    public let sleepStreak: Int
-    public let mind: (today: Double, week: [Double], weekTotal: Double, streak: Int)
     /// What would help most today, sleep timing, today's session as Charge changed it, and the
     /// body (injuries, mobility): RecoverMore.swift.
     public let help: Help?
@@ -77,10 +73,6 @@ public struct RecoverScreen {
         }
         sleepWeek = sw; self.rhr = rhr; self.rhrDate = rhrDate
         night = recs.object("entry:\(day.today)")
-        checkins = Self.checkins(recs, day)
-        trainStreak = Self.trainStreak(recs, day)
-        sleepStreak = Self.sleepStreak(recs, day)
-        mind = Self.mind(recs, day)
         let drivers = ChargeWhy.drivers(r0.sr)
         help = Self.help(drivers: drivers, plan: np, sessionDone: r0.sessionDone)
         timing = Self.timing(recs, day: day)
@@ -104,10 +96,6 @@ public struct RecoverScreen {
         case .sleep:
             return Hero(title: "Sleep", figure: last > 0 ? hm(last) : "Not logged", button: last > 0 ? "Edit night" : "Check in",
                         band: Band.of(pillars.sleep, early: false, target: true))
-        case .streak:
-            return Hero(title: "Check-ins", figure: plural(checkins.n, "day"), button: checkins.todayDone ? "Done today" : "Check in", band: nil)
-        case .mind:
-            return Hero(title: "Mind", figure: "\(JS.str(mind.today)) min", button: "Start", band: nil)
         }
     }
 
@@ -123,12 +111,6 @@ public struct RecoverScreen {
         case .sleep:
             if last == 0 { return ("", "Check in to add last night.") }
             return ("", (Band.say("sleep", pillars.sleep)?.p ?? "") + (estimated ? " Estimated." : ""))
-        case .streak:
-            return (checkins.todayDone ? "Checked in today" : "Not checked in yet", "")
-        case .mind:
-            if mind.today >= Self.mindDay { return ("Done for today", "") }
-            if mind.today > 0 { return ("", "A few more minutes gets you to \(Int(Self.mindDay)).") }
-            return ("", "Three minutes counts as a day.")
         case .charge:
             guard charge != nil else { return ("", "Check in and it shows up here.") }
             if readings.sessionDone {
@@ -166,14 +148,6 @@ public struct RecoverScreen {
             let sub = B.score != nil ? (B.acwr.map { "Training \(JS.str(JS.round($0 * 100)))% of your usual week" } ?? "Not enough training logged to compare") : "Needs three nights of sleep logged"
             out.append(Row(key: "balance", icon: "scale", title: "Training and sleep", sub: sub, value: B.score.map(JS.str) ?? "-"))
             return out
-        case .streak:
-            let t = trainStreak
-            return [Row(key: "train", icon: "flame", title: "Training streak",
-                        sub: "\(t.thisWeek) of \(t.need) sessions this week" + (t.frozen > 0 ? " \u{00B7} \(plural(t.frozen, "week")) paused" : ""), value: plural(t.n, "week")),
-                    Row(key: "sleepstreak", icon: "moon", title: "Sleep streak", sub: "Week averaging 7 h or more", value: plural(sleepStreak, "night"))]
-        case .mind:
-            return [Row(key: "mindweek", icon: "flame", title: "Mind streak", sub: "\(Int(Self.mindCounts)) min or more a day", value: plural(mind.streak, "day")),
-                    Row(key: "mindlog", icon: "plus", title: "Log minutes", sub: "From another app", value: "")]
         }
     }
 
@@ -195,10 +169,6 @@ public struct RecoverScreen {
             let lg = vals.compactMap { $0 }.filter { $0 > 0 }
             return Bars(title: "Sleep", note: lg.isEmpty ? "Nothing logged this week" : "Average " + hm(lg.reduce(0, +) / Double(lg.count)), values: vals, labels: weekLabels,
                         line: plan.need, lineLabel: hm(plan.need), text: vals.map { v in v.flatMap { $0 > 0 ? hmShort($0) : nil } ?? "" }, today: todayIndex)
-        case .mind:
-            return Bars(title: "Minutes", note: mind.weekTotal > 0 ? "\(JS.str(mind.weekTotal)) of \(Int(Self.mindWeek)) this week" : "Nothing logged yet", values: mind.week,
-                        labels: weekLabels, line: Self.mindDay, lineLabel: "\(Int(Self.mindDay)) min", text: mind.week.map { $0 > 0 ? JS.str(JS.round($0)) : "" }, today: todayIndex)
-        case .streak: return nil
         }
     }
 
@@ -243,7 +213,6 @@ public struct RecoverScreen {
                 tip = fix.replacingOccurrences(of: #"^.*\.\s"#, with: "", options: .regularExpression)
             } else { tip = under >= 2 ? "More nights of 7 h or more would lift it." : "A steady week. Keep it going." }
             return Recap(rows: rows, tip: tip)
-        default: return nil
         }
     }
 
@@ -259,9 +228,7 @@ public struct RecoverScreen {
     static func dayLetter(_ d: String) -> String { ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"][Day.weekdayMon0(d)] }
     static func weekdayName(_ d: String) -> String { ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][Day.weekdayMon0(d)] }
 
-    // MARK: streaks and minutes
-
-    static let mindDay = 10.0, mindWeek = 70.0, mindCounts = 3.0
+    // MARK: streaks
 
     /// The morning streak (__s2streak): a day counts when its check-in answered drinks or unwell.
     static func checkins(_ r: RecordBag, _ day: AppDay) -> (n: Int, todayDone: Bool, week: [Bool]) {
@@ -284,7 +251,8 @@ public struct RecoverScreen {
     }
 
     /// The training streak: weeks in a row with two or more sessions; a week ill or hurt is paused.
-    static func trainStreak(_ r: RecordBag, _ day: AppDay) -> (n: Int, thisWeek: Int, need: Int, frozen: Int) {
+    /// Shown on Train's Week (`trainStreakLine`).
+    public static func trainStreak(_ r: RecordBag, _ day: AppDay) -> (n: Int, thisWeek: Int, need: Int, frozen: Int) {
         let need = 2
         var cnt: [String: Int] = [:]
         for s in Readings.sessions(r) where (s.type == "strength" || s.type == "run") && !s.date.isEmpty { cnt[Day.weekStart(s.date), default: 0] += 1 }
@@ -322,29 +290,10 @@ public struct RecoverScreen {
         return max(v * pow(0.5, days / (inj.number("halfLife").flatMap { $0 != 0 ? $0 : nil } ?? 14)), floor)
     }
 
-    /// The sleep streak: nights of 6 h or more whose seven nights average 7 h or more.
-    static func sleepStreak(_ r: RecordBag, _ day: AppDay) -> Int {
-        func h(_ i: Int) -> Double? { let v = r.object("entry:\(Day.shift(day.today, -i))")?.number("durationHrs"); return (v ?? 0) > 0 ? v : nil }
-        var n = 0
-        for i in 0..<400 {
-            guard let t = h(i) else { if i == 0 { continue }; break }
-            let xs = (i..<(i + 7)).compactMap(h)
-            if t >= 6 && !xs.isEmpty && xs.reduce(0, +) / Double(xs.count) >= 7 { n += 1 } else { break }
-        }
-        return n
-    }
-
-    /// Meditation minutes: your own (mind:<date>) plus what Apple Health wrote (mindfulMin).
-    static func mind(_ r: RecordBag, _ day: AppDay) -> (today: Double, week: [Double], weekTotal: Double, streak: Int) {
-        func total(_ d: String) -> Double {
-            let own = (r.object("mind:\(d)")?.objects("sessions") ?? []).reduce(0) { $0 + ($1.number("min") ?? 0) }
-            let hl = max(0, r.object("entry:\(d)")?.number("mindfulMin") ?? 0)
-            return own + hl
-        }
-        let week = day.weekDates.map { $0 > day.today ? 0 : total($0) }
-        var streak = 0
-        for i in 0..<60 { if total(Day.shift(day.today, -i)) >= mindCounts { streak += 1 } else if i > 0 { break } }
-        return (total(day.today), week, week.reduce(0, +), streak)
+    /// Train's Week line: "3-week streak · 1 of 2 sessions this week" (paused weeks said too).
+    public static func trainStreakLine(_ r: RecordBag, _ day: AppDay) -> String {
+        let t = trainStreak(r, day)
+        return "\(t.n)-week streak \u{00B7} \(t.thisWeek) of \(t.need) sessions this week" + (t.frozen > 0 ? " \u{00B7} \(t.frozen) \(t.frozen == 1 ? "week" : "weeks") paused" : "")
     }
 }
 

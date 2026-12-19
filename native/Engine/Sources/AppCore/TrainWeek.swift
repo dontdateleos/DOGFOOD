@@ -4,7 +4,7 @@ import StoreCore
 
 /* Train › Week (the old app's Studio Week view): this calendar week's sets against the same days
    last week (stTrainHero), sets a day for 14 days, the seven-day strip from the week board, one
-   line of totals (s2-wkstats) and the Weekly focus row with done out of planned. A day is done
+   line of totals (s2-wkstats), the training streak (moved here from Recover) and the Weekly focus row with done out of planned. A day is done
    when a session on it has a Performance score (performanceForDates), as the old app's week board
    marks it; a session that could not be scored leaves the day as planned or rest. */
 public struct TrainWeek: Equatable {
@@ -25,6 +25,8 @@ public struct TrainWeek: Equatable {
     public var minutes: Int
     public var weekSets: Int
     public var focusTitle: String
+    /// "3-week streak · 1 of 2 sessions this week" (RecoverScreen.trainStreak, paused weeks too).
+    public var streak: String
     public var isEmpty: Bool { sets == 0 && lastWeek == 0 }
 
     /// `readings`: this morning's readings of the same records, when already worked out (their inputs are read).
@@ -74,6 +76,7 @@ public struct TrainWeek: Equatable {
             out.append(Day(date: d, name: names[i], state: state, kinds: programmed || !b.isEmpty ? kinds : [], today: d == t, score: score))
         }
         days = out; planned = pl; done = dn
+        streak = RecoverScreen.trainStreakLine(records, day)
 
         var n = 0, mins = 0.0, ss = 0.0
         for sn in all where dates.contains(sn.string("date") ?? "") {

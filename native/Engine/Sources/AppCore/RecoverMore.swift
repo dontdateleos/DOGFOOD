@@ -2,7 +2,7 @@ import Foundation
 import Engine
 import StoreCore
 
-/* Recover beyond the four chips' figures: what tomorrow's Charge looks like if you sleep your need
+/* Recover beyond the two chips' figures: what tomorrow's Charge looks like if you sleep your need
    tonight, the one thing that would help most today (from what is pulling today's number down),
    how regular your sleep timing is, how today's session was changed when Charge is low, and the
    body: current injuries and mobility, each a tap from logging or doing something about it. */
@@ -11,8 +11,6 @@ extension RecoverScreen {
     public enum Link: String, Equatable {
         /// Recover's own Sleep chip.
         case sleep
-        /// The Mind timer.
-        case mind
         /// Train on a mobility routine (today's planned one, or one picked for today).
         case mobility
         case train
@@ -57,7 +55,7 @@ extension RecoverScreen {
         let bed = plan.bed.map { "Lights out by \($0) tonight." } ?? "In bed at your usual time tonight."
         let wake = plan.wake.map { "Up within half an hour of \($0) tomorrow, weekend too." } ?? "Up at the same time tomorrow, weekend too."
         func h(_ t: String, _ x: String, _ b: String? = nil, _ l: Link? = nil) -> Help { Help(title: t, text: x, button: b, link: l, driver: d.k, pts: d.pts) }
-        let breathe = "Ten slow minutes of breathing helps you settle."
+        let breathe = "A few minutes of slow breathing before bed helps you settle."
         let train = sessionDone ? nil : "Open Train"
         switch d.k {
         case "sleep": return h("An earlier night", "Last night was short. " + bed, "Sleep", .sleep)
@@ -67,11 +65,11 @@ extension RecoverScreen {
         case "fitFatigue": return h("An easy day", "Training is heavier than you have adapted to. Keep today light.", train, train == nil ? nil : .train)
         case "form": return h("A lighter week", "Recent sessions came in under your trend. Ease off for a few days.", train, train == nil ? nil : .train)
         case "localFatigue": return h("Mobility, not load", "The muscles today uses are still recovering. A mobility routine instead, or train something else.", "Mobility", .mobility)
-        case "rhrAcute": return h("A breathing session", "Resting heart rate was high last night. " + breathe, "Start", .mind)
-        case "rhrTrend": return h("A breathing session", "Resting heart rate is above your normal. " + breathe, "Start", .mind)
-        case "hrvAcute": return h("A breathing session", "HRV was low last night. " + breathe, "Start", .mind)
-        case "hrvTrend": return h("A breathing session", "HRV is under your normal. " + breathe, "Start", .mind)
-        case "nadir": return h("A breathing session", "Your heart rate settled late in the night. " + breathe, "Start", .mind)
+        case "rhrAcute": return h("A breathing session", "Resting heart rate was high last night. " + breathe)
+        case "rhrTrend": return h("A breathing session", "Resting heart rate is above your normal. " + breathe)
+        case "hrvAcute": return h("A breathing session", "HRV was low last night. " + breathe)
+        case "hrvTrend": return h("A breathing session", "HRV is under your normal. " + breathe)
+        case "nadir": return h("A breathing session", "Your heart rate settled late in the night. " + breathe)
         case "illnessCh": return h("Rest today", "Breathing rate or skin temperature is up. Rest is the fast way back.", train, train == nil ? nil : .train)
         case "activity": return h("Keep walking easy", "Yesterday was much busier on your feet than usual.")
         case "circadian": return h("Train later", "Sessions soon after waking read lower. A few hours later helps.", train, train == nil ? nil : .train)

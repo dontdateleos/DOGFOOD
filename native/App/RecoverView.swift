@@ -1,10 +1,11 @@
 import SwiftUI
 import AppCore
 
-/* Recover: the old app's Recover panel in its Studio look. Charge, Sleep, Streak and Mind as
-   chips; each shows a figure on the band (Charge with its gauge against your normal), the line
-   under it with the band's pill, one button and the rows; Week shows the week as bars. The
-   numbers come from AppCore's RecoverScreen (Engine readiness and Charge underneath). */
+/* Recover: the old app's Recover panel in its Studio look. Charge and Sleep as chips; each shows
+   a figure on the band (Charge with its gauge against your normal), the line under it with the
+   band's pill, one button and the rows; Week shows the week as bars. Under Charge: what would
+   help, today's session and the body. The training streak is on Train's Week; Streak and Mind
+   were cut (CUTS.md). The numbers come from AppCore's RecoverScreen. */
 struct RecoverView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.tabPeek) private var peek
@@ -23,7 +24,7 @@ struct RecoverView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     TabHeader(theme: theme, tab: .recover, dateLine: "")
-                    PillarTop(theme: theme, tab: .recover, chips: ["Charge", "Sleep", "Streak", "Mind"], chip: $chip, week: $week).rise(0)
+                    PillarTop(theme: theme, tab: .recover, chips: ["Charge", "Sleep"], chip: $chip, week: $week).rise(0)
                     if week, let b = s.week(c) {
                         WeekBars(theme: theme, title: b.title, note: b.note, values: b.values, labels: b.labels, line: b.line, text: b.text, today: b.today)
                             .padding(.horizontal, gutter).padding(.top, 26).rise(1)
@@ -80,7 +81,6 @@ struct RecoverView: View {
             let w = s.writes.filter { app.records[$0.key] != $0.value }
             if !w.isEmpty { app.write(w.map { (key: $0.key, value: Optional($0.value)) }, quiet: true) }
         }
-        .task(id: "\(app.day.today)|\(peek)") { if !peek { MindTimerView.resume(app) } }
     }
 
     private func hero(_ s: RecoverScreen, _ c: RecoverScreen.Chip, _ theme: Theme) -> some View {
@@ -102,7 +102,6 @@ struct RecoverView: View {
                 case "See why": app.sheet = .why
                 case "Edit night": app.sheet = .checkin(editNight: true)
                 case "Check in", "Done today": app.sheet = .checkin(editNight: false)
-                case "Start": app.sheet = .mind
                 default: break
                 }
             }
@@ -173,7 +172,6 @@ struct RecoverView: View {
     private func go(_ l: RecoverScreen.Link) {
         switch l {
         case .sleep: chip = 1; week = false; app.markFresh()
-        case .mind: app.sheet = .mind
         case .water: app.sheet = .water
         case .train: app.switchTab(.train)
         case .mobility: app.trainType = "mobility"; app.switchTab(.train)

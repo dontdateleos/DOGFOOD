@@ -142,9 +142,9 @@ final class WebKitStorageTests: XCTestCase {
         XCTAssertEqual(carry["pm.healthLastSync"], .double(1781673000000))
         XCTAssertEqual(carry["pm.healthWeightSeen"], .string(#"{"checked":"2026-06-17","days":14,"latest":null}"#))
         XCTAssertEqual(carry["pm.lastExport"], .double(1781000000000))
-        XCTAssertEqual(carry["pm.scoreLog.2026-06-17"], .string(#"[{"at":1781650000000,"s":71}]"#))
-        XCTAssertNil(carry["pm.scoreLog.2026-06-01"], "older than the seven days kept")
-        XCTAssertEqual(carry.count, 5)
+        // The score readouts were cut: their samples stay behind.
+        XCTAssertNil(carry["pm.scoreLog.2026-06-17"])
+        XCTAssertEqual(carry.count, 4)
         XCTAssertFalse(carry.values.contains { if case .string(let s) = $0 { return s.contains("access_token") }; return false })
         XCTAssertTrue(OldAppDevice.carry(BackupFile(), today: "2026-06-17").isEmpty)
     }

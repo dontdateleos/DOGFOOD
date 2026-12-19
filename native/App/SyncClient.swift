@@ -3,90 +3,17 @@ import Security
 import AppCore
 import StoreCore
 
-/* Personal sync's reading and writing (AppCore's PersonalSync does the checking and the blocks).
+/* Your own cloud account (Supabase) and its backup. Sign in with email and password; the session
+   tokens are kept in the Keychain and nowhere else. The project's address and its public
+   (publishable) key are read from the app's Info.plist (PMSyncURL, PMSyncKey); with either empty
+   the account says it is not set up and stays off. Nothing is hard-coded here.
 
-   Two places a plan can come from and the summary can go to, as in the old app:
-   - a folder you pick in Files (OneDrive or any other): plan.json is read, export.json written.
-     The folder is kept as a security-scoped bookmark.
-   - your own cloud account (Supabase): sign in with email and password; the session tokens are
-     kept in the Keychain and nowhere else. The project's address and its public (publishable)
-     key are read from the app's Info.plist (PMSyncURL, PMSyncKey); with either empty the cloud
-     part says it is not set up and stays off. Nothing is hard-coded here.
-
-   The on/off switch and the bookkeeping (PersonalSync.State) are device state in UserDefaults;
-   the old app's sync:* keys are not carried over by the import. Coach keys (agent tokens) are
-   not ported.
-
-   The same account also backs up every record key by key (user_data), as the old app's cloud
-   backup does: CloudBackup in AppCore keeps the books, CloudBackupRun runs the passes. */
+   The account backs up every record key by key (user_data), as the old app's cloud backup does:
+   CloudBackup in AppCore keeps the books, CloudBackupRun runs the passes. Personal sync (a coach
+   plan in, a summary out, through the account or a Files folder) was cut (CUTS.md). */
 @MainActor
 final class SyncClient {
     static let shared = SyncClient()
-    private let d = UserDefaults.standard
-
-    var state: PersonalSync.State {
-        get { d.data(forKey: "pm.sync.state").flatMap { try? JSONDecoder().decode(PersonalSync.State.self, from: $0) } ?? .init() }
-        set { d.set(try? JSONEncoder().encode(newValue), forKey: "pm.sync.state") }
-    }
-
-    // MARK: folder
-
-    var folderName: String? {
-        guard let url = folderURL() else { return nil }
-        return url.lastPathComponent
-    }
-    /// A folder picked in Files. iCloud Drive is refused on purpose, as in the old app's plugin.
-    func setFolder(_ url: URL) throws {
-        let ok = url.startAccessingSecurityScopedResource()
-        defer { if ok { url.stopAccessingSecurityScopedResource() } }
-        if Self.isICloud(url) { throw SyncError.message("iCloud Drive isn't used for this. Pick a OneDrive folder instead.") }
-        d.set(try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil), forKey: "pm.sync.folder")
-    }
-    static func isICloud(_ url: URL) -> Bool {
-        let p = url.path
-        if p.contains("com~apple~CloudDocs") || p.contains("Mobile Documents") { return true }
-        return (try? url.resourceValues(forKeys: [.isUbiquitousItemKey]))?.isUbiquitousItem == true
-    }
-    /// The saved folder; a stale bookmark is refreshed.
-    private func folderURL() -> URL? {
-        guard let b = d.data(forKey: "pm.sync.folder") else { return nil }
-        var stale = false
-        guard let url = try? URL(resolvingBookmarkData: b, options: [], relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
-        if stale {
-            let ok = url.startAccessingSecurityScopedResource()
-            defer { if ok { url.stopAccessingSecurityScopedResource() } }
-            if let fresh = try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil) { d.set(fresh, forKey: "pm.sync.folder") }
-        }
-        return url
-    }
-    private func inFolder<T>(_ f: (URL) throws -> T) throws -> T {
-        guard let url = folderURL() else { throw SyncError.message("No folder chosen") }
-        let ok = url.startAccessingSecurityScopedResource()
-        defer { if ok { url.stopAccessingSecurityScopedResource() } }
-        var out: Result<T, Error> = .failure(SyncError.message("Folder unavailable \u{2014} pick it again"))
-        var err: NSError?
-        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &err) { u in out = Result { try f(u) } }
-        if let err { throw err }
-        return try out.get()
-    }
-
-    /// Writes a file beside the old one, then swaps it in, under a writing coordinator, so a
-    /// reader on the other side never sees half a file (the old plugin's writeExport).
-    private func writeInFolder(_ name: String, _ data: Data) throws {
-        guard let folder = folderURL() else { throw SyncError.message("No folder chosen") }
-        let ok = folder.startAccessingSecurityScopedResource()
-        defer { if ok { folder.stopAccessingSecurityScopedResource() } }
-        let dest = folder.appendingPathComponent(name), tmp = folder.appendingPathComponent(".\(name).\(UUID().uuidString).tmp")
-        var coordError: NSError?, failure: Error?
-        NSFileCoordinator().coordinate(writingItemAt: dest, options: .forReplacing, error: &coordError) { url in
-            do {
-                try data.write(to: tmp, options: .atomic)
-                if FileManager.default.fileExists(atPath: url.path) { _ = try FileManager.default.replaceItemAt(url, withItemAt: tmp) }
-                else { try FileManager.default.moveItem(at: tmp, to: url) }
-            } catch { failure = error; try? FileManager.default.removeItem(at: tmp) }
-        }
-        if coordError != nil || failure != nil { throw SyncError.message("Could not write \(name)") }
-    }
 
     // MARK: cloud
 
@@ -209,35 +136,6 @@ final class SyncClient {
         _ = try await rest("/rest/v1/user_data?user_id=eq." + (uid.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? uid), method: "DELETE", prefer: "return=minimal")
     }
 
-    // MARK: plan in, summary out
-
-    /// The newest plan text, from the cloud when signed in, else the folder. nil when there is none.
-    func readPlan() async throws -> String? {
-        if session != nil {
-            let rows = try JSONSerialization.jsonObject(with: try await rest("/rest/v1/plans?select=plan&order=received_at.desc&limit=1")) as? [[String: Any]] ?? []
-            guard let p = rows.first?["plan"] else { return nil }
-            return String(decoding: try JSONSerialization.data(withJSONObject: p), as: UTF8.self)
-        }
-        return try inFolder { u in
-            let f = u.appendingPathComponent("plan.json")
-            // A OneDrive file may be a placeholder: ask for it to be downloaded first.
-            try? FileManager.default.startDownloadingUbiquitousItem(at: f)
-            return FileManager.default.fileExists(atPath: f.path) ? try String(contentsOf: f, encoding: .utf8) : nil
-        }
-    }
-
-    func writeExport(_ value: JSONValue) async throws {
-        let text = JSONWriter.pretty(value)
-        if let s = session {
-            let row: [String: Any] = ["user_id": s.user_id ?? "", "exported_at": ISO8601DateFormatter().string(from: Date()),
-                                      "data": try JSONSerialization.jsonObject(with: Data(text.utf8))]
-            _ = try await rest("/rest/v1/exports?on_conflict=user_id", method: "POST", body: try JSONSerialization.data(withJSONObject: row),
-                               prefer: "resolution=merge-duplicates,return=minimal")
-        } else {
-            try writeInFolder("export.json", Data(text.utf8))
-        }
-        var st = state; st.lastExportAt = Date().timeIntervalSince1970 * 1000; state = st
-    }
 }
 
 enum SyncError: LocalizedError {
