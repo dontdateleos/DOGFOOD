@@ -38,20 +38,22 @@ public enum TrainMore {
         if b.string("type") == "strength", PlanBridge.planner(t.records, content: t.content, today: t.day.today).deloadWeek(t.day.today) {
             return Row(title: "~50% volume", sub: "Deload week \u{00B7} stop 4-5 reps short of failure", meta: "")
         }
-        guard let a = t.records.object("todayAdjustment:\(t.day.today)"), let lever = a.string("lever"), let d = a.number("delta") else { return nil }
+        guard let text = leverText(t.records, today: t.day.today) else { return nil }
+        return Row(title: text, sub: "From an accepted recommendation today \u{00B7} Back to as planned", meta: "")
+    }
+    /// The lever accepted from a card today (todayAdjustment), said short: "-1 rep", "+5% weight".
+    public static func leverText(_ records: RecordBag, today: String) -> String? {
+        guard let a = records.object("todayAdjustment:\(today)"), let lever = a.string("lever"), let d = a.number("delta") else { return nil }
         let sign = d > 0 ? "+" : ""
         let ds = JS.str(d)
-        let text: String?
         switch lever {
-        case "reps": text = "\(sign)\(ds) rep\(abs(d) == 1 ? "" : "s")"
-        case "sets": text = "\(sign)\(ds) set\(abs(d) == 1 ? "" : "s")"
-        case "weight": text = "\(sign)\(ds)% weight"
-        case "distance": text = "\(sign)\(ds)% distance"
-        case "pace": text = d > 0 ? "~\(ds)% slower pace" : "~\(JS.str(abs(d)))% faster pace"
-        default: text = nil
+        case "reps": return "\(sign)\(ds) rep\(abs(d) == 1 ? "" : "s")"
+        case "sets": return "\(sign)\(ds) set\(abs(d) == 1 ? "" : "s")"
+        case "weight": return "\(sign)\(ds)% weight"
+        case "distance": return "\(sign)\(ds)% distance"
+        case "pace": return d > 0 ? "~\(ds)% slower pace" : "~\(JS.str(abs(d)))% faster pace"
+        default: return nil
         }
-        guard let text else { return nil }
-        return Row(title: text, sub: "From an accepted recommendation today \u{00B7} Back to as planned", meta: "")
     }
     /// revertTodayAdjustment: back to the plan as it was built.
     public static func revertAdjustment(today: String) -> [RecordWrite] { [("todayAdjustment:\(today)", nil)] }

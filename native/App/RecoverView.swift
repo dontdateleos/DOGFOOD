@@ -9,7 +9,9 @@ struct RecoverView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.tabPeek) private var peek
     let topInset: CGFloat
-    @State private var chip = 0
+    /// -PMScreen recoversleep: Sleep's chip; recovermore: Charge scrolled to what would help.
+    private static let shot = UserDefaults.standard.string(forKey: "PMScreen")
+    @State private var chip = RecoverView.shot == "recoversleep" ? 1 : 0
     @State private var week = false
 
     var body: some View {
@@ -17,6 +19,7 @@ struct RecoverView: View {
         let s = app.recoverModel(peek: peek)
         let c = RecoverScreen.Chip.allCases[chip]
         GeometryReader { geo in
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     TabHeader(theme: theme, tab: .recover, dateLine: "")
@@ -42,9 +45,15 @@ struct RecoverView: View {
                     } else {
                         hero(s, c, theme).rise(1)
                         VStack(spacing: 0) {
-                            ForEach(s.rows(c), id: \.key) { r in PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value) }
+                            ForEach(s.rows(c), id: \.key) { r in
+                                PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value) {
+                                    // Tomorrow's Charge and sleep timing lead to Sleep's chip.
+                                    if r.key == "tomorrow" { chip = 1; app.markFresh() }
+                                }
+                            }
                         }
                         .padding(.horizontal, gutter).padding(.top, 44).rise(2)
+                        if c == .charge { more(s, theme).rise(3) }
                     }
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 80)
@@ -56,6 +65,12 @@ struct RecoverView: View {
                 }
             }
             .scrollIndicators(.hidden).contourScroll()
+            .task {
+                guard Self.shot == "recovermore" else { return }
+                try? await Task.sleep(for: .milliseconds(600))
+                proxy.scrollTo("rec-help", anchor: .top)
+            }
+            }
         }
         .background(theme.paper)
         .task(id: "\(app.day.today)|\(app.recordsVersion)|\(app.modelsTick)|\(peek)") {
@@ -94,6 +109,75 @@ struct RecoverView: View {
             .padding(.top, 16).heroIntro(3)
         }
         .padding(.horizontal, gutter).padding(.top, 26)
+    }
+
+    // MARK: what would help, today's session, the body (RecoverMore.swift)
+
+    @ViewBuilder private func more(_ s: RecoverScreen, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let h = s.help {
+                card(label: "What would help", title: h.title, lines: [h.text], button: h.button, theme) { if let l = h.link { go(l) } }
+                    .padding(.bottom, 34)
+            }
+            if let t = s.session {
+                card(label: "Today\u{2019}s session", title: t.title, lines: t.lines, button: "Open Train", theme) { go(.train) }
+                    .padding(.bottom, 34)
+            }
+            Text("BODY").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).opacity(0.55).padding(.bottom, 8)
+            ForEach(s.body, id: \.key) { b in bodyRow(b, theme) }
+            Rule(theme: theme)
+        }
+        .padding(.horizontal, gutter).padding(.top, 40)
+        .id("rec-help")
+    }
+
+    /// A rule, a small label, the title in thin type, its lines and one black pill.
+    private func card(label: String, title: String, lines: [String], button: String?, _ theme: Theme, action: @escaping () -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Rule(theme: theme)
+            Text(label.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).opacity(0.55).padding(.top, 14)
+            Text(title).studio(28, 300, tracking: -1.1).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, l in
+                Text(l).studio(15, 500).lineSpacing(2).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+            }
+            if let b = button {
+                PillButton(title: b, theme: theme, height: 38, padding: 22, action: action).padding(.top, 16)
+            }
+        }
+    }
+
+    /// An injury (how bad now, out of 10), Log an injury, or a mobility routine: a tap does it.
+    private func bodyRow(_ b: RecoverScreen.BodyRow, _ theme: Theme) -> some View {
+        Button { go(b.link) } label: {
+            VStack(spacing: 0) {
+                Rule(theme: theme)
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(b.title.uppercased()).studio(11, 500, tracking: 0.99)
+                        Text(b.sub).studio(12, 500).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                    Spacer(minLength: 0)
+                    if !b.value.isEmpty { Text(b.value).studio(15, 500).opacity(0.75) }
+                    ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14)
+                }
+                .foregroundStyle(theme.ink).frame(height: 58)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .accessibilityLabel("\(b.title), \(b.sub)\(b.value.isEmpty ? "" : ", " + b.value)")
+    }
+
+    private func go(_ l: RecoverScreen.Link) {
+        switch l {
+        case .sleep: chip = 1; week = false; app.markFresh()
+        case .mind: app.sheet = .mind
+        case .water: app.sheet = .water
+        case .train: app.switchTab(.train)
+        case .mobility: app.trainType = "mobility"; app.switchTab(.train)
+        case .injuryCheck: app.trainSheet = .injuryCheck
+        case .injuryLog: app.trainSheet = .injuryLog
+        }
     }
 
     /// Fifty ticks, every fifth tall, ink up to the charge; 0, your normal and 100 under them.

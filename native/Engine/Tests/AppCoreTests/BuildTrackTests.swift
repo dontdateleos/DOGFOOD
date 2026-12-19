@@ -92,9 +92,10 @@ final class BuildTrackTests: XCTestCase {
     func testTrackTrends() {
         let t = TrackScreen(day: Self.day, records: Self.records, content: Self.content)
         let h = t.hero(.charge)
-        XCTAssertEqual(h.kicker, "Charge \u{00B7} latest")
-        XCTAssertEqual(h.figure, "12 / 100")
-        XCTAssertEqual(h.caption, "Charge is up 1 on last week.")
+        XCTAssertEqual(h.kicker, "Charge \u{00B7} 28-day average")
+        XCTAssertEqual(h.figure, "47 / 100")
+        XCTAssertEqual(h.caption, "Your average over the last 28 days.")
+        XCTAssertEqual(t.hero(.weight).kicker, "Weight \u{00B7} latest")
         XCTAssertEqual(h.label, "Charge \u{00B7} last 28 days")
         XCTAssertEqual(h.dots, 6); XCTAssertEqual(h.dot, 0)
         XCTAssertEqual(h.bars.last, 12)

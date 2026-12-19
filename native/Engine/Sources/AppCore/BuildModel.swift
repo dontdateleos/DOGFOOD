@@ -2,7 +2,7 @@ import Foundation
 import Engine
 import StoreCore
 
-/* Build (the old app's Plan tab, panel-plan, in its Studio look): the sessions of the last four
+/* Plan (Tab.build; the old app's Plan tab, panel-plan, in its Studio look): the sessions of the last four
    weeks as one big figure against the four before (stBuildHero), the last eight weeks as bars,
    and the rows Block, Program, Goals, Body and Weight with what is in each ("Build: real details under
    each row"). The pages behind the rows are below: the block's weeks, Plan the week (the
@@ -24,9 +24,12 @@ public struct BuildScreen {
     /// settings:blockConfig as the planner left it after reading (the app's getBlockConfig
     /// writes the frozen block lengths and the anchor as it reads).
     public let writes: [(key: String, value: JSONValue?)]
+    /// Plan's goals, block, muscles, bests and tests.
+    public let board: PlanBoard
 
     public init(day: AppDay, records: RecordBag, content: EngineContent) {
         self.day = day
+        board = PlanBoard(day: day, records: records, content: content)
         let t = day.today
         var sess: [String: Int] = [:]
         for k in records.keys(prefix: "training:") {

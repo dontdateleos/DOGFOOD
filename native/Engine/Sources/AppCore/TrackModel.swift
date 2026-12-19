@@ -95,6 +95,11 @@ public struct TrackScreen {
         return a.reduce(0, +) / Double(a.count) - b.reduce(0, +) / Double(b.count)
     }
     static func one(_ x: Double) -> String { JS.str(JS.round(x * 10) / 10) }
+    /// A figure to a tenth, as the rows show it.
+    public static func oneText(_ x: Double) -> String { one(x) }
+    /// The measures the hero shows as a 28-day average rather than the latest reading.
+    static let averaged: Set<Metric> = [.charge, .restingHR, .sleepHrs]
+    static func mean<C: Collection>(_ v: C) -> Double? where C.Element == Double { v.isEmpty ? nil : v.reduce(0, +) / Double(v.count) }
 
     public func hero(_ pick: Metric) -> Hero {
         let k = shown(pick), m = Self.meta(k)
@@ -102,7 +107,9 @@ public struct TrackScreen {
         let vals = Array(raw.suffix(30))
         let last = raw.last
         let noun: [Metric: String] = [.sleepHrs: "nights", .sleepDebt: "nights", .charge: "days", .restingHR: "days", .weight: "weigh-ins", .bodyFat: "readings"]
-        let kicker = m.name + " \u{00B7} " + (k == .sleepHrs ? "last night" : "latest")
+        // Today's figures live on Recover: Charge, resting HR and sleep lead with their 28-day average.
+        let avg = Self.averaged.contains(k)
+        let kicker = m.name + " \u{00B7} " + (avg ? "28-day average" : "latest")
         var n = noun[k] ?? "days"
         if vals.count == 1, n.hasSuffix("s") { n.removeLast() }
         let label = "\(m.name) \u{00B7} last \(vals.count) \(n)"
@@ -111,11 +118,21 @@ public struct TrackScreen {
             let ad = k == .charge ? JS.round(abs(dl)) : JS.round(abs(dl) * 10) / 10
             lead = ad < 0.1 ? "\(m.name) is steady on last week." : "\(m.name) is \(dl > 0 ? "up" : "down") \(JS.str(ad))\(k == .charge ? "" : " " + m.unit) on last week."
         }
+        if avg, let a = Self.mean(raw.suffix(28)) {
+            let b = raw.count >= 35 ? Self.mean(raw.dropLast(28).suffix(28)) : nil
+            if let b {
+                let d = a - b, ad = k == .charge ? JS.round(abs(d)) : JS.round(abs(d) * 10) / 10
+                lead = ad < 0.1 ? "Level with the 28 days before." : "\(d > 0 ? "Up" : "Down") \(JS.str(ad))\(k == .charge ? "" : " " + m.unit) on the 28 days before."
+            } else {
+                lead = "Your average over the last \(min(28, raw.count)) day\(raw.count == 1 ? "" : "s")."
+            }
+        }
         if k == .sleepDebt { lead = "Hours of sleep owed against \(sleepNeedWords.hours) h a night over the last 14 days. A long night pays back half.\(sleepNeedWords.learning)" }
-        let fig = last.map(Self.one) ?? "\u{2013}"
+        let shownValue = avg ? Self.mean(raw.suffix(28)).map { k == .charge ? JS.round($0) : $0 } : last
+        let fig = shownValue.map(Self.one) ?? "\u{2013}"
         let ix = withData.firstIndex(of: k) ?? -1
-        return Hero(kicker: kicker, figure: k == .charge && last != nil ? fig + " " + m.unit : fig,
-                    unit: k == .charge || last == nil ? nil : m.unit,
+        return Hero(kicker: kicker, figure: k == .charge && shownValue != nil ? fig + " " + m.unit : fig,
+                    unit: k == .charge || shownValue == nil ? nil : m.unit,
                     caption: lead.isEmpty ? "Log a few days and this fills in." : lead, label: label, bars: vals,
                     dots: withData.count > 1 && ix >= 0 ? withData.count : 0, dot: ix, large: k == .charge && last != nil)
     }

@@ -156,6 +156,11 @@ public struct MusclesScreen {
         /// The productive range and the mark, as fractions of the scale (nil: no range for it).
         public var band: ClosedRange<Double>?
         public var mark: Double
+        /// The week's sets and the productive range in sets (what Plan reads for the weekly aim).
+        public var setsValue: Double = 0
+        public var aim: ClosedRange<Double>? = nil
+        /// Lifted at all (not only stretched).
+        public var lifted = false
     }
     public let rows: [Row]
     public let idle: [String]
@@ -212,9 +217,9 @@ public struct MusclesScreen {
                 let mx = max(lm["mrv"].num ?? hi * 1.25, s1) * 1.08
                 func pc(_ v: Double) -> Double { max(0, min(1, v / mx)) }
                 rows.append(Row(area: a, name: name(a), stretched: stretched, sets: JS.str(s1), word: band == "good" ? "sets" : "sets \u{00B7} \(band)",
-                                band: pc(lo)...pc(hi), mark: pc(s1)))
+                                band: pc(lo)...pc(hi), mark: pc(s1), setsValue: s1, aim: lo <= hi ? lo...hi : nil, lifted: n > 0))
             } else {
-                rows.append(Row(area: a, name: name(a), stretched: stretched, sets: JS.str(s1), word: "sets", band: nil, mark: 0))
+                rows.append(Row(area: a, name: name(a), stretched: stretched, sets: JS.str(s1), word: "sets", band: nil, mark: 0, setsValue: s1, lifted: n > 0))
             }
         }
         self.rows = rows; self.idle = idle

@@ -59,7 +59,8 @@ final class RecoverFuelTests: XCTestCase {
         XCTAssertEqual(s.insight(.charge), "Go light today.")
         XCTAssertEqual(s.rows(.charge), [
             .init(key: "sleep", icon: "moon", title: "Sleep", sub: "7 h last night", value: "80"),
-            .init(key: "rhr", icon: "heart", title: "Resting heart rate", sub: "This morning", value: "53 bpm")])
+            .init(key: "rhr", icon: "heart", title: "Resting heart rate", sub: "This morning", value: "53 bpm"),
+            .init(key: "tomorrow", icon: "moon", title: "Tomorrow morning", sub: "If you sleep 7 h 45, lights out 22:40", value: "~51")])
         XCTAssertEqual(s.writes.map(\.key), ["chargeWoke:2026-06-17", "settings:sleepNeed"])
         let w = s.week(.charge)!
         XCTAssertEqual(w.note, "Average 19")
@@ -71,8 +72,8 @@ final class RecoverFuelTests: XCTestCase {
         let s = RecoverScreen(day: Self.day, records: Self.records, content: Self.content)
         XCTAssertEqual(s.hero(.sleep).figure, "7 h")
         XCTAssertEqual(s.insight(.sleep), "A little under a full night.")
-        XCTAssertEqual(s.rows(.sleep).map(\.title), ["Lights out by 22:40", "Your sleep need", "Training and sleep"])
-        XCTAssertEqual(s.rows(.sleep).map(\.sub), ["For 7 h 45 of sleep", "Still learning from your nights", "Training 71% of your usual week"])
+        XCTAssertEqual(s.rows(.sleep).map(\.title), ["Sleep timing", "Lights out by 22:40", "Your sleep need", "Training and sleep"])
+        XCTAssertEqual(s.rows(.sleep).map(\.sub), ["Needs 5 nights with bed and wake times", "For 7 h 45 of sleep", "Still learning from your nights", "Training 71% of your usual week"])
         XCTAssertEqual(s.rows(.sleep).last?.value, "95")
         XCTAssertEqual(s.hero(.streak).figure, "1 day")
         XCTAssertEqual(s.insight(.streak), "Not checked in yet")
