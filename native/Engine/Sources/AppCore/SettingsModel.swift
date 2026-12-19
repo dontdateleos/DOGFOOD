@@ -135,9 +135,9 @@ public enum BodyMetrics {
         if o["date"] == nil { o["date"] = .string(String(k.dropFirst(12))) }
         return o
     }
-    /// "Updated 14 Jun. Weight is logged in Build › Weight."
+    /// "Updated 14 Jun. Weight is logged in Plan › Weight."
     public static func note(_ r: RecordBag, today: String) -> String {
-        let tail = "Weight is logged in Build \u{203A} Weight."
+        let tail = "Weight is logged in Plan \u{203A} Weight."
         guard let d = latest(r, asOf: today)?.string("date") else { return tail }
         let p = d.split(separator: "-").compactMap { Int($0) }
         let m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]

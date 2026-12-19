@@ -1,8 +1,11 @@
 import SwiftUI
 import AppCore
 
-/* Track: the old app's Data tab, Trends view, in its Studio look. A measure's latest figure on
-   the band with how it moved on last week (swipe or tap a row to change it; the dots count the
+/* Progress (Tab.track; the tab was called Track): long-term trends and history. Today's numbers
+   live on Recover, so the hero leads with Charge, resting HR and sleep as a 28-day average against
+   the 28 days before (weight and body fat as the latest); goals and how close you are live on Plan.
+   Below, the old app's Data tab, Trends view, in its Studio look: a measure's figure on
+   the band with how it moved (swipe or tap a row to change it; the dots count the
    measures with data), its last 28 days as bars, then the rows: Recovery (Charge, Resting HR,
    Sleep, Sleep debt) and Body (Weight, Body fat) with a sparkline and the week's change, and
    Performance (Strength score, VO2 max, Running, the skills you chose, the mobility test), and
@@ -151,17 +154,6 @@ struct TrackView: View {
                         // A Trends row picks the figure above and opens its page (#s2detail).
                         if let m = TrackScreen.Metric(rawValue: r.key) { withAnimation(.easeOut(duration: 0.2)) { pick = m }; app.pushTrack("metric:" + m.rawValue) }
                     }
-                }
-            }
-            if !s.goals.isEmpty {
-                Rule(theme: theme).padding(.top, 38)
-                ForEach(s.goals, id: \.label) { g in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(g.label).studio(16, 500)
-                        Text(g.line).studio(13, 500).opacity(0.8)
-                    }
-                    .foregroundStyle(theme.ink).padding(.vertical, 16).frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .leading) { Rectangle().fill(theme.ink).frame(width: 4).offset(x: -8) }
                 }
             }
         }

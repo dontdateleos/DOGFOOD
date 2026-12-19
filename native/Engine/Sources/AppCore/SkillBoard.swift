@@ -290,13 +290,13 @@ public struct SkillBoard {
                 let atDose = adv.weeksAtDose ?? 0
                 subNote = "\(wk) min/week under stretch, \(whereNow).\(atDose > 0 ? " \(atDose) week\(atDose == 1 ? "" : "s") at the full dose." : "")"
             }
-            return box(sg.levelIndex, levels.count, levels[min(sg.levelIndex, levels.count - 1)], adv, subBar: subBar, subFloor: floor / target * 100, subNote: subNote)
+            return box(sg.levelIndex, levels.count, levels[max(0, min(sg.levelIndex, levels.count - 1))], adv, subBar: subBar, subFloor: floor / target * 100, subNote: subNote)
         }
         guard let adv = WeekReview.exerciseAdvance(sg, trees: skillTrees("exercise"), sessions: sessions) else { return nil }
         let gate = Self.gate(t)
         let need = Double(WeekReview.exerciseSkillSessionsToAdvance)
         let sub = adv.action != "top" ? adv.atLevel.flatMap { $0 > 0 ? Double($0) / need * 100 : nil } : nil
-        var b = box(sg.levelIndex - gate, levels.count - gate, levels[min(sg.levelIndex, levels.count - 1)], adv, subBar: sub, subFloor: nil, subNote: nil)
+        var b = box(sg.levelIndex - gate, levels.count - gate, levels[max(0, min(sg.levelIndex, levels.count - 1))], adv, subBar: sub, subFloor: nil, subNote: nil)
         b.forecast = WeekReview.skillForecast(skill: sg.skill, levelIndex: sg.levelIndex, trees: skillTrees("exercise"), sessions: sessions, today: day.today)
         return b
     }

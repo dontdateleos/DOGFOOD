@@ -95,7 +95,7 @@ private struct TrackPageBody: View {
         } else if seg == "blocks" {
             BlocksPageView()
         } else {
-            PageHeader(title: "Track", sub: nil)
+            PageHeader(title: "Progress", sub: nil)
         }
     }
 
