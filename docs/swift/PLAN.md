@@ -492,3 +492,17 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   on a tap (the old stall had swallowed most of them).
 - 2026-12-19: 2.0 (1282) sent to TestFlight on the owner's yes (run 282, e9bc007): tabs kept built, account
   backup on, workout reminders, sleep need on Recover.
+- 2026-12-19: **Fuel fleshed out** (the owner's ask; differs from the web on purpose). Apple Health's food
+  is the base and meals logged here go on top only when Health has no food within 90 min of them
+  (`Pillars.effective`, Health's food times now kept in `fuel:<day>.health.times`; without times, or
+  when the meals here come to more, the larger counts as before; water stays the larger). Nutrition
+  shows "From Apple Health" (its calories, protein and what was added here), the day's training row
+  (carbs in g and g/kg, protein g/kg; fat 20% of calories on long run days up to 30% on rest days, so
+  carbs follow the plan), and a carbs bar under protein. One-tap chips beside Log meal: the meals you
+  usually log around now (twice in 28 days, within 2.5 h) and Same as yesterday; beside Add water:
+  +250 and +500 ml; each with Undo. Timing tips by slot (a morning session: a snack 30 to 60 min
+  before), tomorrow's long or hard run (carbs with dinner), rest days (protein over 3 to 4 meals).
+  Water rises with sweat: 600 ml an hour of running, x1.15 from 20°, x1.35 from 24°, x1.6 from 28°
+  (the weather a watch saves with a workout, now read as `tempC` on runs and workouts), 500 ml an hour
+  of rides, sport and classes a watch recorded; the Water target row says why in one line. Screens
+  `fuelplus`, `hydration`, `mealplus` (AppCore `FuelDemo`, made-up).

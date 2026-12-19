@@ -34,22 +34,34 @@ public struct FuelScreen {
         ea = p.energyAvail7()
         trend = p.bodyTrend()
         days = day.lastSevenDays
-        week = days.map { Pillars.effective(p.fuel($0)) }
-        // BEFORE AND AFTER A BIG SESSION (fuelNudge).
+        week = days.map { p.eaten($0) }
+        // BEFORE AND AFTER A BIG SESSION (the old app's fuelNudge, tied to when the session is):
+        // a morning session gets a snack before rather than a meal 2 to 3 h ahead; after it,
+        // protein and carbs within 2 h; later, tomorrow's long or hard run asks for carbs at dinner;
+        // a rest day spreads protein out.
         let t = targets
         let dt = p.dayType(day.today)
         let done = p.logged.filter { $0.date == day.today && $0.type != "mobility" }
         let last = done.reduce(0.0) { max($0, $1.timestamp ?? 0) }
         let pg = (t.weight ?? 0) > 0 ? max(20, JS.round(0.4 * t.weight! / 5) * 5) : 25
+        let hour = day.hour
+        let tomorrow = p.dayType(Day.shift(day.today, 1))
+        let dinner: (String, String)? = hour >= 14 && (tomorrow == "long" || tomorrow == "quality")
+            ? (tomorrow == "long" ? "Long run tomorrow" : "Hard run tomorrow", "Carbs with dinner tonight, a light breakfast before.") : nil
         var n: (String, String)? = nil
         if !done.isEmpty {
-            n = (last != 0 && day.nowMs - last < 3 * 3_600_000) ? ("Session done", "\(JS.str(pg)) g protein and some carbs in the next 2 h.") : nil
+            n = (last != 0 && day.nowMs - last < 3 * 3_600_000) ? ("Session done", "\(JS.str(pg)) g protein and some carbs in the next 2 h.") : dinner
         } else {
+            let slots = ["am", "pm"].filter { sl in records.object("weekplan:\(day.today):\(sl)").map { ($0.string("type") ?? "rest") != "rest" } ?? false }
+            let soon = slots.first == "am" && hour < 11
+            let before = soon ? "A carb snack 30 to 60 min before" : "Carbs 2 to 3 h before"
             let runMin = p.daySessions(day.today).filter { $0.type == "run" }.map { Pillars.sessionHours($0) * 60 }.max() ?? 0
-            if runMin >= 75 { n = ("Long run today", "Take 30 to 60 g carbs an hour, and drink to thirst.") }
-            else if dt == "long" { n = ("Long run today", "Carbs 2 to 3 h before, protein after.") }
-            else if dt == "quality" { n = ("Hard run today", "Carbs 2 to 3 h before, protein after.") }
-            else if dt == "heavy" { n = ("Heavy lift today", "A carb meal 2 to 3 h before, \(JS.str(pg)) g protein after.") }
+            if runMin >= 75 { n = ("Long run today", soon ? "A carb snack before, then 30 to 60 g carbs an hour." : "Take 30 to 60 g carbs an hour, and drink to thirst.") }
+            else if dt == "long" { n = ("Long run today", before + ", protein after.") }
+            else if dt == "quality" { n = ("Hard run today", before + ", protein after.") }
+            else if dt == "heavy" { n = ("Heavy lift today", (soon ? before : "A carb meal 2 to 3 h before") + ", \(JS.str(pg)) g protein after.") }
+            else if let d = dinner { n = d }
+            else if dt == "rest" { n = ("Rest day", "Protein over 3 to 4 meals, about \(JS.str(pg)) g each.") }
         }
         nudge = n.map { (t: $0.0, p: $0.1) }
     }
@@ -108,10 +120,16 @@ public struct FuelScreen {
             let hy = P.hydration
             return [Row(key: "hscore", title: "Hydration score", sub: hy != nil ? "Against your pace so far" : (P.early ? "Fills in as the day goes on" : "Add water to see it"),
                         value: hy.map(JS.str) ?? "-"),
-                    Row(key: "targets", title: "Water target", sub: targetsSub(hydration: true), value: nil)]
+                    Row(key: "targets", title: "Water target", sub: waterSub, value: nil)]
         }
         var out: [Row] = []
         if let n = nudge { out.append(Row(key: "meal", title: n.t, sub: n.p, value: nil)) }
+        if let pl = planRow { out.append(pl) }
+        if eff.healthCal > 0 {
+            out.append(Row(key: "fromhealth", title: "From Apple Health",
+                           sub: "\(groupedNumber(eff.healthCal)) cal" + (eff.healthProtein > 0 ? " \u{00B7} \(JS.str(JS.round(eff.healthProtein))) g protein" : "")
+                               + (eff.addedCal > 0 ? " \u{00B7} +\(groupedNumber(eff.addedCal)) logged here" : ""), value: nil))
+        }
         let meals = eff.mealCount
         out.append(Row(key: "more", title: more ? "Fewer details" : "More details",
                        sub: meals > 0 ? "\(meals) meal\(meals > 1 ? "s" : ""), \(groupedNumber(eff.cal)) cal\(eff.fromHealth ? " with Health" : "")" : "Score, targets, macros", value: nil))
@@ -156,6 +174,27 @@ public struct FuelScreen {
     public func targetsSub(hydration: Bool) -> String {
         hydration ? toFixed(targets.water / 1000, 1) + " L a day" : "\(groupedNumber(targets.cal)) cal \u{00B7} \(JS.str(targets.protein)) g protein"
     }
+    /// Water target's line: what training adds and why ("2.3 L + 0.9 L for your 95 min run at 24°").
+    public var waterSub: String {
+        guard targets.waterExtra > 0, !targets.waterWhy.isEmpty else { return targetsSub(hydration: true) }
+        let base = targets.water - targets.waterExtra
+        return toFixed(base / 1000, 1) + " L + " + toFixed(targets.waterExtra / 1000, 1) + " L for " + (targets.waterWhy.hasPrefix("planned") ? "today\u{2019}s " + targets.waterWhy.dropFirst(8) : "your " + targets.waterWhy)
+    }
+    /// The day's training and what it asks for: "Long run day", carbs (and per kg) and protein per kg.
+    public var planRow: Row? {
+        guard !targets.dayLabel.isEmpty, targets.carbs > 0 else { return nil }
+        let title = targets.dayLabel.prefix(1).uppercased() + targets.dayLabel.dropFirst()
+        var sub = "\(groupedNumber(targets.carbs)) g carbs"
+        if let w = targets.weight, w > 0 {
+            sub = "Carbs \(groupedNumber(targets.carbs)) g (\(toFixed(targets.carbs / w, 1)) g/kg) \u{00B7} protein \(toFixed(targets.protein / w, 1)) g/kg"
+        } else { sub += " \u{00B7} \(JS.str(targets.protein)) g protein" }
+        return Row(key: "plan", title: title, sub: sub, value: nil)
+    }
+    /// The carbs bar: grams eaten against the day's carbs.
+    public var carbsGrams: Double { eff.hasCarbs ? JS.round(eff.carbs) : 0 }
+    public var carbs: String { eff.hasCarbs ? JS.str(carbsGrams) : "\u{2013}" }
+    public var carbsTarget: String { " / \(groupedNumber(targets.carbs)) g" }
+    public var carbsFraction: Double { min(1, carbsGrams / max(1, targets.carbs)) }
 
     // MARK: Hydration, today
 

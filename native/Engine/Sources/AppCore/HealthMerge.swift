@@ -9,8 +9,8 @@ import StoreCore
    - entry:<day> gets what it has no value for yet (resting HR from the lowest half hour asleep,
      breathing, steps, sleep, wake and bed time, temperature against your own 30 nights), and
      Health's own fields (stages, runs, workouts, SpO2, mindful minutes) refreshed;
-   - fuel:<day>.health holds the food and water a food app wrote (the larger of it and what was
-     logged by hand counts, never both);
+   - fuel:<day>.health holds the food and water a food app wrote, with when each food entry was
+     logged (Pillars.effective adds a meal logged here only when Health has nothing near it);
    - bodymetrics:<day> gets the morning weigh-in unless you saved that day yourself;
    - each run Health saw becomes a logged run (matched to the day's planned run), unless one of
      about the same length is logged already.
@@ -214,8 +214,14 @@ public enum HealthMerge {
         let kcal = n("dietaryKcal"), p = n("dietaryProteinG"), c = n("dietaryCarbsG"), f = n("dietaryFatG"), w = n("dietaryWaterMl")
         guard kcal > 0 || w > 0 else { return nil }
         var rec = cur ?? JSONObject([("meals", .array([])), ("water", .number(0))])
-        if let h = rec.object("health"), h.number("cal") == kcal, h.number("p") == p, (h.number("c") ?? 0) == c, (h.number("f") ?? 0) == f, h.number("waterMl") == w { return nil }
-        rec["health"] = .object(JSONObject([("cal", .number(kcal)), ("p", .number(p)), ("c", .number(c)), ("f", .number(f)), ("waterMl", .number(w)), ("at", .number(nowMs))]))
+        // When each food entry was logged in Health (epoch ms, a minute apart at least): a meal
+        // logged here near one of them is the same meal (Pillars.effective).
+        let times: JSONValue? = d["dietaryTimes"]?.array.map { a in .array(a.compactMap { $0.lenientNumber.map { .number($0) } }) }
+        if let h = rec.object("health"), h.number("cal") == kcal, h.number("p") == p, (h.number("c") ?? 0) == c, (h.number("f") ?? 0) == f, h.number("waterMl") == w,
+           times == nil || h["times"] == times { return nil }
+        var hr = JSONObject([("cal", .number(kcal)), ("p", .number(p)), ("c", .number(c)), ("f", .number(f)), ("waterMl", .number(w)), ("at", .number(nowMs))])
+        if let times { hr["times"] = times }
+        rec["health"] = .object(hr)
         return rec
     }
 

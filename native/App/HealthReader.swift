@@ -84,14 +84,15 @@ final class HealthReader {
             case let i as Int: return .number(i)
             case let n as Double: return .number(n)
             case let a as [[String: Any]]: return .array(a.map { .object(json($0)) })
+            case let a as [Double]: return .array(a.map { .number($0) })
             case let o as [String: Any]: return .object(json(o))
             default: return .null
             }
         }
         let order = ["date", "value", "restingHR", "sleepingHR", "hrNadirFrac", "respiratoryRate", "wristTempC", "weightKg", "bodyFatPct", "steps",
                      "activeCalories", "sleepHours", "deepMin", "remMin", "coreMin", "awakeMin", "bedStart", "wakeAt", "sleepSource",
-                     "mindfulMin", "dietaryKcal", "dietaryProteinG", "dietaryCarbsG", "dietaryFatG", "dietaryWaterMl", "spo2",
-                     "start", "end", "durationMin", "distanceKm", "kind", "kcal", "avgHR", "maxHR", "source", "runs", "workouts"]
+                     "mindfulMin", "dietaryKcal", "dietaryProteinG", "dietaryCarbsG", "dietaryFatG", "dietaryWaterMl", "dietaryTimes", "spo2",
+                     "start", "end", "durationMin", "distanceKm", "kind", "kcal", "avgHR", "maxHR", "tempC", "source", "runs", "workouts"]
         let keys = d.keys.sorted { (order.firstIndex(of: $0) ?? 99, $0) < (order.firstIndex(of: $1) ?? 99, $1) }
         return JSONObject(keys.map { ($0, val(d[$0]!)) })
     }
@@ -183,6 +184,10 @@ private final class Reader: @unchecked Sendable {
             sum(.dietaryWater, HKUnit.literUnit(with: .milli), dayStart, dayEnd, group) { total in
                 if let total = total, total > 0 { set(key, "dietaryWaterMl", Int(total.rounded())) }
             }
+            // When each food entry was logged, so a meal logged here as well is not counted twice (Pillars.effective).
+            foodTimes(dayStart, dayEnd, group) { times in
+                if !times.isEmpty { set(key, "dietaryTimes", times) }
+            }
             // Mindful minutes: sessions meditation apps write to Health, overlapping ones counted once.
             readMindful(dayStart, dayEnd, group) { mins in
                 if let mins = mins, mins > 0 { set(key, "mindfulMin", mins) }
@@ -219,6 +224,7 @@ private final class Reader: @unchecked Sendable {
                         if let k = o.kcal { out["kcal"] = k }
                         if let h = o.avgHR { out["avgHR"] = h }
                         if let h = o.maxHR { out["maxHR"] = h }
+                        if let c = o.tempC { out["tempC"] = c }
                         return out
                     })
                 }
@@ -229,6 +235,7 @@ private final class Reader: @unchecked Sendable {
                         var out: [String: Any] = ["start": iso.string(from: run.start), "durationMin": run.durationMin, "source": run.source]
                         if let km = run.distanceKm { out["distanceKm"] = km }
                         if let hr = run.avgHR { out["avgHR"] = hr }
+                        if let c = run.tempC { out["tempC"] = c }
                         return out
                     })
                 }
@@ -446,8 +453,34 @@ private final class Reader: @unchecked Sendable {
         store.execute(query)
     }
 
-    private struct Run { let start: Date; let end: Date; let durationMin: Double; let distanceKm: Double?; let source: String; let avgHR: Double? }
-    private struct Other { let start: Date; let end: Date; let durationMin: Double; let kind: String; let kcal: Double?; let avgHR: Double?; let maxHR: Double?; let source: String }
+    private struct Run { let start: Date; let end: Date; let durationMin: Double; let distanceKm: Double?; let source: String; let avgHR: Double?; var tempC: Double? = nil }
+    private struct Other { let start: Date; let end: Date; let durationMin: Double; let kind: String; let kcal: Double?; let avgHR: Double?; let maxHR: Double?; let source: String; var tempC: Double? = nil }
+
+    /// The weather a watch saved with an outdoor workout, in °C to a tenth (Fuel's water target).
+    private static func temperature(_ w: HKWorkout) -> Double? {
+        guard let q = w.metadata?[HKMetadataKeyWeatherTemperature] as? HKQuantity, q.is(compatibleWith: .degreeCelsius()) else { return nil }
+        return (q.doubleValue(for: .degreeCelsius()) * 10).rounded() / 10
+    }
+
+    /* FOOD TIMES: when each food entry from another app was logged that day (epoch ms, one a
+       minute at most, 60 at most). Read with the samples, not the statistics, as only they carry a time. */
+    private func foodTimes(_ start: Date, _ end: Date, _ group: DispatchGroup, _ done: @escaping ([Double]) -> Void) {
+        guard let type = HKQuantityType.quantityType(forIdentifier: .dietaryEnergyConsumed) else { return }
+        group.enter()
+        let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate), notMine])
+        let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
+        let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, _ in
+            var out: [Double] = []
+            for s in samples ?? [] {
+                let ms = (s.startDate.timeIntervalSince1970 / 60).rounded(.down) * 60_000
+                if out.last != ms { out.append(ms) }
+            }
+            done(Array(out.prefix(60)))
+            group.leave()
+        }
+        store.execute(query)
+    }
 
     /* Anything Pacemade saved itself. Every reader skips it, so a session logged here and sent to Health
        never comes back as if a watch had recorded it. */
@@ -494,7 +527,7 @@ private final class Reader: @unchecked Sendable {
                     kcal = w.totalEnergyBurned?.doubleValue(for: .kilocalorie()).rounded()
                 }
                 let o = Other(start: w.startDate, end: w.endDate, durationMin: (w.duration / 60).rounded(), kind: self.kindName(w.workoutActivityType),
-                              kcal: kcal, avgHR: hr, maxHR: mx, source: w.sourceRevision.source.name)
+                              kcal: kcal, avgHR: hr, maxHR: mx, source: w.sourceRevision.source.name, tempC: Self.temperature(w))
                 if let i = kept.firstIndex(where: { k in
                     let overlap = min(k.end, o.end).timeIntervalSince(max(k.start, o.start))
                     let shorter = min(k.end.timeIntervalSince(k.start), o.end.timeIntervalSince(o.start))
@@ -538,7 +571,7 @@ private final class Reader: @unchecked Sendable {
                     }
                 }
                 all.append(Run(start: w.startDate, end: w.endDate, durationMin: (w.duration / 60 * 10).rounded() / 10,
-                               distanceKm: roundedKm, source: w.sourceRevision.source.name, avgHR: hr))
+                               distanceKm: roundedKm, source: w.sourceRevision.source.name, avgHR: hr, tempC: Self.temperature(w)))
             }
             let better = { (a: Run, b: Run) -> Bool in
                 if (a.distanceKm != nil) != (b.distanceKm != nil) { return a.distanceKm != nil }
