@@ -411,6 +411,7 @@ struct TrainView: View {
                 if w.isEmpty {
                     Text("No sets yet.").studio(40, 300, tracking: -1.2).padding(.top, 10)
                     Text("Lift something and this week starts adding up.").studio(14, 500).opacity(0.88).padding(.top, 12)
+                    Text(w.streak).studio(14, 500).opacity(0.88).padding(.top, 6)
                 } else {
                     HStack(alignment: .lastTextBaseline, spacing: 8) {
                         Text("\(w.sets)").studio(132, 200, tracking: -7.9).fixedSize()
@@ -419,6 +420,8 @@ struct TrainView: View {
                     }
                     .frame(height: 106).padding(.leading, -6).padding(.top, 8)
                     Text(w.insight).studio(14, 500).opacity(0.88).padding(.top, 13)
+                    // The training streak (moved from Recover).
+                    Text(w.streak).studio(14, 500).opacity(0.88).padding(.top, 6)
                     Text("SETS \u{00B7} LAST 14 DAYS").studio(11, 500, tracking: 1.32).opacity(0.7).padding(.top, 29)
                     let hi = max(1, w.bars.max() ?? 1), H: CGFloat = 113
                     HStack(alignment: .bottom, spacing: 3.2) {

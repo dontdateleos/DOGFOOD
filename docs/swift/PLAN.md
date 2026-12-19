@@ -518,3 +518,25 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   of rides, sport and classes a watch recorded; the Water target row says why in one line. Screens
   `fuelplus`, `hydration`, `mealplus` (AppCore `FuelDemo`, made-up). On the owner's word, More details shows Energy
   availability only once it has a value and no longer shows Body trend (it moves to Progress).
+- 2026-12-19: **Plan and Progress** (the owner: flesh out Build; goals, tests and skills felt hidden). The
+  tab bar reads Train · Fuel · Recover · Plan · Progress (labels only; `Tab.build` and `Tab.track` stay).
+  Plan (`PlanBoard`, AppCore) leads with the main goal: a lift's estimated max (best of the last three
+  sessions), a race time from your runs (Riegel), the longest run or the weekly km, against the target
+  with a bar, and a date only when the last 8 weeks' least-squares trend is moving the right way with
+  three points over two weeks (otherwise it says why: not enough yet, not moving, over a year away);
+  its history as bars with a dashed goal line. Then Goals (Edit), Block (the weeks, the easy week ahead,
+  sessions done this week), Muscles under their weekly aim (lifted muscles, VOLUME_LANDMARKS), Skills &
+  tests (each ladder you work on with its level, next rung and forecast, opening its sheet; Pick/Add a
+  skill; the mobility test opens straight away), Recent bests (open the lift on Progress), and Program,
+  Body, Weight. Progress leads with Charge, resting HR and sleep as a 28-day average against the 28
+  days before (weight and body fat stay latest); its goals list moved to Plan. Shots `planmid`,
+  `planlow`. Also: a skill saved with a negative level no longer crashes its progress box.
+- 2026-12-19: **Trim** (the owner's audit: 1 to 4 and 6, with the moves). Cut Mind (chip, Meditate timer,
+  bell, mindful minutes read, `mind` deep link screen), Recover's Streak chip and the sleep streak
+  (Recover is Charge and Sleep; the training streak is a line on Train's Week, `TrainWeek.streak`
+  from `RecoverScreen.trainStreakLine`), personal sync (AppCore `PersonalSync`, the Sync page, Paste a
+  plan, the Files folder; the account session stays), About's score readouts (AppCore
+  `ScoreReadouts` and the app's score log), and the unused Settings placeholders. Smart rest is a
+  switch on the rest timer now. Old `mind:` and `sync:` records stay in storage and backups. Device
+  state of the cut features is cleared once (`pm.cutTrim1`). Legal and Where your data goes now
+  describe Account & backup instead of personal sync. About 1,250 lines out. CUTS.md lists it.

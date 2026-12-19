@@ -7,9 +7,9 @@ import StoreCore
 
 /* Settings: the old app's Studio settings (the gear), minus cut features (CUTS.md). The list,
    then a page per row: Devices & recovery, Display, Notifications, Backup & data (Export all
-   data through the share sheet, Restore from a file, Report a problem, Sync (personal), Start
-   fresh), About. Words from AppCore's SettingsScreen. Sync (personal) shows once switched on: five
-   taps on the Backup & data title, as in the old app. */
+   data through the share sheet, Restore from a file, Account & backup, Report a problem, Start
+   fresh), About. Words from AppCore's SettingsScreen. Personal sync, the score readouts and the
+   Smart rest switch here were cut or moved (CUTS.md); Smart rest is in the rest timer. */
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
     let topInset: CGFloat
@@ -18,14 +18,8 @@ struct SettingsView: View {
     @State private var exportDoc: BackupDocument? = nil
     @State private var importing = false
     @State private var confirmFresh = false
-    @State private var taps = 0
-    @State private var picking = false
     @State private var email = ""
     @State private var password = ""
-    @State private var syncMsg = ""
-    @State private var pasteOpen = false
-    @State private var pasteText = ""
-    @State private var proposal: String? = nil
     @State private var bmHeight = ""
     @State private var bmFat = ""
     @State private var bmYear = ""
@@ -40,28 +34,18 @@ struct SettingsView: View {
     var body: some View {
         let theme = app.theme
         let page = app.settingsPath.last ?? ""
-        let s: SettingsScreen = {
-            var s = SettingsScreen(records: app.records)
-            if page == "about" {
-                s.scoreLogSummary = ScoreReadouts.summary(app.scoreLog)
-                s.weightsSummary = weightsReadout.summary
-            }
-            return s
-        }()
+        let s = SettingsScreen(records: app.records)
         Group {
             switch page {
             case "": mainPage(theme)
             case "devices", "display", "about": rowsPage(page, s, theme)
             case "notifications": notifications(s, theme)
             case "backup": backup(s, theme)
-            case "sync": sync(theme)
             case "appearance": AppearancePage(topInset: topInset, back: close)
             case "units": units(s, theme)
             case "bodymetrics": bodyMetrics(theme)
             case "health": healthPage(theme)
             case "account": account(theme)
-            case "scorelog": scoreLogPage(theme)
-            case "weights": weightsPage(theme)
             case "push": choice(page, "How hard to push", SettingsScreen.goalProfiles.map { ($0.key, $0.label) }, s.goalProfile, theme) { v in
                 app.write([("settings:goalProfile", .string(v))]) }
             default: textPage(page, theme)
@@ -73,15 +57,11 @@ struct SettingsView: View {
         .fileExporter(isPresented: $exporting, document: exportDoc, contentType: .json, defaultFilename: "dogfood-backup-\(app.day.today).json") { r in
             if case .success = r { app.lastExportMs = app.day.nowMs; show("Exported") }
         }
-        // One file picker for both: a backup file to restore, or the sync folder.
-        .fileImporter(isPresented: Binding(get: { importing || picking }, set: { if !$0 { importing = false; picking = false } }),
-                      allowedContentTypes: picking ? [.folder] : [.json, .plainText]) { r in
-            let folder = picking
-            importing = false; picking = false
+        // A backup file to restore.
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .plainText]) { r in
+            importing = false
             guard case .success(let url) = r else { return }
-            if folder {
-                do { try SyncClient.shared.setFolder(url); syncMsg = ""; show("Folder chosen") } catch { syncMsg = error.localizedDescription }
-            } else { restoreURL = url }
+            restoreURL = url
         }
         .confirmationDialog(RestoreUndo.title, isPresented: Binding(get: { restoreURL != nil }, set: { if !$0 { restoreURL = nil } }), titleVisibility: .visible) {
             Button("Restore") { if let u = restoreURL { restoreURL = nil; show(app.importBackup(u)) } }
@@ -90,7 +70,6 @@ struct SettingsView: View {
         .confirmationDialog("Start fresh?", isPresented: $confirmFresh, titleVisibility: .visible) {
             Button("Erase everything", role: .destructive) { app.startFresh(); app.settingsPath = []; show("Started fresh") }
         } message: { Text("This deletes everything on this phone for good. Export a backup first.") }
-        .sheet(isPresented: $pasteOpen) { pasteSheet(theme) }
         .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete account", role: .destructive) {
                 Task {
@@ -99,7 +78,6 @@ struct SettingsView: View {
                 }
             }
         } message: { Text("This permanently deletes your account and every backup of your data on our server. The data on this phone is not touched.") }
-        .sheet(isPresented: Binding(get: { proposal != nil }, set: { if !$0 { proposal = nil } })) { proposalSheet(theme) }
     }
 
     /// The Devices screenshot shows the connected state, as the web shot does (the simulator has no Health).
@@ -162,8 +140,6 @@ struct SettingsView: View {
                         NativeBridge.refresh(app, now: true)
                     }
                 }
-                toggle("Smart rest", "Rest time set by the lift.", s.smartRest, theme) {
-                    app.write([("settings:smartRest", .string(s.smartRest ? "off" : "on"))]) }
             }
             .padding(.horizontal, gutter).padding(.top, 98)
         }
@@ -180,8 +156,7 @@ struct SettingsView: View {
     }
 
     private func backup(_ s: SettingsScreen, _ theme: Theme) -> some View {
-        let sync = SyncClient.shared
-        return page("Backup & data", theme) {
+        page("Backup & data", theme) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Copies all your data, to move or keep.").studio(14, 500).foregroundStyle(theme.ink)
                 PillButton(title: "Export all data", theme: theme, height: 48, padding: 24, size: 11.5, tracking: 2.3) {
@@ -202,13 +177,9 @@ struct SettingsView: View {
                         show(app.undoRestore())
                     }
                 }
-                ChevronRow(theme: theme, title: "Account & backup", sub: "Optional \u{00B7} not signed in", height: 73, subSize: 13.5, subOpacity: 0.8) { open("account") }
+                ChevronRow(theme: theme, title: "Account & backup", sub: SyncClient.shared.session?.email.map { "Signed in as " + $0 } ?? "Optional \u{00B7} not signed in", height: 73, subSize: 13.5, subOpacity: 0.8) { open("account") }
                 ChevronRow(theme: theme, title: "Report a problem", sub: "Copy diagnostics \u{00B7} nothing is sent", height: 73, subSize: 13.5, subOpacity: 0.8) {
                     UIPasteboard.general.string = s.diagnostics(version: app.version, day: app.day); show("Diagnostics copied")
-                }
-                if sync.state.enabled {
-                    ChevronRow(theme: theme, title: "Sync (personal)", sub: "On \u{00B7} " + (sync.session?.email.map { "signed in as " + $0 } ?? "not signed in"),
-                               height: 73, subSize: 13.5, subOpacity: 0.8) { open("sync") }
                 }
                 Rule(theme: theme)
                 HStack(spacing: 10) {
@@ -219,18 +190,6 @@ struct SettingsView: View {
                 .padding(.top, 14)
             }
             .padding(.horizontal, gutter).padding(.top, 101)
-        }
-        .overlay(alignment: .topLeading) {
-            // The hidden switch: five taps on the title turn personal sync on (and off).
-            Color.clear.frame(width: 300, height: 70).contentShape(Rectangle()).offset(x: 20, y: topInset + 62)
-                .onTapGesture {
-                    taps += 1
-                    if taps >= 5 {
-                        taps = 0
-                        var st = sync.state; st.enabled.toggle(); sync.state = st
-                        show(st.enabled ? "Sync (personal) on" : "Sync (personal) off")
-                    }
-                }
         }
     }
 
@@ -547,63 +506,6 @@ struct SettingsView: View {
         }
     }
 
-    private var weightsReadout: ScoreReadouts.Weights {
-        ScoreReadouts.weights(Readings.inputs(day: app.day, records: app.records, content: app.content), today: app.day.today,
-                              labels: app.content.componentLabels)
-    }
-
-    /// Why the score moved: each time today's number moved, when, from what to what, and why.
-    private func scoreLogPage(_ theme: Theme) -> some View {
-        let moves = ScoreReadouts.moves(app.scoreLog, timeZone: app.day.timeZone)
-        return page("Score changes", theme) {
-            VStack(alignment: .leading, spacing: 0) {
-                Rule(theme: theme).padding(.bottom, moves.isEmpty ? 12 : 4)
-                if moves.isEmpty {
-                    Text("The score has not changed today.").studio(14, 500).lineSpacing(2.6)
-                } else {
-                    ForEach(Array(moves.enumerated()), id: \.offset) { i, m in
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(m.when).studio(12, 500)
-                            Text(m.what).studio(12, 500)
-                        }
-                        .padding(.vertical, 8).frame(maxWidth: .infinity, alignment: .leading)
-                        .overlay(alignment: .bottom) { if i < moves.count - 1 { Rule(theme: theme) } }
-                    }
-                }
-            }
-            .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 96.5)
-        }
-    }
-
-    /// What the score is made of: each part's weight now, against where it started.
-    private func weightsPage(_ theme: Theme) -> some View {
-        let w = weightsReadout
-        return page("The score", theme) {
-            VStack(alignment: .leading, spacing: 0) {
-                Rule(theme: theme).padding(.bottom, 13)
-                ForEach(w.rows ?? [], id: \.key) { r in
-                    HStack(spacing: 8) {
-                        Text(r.label).studio(13, 500).opacity(0.75)
-                        Spacer()
-                        Text("\(r.pct)%").studio(13, 500)
-                        Text(r.arrow).studio(13, 500).frame(width: 14)
-                    }
-                    GeometryReader { g in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(theme.line)
-                            Capsule().fill(theme.ink).frame(width: g.size.width * CGFloat(r.toPct) / 100)
-                            Rectangle().fill(theme.ink).frame(width: 1, height: 9).offset(x: g.size.width * CGFloat(r.fromPct) / 100)
-                        }
-                    }
-                    .frame(height: 3).padding(.top, 3).padding(.bottom, 9)
-                }
-                Text(w.note).studio(14, 500).lineSpacing(2.6).fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, w.rows == nil ? 0 : 8)
-            }
-            .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 83)
-        }
-    }
-
     private func legal() -> [(String?, String)] {
         var out: [(String?, String)] = [(nil, SettingsScreen.legalNote), ("Terms", "")]
         for t in SettingsScreen.terms { out.append((t.0, t.1)) }
@@ -617,51 +519,8 @@ struct SettingsView: View {
             case "datagoes": return ("Where your data goes", SettingsScreen.dataGoes.map { (String?.none, $0) })
             case "legal": return ("Legal", legal())
             case "version": return ("Version", [(nil, "Uptempo \u{03B2} \(app.version)"), (nil, "The Swift app, built beside the current one.")])
-            case "account": return ("Account & backup", [(nil, "Optional. Keeps a copy for a new phone.")])
-            case "health": return ("Connect devices", [(nil, "Apple Health is not connected in the Swift app yet. Your mornings come from what you log.")])
-            case "bodymetrics": return ("Body metrics", [(nil, "Height, year born and body fat are kept from your backup. Editing them is not in the Swift app yet.")])
             default: return (id, [])
             }
-    }
-
-    // MARK: Sync (personal)
-
-    private func sync(_ theme: Theme) -> some View {
-        let c = SyncClient.shared
-        let st = c.state
-        return page("Sync (personal)", theme) {
-            VStack(alignment: .leading, spacing: 12) {
-                if let s = c.session {
-                    line("Cloud", s.email ?? "signed in", theme)
-                } else {
-                    line("Cloud sign-in", c.cloudConfigured ? "" : "not set up in this build", theme)
-                    if c.cloudConfigured {
-                        TextField("Email", text: $email).textContentType(.emailAddress).keyboardType(.emailAddress).textInputAutocapitalization(.never)
-                            .font(Inter.font(15, 400)).padding(10).overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.line))
-                        SecureField("Password (8+ characters)", text: $password).textContentType(.password)
-                            .font(Inter.font(15, 400)).padding(10).overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.line))
-                        HStack(spacing: 10) {
-                            small("Sign in", theme) { Task { await signIn(create: false) } }
-                            small("Create account", theme) { Task { await signIn(create: true) } }
-                        }
-                    }
-                    line("Or a OneDrive folder", c.folderName ?? "No folder chosen", theme)
-                }
-                if !syncMsg.isEmpty { Text(syncMsg).studio(13, 500).foregroundStyle(Color(hex: 0xD4301C)) }
-                if let at = st.lastExportAt {
-                    line("Last export", Date(timeIntervalSince1970: at / 1000).formatted(date: .abbreviated, time: .shortened), theme)
-                }
-                FlowButtons {
-                    if c.session == nil { small(c.folderName == nil ? "Choose folder" : "Change folder", theme) { picking = true } }
-                    small("Export now", theme) { Task { await exportNow() } }
-                    small("Check for plan", theme) { Task { await checkPlan() } }
-                    small("Paste a plan", theme) { pasteOpen = true }
-                    if c.session != nil { small("Sign out", theme) { c.signOut(); syncMsg = ""; show("Signed out") } }
-                    small("Turn off", theme) { var s = c.state; s.enabled = false; c.state = s; app.settingsPath.removeLast(); show("Sync (personal) off") }
-                }
-            }
-            .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 98)
-        }
     }
 
     private func line(_ a: String, _ b: String, _ theme: Theme) -> some View {
@@ -675,111 +534,6 @@ struct SettingsView: View {
         .buttonStyle(.studio)
     }
 
-    private func signIn(create: Bool) async {
-        if let m = await SyncClient.shared.signIn(email: email, password: password, create: create) { syncMsg = m; return }
-        password = ""; syncMsg = ""; show("Signed in")
-        await checkPlan(); await exportNow()
-    }
-
-    private func exportNow() async {
-        let c = SyncClient.shared
-        let v = PersonalSync.buildExport(state: c.state, day: app.day, records: app.records, content: app.content,
-                                         nowISO: ISO8601DateFormatter().string(from: app.clock.now))
-        do { try await c.writeExport(v); syncMsg = ""; show("Exported") } catch { syncMsg = (error as? SyncError)?.text ?? error.localizedDescription }
-    }
-
-    private func checkPlan() async {
-        let c = SyncClient.shared
-        do {
-            guard let text = try await c.readPlan() else { show("No plan yet"); return }
-            take(text)
-        } catch { syncMsg = (error as? SyncError)?.text ?? error.localizedDescription }
-    }
-
-    /// A plan's text: checked, then shown as a proposal if it is new.
-    private func take(_ text: String) {
-        let c = SyncClient.shared
-        var st = c.state
-        if let why = PersonalSync.check(text, state: &st) { c.state = st; syncMsg = why; return }
-        c.state = st
-        if let p = st.pending { syncMsg = ""; proposal = p } else { show("No new plan") }
-    }
-
-    private func pasteSheet(_ theme: Theme) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Paste a plan").studio(22, 400)
-            Text("Paste the plan JSON your coach wrote. It is checked first, then shown as a proposal you can accept or revert.").studio(13, 400)
-            TextEditor(text: $pasteText).font(.system(size: 12, design: .monospaced)).frame(height: 200)
-                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.line))
-            HStack {
-                small("Check plan", theme) { pasteOpen = false; take(pasteText) }
-                small("Cancel", theme) { pasteOpen = false }
-            }
-        }
-        .foregroundStyle(theme.ink).padding(gutter).presentationDetents([.large])
-    }
-
-    private func proposalSheet(_ theme: Theme) -> some View {
-        let c = SyncClient.shared
-        let plan = proposal.flatMap { try? JSONParser.parse($0).object }
-        return ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(plan?.string("title") ?? "New plan").studio(22, 400)
-                if let n = plan?.string("change_note"), !n.isEmpty { Text(n).studio(13, 400) }
-                ForEach(plan.map { PersonalSync.summary($0, today: app.day.today) } ?? [], id: \.self) { Text($0).studio(13, 400) }
-                HStack {
-                    small("Accept", theme) {
-                        guard let plan else { return }
-                        var st = c.state
-                        let prev = st.accepted.flatMap { try? JSONParser.parse($0).object }
-                        let a = PersonalSync.accept(plan, previous: prev, day: app.day, records: app.records, content: app.content)
-                        app.write(a.writes)
-                        st.accepted = proposal; st.pending = nil; st.proposal = "accepted"
-                        st.acceptedId = plan.string("id"); st.acceptedUpdatedAt = plan.string("updated_at"); st.acceptedRevision = plan.number("revision")
-                        c.state = st; proposal = nil
-                        show("\(a.applied) session\(a.applied == 1 ? "" : "s") planned")
-                    }
-                    small("Not now", theme) { proposal = nil }
-                    small("Reject", theme) {
-                        var st = c.state; st.rejectedUpdatedAt = plan?.string("updated_at"); st.pending = nil; st.proposal = "rejected"; c.state = st; proposal = nil
-                    }
-                }
-                Text("Accept changes today and the days ahead. Past days and today\u{2019}s finished session are never touched.").studio(12, 400).opacity(0.7)
-            }
-            .foregroundStyle(theme.ink).padding(gutter)
-        }
-    }
-}
-
-/// Buttons that wrap onto the next line.
-struct FlowButtons<Content: View>: View {
-    @ViewBuilder let content: () -> Content
-    var body: some View {
-        FlowLayout(spacing: 8) { content() }
-    }
-}
-
-struct FlowLayout: Layout {
-    var spacing: CGFloat = 8
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let w = proposal.width ?? 346
-        var x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0
-        for s in subviews {
-            let z = s.sizeThatFits(.unspecified)
-            if x + z.width > w, x > 0 { x = 0; y += row + spacing; row = 0 }
-            x += z.width + spacing; row = max(row, z.height)
-        }
-        return CGSize(width: w, height: y + row)
-    }
-    func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = b.minX, y = b.minY, row: CGFloat = 0
-        for s in subviews {
-            let z = s.sizeThatFits(.unspecified)
-            if x + z.width > b.maxX, x > b.minX { x = b.minX; y += row + spacing; row = 0 }
-            s.place(at: CGPoint(x: x, y: y), proposal: .unspecified)
-            x += z.width + spacing; row = max(row, z.height)
-        }
-    }
 }
 
 /// The backup as a file for the share sheet / Files.

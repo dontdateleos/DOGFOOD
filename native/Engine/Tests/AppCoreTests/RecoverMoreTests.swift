@@ -27,6 +27,17 @@ final class RecoverMoreTests: XCTestCase {
         XCTAssertEqual(s.body[2].sub, "Gentle range of motion for the left knee")
     }
 
+    /// The training streak, now on Train's Week: two sessions a week, a week ill paused (made up).
+    func testTrainStreakLine() {
+        var p: [(String, String)] = []
+        for d in ["2026-06-15", "2026-06-02", "2026-06-04", "2026-05-26", "2026-05-28"] { p.append(("training:\(d):1", #"{"date":"\#(d)","type":"strength"}"#)) }
+        for d in ["2026-06-08", "2026-06-09", "2026-06-10"] { p.append(("entry:\(d)", #"{"date":"\#(d)","unwell":1}"#)) }
+        let r = Self.bag(p)
+        XCTAssertEqual(RecoverScreen.trainStreakLine(r, Self.day), "2-week streak \u{00B7} 1 of 2 sessions this week \u{00B7} 1 week paused")
+        XCTAssertEqual(TrainWeek(day: Self.day, records: r, content: RecoverFuelTests.content).streak, RecoverScreen.trainStreakLine(r, Self.day))
+        XCTAssertEqual(RecoverScreen.trainStreakLine(RecordBag(), Self.day), "0-week streak \u{00B7} 0 of 2 sessions this week")
+    }
+
     func testNothingLoggedIsHonest() {
         let s = RecoverScreen(day: Self.day, records: RecordBag(), content: RecoverFuelTests.content)
         XCTAssertEqual(s.rows(.charge).last, .init(key: "tomorrow", icon: "moon", title: "Tomorrow morning", sub: "Needs 7 nights with a Charge (0 so far)", value: "-"))
@@ -42,7 +53,8 @@ final class RecoverMoreTests: XCTestCase {
         func d(_ k: String, _ p: Double) -> ChargeWhy.Driver { .init(k: k, label: k, pts: p) }
         XCTAssertNil(RecoverScreen.help(drivers: [d("sleep", -0.6), d("form", 2)], plan: plan, sessionDone: false))
         let m = RecoverScreen.help(drivers: [d("rhrAcute", -3), d("sleep", -1.5)], plan: plan, sessionDone: false)
-        XCTAssertEqual(m?.link, .mind); XCTAssertEqual(m?.button, "Start")
+        XCTAssertEqual(m?.title, "A breathing session"); XCTAssertNil(m?.link); XCTAssertNil(m?.button)
+        XCTAssertEqual(m?.text, "Resting heart rate was high last night. A few minutes of slow breathing before bed helps you settle.")
         XCTAssertEqual(RecoverScreen.help(drivers: [d("localFatigue", -2)], plan: plan, sessionDone: false)?.link, .mobility)
         XCTAssertEqual(RecoverScreen.help(drivers: [d("hydration", -2)], plan: plan, sessionDone: false)?.link, .water)
         // After today's session, an easy day has nothing left to open.

@@ -3,6 +3,7 @@ import Observation
 import os
 import SwiftData
 import SwiftUI
+import UserNotifications
 import AppCore
 import Engine
 import Store
@@ -131,14 +132,9 @@ final class AppModel {
             try? ctx.delete(model: StoredRecord.self)
             try? ctx.delete(model: ImportRun.self)
             try? StoreImporter(context: ctx).importBackup(file, source: "sample")
-            // The sample's own score log (scoreLog:<day>, device state the import drops), as the
-            // old app's Bulk Import keeps it, so About reads as it does there.
-            UserDefaults.standard.removeObject(forKey: Self.scoreLogKey(launch.clock.day.today))
-            if let log = file.entries["scoreLog:\(launch.clock.day.today)"]?.array {
-                UserDefaults.standard.set(JSONWriter.compact(.array(log)), forKey: Self.scoreLogKey(launch.clock.day.today))
-            }
         }
         #endif
+        Self.dropCutDeviceState()
         registerTabs()
         reload()
         startClock()
@@ -165,8 +161,6 @@ final class AppModel {
             case "about": tab = .build; settingsOpen = true; settingsPath = ["about"]
             // Settings › About › Legal, closed and with Privacy policy open (SettingsView reads PMScreen for the fold).
             case "legal", "privacy": tab = .build; settingsOpen = true; settingsPath = ["about", "legal"]
-            case "scorelog": tab = .build; settingsOpen = true; settingsPath = ["about", "scorelog"]
-            case "weights": tab = .build; settingsOpen = true; settingsPath = ["about", "weights"]
             case "appearance": tab = .build; settingsOpen = true; settingsPath = ["display", "appearance"]
             case "block": tab = .build; buildPage = .block
             case "weight": tab = .build; buildPage = .weight
@@ -197,7 +191,6 @@ final class AppModel {
             case "recoversleep", "recovermore": tab = .recover
             case "why": tab = .recover; sheet = .why
             case "checkin": tab = .recover; sheet = .checkin(editNight: false)
-            case "mind": tab = .recover; sheet = .mind
             case "howto": tab = .train; sheet = .howTo("Back Squat")
             case "trainweek": tab = .train; trainWeek = true
             case "history": tab = .track; trackView = "history"
@@ -227,6 +220,19 @@ final class AppModel {
         }
     }
 
+    /// Device state of features that were cut (CUTS.md, December trims), cleared once: personal
+    /// sync's switch, bookkeeping and Files folder, a meditation timer's run and its bell, the
+    /// score readouts' samples. Records are not touched, and neither is the account's session
+    /// (the Keychain's cloud-session, which account backup uses).
+    private static func dropCutDeviceState() {
+        let d = UserDefaults.standard
+        guard !d.bool(forKey: "pm.cutTrim1") else { return }
+        for k in ["pm.sync.state", "pm.sync.folder", "pm.mindRun"] { d.removeObject(forKey: k) }
+        for k in d.dictionaryRepresentation().keys where k.hasPrefix("pm.scoreLog.") { d.removeObject(forKey: k) }
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["mind"])
+        d.set(true, forKey: "pm.cutTrim1")
+    }
+
     /// The old app's localStorage into the store, and the device state the import leaves out
     /// into this app's own (OldAppDevice). A failure is tried again at the next launch; what to
     /// say about it (nil when it worked or there was nothing to do).
@@ -241,8 +247,6 @@ final class AppModel {
                 case .string(let t): d.set(t, forKey: k)
                 }
             }
-            // Personal sync's Files folder, as the old plugin kept it (its key is left in place).
-            if d.data(forKey: "pm.sync.folder") == nil, let b = d.data(forKey: "dogfood.sync.folderBookmark") { d.set(b, forKey: "pm.sync.folder") }
             })
             return nil
         } catch {
@@ -400,9 +404,8 @@ final class AppModel {
         // delete the account's rows (AUDIT 7). An empty phone has nothing to send.
         SyncClient.shared.signOut()
         SyncClient.shared.backup = .init()
-        // Device state that belonged to the old data (Health's last read, the score log, the last export).
+        // Device state that belonged to the old data (Health's last read, the last export).
         let d = UserDefaults.standard
-        for k in d.dictionaryRepresentation().keys where k.hasPrefix("pm.scoreLog.") { d.removeObject(forKey: k) }
         for k in ["pm.healthLastSync", "pm.healthWeightSeen", "pm.lastExport"] { d.removeObject(forKey: k) }
     }
 
@@ -423,26 +426,6 @@ final class AppModel {
         refreshModels(recordsChanged: true)
     }
 
-    // MARK: why the score moved
-
-    /// This launch (recordScoreSample's SCORE_LOAD_ID): a score that only moves across a restart is
-    /// a different fault from one that moves while you watch.
-    private static let scoreLoadId = String(Int(Date().timeIntervalSince1970 * 1000), radix: 36) + String(Int.random(in: 0..<1_679_616), radix: 36)
-    /// Today's score samples (ScoreReadouts), kept on this phone for seven days.
-    private(set) var scoreLog: [JSONObject] = []
-
-    private static func scoreLogKey(_ day: String) -> String { "pm.scoreLog.\(day)" }
-    private func loadScoreLog() -> [JSONObject] {
-        guard let s = UserDefaults.standard.string(forKey: Self.scoreLogKey(day.today)), let v = try? JSONParser.parse(s) else { return [] }
-        return v.array?.compactMap(\.object) ?? []
-    }
-    private func saveScoreLog(_ log: [JSONObject]) {
-        scoreLog = log
-        let d = UserDefaults.standard
-        d.set(JSONWriter.compact(.array(log.map { .object($0) })), forKey: Self.scoreLogKey(day.today))
-        let cutoff = Day.shift(day.today, -ScoreReadouts.keepDays)
-        for k in d.dictionaryRepresentation().keys where k.hasPrefix("pm.scoreLog.") && String(k.dropFirst(12)) < cutoff { d.removeObject(forKey: k) }
-    }
 
     /// The background pass (replaces the old recordScoreSample, which it still does): this
     /// morning's readings once, the score sample when the records changed, the numbers the screens
@@ -469,9 +452,7 @@ final class AppModel {
             let rd = inp.readings
             models.store("readings", rd, at: inp.stamp)
             if recordsChanged {
-                // recordScoreSample: today's score again whenever the records change; a sample that
-                // differs from the last one is kept. And what the screens read beside the models.
-                let s = ScoreReadouts.sample(rd.sr, today: d.today)
+                // What the screens read beside the models, whenever the records change.
                 let amp = ContourRules.amp(charge: rd.charge?.charge)
                 let bed = BedtimeAdvice(day: d, records: recs, sr: rd.sr)
                 let ch = rd.sr.available ? (rd.charge?.charge ?? rd.sr.shown) : nil
@@ -486,8 +467,6 @@ final class AppModel {
                     if self.chargeNow != ch { self.chargeNow = ch }
                     if self.contourAmp != amp { self.contourAmp = amp }
                     if self.bedtime != bed { self.bedtime = bed }
-                    if let next = ScoreReadouts.record(self.loadScoreLog(), s, atMs: d.nowMs, load: Self.scoreLoadId) { self.saveScoreLog(next) }
-                    else { self.scoreLog = self.loadScoreLog() }
                 }
             }
             // The open tab's models first, landed at once; then the rest.

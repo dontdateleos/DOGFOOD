@@ -120,7 +120,12 @@ struct LogSheetView: View {
                         RestView(theme: theme, timer: r, nowMs: nowMs, next: sheet?.restNext,
                                  close: { restClosed = true },
                                  addThirty: { rest?.addThirty() },
-                                 skip: { rest = nil; restClosed = false })
+                                 skip: { rest = nil; restClosed = false },
+                                 smartRest: app.records.string("settings:smartRest") != "off",
+                                 toggleSmart: {
+                                     let on = app.records.string("settings:smartRest") != "off"
+                                     app.write([("settings:smartRest", .string(on ? "off" : "on"))])
+                                 })
                     }
                     // It waits for the Log set tick (320 ms from the tap), then rises 24 pt over 260 ms.
                     .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(

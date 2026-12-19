@@ -56,3 +56,21 @@ Checked against index.html at v.341 (2026-12-17), by grep and by running the app
 - `.pn` switch: 891 CSS rules say "not .pn", but nothing ever sets `.pn`.
 - Code that fills hidden sections (training load, rec history, Sunday panel) and then skips it via `sectionHiddenByMarkup`.
 - The mood eyes on caps (stblink, stbob, stpop, stsleep): the Studio CSS retires them on every cap ("The band pill takes the eyes' place").
+
+## Trimmed from the Swift app (approved by the owner 2026-12-19)
+
+Gone from the screens only: records already saved (`mind:<date>`, `sync:*`, Health's `mindfulMin`
+on a day) stay in storage, export and restore untouched.
+
+1. **Mind** (Recover) — the chip, the Meditate timer sheet and its resume, the bell notification,
+   the mind streak, Log minutes, the `mind` screen, and Apple Health's mindful minutes (no longer
+   asked for or read). What would help suggests slow breathing in words, with no button.
+2. **Streak** (Recover) — the chip and the sleep streak. The training streak moved to Train's Week
+   ("3-week streak · 1 of 2 sessions this week", paused weeks said). Recover is Charge and Sleep.
+3. **Personal sync** (5 taps on Backup & data: Sync, Paste a plan, a Files folder) — the account's
+   backup does the job. The account's sign-in (Keychain `cloud-session`) is shared with account
+   backup and is kept; personal sync's own device state is cleared once.
+4. **"Why the score moved" and "What the score is made of"** (About) — with the score sample log
+   behind them. Report a problem stays.
+5. **Placeholder pages** in Settings ("not in the Swift app yet") — never shown; the real pages are.
+6. **Smart rest** moved from Settings › Notifications into the rest timer (same `settings:smartRest`).

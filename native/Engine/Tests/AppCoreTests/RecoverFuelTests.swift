@@ -75,13 +75,9 @@ final class RecoverFuelTests: XCTestCase {
         XCTAssertEqual(s.rows(.sleep).map(\.title), ["Sleep timing", "Lights out by 22:40", "Your sleep need", "Training and sleep"])
         XCTAssertEqual(s.rows(.sleep).map(\.sub), ["Needs 5 nights with bed and wake times", "For 7 h 45 of sleep", "Still learning from your nights", "Training 71% of your usual week"])
         XCTAssertEqual(s.rows(.sleep).last?.value, "95")
-        XCTAssertEqual(s.hero(.streak).figure, "1 day")
-        XCTAssertEqual(s.insight(.streak), "Not checked in yet")
-        XCTAssertEqual(s.rows(.streak).map(\.sub), ["1 of 2 sessions this week", "Week averaging 7 h or more"])
-        XCTAssertEqual(s.rows(.streak).map(\.value), ["0 weeks", "28 nights"])
-        XCTAssertEqual(s.hero(.mind).figure, "0 min")
-        XCTAssertEqual(s.insight(.mind), "Three minutes counts as a day.")
-        XCTAssertEqual(s.rows(.mind).first?.value, "1 day")
+        XCTAssertEqual(RecoverScreen.Chip.allCases, [.charge, .sleep])
+        // The training streak moved to Train's Week.
+        XCTAssertEqual(RecoverScreen.trainStreakLine(Self.records, Self.day), "0-week streak \u{00B7} 1 of 2 sessions this week")
     }
 
     func testFuel() {

@@ -15,8 +15,8 @@ import StoreCore
      whenever the records change or the app comes back, and WidgetKit asked to redraw. A build
      without the App Group writes to the app's own defaults, which no widget reads.
    - Reminders (local notifications only, nothing through a server): the bedtime nudge half an
-     hour before tonight's bedtime once you have said yes to it, the Sunday 19:00 week recap, and
-     the meditation timer's bell. Nothing is scheduled before notifications are allowed.
+     hour before tonight's bedtime once you have said yes to it, the Sunday 19:00 week recap and
+     the 7:00 workout reminders. Nothing is scheduled before notifications are allowed.
    - Taps: dogfood://today, session, review and recover, from the widget, the Live Activity or a
      reminder, land where the web's handleWidgetLink sent them. */
 @MainActor
@@ -209,16 +209,6 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         NativeBridge.refresh(app, now: true)
         return "Reminder set, and before each hard day from now on"
     }
-
-    /// The meditation timer's bell when it ends (the app may be closed by then).
-    func mindBell(atMs: Double, minutes: Int) {
-        Task {
-            guard await permission(ask: true).granted else { return }
-            let t = ReminderTimes.mindText(minutes: minutes)
-            await schedule(id: "mind", title: t.title, body: t.body, atMs: atMs, link: "recover")
-        }
-    }
-    func mindUnbell() { cancel("mind") }
 
     // MARK: UNUserNotificationCenterDelegate
 
