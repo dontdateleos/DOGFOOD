@@ -25,6 +25,10 @@ struct RootView: View {
     @GestureState private var dragging = false
     /// The lines drift with the dragged page at 0.22 of its travel (tabFx contour), easing back as it settles.
     @State private var contourX: CGFloat = 0
+    /// The tabs whose pages stay built (opened once, or warmed after launch).
+    @State private var kept: Set<Tab> = []
+    /// The page being warmed: drawn for a moment at 0.001 (warmTabs).
+    @State private var warming: Tab? = nil
     /// -PMTabDemo's corner square (TabDemo.swift).
     @State private var demoMark = false
 
@@ -44,23 +48,28 @@ struct RootView: View {
                 // one width and the 28 pt gap away, taking no taps. Each page keeps its identity by
                 // tab, so the page you swipe in is the same view once it is open (nothing drawn
                 // again, nothing replayed) and the one going out stays as it was.
-                Group {
+                // Every tab opened (or warmed after launch) stays on the strip, drawn only while it
+                // is the open one or beside it in a swipe: a tap then only shows it (no page built),
+                // and it keeps its scroll. The hidden ones glance (tabPeek: no writes, no builds) and
+                // take no taps; Settings goes over them without taking them down.
+                ZStack {
+                    ForEach(livePages, id: \.self) { t in
+                        let open = t == app.tab && !app.settingsOpen
+                        tabPage(t, top: geo.safeAreaInsets.top)
+                            // A glance: its models are looked up, never built, and it writes nothing.
+                            // The page swiped in stays one until it has landed, so what it
+                            // starts as the open tab (writes, goal check) waits for the slide,
+                            // as the web's activateTab runs as the page lands.
+                            .environment(\.tabPeek, !open || leftTab != nil)
+                            .environment(\.tabOpen, open)
+                            .environment(\.tabHidden, !drawn(t))
+                            .opacity(drawn(t) ? 1 : warming == t ? 0.001 : 0)
+                            .offset(x: pageX(t))
+                            .allowsHitTesting(open)
+                            .accessibilityHidden(!open)
+                    }
                     if app.settingsOpen {
                         SettingsView(topInset: geo.safeAreaInsets.top)
-                    } else {
-                        ZStack {
-                            ForEach(livePages, id: \.self) { t in
-                                tabPage(t, top: geo.safeAreaInsets.top)
-                                    // A glance: its models are looked up, never built, and it writes nothing.
-                                    // The page swiped in stays one until it has landed, so what it
-                                    // starts as the open tab (writes, goal check) waits for the slide,
-                                    // as the web's activateTab runs as the page lands.
-                                    .environment(\.tabPeek, t != app.tab || leftTab != nil)
-                                    .offset(x: pageX(t))
-                                    .allowsHitTesting(t == app.tab)
-                                    .accessibilityHidden(t != app.tab)
-                            }
-                        }
                     }
                 }
                 .ignoresSafeArea(edges: .top)
@@ -155,6 +164,8 @@ struct RootView: View {
         .task { await runTabDemo() }
         #endif
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
+        .onChange(of: app.tab, initial: true) { kept.insert(app.tab) }
+        .task { await warmTabs() }
         .task {
             TapTracker.install()
             // Apple Health, once connected: read again each time the app opens.
@@ -195,11 +206,33 @@ extension RootView {
     /// How far the open tab's page is drawn from its place (0 at rest).
     var swipeX: CGFloat { paging ? trackX + CGFloat(index(app.tab)) * pageW : 0 }
 
-    /// The pages drawn: the open tab, and the one beside it while dragged or settling.
-    var livePages: [Tab] {
-        if let h = held, h != app.tab { return [app.tab, h] }
-        if swipeX != 0, let n = peekTab { return [app.tab, n] }
-        return [app.tab]
+    /// The pages on the strip: every tab kept, the open one, and the one beside it while dragged
+    /// or settling, in tab order (each keeps its identity by tab).
+    var livePages: [Tab] { Tab.allCases.filter { kept.contains($0) || drawn($0) } }
+
+    /// Whether tab `t`'s page is drawn: the open tab (not under Settings), and the one beside it
+    /// while dragged or settling.
+    func drawn(_ t: Tab) -> Bool {
+        guard !app.settingsOpen else { return false }
+        if t == app.tab { return true }
+        if let h = held, h == t { return true }
+        return swipeX != 0 && peekTab == t
+    }
+
+    /// The tabs not opened yet are built hidden, one at a time, once the app has settled after
+    /// launch, so a tab's first tap is as quick as its next ones.
+    func warmTabs() async {
+        if MotionShots.still { return }
+        // After the curtain has opened (launchToken) and the launch-in has played; 5 s at most.
+        for _ in 0..<50 where app.launchToken == 0 { try? await Task.sleep(for: .milliseconds(100)) }
+        try? await Task.sleep(for: .milliseconds(1000))
+        for t in Tab.allCases where !kept.contains(t) {
+            while paging || app.settingsOpen { try? await Task.sleep(for: .milliseconds(300)) }
+            // Drawn once, too faint to see, so its first frame is not the tap's either.
+            warming = t; kept.insert(t)
+            try? await Task.sleep(for: .milliseconds(300))
+            if warming == t { warming = nil }
+        }
     }
 
     /// Where tab `t`'s page is drawn: on the strip of tabs side by side (one width and the gap
@@ -254,7 +287,7 @@ extension RootView {
         let order = Tab.allCases, at = index(app.tab)
         pageW = W; paging = true
         trackX = CGFloat(TabSwipe.offset(dx: dx, at: at, count: order.count)) - CGFloat(at) * W
-        if peekTab != nil { contourX = swipeX * 0.22 }
+        if let n = peekTab { contourX = swipeX * 0.22; kept.insert(n) }
         let over = TabSwipe.over(dx: dx, at: at, count: order.count, width: Double(W))
         if over != swipeOver { swipeOver = over; if over { Haptics.play(.tick) } }
     }
@@ -315,12 +348,25 @@ extension RootView {
 
 private struct BandOverrideKey: EnvironmentKey { static let defaultValue: Color? = nil }
 private struct TabPeekKey: EnvironmentKey { static let defaultValue = false }
+private struct TabOpenKey: EnvironmentKey { static let defaultValue = true }
+private struct TabHiddenKey: EnvironmentKey { static let defaultValue = false }
 extension EnvironmentValues {
     /// True on the tab swipe's next page (RootView): it shows the last models it finds and starts
     /// nothing (no writes, no builds on the main thread, no goal check).
     var tabPeek: Bool {
         get { self[TabPeekKey.self] }
         set { self[TabPeekKey.self] = newValue }
+    }
+    /// True on the open tab's page (RootView), and on anything not in a tab page; false on a page
+    /// beside it in a swipe and on the pages kept hidden.
+    var tabOpen: Bool {
+        get { self[TabOpenKey.self] }
+        set { self[TabOpenKey.self] = newValue }
+    }
+    /// True on a tab page kept built but not drawn (RootView): it runs nothing that only shows.
+    var tabHidden: Bool {
+        get { self[TabHiddenKey.self] }
+        set { self[TabHiddenKey.self] = newValue }
     }
     /// The band's colour while the tabs are swiped (RootView.bandBlend); nil the rest of the time.
     var bandOverride: Color? {
@@ -349,6 +395,7 @@ struct BandBackground: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.bandOverride) private var bandOverride
+    @Environment(\.tabHidden) private var hidden
     private let own: Color
     private var color: Color { bandOverride ?? own }
     let paper: Color
@@ -366,7 +413,7 @@ struct BandBackground: View {
         }
         .launchIn(.wash)
         .overlay(alignment: .top) {
-            if let sw = app.sweep, !reduce { BandSweepLayer(sweep: sw, theme: app.theme, height: fadeEnd) }
+            if let sw = app.sweep, !reduce, !hidden { BandSweepLayer(sweep: sw, theme: app.theme, height: fadeEnd) }
         }
     }
 }
