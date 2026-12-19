@@ -290,10 +290,11 @@ public struct RecoverScreen {
         return max(v * pow(0.5, days / (inj.number("halfLife").flatMap { $0 != 0 ? $0 : nil } ?? 14)), floor)
     }
 
-    /// Train's Week line: "3-week streak · 1 of 2 sessions this week" (paused weeks said too).
+    /// Train's Week line: "3-week streak · 1 of 2 sessions this week" (paused weeks said too;
+    /// "No streak yet" before the first week of two).
     public static func trainStreakLine(_ r: RecordBag, _ day: AppDay) -> String {
         let t = trainStreak(r, day)
-        return "\(t.n)-week streak \u{00B7} \(t.thisWeek) of \(t.need) sessions this week" + (t.frozen > 0 ? " \u{00B7} \(t.frozen) \(t.frozen == 1 ? "week" : "weeks") paused" : "")
+        return (t.n > 0 ? "\(t.n)-week streak" : "No streak yet") + " \u{00B7} \(t.thisWeek) of \(t.need) sessions this week" + (t.n > 0 && t.frozen > 0 ? " \u{00B7} \(t.frozen) \(t.frozen == 1 ? "week" : "weeks") paused" : "")
     }
 }
 
