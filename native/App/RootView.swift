@@ -27,6 +27,8 @@ struct RootView: View {
     @State private var contourX: CGFloat = 0
     /// The tabs whose pages stay built (opened once, or warmed after launch).
     @State private var kept: Set<Tab> = []
+    /// The page being warmed: drawn for a moment at 0.001 (warmTabs).
+    @State private var warming: Tab? = nil
     /// -PMTabDemo's corner square (TabDemo.swift).
     @State private var demoMark = false
 
@@ -61,7 +63,7 @@ struct RootView: View {
                             .environment(\.tabPeek, !open || leftTab != nil)
                             .environment(\.tabOpen, open)
                             .environment(\.tabHidden, !drawn(t))
-                            .opacity(drawn(t) ? 1 : 0)
+                            .opacity(drawn(t) ? 1 : warming == t ? 0.001 : 0)
                             .offset(x: pageX(t))
                             .allowsHitTesting(open)
                             .accessibilityHidden(!open)
@@ -226,8 +228,10 @@ extension RootView {
         try? await Task.sleep(for: .milliseconds(1000))
         for t in Tab.allCases where !kept.contains(t) {
             while paging || app.settingsOpen { try? await Task.sleep(for: .milliseconds(300)) }
-            kept.insert(t)
+            // Drawn once, too faint to see, so its first frame is not the tap's either.
+            warming = t; kept.insert(t)
             try? await Task.sleep(for: .milliseconds(300))
+            if warming == t { warming = nil }
         }
     }
 
