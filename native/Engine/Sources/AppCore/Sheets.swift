@@ -405,28 +405,3 @@ public struct MorningCheckIn {
         ("morningAsked:\(today)", .object(JSONObject([("at", .number(nowMs))])))
     }
 }
-
-/* Recover › Mind › Start (mindTimerSheet): pick 3, 10 or 20 minutes, a clock and a bar while it
-   runs, Stop. A minute or more is logged to mind:<date> (logMind); less is not. */
-public enum MindTimer {
-    public static let picks = [3, 10, 20]
-    /// logMind: a session of whole minutes added to the day's record.
-    public static func log(_ min: Double, src: String, records: RecordBag, today: String, nowMs: Double) -> RecordWrite? {
-        let m = JS.round(min)
-        guard m > 0 else { return nil }
-        var rec = records.object("mind:\(today)") ?? JSONObject()
-        var s = rec["sessions"]?.array ?? []
-        s.append(.object(JSONObject([("min", .number(m)), ("at", .number(nowMs)), ("src", .string(src))])))
-        rec["sessions"] = .array(s)
-        return ("mind:\(today)", .object(rec))
-    }
-    public static func clock(_ ms: Double) -> String {
-        let sec = Int(max(0, (ms / 1000).rounded(.up)))
-        return "\(sec / 60):" + String(format: "%02d", sec % 60)
-    }
-    /// What the sheet says once it stops.
-    public static func ended(_ min: Double) -> (title: String, line: String) {
-        let m = Int(JS.round(min))
-        return min >= 1 ? ("Done", "Logged \(m) minute\(m == 1 ? "" : "s").") : ("Stopped", "Under a minute, so not logged.")
-    }
-}

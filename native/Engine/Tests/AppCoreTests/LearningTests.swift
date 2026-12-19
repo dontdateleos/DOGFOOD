@@ -6,8 +6,8 @@ import StoreCore
 
 /* The score's learning against spec/golden-learning.json: the learned weights and calibration,
    the learned drain factor (learnedDrainFactor) and the Charge it gives, each session's
-   performance score (sessionPerformance, performanceForDates), today's score sample and the
-   "What the score is made of" text, on made-up histories. Then the readouts on the sample. */
+   performance score (sessionPerformance, performanceForDates), on made-up histories. (The score
+   readouts on About were cut, so their sample and text are no longer checked.) */
 final class LearningTests: XCTestCase {
     static let root = TrainTests.root
     static let golden = try! JSONParser.parse(bytes: Array(Data(contentsOf: root.appendingPathComponent("spec/golden-learning.json"))))
@@ -67,12 +67,6 @@ final class LearningTests: XCTestCase {
         let wp = c.object("weekPerformance")!
         XCTAssertEqual(week.keys.sorted(), wp.keys.sorted())
         for m in wp { checkScores(week[m.key] ?? [], m.value.array!, "week \(m.key)") }
-        // Today's score sample and the weights readout.
-        XCTAssertEqual(ScoreReadouts.sample(r.sr, today: Self.day.today), c.object("sample")!)
-        let w = ScoreReadouts.weights(r.inputs, today: Self.day.today, labels: Self.content.componentLabels)
-        let text = (w.rows ?? []).map { "\($0.label) \($0.pct)% \($0.arrow)" } + [w.note]
-        XCTAssertEqual(text.joined(separator: " "), c.string("weightsText"))
-        XCTAssertEqual(w.summary, "learned from 38 sessions")
     }
 
     func testTooFewSessions() {
@@ -80,11 +74,6 @@ final class LearningTests: XCTestCase {
         let recs = Self.records(c)
         let r = Readings(day: Self.day, records: recs, content: Self.content)
         XCTAssertEqual(r.drainFactor, 1)
-        XCTAssertEqual(ScoreReadouts.sample(r.sr, today: Self.day.today), c.object("sample")!)
-        let w = ScoreReadouts.weights(r.inputs, today: Self.day.today, labels: Self.content.componentLabels)
-        XCTAssertNil(w.rows)
-        XCTAssertEqual(w.note, c.string("weightsText"))
-        XCTAssertEqual(w.summary, "starting weights")
         let week = Performance.forDates(Self.day.weekDates, r.inputs, plan: Readings.planLookup(recs))
         for m in c.object("weekPerformance")! { checkScores(week[m.key] ?? [], m.value.array!, "week \(m.key)") }
         // Train › Week: Monday's lift has a score (63), so it is done; nothing else is planned.
@@ -94,28 +83,6 @@ final class LearningTests: XCTestCase {
         XCTAssertEqual(tw.done, 1); XCTAssertEqual(tw.planned, 1)
     }
 
-    /// The sample: six sessions, starting weights; the score log the sample export carries
-    /// (scoreLog:2026-06-17, which the import drops) with today's sample after it reads as the
-    /// web's About page does: one move, 71 to 0, at 07:30.
-    func testReadoutsOnTheSample() throws {
-        let recs = RecoverFuelTests.records
-        let r = Readings(day: Self.day, records: recs, content: Self.content)
-        let w = ScoreReadouts.weights(r.inputs, today: Self.day.today, labels: Self.content.componentLabels)
-        XCTAssertEqual(w.note, "Starting weights. They tune to you after about a dozen sessions (6 so far).")
-        let s = ScoreReadouts.sample(r.sr, today: Self.day.today)
-        XCTAssertEqual(s, JSONObject([("for", .string("2026-06-17")), ("shown", .number(0)), ("raw", .number(11.9203)), ("pct", .number(0)),
-                                      ("gate", .number(1)), ("gated", .null), ("present", .number(0.848)), ("complete", .number(1)),
-                                      ("mature", .number(0.892)), ("avail", .bool(true)), ("learnedN", .null), ("wsum", .null)]))
-        let file = RecordBag(file: try BackupFile(contentsOf: Self.root.appendingPathComponent("spec/backup-sample.json")))
-        let kept = file["scoreLog:2026-06-17"]!.array!.compactMap(\.object)
-        let log = ScoreReadouts.record(kept, s, atMs: Self.day.nowMs, load: "x")!
-        XCTAssertNil(ScoreReadouts.record(log, s, atMs: Self.day.nowMs + 60_000, load: "y"))    // nothing new: no row
-        XCTAssertEqual(ScoreReadouts.moves(log, timeZone: Self.day.timeZone),
-                       [ScoreReadouts.Move(when: "07:30 \u{00B7} 71 \u{2192} 0", what: "Your data changed and 7 more")])
-        XCTAssertEqual(ScoreReadouts.summary(log), "1 change")
-        XCTAssertEqual(ScoreReadouts.summary([s]), "steady")
-        XCTAssertEqual(ScoreReadouts.moves([s], timeZone: Self.day.timeZone), [])
-    }
 }
 
 /* Build › Program › More on the sample: what the old app's buttons say and write there. */

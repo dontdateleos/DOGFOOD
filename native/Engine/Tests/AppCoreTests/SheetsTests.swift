@@ -198,15 +198,3 @@ final class FuelMacroTests: XCTestCase {
         XCTAssertFalse(f.rows(hydration: false, more: true).map(\.title).contains("Apple Health"))
     }
 }
-
-final class MindTimerTests: XCTestCase {
-    func testLog() {
-        let w = MindTimer.log(10, src: "timer", records: RecordBag(), today: "2026-06-17", nowMs: 1)!
-        XCTAssertEqual(w.key, "mind:2026-06-17")
-        XCTAssertEqual(w.value?.object?.objects("sessions")?.first?.number("min"), 10)
-        XCTAssertNil(MindTimer.log(0.4, src: "timer", records: RecordBag(), today: "2026-06-17", nowMs: 1))
-        XCTAssertEqual(MindTimer.ended(0.5).line, "Under a minute, so not logged.")
-        XCTAssertEqual(MindTimer.ended(1).line, "Logged 1 minute.")
-        XCTAssertEqual(MindTimer.clock(61_000), "1:01")
-    }
-}

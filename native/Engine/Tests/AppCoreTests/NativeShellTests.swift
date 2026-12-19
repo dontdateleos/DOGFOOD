@@ -102,7 +102,6 @@ final class NativeShellTests: XCTestCase {
         XCTAssertTrue(ReminderTimes.weekRecapOn(RecordBag()))
         XCTAssertTrue(ReminderTimes.bedtimeOn(Self.records))
         XCTAssertFalse(ReminderTimes.bedtimeOn(RecordBag([("settings:bedtimeReminder", .object(obj(#"{"on":false}"#)))])))
-        XCTAssertEqual(ReminderTimes.mindText(minutes: 10).body, "10 minutes. It is logged on Recover.")
     }
 
     func testDeepLinks() {

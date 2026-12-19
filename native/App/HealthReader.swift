@@ -117,7 +117,6 @@ private final class Reader: @unchecked Sendable {
             if let t = HKObjectType.quantityType(forIdentifier: .appleSleepingWristTemperature) { types.insert(t) }
         }
         if let t = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { types.insert(t) }
-        if let t = HKObjectType.categoryType(forIdentifier: .mindfulSession) { types.insert(t) }
         types.insert(HKObjectType.workoutType())
         return types
     }
@@ -187,10 +186,6 @@ private final class Reader: @unchecked Sendable {
             // When each food entry was logged, so a meal logged here as well is not counted twice (Pillars.effective).
             foodTimes(dayStart, dayEnd, group) { times in
                 if !times.isEmpty { set(key, "dietaryTimes", times) }
-            }
-            // Mindful minutes: sessions meditation apps write to Health, overlapping ones counted once.
-            readMindful(dayStart, dayEnd, group) { mins in
-                if let mins = mins, mins > 0 { set(key, "mindfulMin", mins) }
             }
             // The day's FIRST weigh-in: the morning one, before food and water move it.
             firstSample(.bodyMass, HKUnit.gramUnit(with: .kilo), dayStart, dayEnd, group) { v in
@@ -377,26 +372,6 @@ private final class Reader: @unchecked Sendable {
                 if let first = first, let last = last { window(first, last) }
             }
             done(out)
-            group.leave()
-        }
-        store.execute(query)
-    }
-
-    /* MINDFUL MINUTES for one day: every mindful session that touches it, clipped to the day, overlapping
-       sessions counted once. Nil when there were none. */
-    private func readMindful(_ start: Date, _ end: Date, _ group: DispatchGroup, _ done: @escaping (Int?) -> Void) {
-        guard let type = HKObjectType.categoryType(forIdentifier: .mindfulSession) else { return }
-        group.enter()
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
-        let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit,
-                                  sortDescriptors: nil) { _, samples, _ in
-            var spans: [(Date, Date)] = []
-            for case let s as HKCategorySample in samples ?? [] {
-                let span = (max(s.startDate, start), min(s.endDate, end))
-                if span.0 < span.1 { spans.append(span) }
-            }
-            let secs = Reader.unionSeconds(spans)
-            done(secs > 0 ? Int((secs / 60).rounded()) : nil)
             group.leave()
         }
         store.execute(query)

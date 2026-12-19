@@ -3,8 +3,9 @@ import AppCore
 
 /* The rest between sets: the current app's full-screen countdown (#s2rest) in its Studio look.
    Close at the top left, Rest, one big number, fifty ticks in ink for the time still left with
-   0:00 and the whole rest under them; at the foot the next set, +30s and Skip. Close hides it and
-   the rest runs on; Skip ends it. Measured off the current app at 390 pt wide. */
+   0:00 and the whole rest under them, and the Smart rest switch (settings:smartRest, from the
+   next set: rest set by the lift, or 90 s); at the foot the next set, +30s and Skip. Close hides
+   it and the rest runs on; Skip ends it. Measured off the current app at 390 pt wide. */
 struct RestView: View {
     let theme: Theme
     let timer: RestTimer
@@ -13,6 +14,8 @@ struct RestView: View {
     let close: () -> Void
     let addThirty: () -> Void
     let skip: () -> Void
+    var smartRest = true
+    var toggleSmart: () -> Void = {}
 
     var body: some View {
             ZStack(alignment: .topLeading) {
@@ -29,6 +32,7 @@ struct RestView: View {
                     Text(timer.clock(nowMs)).studio(132.6, 200, tracking: -7.956)
                         .frame(height: 132.6).padding(.top, 4).padding(.leading, gutter - 1)
                     ticks.padding(.top, 22).padding(.horizontal, gutter)
+                    smartSwitch.padding(.top, 26).padding(.horizontal, gutter)
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -62,6 +66,21 @@ struct RestView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .ignoresSafeArea(edges: .bottom)
             }
+    }
+
+    /// Smart rest, where it acts: on, each lift sets its own rest; off, 90 s. From the next set.
+    private var smartSwitch: some View {
+        Button(action: toggleSmart) {
+            HStack(spacing: 12) {
+                TickCircle(on: smartRest, theme: theme, size: 18)
+                Text("Smart rest").studio(13, 500)
+                Text(smartRest ? "Set by the lift" : "90 s every set").studio(13, 400).opacity(0.7)
+                Spacer(minLength: 0)
+            }
+            .frame(height: 34).contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .accessibilityLabel("Smart rest, " + (smartRest ? "on" : "off"))
     }
 
     /// Fifty ticks, every fifth tall; ink for the time still left.

@@ -108,10 +108,10 @@ targets:
         NSSupportsLiveActivities: true
         # Apple Health, read as the current app's HealthBridge reads it, and the workouts logged
         # here written back (HealthWriter.swift). The same words as the current app.
-        NSHealthShareUsageDescription: "Uptempo reads your sleep, heart rate, resting heart rate, breathing rate, wrist temperature, weight, body fat, VO2 max, steps, runs, mindful minutes from meditation apps, and the calories, protein, carbs, fat and water you log in food apps from Apple Health to work out how ready you are to train and to plan your training. It writes only the workouts you log in Uptempo, and your health data stays on this iPhone."
+        NSHealthShareUsageDescription: "Uptempo reads your sleep, heart rate, resting heart rate, breathing rate, wrist temperature, weight, body fat, VO2 max, steps, runs, and the calories, protein, carbs, fat and water you log in food apps from Apple Health to work out how ready you are to train and to plan your training. It writes only the workouts you log in Uptempo, and your health data stays on this iPhone."
         NSHealthUpdateUsageDescription: "Uptempo saves the workouts you log in it (lifts, runs, mobility, conditioning) to Apple Health, with an estimate of the calories burned, so they count toward your Activity rings. You can turn this off in Uptempo's Settings."
-        # Personal sync's cloud: its address and publishable (public) key, the same as the web
-        # app's SB and SBK. Empty either one to switch the cloud part off. Sign-in tokens go to the
+        # The account's cloud (Account & backup): its address and publishable (public) key, the same as the web
+        # app's SB and SBK. Empty either one to switch the account off. Sign-in tokens go to the
         # Keychain, never here.
         PMSyncURL: "https://ytrrtjujfcxrvrjnhrpw.supabase.co"
         PMSyncKey: "sb_publishable_PZahMMg-ZT2Ii36FYeZRVg_hAQdZUIU"

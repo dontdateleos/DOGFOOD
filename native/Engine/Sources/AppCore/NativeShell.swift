@@ -309,14 +309,11 @@ public enum ReminderTimes {
         return out
     }
     public static let weekRecapText = (title: "Your week", body: "Your week in review is ready. Take a look, and share it if you like.")
-
-    /// The meditation timer's bell.
-    public static func mindText(minutes: Int) -> (title: String, body: String) { ("Meditation done", "\(minutes) minutes. It is logged on Recover.") }
 }
 
 /* ---------- WHERE A TAP LANDS (handleWidgetLink) ----------
    dogfood://today, dogfood://session (today's session still to do), dogfood://review (the week
-   in review), dogfood://recover (the meditation timer's end). */
+   in review), dogfood://recover (Recover). */
 public enum DeepLink: Equatable {
     case today, session, review, recover
     public static let scheme = "dogfood"

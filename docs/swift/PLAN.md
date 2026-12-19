@@ -530,3 +530,12 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   Body, Weight. Progress leads with Charge, resting HR and sleep as a 28-day average against the 28
   days before (weight and body fat stay latest); its goals list moved to Plan. Shots `planmid`,
   `planlow`. Also: a skill saved with a negative level no longer crashes its progress box.
+- 2026-12-19: **Trim** (the owner's audit: 1 to 4 and 6, with the moves). Cut Mind (chip, Meditate timer,
+  bell, mindful minutes read, `mind` deep link screen), Recover's Streak chip and the sleep streak
+  (Recover is Charge and Sleep; the training streak is a line on Train's Week, `TrainWeek.streak`
+  from `RecoverScreen.trainStreakLine`), personal sync (AppCore `PersonalSync`, the Sync page, Paste a
+  plan, the Files folder; the account session stays), About's score readouts (AppCore
+  `ScoreReadouts` and the app's score log), and the unused Settings placeholders. Smart rest is a
+  switch on the rest timer now. Old `mind:` and `sync:` records stay in storage and backups. Device
+  state of the cut features is cleared once (`pm.cutTrim1`). Legal and Where your data goes now
+  describe Account & backup instead of personal sync. About 1,250 lines out. CUTS.md lists it.

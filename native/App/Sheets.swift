@@ -8,7 +8,7 @@ import StoreCore
    button), and the taller ones in Recover's colour (See why: the charge sheet; This morning: the
    check-in). What they show and write comes from AppCore (WaterSheet, MealSheet, ChargeWhy,
    MorningCheckIn). */
-enum AppSheet: Equatable { case meal, water, why, checkin(editNight: Bool), mind, howTo(String) }
+enum AppSheet: Equatable { case meal, water, why, checkin(editNight: Bool), howTo(String) }
 
 struct SheetHost: View {
     @Environment(AppModel.self) private var app
@@ -25,7 +25,6 @@ struct SheetHost: View {
             case .meal: BottomSheet(title: "Log a meal", theme: theme, tall: true) { MealSheetView(toast: $toast) }
             case .why: ChargeWhyView()
             case .checkin(let edit): CheckInView(editNight: edit)
-            case .mind: BottomSheet(title: "Meditate", theme: theme, bottom: 22) { MindTimerView() }
             case .howTo(let name): HowToSheet(name: name) { app.sheet = nil }
             }
         }
@@ -41,7 +40,7 @@ struct BottomSheet<Content: View>: View {
     let title: String
     let theme: Theme
     var tall = false
-    /// Space under the content (the web's Meditate sheet sits 22 pt off the bottom edge).
+    /// Space under the content.
     var bottom: CGFloat = 37
     @ViewBuilder let content: () -> Content
 
@@ -132,95 +131,6 @@ struct WaterSheetView: View {
             }
             .padding(.top, 12)
         }
-    }
-}
-
-// MARK: Meditate
-
-/// mindTimerSheet: How long?, then the clock and a bar, Stop; a minute or more is logged.
-/// The run is kept (pm.mindRun) so a timer that ends while the app is away is logged on return.
-struct MindTimerView: View {
-    @Environment(AppModel.self) private var app
-    @State private var dur = 10
-    @State private var endAt: Double? = nil
-    @State private var started = 0.0
-    @State private var ended: (title: String, line: String)? = nil
-    private var nowMs: Double { Date().timeIntervalSince1970 * 1000 }
-
-    var body: some View {
-        let theme = app.theme
-        VStack(alignment: .leading, spacing: 0) {
-            if let e = ended {
-                Text(e.title).studio(56, 200, tracking: -2.2).padding(.top, 18)
-                Text(e.line).studio(15, 500).padding(.top, 8)
-                PillButton(title: "Close", theme: theme, height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) { app.sheet = nil }
-                    .padding(.top, 22)
-            } else if let end = endAt {
-                TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                    let left = end - nowMs
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(MindTimer.clock(left)).studio(56, 200, tracking: -2.2).monospacedDigit()
-                        GeometryReader { g in
-                            ZStack(alignment: .leading) {
-                                Rectangle().fill(theme.line)
-                                Rectangle().fill(theme.ink).frame(width: g.size.width * max(0, min(1, 1 - left / Double(dur * 60000))))
-                            }
-                        }
-                        .frame(height: 3).padding(.top, 10)
-                    }
-                    .onChange(of: left <= 0) { _, done in if done { finish(Double(dur), auto: true) } }
-                }
-                .padding(.top, 18)
-                Text("Follow your breath.").studio(15, 500).padding(.top, 14)
-                pick("Stop", on: false) { finish(((nowMs - started) / 60000).rounded(.down), auto: false) }.padding(.top, 14)
-            } else {
-                Text("How long?").studio(15, 500).padding(.top, 11)
-                HStack(spacing: 8) {
-                    ForEach(MindTimer.picks, id: \.self) { v in pick("\(v) min", on: v == dur) { dur = v } }
-                }
-                .padding(.top, 12)
-                PillButton(title: "Start", theme: theme, height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) {
-                    started = nowMs; endAt = started + Double(dur) * 60000
-                    UserDefaults.standard.set(["endAt": endAt!, "dur": dur], forKey: "pm.mindRun")
-                    Reminders.shared.mindBell(atMs: endAt!, minutes: dur)
-                    UIApplication.shared.isIdleTimerDisabled = true
-                }
-                .padding(.top, 14)
-            }
-        }
-        .foregroundStyle(theme.ink)
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
-    }
-
-    private func pick(_ t: String, on: Bool, _ act: @escaping () -> Void) -> some View {
-        let theme = app.theme
-        return Button(action: act) {
-            Text(t).studio(16, 500).foregroundStyle(on ? theme.paper : theme.ink)
-                .frame(maxWidth: .infinity).frame(height: 56)
-                .background(RoundedRectangle(cornerRadius: on ? 12 : 0).fill(on ? theme.ink : Color.clear))
-                .overlay(Rectangle().strokeBorder(on ? Color.clear : theme.line, lineWidth: 1))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.studio)
-    }
-
-    private func finish(_ min: Double, auto: Bool) {
-        guard ended == nil else { return }
-        UserDefaults.standard.removeObject(forKey: "pm.mindRun")
-        // Stopped early the bell is not wanted; ended on its own it has rung or is about to.
-        if !auto { Reminders.shared.mindUnbell() }
-        UIApplication.shared.isIdleTimerDisabled = false
-        if min >= 1, let w = MindTimer.log(min, src: "timer", records: app.records, today: app.day.today, nowMs: nowMs) { app.write([w]); if auto { Haptics.play(.thud) } }
-        ended = MindTimer.ended(min)
-        endAt = nil
-    }
-
-    /// mindResume: a run that ended while the app was away is logged in full.
-    @MainActor static func resume(_ app: AppModel) {
-        guard let run = UserDefaults.standard.dictionary(forKey: "pm.mindRun"), let end = run["endAt"] as? Double, let dur = run["dur"] as? Int else { return }
-        guard Date().timeIntervalSince1970 * 1000 >= end else { return }
-        UserDefaults.standard.removeObject(forKey: "pm.mindRun")
-        if let w = MindTimer.log(Double(dur), src: "timer", records: app.records, today: app.day.today, nowMs: end) { app.write([w]) }
     }
 }
 

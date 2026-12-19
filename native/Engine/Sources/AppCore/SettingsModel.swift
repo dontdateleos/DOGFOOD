@@ -17,9 +17,9 @@ public struct SettingsScreen {
     public static let main: [Row] = [
         Row("devices", "Devices & recovery", "Apple Health \u{00B7} how hard to push \u{00B7} body"),
         Row("display", "Display", "Theme \u{00B7} text size \u{00B7} units"),
-        Row("notifications", "Notifications", "Reminders \u{00B7} smart rest"),
+        Row("notifications", "Notifications", "Workout reminders"),
         Row("backup", "Backup & data", "Back up \u{00B7} restore \u{00B7} report a problem"),
-        Row("about", "About", "Version \u{00B7} the score \u{00B7} terms"),
+        Row("about", "About", "Version \u{00B7} your data \u{00B7} terms"),
     ]
     public static func title(_ page: String) -> String { main.first { $0.id == page }?.title ?? page }
 
@@ -27,9 +27,6 @@ public struct SettingsScreen {
 
     let records: RecordBag
     public init(records: RecordBag) { self.records = records }
-    /// What About says beside the score readouts (ScoreReadouts.summary and Weights.summary).
-    public var scoreLogSummary = "steady"
-    public var weightsSummary = "starting weights"
 
     public var goalProfile: String { records.string("settings:goalProfile") ?? "balanced" }
     public var healthConnected: Bool { records.string("settings:nativeHealth") == "on" }
@@ -42,7 +39,8 @@ public struct SettingsScreen {
     public var tabColour: Bool { records.string("studio:tabcolour") == "on" }
     public var haptics: Bool { records.string("settings:haptics") != "off" }
     public var workoutReminders: Bool { ReminderTimes.workoutOn(records) }
-    /// On unless set off (smartRestOn: the web reads anything but `off` as on).
+    /// On unless set off (smartRestOn: the web reads anything but `off` as on). Switched in the
+    /// log sheet's rest timer, where it acts.
     public var smartRest: Bool { records.string("settings:smartRest") != "off" }
 
     /// The rows of each page and what they say.
@@ -57,8 +55,6 @@ public struct SettingsScreen {
                     Row("units", "Units", "\(units.w) \u{00B7} \(units.d)")]
         case "about":
             return [Row("version", "Version", nil),
-                    Row("scorelog", "Why the score moved", scoreLogSummary),
-                    Row("weights", "What the score is made of", weightsSummary),
                     Row("datagoes", "Where your data goes", "Stays on this phone"),
                     Row("legal", "Legal", "Terms \u{00B7} privacy")]
         default: return []
@@ -92,10 +88,10 @@ public struct SettingsScreen {
     // MARK: words
 
     public static let dataGoes = [
-        "Everything you log stays on this device. You don\u{2019}t need an account, and nothing is copied online unless you turn on personal sync. Nobody else can see it.",
+        "Everything you log stays on this device. You don\u{2019}t need an account, and nothing is copied online unless you sign in to an account. Nobody else can see it.",
         "Two things do leave the device, and only if you set them up:",
         "Apple Health. Uptempo reads Apple Health on your phone and saves the workouts you log here back to it. Nothing is sent anywhere else.",
-        "Personal sync. Off until you turn it on. It stores a copy of your plans and summary in your own cloud account, or in a folder you choose.",
+        "Account & backup. Off until you sign in. It keeps a copy of your data in your account, so a new phone can restore it.",
         "No analytics, no ads, nothing sold. Clearing the app\u{2019}s data deletes everything for good, so export a backup now and then.",
     ]
     public static let legalNote = "Uptempo is not medical advice. Check with a doctor before you train hard."
@@ -115,7 +111,7 @@ public struct SettingsScreen {
         ("3. Where it is kept", "On your iPhone, in the app\u{2019}s own storage. A small summary (today\u{2019}s Charge) is shared with the Uptempo widget on your lock screen and home screen through an app group on the same phone. You do not need an account, and none of this is sent to us."),
         ("4. What it is used for", "To work out how recovered you are, plan and adjust your training, and show your history back to you. Nothing else."),
         ("5. What we never do", "No ads. No analytics or tracking. No selling or sharing your data. Health data is never used for advertising or passed to anyone."),
-        ("6. Things that can leave your phone, only if you turn them on", "Backups. When you export your data, the file goes where you choose in the iOS share sheet.\nHealth Shortcut. Off by default. If you set up a Shortcut to send numbers to your own server, they go where you point it.\nPersonal sync. An advanced setting that is off by default. If you turn it on and create an account, your email address and the plan and summary data the app exports are stored with our cloud provider, Supabase, so that a coach tool you control can read them. You can sign out at any time."),
+        ("6. Things that can leave your phone, only if you turn them on", "Backups. When you export your data, the file goes where you choose in the iOS share sheet.\nHealth Shortcut. Off by default. If you set up a Shortcut to send numbers to your own server, they go where you point it.\nAccount & backup. Off by default. If you create an account, your email address and a copy of your data are stored with our cloud provider, Supabase, so you can restore it on a new phone. You can sign out, or delete the account and its backup, at any time in Settings."),
         ("7. Notifications", "Reminders are scheduled on your phone. They are off until you ask for one. Nothing is pushed from a server."),
         ("8. Your choices", "Export all your data, or erase it, from Settings. Erasing is permanent. You can switch off Uptempo\u{2019}s Apple Health access at any time in iOS Settings under Health, Data Access & Devices. You can turn off notifications in iOS Settings."),
         ("9. Children", "Uptempo is not aimed at children under 16."),
