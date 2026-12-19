@@ -164,4 +164,26 @@ final class NativeShellTests: XCTestCase {
         let late = BedtimeNote(a, day: Self.day, nowMs: mid + 22 * 3_600_000, records: rec)!
         XCTAssertEqual(late.time, "Past 21:50"); XCTAssertNil(late.remindAt); XCTAssertTrue(late.text.hasSuffix(" Sooner is still better than later."))
     }
+
+    /// Made-up plan: lift today and tomorrow (tomorrow two sessions), rest the day after, a run on day 3 already done.
+    func testWorkoutReminders() {
+        let d = Self.day, t = d.today
+        var rec = RecordBag([
+            ("weekplan:\(t):am", .object(obj(#"{"type":"strength","details":{"workoutTag":"upper"}}"#))),
+            ("weekplan:\(Day.shift(t, 1)):am", .object(obj(#"{"type":"strength","details":{"workoutTag":"lower"}}"#))),
+            ("weekplan:\(Day.shift(t, 1)):pm", .object(obj(#"{"type":"run","details":{"runType":"easy"}}"#))),
+            ("weekplan:\(Day.shift(t, 2)):am", .object(obj(#"{"type":"rest"}"#))),
+            ("weekplan:\(Day.shift(t, 3)):am", .object(obj(#"{"type":"run","details":{"runType":"tempo"}}"#))),
+            ("training:\(Day.shift(t, 3)):1", .object(obj(#"{"type":"run"}"#))),
+        ])
+        XCTAssertEqual(ReminderTimes.workouts(rec, day: d), [])
+        rec.set("settings:workoutReminders", .string("1"))
+        let n = ReminderTimes.workouts(rec, day: d)
+        let todayAt = d.midnightMs(t) + 7 * 3_600_000
+        // Today's only if 7:00 is still ahead; tomorrow's names both.
+        XCTAssertEqual(n.map(\.id), (todayAt > d.nowMs ? ["workout:\(t)"] : []) + ["workout:\(Day.shift(t, 1))"])
+        XCTAssertEqual(n.last?.title, "Lower body and Easy run today")
+        XCTAssertEqual(n.last?.atMs, d.midnightMs(Day.shift(t, 1)) + 7 * 3_600_000)
+        XCTAssertEqual(ReminderTimes.workoutIds(d).count, 9)
+    }
 }
