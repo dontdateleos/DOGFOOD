@@ -153,7 +153,7 @@ public struct MetricDetail {
     /// or what it still needs (four weigh-ins over ten days or more, in the last four weeks).
     public static func trendLine(_ t: Pillars.BodyTrend, weighIns n: Int) -> String {
         guard let pct = t.pct else {
-            return "Body trend needs 4 weigh-ins over 10 days or more in the last 4 weeks (\(n) so far)."
+            return "Needs 4 weigh-ins over 10 days or more in the last 4 weeks (\(n) so far)."
         }
         let r = JS.round(pct * 10) / 10
         let fig = (r < 0 ? "\u{2212}" : r > 0 ? "+" : "") + JS.str(abs(r)) + "% a week"

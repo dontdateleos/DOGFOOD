@@ -97,7 +97,7 @@ final class PlanBoardTests: XCTestCase {
 
     func testBodyTrendLine() {
         var t = Pillars.BodyTrend()
-        XCTAssertEqual(MetricDetail.trendLine(t, weighIns: 2), "Body trend needs 4 weigh-ins over 10 days or more in the last 4 weeks (2 so far).")
+        XCTAssertEqual(MetricDetail.trendLine(t, weighIns: 2), "Needs 4 weigh-ins over 10 days or more in the last 4 weeks (2 so far).")
         t.goal = "lose"; t.pct = -0.62
         XCTAssertEqual(MetricDetail.trendLine(t, weighIns: 6), "\u{2212}0.6% a week \u{00B7} on track to lose")
         t.pct = -0.1
