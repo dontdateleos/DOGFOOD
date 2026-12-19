@@ -172,7 +172,7 @@ public struct TrackScreen {
         ("press", 1.0, { ["overhead press", "military press", "ohp", "strict press"].contains(where: $0.contains) }),
     ]
 
-    /// Strength score (fitnessSummary), VO2 max, Running this week, skills you chose, the mobility test.
+    /// Strength score (fitnessSummary), VO2 max, Running this week, skills you chose.
     static func performance(day: AppDay, records: RecordBag, content: EngineContent) -> [Row] {
         let t = day.today
         var out: [Row] = []
@@ -240,12 +240,7 @@ public struct TrackScreen {
             out.append(Row(key: "skill", icon: "skill", title: tree["label"].text, value: "L\(now) / \(tree["levels"].count)", unit: nil, spark: [],
                            delta: chip(back.map { Double(now - $0.1) })))
         }
-        if let a = records.object("settings:mobilityAssessment"), let sc = a.object("scores"), !sc.isEmpty {
-            let doms = content.planConstants["MOBILITY_DOMAINS"].strs
-            let now = doms.reduce(0.0) { $0 + (sc.number($1) ?? 0) }
-            let max = doms.reduce(0) { $0 + content.planLibraries["MOBILITY_DOMAIN_TESTS"][$1].count }
-            out.append(Row(key: "mob", icon: "mob", title: "Mobility test", value: "\(JS.str(now)) of \(max)", unit: nil, spark: [], delta: nil))
-        }
+        // The mobility test has one home: Plan › Skills & tests.
         return out
     }
 
