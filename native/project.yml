@@ -115,9 +115,8 @@ targets:
         # Keychain, never here.
         PMSyncURL: "https://ytrrtjujfcxrvrjnhrpw.supabase.co"
         PMSyncKey: "sb_publishable_PZahMMg-ZT2Ii36FYeZRVg_hAQdZUIU"
-        # Account backup shares the current app's account: off for the first TestFlight build;
-        # the owner is asked before it is switched on.
-        PMBackupOn: false
+        # Account backup (the same account as the old app's): on, on the owner's word (2026-12-19).
+        PMBackupOn: true
     entitlements:
       path: Pacemade.entitlements
       properties:

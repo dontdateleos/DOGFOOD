@@ -130,6 +130,7 @@ Debatable, not changed:
    (Health connected, score log, last export) and the backup's change list (tombstones for every
    key). If account backup is later turned on and the same account linked with "Keep both", those
    tombstones could delete the account's rows. Check before PMBackupOn goes true.
+   Fixed 2026-12-19: Start fresh now empties the change list and clears that device state.
 
 ## Fine (checked)
 

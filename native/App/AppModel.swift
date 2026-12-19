@@ -376,7 +376,6 @@ final class AppModel {
     /// Start fresh: every record deleted.
     func startFresh() {
         let ctx = container.mainContext
-        let before = records
         try? ctx.delete(model: StoredRecord.self)
         try? ctx.save()
         // The first-launch import never brings the old app's data back after this, and an undo
@@ -385,9 +384,15 @@ final class AppModel {
         try? FileManager.default.removeItem(at: Self.restoreUndoURL)
         canUndoRestore = false
         reload()
-        noteBackup(before.keys, before: before)
-        // The old app's Clear all data deletes the login with everything else.
+        // The old app's Clear all data deletes the login with everything else. The backup's change
+        // list goes too: noting every key as deleted here would, linked again with Keep both,
+        // delete the account's rows (AUDIT 7). An empty phone has nothing to send.
         SyncClient.shared.signOut()
+        SyncClient.shared.backup = .init()
+        // Device state that belonged to the old data (Health's last read, the score log, the last export).
+        let d = UserDefaults.standard
+        for k in d.dictionaryRepresentation().keys where k.hasPrefix("pm.scoreLog.") { d.removeObject(forKey: k) }
+        for k in ["pm.healthLastSync", "pm.healthWeightSeen", "pm.lastExport"] { d.removeObject(forKey: k) }
     }
 
     func reload() {
