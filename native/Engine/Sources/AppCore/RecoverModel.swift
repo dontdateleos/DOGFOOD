@@ -145,6 +145,9 @@ public struct RecoverScreen {
         case .sleep:
             var out: [Row] = []
             if let bed = plan.bed { out.append(Row(key: "bed", icon: "moon", title: "Lights out by \(bed)", sub: "For \(hm(plan.need)) of sleep", value: "")) }
+            // The sleep need everything here measures against (SleepNeed), and how sure it is.
+            let settled = Pillars.sleepNeedWords(records).learning.isEmpty
+            out.append(Row(key: "need", icon: "moon", title: "Your sleep need", sub: settled ? "Settled from your nights" : "Still learning from your nights", value: hm(plan.need)))
             let B = balance
             let sub = B.score != nil ? (B.acwr.map { "Training \(JS.str(JS.round($0 * 100)))% of your usual week" } ?? "Not enough training logged to compare") : "Needs three nights of sleep logged"
             out.append(Row(key: "balance", icon: "scale", title: "Training and sleep", sub: sub, value: B.score.map(JS.str) ?? "-"))

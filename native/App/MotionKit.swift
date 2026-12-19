@@ -38,8 +38,7 @@ enum MotionShots {
 private struct RiseValue { var opacity: Double = 1; var y: Double = 0 }
 
 /// The tab's rows rise as it opens (MOTION 7): 300 ms, 30 ms apart, from 10 pt; the first nine
-/// rows only. A row that appears while the tab is not changing does not move. A tab's page kept
-/// built and shown again by a tap plays as it is shown (as the peek turns into the open tab). Here and in the
+/// rows only. A row that appears while the tab is not changing does not move. Here and in the
 /// hero's intro, the bars and the count-ups: nothing plays on the swipe's peek, and nothing plays
 /// again when that page lands (the same view stays; switchTab(landed:) marks nothing fresh).
 private struct Rise: ViewModifier {
@@ -62,8 +61,6 @@ private struct Rise: ViewModifier {
                 }
             }
             .onAppear { if !reduce, !peek, index < Motion.riseRows, app.rising { trigger += 1 } }
-            // A kept page shown again by a tap (RootView keeps each tab's page built) plays as a new one did.
-            .onChange(of: peek) { if !reduce, !peek, index < Motion.riseRows, app.rising { trigger += 1 } }
             .launchIn(.row(index))
     }
 }
@@ -93,7 +90,6 @@ private struct HeroIntro: ViewModifier {
             }
             .onAppear { if !reduce, !peek, app.fresh { trigger += 1 } }
             .onChange(of: app.freshToken) { if !reduce, !peek, app.fresh { trigger += 1 } }
-            .onChange(of: peek) { if !reduce, !peek, app.fresh { trigger += 1 } }
     }
 }
 
@@ -116,7 +112,6 @@ private struct GrowBar: ViewModifier {
             }
             .onAppear { if !reduce, !peek, app.fresh { trigger += 1 } }
             .onChange(of: app.freshToken) { if !reduce, !peek, app.fresh { trigger += 1 } }
-            .onChange(of: peek) { if !reduce, !peek, app.fresh { trigger += 1 } }
     }
 }
 
@@ -144,7 +139,6 @@ struct FreshTimeline<Content: View>: View {
         }
         .onAppear { play() }
         .onChange(of: app.freshToken) { play() }
-        .onChange(of: peek) { play() }
         .task(id: start) {
             guard let s = start else { return }
             try? await Task.sleep(for: .milliseconds(Int(ms) + 50))

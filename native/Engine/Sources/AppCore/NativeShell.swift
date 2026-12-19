@@ -282,6 +282,32 @@ public enum ReminderTimes {
         return d.timeIntervalSince1970 * 1000
     }
     public static func weekRecapOn(_ records: RecordBag) -> Bool { records.string("settings:weekRecap") != "off" }
+
+    /* WORKOUT REMINDERS (settings:workoutReminders): 7:00 on each of the next seven days with a
+       session planned, naming it; none on a day already trained, or once 7:00 has passed. The
+       web's switch scheduled nothing. */
+    public static let workoutHour = 7
+    public static func workoutOn(_ records: RecordBag) -> Bool {
+        records["settings:workoutReminders"]?.lenientBool ?? (records.string("settings:workoutReminders") == "on")
+    }
+    public struct Nudge: Equatable { public var id: String, atMs: Double, title: String, body: String }
+    /// The ids a schedule may leave behind (cancelled before each schedule).
+    public static func workoutIds(_ day: AppDay) -> [String] { (-1..<8).map { "workout:" + Day.shift(day.today, $0) } }
+    public static func workouts(_ records: RecordBag, day: AppDay) -> [Nudge] {
+        guard workoutOn(records) else { return [] }
+        var out: [Nudge] = []
+        for i in 0..<7 {
+            let d = Day.shift(day.today, i)
+            let blocks = ["am", "pm"].compactMap { records.object("weekplan:\(d):\($0)") }.filter { ($0.string("type") ?? "rest") != "rest" }
+            guard !blocks.isEmpty, records.keys(prefix: "training:\(d):").isEmpty else { continue }
+            let at = day.midnightMs(d) + Double(workoutHour) * 3_600_000
+            guard at > day.nowMs else { continue }
+            let names = blocks.map(PlannedWeek.title)
+            out.append(Nudge(id: "workout:\(d)", atMs: at, title: names.joined(separator: " and ") + " today",
+                             body: blocks.count > 1 ? "Two sessions planned. Open Uptempo when you\u{2019}re ready." : "Open Uptempo when you\u{2019}re ready to start."))
+        }
+        return out
+    }
     public static let weekRecapText = (title: "Your week", body: "Your week in review is ready. Take a look, and share it if you like.")
 
     /// The meditation timer's bell.
