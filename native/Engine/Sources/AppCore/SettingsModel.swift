@@ -41,7 +41,7 @@ public struct SettingsScreen {
     public var contours: String { records.string("studio:contours") ?? "on" }
     public var tabColour: Bool { records.string("studio:tabcolour") == "on" }
     public var haptics: Bool { records.string("settings:haptics") != "off" }
-    public var workoutReminders: Bool { ReminderTimes.workoutOn(records) }
+    public var workoutReminders: Bool { records["settings:workoutReminders"]?.lenientBool ?? (records.string("settings:workoutReminders") == "on") }
     /// On unless set off (smartRestOn: the web reads anything but `off` as on).
     public var smartRest: Bool { records.string("settings:smartRest") != "off" }
 

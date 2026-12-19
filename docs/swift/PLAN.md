@@ -474,8 +474,3 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   (a quarter hour each). Under 7 h only when confirmed; 6 to 10 h; a look a week, a quarter hour a step;
   "Still learning your need." until settled. Simulated sleepers come out 0.1 to 0.4 h over their need.
   Train's Today / Week is the other tabs' pill. Sent as 2.0 (1281) on the owner's yes (run 281, 89a89c9).
-- 2026-12-19: On the owner's "do all of these": Recover's Sleep shows "Your sleep need" (learning or
-  settled); Start fresh empties the backup's change list and clears old device state (AUDIT 7); account
-  backup on (PMBackupOn true); workout reminders work: 7:00 on each of the next seven days with a session
-  planned and none logged (ReminderTimes.workouts), rescheduled with the widget refresh. The E's notch is
-  Unbounded's own design (the official file has it too). Tab pages kept alive: separate worker.

@@ -80,7 +80,6 @@ enum NativeBridge {
             lastCharge = snap["charge"]?.lenientNumber
             writeWidget(snap)
             await Reminders.shared.scheduleBedtime(bed, records: recs, day: d)
-            await Reminders.shared.scheduleWorkouts(recs, day: d)
         }
     }
 
@@ -177,14 +176,6 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         Task {
             cancel("weekRecap")
             await schedule(id: "weekRecap", title: ReminderTimes.weekRecapText.title, body: ReminderTimes.weekRecapText.body, atMs: at, link: "review")
-        }
-    }
-
-    /// Workout reminders (ReminderTimes.workouts): the next seven days' 7:00 nudges, scheduled afresh.
-    func scheduleWorkouts(_ records: RecordBag, day: AppDay) async {
-        center.removePendingNotificationRequests(withIdentifiers: ReminderTimes.workoutIds(day))
-        for n in ReminderTimes.workouts(records, day: day) {
-            await schedule(id: n.id, title: n.title, body: n.body, atMs: n.atMs, link: "today")
         }
     }
 
