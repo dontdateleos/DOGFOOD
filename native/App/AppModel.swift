@@ -184,6 +184,7 @@ final class AppModel {
             case "allworkouts": tab = .track; trackView = "history"; trackPage = "all"
             // Track's pages (TrackPages.swift): Charge's, the 15 Jun workout and its edit form, Back Squat, Lifts, Blocks.
             case "metric": tab = .track; trackPage = "metric:charge"
+            case "metricweight": tab = .track; trackPage = "metric:weight"
             case "workout": tab = .track; trackView = "history"; trackPage = "workout:2026-06-15:"
             case "workoutedit": tab = .track; trackView = "history"; trackPage = "workout:2026-06-15:>edit:2026-06-15:"
             case "lift": tab = .track; trackView = "history"; trackPage = "lift:back squat|Back Squat"
