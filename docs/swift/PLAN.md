@@ -492,3 +492,16 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   on a tap (the old stall had swallowed most of them).
 - 2026-12-19: 2.0 (1282) sent to TestFlight on the owner's yes (run 282, e9bc007): tabs kept built, account
   backup on, workout reminders, sleep need on Recover.
+- 2026-12-19: **Plan and Progress** (the owner: flesh out Build; goals, tests and skills felt hidden). The
+  tab bar reads Train · Fuel · Recover · Plan · Progress (labels only; `Tab.build` and `Tab.track` stay).
+  Plan (`PlanBoard`, AppCore) leads with the main goal: a lift's estimated max (best of the last three
+  sessions), a race time from your runs (Riegel), the longest run or the weekly km, against the target
+  with a bar, and a date only when the last 8 weeks' least-squares trend is moving the right way with
+  three points over two weeks (otherwise it says why: not enough yet, not moving, over a year away);
+  its history as bars with a dashed goal line. Then Goals (Edit), Block (the weeks, the easy week ahead,
+  sessions done this week), Muscles under their weekly aim (lifted muscles, VOLUME_LANDMARKS), Skills &
+  tests (each ladder you work on with its level, next rung and forecast, opening its sheet; Pick/Add a
+  skill; the mobility test opens straight away), Recent bests (open the lift on Progress), and Program,
+  Body, Weight. Progress leads with Charge, resting HR and sleep as a 28-day average against the 28
+  days before (weight and body fat stay latest); its goals list moved to Plan. Shots `planmid`,
+  `planlow`. Also: a skill saved with a negative level no longer crashes its progress box.
