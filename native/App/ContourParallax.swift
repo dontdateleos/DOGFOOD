@@ -29,6 +29,8 @@ final class ContourScroll {
     }
 
     func reset() { offset = 0; lastY = 0; extra = 0; paint() }
+    /// Straight to a page's offset, no flick (a kept tab page opened again).
+    func jump(_ off: CGFloat) { offset = off; lastY = off; extra = 0; paint() }
 
     private func paint() { y = -(offset * 0.5 + extra).rounded() }
 
@@ -48,15 +50,24 @@ final class ContourScroll {
 private struct ContourScrollReader: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(AppModel.self) private var app
+    /// Only the open tab's page moves the lines; a page kept hidden or beside it in a swipe keeps
+    /// its own offset and puts the lines there when it opens again (RootView keeps pages built).
+    @Environment(\.tabOpen) private var open
+    @State private var last: CGFloat = 0
     func body(content: Content) -> some View {
         if #available(iOS 18.0, *) {
             content
                 .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
+                    last = y
+                    guard open else { return }
                     ContourScroll.shared.update(y, flick: !reduce && ContourRules.mode(app.records.string("studio:contours")) != "subtle")
                 }
-                .onAppear { ContourScroll.shared.reset() }
+                .onAppear { if open { ContourScroll.shared.jump(last) } }
+                .onChange(of: open) { if open { ContourScroll.shared.jump(last) } }
         } else {
-            content.onAppear { ContourScroll.shared.reset() }
+            content
+                .onAppear { if open { ContourScroll.shared.reset() } }
+                .onChange(of: open) { if open { ContourScroll.shared.reset() } }
         }
     }
 }
