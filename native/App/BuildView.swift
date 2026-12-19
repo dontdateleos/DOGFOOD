@@ -188,10 +188,14 @@ struct BuildView: View {
                 }
             }
             if let t = target {
-                Path { p in p.move(to: .zero); p.addLine(to: CGPoint(x: 400, y: 0)) }
-                    .stroke(theme.ink, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                    .frame(height: 1).offset(y: -CGFloat(t / hi) * H).clipped()
-                    .allowsHitTesting(false)
+                // The goal line, dashed ink on a paper halo so it reads over the bars too.
+                ZStack {
+                    Rectangle().fill(theme.paper).frame(height: 3)
+                    Rectangle().fill(.clear).frame(height: 1.5)
+                        .overlay(Line().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.5, dash: [5, 3])))
+                }
+                .frame(height: 3).offset(y: -CGFloat(t / hi) * H + 1.5)
+                .allowsHitTesting(false).accessibilityHidden(true)
             }
         }
         .frame(height: H, alignment: .bottom)
@@ -401,6 +405,11 @@ struct BuildView: View {
         app.buildPage = .skills(category)
     }
 
+}
+
+/// A straight line across the middle of its frame.
+private struct Line: Shape {
+    func path(in r: CGRect) -> Path { var p = Path(); p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)); return p }
 }
 
 enum BuildPage: Equatable { case block, program, goals, body, guide, weight, skills(String) }
