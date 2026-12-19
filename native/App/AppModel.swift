@@ -188,6 +188,11 @@ final class AppModel {
             case "blocks": tab = .track; trackView = "history"; trackPage = "blocks"
             case "onboarding": tab = .train
             case "meal": tab = .fuel; sheet = .meal
+            // Fuel with made-up Apple Health food, a long warm run and usual meals (AppCore FuelDemo).
+            case "fuelplus", "hydration", "mealplus":
+                tab = .fuel; fuelChip = s == "hydration" ? 1 : 0
+                write(FuelDemo.writes(records: records, day: day), quiet: true)
+                if s == "mealplus" { sheet = .meal }
             case "water": tab = .fuel; fuelChip = 1; sheet = .water
             case "recoversleep", "recovermore": tab = .recover
             case "why": tab = .recover; sheet = .why

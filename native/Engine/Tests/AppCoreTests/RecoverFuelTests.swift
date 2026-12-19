@@ -91,12 +91,14 @@ final class RecoverFuelTests: XCTestCase {
         XCTAssertEqual(f.calories, "250"); XCTAssertEqual(f.calorieTarget, "/ 2,000"); XCTAssertEqual(f.calorieSub, "1,750 left")
         XCTAssertEqual(f.protein, "0"); XCTAssertEqual(f.proteinTarget, " / 140 g")
         XCTAssertEqual(f.rows(hydration: false), [
-            .init(key: "meal", title: "Heavy lift today", sub: "A carb meal 2 to 3 h before, 25 g protein after.", value: nil),
+            // The lift is this morning (am): a snack before rather than a meal 2 to 3 h ahead (differs from the web on purpose).
+            .init(key: "meal", title: "Heavy lift today", sub: "A carb snack 30 to 60 min before, 25 g protein after.", value: nil),
+            .init(key: "plan", title: "Heavy lift day", sub: "Carbs 234 g (3.6 g/kg) \u{00B7} protein 2.1 g/kg", value: nil),
             .init(key: "more", title: "More details", sub: "1 meal, 250 cal", value: nil)])
         XCTAssertEqual(f.waterTitle, "Water \u{00B7} target 2.3 L"); XCTAssertEqual(f.waterDrunk, "0.3 L")
         XCTAssertEqual(f.rows(hydration: true), [
             .init(key: "hscore", title: "Hydration score", sub: "Fills in as the day goes on", value: "-"),
-            .init(key: "targets", title: "Water target", sub: "2.3 L a day", value: nil)])
+            .init(key: "targets", title: "Water target", sub: "2.0 L + 0.3 L for today\u{2019}s 60 min lift", value: nil)])
         let w = f.weekBars
         XCTAssertEqual(w.map(\.title), ["Calories", "Protein", "Water"])
         XCTAssertEqual(w[0].labels, ["Th", "Fr", "Sa", "Su", "Mo", "Tu", "We"])

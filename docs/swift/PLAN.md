@@ -492,6 +492,31 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   on a tap (the old stall had swallowed most of them).
 - 2026-12-19: 2.0 (1282) sent to TestFlight on the owner's yes (run 282, e9bc007): tabs kept built, account
   backup on, workout reminders, sleep need on Recover.
+- 2026-12-19: **Recover fleshed out** (owner: "flesh out Recover"; mobility and injuries felt hidden).
+  Charge, under its rows: Tomorrow morning (the Charge a night of your need gives and lights out, from
+  NightPlan; "Needs 7 nights" or "Hours have not clearly moved your Charge yet" when it can't say), What
+  would help (the input pulling today down most, a point or more: earlier night, same wake time, easy
+  day, breathing session, mobility routine, water; its pill opens Sleep, Mind, Add water or Train), Today's
+  session when Charge is low or the app changed it (the auto-adjust lines, an accepted lever, weights
+  down for Charge; Open Train), and Body: current injuries worst first with how bad now (tap: the
+  injury check), log another, and mobility only as recovery work (today's routine, or one for the
+  injured area or tired muscles: Train on mobility). Skill ladders stay on Plan. Sleep: a Sleep timing row
+  (usual bed and wake over 14 nights and how far nights stray: Steady, Varies, Irregular; a late last
+  night said). AppCore `RecoverMore.swift`, `RecoverMoreTests`; screens `recoversleep`, `recovermore`.
+- 2026-12-19: **Fuel fleshed out** (the owner's ask; differs from the web on purpose). Apple Health's food
+  is the base and meals logged here go on top only when Health has no food within 90 min of them
+  (`Pillars.effective`, Health's food times now kept in `fuel:<day>.health.times`; without times, or
+  when the meals here come to more, the larger counts as before; water stays the larger). Nutrition
+  shows "From Apple Health" (its calories, protein and what was added here), the day's training row
+  (carbs in g and g/kg, protein g/kg; fat 20% of calories on long run days up to 30% on rest days, so
+  carbs follow the plan), and a carbs bar under protein. One-tap chips beside Log meal: the meals you
+  usually log around now (twice in 28 days, within 2.5 h) and Same as yesterday; beside Add water:
+  +250 and +500 ml; each with Undo. Timing tips by slot (a morning session: a snack 30 to 60 min
+  before), tomorrow's long or hard run (carbs with dinner), rest days (protein over 3 to 4 meals).
+  Water rises with sweat: 600 ml an hour of running, x1.15 from 20°, x1.35 from 24°, x1.6 from 28°
+  (the weather a watch saves with a workout, now read as `tempC` on runs and workouts), 500 ml an hour
+  of rides, sport and classes a watch recorded; the Water target row says why in one line. Screens
+  `fuelplus`, `hydration`, `mealplus` (AppCore `FuelDemo`, made-up).
 - 2026-12-19: **Plan and Progress** (the owner: flesh out Build; goals, tests and skills felt hidden). The
   tab bar reads Train · Fuel · Recover · Plan · Progress (labels only; `Tab.build` and `Tab.track` stay).
   Plan (`PlanBoard`, AppCore) leads with the main goal: a lift's estimated max (best of the last three

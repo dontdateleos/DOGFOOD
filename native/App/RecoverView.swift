@@ -116,7 +116,9 @@ struct RecoverView: View {
     @ViewBuilder private func more(_ s: RecoverScreen, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let h = s.help {
-                card(label: "What would help", title: h.title, lines: [h.text], button: h.button, theme) { if let l = h.link { go(l) } }
+                // The session card below has its own Open Train: one is enough.
+                let dup = h.link == .train && s.session != nil
+                card(label: "What would help", title: h.title, lines: [h.text], button: dup ? nil : h.button, theme) { if let l = h.link { go(l) } }
                     .padding(.bottom, 34)
             }
             if let t = s.session {

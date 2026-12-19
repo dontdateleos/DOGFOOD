@@ -102,7 +102,27 @@ public struct MealSheet {
         recent = Array(out.enumerated().sorted { $0.element.n != $1.element.n ? $0.element.n > $1.element.n : $0.offset < $1.offset }
             .map(\.element.m).filter { !favKeys.contains($0.favKey) }.prefix(4))
         yesterday = y
+        // USUAL NOW: what you most often log around this time of day (within 2.5 h of the hour,
+        // the last 28 days, twice at least), for one tap on Fuel itself.
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = day.timeZone
+        let nowH = day.hour
+        var near: [String: (m: Meal, n: Int, last: Double)] = [:]
+        for k in 1...28 {
+            for m in (records.object("fuel:\(Day.shift(day.today, -k))")?.objects("meals") ?? []).map(Meal.init) where m.cal > 0 {
+                guard let t = m.t else { continue }
+                let c = cal.dateComponents([.hour, .minute], from: Date(timeIntervalSince1970: t / 1000))
+                let h = Double(c.hour!) + Double(c.minute!) / 60
+                guard abs(h - nowH) <= 2.5 else { continue }
+                let e = near[m.favKey]
+                near[m.favKey] = (m, (e?.n ?? 0) + 1, max(e?.last ?? 0, t))
+            }
+        }
+        let loggedToday = Set((records.object("fuel:\(day.today)")?.objects("meals") ?? []).map { Meal($0).favKey })
+        usualNow = Array(near.values.filter { $0.n >= 2 && !loggedToday.contains($0.m.favKey) }
+            .sorted { $0.n != $1.n ? $0.n > $1.n : $0.last > $1.last }.map(\.m).prefix(2))
     }
+    /// Up to two meals you usually have around now (not already logged today).
+    public var usualNow: [Meal] = []
 
     public var showFoods: Bool { saved.isEmpty && recent.isEmpty && yesterday.isEmpty }
     /// "2 meals · 1,030 cal" under Same as yesterday.
@@ -119,7 +139,9 @@ public struct MealSheet {
     /// "Apple Health: 1,890 cal, 112 g protein. The larger counts." when Health has the day's food.
     public func healthLine(_ d: String) -> String? {
         guard let h = rec(d).object("health"), let cal = h.number("cal"), cal > 0 else { return nil }
-        return "Apple Health: \(groupedNumber(cal)) cal" + ((h.number("p") ?? 0) > 0 ? ", \(JS.str(JS.round(h.number("p")!))) g protein" : "") + ". The larger counts."
+        let rule = (h["times"]?.array?.isEmpty ?? true) ? " The larger counts."
+            : " A meal logged here counts on top unless Health has food within 90 min of it."
+        return "Apple Health: \(groupedNumber(cal)) cal" + ((h.number("p") ?? 0) > 0 ? ", \(JS.str(JS.round(h.number("p")!))) g protein" : "") + "." + rule
     }
     /// The seven days a meal can go on: Today, Yesterday, then "Monday 15 Jun".
     public func dayOptions() -> [(date: String, label: String)] {

@@ -1,5 +1,6 @@
 import SwiftUI
 import AppCore
+import Engine
 
 /* Fuel: the old app's Fuel panel in its Studio look. Nutrition and Hydration as chips; the line
    for the day with the band's pill, Log meal (or Add water), calories against the day's target
@@ -33,19 +34,29 @@ struct FuelView: View {
                     let ins = s.insight(hydration: hydra)
                     InsightLine(text: ins.text, mark: ins.band, theme: theme)
                         .padding(.horizontal, gutter).padding(.top, 36).heroIntro(0).rise(1)
-                    PillButton(title: hydra ? "Add water" : "Log meal", theme: theme, padding: 18) { app.sheet = hydra ? .water : .meal }
-                        .padding(.leading, gutter).padding(.top, 34).heroIntro(1).rise(1)
+                    // No horizontal scroll here (it would fight the tab swipe): chips past the width shrink.
+                    HStack(spacing: 8) {
+                        PillButton(title: hydra ? "Add water" : "Log meal", theme: theme, padding: 18) { app.sheet = hydra ? .water : .meal }
+                            .fixedSize().layoutPriority(1)
+                        ForEach(quick(hydra), id: \.label) { q in QuickChip(label: q.label, theme: theme, action: q.tap) }
+                    }
+                    .padding(.horizontal, gutter).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 34).heroIntro(1).rise(1)
                     figure(label: hydra ? s.waterTitle : "Calories", big: hydra ? s.waterDrunk : s.calories,
                            of: hydra ? nil : s.calorieTarget, fraction: hydra ? s.waterFraction : s.calorieFraction,
                            sub: hydra ? nil : s.calorieSub, theme: theme)
                         .padding(.horizontal, gutter).padding(.top, 46).rise(2)
-                    if !hydra { protein(s, theme).padding(.horizontal, gutter).padding(.top, 20).rise(3) }
+                    if !hydra {
+                        macroBar("Protein", s.protein, s.proteinTarget, s.proteinFraction, theme).padding(.horizontal, gutter).padding(.top, 20).rise(3)
+                        macroBar("Carbs", s.carbs, s.carbsTarget, s.carbsFraction, theme).padding(.horizontal, gutter).padding(.top, 16).rise(3)
+                    }
                     VStack(spacing: 0) {
                         ForEach(s.rows(hydration: hydra, more: more, health: HealthReader.shared.connected), id: \.key) { r in
                             PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value) {
                                 switch r.key {
                                 case "more": withAnimation(Motion.collapse.animation) { more.toggle() }
-                                case "meal": app.sheet = .meal
+                                case "meal", "fromhealth": app.sheet = .meal
+                                case "plan": withAnimation(Motion.collapse.animation) { more = true }
                                 case "water": app.sheet = .water
                                 case "health": app.settingsPath = ["devices", "health"]; app.settingsOpen = true
                                 default: break
@@ -118,17 +129,48 @@ struct FuelView: View {
         .foregroundStyle(theme.ink)
     }
 
-    private func protein(_ s: FuelScreen, _ theme: Theme) -> some View {
+    private func macroBar(_ name: String, _ got: String, _ target: String, _ f: Double, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
-                Text("PROTEIN").studio(11, 500, tracking: 1.32)
+                Text(name.uppercased()).studio(11, 500, tracking: 1.32)
                 Spacer()
-                Text(s.protein).studio(20, 300, tracking: -0.4)
-                Text(s.proteinTarget).studio(20, 300).opacity(0.55)
+                Text(got).studio(20, 300, tracking: -0.4)
+                Text(target).studio(20, 300).opacity(0.55)
             }
-            bar(s.proteinFraction, theme).padding(.top, 8)
+            bar(f, theme).padding(.top, 8)
         }
         .foregroundStyle(theme.ink)
+    }
+
+    /* ONE TAP, beside the big button: the meals you usually have about now and yesterday's again
+       (Nutrition), a glass or a bottle (Hydration). Each writes at once, with Undo on the toast. */
+    private struct Quick { let label: String; let tap: () -> Void }
+    private func quick(_ hydra: Bool) -> [Quick] {
+        let today = app.day.today, key = "fuel:\(today)"
+        let before = app.records[key]
+        let undo: () -> Void = { [app] in app.write([(key: key, value: before)]) }
+        if hydra {
+            return [250.0, 500].map { ml in
+                Quick(label: "+\(JS.str(ml)) ml") {
+                    app.write([WaterSheet.add(ml, records: app.records, today: today).write])
+                    app.showToast("\(JS.str(ml)) ml added.", undo: undo)
+                }
+            }
+        }
+        let m = MealSheet(day: app.day, records: app.records)
+        var out = m.usualNow.map { meal in
+            Quick(label: "+ " + meal.n) {
+                app.write([m.quick([meal], on: today, nowMs: Date().timeIntervalSince1970 * 1000)])
+                app.showToast("\(meal.n) added, \(groupedNumber(meal.cal)) cal.", undo: undo)
+            }
+        }
+        if !m.yesterday.isEmpty && m.meals(today).isEmpty {
+            out.insert(Quick(label: "+ Yesterday") {
+                app.write([m.quick(m.yesterday, on: today, nowMs: Date().timeIntervalSince1970 * 1000)])
+                app.showToast("Yesterday\u{2019}s meals added.", undo: undo)
+            }, at: 0)
+        }
+        return Array(out.prefix(2))
     }
 
     /// A hairline with the part done drawn over it, 3 pt thick.
@@ -139,5 +181,22 @@ struct FuelView: View {
                     Rectangle().fill(theme.ink).frame(width: g.size.width * (f * 100).rounded() / 100, height: 3).offset(y: -1)
                 }
             }
+    }
+}
+
+/// A one-tap chip beside a black pill: the same height, outlined.
+struct QuickChip: View {
+    let label: String
+    let theme: Theme
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Text(label).studio(13, 500).lineLimit(1)
+                .foregroundStyle(theme.ink)
+                .padding(.horizontal, 16).frame(height: 42)
+                .overlay(Capsule().strokeBorder(theme.ink.opacity(0.6), lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.studioPill)
     }
 }

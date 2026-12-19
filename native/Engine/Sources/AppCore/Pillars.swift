@@ -40,29 +40,56 @@ public struct Pillars {
 
     // MARK: what was eaten and drunk
 
-    /// fuelEffective: hand-logged meals and Apple Health together, the larger of each figure.
+    /* WHAT COUNTS, Apple Health and meals logged here together, never one meal twice.
+       Apple Health's food (what a food app wrote, fuel:<day>.health) is the base. A meal logged
+       here is added on top only when it was logged on that day and Health has no food within 90
+       minutes of it (Health's food times are kept in health.times); a meal near a Health entry
+       is taken to be that entry. Without Health's times (older records, the web app's), or when
+       the meals logged here come to more, the larger of the two counts, as the old app's
+       fuelEffective. Water is always the larger of the two (water logged here has no time). */
+    public static let sameMealMs = 90.0 * 60_000
     public struct Effective: Equatable {
         public var mealCount = 0, cal = 0.0, protein = 0.0, carbs = 0.0, fat = 0.0, water = 0.0
         public var hasProtein = false, hasCarbs = false, hasFat = false
         public var fromHealth = false
+        /// Health's own food for the day, and the meals logged here counted on top of it.
+        public var healthCal = 0.0, healthProtein = 0.0, addedCal = 0.0, addedCount = 0
         public var logged: Bool { cal > 0 || water > 0 }
     }
-    public static func effective(_ rec: JSONObject?) -> Effective {
+    public static func effective(_ rec: JSONObject?, date: String? = nil, timeZone: TimeZone = .current) -> Effective {
         var e = Effective()
         let meals = rec?.objects("meals") ?? []
         let h = rec?.object("health")
         func has(_ k: String) -> Bool { meals.contains { m in m[k].map { $0 != .null && $0.lenientString != "" } ?? false } }
-        func sum(_ k: String) -> Double { meals.reduce(0) { $0 + ($1.number(k) ?? 0) } }
+        func sum(_ ms: [JSONObject], _ k: String) -> Double { ms.reduce(0) { $0 + ($1.number(k) ?? 0) } }
         let hv = { (k: String) -> Double in let v = h?.number(k) ?? 0; return v > 0 ? v : 0 }
-        let mCal = sum("cal"), hCal = hv("cal")
+        let mCal = sum(meals, "cal"), hCal = hv("cal")
         e.mealCount = meals.count
-        e.cal = max(mCal, hCal)
-        e.protein = max(sum("p"), hv("p")); e.carbs = max(sum("c"), hv("c")); e.fat = max(sum("f"), hv("f"))
+        e.healthCal = hCal; e.healthProtein = hv("p")
         e.hasProtein = has("p") || hv("p") > 0; e.hasCarbs = has("c") || hv("c") > 0; e.hasFat = has("f") || hv("f") > 0
         e.water = max(rec?.number("water") ?? 0, hv("waterMl"))
+        let times = (h?["times"]?.array ?? []).compactMap(\.lenientNumber)
+        if hCal > 0, !times.isEmpty, let date {
+            let extra = meals.filter { m in
+                guard let t = m.number("t"), AppDay.dayString(Date(timeIntervalSince1970: t / 1000), timeZone) == date else { return false }
+                return !times.contains { abs($0 - t) <= sameMealMs }
+            }
+            let top = hCal + sum(extra, "cal")
+            if top >= mCal {
+                e.cal = top
+                e.protein = hv("p") + sum(extra, "p"); e.carbs = hv("c") + sum(extra, "c"); e.fat = hv("f") + sum(extra, "f")
+                e.addedCal = sum(extra, "cal"); e.addedCount = extra.count
+                e.fromHealth = true
+                return e
+            }
+        }
+        e.cal = max(mCal, hCal)
+        e.protein = max(sum(meals, "p"), hv("p")); e.carbs = max(sum(meals, "c"), hv("c")); e.fat = max(sum(meals, "f"), hv("f"))
         e.fromHealth = hCal > mCal
         return e
     }
+    /// What counts on a day (effective, in the phone's zone).
+    public func eaten(_ d: String) -> Effective { Self.effective(fuel(d), date: d, timeZone: day.timeZone) }
     public func fuel(_ d: String) -> JSONObject? { records.object("fuel:\(d)") }
 
     // MARK: sessions, the body, the targets
@@ -183,7 +210,24 @@ public struct Pillars {
         public var sessionKcal = 0.0, rmr: Double? = nil, basis = "default"
         public var dayType: String? = nil, dayLabel = ""
         public var calOwn = false, atFloor = false
+        /// Water: the body's share, what today's training adds, and why in a few words
+        /// ("95 min run at 24°"); empty when training adds nothing.
+        public var waterBase = 2500.0, waterExtra = 0.0, waterWhy = ""
     }
+    /* SWEAT. Water for training on top of the body's 30 ml/kg: 600 ml an hour of running (the
+       old app's figure), more in the heat (a watch writes the weather with an outdoor workout:
+       x1.15 from 20°, x1.35 from 24°, x1.6 from 28°), 350 ml an hour of lifting, and 500 ml an
+       hour of the sweaty workouts a watch recorded outside the app (rides, sport, classes, swims;
+       not walks, stretching or lifting, which the app may hold already). */
+    static let waterOtherMlH = 500.0
+    static let sweatyKinds: Set<String> = ["cycle", "conditioning", "sport", "swim", "cardio", "other"]
+    public static func heatFactor(_ c: Double?) -> Double {
+        guard let c else { return 1 }
+        return c >= 28 ? 1.6 : c >= 24 ? 1.35 : c >= 20 ? 1.15 : 1
+    }
+    /// Fat's share of the day's calories by the day's training: less on long and hard run days so
+    /// carbs (what is left once protein and fat are in) go up; more on rest days.
+    static let fatShareByDay: [String: Double] = ["long": 0.20, "quality": 0.22, "heavy": 0.25, "moderate": 0.25, "rest": 0.30]
     /// pillarFuelTargets: resting burn plus today's training, the body goal, your own targets.
     public func targets(_ d: String? = nil) -> Targets {
         let d = d ?? day.today
@@ -208,7 +252,25 @@ public struct Pillars {
             floor = max(floor, (bf ?? 0) > 0 ? w * (1 - bf! / 100) * Self.floorFfmKcal : w * Self.floorKgKcal)
         }
         t.cal += t.sessionKcal
-        t.water = JS.round((t.water + runH * Self.waterRunMlH + liftH * Self.waterLiftMlH) / 100) * 100
+        // Sweat (see SWEAT): today's runs in the day's warmest weather, lifting, and workouts outside the app.
+        let entry = records.object("entry:\(d)")
+        let outside = (entry?.objects("appleWorkouts") ?? []).filter { Self.sweatyKinds.contains($0.string("kind") ?? "") }
+        let warm = ((entry?.objects("appleRuns") ?? []) + outside).compactMap { $0.number("tempC") }.max()
+        let otherH = outside.reduce(0) { $0 + max(0, $1.number("durationMin") ?? 0) } / 60
+        let runMl = runH * Self.waterRunMlH * Self.heatFactor(runH > 0 ? warm : nil)
+        let extra = runMl + liftH * Self.waterLiftMlH + otherH * Self.waterOtherMlH * Self.heatFactor(warm)
+        t.waterBase = t.water
+        t.water = JS.round((t.water + extra) / 100) * 100
+        t.waterExtra = max(0, t.water - JS.round(t.waterBase / 100) * 100)
+        if t.waterExtra > 0 {
+            let done = !logged.filter { $0.date == d }.isEmpty || (otherH > 0 && runH + liftH == 0)
+            func mins(_ h: Double) -> String { "\(JS.str(JS.round(h * 60))) min" }
+            var parts: [String] = []
+            if runH > 0 { parts.append(mins(runH) + " run" + (warm.map { Self.heatFactor($0) > 1 ? " at \(JS.str(JS.round($0)))\u{00B0}" : "" } ?? "")) }
+            if liftH > 0 { parts.append(mins(liftH) + " lift") }
+            if otherH > 0 { parts.append(mins(otherH) + " " + (outside.count == 1 ? Self.kindWord(outside[0].string("kind")) : "workouts")) }
+            t.waterWhy = (done ? "" : "planned ") + parts.joined(separator: ", ")
+        }
         if let dt = dayType(d) { t.dayType = dt; t.dayLabel = Self.dayLabels[dt]! }
         t.maint = JS.round(t.cal / 50) * 50
         if let gp = Self.goalPct[t.goal] {
@@ -223,13 +285,18 @@ public struct Pillars {
         if let s = own {
             if let c = s.number("cal"), c > 0 { t.cal = c; t.calOwn = true }
             if let p = s.number("protein"), p > 0 { t.protein = p }
-            if let w = s.number("waterL"), w > 0 { t.water = JS.round(w * 1000) }
+            if let w = s.number("waterL"), w > 0 { t.water = JS.round(w * 1000); t.waterExtra = 0; t.waterWhy = "" }
             if (s.number("cal") ?? 0) > 0 && (s.number("waterL") ?? 0) > 0 { t.dayLabel = "" }
         }
         let uFat = max(0, own?.number("fat") ?? 0), uCarb = max(0, own?.number("carbs") ?? 0)
-        t.fat = uFat > 0 ? uFat : (uCarb > 0 ? max(0, JS.round((t.cal - t.protein * 4 - uCarb * 4) / 9)) : JS.round(t.cal * Self.fatShare / 9))
+        let share = t.dayType.flatMap { Self.fatShareByDay[$0] } ?? Self.fatShare
+        t.fat = uFat > 0 ? uFat : (uCarb > 0 ? max(0, JS.round((t.cal - t.protein * 4 - uCarb * 4) / 9)) : JS.round(t.cal * share / 9))
         t.carbs = uCarb > 0 ? uCarb : max(0, JS.round((t.cal - t.protein * 4 - t.fat * 9) / 4))
         return t
+    }
+
+    static func kindWord(_ k: String?) -> String {
+        ["cycle": "ride", "sport": "game", "swim": "swim", "conditioning": "class"][k ?? ""] ?? "workout"
     }
 
     /// fuelMealFrac: the share of the day's food expected by this hour.
@@ -257,7 +324,7 @@ public struct Pillars {
         let d = d ?? day.today
         var o = Scores()
         o.t = targets(d)
-        o.eff = Self.effective(fuel(d))
+        o.eff = eaten(d)
         if d == day.today {
             let h = day.hour
             o.hour = h; o.waterFrac = Self.clamp((h - 7) / 14, 0, 1); o.frac = Self.mealFrac(h); o.early = o.waterFrac < 0.25
@@ -310,7 +377,7 @@ public struct Pillars {
         var eas: [Double] = []
         for i in 1...Self.eaWindow {
             let dd = Day.shift(d, -i)
-            let fe = Self.effective(fuel(dd))
+            let fe = eaten(dd)
             if (!fe.fromHealth && fe.mealCount < 2) || fe.cal < 800 { continue }
             let eee = JS.round(all.filter { $0.date == dd }.reduce(0) { $0 + Self.sessionKcal($1, w) })
             eas.append(JS.round((fe.cal - eee) / (w * (1 - bf / 100))))
