@@ -99,7 +99,7 @@ public struct MealSheet {
             }
         }
         let favKeys = Set(favs.map(\.favKey))
-        recent = Array(out.enumerated().sorted { $0.element.n != $1.element.n ? $0.element.n > $1.element.n : $0.offset < $1.offset }
+        let byCount = Array(out.enumerated().sorted { $0.element.n != $1.element.n ? $0.element.n > $1.element.n : $0.offset < $1.offset }
             .map(\.element.m).filter { !favKeys.contains($0.favKey) }.prefix(4))
         yesterday = y
         // USUAL NOW: what you most often log around this time of day (within 2.5 h of the hour,
@@ -120,6 +120,9 @@ public struct MealSheet {
         let loggedToday = Set((records.object("fuel:\(day.today)")?.objects("meals") ?? []).map { Meal($0).favKey })
         usualNow = Array(near.values.filter { $0.n >= 2 && !loggedToday.contains($0.m.favKey) }
             .sorted { $0.n != $1.n ? $0.n > $1.n : $0.last > $1.last }.map(\.m).prefix(2))
+        // Log meal's Recent leads with what you usually have about now.
+        let lead = usualNow.filter { !favKeys.contains($0.favKey) }
+        recent = Array((lead + byCount.filter { r in !lead.contains { $0.favKey == r.favKey } }).prefix(4))
     }
     /// Up to two meals you usually have around now (not already logged today).
     public var usualNow: [Meal] = []

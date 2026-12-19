@@ -298,6 +298,13 @@ private struct MetricDetailPage: View {
                     Rectangle().fill(theme.line).frame(height: 1)
                 }
                 .padding(.top, 6)
+                if let t = d.trend {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text("BODY TREND").studio(11, 500, tracking: 0.99)
+                        Text(t).studio(13, 500).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .foregroundStyle(theme.ink).padding(.top, 12)
+                }
                 if let n = d.note {
                     Text(n).studio(13, 500).foregroundStyle(theme.ink.opacity(0.8)).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
                 }

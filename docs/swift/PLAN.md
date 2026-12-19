@@ -516,7 +516,8 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   Water rises with sweat: 600 ml an hour of running, x1.15 from 20°, x1.35 from 24°, x1.6 from 28°
   (the weather a watch saves with a workout, now read as `tempC` on runs and workouts), 500 ml an hour
   of rides, sport and classes a watch recorded; the Water target row says why in one line. Screens
-  `fuelplus`, `hydration`, `mealplus` (AppCore `FuelDemo`, made-up).
+  `fuelplus`, `hydration`, `mealplus` (AppCore `FuelDemo`, made-up). On the owner's word, More details shows Energy
+  availability only once it has a value and no longer shows Body trend (it moves to Progress).
 - 2026-12-19: **Plan and Progress** (the owner: flesh out Build; goals, tests and skills felt hidden). The
   tab bar reads Train · Fuel · Recover · Plan · Progress (labels only; `Tab.build` and `Tab.track` stay).
   Plan (`PlanBoard`, AppCore) leads with the main goal: a lift's estimated max (best of the last three
@@ -530,6 +531,11 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   Body, Weight. Progress leads with Charge, resting HR and sleep as a 28-day average against the 28
   days before (weight and body fat stay latest); its goals list moved to Plan. Shots `planmid`,
   `planlow`. Also: a skill saved with a negative level no longer crashes its progress box.
+  Trims on the owner's yes: the mobility test has one home, Plan › Skills & tests (gone from Progress'
+  Performance and the end of Body › Mobility; Train's retest card opens the same sheet; `-PMScreen
+  assessment` opens it over Plan); no sessions hero on Plan (with no goal: "No goal yet" and Set a goal).
+  Body trend moved from Fuel to Progress › Weight, under the chart (`MetricDetail.trendLine`: the weekly
+  change against settings:bodyGoal's band, or "needs 4 weigh-ins over 10 days"); shot `metricweight`.
 - 2026-12-19: **Trim** (the owner's audit: 1 to 4 and 6, with the moves). Cut Mind (chip, Meditate timer,
   bell, mindful minutes read, `mind` deep link screen), Recover's Streak chip and the sleep streak
   (Recover is Charge and Sleep; the training streak is a line on Train's Week, `TrainWeek.streak`

@@ -16,7 +16,6 @@ struct BuildView: View {
     @Environment(\.tabPeek) private var peek
     let topInset: CGFloat
     @State private var barTip: Int? = nil
-    @State private var assessing = false
 
     var body: some View {
         let theme = app.theme
@@ -54,7 +53,7 @@ struct BuildView: View {
 
     private func main(_ s: BuildScreen, _ theme: Theme) -> some View {
         let b = s.board
-        let mainGoal = b.goals.first.flatMap { $0.figure == nil ? nil : $0 }
+        let mainGoal = b.goals.first
         return GeometryReader { geo in
           ScrollViewReader { proxy in
             ScrollView {
@@ -71,10 +70,10 @@ struct BuildView: View {
                     }
                     .buttonStyle(.studio).padding(.leading, 20).padding(.top, -6).rise(0)
                     Group {
-                        if let g = mainGoal { goalHero(g, s, theme) } else if s.isEmpty { empty(s, theme) } else { hero(s, theme) }
+                        if let g = mainGoal { goalHero(g, s, theme) } else { noGoal(theme) }
                     }.rise(1)
                     VStack(alignment: .leading, spacing: 0) {
-                        goalsSection(b, hasHero: mainGoal != nil, theme)
+                        goalsSection(b, hasHero: true, theme)
                         if let bl = b.block { blockSection(bl, theme).id("plan-block") }
                         if b.muscleLine != nil { musclesSection(b, theme) }
                         skillsSection(b, theme).id("plan-skills")
@@ -104,8 +103,8 @@ struct BuildView: View {
         }
         .background(theme.paper)
         .onAppear { if !MotionShots.still && !peek { app.checkGoals() } }
-        .fullScreenCover(isPresented: $assessing) {
-            MobilityAssessmentView { assessing = false }.environment(app)
+        .fullScreenCover(isPresented: Binding(get: { app.planAssessing }, set: { app.planAssessing = $0 })) {
+            MobilityAssessmentView { app.planAssessing = false }.environment(app)
         }
     }
 
@@ -139,13 +138,17 @@ struct BuildView: View {
     private func goalHero(_ g: PlanBoard.Goal, _ s: BuildScreen, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("\(g.role) goal \u{00B7} \(g.title)".uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).lineLimit(1).heroIntro(0)
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                CountUp(text: g.figure ?? "") { Text($0).studio((g.figure ?? "").count > 5 ? 92 : 112, 200, tracking: -6.5).fixedSize() }
-                if let u = g.unit { Text(u).studio(24, 400) }
+            if let fig = g.figure {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    CountUp(text: fig) { Text($0).studio(fig.count > 5 ? 92 : 112, 200, tracking: -6.5).fixedSize() }
+                    if let u = g.unit { Text(u).studio(24, 400) }
+                }
+                .frame(height: 92)
+                .foregroundStyle(theme.mode == .black ? theme.accent(.build) : theme.ink)
+                .padding(.leading, -5).padding(.top, 8).heroIntro(1)
+            } else {
+                Text("No number yet.").studio(40, 300, tracking: -1.2).foregroundStyle(theme.ink).padding(.top, 10).heroIntro(1)
             }
-            .frame(height: 92)
-            .foregroundStyle(theme.mode == .black ? theme.accent(.build) : theme.ink)
-            .padding(.leading, -5).padding(.top, 8).heroIntro(1)
             Text(g.what.uppercased()).studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 6).heroIntro(1)
             if let f = g.fill { meter(f, theme).padding(.top, 12).heroIntro(2) }
             Text(g.line).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).fixedSize(horizontal: false, vertical: true).padding(.top, 13).heroIntro(2)
@@ -153,12 +156,21 @@ struct BuildView: View {
                 Text(g.target != nil ? "LAST \(g.history.count) \u{00B7} GOAL LINE" : "LAST \(g.history.count)").studio(11, 500, tracking: 1.32)
                     .foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 29).heroIntro(3)
                 trendBars(g.history, target: g.target, unit: g.unit ?? "", theme).padding(.top, 11)
-            } else {
-                Text("SESSIONS \u{00B7} LAST 8 WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 29).heroIntro(3)
-                bars(s.weeks, theme).padding(.top, 11)
             }
         }
         .padding(.horizontal, gutter).padding(.top, 78)
+    }
+
+    /// No goal saved yet: the way in, in place of the figure.
+    private func noGoal(_ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("GOAL").studio(11, 500, tracking: 1.32)
+            Text("No goal yet.").studio(40, 300, tracking: -1.2).padding(.top, 10)
+            Text("Set one and Plan shows how close you are, with a date once the trend allows.").studio(14, 500).opacity(0.88)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 12)
+            PillButton(title: "Set a goal", theme: theme, padding: 18) { app.buildPage = .goals }.padding(.top, 18)
+        }
+        .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 86)
     }
 
     /// The goal's figure over time, from 0, the last in the band's colour, with the target dashed.
@@ -176,10 +188,14 @@ struct BuildView: View {
                 }
             }
             if let t = target {
-                Path { p in p.move(to: .zero); p.addLine(to: CGPoint(x: 400, y: 0)) }
-                    .stroke(theme.ink, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                    .frame(height: 1).offset(y: -CGFloat(t / hi) * H).clipped()
-                    .allowsHitTesting(false)
+                // The goal line, dashed ink on a paper halo so it reads over the bars too.
+                ZStack {
+                    Rectangle().fill(theme.paper).frame(height: 3)
+                    Rectangle().fill(.clear).frame(height: 1.5)
+                        .overlay(Line().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.5, dash: [5, 3])))
+                }
+                .frame(height: 3).offset(y: -CGFloat(t / hi) * H + 1.5)
+                .allowsHitTesting(false).accessibilityHidden(true)
             }
         }
         .frame(height: H, alignment: .bottom)
@@ -190,11 +206,6 @@ struct BuildView: View {
         let rest = hasHero ? Array(b.goals.dropFirst()) : b.goals
         return VStack(alignment: .leading, spacing: 0) {
             head(1, "Goals", link: b.goals.isEmpty ? "Set" : "Edit", theme) { app.buildPage = .goals }
-            if b.goals.isEmpty {
-                Rule(theme: theme)
-                Text("No goal yet. Set one and the plan builds around it.").studio(14, 500).foregroundStyle(theme.ink).padding(.vertical, 16)
-                PillButton(title: "Set a goal", theme: theme, padding: 18) { app.buildPage = .goals }
-            }
             ForEach(Array(rest.enumerated()), id: \.offset) { _, g in
                 Button { app.buildPage = .goals } label: {
                     VStack(alignment: .leading, spacing: 0) {
@@ -325,7 +336,7 @@ struct BuildView: View {
                 }
             }
             ForEach(b.tests, id: \.key) { t in
-                Button { assessing = true } label: {
+                Button { app.planAssessing = true } label: {
                     VStack(spacing: 0) {
                         Rule(theme: theme)
                         HStack(spacing: 10) {
@@ -394,48 +405,11 @@ struct BuildView: View {
         app.buildPage = .skills(category)
     }
 
-    private func hero(_ s: BuildScreen, _ theme: Theme) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("SESSIONS \u{00B7} LAST 4 WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).heroIntro(0)
-            CountUp(text: "\(s.lastFour)") { Text($0).studio(132, 200, tracking: -7.9).fixedSize().frame(height: 106) }
-                .foregroundStyle(theme.mode == .black ? theme.accent(.build) : theme.ink)
-                .padding(.leading, -6).padding(.top, 8).heroIntro(1)
-            Text(s.insight).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 13).heroIntro(2)
-            Text("SESSIONS \u{00B7} LAST 8 WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 29).heroIntro(3)
-            bars(s.weeks, theme).padding(.top, 11)
-        }
-        .padding(.horizontal, gutter).padding(.top, 95)
-    }
+}
 
-    /// stBars: a bar a week, the last in the band's colour, at least 3 tall. Tap one: "2 weeks ago · 3 sessions".
-    private func bars(_ v: [Int], _ theme: Theme) -> some View {
-        let hi = max(1, v.max() ?? 1), H: CGFloat = 118
-        return HStack(alignment: .bottom, spacing: 3.2) {
-            ForEach(v.indices, id: \.self) { i in
-                let h = max(3, CGFloat(v[i]) / CGFloat(hi) * (H - 6)), k = v.count - 1 - i
-                Rectangle().fill(i == v.count - 1 ? Tab.build.band : theme.ink)
-                    .frame(height: h)
-                    .frame(maxWidth: .infinity)
-                    .growBar(i, of: v.count * 2)
-                    .frame(height: H, alignment: .bottom)
-                    .barTip((k == 0 ? "This week" : "\(k) week\(k == 1 ? "" : "s") ago") + " \u{00B7} " + (v[i] > 0 ? "\(v[i]) session\(v[i] == 1 ? "" : "s")" : "none"),
-                            index: i, selected: $barTip, dip: H - h + min(h, 40) - 4)
-            }
-        }
-        .frame(height: H, alignment: .bottom)
-        .barTipSpace()
-    }
-
-    /// stEmp: no sessions in eight weeks.
-    private func empty(_ s: BuildScreen, _ theme: Theme) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text("SESSIONS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
-            Text("No sessions yet.").studio(40, 300, tracking: -1.2).foregroundStyle(theme.ink).padding(.top, 10)
-            Text(s.emptyCaption).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 12)
-            PillButton(title: "Go to Train", theme: theme, padding: 18) { app.tab = .train }.padding(.top, 18)
-        }
-        .padding(.horizontal, gutter).padding(.top, 86)
-    }
+/// A straight line across the middle of its frame.
+private struct Line: Shape {
+    func path(in r: CGRect) -> Path { var p = Path(); p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)); return p }
 }
 
 enum BuildPage: Equatable { case block, program, goals, body, guide, weight, skills(String) }
