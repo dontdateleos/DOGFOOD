@@ -149,6 +149,24 @@ public struct MetricDetail {
 
     public static let bodyFatBand = (low: -6.6, high: 4.6)
     public static let bodyFatNote = "Shaded band = provisional uncertainty range (-6.6 to +4.6 pts) from a study comparing hand-to-foot BIA scales against DEXA. Not calibrated to your specific unit or body \u{2014} check against a real DEXA reading if you ever get one."
+    /// The body trend as a line: the weekly change against the goal's band (settings:bodyGoal),
+    /// or what it still needs (four weigh-ins over ten days or more, in the last four weeks).
+    public static func trendLine(_ t: Pillars.BodyTrend, weighIns n: Int) -> String {
+        guard let pct = t.pct else {
+            return "Body trend needs 4 weigh-ins over 10 days or more in the last 4 weeks (\(n) so far)."
+        }
+        let r = JS.round(pct * 10) / 10
+        let fig = (r < 0 ? "\u{2212}" : r > 0 ? "+" : "") + JS.str(abs(r)) + "% a week"
+        let band = Pillars.goalBands[t.goal] ?? Pillars.goalBands["maintain"]!
+        let words: String
+        switch t.goal {
+        case "lose": words = pct > band.1 ? "slower than your goal to lose" : pct < band.0 ? "faster than your goal to lose" : "on track to lose"
+        case "gain": words = pct < band.0 ? "slower than your goal to gain" : pct > band.1 ? "faster than your goal to gain" : "on track to gain"
+        default: words = pct > band.1 ? "drifting up from your goal to hold" : pct < band.0 ? "drifting down from your goal to hold" : "holding steady"
+        }
+        return fig + " \u{00B7} " + words
+    }
+
     static let labels: [TrackScreen.Metric: String] = [.charge: "Charge", .restingHR: "Resting HR", .sleepHrs: "Sleep", .sleepDebt: "Sleep debt", .weight: "Weight", .bodyFat: "Body fat %"]
 
     public let metric: TrackScreen.Metric
@@ -164,6 +182,8 @@ public struct MetricDetail {
     /// What the chart says when there is no line to draw.
     public let empty: String?
     public let drivers: Drivers?
+    /// Weight only: the body trend under the chart ("\u{2212}0.3% a week \u{00B7} on track to lose"), moved here from Fuel.
+    public let trend: String?
     /// What the chart is read out as (its aria-label).
     public let spoken: String
     let timeZone: TimeZone
@@ -192,6 +212,8 @@ public struct MetricDetail {
             }
         } else { big = nil; unit = nil; delta = nil; captions = [] }
         note = k == .bodyFat ? Self.bodyFatNote : nil
+        trend = k == .weight ? Self.trendLine(Pillars(day: day, records: records, content: content).bodyTrend(),
+                                              weighIns: Pillars.weighIns(records).points.filter { $0.date >= Day.shift(day.today, -28) && $0.date <= day.today }.count) : nil
 
         // renderTrendChart's points, then aggregatePoints.
         var pts: [Point] = []

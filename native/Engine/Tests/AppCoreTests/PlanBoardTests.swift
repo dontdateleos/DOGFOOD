@@ -94,4 +94,18 @@ final class PlanBoardTests: XCTestCase {
         XCTAssertTrue(b.bests.isEmpty)
         XCTAssertNil(b.muscleLine)
     }
+
+    func testBodyTrendLine() {
+        var t = Pillars.BodyTrend()
+        XCTAssertEqual(MetricDetail.trendLine(t, weighIns: 2), "Body trend needs 4 weigh-ins over 10 days or more in the last 4 weeks (2 so far).")
+        t.goal = "lose"; t.pct = -0.62
+        XCTAssertEqual(MetricDetail.trendLine(t, weighIns: 6), "\u{2212}0.6% a week \u{00B7} on track to lose")
+        t.pct = -0.1
+        XCTAssertEqual(MetricDetail.trendLine(t, weighIns: 6), "\u{2212}0.1% a week \u{00B7} slower than your goal to lose")
+        t.goal = "maintain"; t.pct = 0.4
+        XCTAssertEqual(MetricDetail.trendLine(t, weighIns: 6), "+0.4% a week \u{00B7} drifting up from your goal to hold")
+        let d = MetricDetail(day: Self.day, records: Self.records, content: Self.content, metric: .weight, period: .daily)
+        XCTAssertNotNil(d.trend)
+        XCTAssertNil(MetricDetail(day: Self.day, records: Self.records, content: Self.content, metric: .charge, period: .daily).trend)
+    }
 }
