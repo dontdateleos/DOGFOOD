@@ -8,7 +8,7 @@ import StoreCore
    progress box. Ticking a rung and "Work on …" edit the picker's draft (skillPickerState), which
    "Save skill goals & assessment" writes with the goals (saveGoalsFromForm). "Advance to …"
    (advanceSkillLevel) moves the saved level up one, says "Level advanced" and celebrates the new
-   level once (skill:<category>:<skill>:<level>). Mobility ends with its assessment's head. What
+   level once (skill:<category>:<skill>:<level>). The mobility test lives on Plan (Skills & tests). What
    every line says comes from AppCore's SkillBoard, GoalSave and MobilityAssessment. */
 struct SkillPageView: View {
     @Environment(AppModel.self) private var app
@@ -19,7 +19,6 @@ struct SkillPageView: View {
     /// The picker's draft; seeded from the goals standing today when the page opens.
     @State private var draft: SkillBoard.Draft? = nil
     @State private var result = ""
-    @State private var assessing = false
 
     var body: some View {
         let theme = app.theme
@@ -53,7 +52,7 @@ struct SkillPageView: View {
                     Rule(theme: theme)
                     ForEach(b.lanes.indices, id: \.self) { i in lane(b, b.lanes[i], theme) }
                     // #saveFunctionBtn: the goals and both pickers, saved together.
-                    PillButton(title: "Save skill goals & assessment", theme: theme, height: 40, padding: 16, size: 12, tracking: 1.08) { save(b) }
+                    PillButton(title: "Save skill goals", theme: theme, height: 40, padding: 16, size: 12, tracking: 1.08) { save(b) }
                         .padding(.top, 38)
                     // #goalResult takes no room until a save writes to it.
                     if !result.isEmpty {
@@ -61,7 +60,6 @@ struct SkillPageView: View {
                             .padding(.top, 8)
                     }
                     Color.clear.frame(height: 20)
-                    if category == "mobility" { assessmentHead(theme) }
                 }
                 .padding(.horizontal, gutter).padding(.top, category == "mobility" ? 52 : 74)
             }
@@ -84,9 +82,6 @@ struct SkillPageView: View {
         }
         .onChange(of: open) { _, o in app.barCovered = o }
         .onDisappear { app.barCovered = false }
-        .fullScreenCover(isPresented: $assessing) {
-            MobilityAssessmentView { assessing = false }.environment(app)
-        }
         .onAppear {
             // A ladder tapped on Plan opens straight on its sheet.
             if let k = app.skillOpen {
@@ -99,30 +94,8 @@ struct SkillPageView: View {
         .onAppear {
             // -PMScreen skillsheet: Deep Squat's sheet open on Mobility.
             if UserDefaults.standard.string(forKey: "PMScreen") == "skillsheet" { draft = b.pick("deepsquat"); open = true }
-            // -PMScreen assessment: Mobility's assessment sheet.
-            if UserDefaults.standard.string(forKey: "PMScreen") == "assessment" { assessing = true }
         }
         #endif
-    }
-
-    /// The assessment's head (#mobilityAssessmentToggleHeader): where you stand, and the way in.
-    private func assessmentHead(_ theme: Theme) -> some View {
-        let m = MobilityAssessment(day: app.day, records: app.records, content: app.content)
-        return HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 15) {
-                Text("MOBILITY ASSESSMENT").studio(12, 500, tracking: 0.72)
-                Text(m.summary).studio(13, 500).fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(.top, 16)
-            Spacer(minLength: 8)
-            Button { assessing = true } label: {
-                Text(m.label.uppercased()).studio(12, 500, tracking: 1.2).padding(.horizontal, 12).frame(height: 36)
-                    .overlay(Capsule().strokeBorder(theme.ink.opacity(0.3), lineWidth: 1)).contentShape(Capsule())
-            }
-            .buttonStyle(.studio).padding(.top, 6)
-        }
-        .foregroundStyle(theme.ink).padding(.bottom, 6)
-        .contentShape(Rectangle()).onTapGesture { assessing = true }
     }
 
     private func save(_ b: SkillBoard) {

@@ -30,6 +30,8 @@ final class AppModel {
     /// A skill page opened from Plan's Skills (back goes to Plan, not Body), and the ladder to open on it.
     var skillFromPlan = false
     var skillOpen: String? = nil
+    /// The mobility test, open over Plan (its one home: Plan › Skills & tests).
+    var planAssessing = false
     /// Screenshots: Plan the week opens with More open, scrolled to its buttons.
     var programMore = false
     /// The sheet over the tab, if any (Add water, Log a meal, See why, the check-in).
@@ -176,7 +178,8 @@ final class AppModel {
             case "runstart": tab = .build; buildPage = .goals
             // Body's skill boards (SkillViews.swift): Strength, Mobility, and Deep Squat's sheet.
             case "strength": tab = .build; buildPage = .skills("exercise")
-            case "mobility", "skillsheet", "assessment": tab = .build; buildPage = .skills("mobility")
+            case "mobility", "skillsheet": tab = .build; buildPage = .skills("mobility")
+            case "assessment": tab = .build; planAssessing = true
             case "review", "sharecard": tab = .train; trainWeek = true; reviewOpen = true
             case "allworkouts": tab = .track; trackView = "history"; trackPage = "all"
             // Track's pages (TrackPages.swift): Charge's, the 15 Jun workout and its edit form, Back Squat, Lifts, Blocks.
