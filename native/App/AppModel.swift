@@ -186,6 +186,7 @@ final class AppModel {
             case "onboarding": tab = .train
             case "meal": tab = .fuel; sheet = .meal
             case "water": tab = .fuel; fuelChip = 1; sheet = .water
+            case "recoversleep", "recovermore": tab = .recover
             case "why": tab = .recover; sheet = .why
             case "checkin": tab = .recover; sheet = .checkin(editNight: false)
             case "mind": tab = .recover; sheet = .mind
