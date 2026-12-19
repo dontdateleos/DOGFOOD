@@ -27,6 +27,9 @@ final class AppModel {
     var settingsPath: [String] = []
     /// The Build page open, if any.
     var buildPage: BuildPage? = nil
+    /// A skill page opened from Plan's Skills (back goes to Plan, not Body), and the ladder to open on it.
+    var skillFromPlan = false
+    var skillOpen: String? = nil
     /// Screenshots: Plan the week opens with More open, scrolled to its buttons.
     var programMore = false
     /// The sheet over the tab, if any (Add water, Log a meal, See why, the check-in).
@@ -194,6 +197,8 @@ final class AppModel {
             case "history": tab = .track; trackView = "history"
             case "muscles": tab = .track; trackView = "muscles"
             case "bodyguide": tab = .build; buildPage = .guide
+            // Plan scrolled to its block and muscles, and to its skills and tests (BuildView reads PMScreen).
+            case "planmid", "planlow": tab = .build
             case "bodymetrics": tab = .build; settingsOpen = true; settingsPath = ["devices", "bodymetrics"]
             case "health": tab = .build; settingsOpen = true; settingsPath = ["devices", "health"]
             case "account": tab = .build; settingsOpen = true; settingsPath = ["backup", "account"]

@@ -26,7 +26,7 @@ struct SkillPageView: View {
         let b = SkillBoard(category: category, day: app.day, records: app.records, content: app.content, draft: draft)
         ZStack {
             BigPage(theme: theme, band: Tab.build.band, title: category == "exercise" ? "Strength" : "Mobility", topInset: topInset,
-                    back: { app.buildPage = .body }) {
+                    back: { app.buildPage = app.skillFromPlan ? nil : .body; app.skillFromPlan = false }) {
                 VStack(alignment: .leading, spacing: 0) {
                     if category == "mobility" {
                         HStack(spacing: 14) {
@@ -86,6 +86,14 @@ struct SkillPageView: View {
         .onDisappear { app.barCovered = false }
         .fullScreenCover(isPresented: $assessing) {
             MobilityAssessmentView { assessing = false }.environment(app)
+        }
+        .onAppear {
+            // A ladder tapped on Plan opens straight on its sheet.
+            if let k = app.skillOpen {
+                app.skillOpen = nil
+                let b0 = SkillBoard(category: category, day: app.day, records: app.records, content: app.content)
+                draft = b0.pick(k); open = true
+            }
         }
         #if DEBUG
         .onAppear {

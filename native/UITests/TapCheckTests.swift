@@ -25,12 +25,12 @@ final class TapCheckTests: XCTestCase {
         sleep(1)
         shot(app, "after-tap-recover")
         XCTAssertTrue(app.staticTexts["03 \u{2014} RECOVER"].waitForExistence(timeout: 3), "tab bar tap did not open Recover")
-        app.buttons["Build"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["04 \u{2014} BUILD"].waitForExistence(timeout: 3), "tab bar tap did not open Build")
+        app.buttons["Plan"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["04 \u{2014} PLAN"].waitForExistence(timeout: 3), "tab bar tap did not open Plan")
         app.buttons["Body guide"].firstMatch.tap()
         sleep(1)
         shot(app, "after-tap-guide")
-        XCTAssertFalse(app.buttons["Body guide"].isHittable && app.staticTexts["04 \u{2014} BUILD"].isHittable, "page button did nothing")
+        XCTAssertFalse(app.buttons["Body guide"].isHittable && app.staticTexts["04 \u{2014} PLAN"].isHittable, "page button did nothing")
     }
 
     /// The same with the curtain skipped by a touch.
