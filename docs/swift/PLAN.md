@@ -490,3 +490,5 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   visits 33 to 90 ms (was 59 to 125), first visits of Recover and Build 34 to 124 (was 98 to 280). The
   app's first tap of all still has one long frame (90 to 300 ms), not the page. The count-ups now show
   on a tap (the old stall had swallowed most of them).
+- 2026-12-19: 2.0 (1282) sent to TestFlight on the owner's yes (run 282, e9bc007): tabs kept built, account
+  backup on, workout reminders, sleep need on Recover.
