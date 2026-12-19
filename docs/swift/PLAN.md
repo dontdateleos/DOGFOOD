@@ -516,7 +516,8 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   Water rises with sweat: 600 ml an hour of running, x1.15 from 20°, x1.35 from 24°, x1.6 from 28°
   (the weather a watch saves with a workout, now read as `tempC` on runs and workouts), 500 ml an hour
   of rides, sport and classes a watch recorded; the Water target row says why in one line. Screens
-  `fuelplus`, `hydration`, `mealplus` (AppCore `FuelDemo`, made-up).
+  `fuelplus`, `hydration`, `mealplus` (AppCore `FuelDemo`, made-up). On the owner's word, More details shows Energy
+  availability only once it has a value and no longer shows Body trend (it moves to Progress).
 - 2026-12-19: **Plan and Progress** (the owner: flesh out Build; goals, tests and skills felt hidden). The
   tab bar reads Train · Fuel · Recover · Plan · Progress (labels only; `Tab.build` and `Tab.track` stay).
   Plan (`PlanBoard`, AppCore) leads with the main goal: a lift's estimated max (best of the last three

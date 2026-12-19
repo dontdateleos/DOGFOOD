@@ -21,7 +21,6 @@ public struct FuelScreen {
     public let firstDay: Bool
     public let nudge: (t: String, p: String)?
     public let ea: Pillars.EnergyAvail
-    public let trend: Pillars.BodyTrend
     let days: [String]
     let week: [Pillars.Effective]
 
@@ -32,7 +31,6 @@ public struct FuelScreen {
         firstDay = !records.keys(prefix: "fuel:").contains { k in
             let d = String(k.dropFirst(5)); return d.count == 10 && d < day.today }
         ea = p.energyAvail7()
-        trend = p.bodyTrend()
         days = day.lastSevenDays
         week = days.map { p.eaten($0) }
         // BEFORE AND AFTER A BIG SESSION (the old app's fuelNudge, tied to when the session is):
@@ -136,11 +134,9 @@ public struct FuelScreen {
         if more {
             let sc = P.fuel
             out.append(Row(key: "score", title: "Fuel score", sub: sc != nil ? "Against your pace so far" : (P.early ? "Fills in as the day goes on" : "Log a meal to see it"), value: sc.map(JS.str) ?? "-"))
-            let eaSub = ea.ea != nil ? "Last 7 days. 45 or more is ideal" : ea.reason == "bodyfat" ? "Add your body fat" : ea.reason == "weight" ? "Add your weight" : "Needs 4 days of meals this week"
-            out.append(Row(key: "ea", title: "Energy availability", sub: eaSub, value: ea.ea.map(JS.str) ?? "-"))
-            let word = ["lose": "lose", "maintain": "stay", "gain": "gain"][trend.goal] ?? ""
-            let btSub = trend.pct.map { ($0 > 0 ? "+" : "") + toFixed($0, 2) + "% a week \u{00B7} " + word } ?? "Needs 4 weigh-ins in 10 days"
-            out.append(Row(key: "body", title: "Body trend", sub: btSub, value: trend.score.map(JS.str) ?? "-"))
+            // Energy availability only once it has a value (it feeds Charge either way); the body
+            // trend lives under the weight chart on Progress.
+            if let v = ea.ea { out.append(Row(key: "ea", title: "Energy availability", sub: "Last 7 days. 45 or more is ideal", value: JS.str(v))) }
             if let on = health {
                 out.append(Row(key: "health", title: "Apple Health", sub: on ? "Food, water and weight" : "Bring in food, water and weight", value: on ? "On" : "Connect"))
             }
