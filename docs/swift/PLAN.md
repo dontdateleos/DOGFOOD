@@ -492,3 +492,14 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   on a tap (the old stall had swallowed most of them).
 - 2026-12-19: 2.0 (1282) sent to TestFlight on the owner's yes (run 282, e9bc007): tabs kept built, account
   backup on, workout reminders, sleep need on Recover.
+- 2026-12-19: **Recover fleshed out** (owner: "flesh out Recover"; mobility and injuries felt hidden).
+  Charge, under its rows: Tomorrow morning (the Charge a night of your need gives and lights out, from
+  NightPlan; "Needs 7 nights" or "Hours have not clearly moved your Charge yet" when it can't say), What
+  would help (the input pulling today down most, a point or more: earlier night, same wake time, easy
+  day, breathing session, mobility routine, water; its pill opens Sleep, Mind, Add water or Train), Today's
+  session when Charge is low or the app changed it (the auto-adjust lines, an accepted lever, weights
+  down for Charge; Open Train), and Body: current injuries worst first with how bad now (tap: the
+  injury check), log another, and mobility only as recovery work (today's routine, or one for the
+  injured area or tired muscles: Train on mobility). Skill ladders stay on Plan. Sleep: a Sleep timing row
+  (usual bed and wake over 14 nights and how far nights stray: Steady, Varies, Irregular; a late last
+  night said). AppCore `RecoverMore.swift`, `RecoverMoreTests`; screens `recoversleep`, `recovermore`.
