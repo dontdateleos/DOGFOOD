@@ -77,7 +77,7 @@ final class SheetsTests: XCTestCase {
         XCTAssertEqual(m.summary?.band?.label, "Low")
         XCTAssertEqual(m.summary?.say, "Back off today. An easy session or rest.")
         XCTAssertEqual(m.summary?.sleep, "7 h")
-        XCTAssertEqual(m.summary?.sleepLabel, "Sleep \u{00B7} 80")
+        XCTAssertEqual(m.summary?.sleepLabel, "Sleep \u{00B7} score 80")
         XCTAssertEqual(m.summary?.rhr, 53)
         XCTAssertEqual(m.streak, 1)
         XCTAssertEqual(m.picked("alcohol"), "0")

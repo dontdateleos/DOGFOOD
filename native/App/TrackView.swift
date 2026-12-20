@@ -158,7 +158,12 @@ struct TrackView: View {
         let shown = s.shown(pick).rawValue
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(gs, id: \.1) { g in
-                Text(g.1.uppercased()).studio(11, 500, tracking: 1.32)
+                // The group's name, and over the pills what they compare ("vs last week").
+                HStack {
+                    Text(g.1.uppercased()).studio(11, 500, tracking: 1.32)
+                    Spacer()
+                    if g.1 != "Performance" { Text("VS LAST WEEK").kicker().foregroundStyle(theme.dim) }
+                }
                 .foregroundStyle(theme.ink).padding(.top, 38).padding(.bottom, 13)
                 ForEach(g.2, id: \.title) { r in
                     row(r, selected: r.key == shown, theme) {

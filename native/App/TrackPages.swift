@@ -536,8 +536,8 @@ private struct LiftPageView: View {
                 }
                 .foregroundStyle(theme.ink).frame(height: 81).padding(.top, 16).padding(.leading, -3)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Estimated max, \(big) kilograms" + (l.chip.map { ", " + $0.text } ?? ""))
-                Text("EST. MAX").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).padding(.top, 12).accessibilityHidden(true)
+                .accessibilityLabel("Estimated max, \(big) \(l.unit)" + (l.chip.map { ", " + $0.text } ?? ""))
+                Text(l.caption.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).padding(.top, 12).accessibilityHidden(true)
                 if let line = l.line { Text(line).studio(14, 500).foregroundStyle(theme.ink).padding(.top, 6).padding(.leading, 6) }
                 if let c = l.chart {
                     PageChartView(chart: c, theme: theme)

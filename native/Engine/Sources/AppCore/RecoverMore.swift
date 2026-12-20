@@ -26,12 +26,12 @@ extension RecoverScreen {
     public static func tomorrowRow(plan: NightPlan, hm: (Double) -> String) -> Row {
         let bed = plan.bed.map { ", bed by \($0)" } ?? ""
         if let p = plan.pred, plan.predSure {
-            return Row(key: "tomorrow", icon: "moon", title: "Tomorrow morning", sub: "If you sleep \(hm(plan.need))" + bed, value: "~\(JS.str(p))")
+            return Row(key: "tomorrow", icon: "moon", title: "Charge tomorrow", sub: "If you sleep \(hm(plan.need))" + bed, value: "~\(JS.str(p))")
         }
         if plan.nights < 7 {
-            return Row(key: "tomorrow", icon: "moon", title: "Tomorrow morning", sub: "Fills in after a week \u{00B7} \(min(plan.nights, 7)) of 7", value: "")
+            return Row(key: "tomorrow", icon: "moon", title: "Charge tomorrow", sub: "Fills in after a week \u{00B7} \(min(plan.nights, 7)) of 7", value: "")
         }
-        return Row(key: "tomorrow", icon: "moon", title: "Tomorrow morning", sub: "Not enough nights to say yet", value: "")
+        return Row(key: "tomorrow", icon: "moon", title: "Charge tomorrow", sub: "Not enough nights to say yet", value: "")
     }
 
     // MARK: What would help

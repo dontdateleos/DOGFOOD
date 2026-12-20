@@ -378,7 +378,7 @@ public struct MorningCheckIn {
             let ps = Pillars(day: day, records: records, content: content).scores()
             let m = Int(JS.round(h * 60))
             summary = Summary(charge: charge, band: b, say: say, sleep: "\(m / 60) h" + (m % 60 != 0 ? " " + String(format: "%02d", m % 60) : ""),
-                              sleepLabel: "Sleep" + (ps.sleep.map { " \u{00B7} \(JS.str(JS.round($0)))" } ?? ""),
+                              sleepLabel: "Sleep" + (ps.sleep.map { " \u{00B7} score \(JS.str(JS.round($0)))" } ?? ""),
                               rhr: e.number("restingHR").map(JS.round))
         } else { summary = nil }
     }

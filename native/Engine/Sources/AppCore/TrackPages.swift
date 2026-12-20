@@ -546,6 +546,14 @@ public struct LiftPage: Equatable {
     /// nil: nothing with a weight was logged (the plain list of sessions).
     public let big: String?
     public let chip: TrackScreen.Delta?
+    /// The caption under the figure: "EST. MAX", with what the chip is against ("EST. MAX · +14.6 KG VS 8 WEEKS AGO" reads as
+    /// "EST. MAX" over a chip and "VS 8 WEEKS AGO").
+    public var caption: String { Self.caption(chip: chip != nil, since: chipSince) }
+    public static func caption(chip: Bool, since: String?) -> String {
+        guard chip, let since else { return "Est. max" }
+        return "Est. max \u{00B7} change " + since
+    }
+    var chipSince: String? = nil
     public let line: String?
     public let spark: [Double]
     public let goal: Double?
@@ -558,7 +566,11 @@ public struct LiftPage: Equatable {
     static let prWord = ["weight": "heaviest", "reps": "most reps", "e1rm": "best est. max"]
     static let lift4: [(String) -> Bool] = TrackScreen.standards.map(\.test)
 
-    public struct Tracked { public var key: String, name: String; public var now: Double, change: Double?, rate: Double?; public var spark: [Double] }
+    public struct Tracked {
+        public var key: String, name: String; public var now: Double, change: Double?, rate: Double?; public var spark: [Double]
+        /// What `change` is against: "vs 8 weeks ago", or "vs your first sessions".
+        public var since: String? = nil
+    }
     /// progressSummary's lifts: the lifts done three times or more in 16 weeks (the four the
     /// Strength score reads first, then the most done), at most five.
     public static func tracked(day: AppDay, sessions: [JSONObject]) -> [Tracked] {
@@ -583,7 +595,8 @@ public struct LiftPage: Equatable {
             let L = series[k]!, pts = L.pts
             let now = pts.suffix(3).map(\.e).max()!
             var before = Array(pts.filter { $0.date <= d56 }.suffix(3))
-            if before.isEmpty && pts.count >= 4 && pts[0].date <= Day.shift(t, -14) { before = Array(pts.prefix(2)) }
+            var since: String? = before.isEmpty ? nil : "vs 8 weeks ago"
+            if before.isEmpty && pts.count >= 4 && pts[0].date <= Day.shift(t, -14) { before = Array(pts.prefix(2)); since = "vs your first sessions" }
             let then = before.isEmpty ? nil : before.map(\.e).max()
             let last8 = pts.filter { $0.date > d56 }
             var rate: Double? = nil
@@ -594,7 +607,7 @@ public struct LiftPage: Equatable {
                 for (i, x) in xs.enumerated() { sxy += (x - mx) * (ys[i] - my); sxx += (x - mx) * (x - mx) }
                 rate = sxx != 0 ? sxy / sxx : nil
             }
-            return Tracked(key: k, name: L.name, now: now, change: then.map { now - $0 }, rate: rate, spark: pts.filter { $0.date > d112 }.map(\.e))
+            return Tracked(key: k, name: L.name, now: now, change: then.map { now - $0 }, rate: rate, spark: pts.filter { $0.date > d112 }.map(\.e), since: since)
         }
     }
 
@@ -649,6 +662,7 @@ public struct LiftPage: Equatable {
             title = L.name
             big = r1(L.now)
             chip = L.change.flatMap { d in abs(d) < 0.05 ? nil : TrackScreen.Delta(text: (d > 0 ? "+" : "\u{2212}") + r1(abs(d)) + " " + u.w, good: d > 0) }
+            chipSince = L.since
             spark = L.spark.map(u.shownWeight)
         } else {
             title = name.isEmpty ? (hist.first?.ex.string("name") ?? key) : name

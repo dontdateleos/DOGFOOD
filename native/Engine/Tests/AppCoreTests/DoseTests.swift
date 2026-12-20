@@ -63,3 +63,11 @@ final class CardWordsTests: XCTestCase {
         XCTAssertEqual(TrainMore.cardButtons("deload").no, "Dismiss")
     }
 }
+
+final class LiftCaptionTests: XCTestCase {
+    func testCaptionSaysWhatTheChipIsAgainst() {
+        XCTAssertEqual(LiftPage.caption(chip: true, since: "vs 8 weeks ago"), "Est. max \u{00B7} change vs 8 weeks ago")
+        XCTAssertEqual(LiftPage.caption(chip: true, since: nil), "Est. max")
+        XCTAssertEqual(LiftPage.caption(chip: false, since: "vs 8 weeks ago"), "Est. max")
+    }
+}

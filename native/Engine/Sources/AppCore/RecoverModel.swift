@@ -131,7 +131,7 @@ public struct RecoverScreen {
     public func rows(_ c: Chip, health: Bool = true) -> [Row] {
         switch c {
         case .charge:
-            var out = [Row(key: "sleep", icon: "moon", title: "Sleep", sub: last > 0 ? hm(last) + " last night" + (estimated ? ", estimated" : "") : Self.sleepRowWait(health: health),
+            var out = [Row(key: "sleep", icon: "moon", title: "Sleep score", sub: last > 0 ? hm(last) + " last night" + (estimated ? ", estimated" : "") : Self.sleepRowWait(health: health),
                            value: pillars.sleep.map(JS.str) ?? "")]
             if let h = rhr, let d = rhrDate {
                 let when = d == day.today ? "This morning" : d == Day.shift(day.today, -1) ? "From yesterday" : "From " + Self.weekdayName(d)
@@ -143,13 +143,13 @@ public struct RecoverScreen {
             return out
         case .sleep:
             var out: [Row] = [Self.timingRow(timing, nights: timing == nil ? Self.timedNights(records, day) : 0)]
-            if let bed = plan.bed { out.append(Row(key: "bed", icon: "moon", title: "Bed by \(bed) for \(hm(plan.need))", sub: "Tonight", value: "")) }
+            if let bed = plan.bed { out.append(Row(key: "bed", icon: "moon", title: "Tonight", sub: "Bed by \(bed) for \(hm(plan.need))", value: "")) }
             // The sleep need everything here measures against (SleepNeed), and how sure it is.
             let settled = Pillars.sleepNeedWords(records).learning.isEmpty
             out.append(Row(key: "need", icon: "moon", title: "Your sleep need", sub: settled ? "Settled from your nights" : "Still learning from your nights", value: hm(plan.need)))
             let B = balance
             let sub = B.score != nil ? (B.acwr.map { "Training \(JS.str(JS.round($0 * 100)))% of your usual week" } ?? "Fills in after 3 sessions in 4 weeks") : Self.balanceWait(nights: B.nights)
-            out.append(Row(key: "balance", icon: "scale", title: "Training and sleep", sub: sub, value: B.score.map(JS.str) ?? ""))
+            out.append(Row(key: "balance", icon: "scale", title: "Training and sleep score", sub: sub, value: B.score.map(JS.str) ?? ""))
             return out
         }
     }

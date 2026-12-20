@@ -517,6 +517,8 @@ struct CheckInView: View {
                             }
                     }
                     Rule(theme: theme).padding(.top, m.summary != nil ? 20 : 16)
+                    // A streak from two days: one day is not one yet.
+                    if (counted ?? m.streak) >= 2 {
                     HStack(alignment: .lastTextBaseline, spacing: 10) {
                         Text("\(counted ?? m.streak)").studio(30, 400).foregroundStyle(theme.ink)
                             .keyframeAnimator(initialValue: 1.0, trigger: pulse) { c, k in c.scaleEffect(streakPop(k)) } keyframes: { _ in
@@ -528,6 +530,7 @@ struct CheckInView: View {
                         KeyframeTrack { MoveKeyframe(0.0); LinearKeyframe(1.0, duration: Motion.streakCard.seconds) }
                     }
                     .padding(.top, 10)
+                    }
                     if m.askNight { night(m, theme) }
                     q("Alcohol last night", theme).padding(.top, 18)
                     dots("alcohol", MorningCheckIn.alcohol, m, theme).padding(.top, 5)

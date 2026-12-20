@@ -40,7 +40,7 @@ final class RecoverMoreTests: XCTestCase {
 
     func testNothingLoggedIsHonest() {
         let s = RecoverScreen(day: Self.day, records: RecordBag(), content: RecoverFuelTests.content)
-        XCTAssertEqual(s.rows(.charge).last, .init(key: "tomorrow", icon: "moon", title: "Tomorrow morning", sub: "Fills in after a week \u{00B7} 0 of 7", value: ""))
+        XCTAssertEqual(s.rows(.charge).last, .init(key: "tomorrow", icon: "moon", title: "Charge tomorrow", sub: "Fills in after a week \u{00B7} 0 of 7", value: ""))
         XCTAssertNil(s.help)
         XCTAssertNil(s.timing)
         XCTAssertNil(s.session)         // no Charge, no band: nothing to say about the session
