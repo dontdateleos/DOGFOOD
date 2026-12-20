@@ -1171,12 +1171,13 @@ struct LiftSummaryView: View {
                 ForEach(Array(s.bars.enumerated()), id: \.offset) { _, b in
                     VStack(spacing: 4) {
                         GeometryReader { g in
+                            let top: Double = s.top > 0 ? s.top : 1
                             ZStack(alignment: .bottom) {
-                                Rectangle().fill(theme.ink).frame(width: 34, height: max(g.size.height * 0.03, g.size.height * b.value / (s.top > 0 ? s.top : 1)))
+                                Rectangle().fill(theme.ink).frame(width: 34, height: max(g.size.height * 0.03, g.size.height * b.value / top))
                                     .scaleEffect(x: 1, y: grown ? 1 : 0, anchor: .bottom)
                                 if let l = b.last {
                                     DashLine().stroke(theme.dim, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).frame(width: 50, height: 1)
-                                        .offset(y: -g.size.height * l / (s.top > 0 ? s.top : 1))
+                                        .offset(y: -g.size.height * l / top)
                                 }
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
