@@ -53,7 +53,8 @@ final class HealthReader {
     /// Reads the last `days` days and merges them in. What to say, if anything.
     @discardableResult
     func sync(_ app: AppModel, days: Int = 14) async -> String? {
-        guard available, connected, !busy else { return nil }
+        // Never into sample data: Clear would take real nights away with it.
+        guard available, connected, !busy, !SampleData.isOn(app.records) else { return nil }
         busy = true; defer { busy = false }
         let raw = await withCheckedContinuation { (c: CheckedContinuation<[[String: Any]], Never>) in
             Reader().readDays(days) { c.resume(returning: $0) }

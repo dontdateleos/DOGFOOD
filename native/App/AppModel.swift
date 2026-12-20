@@ -135,7 +135,8 @@ final class AppModel {
         let ctx = container.mainContext
         // The switch: the first launch under com.touringgroup.dogfood brings the old app's data
         // over from WebKit's files (read from a copy, never changed), once.
-        if failure == nil && !launch.inMemory && !launch.sample { importNote = Self.importOldApp(ctx, today: launch.clock.day.today) }
+        // Not while sample data is on: the old app's history is never mixed into the made-up one.
+        if failure == nil && !launch.inMemory && !launch.sample && !Self.sampleStored(ctx) { importNote = Self.importOldApp(ctx, today: launch.clock.day.today) }
         #if DEBUG
         if launch.sample, let url = Bundle.main.url(forResource: "backup-sample", withExtension: "json"),
            let file = try? BackupFile(contentsOf: url) {
@@ -194,6 +195,8 @@ final class AppModel {
             case "lifts": tab = .track; trackView = "history"; trackPage = "lifts"
             case "blocks": tab = .track; trackView = "history"; trackPage = "blocks"
             case "onboarding": tab = .train
+            // Try with sample data, loaded as the first run's link does (launched with -PMInMemory).
+            case "sampledemo": loadSample()
             case "meal": tab = .fuel; sheet = .meal
             // Fuel with made-up Apple Health food, a long warm run and usual meals (AppCore FuelDemo).
             case "fuelplus", "hydration", "mealplus":
@@ -756,8 +759,9 @@ final class AppModel {
         records = bag
         recordsChanged(byUser: !quiet && !fromAccount)
         if !fromAccount { noteBackup(changes.map(\.key), before: before) }
-        // Saved sessions to Apple Health; the widget and tonight's reminder from the new records.
-        HealthWriter.shared.noteWrites(changes, app: self)
+        // Saved sessions to Apple Health (never sample data, nor clearing it); the widget and
+        // tonight's reminder from the new records.
+        if !SampleData.isOn(before) && !SampleData.isOn(records) { HealthWriter.shared.noteWrites(changes, app: self) }
         NativeBridge.refresh(self)
     }
 }

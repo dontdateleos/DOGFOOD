@@ -79,10 +79,11 @@ jobs:
           xcrun simctl launch "$DEV" com.touringgroup.dogfood -PMSample YES -PMScreen train > /dev/null; sleep 12
           mkdir -p native-screens
           for THEME in white black; do
-            for SCREEN in launch train log loglifts loghero rest fuel fuelplus hydration mealplus recover build planmid planlow track settings backup program block onboarding meal water why checkin trainweek history muscles bodyguide bodymetrics health account about programmore confetti confettilate done howto appearance goaledit review allworkouts metric metricweight workout workoutedit lift lifts blocks trainrows dayopts injurycheck injurylog logother logmenu logrun logstretch blockweek weight legal privacy runstart strength mobility skillsheet sharecard assessment recoversleep recovermore goalreached notifications watchmatch lasttime testdue largetext; do
+            for SCREEN in launch train log loglifts loghero rest fuel fuelplus hydration mealplus recover build planmid planlow track settings backup program block onboarding meal water why checkin trainweek history muscles bodyguide bodymetrics health account about programmore confetti confettilate done howto appearance goaledit review allworkouts metric metricweight workout workoutedit lift lifts blocks trainrows dayopts injurycheck injurylog logother logmenu logrun logstretch blockweek weight legal privacy runstart strength mobility skillsheet sharecard assessment recoversleep recovermore goalreached notifications watchmatch lasttime testdue largetext sampledemo; do
               xcrun simctl terminate "$DEV" com.touringgroup.dogfood 2>/dev/null || true
-              # onboarding: no sample and a store that is not kept, so the first run shows.
-              if [ "$SCREEN" = onboarding ]; then DATA="-PMInMemory YES"; else DATA="-PMSample YES"; fi
+              # onboarding: no sample and a store that is not kept, so the first run shows; sampledemo:
+              # the same, then Try with sample data as a tap would load it (the badge in the header).
+              if [ "$SCREEN" = onboarding ] || [ "$SCREEN" = sampledemo ]; then DATA="-PMInMemory YES"; else DATA="-PMSample YES"; fi
               xcrun simctl launch "$DEV" com.touringgroup.dogfood $DATA -PMNow 2026-06-17T07:30:00+10:00 \
                 -PMTimeZone Australia/Brisbane -PMTheme $THEME -PMScreen $SCREEN > /dev/null
               sleep 6
@@ -274,7 +275,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/PlugIns/PacemadeWidget.appex/Info.plist"
           test -f "$APP/AppIcon60x60@2x.png" || ls "$APP" | head -40
-          if [ -f "$APP/backup-sample.json" ]; then echo "::error::the made-up sample is in a Release build"; exit 1; fi
+          test -f "$APP/backup-sample.json" || { echo "::error::the made-up sample (Try with sample data) is not in the Release build"; exit 1; }
       - name: Build Release for iPhone without the widget (unsigned)
         working-directory: native
         run: |

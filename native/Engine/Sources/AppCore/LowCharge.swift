@@ -14,6 +14,7 @@ public enum LowChargeMorning {
     public static let firstHour = 4, lastHour = 12
 
     public static func isOn(_ records: RecordBag) -> Bool {
+        if SampleData.isOn(records) { return false }      // never from sample data
         guard let v = records[key], v != .null else { return true }
         return v.lenientBool ?? true
     }

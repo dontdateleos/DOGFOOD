@@ -17,7 +17,10 @@ import StoreCore
 public enum CloudBackup {
     /// Device-only keys never leave the phone (the old app's DEVICE pattern).
     static let device = try! NSRegularExpression(pattern:
-        "^(sync|bk|studio|eyes|testdata|ui|debug|tmp|snapshot):|^settings:(disclaimer|haptics|nativeHealth|nativeHealthLastSync|nativeHealthAuth|appleHealthSync|healthWeightSeen|workoutReminders|bedtimeReminder|lastExport|hrvSource|textSize)$")
+        "^(sync|bk|studio|eyes|testdata|ui|debug|tmp|snapshot):|^settings:(disclaimer|haptics|nativeHealth|nativeHealthLastSync|nativeHealthAuth|appleHealthSync|healthWeightSeen|workoutReminders|bedtimeReminder|lastExport|hrvSource|textSize|sampleMode)$")
+
+    /// Account backup waits while sample data is on (SampleData): no pass, no push.
+    public static func paused(_ records: RecordBag) -> Bool { SampleData.isOn(records) }
 
     /// synced(k): a "family:" key that is not device-only. Keys this app's store does not keep
     /// (KeyCatalog's drop and skip) are left alone too.
@@ -99,6 +102,9 @@ public enum CloudBackup {
         /// Notes the keys whose stored string changed between two sets of records (setItem and
         /// removeItem, when the value is not the same).
         public mutating func note(_ keys: [String], before: RecordBag, after: RecordBag, nowMs: Double) {
+            // Sample data (loading it, using it, clearing it) is never noted: nothing made up goes up,
+            // and clearing it sends no deletes.
+            if SampleData.isOn(before) || SampleData.isOn(after) { return }
             for k in keys where CloudBackup.synced(k) {
                 let a = before[k].map(BackupFile.storageString), b = after[k].map(BackupFile.storageString)
                 if a == b { continue }

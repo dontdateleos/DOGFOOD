@@ -39,6 +39,8 @@ extension AppModel {
         guard Self.backupOn else {
             backupMessage = "Account backup is off in this test build"; return
         }
+        // Sample data on: nothing made up goes to the account (CloudBackup.paused).
+        guard !CloudBackup.paused(records) else { backupMessage = "Backup waits while sample data is on"; return }
         guard let s = c.session, let uid = s.user_id, !backupBusy, cloudAsk == nil, !backupLocked else { return }
         // Encrypted backup needs the key, made from the password at sign in.
         guard c.backupKey != nil else { backupMessage = "Enter your password to keep backing up"; return }
@@ -73,7 +75,7 @@ extension AppModel {
     /// phone goes up sealed with this phone's key.
     func startNewBackup() async {
         let c = SyncClient.shared
-        guard Self.backupOn, let uid = c.session?.user_id, c.backupKey != nil, !backupBusy else { return }
+        guard Self.backupOn, !CloudBackup.paused(records), let uid = c.session?.user_id, c.backupKey != nil, !backupBusy else { return }
         backupLocked = false; backupMessage = ""
         backupBusy = true
         defer { backupBusy = false }
@@ -123,7 +125,7 @@ extension AppModel {
     /// The answer to the first-link question; nil is Not now.
     func answerCloudAsk(_ mode: CloudBackup.LinkMode?) async {
         cloudAsk = nil
-        guard let mode, let uid = SyncClient.shared.session?.user_id else { return }
+        guard let mode, !CloudBackup.paused(records), let uid = SyncClient.shared.session?.user_id else { return }
         do { try await link(mode, uid: uid, remote: nil) }
         catch { backupFailed(error) }
     }

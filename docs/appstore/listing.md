@@ -124,7 +124,9 @@ Paste into App Review Information › Notes. Sign-in required: **No**.
 ```
 Uptempo is a training app for lifting and running. No account is needed: every feature works without signing in. Account & backup (Settings > Account & backup) is optional and only keeps an encrypted copy of the user's data; it can be deleted in the same place (Delete account).
 
-Without Apple Health data:
+To see every screen filled in at once: on first launch, tap "Try with sample data" under the first question on Train. It loads a made-up history (sessions, sleep, Charge, meals, a goal and a plan) ending this week. "Sample data · Clear" shows at the top of every tab while it is on; Clear (there, or the first row in Settings) removes it and returns to the first run. Sample data is never backed up to an account, written to Apple Health, or used for notifications.
+
+To start from scratch without Apple Health data:
 1. Open the app and answer the short setup on Train (goal, how often, how long, optional weight), then tap Build my first week.
 2. Train shows today's session. Tap a set to log it; each set shows last time and today's target. Ticking a set starts the rest timer, which also appears on the lock screen as a Live Activity.
 3. Recover > Check in adds last night's sleep by hand. Charge, the morning score, starts after three mornings with sleep, so on day one it says how many mornings it still needs.
@@ -137,10 +139,9 @@ Notifications are local only and off until turned on (Settings > Notifications).
 
 Uptempo gives general training information and says it is not medical advice.
 ```
-1,520 characters (4000 max).
+2,010 characters (4000 max).
 
-If you'd like the reviewer to see Charge filled in, make a demo account, fill it with made-up
-data and back it up, then add its email and password under Sign-in information. That's optional.
+The reviewer sees Charge filled in with "Try with sample data", so no demo account is needed.
 
 ## Screenshots
 

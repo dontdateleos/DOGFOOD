@@ -130,15 +130,13 @@ targets:
           - group.com.touringgroup.dogfood
         # widget:end
     postBuildScripts:
-      # Debug builds only: the made-up sample history, so screens can be shown and screenshotted
-      # with data (launch argument -PMSample YES). Release builds never carry it, and every
-      # launch argument (Launch.swift) is read in Debug builds only.
-      - name: Bundle the made-up sample (Debug only)
+      # The made-up sample history (made-up data only), in every build: the first run's "Try with
+      # sample data" loads it (AppCore SampleData), and Debug builds' screenshots use it with
+      # -PMSample YES. Every launch argument (Launch.swift) is still read in Debug builds only.
+      - name: Bundle the made-up sample
         basedOnDependencyAnalysis: false
         script: |
-          if [ "$CONFIGURATION" = "Debug" ]; then
-            cp "$SRCROOT/../spec/backup-sample.json" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/backup-sample.json"
-          fi
+          cp "$SRCROOT/../spec/backup-sample.json" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/backup-sample.json"
   # Real taps on the simulator (XCUITest), run by CI's taps job through the TapCheck scheme only;
   # the Pacemade scheme and the release builds do not build it.
   PacemadeUITests:

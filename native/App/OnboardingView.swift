@@ -48,6 +48,16 @@ struct OnboardingPanel: View {
                 }
             }
             .padding(.top, 22).padding(.leading, 2)
+            // An empty first run: a quiet way to see the whole app filled in with made-up data.
+            if o.step == .goal && app.sampleOffered {
+                Button { app.loadSample() } label: {
+                    Text("Try with sample data").studio(13, 500).underline().foregroundStyle(theme.ink.opacity(0.7))
+                        .padding(.vertical, 10).contentShape(Rectangle()).padding(.vertical, -10)
+                }
+                .buttonStyle(.studio)
+                .padding(.top, 26)
+                .accessibilityHint("Fills the app with made-up history. Clear it in Settings.")
+            }
             if o.step == .muscles {
                 Text("Pick single muscles any time in Settings, under Training setup.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 18)
             }

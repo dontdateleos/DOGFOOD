@@ -651,3 +651,19 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-20: The log sheet starts a lift Train marks "lighter for injury" at that lighter weight (it
   started at last time's, as the old app did). Accessibility labels split for the compiler; the tab
   heading keeps "03 — RECOVER" as its identifier for the tap check.
+- 2026-12-20: **Try with sample data** (for App Review and anyone new). On an empty first run (nothing
+  this phone would back up), a quiet "Try with sample data" under the first question loads
+  `spec/backup-sample.json` (made-up data only; now bundled in every build, and the release job checks
+  it is there) through the store's importer. AppCore `SampleData.rebased` moves it to end this week:
+  whole weeks, so weekdays, Mondays and the plan's days stay; the last night lands on today or up to
+  six days before and the nights after it are copied from a week earlier, so Charge has last night.
+  Every YYYY-MM-DD in keys, values and member names and every epoch-ms time (numbers, 13-digit ids,
+  training:<date>:<ms>) moves the same days. The sample's phone state (bk:, sync:, studio:, Health and
+  reminder switches, disclaimer, appearance, installKey) is left out. `settings:sampleMode` "1"
+  (device-only in CloudBackup) marks it: "Sample data · Clear" under the date on every tab and a first
+  row in Settings; Clear deletes every record but this phone's own display and device settings and the
+  first run shows again. While it is on: CloudBackup's `note` records nothing (loading, using and
+  clearing send nothing, no deletes) and passes stop (`CloudBackup.paused`); HealthWorkout.on, Low
+  Charge, session, bedtime and week-recap reminders are off; Health reads and the old app's import
+  wait. Shot `sampledemo` (first run with -PMInMemory, then the link's load). Review notes updated.
+  8 tests (397).
