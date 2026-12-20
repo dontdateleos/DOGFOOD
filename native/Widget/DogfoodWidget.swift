@@ -60,14 +60,15 @@ struct ChargeReading {
        widget, a reading from another day, or today's reading not in yet. */
     let empty: String
 
-    static let dayFormat: DateFormatter = {
+    /// Made on each use, so the day follows the phone's time zone after travel.
+    static var dayFormat: DateFormatter {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.calendar = Calendar(identifier: .gregorian)
         f.timeZone = .current
         f.dateFormat = "yyyy-MM-dd"
         return f
-    }()
+    }
 
     init(_ snap: ChargeSnapshot?, at date: Date, unreadable: Bool = false) {
         let sameDay = snap?.day == ChargeReading.dayFormat.string(from: date) && snap?.sample != true
@@ -412,12 +413,14 @@ struct ChargeView: View {
         return Text(s).foregroundColor(Volt.cream.opacity(0.7))
     }
 
-    static let clockFormat: DateFormatter = {
+    /// Made on each use, so the clock follows the phone's time zone after travel.
+    static var clockFormat: DateFormatter {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_GB")
+        f.timeZone = .current
         f.dateFormat = "HH:mm"
         return f
-    }()
+    }
     static func clock(_ d: Date) -> String { clockFormat.string(from: d) }
 }
 
