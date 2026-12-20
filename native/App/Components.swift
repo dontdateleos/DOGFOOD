@@ -235,7 +235,7 @@ struct KeyboardDone: ViewModifier {
         content.toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button(action: hideKeyboard) { Text("Done").font(Inter.font(16, 600)) }
+                Button { hideKeyboard() } label: { Text("Done").font(Inter.font(16, 600)) }
                     .tint(app.theme.ink)
             }
         }
