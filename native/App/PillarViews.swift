@@ -172,23 +172,23 @@ struct PillarRow: View {
         }
     }
     private var face: some View {
-            VStack(spacing: 0) {
-                Rule(theme: theme)
-                HStack(alignment: .top, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(title.uppercased()).studio(11, 500, tracking: 0.99).lineBox(11)
-                        Text(sub).studio(12, 500).lineBox(15.6).padding(.top, 2)
-                    }
-                    .padding(.top, 12)
-                    Spacer(minLength: 0)
-                    if let v = value, !v.isEmpty {
-                        Text(v).studio(15, 500).opacity(0.75).lineBox(19).padding(.top, 18)
-                    }
+        VStack(spacing: 0) {
+            Rule(theme: theme)
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title.uppercased()).studio(11, 500, tracking: 0.99).lineBox(11)
+                    Text(sub).studio(12, 500).lineBox(15.6).padding(.top, 2)
                 }
-                .foregroundStyle(theme.ink)
-                .lineBox(55, alignment: .top)
+                .padding(.top, 12)
+                Spacer(minLength: 0)
+                if let v = value, !v.isEmpty {
+                    Text(v).studio(15, 500).opacity(0.75).lineBox(19).padding(.top, 18)
+                }
             }
-            .contentShape(Rectangle())
+            .foregroundStyle(theme.ink)
+            .lineBox(55, alignment: .top)
+        }
+        .contentShape(Rectangle())
     }
 }
 

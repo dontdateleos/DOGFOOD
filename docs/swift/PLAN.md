@@ -757,3 +757,17 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   Progress' Weight, which starts with the weigh-in (WeighInForm). AppCore: 24-hour clock, "7 Jun", "8–14 Jun",
   no full stop after the header date, "cal", "−1 rep", "Edit Lower", Settings row "Devices". Engine's warm-up
   ramp "35kg×5" left as is (golden spec). 427 tests.
+- 2026-12-20: Fewer taps and accessibility pass (not built yet; CI compiles the app). Log: opens on Lifts
+  once the warm-up is marked done, a set is ticked or there is no warm-up; the bar turns into "Finish · N of N"
+  when every set is done; the lift's name opens Swap and its figure How-to; "+ Add set · Swap · How-to" under
+  each lift (••• keeps warm-up sets, Same as set 1, superset, tags, remove); Add a lift always after the last
+  lift; Log as planned has Undo. Delete on a past session goes at once with Undo; a stretch row's × is 44 pt
+  with Undo; run types wrap. Plan: All blocks, Daily practice, Injuries and the Program week's days open
+  things; Sport is a plain row; one More on Program; Rebalance, Clear everything and Remove this goal in one
+  tap. The current rung is marked on a skill's sheet and the mobility test. Fuel and Recover rows that open
+  nothing are plain rows; the meal sheet's chips have Undo; Log a niggle uses the 1–10 chips and a pinned
+  Log it. Settings: Units on Display, How hard to push on Devices (their pages stay). Onboarding points to
+  Plan › Program. VoiceOver: toasts spoken, Undo 10 s, the lift card waits, a Confirm action for Hold to
+  confirm, selected states on chips, stats read as one; 44 pt targets on links, chips and •••; tab labels
+  at dim; a gear for Settings. Reps-in-reserve chips left as they are (the scroll already ends well clear
+  of the bar).

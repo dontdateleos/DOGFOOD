@@ -1065,7 +1065,7 @@ struct ProgramView: View {
                         RowChevron(theme: theme)
                     }
                     .foregroundStyle(theme.ink).frame(minHeight: 44).contentShape(Rectangle())
-                    .onTapGesture { app.trainSheet = .dayOptions(d.date) }
+                    .onTapGesture { openDay(d.date) }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint("Day options")
@@ -1090,6 +1090,15 @@ struct ProgramView: View {
 
     private func pillRow(_ title: String, _ value: String, _ theme: Theme, action: @escaping () -> Void) -> some View {
         ChevronRow(theme: theme, title: title, sub: value, action: action)
+    }
+
+    /// A day of the week: Program (a full-screen cover) goes down, then the day's options come up.
+    private func openDay(_ date: String) {
+        app.buildPage = nil
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            app.trainSheet = .dayOptions(date)
+        }
     }
 
     /// A row that only says something (no chevron, not a button): ChevronRow's words and height.
