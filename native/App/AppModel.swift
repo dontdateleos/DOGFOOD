@@ -209,6 +209,11 @@ final class AppModel {
                 rain = ConfettiRain.Run(seed: launch.clock.now.timeIntervalSince1970 * 1000, theme: theme, frozenMs: 900)
             // Settings › Notifications: Workout reminders and Low Charge mornings.
             case "notifications": tab = .build; settingsOpen = true; settingsPath = ["notifications"]
+            // Train's watch card and test-due card (made-up records, AppCore TrainDemo), scrolled to
+            // the rows; the log sheet's lifts with last time on each set.
+            case "watchmatch": tab = .train; trainScrollDemo = true; write(TrainDemo.watch(records: records, day: day), quiet: true)
+            case "testdue": tab = .train; trainScrollDemo = true; write(TrainDemo.testDue(records: records, day: day), quiet: true)
+            case "lasttime": logOpen = true; logStage = .lifts
             case "bodymetrics": tab = .build; settingsOpen = true; settingsPath = ["devices", "bodymetrics"]
             case "health": tab = .build; settingsOpen = true; settingsPath = ["devices", "health"]
             case "account": tab = .build; settingsOpen = true; settingsPath = ["backup", "account"]
@@ -620,8 +625,14 @@ final class AppModel {
             return [TrainMore.alertRow(t), TrainMore.warmupRow(t, l), TrainMore.cooldownRow(t, l)]
         }
     }
+    /// Train's watch card and test-due card (AppCore TrainPrompts): they read the plan and the history.
+    static let buildTrainPrompts: @Sendable (ModelInputs) -> TrainPrompts = {
+        TrainPrompts(watch: WatchMatch.card(day: $0.day, records: $0.records), test: TestDue.card(day: $0.day, records: $0.records, content: $0.content))
+    }
+    func trainPrompts(peek: Bool = false) -> TrainPrompts { model("trainPrompts", keep: true, peek: peek, Self.buildTrainPrompts) }
     private func registerTabs() {
         models.register("readings") { $0.readings }
+        models.register("trainPrompts", build: Self.buildTrainPrompts)
         models.register("today:", build: Self.buildToday(nil))
         models.register("trainRows:", build: Self.buildTrainRows(nil))
         // The week board reads the day and the readiness inputs, not the minute.

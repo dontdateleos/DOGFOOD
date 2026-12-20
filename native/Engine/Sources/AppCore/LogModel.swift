@@ -64,10 +64,15 @@ public struct LogSheet {
         /// the boxes hold the draft's strings.
         public var draftBoxes: (sets: String, reps: String, weight: String)? = nil
         public var restoredSets: [SetRow]? = nil
+        /// Today's weight for the lift (the progression's, else the plan's), for "today's target is up 2.5 kg".
+        public var target: Double? = nil
+        /// Last time's weight per set, when it was logged per set (else empty: lastWeight stands).
+        public var lastSetKg: [Double] = []
         public var fromPlan: Bool { planName != nil && planName == name.trimmingCharacters(in: .whitespaces) }
         public static func == (a: Lift, b: Lift) -> Bool {
             a.name == b.name && a.exercise == b.exercise && a.repLow == b.repLow && a.repHigh == b.repHigh && a.sets == b.sets
                 && a.lastReps == b.lastReps && a.lastWeight == b.lastWeight && a.rir == b.rir && a.isBarbell == b.isBarbell && a.planName == b.planName
+                && a.target == b.target && a.lastSetKg == b.lastSetKg
         }
 
         /// "4 sets · Aim 3–6 reps at 107.5 kg ↑ +2.5 vs last"
@@ -118,6 +123,8 @@ public struct LogSheet {
     public var cooldown: Stage?
     public var lifts: [Lift]
     public var plateJump: Double
+    /// The Apple Health workout this session was confirmed from (settings:watchLink), if any.
+    public var watch: JSONObject? = nil
 
     public init(_ t: Today) {
         today = t
@@ -176,6 +183,8 @@ public struct LogSheet {
                     // initSetTicks: a lift with history shows last time's weights (the ghost is
                     // last time, the reps one more up to the top of the range).
                     sets = (0..<(n > 0 ? n : lr.count)).map { i in SetRow(reps: clamp(aim(lr[min(i, lr.count - 1)])), weight: lw.isEmpty ? nil : lw[min(i, lw.count - 1)], done: false) }
+                    // A test the plan added (TestDue) aims at its own weight, not last time's.
+                    if e.bool("isTest") == true, let kg = e.number("coachKg") { for j in sets.indices { sets[j].weight = kg } }
                 } else if let lo {
                     // No history: the boxes as prefillPlanned fills them (plannedFillFor): the
                     // plan's coachKg, else the bare bar (startingLoadFor).
@@ -185,8 +194,17 @@ public struct LogSheet {
             }
             let id = e.string("exerciseId") ?? t.content.guess(name)?.exerciseId
             let eq = t.content.library[id]?.equipment ?? []
-            return Lift(name: name, exercise: e, repLow: lo, repHigh: hi, sets: sets, lastReps: lr, lastWeight: lw, rir: rir,
-                        isBarbell: eq.isEmpty || eq.contains("barbell"), planName: name, draftBoxes: draftBoxes, restoredSets: draftBoxes == nil ? nil : sets)
+            var lift = Lift(name: name, exercise: e, repLow: lo, repHigh: hi, sets: sets, lastReps: lr, lastWeight: lw, rir: rir,
+                            isBarbell: eq.isEmpty || eq.contains("barbell"), planName: name, draftBoxes: draftBoxes, restoredSets: draftBoxes == nil ? nil : sets)
+            lift.target = s.pg.weight ?? e.number("coachKg")
+            if let hk = Self.history(name, t)?.weight, hk.count > 1, hk.count == lr.count, Set(hk).count > 1 { lift.lastSetKg = hk }
+            return lift
+        }
+        // Confirmed from the watch: the session was done, so every set starts ticked and Save
+        // writes it over the watch's times (WatchMatch).
+        watch = WatchMatch.link(for: t)
+        if watch != nil {
+            for i in lifts.indices where lifts[i].draftBoxes == nil { for j in lifts[i].sets.indices { lifts[i].sets[j].done = true } }
         }
     }
 

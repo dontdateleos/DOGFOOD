@@ -566,3 +566,19 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   `com.apple.developer.healthkit.background-delivery` entitlement the app does not have yet, so in
   practice it fires on the first open of a low morning. Pull down on Recover or Fuel reads Apple Health
   now (`NativeBridge.pullRefresh`). Shots `goalreached` (Plan with the rain held) and `notifications`.
+- 2026-12-20: **Train: watch, last time, tests** (the owner's yes to the mock-up). AppCore `TrainPrompts.swift`.
+  Watch logging: a strength workout Health has for today (entry.appleWorkouts, kind strength, 10 min or
+  more) on a lift day whose slot is not logged gives a card on Train's Today ("From your Apple Watch",
+  "Strength · 58 min", times, kcal, avg bpm, "Matched to today's Lower body. Check the weights, then save.").
+  Confirm session writes settings:watchLink and opens the log sheet on that slot with every set ticked;
+  Save stamps the session with the watch's start, end, minutes and heart rate (healthStart), so the load
+  counts it once and nothing goes back to Health. Not this keeps the workout's start in settings:watchSkip.
+  Last time: each set row reads "Last time 97.5 × 5" (per-set weights when logged that way), and under
+  the lift's aim "Last time 97.5 kg × 5, 5, 5, 4, 4 · today's target is up 2.5 kg" (or same, or down).
+  Test due: in the block's last or easy week, the main goal's lift (else the most trained) with no set of
+  3 reps or fewer under load in six weeks gets "Test due · end of block / Back squat 3-rep max / Week 5 is
+  your easy week, a good time to test. Last test 112.5 kg, 8 weeks ago." Add puts a 1 × 3 test (isTest,
+  coachKg from the best recent estimated max) at the top of the next lift day in 7 days, in place of the
+  lift's usual sets; Later waits for the next block (settings:testLater). No lift due: the mobility test
+  at six weeks (Start test opens it). Skill ladder tests are not offered yet. Shots `watchmatch`,
+  `lasttime`, `testdue`. 13 tests (365).

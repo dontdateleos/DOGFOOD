@@ -12,6 +12,8 @@ import AppCore
                                    and with -PMInMemory, so the store is empty and the first run shows)
                                    launch: the launch curtain held on one frame (the launch image's picture)
                                    planmid, planlow: Plan scrolled to its block, or its skills and tests;
+                                   watchmatch, testdue: Train's watch card and test-due card (made-up records);
+                                   lasttime: the log sheet's lifts with last time on each set;
                                    metricweight: Progress › Weight with the body trend
                                    goalreached: Plan's finish line with the rain held over it;
                                    notifications: Settings › Notifications

@@ -498,6 +498,10 @@ struct LogSheetView: View {
                     .padding(.top, 16)
             }
             Text(l.aim).studio(12, 500, tracking: 0.36).foregroundStyle(theme.ink).opacity(0.6).lineLimit(1).padding(.top, hero != nil ? 19.3 : 17.3)
+            // Last time's sets and today's change ("Last time 97.5 kg × 5, 5, 5 · today's target is up 2.5 kg").
+            if let lt = l.lastTimeLine {
+                Text(lt).studio(12, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+            }
             VStack(spacing: 0) {
                 ForEach(Array(l.sets.enumerated()), id: \.offset) { si, x in
                     setRow(li, si, l, x, theme)
@@ -647,7 +651,9 @@ struct LogSheetView: View {
             VStack(alignment: .leading, spacing: 3.1) {
                 if x.warm { Text("warm-up").studio(14, 500, tracking: 0.14).foregroundStyle(theme.ink) } else {
                     if let r = l.range { Text(r).studio(14, 500, tracking: 0.14).foregroundStyle(theme.ink) }
-                    if let last = l.last(max(0, wi)) { Text(last).studio(11, 500).foregroundStyle(theme.dim) }
+                    if let last = l.lastTime(max(0, wi)) {
+                        Text(last).studio(11, 500).foregroundStyle(theme.dim).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             .frame(width: 83, alignment: .leading)

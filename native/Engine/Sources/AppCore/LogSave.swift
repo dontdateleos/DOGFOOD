@@ -336,7 +336,13 @@ extension LogSheet {
             if mins >= 4 && mins <= 240 { s["durationMin"] = .number(mins) }
             s["startedAt"] = .number(st)
         }
-        let key = today.loggedKey ?? "training:\(t):\(JS.str(logged?.number("timestamp") ?? nowMs))"
+        // Confirmed from the watch: the watch's times and heart rate, and the link is used up.
+        var linkClear: [RecordWrite] = []
+        if let w = watch {
+            WatchMatch.stamp(&s, link: w, isNew: logged == nil)
+            linkClear = [(WatchMatch.linkKey, nil)]
+        }
+        let key = today.loggedKey ?? "training:\(t):\(JS.str(s.number("timestamp") ?? nowMs))"
 
         // reconcileLoggedSession: a session that turned out to be another kind of day.
         var swapped = false
@@ -371,7 +377,7 @@ extension LogSheet {
         writes.append((key, .object(s)))
         if !swapped { writes += swapWrites() }
         writes.append(("sessionSummary:\(t)", .object(s)))
-        return writes + clear
+        return writes + clear + linkClear
     }
 
     /// logdraft:<date>:<slot> (collectLogDraft): every lift's boxes as typed (a box the plan filled
