@@ -68,6 +68,13 @@ final class FewerTapsTests: XCTestCase {
         XCTAssertEqual(w.label(w.start("107.5")), "107.5")
         l.lifts[0].sets[0].weight = 180
         XCTAssertEqual(l.kgWheel(lift: 0).max, 360)
+        // A weight off the plate steps gets a finer wheel, so it stays as it is.
+        l.lifts[0].sets[0].weight = 33.75
+        let fine = l.kgWheel(lift: 0)
+        XCTAssertEqual(fine.step, 1.25)
+        XCTAssertEqual(fine.label(fine.start("33.75")), "33.75")
+        l.lifts[0].sets[0].weight = 33.3
+        XCTAssertEqual(l.kgWheel(lift: 0).step, 0.25)
     }
 
     // Item 6: Plan the week saves the setup as it changes; Generate only replans.

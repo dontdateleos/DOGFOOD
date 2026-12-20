@@ -390,8 +390,28 @@ public enum WidgetSnapshot {
         if let a = bedtime { o["bedtime"] = .string("Bed by \(a.bed) for tomorrow\u{2019}s \(a.kind)") }
         o["bedtimeFrom"] = .number(day.midnightMs(t) + BedtimeAdvice.fromHour * 3_600_000)
         let wakeMs = day.midnightMs(t) + wakeH * 3_600_000
+        o["bedAt"] = .number(Int(JS.round(bedAt(records, day: day, wakeMs: wakeMs) / 60000)))
         o["line"] = .array(line(ch, wakeMs: wakeMs, nowMs: day.nowMs).flatMap { [JSONValue.number(Int(JS.round($0.ms / 60000))), .number(Int(JS.round($0.v)))] })
         return o
+    }
+
+    /* WHERE THE WIDGET'S DAY ENDS: tonight at the median bedtime of the last fourteen nights
+       logged (a bedtime after midnight counts as late, not early), or sixteen hours after waking
+       with fewer than three. In ms. */
+    public static func bedAt(_ records: RecordBag, day: AppDay, wakeMs: Double) -> Double {
+        var mins: [Double] = []
+        for i in 1...14 {
+            guard let c = records.object("entry:\(Day.shift(day.today, -i + 1))")?.string("bedClock") else { continue }
+            let a = c.split(separator: ":").compactMap { Double($0) }
+            guard a.count == 2 else { continue }
+            var m = a[0] * 60 + a[1]
+            if m < 12 * 60 { m += 24 * 60 }
+            mins.append(m)
+        }
+        guard mins.count >= 3 else { return wakeMs + 16 * 3_600_000 }
+        let sorted = mins.sorted()
+        let mid = sorted[sorted.count / 2]
+        return max(wakeMs + 6 * 3_600_000, day.midnightMs(day.today) + mid * 60_000)
     }
 
     /* THE DAY SO FAR, for the widget's line: Charge from waking to now, as (minute since 1970, Charge)

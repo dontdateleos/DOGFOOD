@@ -32,6 +32,7 @@ struct ChargeSnapshot: Codable {
     var bedtime: String?    // "Bed by 22:35 for tomorrow's lift", when tomorrow is a hard day
     var bedtimeFrom: Double? // ms: from when to show it (seven in the evening)
     var updatedAt: Double?
+    var bedAt: Double?      // minute since 1970: where the day line ends (usual bedtime)
     var line: [Double]?     // the day so far: minute since 1970, Charge, minute, Charge, …
 }
 
@@ -53,6 +54,7 @@ struct ChargeReading {
        will take off. Empty with no reading. */
     let line: [(t: Date, v: Int)]
     let nextCost: Int?
+    let bedAt: Date?
     /* Why there is no number, in words that say which of three it is: nothing ever reached the
        widget, a reading from another day, or today's reading not in yet. */
     let empty: String
@@ -84,7 +86,7 @@ struct ChargeReading {
             bedtime = nil
         }
         guard let s = snap, let c = s.charge, sameDay else {
-            charge = nil; start = nil; drain = ""; updatedAt = nil; next = nil; line = []; nextCost = nil
+            charge = nil; start = nil; drain = ""; updatedAt = nil; next = nil; line = []; nextCost = nil; bedAt = nil
             // Today's session still shows before there is a reading; yesterday's does not.
             session = sameDay ? snap?.session.flatMap { $0.isEmpty ? nil : $0 } : nil
             return
@@ -109,6 +111,7 @@ struct ChargeReading {
         }
         updatedAt = s.updatedAt.map { Date(timeIntervalSince1970: $0 / 1000) }
         nextCost = next == nil ? nil : s.nextCost
+        bedAt = s.bedAt.map { Date(timeIntervalSince1970: $0 * 60) }
         var pts: [(t: Date, v: Int)] = []
         let raw = s.line ?? []
         var i = 0
@@ -133,7 +136,8 @@ struct ChargeProvider: TimelineProvider {
     static let sample = ChargeSnapshot(day: ChargeReading.dayFormat.string(from: Date()), charge: 72, base: 72, start: 85,
                                        drain: "lift \u{2212}13", session: "Full body", longFrom: nil, longMax: nil,
                                        nextLabel: "Run", nextCost: 11, lastPerf: "Lift scored 71", link: "session",
-                                       bedtime: nil, bedtimeFrom: nil, updatedAt: nil, line: ChargeProvider.sampleLine)
+                                       bedtime: nil, bedtimeFrom: nil, updatedAt: nil,
+                                       bedAt: Date().timeIntervalSince1970 / 60 + 13 * 60, line: ChargeProvider.sampleLine)
     /* Made up: woke on 85 three hours ago, a lift an hour ago. */
     static var sampleLine: [Double] {
         let now = Date().timeIntervalSince1970 / 60
@@ -359,11 +363,10 @@ struct ChargeView: View {
                 if r.charge == nil {
                     Text(r.empty).font(.system(size: 12)).foregroundColor(Volt.dim)
                 } else {
-                    DayLine(line: r.line, cost: r.nextCost).frame(height: 44)
+                    DayLine(line: r.line, cost: r.nextCost, end: r.bedAt).frame(height: 44)
                     HStack {
                         Text(r.line.first.map { Self.clock($0.t) } ?? "").font(.system(size: 9)).foregroundColor(Volt.faint)
-                        Spacer(); Text("now").font(.system(size: 9)).foregroundColor(Volt.faint)
-                        Spacer(); Text("bed").font(.system(size: 9)).foregroundColor(Volt.faint)
+                        Spacer(); Text(r.bedAt.map { Self.clock($0) } ?? "bed").font(.system(size: 9)).foregroundColor(Volt.faint)
                     }
                     .padding(.top, 4)
                 }
@@ -383,7 +386,7 @@ struct ChargeView: View {
                 if r.charge == nil {
                     Text(r.empty).font(.system(size: 12)).foregroundColor(Volt.dim).lineLimit(3)
                 } else {
-                    DayLine(line: r.line, cost: r.nextCost).frame(height: 40)
+                    DayLine(line: r.line, cost: r.nextCost, end: r.bedAt).frame(height: 40)
                 }
                 Spacer(minLength: 6)
                 if let s = lastLine { accentLine(s).font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.7) }
@@ -427,15 +430,16 @@ enum Volt {
 }
 
 /* THE DAY LINE: Charge from waking to now, filled underneath, a dot at now, then a dotted line on
-   to bedtime that drops by what the next session will cost. The day runs from waking to sixteen
-   hours later (or an hour past now, if later). */
+   to bedtime that drops by what the next session will cost. The day runs from waking to the usual
+   bedtime the app sends (or an hour past now, if later). */
 struct DayLine: View {
     let line: [(t: Date, v: Int)]
     let cost: Int?
+    var end: Date? = nil
 
     var body: some View {
         GeometryReader { g in
-            if let plot = Plot(line: line, cost: cost, size: g.size) {
+            if let plot = Plot(line: line, cost: cost, end: end, size: g.size) {
                 plot.fill.fill(Volt.volt.opacity(0.14))
                 plot.past.stroke(Volt.volt, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                 plot.ahead.stroke(Volt.volt, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, dash: [3, 4]))
@@ -449,10 +453,11 @@ struct DayLine: View {
     struct Plot {
         let past: Path, fill: Path, ahead: Path, now: CGPoint
 
-        init?(line: [(t: Date, v: Int)], cost: Int?, size: CGSize) {
+        init?(line: [(t: Date, v: Int)], cost: Int?, end: Date?, size: CGSize) {
             guard let first = line.first, let last = line.last else { return nil }
             let t0 = first.t.timeIntervalSince1970
-            let t1 = max(t0 + 16 * 3600, last.t.timeIntervalSince1970 + 3600)
+            let bed = end?.timeIntervalSince1970 ?? (t0 + 16 * 3600)
+            let t1 = max(bed, last.t.timeIntervalSince1970 + 3600)
             let values = line.map { $0.v }
             let low = min(values.min() ?? 0, last.v - (cost ?? 0)) - 10
             let lo = Double(max(0, low))

@@ -127,10 +127,21 @@ final class NativeShellTests: XCTestCase {
         // Charge 12, nothing spent; the long day starts 12 h after a 07:00 wake (19:00 Brisbane);
         // today's full-body session is still to do, priced at the typical 13.
         XCTAssertEqual(JSONWriter.compact(.object(snap)),
-                       #"{"day":"2026-06-17","charge":12,"base":12,"start":12,"drain":"","session":"Full body","longFrom":1781686800000,"longMax":6,"nextLabel":"Lift","nextCost":13,"link":"session","bedtimeFrom":1781686800000,"line":[\#(lineText)]}"#)
+                       #"{"day":"2026-06-17","charge":12,"base":12,"start":12,"drain":"","session":"Full body","longFrom":1781686800000,"longMax":6,"nextLabel":"Lift","nextCost":13,"link":"session","bedtimeFrom":1781686800000,"bedAt":\#(wakeMin + 960),"line":[\#(lineText)]}"#)
         // A day with no reading sends only the day.
         let none = WidgetSnapshot.build(Readings(day: Self.day, records: RecordBag(), content: Self.content), bedtime: nil)
         XCTAssertEqual(JSONWriter.compact(.object(none)), #"{"day":"2026-06-17"}"#)
+    }
+
+    func testWidgetDayEndsAtUsualBedtime() {
+        // Made up: bed at 22:30, 23:10 and 00:20 (late, not early) on the last three nights; the median is 23:10.
+        let rec = RecordBag([("entry:2026-06-17", .object(obj(#"{"bedClock":"22:30"}"#))),
+                             ("entry:2026-06-16", .object(obj(#"{"bedClock":"23:10"}"#))),
+                             ("entry:2026-06-15", .object(obj(#"{"bedClock":"00:20"}"#)))])
+        let mid = Self.day.midnightMs("2026-06-17"), wake = mid + 7 * 3_600_000
+        XCTAssertEqual(WidgetSnapshot.bedAt(rec, day: Self.day, wakeMs: wake), mid + (23 * 60 + 10) * 60_000)
+        // Fewer than three nights: sixteen hours after waking.
+        XCTAssertEqual(WidgetSnapshot.bedAt(RecordBag(), day: Self.day, wakeMs: wake), wake + 16 * 3_600_000)
     }
 
     func testWidgetLineDropsAtSessions() {

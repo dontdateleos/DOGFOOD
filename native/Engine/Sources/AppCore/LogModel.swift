@@ -562,8 +562,13 @@ extension LogSheet {
     }
     /// The kg wheel for a lift: by the plate jump, from 0 to well past the heaviest set.
     public func kgWheel(lift li: Int) -> Wheel {
-        let jump = plateJump > 0 ? plateJump : 2.5
-        let top = lifts.indices.contains(li) ? (lifts[li].sets.compactMap(\.weight).max() ?? 0) : 0
+        var jump = plateJump > 0 ? plateJump : 2.5
+        let weights = lifts.indices.contains(li) ? lifts[li].sets.compactMap(\.weight) : []
+        let top = weights.max() ?? 0
+        // A weight the plates can't make (33.75 on 2.5 jumps) gets a finer wheel, so opening the
+        // wheel never moves it.
+        func fits(_ step: Double) -> Bool { weights.allSatisfy { abs(($0 / step).rounded() * step - $0) < 0.001 } }
+        if !fits(jump) { jump = fits(1.25) ? 1.25 : fits(0.5) ? 0.5 : 0.25 }
         let maxKg = Swift.max(200, (top * 2 / jump).rounded(.up) * jump)
         return Wheel(title: "Kg", min: 0, max: maxKg, step: jump, decimals: jump == jump.rounded() ? 0 : 2, unit: "kg")
     }
