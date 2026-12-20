@@ -131,4 +131,63 @@ final class FewerTapsTests: XCTestCase {
         XCTAssertNil(WorkoutPage.logTarget(records: recs, key: "training:2026-06-14:1781386200000"))
         XCTAssertNil(WorkoutPage.logTarget(records: recs, key: "weekplan:2026-06-19:am"))
     }
+
+    // Item 13: Practise on a mobility skill opens the stretch log on its current rung.
+    func testSkillPracticeRow() throws {
+        let recs = TrainTests.records, c = TrainTests.content
+        let row = try XCTUnwrap(SkillPractice.row(skill: "deepsquat", category: "mobility", records: recs, today: "2026-06-17", content: c))
+        XCTAssertEqual(row.string("skill"), "deepsquat")
+        XCTAssertEqual(row.string("skillLabel"), "Deep Squat")
+        XCTAssertEqual(row.number("levelIndex"), 2)   // the sample's goals: L3
+        XCTAssertEqual(row.string("name"), "Unassisted deep squat")
+        XCTAssertGreaterThan(row.number("sets") ?? 0, 0)
+        XCTAssertNil(SkillPractice.row(skill: "pullup", category: "exercise", records: recs, today: "2026-06-17", content: c))
+        XCTAssertNil(SkillPractice.row(skill: "nope", category: "mobility", records: recs, today: "2026-06-17", content: c))
+        // A skill with no goal starts at its first rung.
+        let pike = try XCTUnwrap(SkillPractice.row(skill: "pike", category: "mobility", records: recs, today: "2026-06-17", content: c))
+        XCTAssertEqual(pike.number("levelIndex"), 0)
+        XCTAssertEqual(pike.number("holdSeconds"), 60)
+        XCTAssertEqual(pike.number("sets"), 2)
+    }
+
+    func testSkillPracticeDose() {
+        let a = SkillPractice.dose("2x30-60s each side")
+        XCTAssertEqual(a.sets, 2); XCTAssertEqual(a.hold, 60); XCTAssertNil(a.reps); XCTAssertTrue(a.perSide)
+        let b = SkillPractice.dose("2-3x6-8 loaded Cossack")
+        XCTAssertEqual(b.sets, 3); XCTAssertNil(b.hold); XCTAssertEqual(b.reps, 8); XCTAssertFalse(b.perSide)
+        let c = SkillPractice.dose("2-3 controlled reps")
+        XCTAssertEqual(c.sets, 3); XCTAssertNil(c.reps); XCTAssertEqual(c.hold, 30)   // neither read: the fallback, as the planner
+        let d = SkillPractice.dose(nil)
+        XCTAssertEqual(d.sets, 3); XCTAssertEqual(d.hold, 30)
+    }
+
+    func testSkillPracticeSlotAndSeed() throws {
+        var recs = TrainTests.records
+        let today = "2026-06-17"
+        // The sample's Wednesday: a lift session in the morning, nothing in the evening.
+        XCTAssertEqual(recs.object("weekplan:\(today):am")?.string("type"), "strength")
+        XCTAssertEqual(SkillPractice.slot(records: recs, today: today), recs["weekplan:\(today):pm"] == nil ? "pm" : nil)
+        recs.set("weekplan:\(today):pm", .object(JSONObject([("type", .string("run"))])))
+        XCTAssertNil(SkillPractice.slot(records: recs, today: today))
+        recs.set("weekplan:\(today):pm", .object(JSONObject([("type", .string("mobility")), ("details", .object(JSONObject([("stretches", .array([]))])))])))
+        XCTAssertEqual(SkillPractice.slot(records: recs, today: today), "pm")
+        recs.set("training:\(today):pmx", .object(JSONObject([("date", .string(today)), ("slot", .string("pm")), ("type", .string("mobility"))])))
+        XCTAssertNil(SkillPractice.slot(records: recs, today: today))
+        // Seeded: the rung's row first; saved with a tick, it logs that skill's hold.
+        recs.set("training:\(today):pmx", nil)
+        let t = Today(day: TrainTests.day, records: recs, content: TrainTests.content, sessionType: "mobility", slot: "pm")
+        var log = StretchLog(t)
+        let row = try XCTUnwrap(SkillPractice.row(skill: "pike", category: "mobility", records: recs, today: today, content: TrainTests.content))
+        log.seed(row)
+        XCTAssertEqual(log.rows.first?.skill?.string("skill"), "pike")
+        let n = log.rows.count
+        log.seed(row)
+        XCTAssertEqual(log.rows.count, n)
+        log.toggleTick(0, 0)
+        let saved = log.save(nowMs: TrainTests.day.nowMs)
+        XCTAssertTrue(saved.logged)
+        let session = try XCTUnwrap(saved.writes.first { $0.key.hasPrefix("training:") }?.value?.object)
+        XCTAssertEqual(session.objects("stretches")?.first?.string("skill"), "pike")
+        XCTAssertEqual(session.number("totalHoldSeconds"), 60)
+    }
 }

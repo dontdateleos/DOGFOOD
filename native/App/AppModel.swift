@@ -33,6 +33,8 @@ final class AppModel {
     /// A skill page opened from Plan's Skills (back goes to Plan, not Body), and the ladder to open on it.
     var skillFromPlan = false
     var skillOpen: String? = nil
+    /// Practise on a mobility skill: the stretch log opens with this skill row at the top.
+    var stretchSeed: JSONObject? = nil
     /// The mobility test, open over Plan (its one home: Plan › Skills & tests).
     var planAssessing = false
     /// Screenshots: Plan the week opens with More open, scrolled to its buttons.

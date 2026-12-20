@@ -241,6 +241,9 @@ struct LogSheetView: View {
                 // empty card's Start is not pinned: that sheet is the card's kind, whatever the slot holds.)
                 if t.block != nil { app.logSlot = t.slot }
                 if t.sessionType == "run" { runLog = RunLog(t) } else if t.sessionType == "mobility" { stretchLog = StretchLog(t) }
+                // Practise on a skill: its rung's row at the top.
+                if var st = stretchLog, let seed = app.stretchSeed { st.seed(seed); stretchLog = st }
+                app.stretchSeed = nil
                 #if DEBUG
                 // -PMScreen logrun / logstretch: the run typed in, the first stretch done.
                 if app.formDemo, var r = runLog { r.pick("tempo"); r.distance = "5"; r.minutes = "27.5"; runLog = r }

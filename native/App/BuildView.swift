@@ -210,7 +210,7 @@ struct BuildView: View {
             meter(k.fill, theme).padding(.top, 10)
             Text(k.next).studio(13, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 9)
             if let f = k.forecast { Text(f + ".").studio(13, 500).opacity(0.85).padding(.top, 3) }
-            PillButton(title: "Practise", theme: theme, size: .compact) { openSkill(k.category, k.key) }.padding(.top, 12)
+            PillButton(title: "Practise", theme: theme, size: .compact) { practise(k) }.padding(.top, 12)
         }
         .foregroundStyle(theme.ink).padding(.bottom, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -477,6 +477,21 @@ struct BuildView: View {
                 Text("One goal, shown above. You can add two more.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.85)).padding(.vertical, 14)
             }
             Rule(theme: theme)
+        }
+    }
+
+    /// Practise: a mobility skill opens the stretch log on today's practice with the current rung's
+    /// drill and dose (so it counts toward the week's minutes); a strength skill, or a day with no
+    /// safe slot for it, opens the ladder.
+    private func practise(_ k: PlanBoard.Skill) {
+        let today: String = app.day.today
+        let row: JSONObject? = SkillPractice.row(skill: k.key, category: k.category, records: app.records, today: today, content: app.content)
+        let slot: String? = SkillPractice.slot(records: app.records, today: today)
+        if let row, let slot {
+            app.stretchSeed = row
+            app.openLog(date: today, slot: slot, type: "mobility")
+        } else {
+            openSkill(k.category, k.key)
         }
     }
 
