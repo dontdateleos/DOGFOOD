@@ -26,7 +26,7 @@ final class PlusStore {
     func start() {
         guard listener == nil else { return }
         listener = Task { [unowned self] in
-            for await result in Transaction.updates { await self.handle(result) }
+            for await result in StoreKit.Transaction.updates { await self.handle(result) }
         }
         Task { await self.load(); await self.refresh() }
     }
@@ -82,15 +82,15 @@ final class PlusStore {
 
     /// Reads the entitlements again: Plus is on while a verified, unrevoked Plus transaction is current.
     func refresh() async {
-        var latest: Transaction? = nil
-        for await result in Transaction.currentEntitlements {
+        var latest: StoreKit.Transaction? = nil
+        for await result in StoreKit.Transaction.currentEntitlements {
             guard case .verified(let t) = result, PlusProducts.all.contains(t.productID), t.revocationDate == nil else { continue }
             if let e = t.expirationDate, e < Date() { continue }
             if latest == nil || (t.expirationDate ?? .distantFuture) > (latest?.expirationDate ?? .distantPast) { latest = t }
         }
         guard let t = latest else { status = .none; return }
         let renews = await willRenew()
-        let trial = t.offerType == .introductory
+        let trial = t.offerType == StoreKit.Transaction.OfferType.introductory
         status = PlusStatus(active: true, expires: t.expirationDate, willRenew: renews, inTrial: trial)
     }
 
@@ -103,7 +103,7 @@ final class PlusStore {
         return true
     }
 
-    private func handle(_ result: VerificationResult<Transaction>) async {
+    private func handle(_ result: VerificationResult<StoreKit.Transaction>) async {
         switch result {
         case .verified(let t):
             await t.finish()
