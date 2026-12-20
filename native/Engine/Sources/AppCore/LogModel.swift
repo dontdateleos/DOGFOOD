@@ -185,6 +185,8 @@ public struct LogSheet {
                     sets = (0..<(n > 0 ? n : lr.count)).map { i in SetRow(reps: clamp(aim(lr[min(i, lr.count - 1)])), weight: lw.isEmpty ? nil : lw[min(i, lw.count - 1)], done: false) }
                     // A test the plan added (TestDue) aims at its own weight, not last time's.
                     if e.bool("isTest") == true, let kg = e.number("coachKg") { for j in sets.indices { sets[j].weight = kg } }
+                    // A lift Train shows "lighter for injury" starts at that lighter weight, as Train says.
+                    else if s.injuryLighter, let kg = s.pg.weight { for j in sets.indices { sets[j].weight = kg } }
                 } else if let lo {
                     // No history: the boxes as prefillPlanned fills them (plannedFillFor): the
                     // plan's coachKg, else the bare bar (startingLoadFor).

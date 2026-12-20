@@ -648,3 +648,6 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   confetti (the line and the buzz still come); Reduce Transparency swaps the sheets' blur for a plain
   dim. Small controls get 44 pt tap areas without changing what is drawn (settings button, back
   buttons, chips, Today / Week, Add set, rest, servings). Shot `largetext` (Recover at accessibility1).
+- 2026-12-20: The log sheet starts a lift Train marks "lighter for injury" at that lighter weight (it
+  started at last time's, as the old app did). Accessibility labels split for the compiler; the tab
+  heading keeps "03 — RECOVER" as its identifier for the tap check.
