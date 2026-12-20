@@ -110,6 +110,7 @@ struct SettingsView: View {
                 ForEach(SettingsScreen.main) { r in
                     ChevronRow(theme: theme, title: r.title, sub: r.sub, height: 64, subWeight: 500, lift: 4) { open(r.id) }
                 }
+                PlusSettingsRow(theme: theme)
             }
             .padding(.horizontal, gutter).padding(.top, 65)
         }

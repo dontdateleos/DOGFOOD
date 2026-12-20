@@ -17,6 +17,7 @@ import AppCore
                                    metricweight: Progress › Weight with the body trend
                                    goalreached: Plan's finish line with the rain held over it;
                                    notifications: Settings › Notifications
+                                   paywall: Uptempo Plus's paywall over Settings (made-up A$ prices)
      -PMCurtainMs 450              with -PMScreen launch: the frame this many ms into the curtain
      -PMInMemory YES               a store that is not kept
 
