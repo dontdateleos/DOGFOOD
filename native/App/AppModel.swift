@@ -55,6 +55,8 @@ final class AppModel {
     /// both this phone and the account have days (days and sessions on each side).
     var backupBusy = false
     var backupMessage = ""
+    /// The last pass could not reach the server: backupMessage is a quiet note, not an error.
+    var backupOffline = false
     var cloudAsk: (phone: Int, account: Int)? = nil
     /// The account's backup is sealed with a password this phone has no key for (reset by email):
     /// Account & backup offers Start new backup. Passes wait until it is answered.

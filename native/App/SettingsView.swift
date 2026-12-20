@@ -435,9 +435,12 @@ struct SettingsView: View {
                 if let s = c.session {
                     line("Signed in", s.email ?? "", theme)
                     line("Last backed up", app.backupBusy ? "Syncing\u{2026}" : (c.backup.at.map { Date(timeIntervalSince1970: $0 / 1000).formatted(.dateTime.day().month(.abbreviated).hour().minute()) } ?? "not yet"), theme)
-                    if !app.backupMessage.isEmpty { Text(app.backupMessage).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
+                    if !app.backupMessage.isEmpty {
+                        // Offline is a quiet note (the session is kept and the next pass tries again).
+                        Text(app.backupMessage).studio(13, 500).foregroundStyle(app.backupOffline ? theme.dim : theme.bad).padding(.top, 8)
+                    }
                     HStack(spacing: 8) {
-                        small("Back up now", theme) { Task { await app.backupRun(); show(app.backupMessage.isEmpty ? "Backed up" : "Could not back up") } }
+                        small("Back up now", theme) { backUpNow() }
                         small("Sign out", theme) {
                             c.signOut(); app.backupMessage = ""; app.backupLocked = false; accountMsg = ""; changingPassword = false
                             show("Signed out. Your data stays on this phone.")
@@ -531,6 +534,18 @@ struct SettingsView: View {
                 }
             }
             .padding(.horizontal, gutter).padding(.top, 83)
+        }
+    }
+
+    /// Back up now: says "Backed up" only for a pass that ran; one already going is left to finish.
+    private func backUpNow() {
+        guard !app.backupBusy else { show("Already backing up"); return }
+        Task {
+            let ok = await app.backupRun()
+            if ok { show("Backed up") }
+            else if app.cloudAsk != nil { return }
+            else if app.backupOffline { show("Offline. Will try again later.") }
+            else { show(app.backupMessage.isEmpty ? "Could not back up" : app.backupMessage) }
         }
     }
 
