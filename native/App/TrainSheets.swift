@@ -141,6 +141,7 @@ struct PickListSheet: View {
                 }
             }
             .frame(maxHeight: 420)
+            .scrollDismissesKeyboard(.interactively)
         }
     }
 }
@@ -588,6 +589,7 @@ struct InjuryLogSheet: View {
                 }
             }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
             // Log it, pinned at the foot.
             PillButton(title: "Log it", theme: theme, size: .wide, action: add)
                 .padding(.top, 12)

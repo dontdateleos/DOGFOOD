@@ -93,6 +93,7 @@ struct LogSheetView: View {
                         }
                     }
                     .scrollIndicators(.hidden)
+                    .scrollDismissesKeyboard(.interactively)
                     .ignoresSafeArea(edges: .top)
                     .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.train), height: geo.safeAreaInsets.top).ignoresSafeArea(edges: .top) }
                     .onChange(of: jump?.lift) { _, li in
