@@ -215,3 +215,13 @@ struct DisclosureRow: View {
         .accessibilityValue(open ? "Open" : "Closed")
     }
 }
+
+/// The chevron inside a row that opens something (18 pt, 1.8 stroke); ChevronRow's own is 22 pt.
+struct RowChevron: View {
+    let theme: Theme
+    var body: some View {
+        ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+            .frame(width: 18, height: 18)
+            .accessibilityHidden(true)
+    }
+}

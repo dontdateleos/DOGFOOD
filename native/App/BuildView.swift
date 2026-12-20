@@ -125,7 +125,7 @@ struct BuildView: View {
                             Text(n).studio(14, 500).lineLimit(2)
                         }
                         Spacer(minLength: 8)
-                        ChevronRight().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14)
+                        RowChevron(theme: theme)
                     }
                     .foregroundStyle(theme.ink).padding(14)
                     .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(tileFill(theme)))
@@ -763,7 +763,7 @@ struct BodyPageView: View {
                                 }
                             }
                             Spacer()
-                            ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 22, height: 22).padding(.trailing, 2)
+                            RowChevron(theme: theme).padding(.trailing, 2)
                         }
                         .foregroundStyle(theme.ink).frame(height: 80)
                     }

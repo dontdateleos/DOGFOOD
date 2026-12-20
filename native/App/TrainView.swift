@@ -219,7 +219,7 @@ struct TrainView: View {
                     Image(systemName: "slider.horizontal.3").font(.system(size: 18, weight: .semibold)).frame(width: 26).accessibilityHidden(true)
                     Text("Change today\u{2019}s plan").studio(16, 500)
                     Spacer()
-                    ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 16, height: 16)
+                    RowChevron(theme: theme)
                 }
                 .foregroundStyle(theme.ink).lineBox(60).contentShape(Rectangle())
             }
@@ -243,7 +243,7 @@ struct TrainView: View {
                     Text(r.meta).studio(13, 500).padding(.horizontal, 12).lineBox(28)
                         .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1))
                 }
-                ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 16, height: 16)
+                RowChevron(theme: theme)
             }
             .foregroundStyle(theme.ink).lineBox(60).contentShape(Rectangle())
         }
@@ -589,7 +589,7 @@ struct TrainView: View {
                     HStack {
                         Text(w.statsLine).studio(20, 500, tracking: -0.4).lineLimit(1).minimumScaleFactor(0.8)
                         Spacer()
-                        ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 18, height: 18)
+                        RowChevron(theme: theme)
                     }
                     .foregroundStyle(theme.ink).frame(height: 56).contentShape(Rectangle())
                 }
@@ -601,7 +601,7 @@ struct TrainView: View {
                         HStack {
                             Text("Weekly focus").studio(28, 400, tracking: -1.1)
                             Spacer()
-                            ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 18, height: 18)
+                            RowChevron(theme: theme)
                         }
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 6) {

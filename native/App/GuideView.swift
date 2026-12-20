@@ -64,7 +64,7 @@ struct GuideView: View {
                 HStack {
                     Text("Swap a lift in your plan").studio(15, 500)
                     Spacer()
-                    ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 18, height: 18)
+                    RowChevron(theme: theme)
                 }
                 .padding(.leading, 20).padding(.trailing, 18).frame(height: 46).contentShape(Rectangle())
             }
@@ -102,7 +102,7 @@ struct GuideView: View {
                                 Text(r.sub).studio(14, 500).fixedSize(horizontal: false, vertical: true)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 18, height: 18)
+                            RowChevron(theme: theme)
                                 .padding(.trailing, 18)
                         }
                         .padding(.leading, 16).padding(.vertical, 13).frame(minHeight: 63)

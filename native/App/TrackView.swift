@@ -322,7 +322,7 @@ struct TrackHistoryView: View {
                     if let sub { Text(sub).studio(12.5, 500) }
                 }
                 Spacer()
-                ChevronRight().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14)
+                RowChevron(theme: theme)
             }
             .foregroundStyle(theme.ink).lineBox(sub == nil ? 49 : 60)
             Rule(theme: theme)
@@ -385,12 +385,3 @@ struct MusclesView: View {
     }
 }
 
-struct ChevronRight: Shape {
-    func path(in r: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: r.minX + r.width * 0.375, y: r.minY + r.height * 0.2))
-        p.addLine(to: CGPoint(x: r.minX + r.width * 0.67, y: r.midY))
-        p.addLine(to: CGPoint(x: r.minX + r.width * 0.375, y: r.maxY - r.height * 0.2))
-        return p
-    }
-}

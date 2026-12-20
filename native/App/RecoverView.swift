@@ -172,7 +172,7 @@ struct RecoverView: View {
                     }
                     Spacer(minLength: 0)
                     if !b.value.isEmpty { Text(b.value).studio(15, 500).opacity(0.75) }
-                    ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14)
+                    RowChevron(theme: theme)
                 }
                 .foregroundStyle(theme.ink).lineBox(58)
             }
