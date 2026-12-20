@@ -62,10 +62,35 @@ final class PlanTests: XCTestCase {
     func testNoGoals() { check("no goals") }
     func testStrengthNew() { check("strength 3x60 new") }
     func testStrengthWithHistory() { check("strength 3x60 with history") }
-    func testHypertrophy() { check("hypertrophy 4x45") }
-    func testStrengthAndRunning() { check("strength + running 6 days") }
+    // Lifting days at 45 min and under (old app's counts: 3,3,3,4,3 · 3,3,3,3 · 2,2,2,2,2).
+    func testHypertrophy() { checkShort("hypertrophy 4x45", length: 45, counts: [4, 4, 5, 4, 4]) }
+    func testStrengthAndRunning() { checkShort("strength + running 6 days", length: 45, counts: [5, 5, 5, 5]) }
     func testRunningOnly() { check("running only 4 days") }
-    func testBodyweight20() { check("20 min bodyweight") }
+    func testBodyweight20() { checkShort("20 min bodyweight", length: 20, counts: [1, 2, 1, 2, 2]) }
+
+    /// A case at 45 min and under. The Swift app diverges from the old app here on the owner's
+    /// request (2026-12-20): shorter warm-up and cool-down, the cool-down inside the session, more
+    /// picks a day and supersets before cuts. The week's shape and the runs still match the spec;
+    /// the lifting days have the Swift app's own counts and fit the session length.
+    func checkShort(_ name: String, length: Double, counts: [Int]) {
+        guard let c = Self.golden["cases"].arr.first(where: { $0["name"] == .str(name) }) else { return XCTFail("no case \(name)") }
+        let got = Self.run(c)
+        let want = c["plan"].arr, have = got.plan.arr
+        XCTAssertEqual(have.map { "\($0["date"].text):\($0["slot"].text):\($0["block"]["type"].text)" },
+                       want.map { "\($0["date"].text):\($0["slot"].text):\($0["block"]["type"].text)" }, name)
+        // Runs match the spec; mobility blocks follow the week's stretch ledger, which the shorter
+        // cool-downs change, so they are not compared.
+        for (h, w) in zip(have, want) where w["block"]["type"] == "run" {
+            if let d = Self.firstDiff(h, w) { XCTFail("\(name): \(d)") }
+        }
+        let lifts = have.filter { $0["block"]["type"] == "strength" }
+        XCTAssertEqual(lifts.map { $0["block"]["details"]["exercises"].count }, counts, name)
+        let p = Plan.Planner(constants: Self.constants, libraries: Self.libraries, stored: [:], today: Self.today)
+        for l in lifts {
+            let est = p.estimateDuration(l["block"], sessionLength: length) ?? 999
+            XCTAssertLessThanOrEqual(est, length, "\(name) \(l["date"].text): \(est) min")
+        }
+    }
     func testTwoADays() { check("two-a-days allowed") }
 
     /// The comparison is not vacuous: a run gives blocks, and one changed number deep inside is caught.

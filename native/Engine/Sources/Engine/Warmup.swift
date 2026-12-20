@@ -794,7 +794,12 @@ public enum Warmup {
         let need = base.filter { A.mustKeep[$0] != nil || goal.contains($0) || (ledger[$0] ?? 0) < mobilityTargetSeconds($0, d) }
         let rotOrder = cooldownAreaOrder(need.isEmpty ? base : need, ledger)
         let plannedMin = plannedCool.isEmpty ? 0 : Swift.max(1, JS.round(plannedCool.reduce(0.0) { $0 + romSeconds($1) } / 60))
-        let (selected, _) = selectWithinBudget(rotOrder, Set(A.mustKeep.keys), Swift.max(0, cap - plannedMin), mobilityTimePerArea)
+        // A short lifting day (45 min and under): the cool-down's few minutes still pick an area
+        // when nothing is planned, and its rows are cut to fit below (the Swift app's own rule,
+        // the owner's request 2026-12-20).
+        let shortLift = runKey == nil && TimeEstimate.isShort(parseInt(d.sessionLength).map(Double.init))
+        let selectCap = shortLift && plannedCool.isEmpty ? Swift.max(cap, mobilityTimePerArea) : Swift.max(0, cap - plannedMin)
+        let (selected, _) = selectWithinBudget(rotOrder, Set(A.mustKeep.keys), selectCap, mobilityTimePerArea)
 
         // An area whose static work a lift done today already covers drops its hold.
         var holdCovered = Set<String>()
@@ -842,7 +847,18 @@ public enum Warmup {
             let area = (st.area?.isEmpty == false ? st.area : nil) ?? mobilitySkillTargetAreas[st.skill ?? ""]?.first ?? ""
             items.insert(Item(group: "Mobility", html: "\(st.stretch.name ?? "undefined") \(doseLabel(st.stretch))\(range)", area: area), at: 0)
         }
-        return capDrillList(items)
+        let listed = capDrillList(items)
+        guard shortLift else { return listed }
+        // Fit the short cool-down: planned stretches, holds, moves and PNF before rolling (a roll
+        // credits no range), each row in if it still fits, then back in the list's order.
+        let rank = ["Mobility": 0, "Hold": 1, "Move": 2, "PNF": 3, "Roll": 4]
+        var keep = Set<Int>()
+        for i in listed.indices.sorted(by: { (rank[listed[$0].group] ?? 5, $0) < (rank[listed[$1].group] ?? 5, $1) }) {
+            if listed[i].prose { keep.insert(i); continue }
+            let rows = (keep.union([i])).sorted().filter { !listed[$0].prose }.map { listed[$0].html }
+            if keep.allSatisfy({ listed[$0].prose }) || drillMinutes(rows) <= cap { keep.insert(i) }
+        }
+        return listed.indices.filter { keep.contains($0) }.map { listed[$0] }
     }
 
     static let stretchSidesRx = Rx(#"\/side|each side|per side|each leg|each arm|both sides|a side\b"#, true)
