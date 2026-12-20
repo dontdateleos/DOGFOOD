@@ -771,3 +771,14 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   confirm, selected states on chips, stats read as one; 44 pt targets on links, chips and •••; tab labels
   at dim; a gear for Settings. Reps-in-reserve chips left as they are (the scroll already ends well clear
   of the bar).
+- 2026-12-20: Fewer taps, round two (not built yet; CI compiles the app). Log: the rest runs in the bar
+  (countdown, +30s, Log set live; its clock opens the full rest); a finished lift keeps a one-line result
+  ("4×5 · +2.5 kg vs last") and the full card only for a new best; kg and reps on the wheel (kg by the
+  plate jump), a change fills the later sets not yet done, Same as set 1 gone. Train: Log as planned beside
+  Start. How-to from Train's session: Swap for today (Undo). Plan the week saves each change (split and
+  weeks on the phone); Generate only replans; Unavailable's date and Add gone. Skills save when the sheet
+  closes. Progress' Edit opens the log sheet when its save writes the same record (a lift session whose
+  plan holds its lifts), else the old form; a correction keeps the saved duration, morning score and
+  watch fields. Goals: Back saves (refused: stays), one Save goals with the running starting point.
+  Fuel: +250 ml on Nutrition. Levels opens Skills; the Body page gone. Practise on a mobility skill opens
+  the stretch log on its rung (AppCore SkillPractice). 436 tests.
