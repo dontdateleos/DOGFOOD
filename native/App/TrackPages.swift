@@ -236,28 +236,21 @@ private struct MetricDetailPage: View {
     let metric: TrackScreen.Metric
     @State private var period: MetricDetail.Period = .daily
 
+    private var periodIndex: Int { period == .daily ? 0 : 1 }
+
+    private func pickPeriod(_ i: Int) {
+        let p: MetricDetail.Period = i == 0 ? .daily : .weekly
+        guard p != period else { return }
+        Haptics.play(.tick); period = p; app.markFresh()
+    }
+
     var body: some View {
         let theme = app.theme
         let d = app.model("metric:\(metric.rawValue):\(period)") { [metric, period] inp in MetricDetail(day: inp.day, records: inp.records, content: inp.content, metric: metric, period: period) }
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: d.title, sub: nil, size: 54)
-            HStack(spacing: 20) {
-                ForEach(MetricDetail.Period.allCases, id: \.self) { p in
-                    let on = p == period
-                    Button {
-                        guard !on else { return }
-                        Haptics.play(.tick); period = p; app.markFresh()
-                    } label: {
-                        Text(p == .daily ? "Daily" : "Weekly").studio(12, 500).foregroundStyle(theme.ink)
-                            .lineBox(19)
-                            .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
-                            .overlay(alignment: .bottom) { Rectangle().fill(on ? theme.ink : .clear).frame(height: 2).offset(y: 2) }
-                    }
-                    .buttonStyle(.studio)
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                }
-            }
-            .padding(.horizontal, gutter).padding(.top, 14)
+            UnderlineTabs(theme: theme, tab: .track, labels: ["Daily", "Weekly"], selected: periodIndex) { i in pickPeriod(i) }
+                .padding(.horizontal, gutter).padding(.top, 14)
             VStack(alignment: .leading, spacing: 0) {
                 if let big = d.big {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {

@@ -65,24 +65,13 @@ struct TrackView: View {
     }
 
     private func chips(_ chip: Int, _ theme: Theme) -> some View {
-        HStack(alignment: .top, spacing: 20) {
-            ForEach(Array(["Trends", "History", "Muscles"].enumerated()), id: \.offset) { i, c in
-                let on = i == chip
-                let col = on && theme.mode == .black ? theme.accent(.track) : theme.ink
-                Button { app.trackView = ["trends", "history", "muscles"][i]; app.markFresh() } label: {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(c).studio(12, 500, tracking: 0.24).lineBox(14.4).foregroundStyle(col).opacity(on ? 1 : 0.8)
-                        Rectangle().fill(on ? col : .clear).frame(height: 2).padding(.top, 4)
-                    }
-                    .fixedSize()
-                    .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
-                }
-                .buttonStyle(.studio)
-                .accessibilityLabel(c)
-                .accessibilityAddTraits(on ? [.isSelected] : [])
-            }
-        }
-        .padding(.leading, gutter).padding(.top, 14)
+        UnderlineTabs(theme: theme, tab: .track, labels: ["Trends", "History", "Muscles"], selected: chip) { i in pickChip(i) }
+            .padding(.leading, gutter).padding(.top, 14)
+    }
+
+    private func pickChip(_ i: Int) {
+        let views = ["trends", "history", "muscles"]
+        app.trackView = views[i]; app.markFresh()
     }
 
     private func hero(_ s: TrackScreen, _ theme: Theme) -> some View {

@@ -16,28 +16,8 @@ struct PillarTop: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            HStack(alignment: .top, spacing: 20) {
-                ForEach(Array(chips.enumerated()), id: \.offset) { i, c in
-                    let on = i == chip
-                    Button { chip = i; app.markFresh() } label: {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(c).studio(12, 500, tracking: 0.24).lineBox(14.4)
-                                .foregroundStyle(on ? (theme.mode == .black ? theme.accent(tab) : theme.ink) : theme.ink)
-                                .opacity(on ? 1 : 0.8)
-                            Rectangle().fill(on ? (theme.mode == .black ? theme.accent(tab) : theme.ink) : .clear)
-                                .frame(height: 2).padding(.top, 4)
-                        }
-                        .fixedSize()
-                        // 44 pt tall to tap; the underline stays where it was.
-                        .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
-                    }
-                    .buttonStyle(.studio)
-                    .accessibilityLabel(c)
-                    .accessibilityAddTraits(on ? [.isSelected] : [])
-                    .accessibilityShowsLargeContentViewer()
-                }
-            }
-            .padding(.leading, gutter).padding(.top, 14)
+            UnderlineTabs(theme: theme, tab: tab, labels: chips, selected: chip) { i in chip = i; app.markFresh() }
+                .padding(.leading, gutter).padding(.top, 14)
             DaySeg(theme: theme, tab: tab, week: $week).padding(.leading, 258).padding(.top, 10)
         }
         // Laid out to the point (the pill sits at 258): stays at the default text size.
@@ -71,6 +51,7 @@ struct UnderlineTabs: View {
                 .buttonStyle(.studio)
                 .accessibilityLabel(labels[i])
                 .accessibilityAddTraits(on ? [.isSelected] : [])
+                .accessibilityShowsLargeContentViewer()
             }
         }
     }
