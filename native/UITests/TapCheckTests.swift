@@ -27,10 +27,11 @@ final class TapCheckTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["03 \u{2014} RECOVER"].waitForExistence(timeout: 3), "tab bar tap did not open Recover")
         app.buttons["Plan"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["04 \u{2014} PLAN"].waitForExistence(timeout: 3), "tab bar tap did not open Plan")
-        app.buttons["Body guide"].firstMatch.tap()
+        // A page's own button: Plan's Edit goals opens the goals editor over the tab.
+        app.buttons["Edit goals"].firstMatch.tap()
         sleep(1)
-        shot(app, "after-tap-guide")
-        XCTAssertFalse(app.buttons["Body guide"].isHittable && app.staticTexts["04 \u{2014} PLAN"].isHittable, "page button did nothing")
+        shot(app, "after-tap-goals")
+        XCTAssertFalse(app.buttons["Edit goals"].isHittable && app.staticTexts["04 \u{2014} PLAN"].isHittable, "page button did nothing")
     }
 
     /// The same with the curtain skipped by a touch.
