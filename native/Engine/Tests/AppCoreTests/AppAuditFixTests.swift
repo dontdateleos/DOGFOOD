@@ -15,3 +15,16 @@ final class AppAuditFixTests: XCTestCase {
         XCTAssertNil(MealSheet.caloriesProblem("5000"))
     }
 }
+
+extension AppAuditFixTests {
+    func testCheckInHours() {
+        XCTAssertEqual(MorningCheckIn.hmField(7.5), "7:30")
+        XCTAssertEqual(MorningCheckIn.hmField(8), "8:00")
+        XCTAssertEqual(MorningCheckIn.hoursValue("7:30"), "7.5")
+        XCTAssertEqual(MorningCheckIn.hoursValue("7 h 30"), "7.5")
+        XCTAssertEqual(MorningCheckIn.hoursValue("7h"), "7")
+        XCTAssertEqual(MorningCheckIn.hoursValue("7,5"), "7.5")
+        XCTAssertEqual(MorningCheckIn.hoursValue("6.25"), "6.25")
+        XCTAssertNil(MorningCheckIn.hoursValue("late"))
+    }
+}
