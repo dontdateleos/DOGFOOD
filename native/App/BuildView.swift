@@ -59,22 +59,11 @@ struct BuildView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     TabHeader(theme: theme, tab: .build, dateLine: "")
-                    Button { app.buildPage = .guide } label: {
-                        HStack(spacing: 12) {
-                            RoundedRectangle(cornerRadius: 2.5).fill(theme.paper).frame(width: 12.5, height: 12.5)
-                                .overlay(Rectangle().fill(theme.ink).frame(width: 5, height: 1.6).offset(y: -1.5))
-                                .accessibilityHidden(true)
-                            Text("Body guide").studio(14, 500).foregroundStyle(theme.paper)
-                        }
-                        .padding(.leading, 16).padding(.trailing, 14).frame(height: 40)
-                        .background(Capsule().fill(theme.ink))
-                    }
-                    .buttonStyle(.studio).padding(.leading, 20).padding(.top, -6).rise(0)
                     let pt = PlanTiles(screen: s, records: app.records)
                     UnderlineTabs(theme: theme, tab: .build, labels: ["Overview", "Skills", "Body"], selected: app.planTab) { i in
                         app.planTab = i; app.markFresh()
                     }
-                    .padding(.horizontal, gutter).padding(.top, 26).rise(1)
+                    .padding(.horizontal, gutter).padding(.top, 10).rise(1)
                     .accessibilityLabel("Plan")
                     Group {
                         switch app.planTab {
@@ -180,7 +169,7 @@ struct BuildView: View {
     /// Skills: a card per ladder (where you are, the bar, the next step, Practise), room for more,
     /// and the mobility test.
     private func skillsTab(_ b: PlanBoard, _ theme: Theme) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(b.skills, id: \.key) { k in skillCard(k, theme) }
             VStack(spacing: 0) {
                 ForEach(b.tests, id: \.key) { t in
@@ -204,14 +193,15 @@ struct BuildView: View {
                 }
                 Rule(theme: theme)
             }
-            .padding(.top, 4)
         }
         .padding(.horizontal, gutter).padding(.top, 14)
     }
 
+    /// A skill as a hairline row: the kind, the name and level, the bar, the next step, Practise.
     private func skillCard(_ k: PlanBoard.Skill, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(k.category == "exercise" ? "STRENGTH" : "MOBILITY").kicker().opacity(0.62)
+            Rule(theme: theme)
+            Text(k.category == "exercise" ? "STRENGTH" : "MOBILITY").micro().opacity(0.62).padding(.top, 14)
             HStack(alignment: .firstTextBaseline) {
                 Text(k.label).studio(24, 300, tracking: -0.5).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 8)
@@ -223,17 +213,17 @@ struct BuildView: View {
             if let f = k.forecast { Text(f + ".").studio(13, 500).opacity(0.85).padding(.top, 3) }
             PillButton(title: "Practise", theme: theme, size: .compact) { openSkill(k.category, k.key) }.padding(.top, 12)
         }
-        .foregroundStyle(theme.ink).padding(14)
+        .foregroundStyle(theme.ink).padding(.bottom, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(tileFill(theme)))
         .accessibilityElement(children: .contain)
     }
 
     /// Body: open injuries (tap to rate, Log to add), the weight and its line, then the body guide,
     /// levels and measurements.
     private func bodyTab(_ pt: PlanTiles, _ theme: Theme) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
+                Rule(theme: theme)
                 HStack {
                     Text("INJURIES").kicker().opacity(0.62)
                     Spacer()
@@ -243,6 +233,7 @@ struct BuildView: View {
                     }
                     .buttonStyle(.studio).accessibilityLabel("Log an injury")
                 }
+                .padding(.top, 14)
                 if pt.injuries.isEmpty {
                     Text("None. Log a niggle and the plan works round it.").studio(14, 500).opacity(0.85).padding(.top, 10)
                 }
@@ -261,14 +252,14 @@ struct BuildView: View {
                     .buttonStyle(.studio).accessibilityLabel(voice(r.title, r.value, r.sub))
                 }
             }
-            .foregroundStyle(theme.ink).padding(14)
+            .foregroundStyle(theme.ink).padding(.bottom, 16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(tileFill(theme)))
 
             let w = pt.tiles.first { $0.key == .weight }
             Button { app.buildPage = .weight } label: {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("WEIGHT").kicker().opacity(0.62)
+                    Rule(theme: theme)
+                    Text("WEIGHT").kicker().opacity(0.62).padding(.top, 14)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(w?.value ?? "\u{2014}").studio(40, 200, tracking: -1)
                         Text(w?.sub ?? "").studio(13, 500).opacity(0.78)
@@ -276,10 +267,9 @@ struct BuildView: View {
                     .padding(.top, 4)
                     if pt.weights.count >= 2 { weightLine(pt.weights, theme).frame(height: 40).padding(.top, 8) }
                 }
-                .foregroundStyle(theme.ink).padding(14)
+                .foregroundStyle(theme.ink).padding(.bottom, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(tileFill(theme)))
-                .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .contentShape(Rectangle())
             }
             .buttonStyle(.studio).accessibilityLabel(voice("Weight", w?.value, w?.sub))
 
@@ -291,7 +281,6 @@ struct BuildView: View {
                 }
                 Rule(theme: theme)
             }
-            .padding(.top, 4)
         }
         .padding(.horizontal, gutter).padding(.top, 14)
     }
