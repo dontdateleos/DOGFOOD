@@ -799,3 +799,13 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   record and keep every field the sheet does not write (heart rate, start, splits, notes). A correction
   never creates a plan or writes over another kind's, never starts the day's clock, moves the day's
   summary only when it is this session's, and has no rest timer or Session done page. 443 tests.
+- 2026-12-20: app audit fixes (not shipped). Offline no longer signs you out (only a refused refresh
+  token does; one refresh at a time; a quiet "Offline" note). Done over every keyboard, sheets rise
+  above it, and the scrim puts the keyboard away before it closes a sheet. The injury check scrolls.
+  The rest and the session clock outlive the log sheet (AppModel; the clock runs from
+  logging:<date>.at), and a rest's end buzzes and chimes in the app or notifies in the background.
+  A locked or failed Health read is not "no data" and not a sync. No more fixed 390 pt rows. Also:
+  Undo toasts, Plan the week asks before Clear, bedtime and Sunday recap switches, the Live
+  Activity opens the session and says NEXT SET, Restore and Sign in spinners, Replace this phone
+  keeps an undo copy, race day is a date picker, Session done stops redrawing after its intro.
+  447 tests.
