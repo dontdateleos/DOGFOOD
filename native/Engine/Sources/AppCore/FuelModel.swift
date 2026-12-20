@@ -13,6 +13,9 @@ public struct FuelScreen {
     public struct Bars: Equatable {
         public var title: String, note: String
         public var values: [Double], labels: [String], target: Double, text: [String]
+        /// Each day's own target (that day's training and heat), oldest first. `target`, the one
+        /// line drawn, is their average, so no day is measured against today's training.
+        public var dayTargets: [Double] = []
     }
 
     public let scores: Pillars.Scores
@@ -23,6 +26,7 @@ public struct FuelScreen {
     public let ea: Pillars.EnergyAvail
     let days: [String]
     let week: [Pillars.Effective]
+    let weekTargets: [Pillars.Targets]
 
     public init(day: AppDay, records: RecordBag, content: EngineContent) {
         let p = Pillars(day: day, records: records, content: content)
@@ -33,6 +37,8 @@ public struct FuelScreen {
         ea = p.energyAvail7()
         days = day.lastSevenDays
         week = days.map { p.eaten($0) }
+        let todayT = scores.t
+        weekTargets = days.map { $0 == day.today ? todayT : p.targets($0) }
         // BEFORE AND AFTER A BIG SESSION (the old app's fuelNudge, tied to when the session is):
         // a morning session gets a snack before rather than a meal 2 to 3 h ahead; after it,
         // protein and carbs within 2 h; later, tomorrow's long or hard run asks for carbs at dinner;
@@ -207,14 +213,17 @@ public struct FuelScreen {
     public var weekLabels: [String] { days.map(Self.dayLetter) }
     public var weekBars: [Bars] {
         let cals = week.map(\.cal), ps = week.map { $0.hasProtein ? JS.round($0.protein) : 0 }, ws = week.map { $0.water / 1000 }
-        var out = [Bars(title: "Calories", note: cals.contains { $0 > 0 } ? "" : "Fills in as you log meals", values: cals, labels: weekLabels, target: targets.cal,
-                        text: cals.map { $0 > 0 ? groupedNumber($0) : "" })]
+        let tc = weekTargets.map(\.cal), tp = weekTargets.map(\.protein), tw = weekTargets.map { $0.water / 1000 }
+        func mean(_ a: [Double], _ fallback: Double) -> Double { a.isEmpty ? fallback : JS.round(a.reduce(0, +) / Double(a.count) * 10) / 10 }
+        var out = [Bars(title: "Calories", note: cals.contains { $0 > 0 } ? "" : "Fills in as you log meals", values: cals, labels: weekLabels,
+                        target: JS.round(mean(tc, targets.cal)), text: cals.map { $0 > 0 ? groupedNumber($0) : "" }, dayTargets: tc)]
         if ps.contains(where: { $0 > 0 }) {
-            out.append(Bars(title: "Protein", note: "", values: ps, labels: weekLabels, target: targets.protein, text: ps.map { $0 > 0 ? "\(JS.str($0)) g" : "" }))
+            out.append(Bars(title: "Protein", note: "", values: ps, labels: weekLabels, target: JS.round(mean(tp, targets.protein)),
+                            text: ps.map { $0 > 0 ? "\(JS.str($0)) g" : "" }, dayTargets: tp))
         }
         let wl = ws.filter { $0 > 0 }
         out.append(Bars(title: "Water", note: wl.isEmpty ? "" : toFixed(wl.reduce(0, +) / Double(wl.count), 1) + " L avg", values: ws, labels: weekLabels,
-                        target: targets.water / 1000, text: ws.map { $0 > 0 ? toFixed($0, 1) + " L" : "" }))
+                        target: mean(tw, targets.water / 1000), text: ws.map { $0 > 0 ? toFixed($0, 1) + " L" : "" }, dayTargets: tw))
         return out
     }
 }

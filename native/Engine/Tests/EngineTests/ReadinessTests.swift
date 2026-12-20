@@ -102,3 +102,19 @@ final class ReadinessTests: XCTestCase {
         XCTAssertEqual(Spec.num((c["REC_THRESH"] as? [String: Any])?["injurySevereBlock"]), Readiness.injurySevereBlock)
     }
 }
+
+/* Injury decay counts from local midnight, also on the day a zone's clocks go forward. */
+final class InjuryDSTTests: XCTestCase {
+    func testDecayFromLocalMidnightOnAClockChangeDay() {
+        // Sydney's clocks go forward at 02:00 on Sunday 4 October 2026: local midnight is 14:00 UTC the day before.
+        let tz = TimeZone(identifier: "Australia/Sydney")!
+        let midnight = ISO8601DateFormatter().date(from: "2026-10-03T14:00:00Z")!.timeIntervalSince1970 * 1000
+        let inj = InjuryRecord(part: "knee", date: "2026-10-04", initialSeverity: 4.9, halfLife: 10)
+        let want = 4.9 * pow(0.5, 0.2)   // exactly two days from local midnight
+        XCTAssertEqual(inj.severityNow(today: "2026-10-06", nowMs: midnight + 2 * 86_400_000, timeZone: tz), want, accuracy: 1e-9)
+        // Brisbane has no daylight saving: unchanged.
+        let bne = TimeZone(identifier: "Australia/Brisbane")!
+        let m2 = ISO8601DateFormatter().date(from: "2026-10-03T14:00:00Z")!.timeIntervalSince1970 * 1000
+        XCTAssertEqual(inj.severityNow(today: "2026-10-06", nowMs: m2 + 2 * 86_400_000, timeZone: bne), want, accuracy: 1e-9)
+    }
+}

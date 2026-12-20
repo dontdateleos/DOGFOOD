@@ -95,7 +95,7 @@ public struct Pillars {
     // MARK: sessions, the body, the targets
 
     /// A session as the fuel targets read it: logged, or planned from the week's plan.
-    struct FuelSession { var type: String; var distanceKm: Double?; var durationMin: Double?; var runType: String?; var focus: String?; var date: String; var timestamp: Double? }
+    struct FuelSession { var type: String; var distanceKm: Double?; var durationMin: Double?; var runType: String?; var focus: String?; var date: String; var timestamp: Double?; var slot: String? = nil }
     /// Every logged session, in the app's order.
     /// Every logged session as fuel reads it. Worked out once per Pillars (the day's targets, types
     /// and drains read it for every day of a week).
@@ -106,18 +106,29 @@ public struct Pillars {
             guard let o = records.object(k), let s = records.decode(k, as: Session.self) else { return nil }
             return (s, o)
         }
-        let order = Session.chronological(pairs.map(\.0)).map { s in pairs.firstIndex { $0.0.date == s.date && $0.0.timestamp == s.timestamp && $0.0.slot == s.slot && $0.0.type == s.type }! }
+        // Session.chronological's order, on the indices (two sessions alike in date, slot, time
+        // and kind stay two: looking each one up again found the first for both).
+        let order = pairs.indices.sorted { i, j in
+            let a = pairs[i].0, b = pairs[j].0
+            if a.date != b.date { return a.date < b.date }
+            if (a.slot ?? "") != (b.slot ?? "") { return (a.slot ?? "") < (b.slot ?? "") }
+            if (a.timestamp ?? 0) != (b.timestamp ?? 0) { return (a.timestamp ?? 0) < (b.timestamp ?? 0) }
+            return i < j
+        }
         return order.map { i in let (s, o) = pairs[i]
-            return FuelSession(type: s.type, distanceKm: s.distanceKm, durationMin: s.durationMin, runType: s.runType, focus: o.string("focus"), date: s.date, timestamp: s.timestamp) }
+            return FuelSession(type: s.type, distanceKm: s.distanceKm, durationMin: s.durationMin, runType: s.runType, focus: o.string("focus"), date: s.date, timestamp: s.timestamp, slot: s.slot) }
     }
-    /// fuelDaySessions: today's logged sessions, or else what is planned.
+    /// fuelDaySessions: the day's logged sessions, and, from today on, what is planned for the
+    /// slots not logged yet (a morning lift logged keeps the evening run's fuel and sweat in the
+    /// target). A logged session with no slot stands for the whole day, as before.
     func daySessions(_ d: String) -> [FuelSession] {
         let ss = logged.filter { $0.date == d }
-        if !ss.isEmpty { return ss }
+        if !ss.isEmpty && (d < day.today || ss.contains { ($0.slot ?? "").isEmpty }) { return ss }
+        let loggedSlots = Set(ss.compactMap(\.slot))
         var len = 50.0
         if let l = records.object("settings:trainingSetup")?.number("sessionLength"), l > 0 { len = l }
-        var out: [FuelSession] = []
-        for sl in ["am", "pm"] {
+        var out: [FuelSession] = ss
+        for sl in ["am", "pm"] where !loggedSlots.contains(sl) {
             guard let b = records.object("weekplan:\(d):\(sl)"), let type = b.string("type"), type != "rest" else { continue }
             let dt = b.object("details") ?? JSONObject()
             let dist = dt.number("distanceKm").flatMap { $0 != 0 ? $0 : nil }

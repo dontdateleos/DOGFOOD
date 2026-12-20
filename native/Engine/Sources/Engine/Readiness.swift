@@ -399,7 +399,11 @@ public struct InjuryRecord: Decodable {
         if resolved { return 0 }
         let onset = (decayFrom?.isEmpty == false ? decayFrom : nil) ?? (date?.isEmpty == false ? date : nil) ?? today
         let utcMidnight = Double(Day.lenientNumber(onset) ?? Day.lenientNumber(today) ?? 0) * 86_400_000
-        let localMidnight = utcMidnight - Double(timeZone.secondsFromGMT(for: Date(timeIntervalSince1970: utcMidnight / 1000))) * 1000
+        // Local midnight: the offset in force at that local midnight, not at UTC midnight (they
+        // differ on the two days a year a zone with daylight saving changes its clocks).
+        func offset(_ ms: Double) -> Double { Double(timeZone.secondsFromGMT(for: Date(timeIntervalSince1970: ms / 1000))) * 1000 }
+        let guess = utcMidnight - offset(utcMidnight)
+        let localMidnight = utcMidnight - offset(guess)
         let days = max(0, (nowMs - localMidnight) / 86_400_000)
         let current = initialSeverity * pow(0.5, days / (halfLife ?? .nan))
         return Swift.max(Swift.max(0, current), Self.gateFloor(initialSeverity))

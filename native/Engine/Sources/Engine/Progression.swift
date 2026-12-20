@@ -213,7 +213,9 @@ public enum Progression {
                    Double(Day.between(rr.since, ctx.today)) <= returnReasonValidDays { total += reintroIllnessExtraCut }
                 if let a = ex.area, ctx.injuredAreas.contains(a) { total += reintroInjuryExtraCut }
             }
-            let reduced = total > 0 ? JS.round(base * (1 - total) / inc) * inc : base
+            var reduced = total > 0 ? JS.round(base * (1 - total) / inc) * inc : base
+            // A lift lighter than one jump would round down to nothing: keep the last weight.
+            if base > 0 && reduced <= 0 { reduced = base }
             return Suggestion(action: "reintroduce", weight: reduced,
                 note: cut > 0 ? "First week back after a break — \(s(reduced))kg, ~\(s(repHigh)) reps, \(reintroTargetRir) short of failure"
                               : "First week of the block — your working \(s(reduced))kg, ~\(s(repHigh)) reps, \(reintroTargetRir) short of failure",

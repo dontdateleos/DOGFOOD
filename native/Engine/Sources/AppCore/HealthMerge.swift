@@ -121,9 +121,13 @@ public enum HealthMerge {
             for r in runs {
                 guard let dur = r.number("durationMin"), dur > 0 else { continue }
                 let start = r.string("start")
+                // Two runs that both came from Health are the same run only when they started at the
+                // same time (a morning and an evening run of the same length are two); a run logged
+                // here, with no start, is the same when its length is close.
                 let same = sessions.first { sn in
-                    sn.string("type") == "run" && sn.string("date") == date
-                        && ((start != nil && sn.string("healthStart") == start) || (sn.number("durationMin").map { abs($0 - dur) <= max(5, dur * 0.2) } ?? false))
+                    guard sn.string("type") == "run" && sn.string("date") == date else { return false }
+                    if let start, let hs = sn.string("healthStart"), !hs.isEmpty { return hs == start }
+                    return sn.number("durationMin").map { abs($0 - dur) <= max(5, dur * 0.2) } ?? false
                 }
                 if let same {
                     if (same["avgHR"] == nil || same["avgHR"] == .null), let hr = r.number("avgHR"), hr > 0, same["healthStart"] == nil || same["healthStart"] == .null {
@@ -212,7 +216,13 @@ public enum HealthMerge {
     static func fuel(_ d: JSONObject, _ cur: JSONObject?, nowMs: Double) -> JSONObject? {
         func n(_ k: String) -> Double { d.number(k).flatMap { $0 > 0 ? $0 : nil } ?? 0 }
         let kcal = n("dietaryKcal"), p = n("dietaryProteinG"), c = n("dietaryCarbsG"), f = n("dietaryFatG"), w = n("dietaryWaterMl")
-        guard kcal > 0 || w > 0 else { return nil }
+        guard kcal > 0 || w > 0 else {
+            // Nothing in Health for the day now (the food was deleted in the food app): what Health
+            // said before stops counting. Meals and water logged here stay.
+            guard var r = cur, r["health"] != nil else { return nil }
+            r["health"] = nil
+            return r
+        }
         var rec = cur ?? JSONObject([("meals", .array([])), ("water", .number(0))])
         // When each food entry was logged in Health (epoch ms, a minute apart at least): a meal
         // logged here near one of them is the same meal (Pillars.effective).
