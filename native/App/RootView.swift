@@ -495,45 +495,64 @@ struct TabBar: View {
     let tab: Tab
     let pick: (Tab) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
+    /// Each label's centre in the bar, so the dot sits under the open one.
+    @State private var mids: [Tab: CGFloat] = [:]
+    /// Labels pad this much each side for a bigger tap target; the outer two text edges land on the gutter.
+    private let pad: CGFloat = 10
     var body: some View {
         VStack(spacing: 0) {
             Rectangle().fill(theme.navLine).frame(height: 1)
             GeometryReader { geo in
-                let w = (geo.size.width - 12) / CGFloat(Tab.allCases.count)
-                let i = CGFloat(Tab.allCases.firstIndex(of: tab) ?? 0)
                 ZStack(alignment: .topLeading) {
                     HStack(spacing: 0) {
                         ForEach(Tab.allCases) { t in
-                            Button { pick(t) } label: {
-                                VStack(spacing: 0) {
-                                    Text(t.label).studio(12, 500, tracking: 0.24)
-                                        .foregroundStyle(t == tab ? theme.accent(t) : theme.dim)
-                                        .animation(Motion.navLabel.animation, value: tab)
-                                        .modifier(NavPop(on: t == tab, tab: tab))
-                                        .padding(.top, 28)
-                                    Spacer(minLength: 0)
-                                }
-                                .frame(maxWidth: .infinity)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.studioNav)
-                            .accessibilityLabel(t.label)
-                            .accessibilityAddTraits(t == tab ? [.isSelected] : [])
-                            .accessibilityShowsLargeContentViewer()
+                            item(t)
+                            if t != Tab.allCases.last { Spacer(minLength: 0) }
                         }
                     }
+                    .padding(.horizontal, gutter - pad)
                     // The dot glides to the open tab (320 ms).
                     Circle().fill(theme.ink).frame(width: 4.5, height: 4.5)
-                        .offset(x: 6 + w * (i + 0.5) - 2.25, y: 28 + 14.5 + 17)
+                        .offset(x: dotX(geo.size.width) - 2.25, y: 28 + 14.5 + 17)
                         .animation(reduce ? nil : Motion.navDot.animation, value: tab)
                         .accessibilityHidden(true)
                 }
+                .coordinateSpace(name: "tabbar")
             }
         }
         // Tab names stay at the default size; holding one shows it large (Large Content Viewer).
         .dynamicTypeSize(.large)
         .frame(height: 66)
         .background(theme.paper)
+    }
+
+    private func item(_ t: Tab) -> some View {
+        Button { pick(t) } label: {
+            VStack(spacing: 0) {
+                Text(t.label).studio(12, 500, tracking: 0.24)
+                    .foregroundStyle(t == tab ? theme.accent(t) : theme.dim)
+                    .animation(Motion.navLabel.animation, value: tab)
+                    .modifier(NavPop(on: t == tab, tab: tab))
+                    .fixedSize()
+                    .padding(.top, 28)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, pad)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.studioNav)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named("tabbar")).midX } action: { mids[t] = $0 }
+        .accessibilityLabel(t.label)
+        .accessibilityAddTraits(t == tab ? [.isSelected] : [])
+        .accessibilityShowsLargeContentViewer()
+    }
+
+    /// Under the open label; before the labels are measured, the middle of its fifth of the bar.
+    private func dotX(_ width: CGFloat) -> CGFloat {
+        if let m = mids[tab] { return m }
+        let i = CGFloat(Tab.allCases.firstIndex(of: tab) ?? 0)
+        let w = width / CGFloat(Tab.allCases.count)
+        return w * (i + 0.5)
     }
 }
 

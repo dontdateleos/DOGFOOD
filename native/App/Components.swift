@@ -281,3 +281,9 @@ struct BottomScrim: View {
 
 /// A line with its first letter in capitals ("never exported" → "Never exported").
 func sentenceCase(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
+/// "Knees caving in" → "knees caving in" after a colon; leaves "RDL …" and "I …" alone.
+func afterColon(_ s: String) -> String {
+    let a = Array(s)
+    guard a.count > 1, a[0].isUppercase, a[1].isLowercase else { return s }
+    return a[0].lowercased() + String(a.dropFirst())
+}

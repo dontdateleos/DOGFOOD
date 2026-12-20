@@ -1356,7 +1356,7 @@ struct RunStartPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Running starting point".uppercased()).studio(11, 500, tracking: 0.99)
-                Text("so the plan starts where you are, not where a beginner is").studio(11, 500, tracking: 0.11)
+                Text("So the plan starts where you are, not where a beginner is.").studio(11, 500, tracking: 0.11)
             }
             // Everything at the sheet's gutter, the head's rules included.
             .foregroundStyle(theme.ink).padding(.vertical, 17)
@@ -1397,7 +1397,7 @@ struct RunStartPanel: View {
     }
 
     private func options(_ opts: [(v: Double, label: String)], _ on: Double?, _ theme: Theme, _ pick: @escaping (Double) -> Void) -> some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 10) {
             ForEach(opts.indices, id: \.self) { i in
                 let sel = on == opts[i].v
                 Button { pick(opts[i].v) } label: {

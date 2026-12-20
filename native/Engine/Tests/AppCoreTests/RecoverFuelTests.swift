@@ -82,18 +82,18 @@ final class RecoverFuelTests: XCTestCase {
 
     func testFuel() {
         let f = FuelScreen(day: Self.day, records: Self.records, content: Self.content)
-        XCTAssertEqual(f.insight(hydration: false).text, "Good start. Fills in as you log.")
+        XCTAssertEqual(f.insight(hydration: false).text, "Good start. Your score shows after a few days.")
         XCTAssertNil(f.insight(hydration: false).band)
         XCTAssertEqual(f.calories, "250"); XCTAssertEqual(f.calorieTarget, "/ 2,000"); XCTAssertEqual(f.calorieSub, "1,750 left")
-        XCTAssertEqual(f.protein, "0"); XCTAssertEqual(f.proteinTarget, " / 140 g")
+        XCTAssertEqual(f.protein, "\u{2013}"); XCTAssertEqual(f.proteinTarget, " / 140 g")
         XCTAssertEqual(f.rows(hydration: false), [
             // The lift is this morning (am): a snack before rather than a meal 2 to 3 h ahead (differs from the web on purpose).
             .init(key: "meal", title: "Heavy lift today", sub: "A carb snack 30 to 60 min before, 25 g protein after.", value: nil),
-            .init(key: "plan", title: "Heavy lift day", sub: "Carbs 234 g (3.6 g/kg) \u{00B7} protein 2.1 g/kg", value: nil),
+            .init(key: "plan", title: "Targets \u{00B7} heavy lift day", sub: "Carbs 234 g (3.6 g/kg) \u{00B7} protein 2.1 g/kg", value: nil),
             .init(key: "more", title: "More details", sub: "1 meal, 250 cal", value: nil)])
         XCTAssertEqual(f.waterTitle, "Water \u{00B7} target 2.3 L"); XCTAssertEqual(f.waterDrunk, "0.3 L")
         XCTAssertEqual(f.rows(hydration: true), [
-            .init(key: "hscore", title: "Hydration score", sub: "Fills in as you log", value: ""),
+            .init(key: "hscore", title: "Hydration score", sub: "Shows after a few days", value: ""),
             .init(key: "targets", title: "Water target", sub: "2.0 L + 0.3 L for today\u{2019}s 60 min lift", value: nil)])
         let w = f.weekBars
         XCTAssertEqual(w.map(\.title), ["Calories", "Protein", "Water"])

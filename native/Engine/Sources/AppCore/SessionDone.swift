@@ -94,7 +94,9 @@ public struct SessionDone: Equatable {
                 let vs = (p.pct >= 0 ? "+" : "\u{2212}") + toFixed(abs(p.pct * 100), 1) + "% on " + (p.vsPlan ? "the plan" : "your trend")
                 let tail = p.vsPlan ? "against the plan for now" : p.early ? "early: few sessions to compare" : ""
                 let b = Band.of(Double(p.score), early: p.early || p.vsPlan, target: false)
-                rows.append(Row(kind: .score, small: label, text: "\(p.score) \u{00B7} \(vs)" + (tail.isEmpty ? "" : " (\(tail))"), band: b?.label))
+                // The band pill ("Settling in") already says it is early: no second note in brackets.
+                let note = tail.isEmpty || b != nil ? "" : " (\(tail))"
+                rows.append(Row(kind: .score, small: label, text: "\(p.score) \u{00B7} \(vs)" + note, band: b?.label))
             } else {
                 let note = type == "strength" ? (firstLift ? "" : "No score: log reps and weight on a planned lift.")
                     : charge.map { "Charge going in \(JS.str($0)). Runs get a score after a few more." } ?? ""

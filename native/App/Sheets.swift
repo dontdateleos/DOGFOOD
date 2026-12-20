@@ -374,16 +374,16 @@ struct ChargeWhyView: View {
         let w = ChargeWhy(app.readings)
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Today\u{2019}s charge").studio(30, 300, tracking: -1.5).foregroundStyle(theme.ink)
+                Text("Today\u{2019}s Charge").studio(30, 300, tracking: -1.5).foregroundStyle(theme.ink)
                 Spacer()
                 CloseButton(theme: theme) { app.sheet = nil }
             }
-            .padding(.leading, 23).padding(.trailing, 22).frame(height: 80)
+            .padding(.horizontal, gutter).frame(height: 80)
             .background(theme.band(.recover))
             Rule(theme: theme)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    ring(w, theme).frame(width: 192, height: 192).padding(.leading, 73).padding(.top, 36)
+                    ring(w, theme).frame(width: 192, height: 192).frame(maxWidth: .infinity).padding(.top, 36)
                     VStack(spacing: 0) {
                         ForEach(w.rows, id: \.label) { r in
                             HStack(spacing: 0) {
@@ -395,7 +395,7 @@ struct ChargeWhyView: View {
                             .foregroundStyle(theme.ink).frame(height: 30)
                         }
                     }
-                    .padding(.leading, 31).padding(.trailing, 35).padding(.top, 8)
+                    .padding(.horizontal, gutter).padding(.top, 8)
                     if w.hasWhy {
                         HStack(alignment: .top, spacing: 22) {
                             column("Pushing it up", w.up, theme)

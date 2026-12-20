@@ -61,7 +61,9 @@ struct HowToSheet: View {
             }
                 VStack(alignment: .leading, spacing: 0) {
                     if let fig {
+                        // Inset in its well: the feet and the floor line clear the card's bottom edge.
                         FigureView(id: fig, theme: theme)
+                            .padding(.top, 10).padding(.bottom, 26).padding(.horizontal, 16)
                             .frame(maxWidth: .infinity).frame(height: 240)
                             .background(RoundedRectangle(cornerRadius: 18).fill(figureWell.opacity(0.07)))
                             .clipShape(RoundedRectangle(cornerRadius: 18))
@@ -77,7 +79,7 @@ struct HowToSheet: View {
                     }
                     .foregroundStyle(theme.ink)
                     .padding(.vertical, 8)
-                    Text("Common mistake: \(t.bad)").studio(14, 400).foregroundStyle(theme.ink).padding(.vertical, 6)
+                    Text("Common mistake: " + afterColon(t.bad)).studio(14, 400).foregroundStyle(theme.ink).padding(.vertical, 6)
                         .fixedSize(horizontal: false, vertical: true)
                     if let w = t.why {
                         Text(w).studio(12, 400).foregroundStyle(theme.ink).padding(.top, 12).fixedSize(horizontal: false, vertical: true)

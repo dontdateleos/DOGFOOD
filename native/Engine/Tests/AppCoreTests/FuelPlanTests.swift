@@ -97,7 +97,7 @@ final class FuelPlanTests: XCTestCase {
         XCTAssertGreaterThan(long.carbs / long.cal, rest.carbs / rest.cal)
         let f = FuelScreen(day: Self.day(9), records: restRecs, content: Self.content)
         XCTAssertEqual(f.nudge?.t, "Rest day"); XCTAssertEqual(f.nudge?.p, "Protein over 3 to 4 meals, about 30 g each.")
-        XCTAssertEqual(f.planRow?.title, "Rest day")
+        XCTAssertEqual(f.planRow?.title, "Targets \u{00B7} rest day")
     }
 
     func testTimingTips() {
@@ -141,7 +141,7 @@ final class FuelPlanTests: XCTestCase {
         var b = recs; var f = b.object("fuel:2026-06-17")!; f["meals"] = .array([.object(JSONObject([("n", .string("Oats")), ("cal", .number(420)), ("p", .number(18)), ("t", .number(Self.at(7.9)))]))]); b.set("fuel:2026-06-17", .object(f))
         XCTAssertEqual(MealSheet(day: Self.day(8), records: b).usualNow, [])
         let row = FuelScreen(day: Self.day(8), records: b, content: Self.content).rows(hydration: false).first { $0.key == "fromhealth" }
-        XCTAssertEqual(row?.sub, "300 cal \u{00B7} 20 g protein \u{00B7} +420 logged here")
+        XCTAssertEqual(row?.sub, "300 cal \u{00B7} 20 g protein \u{00B7} +420 cal logged here")
     }
 
     func testDemoScreen() {
@@ -150,7 +150,7 @@ final class FuelPlanTests: XCTestCase {
         let f = FuelScreen(day: RecoverFuelTests.day, records: b, content: Self.content)
         XCTAssertEqual(f.calories, "560")
         XCTAssertEqual(f.nudge?.t, "Session done")
-        XCTAssertEqual(f.rows(hydration: false).first { $0.key == "fromhealth" }?.sub, "310 cal \u{00B7} 22 g protein \u{00B7} +250 logged here")
+        XCTAssertEqual(f.rows(hydration: false).first { $0.key == "fromhealth" }?.sub, "310 cal \u{00B7} 22 g protein \u{00B7} +250 cal logged here")
         print("demo:", f.rows(hydration: false).map(\.sub), f.rows(hydration: true).map(\.sub), f.waterTitle)
         XCTAssertTrue(f.waterSub.hasSuffix("for your 95 min run at 25 \u{00B0}C"))
         XCTAssertEqual(MealSheet(day: RecoverFuelTests.day, records: b).usualNow.map(\.n), ["Flat white", "Oats"])

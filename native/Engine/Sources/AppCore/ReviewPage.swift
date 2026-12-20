@@ -81,7 +81,7 @@ public struct ReviewPage: Equatable {
         band = allDone ? "all" : (planned == 0 && sessions == 0) ? "quiet" : planned == 0 ? "free" : (Double(done) / Double(planned) >= 0.6 ? "most" : "some")
 
         let nm = Day.shift(dates[0], 7)
-        var n = Next(label: nm <= day.today ? "This week" : "Next week", title: "", sub: "", planned: 0)
+        var n = Next(label: nm <= day.today ? "Up next" : "Next week", title: "", sub: "", planned: 0)
         let p = PlanBridge.planner(records, content: content, today: day.today)
         var deload = false, focus = ""
         if let bi = BuildScreen.blockInfo(p, records: records, date: nm) {
@@ -121,8 +121,9 @@ public struct ReviewPage: Equatable {
     /// The figures: (number, unit, label).
     public var tiles: [(big: String, unit: String, label: String)] {
         func s(_ n: Int) -> String { n == 1 ? "" : "s" }
-        var t: [(String, String, String)] = [(planned > 0 ? "\(done) of \(planned)" : "\(sessions)", "", planned > 0 ? "Sessions" : "Session\(s(sessions))"),
-                                              ("\(bestCount)", "", "Best\(s(bestCount))")]
+        var t: [(String, String, String)] = [(planned > 0 ? "\(done) of \(planned)" : "\(sessions)", "", planned > 0 ? "Sessions" : "Session\(s(sessions))")]
+        // No "0 bests" tile: the Bests section below already says none.
+        if bestCount > 0 { t.append(("\(bestCount)", "", "Best\(s(bestCount))")) }
         if km > 0 { t.append((units.mi ? units.distanceNumber(km) : JS.str(km), units.d, "Run")) }
         if tonnes > 0 { t.append(lifted) }
         return t

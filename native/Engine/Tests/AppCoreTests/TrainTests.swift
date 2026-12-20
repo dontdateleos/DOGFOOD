@@ -180,7 +180,7 @@ final class SessionDoneTests: XCTestCase {
         XCTAssertEqual(m.name, "Back Squat")
         XCTAssertEqual(m.sub, "125.5 kg est. max")
         XCTAssertEqual(m.delta, "+3 kg")
-        XCTAssertEqual(d.rows.last?.text, "89 \u{00B7} +3.6% on your trend (early: few sessions to compare)")
+        XCTAssertEqual(d.rows.last?.text, "89 \u{00B7} +3.6% on your trend")
         XCTAssertEqual(d.rows.last?.band, "Settling in")
         XCTAssertEqual(d.week.map(\.letter).joined(), "MTWTFSS")
         XCTAssertEqual(d.week.map(\.done), [true, false, true, false, false, false, false])

@@ -98,7 +98,7 @@ struct WeekReviewView: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, 16).padding(.horizontal, 18)
-        .background(theme.ink)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(theme.ink))
         .padding(.horizontal, gutter)
     }
 

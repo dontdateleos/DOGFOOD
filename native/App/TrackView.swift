@@ -300,10 +300,13 @@ struct TrackHistoryView: View {
                 .padding(.top, 8)
             }
             if h.hasAny {
+                Text("MORE").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink)
+                    .padding(.top, 34)
                 VStack(spacing: 0) {
                     Button { app.pushTrack("lifts") } label: { row("Lifts", nil, theme) }.buttonStyle(.studio)
                     Button { app.pushTrack("blocks") } label: { row("Blocks", nil, theme) }.buttonStyle(.studio)
                 }
+                .padding(.top, 8)
             }
         }
         .padding(.horizontal, gutter)

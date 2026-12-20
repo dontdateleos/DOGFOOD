@@ -131,7 +131,7 @@ struct SessionDoneView: View {
             hairline()
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(r.small.uppercased()).studio(10, 500, tracking: 1.4).opacity(0.72)
+                    Text(r.small.uppercased()).studio(10, 500, tracking: 1.4).opacity(0.86)
                     Text(r.text).studio(15, 400, tracking: -0.15).lineSpacing(5)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -157,7 +157,7 @@ struct SessionDoneView: View {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(m.name).studio(15, 400)
-                    Text(m.sub).studio(12, 400).opacity(0.72)
+                    Text(m.sub).studio(12, 400).opacity(0.86)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if m.hasBar {

@@ -26,7 +26,9 @@ struct LaunchCurtain: View {
         if MotionShots.launchStill {
             // For the screenshots: one frame, held (-PMCurtainMs, 0 by default: the launch image).
             let c = CurtainClock(fixedAt: MotionShots.curtainMs)
+            // No clock over the ink, as at a real launch (dark text would vanish on it in White).
             Canvas { gc, size in Self.draw(&gc, size, c) }.ignoresSafeArea().accessibilityHidden(true)
+                .statusBarHidden(MotionShots.curtainMs < 1)
         } else if !gone && !MotionShots.still {
             Group {
                 if reduce { reduced } else { full }

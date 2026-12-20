@@ -87,7 +87,7 @@ public struct FuelScreen {
     public func status(hydration hydra: Bool) -> (t: String, p: String) {
         let P = scores, cal = eff.cal, water = eff.water
         if cal == 0 && water == 0 { return ("Nothing logged yet", "Log a meal or some water.") }
-        if P.early || (firstDay && (hydra ? water : cal) > 0) { return ("Good start", "Fills in as you log.") }
+        if P.early || (firstDay && (hydra ? water : cal) > 0) { return ("Good start", "Your score shows after a few days.") }
         if hydra {
             if water > 0, let b = Band.say("hydration", P.hydration) { return (b.t, b.p) }
             return ("No water logged yet", "Add a glass and this fills in.")
@@ -117,7 +117,8 @@ public struct FuelScreen {
     public var calorieFraction: Double { min(1, eff.cal / max(1, targets.cal)) }
     public var calorieSub: String { eff.cal > targets.cal ? "\(groupedNumber(eff.cal - targets.cal)) over" : "\(groupedNumber(max(0, targets.cal - eff.cal))) left" }
     public var proteinGrams: Double { eff.hasProtein ? JS.round(eff.protein) : 0 }
-    public var protein: String { JS.str(proteinGrams) }
+    /// "–" until a meal says its protein, as carbs: not tracked is not zero.
+    public var protein: String { eff.hasProtein ? JS.str(proteinGrams) : "\u{2013}" }
     public var proteinTarget: String { " / \(groupedNumber(targets.protein)) g" }
     public var proteinFraction: Double { min(1, proteinGrams / max(1, targets.protein)) }
 
@@ -127,7 +128,7 @@ public struct FuelScreen {
         let P = scores
         if hydration {
             let hy = P.hydration
-            return [Row(key: "hscore", title: "Hydration score", sub: hy != nil ? "Against your pace so far" : (P.early ? "Fills in as you log" : "Add water to see it"),
+            return [Row(key: "hscore", title: "Hydration score", sub: hy != nil ? "Against your pace so far" : (P.early ? "Shows after a few days" : "Add water to see it"),
                         value: hy.map(JS.str) ?? ""),
                     Row(key: "targets", title: "Water target", sub: waterSub, value: nil)]
         }
@@ -137,14 +138,14 @@ public struct FuelScreen {
         if eff.healthCal > 0 {
             out.append(Row(key: "fromhealth", title: "From Apple Health",
                            sub: "\(groupedNumber(eff.healthCal)) cal" + (eff.healthProtein > 0 ? " \u{00B7} \(JS.str(JS.round(eff.healthProtein))) g protein" : "")
-                               + (eff.addedCal > 0 ? " \u{00B7} +\(groupedNumber(eff.addedCal)) logged here" : ""), value: nil))
+                               + (eff.addedCal > 0 ? " \u{00B7} +\(groupedNumber(eff.addedCal)) cal logged here" : ""), value: nil))
         }
         let meals = eff.mealCount
         out.append(Row(key: "more", title: more ? "Fewer details" : "More details",
                        sub: meals > 0 ? "\(meals) meal\(meals > 1 ? "s" : ""), \(groupedNumber(eff.cal)) cal\(eff.fromHealth ? " with Health" : "")" : "Score, targets, macros", value: nil))
         if more {
             let sc = P.fuel
-            out.append(Row(key: "score", title: "Fuel score", sub: sc != nil ? "Against your pace so far" : (P.early ? "Fills in as you log" : "Log a meal to see it"), value: sc.map(JS.str) ?? ""))
+            out.append(Row(key: "score", title: "Fuel score", sub: sc != nil ? "Against your pace so far" : (P.early ? "Shows after a few days" : "Log a meal to see it"), value: sc.map(JS.str) ?? ""))
             // Energy availability only once it has a value (it feeds Charge either way); the body
             // trend lives under the weight chart on Progress.
             if let v = ea.ea { out.append(Row(key: "ea", title: "Energy availability", sub: "Last 7 days. 45 or more is ideal", value: JS.str(v))) }
@@ -192,7 +193,8 @@ public struct FuelScreen {
     /// The day's training and what it asks for: "Long run day", carbs (and per kg) and protein per kg.
     public var planRow: Row? {
         guard !targets.dayLabel.isEmpty, targets.carbs > 0 else { return nil }
-        let title = targets.dayLabel.prefix(1).uppercased() + targets.dayLabel.dropFirst()
+        // "Targets · heavy lift day": not a second "Heavy lift …" title under the meal tip.
+        let title = "Targets \u{00B7} " + targets.dayLabel.lowercased()
         var sub = "\(groupedNumber(targets.carbs)) g carbs"
         if let w = targets.weight, w > 0 {
             sub = units.text("Carbs \(groupedNumber(targets.carbs)) g (\(toFixed(targets.carbs / w, 1)) g/kg) \u{00B7} protein \(toFixed(targets.protein / w, 1)) g/kg")

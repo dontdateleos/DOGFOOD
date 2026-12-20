@@ -344,7 +344,7 @@ public struct ShareCard: Equatable {
     /// Week in review's: "Week of 8 Jun", the sessions, the bests, km and tonnes.
     public static func week(_ m: ReviewPage) -> ShareCard {
         let big = (m.planned > 0 ? "\(m.done) of \(m.planned)" : "\(m.sessions)") + "\nsessions"
-        let lines = ["\(m.bestCount) \(m.bestCount == 1 ? "best" : "bests")", m.km > 0 ? m.units.text("\(JS.str(m.km)) km run") : "",
+        let lines = [m.bestCount > 0 ? "\(m.bestCount) \(m.bestCount == 1 ? "best" : "bests")" : "", m.km > 0 ? m.units.text("\(JS.str(m.km)) km run") : "",
                      m.tonnes > 0 ? "\(m.lifted.big)\(m.units.lb ? "k lb" : " t") lifted" : ""].filter { !$0.isEmpty }
         return ShareCard(seed: 3, amp: m.allDone ? 1.4 : 1.1, label: "Week of " + ReviewPage.dm(m.start), big: big, lines: lines)
     }

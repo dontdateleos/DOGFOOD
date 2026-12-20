@@ -88,7 +88,7 @@ extension BuildMoreTests {
     /// The share cards, against the arguments the web hands stShareCard on the same screens.
     func testShareCards() throws {
         let m = ReviewPage(day: TrainTests.day, records: TrainTests.records, content: RecoverFuelTests.content)
-        XCTAssertEqual(ShareCard.week(m), ShareCard(seed: 3, amp: 1.1, label: "Week of 8 Jun", big: "2\nsessions", lines: ["0 bests", "7.2 km run"]))
+        XCTAssertEqual(ShareCard.week(m), ShareCard(seed: 3, amp: 1.1, label: "Week of 8 Jun", big: "2\nsessions", lines: ["7.2 km run"]))
         var l = LogSheet(TrainTests.today)
         for i in l.lifts.indices { for j in l.lifts[i].sets.indices { l.lifts[i].sets[j].done = true } }
         let out = l.saveRecords(nowMs: TrainTests.day.nowMs, morningScore: 41.5)
