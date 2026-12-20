@@ -437,6 +437,8 @@ struct TabHeader: View {
             LogoMark().fill(theme.ink).frame(width: 46, height: 28).offset(x: 20, y: 9).accessibilityHidden(true)
             Text(dateLine.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(words).offset(x: 80, y: 15)
                 .accessibilityLabel(dateLine).accessibilityHidden(dateLine.isEmpty)
+            // Sample data on: "Sample data · Clear" under the date, on every tab.
+            if app.sampleOn { SampleBadge(words: words).offset(x: 80, y: 33) }
             Text(tab.mark.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(words)
                 .frame(width: 228, alignment: .trailing).offset(x: 100, y: 12.5)
                 .accessibilityLabel(tab.label).accessibilityAddTraits(.isHeader)

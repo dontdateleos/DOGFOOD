@@ -61,8 +61,8 @@ public enum HealthWorkout {
         public var km: Double
     }
 
-    /// On unless switched off.
-    public static func on(_ records: RecordBag) -> Bool { records.string(settingKey) != "off" }
+    /// On unless switched off; never for sample data (made-up sessions stay out of Apple Health).
+    public static func on(_ records: RecordBag) -> Bool { !SampleData.isOn(records) && records.string(settingKey) != "off" }
 
     public static func kind(_ s: JSONObject) -> String {
         let t = (s.string("type") ?? "").lowercased()
@@ -255,7 +255,7 @@ public struct BedtimeAdvice: Equatable {
 /* ---------- WHEN EACH REMINDER GOES OFF ---------- */
 public enum ReminderTimes {
     public static let bedtimeKey = "settings:bedtimeReminder", bedtimeLeadMin = 30.0
-    public static func bedtimeOn(_ records: RecordBag) -> Bool { records.object(bedtimeKey)?.bool("on") == true }
+    public static func bedtimeOn(_ records: RecordBag) -> Bool { !SampleData.isOn(records) && records.object(bedtimeKey)?.bool("on") == true }
 
     /// bedtimeRemindAt: half an hour before tonight's bedtime (a bedtime after midnight is
     /// tomorrow's clock), epoch ms.
@@ -280,14 +280,15 @@ public enum ReminderTimes {
         if d.timeIntervalSince1970 * 1000 <= nowMs { d = cal.date(byAdding: .day, value: 7, to: d)! }
         return d.timeIntervalSince1970 * 1000
     }
-    public static func weekRecapOn(_ records: RecordBag) -> Bool { records.string("settings:weekRecap") != "off" }
+    public static func weekRecapOn(_ records: RecordBag) -> Bool { !SampleData.isOn(records) && records.string("settings:weekRecap") != "off" }
 
     /* WORKOUT REMINDERS (settings:workoutReminders): 7:00 on each of the next seven days with a
        session planned, naming it; none on a day already trained, or once 7:00 has passed. The
        web's switch scheduled nothing. */
     public static let workoutHour = 7
     public static func workoutOn(_ records: RecordBag) -> Bool {
-        records["settings:workoutReminders"]?.lenientBool ?? (records.string("settings:workoutReminders") == "on")
+        if SampleData.isOn(records) { return false }      // no reminders from made-up plans
+        return records["settings:workoutReminders"]?.lenientBool ?? (records.string("settings:workoutReminders") == "on")
     }
     public struct Nudge: Equatable { public var id: String, atMs: Double, title: String, body: String }
     /// The ids a schedule may leave behind (cancelled before each schedule).

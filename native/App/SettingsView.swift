@@ -104,9 +104,15 @@ struct SettingsView: View {
         BigPage(theme: theme, band: settingsBand, title: title, subtitle: subtitle, topInset: topInset, back: close, content: c)
     }
 
+    static let sampleSub = "Clear, and start your own"
+
     private func mainPage(_ theme: Theme) -> some View {
         page("Settings", subtitle: "Your setup,\nyour way.", theme) {
             VStack(spacing: 0) {
+                // Sample data on: the first row clears it (back to an empty first run).
+                if app.sampleOn {
+                    ChevronRow(theme: theme, title: "Sample data", sub: Self.sampleSub, height: 64, subWeight: 500, lift: 4) { app.clearSample() }
+                }
                 ForEach(SettingsScreen.main) { r in
                     ChevronRow(theme: theme, title: r.title, sub: r.sub, height: 64, subWeight: 500, lift: 4) { open(r.id) }
                 }
