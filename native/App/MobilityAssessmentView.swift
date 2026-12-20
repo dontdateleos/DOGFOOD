@@ -19,12 +19,14 @@ struct MobilityAssessmentView: View {
     @State private var armed = false
     @State private var fill: Double = 0
     @State private var armedAt = Date.distantPast
+    /// Back with ratings not saved: asked first.
+    @State private var confirmLeave = false
 
     var body: some View {
         let theme = app.theme
         let m = MobilityAssessment(day: app.day, records: app.records, content: app.content)
         let d = draft ?? m.draft
-        SheetPage(theme: theme, band: Tab.build.band, title: "Mobility assessment", back: close) {
+        SheetPage(theme: theme, band: Tab.build.band, title: "Mobility assessment", back: { back(m) }) {
             VStack(alignment: .leading, spacing: 0) {
                 note(MobilityAssessment.note, theme).padding(.top, 16).padding(.bottom, 12)
                 Rule(theme: theme)
@@ -42,12 +44,24 @@ struct MobilityAssessmentView: View {
             }
             .padding(.horizontal, gutter)
         }
+        .confirmationDialog("Leave without saving?", isPresented: $confirmLeave, titleVisibility: .visible) {
+            Button("Discard ratings", role: .destructive) { close() }
+            Button("Keep rating", role: .cancel) {}
+        } message: { Text("The ratings you made here are not saved yet.") }
         .onAppear {
             if draft == nil {
                 draft = m.draft
                 left = MobilityAssessment.ktwText(m.draft, left: true); right = MobilityAssessment.ktwText(m.draft, left: false)
             }
         }
+    }
+
+    /// Back: straight out when nothing changed, else asked first.
+    private func back(_ m: MobilityAssessment) {
+        let start = m.draft
+        let changed = (draft?.scores ?? start.scores) != start.scores
+            || left != MobilityAssessment.ktwText(start, left: true) || right != MobilityAssessment.ktwText(start, left: false)
+        if changed { confirmLeave = true } else { close() }
     }
 
     private func note(_ t: String, _ theme: Theme) -> some View {

@@ -321,7 +321,7 @@ struct SettingsView: View {
                 formRow("Year born", theme) {
                     TextField("", text: $bmYear, prompt: Text("optional").foregroundColor(theme.ink.opacity(0.35)))
                         .keyboardType(.numberPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)
-                        .onChange(of: bmYear) { if let y = Int(bmYear), y > 1900, String(y) != r.string("settings:birthYear") { app.write([("settings:birthYear", .string(String(y)))]) } }
+                        .onChange(of: bmYear) { birthYearTyped(r, today: today) }
                 }
                 .padding(.top, 4)
                 formRow("Strength\nstandard", theme) {
@@ -355,6 +355,19 @@ struct SettingsView: View {
                 bmYear = r.string("settings:birthYear") ?? ""
             }
         }
+    }
+
+    /// Year born: a plausible year (1900 to ten years ago) is kept; cleared, the stored one goes.
+    private func birthYearTyped(_ r: RecordBag, today: String) {
+        let t = bmYear.trimmingCharacters(in: .whitespaces)
+        let stored = r.string("settings:birthYear")
+        if t.isEmpty {
+            if stored != nil { app.write([("settings:birthYear", nil)]) }
+            return
+        }
+        let now = Int(today.prefix(4)) ?? 2026
+        guard let y = Int(t), y >= 1900, y <= now - 10, String(y) != stored else { return }
+        app.write([("settings:birthYear", .string(String(y)))])
     }
 
     private func healthPage(_ theme: Theme) -> some View {
