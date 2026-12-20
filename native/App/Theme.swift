@@ -28,6 +28,9 @@ struct Theme: Equatable {
     func band(_ tab: Tab) -> Color { mode == .white ? tab.band : tab.band.mixed(with: Color(hex: 0x0B0B0B), amount: 0.7) }
     /// Words in the tab's colour (the active tab's name, Today, the session's title in Black).
     func accent(_ tab: Tab) -> Color { mode == .white ? tab.band.mixed(with: Color(hex: 0x111111), amount: 0.55) : tab.band }
+    /// A bar that is not the current one, on a band or the paper: strong enough to read on a bright
+    /// band in White and on the darkened band in Black.
+    var barMuted: Color { ink.opacity(0.5) }
     /// How strong a quiet caps label is: stronger in White, where it often sits on a bright band.
     var labelOpacity: Double { mode == .white ? 0.85 : 0.62 }
     /// The session title on the band: ink in White, the band colour in Black.

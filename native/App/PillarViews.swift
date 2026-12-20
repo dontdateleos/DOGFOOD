@@ -106,7 +106,7 @@ struct BandPill: View {
         switch k {
         case "strong": return Color(hex: 0x0F8F68)
         case "good": return Color(hex: 0x5AA97F)
-        case "normal": return Color(hex: 0x8B8B8B)
+        case "normal": return Color(hex: 0x5F5F5F)  // dark enough for white words in White
         case "below": return Color(hex: 0xD4851A)
         case "low": return Color(hex: 0xE5322D)
         default: return nil

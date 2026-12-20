@@ -686,7 +686,7 @@ private struct BlocksPageView: View {
                             Spacer()
                             Text(r.right.uppercased()).kicker()
                         }
-                        GeometryReader { g in Rectangle().fill(theme.ink.opacity(0.2)).frame(width: g.size.width * r.bar) }
+                        GeometryReader { g in Rectangle().fill(theme.barMuted).frame(width: g.size.width * r.bar) }
                             .frame(height: 8).padding(.top, 5)
                         (Text(r.sub) + Text(r.delta.map { " \u{00B7} " + $0 } ?? "").foregroundColor(theme.ink.opacity(r.current ? 0.6 : 1)))
                             .studio(13, 500).lineSpacing(3).fixedSize(horizontal: false, vertical: true)

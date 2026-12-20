@@ -263,7 +263,7 @@ struct TrackHistoryView: View {
             Text("LAST 12 WEEKS").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).padding(.top, 32)
             HStack(alignment: .bottom, spacing: 4.5) {
                 ForEach(Array(h.bars.enumerated()), id: \.offset) { _, b in
-                    Rectangle().fill(b.current ? theme.ink : theme.line)
+                    Rectangle().fill(b.current ? theme.ink : theme.barMuted)
                         .frame(height: b.empty ? 2 : 90 * b.height / 100)
                 }
             }
@@ -361,7 +361,7 @@ struct MusclesView: View {
                         GeometryReader { g in
                             ZStack(alignment: .leading) {
                                 Rectangle().fill(theme.line).frame(height: 1)
-                                Capsule().fill(theme.ink.opacity(0.18)).frame(width: g.size.width * (b.upperBound - b.lowerBound), height: 7)
+                                Capsule().fill(theme.ink.opacity(0.3)).frame(width: g.size.width * (b.upperBound - b.lowerBound), height: 7)
                                     .offset(x: g.size.width * b.lowerBound)
                                 Capsule().fill(theme.ink).frame(width: 3, height: 14).offset(x: g.size.width * r.mark)
                             }
