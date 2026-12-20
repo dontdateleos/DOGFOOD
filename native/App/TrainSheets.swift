@@ -192,8 +192,8 @@ struct InjuryCheckSheet: View {
                         Button { if picks.indices.contains(i) { picks[i] = v } } label: {
                             Text("\(v)").studio(12, 500).foregroundStyle(on ? theme.paper : theme.ink)
                                 .frame(maxWidth: .infinity).frame(height: 44)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(on ? theme.ink : .clear))
-                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(v == it.last ? theme.ink : theme.line, lineWidth: v == it.last ? 1.5 : 1))
+                                .background(Capsule().fill(on ? theme.ink : .clear))
+                                .overlay(Capsule().strokeBorder(v == it.last ? theme.ink : theme.line, lineWidth: v == it.last ? 1.5 : 1))
                         }
                         .buttonStyle(.studio)
                         .accessibilityLabel("\(it.part), \(v)")

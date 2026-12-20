@@ -556,14 +556,15 @@ struct BlockPageView: View {
                                 Text(w.label).studio(15, 500)
                                 if let sm = w.small { Text(sm.uppercased()).studio(8.5, 500, tracking: 0.85) }
                             }
-                            .foregroundStyle(theme.ink)
+                            .foregroundStyle(w.now ? theme.paper : theme.ink)
                             .frame(maxWidth: .infinity).frame(height: 40)
                             .background {
-                                if w.now { RoundedRectangle(cornerRadius: 9).strokeBorder(theme.ink.opacity(0.4), lineWidth: 1) }
-                                else if w.easy { Rectangle().strokeBorder(theme.ink.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3, 3])) }
-                                else { Rectangle().strokeBorder(theme.ink.opacity(0.4), lineWidth: 1) }
+                                // This week filled, an easy week dashed, the rest a hairline; all capsules.
+                                if w.now { Capsule().fill(theme.ink) }
+                                else if w.easy { Capsule().strokeBorder(theme.ink.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3, 3])) }
+                                else { Capsule().strokeBorder(theme.ink.opacity(0.4), lineWidth: 1) }
                             }
-                            .contentShape(Rectangle())
+                            .contentShape(Capsule())
                         }
                         .buttonStyle(.studio)
                         .accessibilityLabel("Week \(i + 1)" + (w.done ? ", done" : "") + (w.easy ? ", easy week" : "") + ". Open the week")
