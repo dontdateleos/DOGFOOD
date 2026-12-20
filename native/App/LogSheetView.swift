@@ -791,12 +791,16 @@ struct LogSheetView: View {
 
     private func logBar(_ s: LogSheet, _ n: (lift: Int, set: Int), _ theme: Theme) -> some View {
         HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(s.lifts[n.lift].name) \u{00B7} set \(n.set + 1)").studio(17, 500).lineLimit(1).truncationMode(.tail)
-                Text("\(elapsed()) \u{00B7} \(s.doneSets) of \(s.totalSets) sets").studio(11, 500, tracking: 0.66).opacity(0.65)
+            if let r = rest {
+                restInBar(r, s, n, theme)
+            } else {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(s.lifts[n.lift].name) \u{00B7} set \(n.set + 1)").studio(17, 500).lineLimit(1).truncationMode(.tail)
+                    Text("\(elapsed()) \u{00B7} \(s.doneSets) of \(s.totalSets) sets").studio(11, 500, tracking: 0.66).opacity(0.65)
+                }
+                .foregroundStyle(theme.paper)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .foregroundStyle(theme.paper)
-            .frame(maxWidth: .infinity, alignment: .leading)
             Button {
                 if !reduce { morphAt = Date() }
                 toggleSet(n.lift, n.set)
@@ -809,6 +813,41 @@ struct LogSheetView: View {
         .padding(.leading, 20).padding(.trailing, 10)
         .frame(height: 64)
         .background(Capsule().fill(theme.ink))
+    }
+
+    /// Resting: the countdown (it opens the full rest timer) and +30s, beside Log set.
+    private func restInBar(_ r: RestTimer, _ s: LogSheet, _ n: (lift: Int, set: Int), _ theme: Theme) -> some View {
+        HStack(spacing: 8) {
+            Button { restClosed = false } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "timer").font(.system(size: 17, weight: .regular)).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 1) {
+                        TimelineView(.periodic(from: .now, by: 1)) { _ in
+                            Text(r.clock(nowMs)).studio(22, 300).monospacedDigit()
+                        }
+                        Text(restBarLine(s, n)).studio(10, 500, tracking: 0.8).opacity(0.65).lineLimit(1)
+                    }
+                }
+                .foregroundStyle(theme.paper)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.studio)
+            .accessibilityLabel("Rest, \(r.clock(nowMs)) left")
+            .accessibilityHint("Opens the rest timer")
+            Button { rest?.addThirty() } label: {
+                Text("+30S").studio(12, 500, tracking: 1.2).foregroundStyle(theme.paper)
+                    .padding(.horizontal, 12).frame(minHeight: 44)
+                    .overlay(Capsule().strokeBorder(theme.paper.opacity(0.45), lineWidth: 1))
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.studio)
+            .accessibilityLabel("Add 30 seconds")
+        }
+    }
+    private func restBarLine(_ s: LogSheet, _ n: (lift: Int, set: Int)) -> String {
+        let name: String = s.lifts[n.lift].name
+        return "NEXT \u{00B7} SET \(n.set + 1) " + name.uppercased()
     }
 
     /// Every set done: the bar finishes the session (Save).
@@ -868,7 +907,7 @@ struct LogSheetView: View {
             HStack(spacing: 14) {
                 Button {
                     if running { rest = nil; restClosed = false }
-                    else { rest = RestTimer(seconds: chosen, nowMs: nowMs); restClosed = false }
+                    else { rest = RestTimer(seconds: chosen, nowMs: nowMs); restClosed = true }
                 } label: {
                     Text(running ? "STOP" : "REST").studio(12, 500, tracking: 1.44).foregroundStyle(theme.ink)
                         .padding(14).contentShape(Rectangle()).padding(-14)
@@ -910,8 +949,9 @@ struct LogSheetView: View {
                                   say: Celebration.bestLine(lift: l.name, kg: w ?? 0, reps: Int(l.sets[si].reps ?? 0)))
             }
             if s.restsAfter(lift: li) {
+                // The rest runs in the log bar; its clock opens the full countdown.
                 rest = RestTimer(seconds: s.restSeconds(lift: li, picked: restPicked, warm: l.sets[si].warm), nowMs: nowMs)
-                restClosed = false
+                restClosed = true
             }
             // The lock screen and the Dynamic Island: this set, the next, the rest (LiveSession).
             if let lines = LiveSessionText.set(name: l.name, index: si, sets: l.sets.map { ($0.reps, $0.weight, $0.done) }) {
