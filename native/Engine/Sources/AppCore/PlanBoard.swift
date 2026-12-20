@@ -151,7 +151,7 @@ public struct PlanBoard {
             let n = aimed.filter { $0.aim!.contains($0.setsValue) || $0.setsValue > $0.aim!.upperBound }.count
             guard !aimed.isEmpty else {
                 return Goal(role: role, title: "Muscle", figure: nil, unit: nil, what: "Sets per muscle", fill: nil,
-                            line: "Log a few lift sessions and this fills in.", history: [], target: nil, reached: false)
+                            line: "Fills in as you log lifts.", history: [], target: nil, reached: false)
             }
             return Goal(role: role, title: "Muscle", figure: "\(n)", unit: "of \(aimed.count)", what: "Muscles at their weekly aim",
                         fill: Double(n) / Double(aimed.count),
@@ -160,7 +160,7 @@ public struct PlanBoard {
         default:
             let n = sessions.filter { Day.between($0.string("date") ?? today, today) < 28 }.count
             return Goal(role: role, title: Goals.short(g.type), figure: "\(n)", unit: "sessions", what: "Last 4 weeks", fill: nil,
-                        line: n == 0 ? "Nothing logged in four weeks." : "Keep the sessions coming.", history: [], target: nil, reached: false)
+                        line: n == 0 ? "Fills in as you log sessions." : "Keep the sessions coming.", history: [], target: nil, reached: false)
         }
     }
 
@@ -271,7 +271,7 @@ public struct PlanBoard {
         var weeks: [Double] = Array(repeating: 0, count: 8)
         for r in recent { weeks[7 - Day.between(r.date, today) / 7] += r.km }
         return Goal(role: role, title: "Running", figure: TrackScreen.one(km), unit: "km", what: "Last 4 weeks", fill: nil,
-                    line: four.isEmpty ? "No runs in four weeks." : "About \(TrackScreen.one(km / 4)) km a week, \(four.count) run\(four.count == 1 ? "" : "s").",
+                    line: four.isEmpty ? "Fills in as you log runs." : "About \(TrackScreen.one(km / 4)) km a week, \(four.count) run\(four.count == 1 ? "" : "s").",
                     history: recent.isEmpty ? [] : weeks.map { JS.round($0 * 10) / 10 }, target: nil, reached: false)
     }
 

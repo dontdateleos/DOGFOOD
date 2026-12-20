@@ -88,13 +88,14 @@ public struct RecoverScreen {
     var last: Double { sleepWeek.last ?? 0 }
     var estimated: Bool { last > 0 && (night?.bool("sleepEst") ?? false) }
 
-    public func hero(_ c: Chip) -> Hero {
+    /// `health`: whether Apple Health is connected (the empty states say where numbers come from).
+    public func hero(_ c: Chip, health: Bool = true) -> Hero {
         switch c {
         case .charge:
             let band = readings.sessionDone ? Band.Mark(k: "early", label: "Session done") : Band.of(charge, early: readings.early, target: false)
             return Hero(title: "Charge", figure: charge.map { "\(JS.str($0)) / 100" } ?? "Not set", button: charge != nil ? "See why" : "Check in", band: band)
         case .sleep:
-            return Hero(title: "Sleep", figure: last > 0 ? hm(last) : "Not logged", button: last > 0 ? "Edit night" : "Check in",
+            return Hero(title: "Sleep", figure: last > 0 ? hm(last) : "Not logged", button: last > 0 ? "Edit night" : health ? "Check in" : "Connect",
                         band: Band.of(pillars.sleep, early: false, target: true))
         }
     }
@@ -106,13 +107,13 @@ public struct RecoverScreen {
         return Gauge(value: v, on: Int(floor(v / 2)), normal: nm.map { "Your normal ~\(JS.str($0))" }, normalAt: nm.map { min(74, max(26, $0)) } ?? 50)
     }
 
-    public func status(_ c: Chip) -> (t: String, p: String) {
+    public func status(_ c: Chip, health: Bool = true) -> (t: String, p: String) {
         switch c {
         case .sleep:
-            if last == 0 { return ("", "Check in to add last night.") }
+            if last == 0 { return ("", Self.sleepWaitLine(health: health)) }
             return ("", (Band.say("sleep", pillars.sleep)?.p ?? "") + (estimated ? " Estimated." : ""))
         case .charge:
-            guard charge != nil else { return ("", "Check in and it shows up here.") }
+            guard charge != nil else { return ("", Self.chargeWaitLine(records: records, day: day, health: health)) }
             if readings.sessionDone {
                 let woke = readings.charge.map { JS.str($0.start) } ?? ""
                 return ("Woke with \(woke)", plan.pred.map { "Back to about \(JS.str($0)) by morning if you sleep \(hm(plan.need))." } ?? "It refills overnight.")
@@ -122,31 +123,33 @@ public struct RecoverScreen {
         }
     }
     /// The line under the figure (stIns): the status's halves as one sentence, with the band's pill.
-    public func insight(_ c: Chip) -> String {
-        let s = status(c)
+    public func insight(_ c: Chip, health: Bool = true) -> String {
+        let s = status(c, health: health)
         return [s.t, s.p].filter { !$0.isEmpty }.joined(separator: ". ").replacingOccurrences(of: "..", with: ".")
     }
 
-    public func rows(_ c: Chip) -> [Row] {
+    public func rows(_ c: Chip, health: Bool = true) -> [Row] {
         switch c {
         case .charge:
-            var out = [Row(key: "sleep", icon: "moon", title: "Sleep", sub: last > 0 ? hm(last) + " last night" + (estimated ? ", estimated" : "") : "Not logged for today",
-                           value: pillars.sleep.map(JS.str) ?? "-")]
+            var out = [Row(key: "sleep", icon: "moon", title: "Sleep", sub: last > 0 ? hm(last) + " last night" + (estimated ? ", estimated" : "") : Self.sleepRowWait(health: health),
+                           value: pillars.sleep.map(JS.str) ?? "")]
             if let h = rhr, let d = rhrDate {
                 let when = d == day.today ? "This morning" : d == Day.shift(day.today, -1) ? "From yesterday" : "From " + Self.weekdayName(d)
                 out.append(Row(key: "rhr", icon: "heart", title: "Resting heart rate", sub: when, value: "\(JS.str(h)) bpm"))
+            } else {
+                out.append(Row(key: "rhr", icon: "heart", title: "Resting heart rate", sub: Self.rhrWait, value: ""))
             }
             out.append(Self.tomorrowRow(plan: plan, hm: hm))
             return out
         case .sleep:
-            var out: [Row] = [Self.timingRow(timing)]
-            if let bed = plan.bed { out.append(Row(key: "bed", icon: "moon", title: "Lights out by \(bed)", sub: "For \(hm(plan.need)) of sleep", value: "")) }
+            var out: [Row] = [Self.timingRow(timing, nights: timing == nil ? Self.timedNights(records, day) : 0)]
+            if let bed = plan.bed { out.append(Row(key: "bed", icon: "moon", title: "Bed by \(bed) for \(hm(plan.need))", sub: "Tonight", value: "")) }
             // The sleep need everything here measures against (SleepNeed), and how sure it is.
             let settled = Pillars.sleepNeedWords(records).learning.isEmpty
             out.append(Row(key: "need", icon: "moon", title: "Your sleep need", sub: settled ? "Settled from your nights" : "Still learning from your nights", value: hm(plan.need)))
             let B = balance
-            let sub = B.score != nil ? (B.acwr.map { "Training \(JS.str(JS.round($0 * 100)))% of your usual week" } ?? "Not enough training logged to compare") : "Needs three nights of sleep logged"
-            out.append(Row(key: "balance", icon: "scale", title: "Training and sleep", sub: sub, value: B.score.map(JS.str) ?? "-"))
+            let sub = B.score != nil ? (B.acwr.map { "Training \(JS.str(JS.round($0 * 100)))% of your usual week" } ?? "Fills in after 3 sessions in 4 weeks") : Self.balanceWait(nights: B.nights)
+            out.append(Row(key: "balance", icon: "scale", title: "Training and sleep", sub: sub, value: B.score.map(JS.str) ?? ""))
             return out
         }
     }
@@ -184,9 +187,9 @@ public struct RecoverScreen {
         "sleepDebt": "Several short nights are adding up. An extra 30 to 45 minutes a night for four nights pays back most of it.",
         "regularity": "Your wake time is moving around. Getting up within half an hour of the same time each day helps on its own.",
         "bedtime": "You went to bed later than usual. Your usual bedtime counts as much as the hours.",
-        "fitFatigue": "Recent training is heavier than you have adapted to. That is normal in a hard block; an easier day or the deload brings it back.",
+        "fitFatigue": "Recent training is heavier than you have adapted to. That is normal in a hard block; an easier day or the easy week brings it back.",
         "localFatigue": "The muscles today uses are still recovering. Go lighter on them today or train something else.",
-        "form": "Recent sessions came in under your trend. A lighter week usually turns this around.",
+        "form": "Recent sessions came in under your trend. An easy week usually turns this around.",
         "rhrTrend": "Resting heart rate has been above your normal. Common after hard weeks, late meals, alcohol, or before a cold; keep intensity easy.",
         "rhrAcute": "Resting heart rate was high last night. Often a drink, a late meal, heat or stress.",
         "hrvTrend": "HRV has been under your normal. Easy training and good sleep bring it back.",

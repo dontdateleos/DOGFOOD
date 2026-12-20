@@ -46,7 +46,7 @@ struct RecoverView: View {
                     } else {
                         hero(s, c, theme).rise(1)
                         VStack(spacing: 0) {
-                            ForEach(s.rows(c), id: \.key) { r in
+                            ForEach(s.rows(c, health: HealthReader.shared.connected), id: \.key) { r in
                                 PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value) {
                                     // Tomorrow's Charge and sleep timing lead to Sleep's chip.
                                     if r.key == "tomorrow" { chip = 1; app.markFresh() }
@@ -84,7 +84,7 @@ struct RecoverView: View {
     }
 
     private func hero(_ s: RecoverScreen, _ c: RecoverScreen.Chip, _ theme: Theme) -> some View {
-        let h = s.hero(c)
+        let h = s.hero(c, health: HealthReader.shared.connected)
         return VStack(alignment: .leading, spacing: 0) {
             Text(h.title.uppercased()).studio(11, 500, tracking: 0.99).frame(height: 10.45).foregroundStyle(theme.ink).heroIntro(0)
             CountUp(text: h.figure) { Text($0).studio(80, 300, tracking: -6).fixedSize().frame(height: 72) }
@@ -93,15 +93,18 @@ struct RecoverView: View {
             if c == .charge, let g = s.gauge {
                 // The ticks fill with the count-up.
                 FreshTimeline(ms: Motion.gaugeMs) { k in gauge(g, on: Motion.gaugeTicks(g.on, atMs: k * Motion.gaugeMs), theme) }.padding(.top, 22)
-                InsightLine(text: s.insight(c), mark: h.band, theme: theme).frame(minHeight: 23.2).padding(.top, 24).heroIntro(2)
+                InsightLine(text: s.insight(c, health: HealthReader.shared.connected), mark: h.band, theme: theme).frame(minHeight: 23.2).padding(.top, 24).heroIntro(2)
             } else {
-                InsightLine(text: s.insight(c), mark: h.band, theme: theme).frame(minHeight: 23.2).padding(.top, 24).heroIntro(2)
+                InsightLine(text: s.insight(c, health: HealthReader.shared.connected), mark: h.band, theme: theme).frame(minHeight: 23.2).padding(.top, 24).heroIntro(2)
             }
             PillButton(title: h.button, theme: theme, padding: 18) {
                 switch h.button {
                 case "See why": app.sheet = .why
                 case "Edit night": app.sheet = .checkin(editNight: true)
                 case "Check in", "Done today": app.sheet = .checkin(editNight: false)
+                case "Connect":
+                    // The Health permission sheet, then a first read.
+                    Task { await HealthReader.shared.connect(); await HealthReader.shared.sync(app) }
                 default: break
                 }
             }
@@ -155,7 +158,7 @@ struct RecoverView: View {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(b.title.uppercased()).studio(11, 500, tracking: 0.99)
-                        Text(b.sub).studio(12, 500).lineLimit(1).minimumScaleFactor(0.8)
+                        if !b.sub.isEmpty { Text(b.sub).studio(12, 500).lineLimit(1).minimumScaleFactor(0.8) }
                     }
                     Spacer(minLength: 0)
                     if !b.value.isEmpty { Text(b.value).studio(15, 500).opacity(0.75) }
@@ -166,7 +169,7 @@ struct RecoverView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.studio)
-        .accessibilityLabel("\(b.title), \(b.sub)\(b.value.isEmpty ? "" : ", " + b.value)")
+        .accessibilityLabel("\(b.title)\(b.sub.isEmpty ? "" : ", " + b.sub)\(b.value.isEmpty ? "" : ", " + b.value)")
     }
 
     private func go(_ l: RecoverScreen.Link) {

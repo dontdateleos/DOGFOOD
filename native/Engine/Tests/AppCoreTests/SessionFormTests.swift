@@ -111,7 +111,7 @@ final class SessionFormTests: XCTestCase {
         var log = StretchLog(Self.today("mobility"))
         let test = try! JSONParser.parse(#"{"name":"Pike fold","skill":"pike","skillLabel":"Pike","levelIndex":2,"levelCount":6,"sets":1,"holdSeconds":30,"reps":null,"perSide":false,"isReadinessTest":true,"nextLevelLabel":"Pike fold, chest to knees","category":"goal"}"#).object!
         log.rows = [StretchLog.Row(name: "Pike fold", area: "", sets: 1, value: 0, isReps: false, category: "goal", skill: test, ticks: [false])]
-        XCTAssertEqual(StretchLog.skillLine(test), "Pike readiness test \u{2014} next: Pike fold, chest to knees \u{00B7} 1\u{00D7}30s")
+        XCTAssertEqual(StretchLog.skillLine(test), "Pike level test \u{2014} next: Pike fold, chest to knees \u{00B7} 1 \u{00D7} 30 s")
         log.setPassed(0, false); log.setPassed(0, true)
         log.toggleTick(0, 0)
         let s = log.save(nowMs: Self.now)

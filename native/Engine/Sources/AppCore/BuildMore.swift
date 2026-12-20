@@ -75,10 +75,10 @@ public struct BlockWeek: Equatable {
             rows.append(Row(name: "\(dn) \(Self.names[i])", bits: bits, today: isToday))
         }
         let avg = scores.isEmpty ? nil : Int(JS.round(Double(scores.reduce(0, +)) / Double(scores.count)))
-        title = "Week \(w)" + (dl ? " \u{00B7} deload" : "")
+        title = "Week \(w)" + (dl ? " \u{00B7} easy week" : "")
         average = avg
         averageTone = avg.map(Self.tone)
-        summary = avg != nil ? "average from \(scores.count) workout\(scores.count == 1 ? "" : "s")" : (first > today ? "Still to come" : "No scored workouts yet")
+        summary = avg != nil ? "average from \(scores.count) session\(scores.count == 1 ? "" : "s")" : (first > today ? "Still to come" : "Fills in as you log sessions")
         self.kept = planned > 0 ? "\(kept) of \(planned) planned done" : nil
         self.rows = rows
     }
@@ -232,7 +232,7 @@ public struct WeightGuidance: Equatable {
 
         // weightGuidance.
         let label = type.map { p.blockTypeDef($0) }.flatMap { $0.truthy ? $0["label"].text : nil } ?? ""
-        let name = t.deload ? (t.dietBreak ? "Deload week (diet break)" : "Deload week")
+        let name = t.deload ? (t.dietBreak ? "Easy week (diet break)" : "Easy week")
             : type != nil ? "\(label) block" + (t.cut ? " (cut)" : t.recomp ? " (holding while a cut is due)" : "") : "This block"
         var bandText = ""
         if let w = latest {
@@ -260,8 +260,8 @@ public struct WeightGuidance: Equatable {
         }
 
         // paintPlanWeightSheet.
-        why = t.deload ? (t.dietBreak ? "A week at maintenance in the middle of the cut \u{2014} it keeps strength and lean mass and takes the edge off hunger." : "Deload weeks hold weight \u{2014} recovery, not a cut.")
-            : t.cut ? "A cut, because \(t.why ?? ""). Strength blocks are where a deficit costs least \u{2014} strength keeps climbing, only muscle gain slows. The deload is a break at maintenance, and the block after goes straight back to maintenance."
+        why = t.deload ? (t.dietBreak ? "A week at maintenance in the middle of the cut \u{2014} it keeps strength and lean mass and takes the edge off hunger." : "Easy weeks hold weight \u{2014} recovery, not a cut.")
+            : t.cut ? "A cut, because \(t.why ?? ""). Strength blocks are where a deficit costs least \u{2014} strength keeps climbing, only muscle gain slows. The easy week is a break at maintenance, and the block after goes straight back to maintenance."
             : t.recomp ? "Holding instead of gaining, because \(t.why ?? ""). The next Strength block is the cut."
             : t.type == "muscle" ? "A small surplus is where muscle grows; a deficit costs muscle gain."
             : t.type == "strength" ? "Strength holds up either way; steady or slowly up keeps the lifts climbing."

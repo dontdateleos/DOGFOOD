@@ -548,3 +548,14 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-20: Privacy text matches account backup (Health Shortcut out; how to delete a backup). Train's
   Week streak line says only what the streak needs ("1 more session this week keeps it going"), since the
   line above already counts the week's sessions.
+- 2026-12-20: **Empty states and one word for one thing** (the owner's 6 and 8). Blank spots say when
+  they fill in and what to do, counted where there is a count (AppCore `EmptyStates.swift`,
+  `EmptyText`): Charge "starts after 3 mornings with sleep from Apple Health. 1 of 3 so far: check back
+  Thursday" (3 is where the score really starts; a test checks it), Sleep without Health "From Apple
+  Health each morning" with a Connect button (the existing Health request), resting HR "Needs a watch
+  or ring worn to bed", Tomorrow morning "Fills in after a week · 2 of 7", sleep timing and Training
+  and sleep counted, Progress' measures, Train's week, Plan's goals, Fuel, the widget. No more "-"
+  values. `docs/swift/WORDS.md` is the word list (session not workout, Charge not readiness, easy week
+  not deload, Log a niggle, block, `100 kg × 5`, `7 h 45`, `Bed by 22:40`, sentence case), and the
+  app's strings follow it; old stored lines ("Readiness low") go through `Words.stored`. The Engine's
+  own strings still match spec/ and keep the old words.

@@ -76,7 +76,7 @@ final class SheetsTests: XCTestCase {
         XCTAssertEqual(m.summary?.charge, 12)
         XCTAssertEqual(m.summary?.band?.label, "Low")
         XCTAssertEqual(m.summary?.say, "Back off today. Go light today.")
-        XCTAssertEqual(m.summary?.sleep, "7h")
+        XCTAssertEqual(m.summary?.sleep, "7 h")
         XCTAssertEqual(m.summary?.sleepLabel, "Sleep \u{00B7} 80")
         XCTAssertEqual(m.summary?.rhr, 53)
         XCTAssertEqual(m.streak, 1)
@@ -183,7 +183,7 @@ final class RecoverRecapTests: XCTestCase {
         let s = RecoverScreen(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
         let c = s.recap(.charge)!, sl = s.recap(.sleep)!
         XCTAssertEqual(c.rows.map(\.value), ["Training load balanced +7", "Sessions below your trend \u{2212}8"])
-        XCTAssertEqual(c.tip, "A lighter week usually turns this around.")
+        XCTAssertEqual(c.tip, "An easy week usually turns this around.")
         XCTAssertEqual(sl.rows.first?.value, "0 of 3")
     }
 }

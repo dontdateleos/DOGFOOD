@@ -244,7 +244,7 @@ struct TrainView: View {
     private func card(_ c: TrainMore.Card, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Rule(theme: theme)
-            Text(c.title).studio(30, 300, tracking: -1.2).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 18)
+            Text(Words.stored(c.title)).studio(30, 300, tracking: -1.2).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 18)
             ForEach(Array(c.signals.enumerated()), id: \.offset) { _, sg in
                 Text(Self.bolded(sg)).studio(17, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
             }
@@ -315,7 +315,7 @@ struct TrainView: View {
         app.write(r.writes)
         guard let first = r.fresh.first else { return }
         let fresh = r.fresh
-        app.showToast(first.notice + (fresh.count > 1 ? " +\(fresh.count - 1)" : ""), undo: {
+        app.showToast(Words.stored(first.notice) + (fresh.count > 1 ? " +\(fresh.count - 1)" : ""), undo: {
             for f in fresh { app.write(AutoAdjust.undo(f.rule, date: f.date, records: app.records)) }
             app.showToast("Back to as planned")
         }, long: true)
@@ -409,8 +409,8 @@ struct TrainView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text("TRAINING \u{00B7} THIS WEEK").studio(11, 500, tracking: 1.32)
                 if w.isEmpty {
-                    Text("No sets yet.").studio(40, 300, tracking: -1.2).padding(.top, 10)
-                    Text("Lift something and this week starts adding up.").studio(14, 500).opacity(0.88).padding(.top, 12)
+                    Text(EmptyText.trainWeek.title).studio(40, 300, tracking: -1.2).padding(.top, 10)
+                    Text(EmptyText.trainWeek.line).studio(14, 500).opacity(0.88).padding(.top, 12)
                     Text(w.streak).studio(14, 500).opacity(0.88).padding(.top, 6)
                 } else {
                     HStack(alignment: .lastTextBaseline, spacing: 8) {

@@ -489,7 +489,7 @@ struct InjuryLogSheet: View {
 
     var body: some View {
         let theme = app.theme
-        StudioSheetFrame(title: "Log an injury", gap: 100, titleSize: 30, close: close) {
+        StudioSheetFrame(title: "Log a niggle", gap: 100, titleSize: 30, close: close) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ask("Where does it hurt?", theme)
@@ -546,7 +546,7 @@ struct InjuryLogSheet: View {
                     }
                     .padding(.top, 34)
                     Button(action: add) {
-                        Text("Add injury".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                        Text("Log it".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
                             .frame(maxWidth: .infinity).frame(height: 44)
                             .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
                     }

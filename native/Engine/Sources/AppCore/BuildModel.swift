@@ -56,7 +56,7 @@ public struct BuildScreen {
         var r: [Row] = []
         r.append(Row(title: "Block", sub: block?.title ?? (pos.weekInBlock > 0 ? "Week \(pos.weekInBlock) of \(pos.length)" : "Where this block starts and ends")))
         let setup = records.object("settings:trainingSetup")
-        let split = p.recommendedSplitLabel()
+        let split = Words.sentence(p.recommendedSplitLabel())
         if let s = setup {
             let n = s.strings("availableDays")?.count ?? 0
             let len = s.string("sessionLength").flatMap { $0.isEmpty ? nil : "~\($0) min" }
@@ -69,10 +69,10 @@ public struct BuildScreen {
             return Goals.short(g["type"].text) + (lane.isEmpty ? "" : " " + lane)
         }.joined(separator: " \u{00B7} ")
         r.append(Row(title: "Goals", sub: gl.isEmpty ? "What you are building towards" : gl))
-        let sk = Body.skills(p, content: content, date: t).first.map { "\($0.label) L\($0.now)" }
+        let sk = Body.skills(p, content: content, date: t).first.map { "\(Words.sentence($0.label)) L\($0.now)" }
         let inj = records.keys(prefix: "injury:").compactMap { records.object($0) }.filter { $0.bool("resolved") != true }
         let injT = inj.isEmpty ? nil : "\(inj.count) injur\(inj.count == 1 ? "y" : "ies")"
-        let body = [sk, injT].compactMap { $0 }.joined(separator: " \u{00B7} ")
+        let body = [injT, sk].compactMap { $0 }.joined(separator: " \u{00B7} ")
         r.append(Row(title: "Body", sub: body.isEmpty ? "Skills, injuries and tests" : body))
         r.append(Row(title: "Weight", sub: "Bodyweight and where it is heading"))
         rows = r
@@ -87,7 +87,7 @@ public struct BuildScreen {
     /// Nothing logged in eight weeks: the empty state (stEmpBuild) in place of the figure.
     public var isEmpty: Bool { lastFour == 0 && fourBefore == 0 }
     public var emptyCaption: String {
-        (block.map { $0.title + ". " } ?? "") + "Do your first workout and the block starts building."
+        (block.map { $0.title + ". " } ?? "") + "Fills in as you log sessions."
     }
 
     /// blockInfo(date): the block's name and week, named after the plan you are actually on
@@ -170,7 +170,7 @@ public struct ProgramSetup: Equatable {
     public static let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     public static let lengths: [(value: String, label: String)] = [("15", "~15 min"), ("20", "~20 min"), ("30", "~30 min"), ("45", "~45 min"),
                                                                     ("60", "~60 min"), ("75", "~75 min"), ("90", "90 min+")]
-    public static let splits: [(value: String, label: String)] = [("full_body", "Full Body"), ("upper_lower", "Upper / Lower"), ("ppl", "Push / Pull / Legs")]
+    public static let splits: [(value: String, label: String)] = [("full_body", "Full body"), ("upper_lower", "Upper / Lower"), ("ppl", "Push / Pull / Legs")]
     /// More options: the checkboxes and their setup fields, in the old app's order.
     public static let options: [(key: String, label: String, def: Bool)] = [
         ("bodyweightAll", "Bodyweight only \u{2014} all training", false),
@@ -211,7 +211,7 @@ public struct ProgramSetup: Equatable {
         }
         flags = f
         let p = PlanBridge.planner(records, content: content, today: day.today)
-        recommended = p.recommendedSplitLabel()
+        recommended = Words.sentence(p.recommendedSplitLabel())
         let named = p.goalList().map { Goals.short($0["type"].text) }.filter { !$0.isEmpty }
         goalsSummary = named.isEmpty ? "none set" : named.joined(separator: " \u{00B7} ")
         sportSummary = p.sportSummary()
@@ -321,14 +321,14 @@ public enum Goals {
     public static func short(_ t: String) -> String {
         ["strength": "Strength", "hypertrophy": "Muscle", "running": "Running", "hyrox": "Hyrox"][t] ?? (types.first { $0.key == t }?.label ?? t)
     }
-    /// goalLaneText: "Back Squat 120kg", "10 km in 60:00".
+    /// goalLaneText: "Back squat 120 kg", "10 km in 60:00".
     public static func laneText(_ g: Plan.V) -> String {
         if g["type"] == "running" {
             let km = g["targetDistance"].num.map { JS.str($0) + " km" } ?? ""
             let t = g["targetTime"].num.flatMap { $0 > 0 ? timeText($0) : nil } ?? ""
             return [km, t].filter { !$0.isEmpty }.joined(separator: " in ")
         }
-        return [g["targetExercise"].str ?? "", g["targetWeight"].num.flatMap { $0 != 0 ? JS.str($0) + "kg" : nil } ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
+        return [Words.sentence(g["targetExercise"].str ?? ""), g["targetWeight"].num.flatMap { $0 != 0 ? JS.str($0) + " kg" : nil } ?? ""].filter { !$0.isEmpty }.joined(separator: " ")
     }
     /// parseRaceTime: "h:mm:ss", "m:ss" or minutes, to minutes (to the thousandth); nil if not a time.
     public static func minutes(_ v: String) -> Double? {

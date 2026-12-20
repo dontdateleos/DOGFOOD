@@ -268,8 +268,8 @@ public struct MetricDetail {
         let agg = Self.aggregate(pts, period)
         points = agg
         let body = k == .weight || k == .bodyFat
-        empty = agg.count >= 2 ? nil : (body && agg.isEmpty ? "No \((Self.labels[k] ?? "").lowercased()) logged yet \u{2014} add it in Settings \u{2192} Body metrics."
-            : agg.count == 1 ? "One reading so far. A second gives it a direction." : "Not enough points to draw yet.")
+        empty = agg.count >= 2 ? nil : (body && agg.isEmpty ? "Fills in when you log your \((Self.labels[k] ?? "").lowercased()): Settings \u{203A} Body metrics, or Apple Health."
+            : agg.count == 1 ? "One reading so far. A second gives it a direction." : "Fills in after 2 readings.")
         func round(_ y: Double) -> String { JS.str(abs(y) >= 100 ? JS.round(y) : JS.round(y * 10) / 10) }
         spoken = "\(Self.labels[k] ?? title) over \(agg.count) points: " + agg.map { round($0.y) }.joined(separator: ", ")
         drivers = k == .charge ? rd.flatMap(Self.drivers) : nil
@@ -445,7 +445,7 @@ public struct WorkoutPage: Equatable {
     public static func title(_ sn: JSONObject) -> String {
         let ty = sn.string("type") ?? "strength"
         if ty == "run" { return runLabels[sn.string("runType") ?? ""] ?? "Run" }
-        let t = sn.string("workoutTag").map { $0.replacingOccurrences(of: "_", with: " ") } ?? (ty == "mobility" ? "Mobility" : "Workout")
+        let t = sn.string("workoutTag").map { $0.replacingOccurrences(of: "_", with: " ") } ?? (ty == "mobility" ? "Mobility" : "Session")
         return t.prefix(1).uppercased() + t.dropFirst()
     }
 
@@ -489,7 +489,7 @@ public struct WorkoutPage: Equatable {
             rows = (sn.objects("stretches") ?? []).map { x in
                 let sets = x.number("sets") ?? 0, hold = x.number("holdSeconds") ?? 0, reps = x.number("reps") ?? 0
                 return Row(name: x.string("name").flatMap { $0.isEmpty ? nil : $0 } ?? "Stretch",
-                           detail: (sets != 0 ? "\(JS.str(sets)) \u{00D7} " : "") + (hold != 0 ? "\(JS.str(hold))s" : reps != 0 ? "\u{00D7}\(JS.str(reps))" : ""))
+                           detail: (sets != 0 ? "\(JS.str(sets)) \u{00D7} " : "") + (hold != 0 ? "\(JS.str(hold)) s" : reps != 0 ? "\(JS.str(reps))" : ""))
             }
         }
         notes = sn.string("notes").flatMap { $0.isEmpty ? nil : $0 }
@@ -636,7 +636,7 @@ public struct WorkoutEdit: Equatable {
                 e["repsPrefilled"] = nil
                 exs.append(.object(e)); tot += vol
             }
-            guard !exs.isEmpty else { return .failure(.init(say: "Add reps to at least one lift, or delete the workout")) }
+            guard !exs.isEmpty else { return .failure(.init(say: "Add reps to at least one lift, or delete the session")) }
             nx["exercises"] = .array(exs); nx["totalVolume"] = .number(tot)
         case "run":
             let k = Double(km.trimmingCharacters(in: .whitespaces)).flatMap { $0 != 0 ? $0 : nil }
@@ -850,7 +850,7 @@ public struct BlockHistory: Equatable {
     public init(day: AppDay, records: RecordBag, content: EngineContent) {
         let sessions = TrackSessions.all(records).map(\.sn).filter { $0.string("type") == "strength" }
         guard !sessions.isEmpty else {
-            rows = []; summary = nil; empty = "No logged strength sessions yet \u{2014} blocks appear here once you have training history."; return
+            rows = []; summary = nil; empty = "Fills in as you log strength sessions."; return
         }
         let p = PlanBridge.planner(records, content: content, today: day.today)
         let spans = p.blockSpans(day.today)
@@ -887,7 +887,7 @@ public struct BlockHistory: Equatable {
             }.prefix(3).map { ($0.element, best[$0.element]!) }
             blocks.append(B(idx: r.idx, start: r.start, sessions: inB.count, volume: JS.round(vol), top: Array(top), current: r.idx == nowIdx))
         }
-        guard !blocks.isEmpty else { rows = []; summary = nil; empty = "No completed blocks yet."; return }
+        guard !blocks.isEmpty else { rows = []; summary = nil; empty = "Fills in when your first block ends."; return }
         let maxVol = max(blocks.map(\.volume).max()!, 1)
         rows = blocks.enumerated().map { i, b in
             var delta: String? = nil

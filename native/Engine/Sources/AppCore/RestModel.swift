@@ -59,11 +59,11 @@ public struct RestTimer: Equatable {
         return base + (rir == 0 ? failureExtra : 0)
     }
 
-    /// "Set 2 of 3 · 1 reps": the next set, as the countdown shows it under Next (__s2next):
-    /// reps × weight with its unit, or reps alone for a set with no weight.
+    /// "Set 2 of 3 · 60 kg × 5": the next set, as the countdown shows it under Next (__s2next):
+    /// weight with its unit × reps, or reps alone for a set with no weight.
     public static func nextLine(set: Int, of: Int, reps: Double?, weight: Double?) -> String {
         let r = reps.map(JS.str) ?? "\u{2013}"
-        let detail = weight.map { "\(r) \u{00D7} \(JS.str($0))kg" } ?? "\(r) reps"
+        let detail = weight.map { "\(JS.str($0)) kg \u{00D7} \(r)" } ?? "\(r) reps"
         return "Set \(set) of \(of) \u{00B7} \(detail)"
     }
 }

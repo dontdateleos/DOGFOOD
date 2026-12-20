@@ -267,7 +267,7 @@ struct LogSheetView: View {
                         app.trainSheet = .injuryLog
                     }
                 } label: {
-                    Text("Hurt something".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                    Text("Log a niggle".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
                         .padding(.top, 22).padding(.trailing, gutter).padding(.leading, 12).padding(.bottom, 10)
                         .contentShape(Rectangle())
                 }

@@ -36,7 +36,7 @@ public enum TrainMore {
         // A change the app made itself comes first, with its own Undo.
         if let n = AutoAdjust.note(t) { return Row(title: n.title, sub: n.sub, meta: "", undoRule: n.rule) }
         if b.string("type") == "strength", PlanBridge.planner(t.records, content: t.content, today: t.day.today).deloadWeek(t.day.today) {
-            return Row(title: "~50% volume", sub: "Deload week \u{00B7} stop 4-5 reps short of failure", meta: "")
+            return Row(title: "~50% volume", sub: "Easy week \u{00B7} stop 4-5 reps short of failure", meta: "")
         }
         guard let text = leverText(t.records, today: t.day.today) else { return nil }
         return Row(title: text, sub: "From an accepted recommendation today \u{00B7} Back to as planned", meta: "")
@@ -621,7 +621,7 @@ public enum TrainMore {
             if hasBlocks || off { rows.append(.init(key: "move", title: "Move", sub: "Another day this week", tag: nil, subs: [])) }
             let sport = blocks.contains { $0.block.object("details")?.string("sport") != nil || $0.block.string("type") == "sport" }
             var swap: [DayOptions.Sub] = runFirst ? [.init(label: "Lift first, run after", act: .liftFirst)] : []
-            swap.append(.init(label: sport ? "Rained off? Swap for the best workout" : "The best session", act: .best))
+            swap.append(.init(label: sport ? "Rained off? Swap for the best session" : "The best session", act: .best))
             rows.append(.init(key: "swap", title: "Swap", sub: "For a better session", tag: nil, subs: swap))
         }
         var edit: [DayOptions.Sub] = blocks.map { .init(label: "Edit \(titleOf($0.block))", act: .edit, slot: $0.slot) }

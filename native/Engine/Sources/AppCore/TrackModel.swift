@@ -133,7 +133,7 @@ public struct TrackScreen {
         let ix = withData.firstIndex(of: k) ?? -1
         return Hero(kicker: kicker, figure: k == .charge && shownValue != nil ? fig + " " + m.unit : fig,
                     unit: k == .charge || shownValue == nil ? nil : m.unit,
-                    caption: lead.isEmpty ? "Log a few days and this fills in." : lead, label: label, bars: vals,
+                    caption: lead.isEmpty ? Self.waitLine(k) : lead, label: label, bars: vals,
                     dots: withData.count > 1 && ix >= 0 ? withData.count : 0, dot: ix, large: k == .charge && last != nil)
     }
 

@@ -44,7 +44,7 @@ public struct SkillBoard {
         "exercise": "Pull-up, push-up, pistol, dip and handstand come from coaching consensus. Muscle-up is our own extension, marked with an asterisk.",
         "mobility": "Pike, bridge and the splits are verified against real studies. Pancake, deep squat and overhead squat are our own extensions, marked with an asterisk.",
     ]
-    public static let deloadText = "Deload week for lifting \u{2014} mobility carries on as normal. ROM work isn\u{2019}t what accumulates the fatigue a deload exists to clear, and the freed-up time is well spent here."
+    public static let deloadText = "Easy week for lifting \u{2014} mobility carries on as normal. ROM work isn\u{2019}t what builds the fatigue an easy week exists to clear, and the freed-up time is well spent here."
 
     /// The picker's working copy (skillPickerState): what is ticked and which skills are active,
     /// held until "Save skill goals & assessment" writes it. Seeded from the goals standing today.

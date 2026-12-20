@@ -63,7 +63,7 @@ public struct TrainScreen: Equatable {
         rows = []
         heading = nil
         if t.block?.string("type") == "strength", !t.plannedExercises.isEmpty, state != .done {
-            heading = "The workout"
+            heading = "The session"
             let focus = t.details.string("plannedFocus")
             for e in t.plannedExercises {
                 let sets = e.number("sets").map(JS.str) ?? ""

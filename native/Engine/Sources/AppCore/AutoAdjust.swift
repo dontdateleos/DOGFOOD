@@ -382,7 +382,7 @@ public enum AutoAdjust {
         guard let type = t.block?.string("type"), let applied = t.records.object("autoAdjust:\(t.day.today)")?.object("applied") else { return nil }
         for m in applied {
             guard let on = m.value["on"]?.string, on == type else { continue }
-            let line = (m.value["line"]?.string ?? "").trimmingCharacters(in: .whitespaces)
+            let line = Words.stored((m.value["line"]?.string ?? "").trimmingCharacters(in: .whitespaces))
             if let i = line.firstIndex(of: ":") {
                 return (m.key, String(line[..<i]), line[line.index(after: i)...].trimmingCharacters(in: .whitespaces))
             }

@@ -129,14 +129,14 @@ struct SettingsView: View {
         page("Notifications", theme) {
             VStack(alignment: .leading, spacing: 0) {
                 Rule(theme: theme)
-                toggle("Workout reminders", "7:00 on days with a session.", s.workoutReminders, theme) {
+                toggle("Session reminders", "7:00 on days with a session.", s.workoutReminders, theme) {
                     // As the web's toggle: turning it on asks for notifications, and it stays on
                     // only if they are allowed; on, the next week's 7:00 nudges are scheduled (ReminderTimes.workouts).
                     let want = !s.workoutReminders
                     Task {
                         let on = want ? await Reminders.shared.permission(ask: true).granted : false
                         app.write([("settings:workoutReminders", .string(on ? "1" : "0"))])
-                        show(on ? "Workout reminders enabled" : "Workout reminders are off")
+                        show(on ? "Session reminders on" : "Session reminders off")
                         NativeBridge.refresh(app, now: true)
                     }
                 }

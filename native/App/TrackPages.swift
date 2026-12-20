@@ -184,7 +184,7 @@ private struct HistoryListPage: View {
         let theme = app.theme
         let h = app.trackHistoryModel()
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(title: prs ? "PRs" : "All workouts", sub: prs ? "\(h.prRows.count) in 12 weeks" : "\(h.all.count) logged")
+            PageHeader(title: prs ? "PRs" : "All sessions", sub: prs ? "\(h.prRows.count) in 12 weeks" : "\(h.all.count) logged")
             if prs {
                 VStack(spacing: 0) {
                     ForEach(Array(h.prRows.enumerated()), id: \.offset) { i, r in
@@ -196,7 +196,7 @@ private struct HistoryListPage: View {
                 }
                 .padding(.horizontal, gutter).rise(0)
             } else if h.all.isEmpty {
-                Text("Nothing logged yet.").studio(14, 400).foregroundStyle(theme.ink).padding(.horizontal, gutter)
+                Text(EmptyText.history).studio(14, 400).foregroundStyle(theme.ink).padding(.horizontal, gutter)
             } else {
                 ForEach(Array(h.months(today: app.day.today).enumerated()), id: \.offset) { i, g in
                     VStack(spacing: 0) {
@@ -497,8 +497,8 @@ private struct WorkoutPageView: View {
                 arming = false
             }
         } else {
-            PageHeader(title: "Workout", sub: nil)
-            Text("This workout is not here any more.").studio(14, 500).foregroundStyle(theme.ink).padding(.horizontal, gutter)
+            PageHeader(title: "Session", sub: nil)
+            Text("This session has been deleted.").studio(14, 500).foregroundStyle(theme.ink).padding(.horizontal, gutter)
         }
     }
 
@@ -507,7 +507,7 @@ private struct WorkoutPageView: View {
         guard arming else { Haptics.play(.warning); withAnimation(.easeOut(duration: 0.15)) { arming = true }; return }
         arming = false
         app.write([(key: w.key, value: nil)])
-        app.showToast("Workout deleted")
+        app.showToast("Session deleted")
         app.popTrack()
     }
 }
@@ -632,7 +632,7 @@ private struct WorkoutEditView: View {
             Haptics.play(.error); app.showToast(f.say)
         case .success(let v):
             app.write([(key: e.key, value: v)])
-            app.showToast("Workout updated")
+            app.showToast("Session updated")
             app.popTrack()
         }
     }
@@ -649,7 +649,7 @@ private struct LiftPageView: View {
         let theme = app.theme
         let l = LiftPage(day: app.day, records: app.records, key: key, name: name)
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(title: l.title, sub: l.big == nil ? "No weights logged yet" : nil)
+            PageHeader(title: l.title, sub: l.big == nil ? EmptyText.lift : nil)
             VStack(alignment: .leading, spacing: 0) { page(l, theme) }.padding(.horizontal, gutter).rise(0)
         }
     }

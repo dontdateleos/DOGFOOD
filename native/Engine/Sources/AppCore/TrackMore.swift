@@ -15,7 +15,7 @@ public struct TrackHistory {
 
     public let bars: [Bar]
     public let workouts: Int
-    /// "~14h", "45 min".
+    /// "~14 h", "45 min".
     public let totalTime: String
     public let prs: [PR]
     public let recent: [Workout]
@@ -42,7 +42,7 @@ public struct TrackHistory {
         bars = keys.map { q in let c = cnt[q] ?? 0; return Bar(height: max(5, JS.round(Double(c) / Double(mx) * 100)), empty: c == 0, current: q == thisWk) }
         workouts = n
         let tm = JS.round(mins)
-        totalTime = (est ? "~" : "") + (tm >= 600 ? "\(JS.str(JS.round(tm / 60)))h" : tm >= 60 ? "\(JS.str(JS.round(tm / 6) / 10))h" : "\(JS.str(tm)) min")
+        totalTime = (est ? "~" : "") + (tm >= 600 ? "\(JS.str(JS.round(tm / 60))) h" : tm >= 60 ? "\(JS.str(JS.round(tm / 6) / 10)) h" : "\(JS.str(tm)) min")
         prs = Self.prEvents(sessions.filter { $0.string("date")! <= day.today }).reversed().filter { $0.date >= keys[0] }
         let sorted = sessions.enumerated().sorted { a, b in
             let ka = a.element.string("date")! + (a.element.string("timestamp") ?? ""), kb = b.element.string("date")! + (b.element.string("timestamp") ?? "")
@@ -69,7 +69,7 @@ public struct TrackHistory {
         let date = sn.string("date")!
         let name: String = {
             if ty == "run" { return runLabels[sn.string("runType") ?? ""] ?? "Run" }
-            let nm = sn.string("workoutTag").map { $0.replacingOccurrences(of: "_", with: " ") } ?? (ty == "mobility" ? "Mobility" : "Workout")
+            let nm = sn.string("workoutTag").map { $0.replacingOccurrences(of: "_", with: " ") } ?? (ty == "mobility" ? "Mobility" : "Session")
             return nm.prefix(1).uppercased() + nm.dropFirst()
         }()
         let p = date.split(separator: "-").compactMap { Int($0) }

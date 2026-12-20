@@ -263,14 +263,14 @@ public struct StretchLog {
         if let t = st.string("doseText"), !t.isEmpty { return t }
         let sets = st.number("sets").map { JS.str($0) } ?? "2"
         let side = st.bool("perSide") == true ? "/side" : ""
-        if let r = st.number("reps") { return "\(sets)\u{00D7}\(JS.str(r))\(side)" }
-        return "\(sets)\u{00D7}\(st.number("holdSeconds").map { JS.str($0) } ?? "30")s\(side)"
+        if let r = st.number("reps") { return "\(sets) \u{00D7} \(JS.str(r))\(side)" }
+        return "\(sets) \u{00D7} \(st.number("holdSeconds").map { JS.str($0) } ?? "30") s\(side)"
     }
     /// The line under a skill row's name, as the web's row: a test names the next level; else the level.
     public static func skillLine(_ sk: JSONObject) -> String {
         let label = sk.string("skillLabel") ?? ""
         if sk.bool("isReadinessTest") == true {
-            return "\(label) readiness test \u{2014} next: \(sk.string("nextLevelLabel") ?? "") \u{00B7} \(dose(sk))"
+            return "\(label) level test \u{2014} next: \(sk.string("nextLevelLabel") ?? "") \u{00B7} \(dose(sk))"
         }
         let n = sk.number("levelCount").map { "/" + JS.str($0) } ?? ""
         return "\(label) \u{2014} Level \((sk.int("levelIndex") ?? 0) + 1)\(n) \u{00B7} \(dose(sk))"

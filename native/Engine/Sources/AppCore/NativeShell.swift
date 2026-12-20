@@ -171,14 +171,13 @@ public enum LiveSessionText {
 
     static func n(_ v: Double) -> String { JS.str((v * 100).rounded() / 100) }
 
-    /// After set `i` of a lift is ticked: the lift, "Set 3 of 5 · 8 × 60 kg", and what to load next.
+    /// After set `i` of a lift is ticked: the lift, "Set 3 of 5 · 60 kg × 8", and what to load next.
     public static func set(name: String, index i: Int, sets: [(reps: Double?, weight: Double?, done: Bool)], unit: String = "kg") -> Lines? {
         guard i >= 0, i < sets.count else { return nil }
         let x = sets[i]
-        let w = x.weight.map { " \u{00D7} \(n($0)) \(unit)" } ?? ""
-        let detail = "Set \(i + 1) of \(sets.count) \u{00B7} \(n(x.reps ?? 0))\(w.isEmpty ? " reps" : w)"
+        let detail = "Set \(i + 1) of \(sets.count) \u{00B7} " + (x.weight.map { "\(n($0)) \(unit) \u{00D7} \(n(x.reps ?? 0))" } ?? "\(n(x.reps ?? 0)) reps")
         let nx = sets[(i + 1)...].first { !$0.done }
-        let next = nx.map { s in "Next \u{00B7} \(s.reps.map(n) ?? "?")\(s.weight.map { " \u{00D7} \(n($0)) \(unit)" } ?? " reps")" } ?? "Last set of this lift"
+        let next = nx.map { s in "Next \u{00B7} " + (s.weight.map { "\(n($0)) \(unit) \u{00D7} \(s.reps.map(n) ?? "?")" } ?? "\(s.reps.map(n) ?? "?") reps") } ?? "Last set of this lift"
         return Lines(exercise: name.isEmpty ? "Set" : name, detail: detail, next: next)
     }
 }
@@ -267,7 +266,7 @@ public enum ReminderTimes {
     }
     /// The bedtime reminder's words.
     public static func bedtimeText(_ a: BedtimeAdvice) -> (title: String, body: String) {
-        ("In bed by \(a.bed)", "Tomorrow is \(a.title).\(a.pred.map { " A night like that has you waking near \(JS.str($0))." } ?? "")")
+        ("Bed by \(a.bed)", "Tomorrow is \(a.title).\(a.pred.map { " A night like that has you waking near \(JS.str($0))." } ?? "")")
     }
 
     /// scheduleWeekRecap: the coming Sunday at 19:00, or the one after if that has passed.
@@ -387,7 +386,7 @@ public enum WidgetSnapshot {
         if nextCost > 0 { o["nextCost"] = .number(Int(nextCost)) }
         if !lastPerf.isEmpty { o["lastPerf"] = .string(lastPerf) }
         o["link"] = .string(link)
-        if let a = bedtime { o["bedtime"] = .string("In bed by \(a.bed) for tomorrow\u{2019}s \(a.kind)") }
+        if let a = bedtime { o["bedtime"] = .string("Bed by \(a.bed) for tomorrow\u{2019}s \(a.kind)") }
         o["bedtimeFrom"] = .number(day.midnightMs(t) + BedtimeAdvice.fromHour * 3_600_000)
         return o
     }
@@ -411,10 +410,10 @@ public struct BedtimeNote: Equatable {
         let nowMin = Double(c.hour! * 60 + c.minute!)
         guard nowMin >= BedtimeAdvice.fromHour * 60 else { return nil }
         let past = a.bedMin >= BedtimeAdvice.fromHour * 60 && nowMin > a.bedMin
-        time = (past ? "Past " : "In bed by ") + a.bed
+        time = (past ? "Past " : "Bed by ") + a.bed
         forecast = a.pred.map { "wake near \(JS.str($0))" }
         let h = a.need, m = Int(JS.round(h.truncatingRemainder(dividingBy: 1) * 60))
-        let needText = "\(Int(h.rounded(.down)))h" + (m != 0 ? " " + String(format: "%02d", m) + "m" : "")
+        let needText = "\(Int(h.rounded(.down))) h" + (m != 0 ? " " + String(format: "%02d", m) : "")
         text = "Tomorrow is \(a.title). You need about \(needText) asleep, you usually wake at \(a.wake)"
             + (a.overhead != 0 ? " and spend about \(JS.str(a.overhead)) min of the night awake" : "") + "."
             + (past ? " Sooner is still better than later." : "")
