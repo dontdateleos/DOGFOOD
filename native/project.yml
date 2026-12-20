@@ -42,7 +42,7 @@ targets:
   Pacemade:
     type: application
     platform: iOS
-    # Run from Xcode, the simulator sells Uptempo Plus from this StoreKit file (both products,
+    # Run from Xcode, the simulator sells the Uptempo subscription from this StoreKit file (both products,
     # their trials and a launch offer code, priced in A$ on the Australian storefront), with no
     # App Store Connect or sandbox account needed. Release builds and simctl launches ignore it.
     scheme:

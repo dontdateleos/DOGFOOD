@@ -54,6 +54,7 @@ struct SettingsView: View {
             case "backup": backup(s, theme)
             case "appearance": AppearancePage(topInset: topInset, back: close)
             case "coach": CoachPage(topInset: topInset, back: close)
+            case "subscription": SubscriptionPage(topInset: topInset, back: close)
             case "units": units(s, theme)
             case "bodymetrics": bodyMetrics(theme)
             case "health": healthPage(theme)
@@ -128,7 +129,8 @@ struct SettingsView: View {
                 ForEach(SettingsScreen.main) { r in
                     ChevronRow(theme: theme, title: r.title, sub: r.sub, height: 64, subWeight: 500, lift: 4) { open(r.id) }
                 }
-                PlusSettingsRow(theme: theme)
+                // The subscription: its status, Manage, Restore purchases, Redeem code (PaywallView.swift).
+                ChevronRow(theme: theme, title: "Subscription", sub: SubscriptionPage.line(SubStore.shared, timeZone: app.day.timeZone), height: 64, subWeight: 500, lift: 4) { open("subscription") }
             }
             .padding(.horizontal, gutter).padding(.top, 65)
         }

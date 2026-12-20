@@ -10,13 +10,14 @@ struct PacemadeApp: App {
     @Environment(\.scenePhase) private var phase
     @State private var app: AppModel
     init() {
-        let a = AppModel(launch: Launch.read())
+        let launch = Launch.read()
+        let a = AppModel(launch: launch)
         _app = State(initialValue: a)
         // Apple Health's observers from launch, not only on coming to the front, so a wake in the
         // background for new sleep is heard (HealthWriter.watchChanges).
         HealthWriter.shared.watchChanges(a)
-        // Uptempo Plus: the products, the entitlement and Transaction.updates from launch (PlusStore.swift).
-        PlusStore.shared.start()
+        // The subscription: the products, the entitlement and Transaction.updates from launch (SubStore.swift).
+        SubStore.shared.start(unlocked: launch.unlocked, lockedShot: launch.lockedShot)
     }
     var body: some Scene {
         WindowGroup {
@@ -42,6 +43,8 @@ struct PacemadeApp: App {
                 NativeBridge.becameActive(app)
                 // Coming back: the coach's plan checked again (at most once a minute).
                 Task { await app.coachRun() }
+                // And the subscription (a period may have ended or renewed while away).
+                Task { await SubStore.shared.refresh() }
             } else if p == .background { NativeBridge.resignedActive() }
         }
     }

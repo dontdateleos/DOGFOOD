@@ -1,9 +1,11 @@
 import Foundation
 
-/* Uptempo Plus: the paywall's words and sums, and the gate (docs/LAUNCH.md).
+/* The Uptempo subscription: the paywall's words and sums (docs/LAUNCH.md). The whole app is paid
+   by subscription after a free trial; there is no free version and no second tier. Who gets in is
+   AccessGate (Access.swift).
 
-   The App (PlusStore.swift, PaywallView.swift) reads the two products from the App Store with
-   StoreKit 2 and hands each over as a `PlusPlan`: its id, price, billing period, free trial (the
+   The App (SubStore.swift, PaywallView.swift) reads the two products from the App Store with
+   StoreKit 2 and hands each over as a `SubPlan`: its id, price, billing period, free trial (the
    introductory offer set in App Store Connect, never written here) and whether this Apple ID can
    still have it. Prices are formatted by the product's own currency format (`format`), so the
    words are right in any App Store country; the saving is worked out from the real prices,
@@ -11,7 +13,7 @@ import Foundation
    on Linux. */
 
 /// A billing or trial length: 7 days, 2 weeks, 1 month, 1 year.
-public struct PlusPeriod: Equatable, Sendable {
+public struct SubPeriod: Equatable, Sendable {
     public enum Unit: String, Sendable { case day, week, month, year }
     public var unit: Unit
     public var value: Int
@@ -59,28 +61,30 @@ public struct PlusPeriod: Equatable, Sendable {
 }
 
 /// One subscription as the App Store gives it, in the terms the paywall needs.
-public struct PlusPlan {
+public struct SubPlan {
     public var id: String
     public var price: Decimal
-    public var period: PlusPeriod
+    public var period: SubPeriod
     /// The free trial (an introductory offer paid as "free"), if the product has one.
-    public var trial: PlusPeriod?
+    public var trial: SubPeriod?
     /// Whether this Apple ID can still have the introductory offer (one per subscription group).
     public var eligible: Bool
     /// The product's own price format (StoreKit's `priceFormatStyle`): "$79.99", "A$129.99".
     public var format: (Decimal) -> String
 
-    public init(id: String, price: Decimal, period: PlusPeriod, trial: PlusPeriod?, eligible: Bool, format: @escaping (Decimal) -> String) {
+    public init(id: String, price: Decimal, period: SubPeriod, trial: SubPeriod?, eligible: Bool, format: @escaping (Decimal) -> String) {
         self.id = id; self.price = price; self.period = period; self.trial = trial; self.eligible = eligible; self.format = format
     }
 
     /// The trial this person would get now: there, and still eligible.
-    public var trialNow: PlusPeriod? { eligible ? trial : nil }
+    public var trialNow: SubPeriod? { eligible ? trial : nil }
     var perYear: Decimal { price * period.perYear }
 }
 
-public enum PlusProducts {
-    public static let group = "Uptempo Plus"
+/// The two products. Their ids keep the ".plus." made before the one-tier decision: an App Store
+/// product id can't be changed or reused once created, and nobody sees it.
+public enum SubProducts {
+    public static let group = "Uptempo"
     public static let monthly = "com.touringgroup.dogfood.plus.monthly"
     public static let annual = "com.touringgroup.dogfood.plus.annual"
     public static let all = [annual, monthly]
@@ -88,14 +92,22 @@ public enum PlusProducts {
 
 /// What the paywall shows for a set of plans and the one picked.
 public struct Paywall {
-    public static let title = "Uptempo Plus"
+    public static let title = "Uptempo"
     public static let tagline = "Training that keeps up with you."
+    /// Over the plans when the trial or subscription has ended (the locked paywall).
+    public static let lockedTagline = "Your free trial has ended. Subscribe to keep training with Uptempo."
+    /// Over the plans the first time, right after the first run.
+    public static let startTagline = "Start your free trial. Your first week is ready."
+    /// Under the plans while locked: the person's data stays theirs.
+    public static let keepLine = "Your data stays on this phone. You can export it or delete your account without subscribing."
     public static let features = [
         "A plan that adapts to your Charge every morning",
         "Recovery, sleep and fuel read from Apple Health",
         "Blocks, goals and progress that build week on week",
     ]
     public static let cancelLine = "Cancel anytime in Settings \u{203A} Apple ID \u{203A} Subscriptions, at least 24 hours before it renews."
+    /// With a free trial: when cancelling costs nothing.
+    public static let trialCancelLine = "Cancel at least 24 hours before the trial ends and you won\u{2019}t be charged."
     /// Apple's standard licence agreement (Settings › Legal › Terms names it).
     public static let termsURL = "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
     /// The privacy policy's public page (docs/privacy.html on GitHub Pages; docs/LAUNCH.md).
@@ -115,22 +127,22 @@ public struct Paywall {
         public var selected: Bool
     }
 
-    public let plans: [PlusPlan]
+    public let plans: [SubPlan]
     public let selectedID: String
 
     /// Annual is picked unless another id is given (or there is no annual).
-    public init(plans: [PlusPlan], selected: String? = nil) {
+    public init(plans: [SubPlan], selected: String? = nil) {
         // Annual first, then monthly, then anything else.
-        let order = PlusProducts.all
+        let order = SubProducts.all
         self.plans = plans.sorted { (order.firstIndex(of: $0.id) ?? 9) < (order.firstIndex(of: $1.id) ?? 9) }
         let ids = self.plans.map(\.id)
         if let s = selected, ids.contains(s) { selectedID = s }
-        else { selectedID = ids.contains(PlusProducts.annual) ? PlusProducts.annual : (ids.first ?? "") }
+        else { selectedID = ids.contains(SubProducts.annual) ? SubProducts.annual : (ids.first ?? "") }
     }
 
-    public var selected: PlusPlan? { plans.first { $0.id == selectedID } }
-    var annual: PlusPlan? { plans.first { $0.period.unit == .year } }
-    var monthly: PlusPlan? { plans.first { $0.period.unit == .month && $0.period.value == 1 } }
+    public var selected: SubPlan? { plans.first { $0.id == selectedID } }
+    var annual: SubPlan? { plans.first { $0.period.unit == .year } }
+    var monthly: SubPlan? { plans.first { $0.period.unit == .month && $0.period.value == 1 } }
 
     /// The yearly plan's saving over twelve months of the monthly one, in whole percent rounded
     /// down (never claims more than it saves); nil when there is no saving to show.
@@ -144,12 +156,12 @@ public struct Paywall {
     }
 
     /// "$6.67/mo": a yearly price spread over its months.
-    public static func perMonth(_ p: PlusPlan) -> String? {
+    public static func perMonth(_ p: SubPlan) -> String? {
         guard p.period.unit == .year else { return nil }
         return p.format(p.price / Decimal(12 * max(p.period.value, 1))) + "/mo"
     }
 
-    public static func trialText(_ t: PlusPeriod) -> String { "\(t.hyphenated) free trial" }
+    public static func trialText(_ t: SubPeriod) -> String { "\(t.hyphenated) free trial" }
 
     public var options: [Option] {
         plans.map { p in
@@ -178,8 +190,12 @@ public struct Paywall {
         return "Renews automatically at \(p.format(p.price)) every \(p.period.noun) until you cancel."
     }
 
-    /// The three lines above the button, in order.
-    public var terms: [String] { selected == nil ? [] : [priceLine, renewLine, Self.cancelLine] }
+    /// The lines above the button, in order: price, renewal, how to cancel (and, with a trial,
+    /// that cancelling before it ends costs nothing).
+    public var terms: [String] {
+        guard let p = selected else { return [] }
+        return [priceLine, renewLine, Self.cancelLine] + (p.trialNow == nil ? [] : [Self.trialCancelLine])
+    }
 
     /// "Start 14-day free trial" when this Apple ID can have the selected plan's trial; else "Subscribe".
     public var button: String {
@@ -189,7 +205,7 @@ public struct Paywall {
 }
 
 /// The Settings row's line for the subscription.
-public struct PlusStatus: Equatable {
+public struct SubStatus: Equatable, Sendable {
     public var active: Bool
     /// When the current period ends.
     public var expires: Date?
@@ -199,48 +215,18 @@ public struct PlusStatus: Equatable {
     public init(active: Bool, expires: Date? = nil, willRenew: Bool = true, inTrial: Bool = false) {
         self.active = active; self.expires = expires; self.willRenew = willRenew; self.inTrial = inTrial
     }
-    public static let none = PlusStatus(active: false)
+    public static let none = SubStatus(active: false)
 
-    /// "Active · renews 12 Jan", "Trial · renews 12 Jan", "Active · ends 12 Jan", "Not subscribed".
+    /// The Settings row's line: "Free trial · ends 27 Dec", "Renews 12 Jan", "Ends 12 Jan",
+    /// "Not subscribed". A trial that will renew still "ends" on that day: billing starts then.
     public func text(timeZone: TimeZone = .current) -> String {
         guard active else { return "Not subscribed" }
-        let head = inTrial ? "Trial" : "Active"
-        guard let e = expires else { return head }
+        guard let e = expires else { return inTrial ? "Free trial" : "Subscribed" }
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = timeZone; f.dateFormat = "d MMM"
-        return "\(head) \u{00B7} \(willRenew ? "renews" : "ends") \(f.string(from: e))"
-    }
-}
-
-/* The gate: what Plus unlocks. Not decided yet, so the policy is `.off` and nothing is locked in
-   this build. When it is decided, set `PlusGate.policy` and ask `PlusGate.locks(_:isPlus:)` where
-   each feature starts:
-     .plan       BuildView (Plan's block and week) and TrainView's adapted session
-     .charge     RecoverView's Charge and why, the Low Charge note (LowChargeMorning)
-     .fuel       FuelView's targets and meal plan
-     .coach      the coach key / personal sync page in Settings
-   Logging, history, export and restore stay free under every policy (someone who stops paying
-   keeps their data and can take it with them). `.hardAfterTrial` locks everything else once the
-   App Store trial ends (the trial itself is an active subscription, so `isPlus` is true during
-   it); `.freeCore` keeps logging and the plain plan free and locks the adaptive parts. */
-public enum PlusGate {
-    public enum Policy: String, CaseIterable, Sendable { case off, hardAfterTrial, freeCore }
-    public enum Feature: String, CaseIterable, Sendable {
-        case logging, history, backup, plan, adaptive, charge, fuel, coach
-        /// Free under every policy: the person's own data.
-        public var alwaysFree: Bool { self == .logging || self == .history || self == .backup }
-    }
-
-    /// The one switch. `.off` until the owner decides.
-    public static let policy: Policy = .off
-
-    public static func locks(_ f: Feature, isPlus: Bool, policy: Policy = policy) -> Bool {
-        if isPlus || f.alwaysFree { return false }
-        switch policy {
-        case .off: return false
-        case .hardAfterTrial: return true
-        case .freeCore: return f == .adaptive || f == .charge || f == .fuel || f == .coach
-        }
+        let d = f.string(from: e)
+        if inTrial { return "Free trial \u{00B7} ends \(d)" }
+        return willRenew ? "Renews \(d)" : "Ends \(d)"
     }
 }
 

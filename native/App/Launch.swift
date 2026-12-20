@@ -19,9 +19,13 @@ import AppCore
                                    notifications: Settings › Notifications
                                    sampledemo: with -PMInMemory, Try with sample data loaded as the
                                    first run's link loads it (Sample data · Clear in the header)
-                                   paywall: Uptempo Plus's paywall over Settings (made-up A$ prices)
+                                   paywall: the locked paywall over Train, as after the trial
+                                   (made-up A$ prices; the gate shut whatever -PMUnlocked says)
      -PMCurtainMs 450              with -PMScreen launch: the frame this many ms into the curtain
      -PMInMemory YES               a store that is not kept
+     -PMUnlocked YES|NO            skip the subscription gate (SubStore, AppCore AccessGate). YES by
+                                   default whenever -PMScreen, -PMSample or -PMInMemory is given
+                                   (screenshot and UI test runs); NO tests the gate with them
 
    The screenshot job passes the first four, so the screens show the sample on the day the web
    reference shots were taken. */
@@ -37,6 +41,10 @@ struct Launch {
     var theme: StudioMode? = nil
     var screen: String? = nil
     var clock = Clock(fixed: nil, timeZone: .current)
+    /// The subscription gate skipped (never in Release).
+    var unlocked = false
+    /// -PMScreen paywall: the gate shut, for the locked paywall's screenshot.
+    var lockedShot: Bool { screen == "paywall" }
 
     static func read(_ d: UserDefaults = .standard) -> Launch {
         var l = Launch()
@@ -47,6 +55,8 @@ struct Launch {
         l.screen = d.string(forKey: "PMScreen")
         if let tz = d.string(forKey: "PMTimeZone").flatMap(TimeZone.init(identifier:)) { l.clock.timeZone = tz }
         if let s = d.string(forKey: "PMNow") { l.clock.fixed = ISO8601DateFormatter().date(from: s) }
+        let shotRun = l.screen != nil || l.sample || l.inMemory
+        l.unlocked = d.object(forKey: "PMUnlocked") != nil ? d.bool(forKey: "PMUnlocked") : shotRun
         #endif
         return l
     }

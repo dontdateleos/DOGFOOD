@@ -20,7 +20,7 @@
       "localizations" : [
 
       ],
-      "name" : "Uptempo Plus",
+      "name" : "Uptempo",
       "subscriptions" : [
         {
           "adHocOffers" : [
@@ -51,14 +51,14 @@
           },
           "localizations" : [
             {
-              "description" : "Every feature, adapted to you each day.",
-              "displayName" : "Uptempo Plus Monthly",
+              "description" : "All of Uptempo, adapted to you each day.",
+              "displayName" : "Uptempo Monthly",
               "locale" : "en_AU"
             }
           ],
           "productID" : "com.touringgroup.dogfood.plus.monthly",
           "recurringSubscriptionPeriod" : "P1M",
-          "referenceName" : "Uptempo Plus Monthly",
+          "referenceName" : "Uptempo Monthly",
           "subscriptionGroupID" : "21600001",
           "type" : "RecurringSubscription"
         },
@@ -91,14 +91,14 @@
           },
           "localizations" : [
             {
-              "description" : "Every feature, adapted to you each day.",
-              "displayName" : "Uptempo Plus Annual",
+              "description" : "All of Uptempo, adapted to you each day.",
+              "displayName" : "Uptempo Annual",
               "locale" : "en_AU"
             }
           ],
           "productID" : "com.touringgroup.dogfood.plus.annual",
           "recurringSubscriptionPeriod" : "P1Y",
-          "referenceName" : "Uptempo Plus Annual",
+          "referenceName" : "Uptempo Annual",
           "subscriptionGroupID" : "21600001",
           "type" : "RecurringSubscription"
         }

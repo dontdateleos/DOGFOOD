@@ -162,6 +162,9 @@ struct RootView: View {
         .celebrationLayer(app)
         // Week in review opening itself on Sunday (WeekReviewAuto.swift).
         .weekReviewAuto(app)
+        // The subscription gate: after the first run, the locked paywall over everything while
+        // there is no trial or subscription (PaywallView.swift, AppCore AccessGate).
+        .overlay { SubscriptionGate() }
         // Before you start: once per install, the not-medical-advice note (the old app's
         // settings:disclaimer, "1" when understood). Under the curtain, so it waits for the logo.
         .overlay { if app.askDisclaimer && app.records["settings:disclaimer"] == nil { DisclaimerCard() } }
