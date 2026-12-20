@@ -140,6 +140,18 @@ struct SettingsView: View {
                         NativeBridge.refresh(app, now: true)
                     }
                 }
+                Rule(theme: theme).padding(.top, 22)
+                toggle("Low Charge mornings", "Only on low mornings.", s.lowChargeMornings, theme) {
+                    // On by default. Turning it on asks for notifications, as the reminders do; it
+                    // stays on either way, and goes out once they are allowed (LowChargeMorning).
+                    let want = !s.lowChargeMornings
+                    Task {
+                        if want { _ = await Reminders.shared.permission(ask: true) }
+                        app.write([(LowChargeMorning.key, .string(want ? "1" : "0"))])
+                        if !want { Reminders.shared.cancel(LowChargeMorning.id) }
+                        show(want ? "Low Charge mornings on" : "Low Charge mornings off")
+                    }
+                }
             }
             .padding(.horizontal, gutter).padding(.top, 98)
         }

@@ -16,7 +16,10 @@ import StoreCore
      without the App Group writes to the app's own defaults, which no widget reads.
    - Reminders (local notifications only, nothing through a server): the bedtime nudge half an
      hour before tonight's bedtime once you have said yes to it, the Sunday 19:00 week recap and
-     the 7:00 workout reminders. Nothing is scheduled before notifications are allowed.
+     the 7:00 workout reminders, and on a Low Charge morning one note with the one thing that helps
+     (AppCore LowChargeMorning), sent the first time the morning's Charge is worked out with last
+     night's sleep in: on opening the app, or when Apple Health wakes it with new data. Nothing is
+     scheduled before notifications are allowed.
    - Taps: dogfood://today, session, review and recover, from the widget, the Live Activity or a
      reminder, land where the web's handleWidgetLink sent them. */
 @MainActor
@@ -71,17 +74,41 @@ enum NativeBridge {
             if !now { try? await Task.sleep(for: .seconds(2)) }
             guard !Task.isCancelled, let app else { return }
             let d = app.day, recs = app.records, content = app.content
-            let (snap, bed) = await Task.detached(priority: .utility) { () -> (JSONObject, BedtimeAdvice?) in
+            let sent = UserDefaults.standard.string(forKey: lowChargeDayKey)
+            // Recover's model only when the morning note could be due (it reads the nights too).
+            let maybeLow = LowChargeMorning.isOn(recs) && sent != d.today
+                && Int(d.hour) >= LowChargeMorning.firstHour && Int(d.hour) < LowChargeMorning.lastHour
+            let (snap, bed, note) = await Task.detached(priority: .utility) { () -> (JSONObject, BedtimeAdvice?, LowChargeMorning.Note?) in
                 let r = Readings(day: d, records: recs, content: content)
                 let a = BedtimeAdvice(day: d, records: recs, sr: r.sr)
-                return (WidgetSnapshot.build(r, bedtime: a), a)
+                var n: LowChargeMorning.Note? = nil
+                if maybeLow, let c = r.charge?.charge, c < 31, !r.early, !r.sessionDone {
+                    n = LowChargeMorning.note(RecoverScreen(day: d, records: recs, content: content, readings: r), records: recs, day: d, lastSent: sent)
+                }
+                return (WidgetSnapshot.build(r, bedtime: a), a, n)
             }.value
             guard !Task.isCancelled else { return }
             lastCharge = snap["charge"]?.lenientNumber
             writeWidget(snap)
+            if let n = note, await Reminders.shared.schedule(id: n.id, title: n.title, body: n.body, atMs: Date().timeIntervalSince1970 * 1000 + 3000, link: "recover") {
+                UserDefaults.standard.set(d.today, forKey: lowChargeDayKey)
+            }
             await Reminders.shared.scheduleBedtime(bed, records: recs, day: d)
             await Reminders.shared.scheduleWorkouts(recs, day: d)
         }
+    }
+
+    /// The day the Low Charge note last went (device state: notifications are this phone's).
+    static let lowChargeDayKey = "pm.lowChargeDay"
+
+    /// Pull to refresh on Recover and Fuel: Apple Health read now (waiting out a read already
+    /// under way), then Charge, the widget and the reminders from what came in.
+    static func pullRefresh(_ app: AppModel) async {
+        let h = HealthReader.shared
+        var waited = 0
+        while h.busy && waited < 40 { try? await Task.sleep(for: .milliseconds(250)); waited += 1 }
+        if let say = await h.sync(app, days: 3) { app.showToast(say) }
+        refresh(app, now: true)
     }
 
     static var sharedDefaults: UserDefaults { UserDefaults(suiteName: WidgetSnapshot.group) ?? .standard }
@@ -212,8 +239,11 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
 
     // MARK: UNUserNotificationCenterDelegate
 
-    /// While the app is open, a reminder is not shown (the old plugin's willPresent).
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [] }
+    /// While the app is open, a reminder is not shown (the old plugin's willPresent), except the
+    /// Low Charge note: it goes once a morning, often just as the app opens and reads last night.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        notification.request.identifier == LowChargeMorning.id ? [.banner, .list, .sound] : []
+    }
 
     /// A tap on a reminder: its link goes the way a widget tap does.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {

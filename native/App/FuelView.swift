@@ -75,6 +75,8 @@ struct FuelView: View {
             }
         }
         .scrollIndicators(.hidden).contourScroll()
+        // Pull down to read Apple Health now; the models follow the records it writes.
+        .refreshable { await NativeBridge.pullRefresh(app) }
         .background(theme.paper)
     }
 

@@ -13,6 +13,8 @@ import AppCore
                                    launch: the launch curtain held on one frame (the launch image's picture)
                                    planmid, planlow: Plan scrolled to its block, or its skills and tests;
                                    metricweight: Progress › Weight with the body trend
+                                   goalreached: Plan's finish line with the rain held over it;
+                                   notifications: Settings › Notifications
      -PMCurtainMs 450              with -PMScreen launch: the frame this many ms into the curtain
      -PMInMemory YES               a store that is not kept
 

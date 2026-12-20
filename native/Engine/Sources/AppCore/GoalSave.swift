@@ -76,6 +76,38 @@ public enum GoalSave {
         return Saved(writes: writes, result: result, toasts: toasts, rebuilt: rb.generated ? rb.cleared : 0, refused: false)
     }
 
+    /// A next target picked on Plan's finish line: the main goal moves on to `next`, its old
+    /// target kept on the goal under "reached" (with the day it was reached), the old date and
+    /// checkpoints dropped. The goals record before today stays as it was, so history keeps it.
+    public static func nextTarget(_ next: PlanBoard.Next, reachedOn: String?, day: AppDay, records: RecordBag, content: EngineContent) -> Saved {
+        var list = Goals.board(day: day, records: records)
+        guard let i = list.firstIndex(where: { $0.role == "main" }) else {
+            return Saved(writes: [], result: "", toasts: [], rebuilt: 0, refused: true)
+        }
+        var g = list[i]
+        var old = JSONObject()
+        if !g.targetExercise.isEmpty { old.setString("targetExercise", g.targetExercise) }
+        if let v = g.targetWeight { old["targetWeight"] = .number(v) }
+        if let v = g.targetDistance { old["targetDistance"] = .number(v) }
+        if let v = g.targetTime { old["targetTime"] = .number(v) }
+        if let r = reachedOn { old.setString("reachedOn", r) }
+        old.setString("movedOn", day.today)
+        var reached = g.rest["reached"]?.array ?? []
+        reached.append(.object(old))
+        g.rest["reached"] = .array(reached)
+        for k in ["timeline", "timelineUnit", "autoBenchmarked"] { g.rest[k] = nil }
+        switch next.field {
+        case "targetTime": g.targetTime = next.value
+        case "targetDistance": g.targetDistance = next.value
+        default: g.targetWeight = next.value
+        }
+        g.targetDate = nil
+        list[i] = g
+        var r = save(list, day: day, records: records, content: content)
+        if !r.refused, !r.toasts.isEmpty { r.toasts[0] = "New target \u{00B7} " + next.label }
+        return r
+    }
+
     /// goalDraftList's goal: the saved goal's own fields kept as they were, the form's fields
     /// written where the goal has them or they are set, then isMaintenance and an emptied detail.
     static func fields(_ g: Goals.Goal) -> JSONObject {

@@ -102,7 +102,11 @@ struct BuildView: View {
           }
         }
         .background(theme.paper)
-        .onAppear { if !MotionShots.still && !peek { app.checkGoals() } }
+        .onAppear {
+            guard !MotionShots.still && !peek else { return }
+            app.checkGoals()
+            if let g = mainGoal, let f = g.finish { app.celebrateFinish(f, title: g.title) }
+        }
         .fullScreenCover(isPresented: Binding(get: { app.planAssessing }, set: { app.planAssessing = $0 })) {
             MobilityAssessmentView { app.planAssessing = false }.environment(app)
         }
@@ -134,11 +138,14 @@ struct BuildView: View {
         .frame(width: width, height: 6)
     }
 
-    /// The main goal as the tab's figure: where you are, how close, and the trend as bars.
+    /// The main goal as the tab's figure: where you are, how close, and the trend as bars. Once
+    /// reached, the finish line instead: when, the next targets on offer, and the pace to the next.
     private func goalHero(_ g: PlanBoard.Goal, _ s: BuildScreen, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("\(g.role) goal \u{00B7} \(g.title)".uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).lineLimit(1).heroIntro(0)
-            if let fig = g.figure {
+            if let f = g.finish {
+                finishLine(f, theme)
+            } else if let fig = g.figure {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     CountUp(text: fig) { Text($0).studio(fig.count > 5 ? 92 : 112, 200, tracking: -6.5).fixedSize() }
                     if let u = g.unit { Text(u).studio(24, 400) }
@@ -149,9 +156,11 @@ struct BuildView: View {
             } else {
                 Text("No number yet.").studio(40, 300, tracking: -1.2).foregroundStyle(theme.ink).padding(.top, 10).heroIntro(1)
             }
-            Text(g.what.uppercased()).studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 6).heroIntro(1)
-            if let f = g.fill { meter(f, theme).padding(.top, 12).heroIntro(2) }
-            Text(g.line).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).fixedSize(horizontal: false, vertical: true).padding(.top, 13).heroIntro(2)
+            if g.finish == nil {
+                Text(g.what.uppercased()).studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 6).heroIntro(1)
+                if let f = g.fill { meter(f, theme).padding(.top, 12).heroIntro(2) }
+                Text(g.line).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).fixedSize(horizontal: false, vertical: true).padding(.top, 13).heroIntro(2)
+            }
             if g.history.count >= 2 {
                 Text(g.target != nil ? "LAST \(g.history.count) \u{00B7} GOAL LINE" : "LAST \(g.history.count)").studio(11, 500, tracking: 1.32)
                     .foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 29).heroIntro(3)
@@ -159,6 +168,38 @@ struct BuildView: View {
             }
         }
         .padding(.horizontal, gutter).padding(.top, 78)
+    }
+
+    /// "🎉 Goal reached", when and how long it took, a chip for each next target and Other (the
+    /// goal editor), then how far the bigger one is at the current pace.
+    @ViewBuilder
+    private func finishLine(_ f: PlanBoard.Finish, _ theme: Theme) -> some View {
+        Text(f.title).studio(40, 300, tracking: -1.2).foregroundStyle(theme.ink).padding(.top, 10).heroIntro(1)
+        Text(f.line).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).fixedSize(horizontal: false, vertical: true).padding(.top, 12).heroIntro(1)
+        Text("NEXT TARGET").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 24).heroIntro(2)
+        HStack(spacing: 8) {
+            ForEach(f.chips, id: \.label) { c in
+                QuickChip(label: c.label, theme: theme) { pickNext(c, f) }.accessibilityHint(c.sub)
+            }
+            QuickChip(label: "Other", theme: theme) { app.buildPage = .goals }
+        }
+        .padding(.top, 10).heroIntro(2)
+        if let fc = f.forecast {
+            Text(fc).studio(13, 500).foregroundStyle(theme.ink.opacity(0.85)).fixedSize(horizontal: false, vertical: true).padding(.top, 12).heroIntro(2)
+        }
+    }
+
+    /// A next target picked: saved as the main goal's new target (the old one kept on the goal).
+    private func pickNext(_ c: PlanBoard.Next, _ f: PlanBoard.Finish) {
+        let r = GoalSave.nextTarget(c, reachedOn: f.reachedOn, day: app.day, records: app.records, content: app.content)
+        if r.refused { Haptics.play(.error); return }
+        Haptics.play(.success)
+        app.write(r.writes)
+        app.showToast(r.toasts.first ?? "Goal saved")
+        if r.toasts.count > 1 {
+            let t = r.toasts[1]
+            Task { @MainActor in try? await Task.sleep(for: .milliseconds(900)); app.showToast(t, long: true) }
+        }
     }
 
     /// No goal saved yet: the way in, in place of the figure.

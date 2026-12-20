@@ -548,3 +548,21 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-20: Privacy text matches account backup (Health Shortcut out; how to delete a backup). Train's
   Week streak line says only what the streak needs ("1 more session this week keeps it going"), since the
   line above already counts the week's sessions.
+- 2026-12-20: **Goal finish line, Low Charge mornings, pull to refresh** (the owner's yes on 4, 5, 7).
+  Plan's hero, once the main goal is reached, says "🎉 Goal reached / 120 kg on 4 Jun, 7 weeks after
+  setting it." (set date: the oldest goals record in an unbroken run holding that target), offers two
+  next targets (lift +5 / +10 kg to 2.5; race time −2 / −4 %; longest run +10 / +20 %, from whichever
+  of now and the target is further on) and Other (the goal editor), and "At your pace, 132.5 kg is about
+  3 weeks away." only when the trend gives a date (AppCore `PlanBoard.Finish`). A chip saves the new
+  target (`GoalSave.nextTarget`; the old target kept on the goal under `reached`, date and checkpoints
+  dropped). The rain once per goal (celebrated:goal-reached:…), not when Progress already rained on the
+  same lift goal, nor for one reached over two weeks ago. Low Charge mornings (AppCore
+  `LowChargeMorning`): one note, "Charge 31 · Low / Short night after a heavy week. Today's session is
+  lighter: weights down 5%. An early night tonight helps most.", from Recover's drivers, session lines
+  and bedtime; 4:00 to noon, once last night's sleep is in and before a session, once a day (device
+  `pm.lowChargeDay`); Settings › Notifications "Low Charge mornings", on by default. It goes when the
+  morning's Charge is first worked out: on opening the app (shown as a banner even then) or when Apple
+  Health wakes it. There is no BGAppRefresh, and Health's background delivery needs the
+  `com.apple.developer.healthkit.background-delivery` entitlement the app does not have yet, so in
+  practice it fires on the first open of a low morning. Pull down on Recover or Fuel reads Apple Health
+  now (`NativeBridge.pullRefresh`). Shots `goalreached` (Plan with the rain held) and `notifications`.

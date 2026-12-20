@@ -17,7 +17,7 @@ public struct SettingsScreen {
     public static let main: [Row] = [
         Row("devices", "Devices & recovery", "Apple Health \u{00B7} how hard to push \u{00B7} body"),
         Row("display", "Display", "Theme \u{00B7} text size \u{00B7} units"),
-        Row("notifications", "Notifications", "Workout reminders"),
+        Row("notifications", "Notifications", "Workout reminders \u{00B7} low Charge"),
         Row("backup", "Backup & data", "Back up \u{00B7} restore \u{00B7} report a problem"),
         Row("about", "About", "Version \u{00B7} your data \u{00B7} terms"),
     ]
@@ -39,6 +39,8 @@ public struct SettingsScreen {
     public var tabColour: Bool { records.string("studio:tabcolour") == "on" }
     public var haptics: Bool { records.string("settings:haptics") != "off" }
     public var workoutReminders: Bool { ReminderTimes.workoutOn(records) }
+    /// On unless switched off (LowChargeMorning).
+    public var lowChargeMornings: Bool { LowChargeMorning.isOn(records) }
     /// On unless set off (smartRestOn: the web reads anything but `off` as on). Switched in the
     /// log sheet's rest timer, where it acts.
     public var smartRest: Bool { records.string("settings:smartRest") != "off" }

@@ -202,6 +202,13 @@ final class AppModel {
             case "bodyguide": tab = .build; buildPage = .guide
             // Plan scrolled to its block and muscles, and to its skills and tests (BuildView reads PMScreen).
             case "planmid", "planlow": tab = .build
+            // Plan with the sample's main goal reached (Back Squat 120 at 122.5): the finish line,
+            // with the rain held at 900 ms over it.
+            case "goalreached":
+                tab = .build
+                rain = ConfettiRain.Run(seed: launch.clock.now.timeIntervalSince1970 * 1000, theme: theme, frozenMs: 900)
+            // Settings › Notifications: Workout reminders and Low Charge mornings.
+            case "notifications": tab = .build; settingsOpen = true; settingsPath = ["notifications"]
             case "bodymetrics": tab = .build; settingsOpen = true; settingsPath = ["devices", "bodymetrics"]
             case "health": tab = .build; settingsOpen = true; settingsPath = ["devices", "health"]
             case "account": tab = .build; settingsOpen = true; settingsPath = ["backup", "account"]
@@ -325,6 +332,19 @@ final class AppModel {
             if st.next != prev { write([(key: sk, value: .string(st.next))], quiet: true) }
             if st.celebrate { celebrateOnce(g.id, say: "Goal reached \u{00B7} " + g.label) }
         }
+    }
+
+    /// Plan's main goal reached: the rain once per goal (celebrated:<key>), and not again for a
+    /// lift goal Progress already rained on (its own key), nor for one reached weeks ago.
+    func celebrateFinish(_ f: PlanBoard.Finish, title: String) {
+        let k = Celebration.storageKey(f.key)
+        guard records[k] == nil else { return }
+        if !f.celebrate || f.alsoKey.map({ records[Celebration.storageKey($0)] != nil }) == true {
+            write([(key: k, value: .string(day.today))], quiet: true)
+            return
+        }
+        celebrateOnce(f.key, say: "Goal reached \u{00B7} " + title)
+        if let a = f.alsoKey { write([(key: Celebration.storageKey(a), value: .string(day.today))], quiet: true) }
     }
 
     func showToast(_ t: String, undo: (() -> Void)? = nil, long: Bool = false) {
