@@ -40,7 +40,7 @@ final class TrackPagesTests: XCTestCase {
         XCTAssertEqual(dr.dropping.map(\.label), ["Sessions below your trend", "Muscles still recovering"])
         XCTAssertEqual(dr.dropping.map(\.pts), ["\u{2212}8", "\u{2212}3"])
         XCTAssertEqual(dr.dropping.map(\.sub), ["today \u{2212}5 \u{00B7} 7 of 7 mornings", "today \u{2212}5 \u{00B7} 4 of 7 mornings"])
-        XCTAssertEqual(dr.dropping[0].fix, "Recent sessions came in under your trend. A lighter week usually turns this around.")
+        XCTAssertEqual(dr.dropping[0].fix, "Recent sessions came in under your trend. An easy week usually turns this around.")
         XCTAssertEqual(dr.holding.map(\.label), ["Fitness ahead of fatigue", "Good sleep last night"])
         XCTAssertEqual(dr.holding.map(\.pts), ["+7", "+1"])
         XCTAssertEqual(dr.holding.map(\.sub), ["today \u{2212}10 \u{00B7} 7 of 7 mornings", "today \u{2212}1 \u{00B7} 7 of 7 mornings"])
@@ -94,7 +94,7 @@ final class TrackPagesTests: XCTestCase {
         let mob = WorkoutPage(records: Self.records, date: "2026-06-13", timestamp: nil)!
         XCTAssertEqual(mob.title, "Mobility")
         XCTAssertEqual(mob.stats.map { "\($0.value) \($0.label)" }, ["2 Movements", "5 min Held"])
-        XCTAssertEqual(mob.rows.map { "\($0.name) \($0.detail)" }, ["Couch Stretch 2 \u{00D7} 45s", "Deep Squat Hold 1 \u{00D7} 90s"])
+        XCTAssertEqual(mob.rows.map { "\($0.name) \($0.detail)" }, ["Couch Stretch 2 \u{00D7} 45 s", "Deep Squat Hold 1 \u{00D7} 90 s"])
         let iv = WorkoutPage(records: Self.records, date: "2026-06-14", timestamp: nil)!
         XCTAssertEqual(iv.title, "Intervals"); XCTAssertEqual(iv.rows.map(\.detail), ["6 x 400 m"])
         XCTAssertEqual(WorkoutPage(records: Self.records, date: "2026-04-23", timestamp: nil)!.rows.map(\.vs), ["first time", "first time"])
@@ -118,7 +118,7 @@ final class TrackPagesTests: XCTestCase {
         XCTAssertEqual(o.number("totalVolume"), 2000)
         XCTAssertEqual(o.objects("exercises")![1].number("result"), 32)
         e.lifts = e.lifts.map { var l = $0; l.reps = ""; return l }
-        if case .failure(let f) = e.save(content: Self.content) { XCTAssertEqual(f.say, "Add reps to at least one lift, or delete the workout") } else { XCTFail() }
+        if case .failure(let f) = e.save(content: Self.content) { XCTAssertEqual(f.say, "Add reps to at least one lift, or delete the session") } else { XCTFail() }
         let runKey = WorkoutPage(records: Self.records, date: "2026-05-17", timestamp: nil)!.key
         var r = WorkoutEdit(records: Self.records, key: runKey)!
         XCTAssertEqual([r.runType, r.km, r.minutes], ["long", "7.6", "47"])

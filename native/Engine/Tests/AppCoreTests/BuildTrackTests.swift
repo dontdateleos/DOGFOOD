@@ -20,8 +20,8 @@ final class BuildTrackTests: XCTestCase {
         XCTAssertEqual(s.weeks.count, 8)
         XCTAssertFalse(s.isEmpty)
         XCTAssertEqual(s.rows.map(\.title), ["Block", "Program", "Goals", "Body", "Weight"])
-        XCTAssertEqual(s.rows.map(\.sub), ["Strength \u{00B7} Week 3 of 5", "4 days \u{00B7} ~60 min \u{00B7} Full Body",
-                                           "Strength Back Squat 120kg \u{00B7} Running", "Deep Squat L3 \u{00B7} 1 injury",
+        XCTAssertEqual(s.rows.map(\.sub), ["Strength \u{00B7} Week 3 of 5", "4 days \u{00B7} ~60 min \u{00B7} Full body",
+                                           "Strength Back squat 120 kg \u{00B7} Running", "1 injury \u{00B7} Deep squat L3",
                                            "Bodyweight and where it is heading"])
     }
 
@@ -39,13 +39,13 @@ final class BuildTrackTests: XCTestCase {
         let p = ProgramSetup(day: Self.day, records: Self.records, content: Self.content)
         XCTAssertEqual(p.days, ["Mon", "Wed", "Fri", "Sat"])
         XCTAssertEqual(p.summary, "4 days \u{00B7} ~60 min")
-        XCTAssertEqual(p.splitLabel, "Full Body (auto)")
+        XCTAssertEqual(p.splitLabel, "Full body (auto)")
         XCTAssertEqual(p.goalsSummary, "Strength \u{00B7} Running")
         XCTAssertEqual(p.sportSummary, "Tennis \u{00B7} off-season")
         let g = Goals.board(day: Self.day, records: Self.records)
         XCTAssertEqual(g.map(\.roleLabel), ["Main", "Also"])
         XCTAssertEqual(g.map { Goals.short($0.type) }, ["Strength", "Running"])
-        XCTAssertEqual(g.map(\.lane), ["Back Squat 120kg", ""])
+        XCTAssertEqual(g.map(\.lane), ["Back squat 120 kg", ""])
         // Saving writes the same list back, keeping the skill goals.
         let r = Goals.record(g, day: Self.day, records: Self.records)
         XCTAssertEqual(r.key, "goals:2026-06-17")
@@ -165,7 +165,7 @@ final class TrackMoreTests: XCTestCase {
         XCTAssertEqual(h.bars.map(\.empty), [true, true, true] + Array(repeating: false, count: 9))
         XCTAssertEqual(h.bars.last?.current, true)
         XCTAssertEqual(h.workouts, 24)
-        XCTAssertEqual(h.totalTime, "~14h")
+        XCTAssertEqual(h.totalTime, "~14 h")
         XCTAssertEqual(h.prs.count, 18)
         XCTAssertEqual(h.recent.map(\.name), ["Lower", "Intervals", "Mobility"])
         XCTAssertEqual(h.recent.map(\.sub), ["Mon 15 Jun \u{00B7} 52 min \u{00B7} 7 sets", "Sun 14 Jun \u{00B7} 41 min \u{00B7} 7.2 km", "Sat 13 Jun"])
@@ -213,8 +213,8 @@ final class TrainWeekTests: XCTestCase {
     func testWeek() {
         let w = TrainWeek(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
         XCTAssertEqual(w.sets, 7)
-        XCTAssertEqual(w.insight, "Up 7 sets on last week so far. 1 session this week.")
-        XCTAssertEqual(w.statsLine, "1 of 3 workouts \u{00B7} 52 min \u{00B7} 7 sets")
+        XCTAssertEqual(w.insight, "Up 7 sets on last week so far. 1 of 3 sessions this week.")
+        XCTAssertEqual(w.statsLine, "1 of 3 sessions \u{00B7} 52 min \u{00B7} 7 sets")
         XCTAssertEqual(w.days.map(\.state), [.rest, .rest, .now, .rest, .plan, .plan, .rest])
         XCTAssertEqual(w.days.map(\.kinds), [[], [], ["strength"], [], ["run"], ["strength"], []])
         XCTAssertEqual(w.bars.count, 14)

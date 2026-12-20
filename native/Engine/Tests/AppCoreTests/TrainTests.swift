@@ -28,7 +28,7 @@ final class TrainTests: XCTestCase {
         XCTAssertEqual(s.title, "Full body")
         XCTAssertEqual(s.caption, "Started at 7:00 AM. Pick up where you left off.")
         XCTAssertEqual(s.button, "Resume")
-        XCTAssertEqual(s.heading, "The workout")
+        XCTAssertEqual(s.heading, "The session")
         XCTAssertEqual(s.rows.map(\.name), ["Back Squat", "Medicine Ball Rotational Throw", "Barbell Row", "90/90 External Rotation"])
         XCTAssertEqual(s.rows.map(\.dose), ["5 \u{00D7} 3\u{2013}6", "3 \u{00D7} 1\u{2013}5", "3 \u{00D7} 6\u{2013}10", "3 \u{00D7} 8\u{2013}12"])
         XCTAssertEqual(s.rows.map(\.sub), ["85 kg \u{00B7} lighter for injury", nil, nil, nil])

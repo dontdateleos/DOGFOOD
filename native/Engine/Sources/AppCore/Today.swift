@@ -109,7 +109,7 @@ public struct Today {
     /// sessionTitle: what the day is called ("Full body", "Tempo run", "Mobility").
     public var title: String { Self.title(block, sessionType: sessionType) }
     public static func title(_ block: JSONObject?, sessionType: String) -> String {
-        guard let b = block else { return ["strength": "Strength", "run": "Running", "mobility": "Mobility"][sessionType] ?? "Workout" }
+        guard let b = block else { return ["strength": "Strength", "run": "Running", "mobility": "Mobility"][sessionType] ?? "Session" }
         let d = b.object("details") ?? JSONObject()
         switch b.string("type") {
         case "strength":

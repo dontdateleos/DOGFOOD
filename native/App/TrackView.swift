@@ -33,8 +33,8 @@ struct TrackView: View {
                         if s.isEmpty {
                             VStack(alignment: .leading, spacing: 10) {
                                 Text("TRENDS").studio(11, 500, tracking: 1.32)
-                                Text("Nothing to show yet.").studio(40, 300, tracking: -1.2)
-                                Text("Log a few mornings and sessions and your trends fill in.").studio(14, 500).opacity(0.88)
+                                Text(EmptyText.trends.title).studio(40, 300, tracking: -1.2)
+                                Text(EmptyText.trends.line).studio(14, 500).opacity(0.88)
                             }
                             .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 60)
                         } else {
@@ -242,7 +242,7 @@ struct TrackHistoryView: View {
             }
             .frame(height: 90, alignment: .bottom).padding(.top, 10)
             HStack(alignment: .top, spacing: 0) {
-                stat("\(h.workouts)", "Workouts", theme).frame(width: 107, alignment: .leading)
+                stat("\(h.workouts)", "Sessions", theme).frame(width: 107, alignment: .leading)
                 stat(h.totalTime, "Total time", theme).frame(width: 107, alignment: .leading)
                 stat("\(h.prs.count)", "PRs set" + (h.prs.isEmpty ? "" : " \u{203A}"), theme)
                     .contentShape(Rectangle())
@@ -251,7 +251,7 @@ struct TrackHistoryView: View {
             .padding(.top, 34)
             if !h.recent.isEmpty {
                 HStack {
-                    Text("RECENT WORKOUTS").studio(11, 500, tracking: 1.1)
+                    Text("RECENT SESSIONS").studio(11, 500, tracking: 1.1)
                     Spacer()
                     Button { app.pushTrack("all") } label: { Text("SEE ALL \u{203A}").studio(12.5, 500, tracking: 1.25) }
                         .buttonStyle(.studio)
@@ -342,7 +342,7 @@ struct MusclesView: View {
                 if showIdle { Text(m.idle.joined(separator: ", ")).studio(13, 500).foregroundStyle(theme.dim).padding(.top, 8) }
             }
             if m.rows.isEmpty {
-                Text("Nothing here yet. It fills in as you log lifts and stretching.").studio(13, 500).foregroundStyle(theme.dim).padding(.top, 16)
+                Text(EmptyText.muscles).studio(13, 500).foregroundStyle(theme.dim).padding(.top, 16)
             }
         }
         .padding(.horizontal, gutter)

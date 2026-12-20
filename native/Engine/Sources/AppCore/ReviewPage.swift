@@ -86,7 +86,7 @@ public struct ReviewPage: Equatable {
             deload = p.position(nm).isDeload
         }
         if records.object("weekmeta:\(Day.weekStart(nm))")?.bool("deload") == true { deload = true }
-        n.sub = deload ? "Deload. Lighter, so you come back stronger." : focus
+        n.sub = deload ? "Easy week. Lighter, so you come back stronger." : focus
         for i in 0..<7 {
             for sl in ["am", "pm"] {
                 if let b = records.object("weekplan:\(Day.shift(nm, i)):\(sl)"), Self.types.contains(b.string("type") ?? "") { n.planned += 1 }
@@ -119,7 +119,7 @@ public struct ReviewPage: Equatable {
         return t
     }
     public var moreBests: Int { max(0, bestCount - 3) }
-    public var noBests: String { first && sessions > 0 ? "This week sets your marks." : sessions > 0 ? "None this week." : "Nothing logged." }
+    public var noBests: String { first && sessions > 0 ? "This week sets your marks." : sessions > 0 ? "None this week." : EmptyText.review }
     /// "Plan next week" when next week has nothing planned yet, otherwise "Done".
     public var plansNext: Bool { next.map { $0.planned == 0 && $0.label == "Next week" } ?? false }
 }

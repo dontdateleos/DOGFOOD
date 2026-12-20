@@ -19,7 +19,7 @@ final class ReviewPageTests: XCTestCase {
         XCTAssertEqual(w.sessions, 3); XCTAssertEqual(w.km, 9.5); XCTAssertEqual(w.tonnes, 6.9)
         XCTAssertEqual(w.bests.map(\.name), ["Back Squat", "Romanian Deadlift", "Bench Press"]); XCTAssertEqual(w.moreBests, 1)
         XCTAssertEqual(w.bests[0], .init(name: "Back Squat", weight: "105 kg \u{00D7} 5", kind: "heaviest"))
-        XCTAssertEqual(w.next?.title, "Strength \u{00B7} Week 2 of 5"); XCTAssertEqual(w.next?.sub, "Deload. Lighter, so you come back stronger.")
+        XCTAssertEqual(w.next?.title, "Strength \u{00B7} Week 2 of 5"); XCTAssertEqual(w.next?.sub, "Easy week. Lighter, so you come back stronger.")
         XCTAssertEqual(w.next?.planned, 0)
     }
 }

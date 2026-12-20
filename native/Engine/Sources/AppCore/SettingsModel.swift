@@ -17,7 +17,7 @@ public struct SettingsScreen {
     public static let main: [Row] = [
         Row("devices", "Devices & recovery", "Apple Health \u{00B7} how hard to push \u{00B7} body"),
         Row("display", "Display", "Theme \u{00B7} text size \u{00B7} units"),
-        Row("notifications", "Notifications", "Workout reminders \u{00B7} low Charge"),
+        Row("notifications", "Notifications", "Session reminders \u{00B7} low Charge"),
         Row("backup", "Backup & data", "Back up \u{00B7} restore \u{00B7} report a problem"),
         Row("about", "About", "Version \u{00B7} your data \u{00B7} terms"),
     ]

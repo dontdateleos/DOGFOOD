@@ -29,7 +29,7 @@ struct ChargeSnapshot: Codable {
     var nextCost: Int?      // what it will take off, priced as a typical one of its kind
     var lastPerf: String?   // "Lift scored 71": the last session's Performance score
     var link: String?       // "session" or "today"
-    var bedtime: String?    // "In bed by 22:35 for tomorrow's lift", when tomorrow is a hard day
+    var bedtime: String?    // "Bed by 22:35 for tomorrow's lift", when tomorrow is a hard day
     var bedtimeFrom: Double? // ms: from when to show it (seven in the evening)
     var updatedAt: Double?
 }
@@ -64,9 +64,9 @@ struct ChargeReading {
     init(_ snap: ChargeSnapshot?, at date: Date, unreadable: Bool = false) {
         let sameDay = snap?.day == ChargeReading.dayFormat.string(from: date)
         empty = unreadable ? "Can't read Uptempo"
-            : snap == nil ? "Nothing from Uptempo yet"
+            : snap == nil ? "Open Uptempo to fill this in"
             : !sameDay ? "Open Uptempo for today"
-            : "Waiting for this morning"
+            : "Fills in with last night\u{2019}s sleep"
 
         let linkHost = sameDay ? (snap?.link ?? "today") : "today"
         link = URL(string: "dogfood://\(linkHost)")!

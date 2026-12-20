@@ -24,14 +24,14 @@ extension RecoverScreen {
     /// "Tomorrow morning": the Charge your nights say a night of your need gives, and the bedtime
     /// for it; honest when there are too few nights or the hours have not clearly moved it.
     public static func tomorrowRow(plan: NightPlan, hm: (Double) -> String) -> Row {
-        let bed = plan.bed.map { ", lights out \($0)" } ?? ""
+        let bed = plan.bed.map { ", bed by \($0)" } ?? ""
         if let p = plan.pred, plan.predSure {
             return Row(key: "tomorrow", icon: "moon", title: "Tomorrow morning", sub: "If you sleep \(hm(plan.need))" + bed, value: "~\(JS.str(p))")
         }
         if plan.nights < 7 {
-            return Row(key: "tomorrow", icon: "moon", title: "Tomorrow morning", sub: "Needs 7 nights with a Charge (\(plan.nights) so far)", value: "-")
+            return Row(key: "tomorrow", icon: "moon", title: "Tomorrow morning", sub: "Fills in after a week \u{00B7} \(min(plan.nights, 7)) of 7", value: "")
         }
-        return Row(key: "tomorrow", icon: "moon", title: "Tomorrow morning", sub: "Hours have not clearly moved your Charge yet", value: "-")
+        return Row(key: "tomorrow", icon: "moon", title: "Tomorrow morning", sub: "Not enough nights to say yet", value: "")
     }
 
     // MARK: What would help
@@ -52,7 +52,7 @@ extension RecoverScreen {
     /// The input pulling today's number down most (by at least a point), and the one thing to do.
     public static func help(drivers: [ChargeWhy.Driver], plan: NightPlan, sessionDone: Bool) -> Help? {
         guard let d = drivers.first(where: { $0.pts <= -1 }) else { return nil }
-        let bed = plan.bed.map { "Lights out by \($0) tonight." } ?? "In bed at your usual time tonight."
+        let bed = plan.bed.map { "Bed by \($0) tonight." } ?? "In bed at your usual time tonight."
         let wake = plan.wake.map { "Up within half an hour of \($0) tomorrow, weekend too." } ?? "Up at the same time tomorrow, weekend too."
         func h(_ t: String, _ x: String, _ b: String? = nil, _ l: Link? = nil) -> Help { Help(title: t, text: x, button: b, link: l, driver: d.k, pts: d.pts) }
         let breathe = "A few minutes of slow breathing before bed helps you settle."
@@ -63,7 +63,7 @@ extension RecoverScreen {
         case "bedtime": return h("Your usual bedtime", "You went to bed late. " + bed, "Sleep", .sleep)
         case "regularity": return h("Same wake time", "Your wake time is moving around. " + wake, "Sleep", .sleep)
         case "fitFatigue": return h("An easy day", "Training is heavier than you have adapted to. Keep today light.", train, train == nil ? nil : .train)
-        case "form": return h("A lighter week", "Recent sessions came in under your trend. Ease off for a few days.", train, train == nil ? nil : .train)
+        case "form": return h("An easy week", "Recent sessions came in under your trend. Ease off for a few days.", train, train == nil ? nil : .train)
         case "localFatigue": return h("Mobility, not load", "The muscles today uses are still recovering. A mobility routine instead, or train something else.", "Mobility", .mobility)
         case "rhrAcute": return h("A breathing session", "Resting heart rate was high last night. " + breathe)
         case "rhrTrend": return h("A breathing session", "Resting heart rate is above your normal. " + breathe)
@@ -122,8 +122,9 @@ extension RecoverScreen {
         return Timing(bed: clock(mb), wake: clock(mw), bedSpread: spread(beds, mb), wakeSpread: spread(wakes, mw), nights: beds.count, lastBedOff: last.map { $0 - mb })
     }
 
-    public static func timingRow(_ t: Timing?) -> Row {
-        guard let t else { return Row(key: "timing", icon: "moon", title: "Sleep timing", sub: "Needs \(timingMinNights) nights with bed and wake times", value: "-") }
+    /// `nights`: nights with bed and wake times in the last fourteen (counted while it waits).
+    public static func timingRow(_ t: Timing?, nights: Int = 0) -> Row {
+        guard let t else { return Row(key: "timing", icon: "moon", title: "Sleep timing", sub: timingWait(nights: nights), value: "") }
         var sub = "Bed ~\(t.bed), up ~\(t.wake), \u{00B1}\(JS.str(JS.round(max(t.bedSpread, t.wakeSpread)))) min"
         if let o = t.lastBedOff, abs(o) >= 45 { sub = "Last night \(JS.str(JS.round(abs(o) / 5) * 5)) min \(o > 0 ? "late" : "early") \u{00B7} usual \(t.bed)" }
         return Row(key: "timing", icon: "moon", title: "Sleep timing", sub: sub, value: t.word)
@@ -148,7 +149,7 @@ extension RecoverScreen {
         var lines: [String] = []
         if let applied = records.object("autoAdjust:\(today)")?.object("applied") {
             for m in applied {
-                let l = (m.value["line"]?.string ?? "").trimmingCharacters(in: .whitespaces)
+                let l = Words.stored((m.value["line"]?.string ?? "").trimmingCharacters(in: .whitespaces))
                 if !l.isEmpty { lines.append(l) }
             }
         }
@@ -202,8 +203,8 @@ extension RecoverScreen {
         }
         if hurt.count > 3 { out[out.count - 1].sub += " \u{00B7} \(hurt.count - 3) more" }
         out.append(hurt.isEmpty
-            ? BodyRow(key: "injurylog", title: "Injuries", sub: "None. Log one and the plan works round it", value: "", link: .injuryLog)
-            : BodyRow(key: "injurylog", title: "Something else hurts", sub: "Log it and the plan works round it", value: "", link: .injuryLog))
+            ? BodyRow(key: "injurylog", title: "Injuries", sub: "None. Log a niggle and the plan works round it", value: "", link: .injuryLog)
+            : BodyRow(key: "injurylog", title: "Log a niggle", sub: "", value: "", link: .injuryLog))
         if let b = ["am", "pm"].compactMap({ records.object("weekplan:\(day.today):\($0)") }).first(where: { $0.string("type") == "mobility" }) {
             let done = loggedToday(records, day.today, types: ["mobility"])
             out.append(BodyRow(key: "mobility", title: PlannedWeek.title(b), sub: done ? "Done today" : "Planned today", value: "", link: .mobility))

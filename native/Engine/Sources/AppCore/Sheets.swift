@@ -316,7 +316,7 @@ public struct MorningCheckIn {
         public var charge: Double?
         public var band: Band.Mark?
         public var say: String?
-        /// "7h" or "7h 15", and its label ("Sleep · 80").
+        /// "7 h" or "7 h 15", and its label ("Sleep · 80").
         public var sleep: String, sleepLabel: String
         public var rhr: Double?
     }
@@ -370,7 +370,7 @@ public struct MorningCheckIn {
             let say = b.flatMap { Band.say["charge"]?[$0.k] }.map { "\($0.0). \($0.1)" }
             let ps = Pillars(day: day, records: records, content: content).scores()
             let m = Int(JS.round(h * 60))
-            summary = Summary(charge: charge, band: b, say: say, sleep: "\(m / 60)h" + (m % 60 != 0 ? " " + String(format: "%02d", m % 60) : ""),
+            summary = Summary(charge: charge, band: b, say: say, sleep: "\(m / 60) h" + (m % 60 != 0 ? " " + String(format: "%02d", m % 60) : ""),
                               sleepLabel: "Sleep" + (ps.sleep.map { " \u{00B7} \(JS.str(JS.round($0)))" } ?? ""),
                               rhr: e.number("restingHR").map(JS.round))
         } else { summary = nil }

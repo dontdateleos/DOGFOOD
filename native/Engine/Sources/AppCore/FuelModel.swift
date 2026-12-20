@@ -78,7 +78,7 @@ public struct FuelScreen {
     public func status(hydration hydra: Bool) -> (t: String, p: String) {
         let P = scores, cal = eff.cal, water = eff.water
         if cal == 0 && water == 0 { return ("Nothing logged yet", "Log a meal or some water.") }
-        if P.early || (firstDay && (hydra ? water : cal) > 0) { return ("Good start", "Your scores fill in as the day goes on.") }
+        if P.early || (firstDay && (hydra ? water : cal) > 0) { return ("Good start", "Fills in as you log.") }
         if hydra {
             if water > 0, let b = Band.say("hydration", P.hydration) { return (b.t, b.p) }
             return ("No water logged yet", "Add a glass and this fills in.")
@@ -87,7 +87,7 @@ public struct FuelScreen {
         if P.over { return ("Over target", "You are past today\u{2019}s calories.") }
         if P.ahead { return ("Ahead of pace", "Eating early is fine. Go lighter later.") }
         if let b = Band.say("fuel", P.fuel) { return (b.t, b.p) }
-        return ("Logged", "Your score fills in as the day goes on.")
+        return ("Logged", "Fills in as you log.")
     }
     func heroBand(hydration: Bool) -> Band.Mark? {
         if hydration { return Band.of(scores.hydration, early: calm, target: true) }
@@ -116,8 +116,8 @@ public struct FuelScreen {
         let P = scores
         if hydration {
             let hy = P.hydration
-            return [Row(key: "hscore", title: "Hydration score", sub: hy != nil ? "Against your pace so far" : (P.early ? "Fills in as the day goes on" : "Add water to see it"),
-                        value: hy.map(JS.str) ?? "-"),
+            return [Row(key: "hscore", title: "Hydration score", sub: hy != nil ? "Against your pace so far" : (P.early ? "Fills in as you log" : "Add water to see it"),
+                        value: hy.map(JS.str) ?? ""),
                     Row(key: "targets", title: "Water target", sub: waterSub, value: nil)]
         }
         var out: [Row] = []
@@ -133,7 +133,7 @@ public struct FuelScreen {
                        sub: meals > 0 ? "\(meals) meal\(meals > 1 ? "s" : ""), \(groupedNumber(eff.cal)) cal\(eff.fromHealth ? " with Health" : "")" : "Score, targets, macros", value: nil))
         if more {
             let sc = P.fuel
-            out.append(Row(key: "score", title: "Fuel score", sub: sc != nil ? "Against your pace so far" : (P.early ? "Fills in as the day goes on" : "Log a meal to see it"), value: sc.map(JS.str) ?? "-"))
+            out.append(Row(key: "score", title: "Fuel score", sub: sc != nil ? "Against your pace so far" : (P.early ? "Fills in as you log" : "Log a meal to see it"), value: sc.map(JS.str) ?? ""))
             // Energy availability only once it has a value (it feeds Charge either way); the body
             // trend lives under the weight chart on Progress.
             if let v = ea.ea { out.append(Row(key: "ea", title: "Energy availability", sub: "Last 7 days. 45 or more is ideal", value: JS.str(v))) }
@@ -207,7 +207,7 @@ public struct FuelScreen {
     public var weekLabels: [String] { days.map(Self.dayLetter) }
     public var weekBars: [Bars] {
         let cals = week.map(\.cal), ps = week.map { $0.hasProtein ? JS.round($0.protein) : 0 }, ws = week.map { $0.water / 1000 }
-        var out = [Bars(title: "Calories", note: cals.contains { $0 > 0 } ? "" : "Nothing logged", values: cals, labels: weekLabels, target: targets.cal,
+        var out = [Bars(title: "Calories", note: cals.contains { $0 > 0 } ? "" : "Fills in as you log meals", values: cals, labels: weekLabels, target: targets.cal,
                         text: cals.map { $0 > 0 ? groupedNumber($0) : "" })]
         if ps.contains(where: { $0 > 0 }) {
             out.append(Bars(title: "Protein", note: "", values: ps, labels: weekLabels, target: targets.protein, text: ps.map { $0 > 0 ? "\(JS.str($0)) g" : "" }))

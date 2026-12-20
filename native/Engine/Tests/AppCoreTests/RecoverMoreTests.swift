@@ -20,8 +20,8 @@ final class RecoverMoreTests: XCTestCase {
         XCTAssertEqual(s.help?.driver, "fitFatigue")
         XCTAssertEqual(s.help?.title, "An easy day")
         XCTAssertEqual(s.help?.link, .train)
-        XCTAssertEqual(s.session, .init(title: "Full body", lines: ["Readiness low", "-1 rep from a card you accepted", "Weights down 3.8% for today\u{2019}s Charge"]))
-        XCTAssertEqual(s.body.map(\.title), ["Left knee", "Something else hurts", "Mobility routine"])
+        XCTAssertEqual(s.session, .init(title: "Full body", lines: ["Charge low", "-1 rep from a card you accepted", "Weights down 3.8% for today\u{2019}s Charge"]))
+        XCTAssertEqual(s.body.map(\.title), ["Left knee", "Log a niggle", "Mobility routine"])
         XCTAssertEqual(s.body.map(\.value), ["3/10", "", ""])
         XCTAssertEqual(s.body.map(\.link), [.injuryCheck, .injuryLog, .mobility])
         XCTAssertEqual(s.body[2].sub, "Gentle range of motion for the left knee")
@@ -40,7 +40,7 @@ final class RecoverMoreTests: XCTestCase {
 
     func testNothingLoggedIsHonest() {
         let s = RecoverScreen(day: Self.day, records: RecordBag(), content: RecoverFuelTests.content)
-        XCTAssertEqual(s.rows(.charge).last, .init(key: "tomorrow", icon: "moon", title: "Tomorrow morning", sub: "Needs 7 nights with a Charge (0 so far)", value: "-"))
+        XCTAssertEqual(s.rows(.charge).last, .init(key: "tomorrow", icon: "moon", title: "Tomorrow morning", sub: "Fills in after a week \u{00B7} 0 of 7", value: ""))
         XCTAssertNil(s.help)
         XCTAssertNil(s.timing)
         XCTAssertNil(s.session)         // no Charge, no band: nothing to say about the session
@@ -101,7 +101,7 @@ final class RecoverMoreTests: XCTestCase {
             ("injury:2", #"{"id":"2","part":"Ankle","date":"2026-05-01","initialSeverity":3,"halfLife":10,"resolved":true}"#),
             ("weekplan:2026-06-17:pm", #"{"type":"mobility"}"#)])
         let b = RecoverScreen.body(records: r, day: Self.day, muscleFatigue: false)
-        XCTAssertEqual(b.map(\.title), ["Lower back", "Something else hurts", "Mobility"])
+        XCTAssertEqual(b.map(\.title), ["Lower back", "Log a niggle", "Mobility"])
         XCTAssertEqual(b[0].sub, "Checked today \u{00B7} 7 days")
         XCTAssertEqual(b[0].value, "5/10")
         XCTAssertEqual(b[2], .init(key: "mobility", title: "Mobility", sub: "Planned today", value: "", link: .mobility))

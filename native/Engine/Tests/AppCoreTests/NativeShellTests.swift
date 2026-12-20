@@ -80,7 +80,7 @@ final class NativeShellTests: XCTestCase {
     func testLiveSessionLines() {
         let sets: [(reps: Double?, weight: Double?, done: Bool)] = [(8, 60, true), (8, 62.5, false), (6, nil, false)]
         XCTAssertEqual(LiveSessionText.set(name: "Back squat", index: 0, sets: sets),
-                       .init(exercise: "Back squat", detail: "Set 1 of 3 \u{00B7} 8 \u{00D7} 60 kg", next: "Next \u{00B7} 8 \u{00D7} 62.5 kg"))
+                       .init(exercise: "Back squat", detail: "Set 1 of 3 \u{00B7} 60 kg \u{00D7} 8", next: "Next \u{00B7} 62.5 kg \u{00D7} 8"))
         XCTAssertEqual(LiveSessionText.set(name: "Back squat", index: 1, sets: sets)?.next, "Next \u{00B7} 6 reps")
         XCTAssertEqual(LiveSessionText.set(name: "", index: 2, sets: sets),
                        .init(exercise: "Set", detail: "Set 3 of 3 \u{00B7} 6 reps", next: "Last set of this lift"))
@@ -148,16 +148,16 @@ final class NativeShellTests: XCTestCase {
         XCTAssertEqual(a.bed, "21:50"); XCTAssertEqual(a.wake, "06:30"); XCTAssertEqual(a.pred, 70)
         XCTAssertEqual(a.kind, "lift"); XCTAssertEqual(a.title, "Upper body")
         XCTAssertEqual(ReminderTimes.bedtime(a, day: Self.day), Self.day.midnightMs("2026-06-17") + (21 * 60 + 50 - 30) * 60000)
-        XCTAssertEqual(ReminderTimes.bedtimeText(a).title, "In bed by 21:50")
+        XCTAssertEqual(ReminderTimes.bedtimeText(a).title, "Bed by 21:50")
         XCTAssertEqual(ReminderTimes.bedtimeText(a).body, "Tomorrow is Upper body. A night like that has you waking near 70.")
         let snap = WidgetSnapshot.build(Readings(day: Self.day, records: Self.records, content: Self.content), bedtime: a)
-        XCTAssertEqual(snap["bedtime"], .string("In bed by 21:50 for tomorrow\u{2019}s lift"))
+        XCTAssertEqual(snap["bedtime"], .string("Bed by 21:50 for tomorrow\u{2019}s lift"))
         // The note on Train: nothing before 19:00, the offer at 20:00, none once it is on or bedtime has passed.
         let mid = Self.day.midnightMs("2026-06-17")
         XCTAssertNil(BedtimeNote(a, day: Self.day, nowMs: mid + 18 * 3_600_000, records: rec))
         let n = BedtimeNote(a, day: Self.day, nowMs: mid + 20 * 3_600_000, records: rec)!
-        XCTAssertEqual(n.time, "In bed by 21:50"); XCTAssertEqual(n.forecast, "wake near 70"); XCTAssertEqual(n.remindAt, "21:20")
-        XCTAssertEqual(n.text, "Tomorrow is Upper body. You need about 8h asleep, you usually wake at 06:30 and spend about 40 min of the night awake.")
+        XCTAssertEqual(n.time, "Bed by 21:50"); XCTAssertEqual(n.forecast, "wake near 70"); XCTAssertEqual(n.remindAt, "21:20")
+        XCTAssertEqual(n.text, "Tomorrow is Upper body. You need about 8 h asleep, you usually wake at 06:30 and spend about 40 min of the night awake.")
         var on = rec; on.set(ReminderTimes.bedtimeKey, .object(obj(#"{"on":true}"#)))
         XCTAssertNil(BedtimeNote(a, day: Self.day, nowMs: mid + 20 * 3_600_000, records: on)!.remindAt)
         let late = BedtimeNote(a, day: Self.day, nowMs: mid + 22 * 3_600_000, records: rec)!
