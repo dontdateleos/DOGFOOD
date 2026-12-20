@@ -21,7 +21,11 @@ public enum Charge {
         public var health = false
         public init(label: String, pts: Double, at: Double? = nil, size: Double? = nil) { self.label = label; self.pts = pts; self.at = at; self.size = size }
     }
-    public struct Result: Equatable { public var charge: Double; public var start: Double; public var spent: Double; public var parts: [Part]; public var drainFactor: Double }
+    public struct Result: Equatable { public var charge: Double; public var start: Double; public var spent: Double; public var parts: [Part]; public var drainFactor: Double
+        public init(charge: Double, start: Double, spent: Double, parts: [Part], drainFactor: Double) {
+            self.charge = charge; self.start = start; self.spent = spent; self.parts = parts; self.drainFactor = drainFactor
+        }
+    }
 
     /// A run seen by Apple Health, as stored on the morning entry (appleRuns).
     public struct HealthRun: Decodable { public var durationMin: Double?; public var distanceKm: Double?; public var runType: String?; public var avgHR: Double?; public var startMs: Double?

@@ -389,7 +389,36 @@ public enum WidgetSnapshot {
         o["link"] = .string(link)
         if let a = bedtime { o["bedtime"] = .string("Bed by \(a.bed) for tomorrow\u{2019}s \(a.kind)") }
         o["bedtimeFrom"] = .number(day.midnightMs(t) + BedtimeAdvice.fromHour * 3_600_000)
+        let wakeMs = day.midnightMs(t) + wakeH * 3_600_000
+        o["line"] = .array(line(ch, wakeMs: wakeMs, nowMs: day.nowMs).flatMap { [JSONValue.number(Int(JS.round($0.ms / 60000))), .number(Int(JS.round($0.v)))] })
         return o
+    }
+
+    /* THE DAY SO FAR, for the widget's line: Charge from waking to now, as (minute since 1970, Charge)
+       pairs. Sessions with a time drop at that time; the drain with no time (steps, the day's load)
+       runs down evenly from waking to now; the long-day points are left out, as the widget adds them
+       by the clock. It ends on "base", the headline without the long day. */
+    public static func line(_ ch: Charge.Result, wakeMs: Double, nowMs: Double) -> [(ms: Double, v: Double)] {
+        let end = max(nowMs, wakeMs + 60_000)
+        let timed = ch.parts.filter { p in p.label != "long day" && (p.at ?? 0) > wakeMs && (p.at ?? 0) < end }
+            .sorted { ($0.at ?? 0) < ($1.at ?? 0) }
+        let steady = ch.parts.filter { $0.label != "long day" }.reduce(0) { $0 + $1.pts } - timed.reduce(0) { $0 + $1.pts }
+        let span = end - wakeMs
+        func value(_ ms: Double, dropped: Double) -> Double {
+            max(0, min(100, ch.start - steady * (ms - wakeMs) / span - dropped))
+        }
+        var out: [(ms: Double, v: Double)] = [(wakeMs, ch.start)]
+        var dropped = 0.0
+        for p in timed {
+            let at = p.at!
+            out.append((at, value(at, dropped: dropped)))
+            dropped += p.pts
+            // A session takes its points over about forty minutes, not in an instant.
+            let after = min(end, at + 40 * 60_000)
+            out.append((after, value(after, dropped: dropped)))
+        }
+        out.append((end, value(end, dropped: dropped)))
+        return out.filter { $0.ms <= end }
     }
 }
 

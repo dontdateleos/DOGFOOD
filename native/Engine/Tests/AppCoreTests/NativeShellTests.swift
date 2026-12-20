@@ -120,13 +120,31 @@ final class NativeShellTests: XCTestCase {
         // Not 14 scored nights with a hard day tomorrow in the sample: no bedtime line.
         XCTAssertNil(BedtimeAdvice(day: Self.day, records: Self.records, sr: r.sr))
         let snap = WidgetSnapshot.build(r, bedtime: nil)
+        // The day's line: waking at 07:00 on 12, flat to now (nothing spent).
+        let wakeMin = Int((Self.day.midnightMs("2026-06-17") + 7 * 3_600_000) / 60000)
+        let nowMin = Int(JS.round(max(Self.day.nowMs, Self.day.midnightMs("2026-06-17") + 7 * 3_600_000 + 60000) / 60000))
+        let lineText = "\(wakeMin),12,\(nowMin),12"
         // Charge 12, nothing spent; the long day starts 12 h after a 07:00 wake (19:00 Brisbane);
         // today's full-body session is still to do, priced at the typical 13.
         XCTAssertEqual(JSONWriter.compact(.object(snap)),
-                       #"{"day":"2026-06-17","charge":12,"base":12,"start":12,"drain":"","session":"Full body","longFrom":1781686800000,"longMax":6,"nextLabel":"Lift","nextCost":13,"link":"session","bedtimeFrom":1781686800000}"#)
+                       #"{"day":"2026-06-17","charge":12,"base":12,"start":12,"drain":"","session":"Full body","longFrom":1781686800000,"longMax":6,"nextLabel":"Lift","nextCost":13,"link":"session","bedtimeFrom":1781686800000,"line":[\#(lineText)]}"#)
         // A day with no reading sends only the day.
         let none = WidgetSnapshot.build(Readings(day: Self.day, records: RecordBag(), content: Self.content), bedtime: nil)
         XCTAssertEqual(JSONWriter.compact(.object(none)), #"{"day":"2026-06-17"}"#)
+    }
+
+    func testWidgetLineDropsAtSessions() {
+        // Made up: woke on 80 at 06:00, 10 points of steady drain, a lift at 09:00 for 12; now 12:00.
+        let wake = 1_000_000_000_000.0, h = 3_600_000.0
+        let ch = Charge.Result(charge: 58, start: 80, spent: 22,
+                               parts: [Charge.Part(label: "day", pts: 10), Charge.Part(label: "lift", pts: 12, at: wake + 3 * h),
+                                       Charge.Part(label: "long day", pts: 4)], drainFactor: 1)
+        let l = WidgetSnapshot.line(ch, wakeMs: wake, nowMs: wake + 6 * h)
+        XCTAssertEqual(l.map { $0.ms }, [wake, wake + 3 * h, wake + 3 * h + 40 * 60_000, wake + 6 * h])
+        XCTAssertEqual(l.map { JS.round($0.v) }, [80, 75, 62, 58])
+        // Before waking or with nothing spent: flat from wake.
+        let flat = WidgetSnapshot.line(Charge.Result(charge: 70, start: 70, spent: 0, parts: [], drainFactor: 1), wakeMs: wake, nowMs: wake - h)
+        XCTAssertEqual(flat.map { $0.v }, [70, 70])
     }
 
     func testBedtimeAdviceBeforeAHardDay() {

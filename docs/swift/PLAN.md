@@ -771,3 +771,8 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   confirm, selected states on chips, stats read as one; 44 pt targets on links, chips and •••; tab labels
   at dim; a gear for Settings. Reps-in-reserve chips left as they are (the scroll already ends well clear
   of the bar).
+- 2026-12-20: widget redesign, option D (owner's pick of four mock-ups). Ink card, the number in cream,
+  the mark in volt, and the day's Charge as a volt line from waking to now with a dotted line on to bed
+  that drops by the next session's cost. The snapshot gains `line` (minute, Charge pairs from
+  `WidgetSnapshot.line`: timed sessions drop over 40 min, untimed drain runs evenly, long day left to the
+  widget). Lock Screen: a capacity ring and a bar with "woke N" and the next line.

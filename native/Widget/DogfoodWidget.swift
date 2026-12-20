@@ -32,6 +32,7 @@ struct ChargeSnapshot: Codable {
     var bedtime: String?    // "Bed by 22:35 for tomorrow's lift", when tomorrow is a hard day
     var bedtimeFrom: Double? // ms: from when to show it (seven in the evening)
     var updatedAt: Double?
+    var line: [Double]?     // the day so far: minute since 1970, Charge, minute, Charge, …
 }
 
 /* One reading of the snapshot at a moment. The app cannot run in the background, so the clock
@@ -48,6 +49,10 @@ struct ChargeReading {
     let bedtime: String?    // only once the evening has started
     let link: URL
     let updatedAt: Date?
+    /* The day so far, ending on now (the long-day points included), and what the next session
+       will take off. Empty with no reading. */
+    let line: [(t: Date, v: Int)]
+    let nextCost: Int?
     /* Why there is no number, in words that say which of three it is: nothing ever reached the
        widget, a reading from another day, or today's reading not in yet. */
     let empty: String
@@ -79,7 +84,7 @@ struct ChargeReading {
             bedtime = nil
         }
         guard let s = snap, let c = s.charge, sameDay else {
-            charge = nil; start = nil; drain = ""; updatedAt = nil; next = nil
+            charge = nil; start = nil; drain = ""; updatedAt = nil; next = nil; line = []; nextCost = nil
             // Today's session still shows before there is a reading; yesterday's does not.
             session = sameDay ? snap?.session.flatMap { $0.isEmpty ? nil : $0 } : nil
             return
@@ -103,6 +108,19 @@ struct ChargeReading {
             next = nil
         }
         updatedAt = s.updatedAt.map { Date(timeIntervalSince1970: $0 / 1000) }
+        nextCost = next == nil ? nil : s.nextCost
+        var pts: [(t: Date, v: Int)] = []
+        let raw = s.line ?? []
+        var i = 0
+        while i + 1 < raw.count {
+            let t = Date(timeIntervalSince1970: raw[i] * 60)
+            if t <= date { pts.append((t, Int(raw[i + 1]))) }
+            i += 2
+        }
+        // The app's line ends where it last looked; the clock carries it on to now.
+        if let last = pts.last, last.t < date { pts.append((date, now)) }
+        else if !pts.isEmpty { pts[pts.count - 1].v = now }
+        line = pts
     }
 }
 
@@ -115,7 +133,12 @@ struct ChargeProvider: TimelineProvider {
     static let sample = ChargeSnapshot(day: ChargeReading.dayFormat.string(from: Date()), charge: 72, base: 72, start: 85,
                                        drain: "lift \u{2212}13", session: "Full body", longFrom: nil, longMax: nil,
                                        nextLabel: "Run", nextCost: 11, lastPerf: "Lift scored 71", link: "session",
-                                       bedtime: nil, bedtimeFrom: nil, updatedAt: nil)
+                                       bedtime: nil, bedtimeFrom: nil, updatedAt: nil, line: ChargeProvider.sampleLine)
+    /* Made up: woke on 85 three hours ago, a lift an hour ago. */
+    static var sampleLine: [Double] {
+        let now = Date().timeIntervalSince1970 / 60
+        return [now - 180, 85, now - 60, 83, now - 20, 72, now, 72]
+    }
     func placeholder(in context: Context) -> ChargeEntry {
         ChargeEntry(date: Date(), reading: ChargeReading(ChargeProvider.sample, at: Date()))
     }
@@ -286,85 +309,183 @@ struct ChargeView: View {
     @ViewBuilder var content: some View {
         switch family {
         case .accessoryCircular:
-            ZStack {
-                AccessoryWidgetBackground()
-                VStack(spacing: 3) {
-                    BatteryGlyph(level: r.charge).widgetAccentable()
-                    Text(chargeText).font(.system(size: 17, weight: .bold, design: .rounded))
-                }
+            // A ring that fills to the Charge, the number inside.
+            Gauge(value: Double(r.charge ?? 0), in: 0...100) {
+                Text("Charge")
+            } currentValueLabel: {
+                Text(chargeText).font(.system(size: 18, weight: .semibold))
             }
+            .gaugeStyle(.accessoryCircularCapacity)
+            .widgetAccentable()
             .dogfoodBackground(true)
         case .accessoryInline:
             Text(r.charge == nil ? r.empty
                  : "Charge \(chargeText)\(r.next.map { " \u{00B7} \($0)" } ?? r.session.map { " \u{00B7} \($0)" } ?? "")")
                 .dogfoodBackground(true)
         case .accessoryRectangular:
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Charge \(chargeText)").font(.headline).widgetAccentable()
-                if let line = subline { Text(line).font(.caption).lineLimit(1).minimumScaleFactor(0.8) }
-                if let s = lastLine { Text(s).font(.caption).lineLimit(1) }
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Charge \(chargeText)").font(.headline).widgetAccentable()
+                    Spacer(minLength: 4)
+                    if let st = r.start { Text("woke \(st)").font(.caption2).opacity(0.75) }
+                }
+                if r.charge != nil {
+                    Gauge(value: Double(r.charge ?? 0), in: 0...100) { EmptyView() }
+                        .gaugeStyle(.accessoryLinearCapacity)
+                }
+                if let s = lastLine ?? (r.charge == nil ? r.empty : nil) { Text(s).font(.caption).lineLimit(1).minimumScaleFactor(0.8) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .dogfoodBackground(true)
         case .systemMedium:
-            let rows: [String] = [subline, r.bedtime, r.next, r.lastPerf, r.session].compactMap { $0 }
-            ZStack(alignment: .topLeading) {
-                ContourCorner(ink: pal.ink)
-                HStack(alignment: .top, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Text("CHARGE").font(.system(size: 10, weight: .medium)).kerning(1.6).foregroundColor(pal.dim)
-                            BatteryGlyph(level: r.charge).foregroundColor(pal.dim).scaleEffect(0.7)
-                        }
-                        Text(chargeText).font(.system(size: 64, weight: .light)).foregroundColor(pal.ink)
-                        Spacer(minLength: 0)
-                        if let u = r.updatedAt {
-                            Text(u, style: .time).font(.system(size: 10)).foregroundColor(pal.dim)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(chargeText).font(.system(size: 52, weight: .ultraLight)).foregroundColor(Volt.cream)
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                        Text(kickerText).font(.system(size: 9, weight: .medium)).kerning(1.6).foregroundColor(Volt.dim)
+                    }
+                    Spacer(minLength: 8)
+                    VStack(alignment: .trailing, spacing: 3) {
+                        DogfoodMark().fill(Volt.volt).frame(width: 24, height: 12)
+                        Spacer().frame(height: 6)
+                        if let s = lastLine { accentLine(s).font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.8) }
+                        if r.charge != nil, !r.drain.isEmpty {
+                            Text(r.drain).font(.system(size: 11)).foregroundColor(Volt.faint).lineLimit(1).minimumScaleFactor(0.8)
                         }
                     }
-                    VStack(alignment: .leading, spacing: 0) {
-                        Spacer(minLength: 0)
-                        ForEach(Array(rows.prefix(4).enumerated()), id: \.offset) { item in
-                            let i = item.offset, line = item.element
-                            Rectangle().fill(pal.ink.opacity(0.25)).frame(height: 0.5)
-                            Text(line).font(.system(size: 12, weight: i == 0 ? .regular : .medium))
-                                .foregroundColor(i == 0 ? pal.dim : pal.ink).lineLimit(1).minimumScaleFactor(0.8)
-                                .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 5)
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                DogfoodMark().fill(pal.ink).frame(width: 30, height: 18)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                Spacer(minLength: 6)
+                if r.charge == nil {
+                    Text(r.empty).font(.system(size: 12)).foregroundColor(Volt.dim)
+                } else {
+                    DayLine(line: r.line, cost: r.nextCost).frame(height: 44)
+                    HStack {
+                        Text(r.line.first.map { Self.clock($0.t) } ?? "").font(.system(size: 9)).foregroundColor(Volt.faint)
+                        Spacer(); Text("now").font(.system(size: 9)).foregroundColor(Volt.faint)
+                        Spacer(); Text("bed").font(.system(size: 9)).foregroundColor(Volt.faint)
+                    }
+                    .padding(.top, 4)
+                }
             }
-            .dogfoodBackground(false, paper: pal.paper)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .dogfoodBackground(false, paper: Volt.ink)
         default:
-            ZStack(alignment: .topLeading) {
-                ContourCorner(ink: pal.ink)
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .center, spacing: 6) {
-                        Text("CHARGE").font(.system(size: 10, weight: .medium)).kerning(1.6).foregroundColor(pal.dim)
-                        BatteryGlyph(level: r.charge).foregroundColor(pal.dim).scaleEffect(0.7)
-                        Spacer(minLength: 0)
-                        DogfoodMark().fill(pal.ink).frame(width: 30, height: 18)
-                    }
-                    Text(chargeText).font(.system(size: 56, weight: .light)).foregroundColor(pal.ink)
-                    if let line = subline {
-                        Text(line).font(.system(size: 12)).foregroundColor(pal.dim).lineLimit(2).minimumScaleFactor(0.8)
-                    }
-                    Spacer(minLength: 0)
-                    if let s = lastLine {
-                        Text(s).font(.system(size: 12, weight: .medium)).foregroundColor(pal.ink).lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                    if let u = r.updatedAt {
-                        Text(u, style: .time).font(.system(size: 10)).foregroundColor(pal.dim)
-                    }
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .center) {
+                    Text(chargeText).font(.system(size: 46, weight: .ultraLight)).foregroundColor(Volt.cream)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                    Spacer(minLength: 4)
+                    DogfoodMark().fill(Volt.volt).frame(width: 22, height: 11)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(2)
+                Text("CHARGE").font(.system(size: 9, weight: .medium)).kerning(1.6).foregroundColor(Volt.dim).padding(.top, 2)
+                Spacer(minLength: 6)
+                if r.charge == nil {
+                    Text(r.empty).font(.system(size: 12)).foregroundColor(Volt.dim).lineLimit(3)
+                } else {
+                    DayLine(line: r.line, cost: r.nextCost).frame(height: 40)
+                }
+                Spacer(minLength: 6)
+                if let s = lastLine { accentLine(s).font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.7) }
             }
-            .dogfoodBackground(false, paper: pal.paper)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .dogfoodBackground(false, paper: Volt.ink)
+        }
+    }
+
+    var kickerText: String {
+        guard r.charge != nil, let st = r.start else { return "CHARGE" }
+        return "CHARGE \u{00B7} WOKE \(st)"
+    }
+
+    /* "Lift next → 49": the words dim, the number after the arrow in volt. */
+    func accentLine(_ s: String) -> Text {
+        if let range = s.range(of: "\u{2192} ") {
+            return Text(s[..<range.upperBound]).foregroundColor(Volt.cream.opacity(0.7))
+                + Text(s[range.upperBound...]).foregroundColor(Volt.volt)
+        }
+        return Text(s).foregroundColor(Volt.cream.opacity(0.7))
+    }
+
+    static let clockFormat: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_GB")
+        f.dateFormat = "HH:mm"
+        return f
+    }()
+    static func clock(_ d: Date) -> String { clockFormat.string(from: d) }
+}
+
+/* THE WIDGET'S COLOURS: the icon's volt on ink, cream for the number. The same in light and dark,
+   as the icon is. */
+enum Volt {
+    static let volt = Color(red: 0xD8 / 255, green: 0xFA / 255, blue: 0x36 / 255)
+    static let ink = Color(red: 0x0A / 255, green: 0x0A / 255, blue: 0x0A / 255)
+    static let cream = Color(red: 0xF3 / 255, green: 0xF0 / 255, blue: 0xE8 / 255)
+    static let dim = Color.white.opacity(0.5)
+    static let faint = Color.white.opacity(0.4)
+}
+
+/* THE DAY LINE: Charge from waking to now, filled underneath, a dot at now, then a dotted line on
+   to bedtime that drops by what the next session will cost. The day runs from waking to sixteen
+   hours later (or an hour past now, if later). */
+struct DayLine: View {
+    let line: [(t: Date, v: Int)]
+    let cost: Int?
+
+    var body: some View {
+        GeometryReader { g in
+            if let plot = Plot(line: line, cost: cost, size: g.size) {
+                plot.fill.fill(Volt.volt.opacity(0.14))
+                plot.past.stroke(Volt.volt, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                plot.ahead.stroke(Volt.volt, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, dash: [3, 4]))
+                Circle().fill(Volt.volt).frame(width: 7, height: 7).position(plot.now)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    /* The three paths, worked out once. */
+    struct Plot {
+        let past: Path, fill: Path, ahead: Path, now: CGPoint
+
+        init?(line: [(t: Date, v: Int)], cost: Int?, size: CGSize) {
+            guard let first = line.first, let last = line.last else { return nil }
+            let t0 = first.t.timeIntervalSince1970
+            let t1 = max(t0 + 16 * 3600, last.t.timeIntervalSince1970 + 3600)
+            let values = line.map { $0.v }
+            let low = min(values.min() ?? 0, last.v - (cost ?? 0)) - 10
+            let lo = Double(max(0, low))
+            let hi = Double(min(100, (values.max() ?? 100) + 4))
+            let w = size.width, h = size.height
+            func pt(_ t: Date, _ v: Int) -> CGPoint {
+                let fx = (t.timeIntervalSince1970 - t0) / (t1 - t0)
+                let fy = 1 - (Double(v) - lo) / max(1, hi - lo)
+                return CGPoint(x: CGFloat(fx) * w, y: CGFloat(fy) * h)
+            }
+            let start = pt(first.t, first.v)
+            let n = pt(last.t, last.v)
+            var p = Path()
+            p.move(to: start)
+            for item in line.dropFirst() { p.addLine(to: pt(item.t, item.v)) }
+            past = p
+            var f = p
+            f.addLine(to: CGPoint(x: n.x, y: h))
+            f.addLine(to: CGPoint(x: start.x, y: h))
+            f.closeSubpath()
+            fill = f
+            var a = Path()
+            a.move(to: n)
+            if let c = cost, c > 0 {
+                let afterY = pt(last.t, max(0, last.v - c)).y
+                a.addLine(to: CGPoint(x: n.x + (w - n.x) * 0.5, y: n.y))
+                a.addLine(to: CGPoint(x: n.x + (w - n.x) * 0.75, y: afterY))
+                a.addLine(to: CGPoint(x: w, y: afterY))
+            } else {
+                a.addLine(to: CGPoint(x: w, y: n.y))
+            }
+            ahead = a
+            now = n
         }
     }
 }
