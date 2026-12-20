@@ -98,7 +98,7 @@ struct RootView: View {
                         .launchIn(.lines)
                 }
                 TabBar(theme: theme, tab: app.tab) { pick($0) }.launchIn(.nav)
-                    .opacity(app.barCovered ? 0 : 1).allowsHitTesting(!app.barCovered)
+                    .opacity(showsTabBar ? 1 : 0).allowsHitTesting(showsTabBar)
                     // The bar stays at the bottom, under the keyboard, while the sheets above rise.
                     .ignoresSafeArea(.keyboard, edges: .bottom)
                 if let s = app.sheet {
@@ -213,6 +213,13 @@ extension RootView {
         case .build: BuildView(topInset: top)
         case .track: TrackView(topInset: top)
         }
+    }
+
+    /// The one rule for the tab bar: it shows on the five tab pages and nowhere else. A pushed page
+    /// (Settings and its pages, Plan's Goal, Block and Levels pages, Progress's lists and charts)
+    /// has a back button instead; sheets and the log sheet go over it.
+    var showsTabBar: Bool {
+        !app.barCovered && !app.settingsOpen && app.buildPage == nil && app.trackPage == nil
     }
 
     private func index(_ t: Tab) -> Int { Tab.allCases.firstIndex(of: t) ?? 0 }

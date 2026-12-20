@@ -6,8 +6,9 @@ import AppCore
    (Plan the week, Goals): an outlined back button, a smaller title, a hairline under the band.
    Plus the rows with a chevron, the round tick, the dashed pill and the toast they share. */
 
-/// Settings' band colour (yellow; it is no tab's).
-let settingsBand = Color(hex: 0xFFD23F)
+/// Settings' band colour: Plan's green (settings are part of planning; a sixth colour read as a
+/// sixth tab). One place to change it.
+let settingsBand = Tab.build.band
 
 extension Theme {
     /// Any band colour as the page shows it: full in White, 30% over the paper in Black.
@@ -34,7 +35,8 @@ struct BigPage<Content: View>: View {
                     BigPageTitle(theme: theme, title: title, subtitle: subtitle)
                     content()
                     Spacer(minLength: 28)
-                    Colophon(theme: theme).padding(.bottom, 80)
+                    // No tab bar on a pushed page (RootView.showsTabBar), so the line sits near the foot.
+                    Colophon(theme: theme).padding(.bottom, 40)
                 }
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
@@ -92,7 +94,9 @@ struct BigPageTop: View {
     }
 }
 
-/// The short sheet: a band 100 pt deep, an outlined back button, a 40 pt title, a hairline.
+/// A pushed page that is not a tab's (Plan the week, Goals, a block's week, Weight, the mobility
+/// test, the paywall): the same header as BigPage (band, round back button, the mark at the right,
+/// the big light title), laid out inside the safe area.
 struct SheetPage<Content: View>: View {
     let theme: Theme
     let band: Color
@@ -107,23 +111,17 @@ struct SheetPage<Content: View>: View {
           ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    RoundIconButton(kind: .back, theme: theme, action: back).padding(.leading, 14).padding(.top, 12)
-                    // The old app's page title: 34 pt light, spaced -1.7.
-                    Text(title).studio(34, 300, tracking: -1.7).foregroundStyle(theme.ink).padding(.leading, gutter + 1).padding(.top, -1)
-                        .lineBox(50).accessibilityAddTraits(.isHeader)
-                    Rule(theme: theme).padding(.top, 8)
+                    BigPageTop(theme: theme, back: back)
+                    BigPageTitle(theme: theme, title: title)
                     content()
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 40)
                 }
                 .frame(minHeight: geo.size.height - geo.safeAreaInsets.top, alignment: .top)
                 .background(alignment: .top) {
-                    VStack(spacing: 0) {
-                        theme.bandOf(band).frame(height: geo.safeAreaInsets.top + 66)
-                        LinearGradient(colors: [theme.bandOf(band), theme.paper], startPoint: .top, endPoint: .bottom).frame(height: 62)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.top, -geo.safeAreaInsets.top)
+                    BandBackground(color: theme.bandOf(band), paper: theme.paper,
+                                   solidEnd: geo.safeAreaInsets.top + 192, fadeEnd: geo.safeAreaInsets.top + 377)
+                        .padding(.top, -geo.safeAreaInsets.top)
                 }
             }
             .overlay(alignment: .top) {

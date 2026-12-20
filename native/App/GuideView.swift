@@ -19,31 +19,40 @@ struct GuideView: View {
     var body: some View {
         let theme = app.theme
         let g = app.model("guide") { BodyGuide(day: $0.day, records: $0.records, content: $0.content) }
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if let a = area { page(g, g.page(a), theme) } else { list(g, theme) }
-                Spacer(minLength: 40)
+        GeometryReader { geo in
+            let top = max(topInset, geo.safeAreaInsets.top)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if let a = area { page(g, g.page(a), theme) } else { list(g, theme) }
+                    Spacer(minLength: 40)
+                }
+                .padding(.top, top)
+                .foregroundStyle(theme.ink)
+                .background(alignment: .top) {
+                    BandBackground(color: theme.band(.build), paper: theme.paper, solidEnd: top + 192, fadeEnd: top + 377)
+                }
             }
-            .padding(.top, topInset)
-            .foregroundStyle(theme.ink)
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .ignoresSafeArea(edges: .top)
+            .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.build), height: top).ignoresSafeArea(edges: .top) }
         }
-        .scrollIndicators(.hidden)
-        .scrollDismissesKeyboard(.interactively)
         .background(theme.paper.ignoresSafeArea())
     }
 
-    private func sep(_ theme: Theme) -> Color { theme.mode == .white ? theme.ink.opacity(0.07) : theme.ink.opacity(0.92) }
+    /// The rows' dividers: the same weight in both themes.
+    private func sep(_ theme: Theme) -> Color { theme.line }
 
+    /// The pushed-page header every page has (BigPage): back, the mark, the big light title, a line under it.
     private func head(_ title: String, _ sub: String?, _ theme: Theme, back: @escaping () -> Void) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            RoundIconButton(kind: .back, theme: theme, action: back)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).studio(20, 300, tracking: -0.4)
-                if let sub, !sub.isEmpty { Text(sub).studio(14, 500) }
+        VStack(alignment: .leading, spacing: 0) {
+            BigPageTop(theme: theme, back: back)
+            BigPageTitle(theme: theme, title: title)
+            if let sub, !sub.isEmpty {
+                Text(sub).studio(14, 500).padding(.horizontal, gutter).padding(.top, 6).fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.top, 2)
         }
-        .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 4)
+        .padding(.bottom, 12)
     }
 
     // MARK: list
@@ -57,9 +66,9 @@ struct GuideView: View {
                     .font(.custom("Inter", size: 16).weight(.medium)).foregroundStyle(theme.ink)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
             }
-            .padding(.leading, 20).padding(.trailing, 16).frame(height: 46)
+            .frame(height: 46)
             .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
-            .padding(.horizontal, 16).padding(.top, 8)
+            .padding(.horizontal, gutter).padding(.top, 8)
             // The old app's Exercise library: Swap a lift in your plan (swapPlannedLift).
             Button { swapping = true } label: {
                 HStack {
@@ -67,16 +76,15 @@ struct GuideView: View {
                     Spacer()
                     RowChevron(theme: theme)
                 }
-                .padding(.leading, 20).padding(.trailing, 18).frame(height: 46).contentShape(Rectangle())
+                .frame(height: 46).contentShape(Rectangle())
             }
             .buttonStyle(.studio)
             .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, gutter)
             .sheet(isPresented: $swapping) { LiftSwapView().environment(app) }
             if !query.trimmingCharacters(in: .whitespaces).isEmpty {
                 results(g, theme)
             } else {
-                Rectangle().fill(theme.line).frame(height: 1).padding(.horizontal, 16).padding(.top, 14)
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Rotate sub-groups every").studio(14, 500)
                     HStack(spacing: 6) {
@@ -89,25 +97,25 @@ struct GuideView: View {
                         }
                     }
                 }
-                .padding(.horizontal, 30).padding(.top, 11).padding(.bottom, 24)
-                Rectangle().fill(theme.line).frame(height: 1).padding(.horizontal, 16)
+                .padding(.horizontal, gutter).padding(.top, 25).padding(.bottom, 24)
+                Rectangle().fill(theme.line).frame(height: 1).padding(.horizontal, gutter)
                 ForEach(Array(g.areas.enumerated()), id: \.element.area) { i, r in
                     Button { area = r.area; open = [] } label: {
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(r.name).studio(16, 500, tracking: -0.3)
-                                Text(r.sub).studio(14, 500).fixedSize(horizontal: false, vertical: true)
+                                // The "·" goes to the next line with the word after it, never left hanging.
+                                Text(r.sub.replacingOccurrences(of: " \u{00B7} ", with: " \u{00B7}\u{00A0}")).studio(14, 500).fixedSize(horizontal: false, vertical: true)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             RowChevron(theme: theme)
-                                .padding(.trailing, 18)
                         }
-                        .padding(.leading, 16).padding(.vertical, 13).frame(minHeight: 63)
+                        .padding(.vertical, 13).frame(minHeight: 63)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.studio)
                     .overlay(alignment: .bottom) { Rectangle().fill(sep(theme)).frame(height: i == g.areas.count - 1 ? 0 : 1) }
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, gutter)
                 }
             }
         }
@@ -117,7 +125,7 @@ struct GuideView: View {
         let hits = g.search(query)
         return VStack(alignment: .leading, spacing: 0) {
             if hits.isEmpty {
-                Text("Nothing matches.").studio(14, 500).padding(.horizontal, 32).padding(.top, 20)
+                Text("Nothing matches.").studio(14, 500).padding(.horizontal, gutter).padding(.top, 20)
             }
             ForEach(Array(hits.enumerated()), id: \.offset) { _, h in
                 Button { area = h.area; open = [h.name]; query = "" } label: {
@@ -126,11 +134,11 @@ struct GuideView: View {
                         Text(h.areaName).studio(14, 500)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16).padding(.vertical, 12).contentShape(Rectangle())
+                    .padding(.vertical, 12).contentShape(Rectangle())
                 }
                 .buttonStyle(.studio)
                 .overlay(alignment: .bottom) { Rectangle().fill(sep(theme)).frame(height: 1) }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, gutter)
             }
         }
     }
@@ -142,7 +150,7 @@ struct GuideView: View {
             head(p.title, p.subtitle, theme) { area = nil }
             Text("Sets a week are for the whole muscle, not each exercise. Tap an exercise for more.")
                 .studio(13, 500).opacity(0.75).fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 20).padding(.top, 14)
+                .padding(.horizontal, gutter).padding(.top, 14)
             if !p.subs.isEmpty {
                 ChipFlow(spacing: 6) {
                     ForEach(p.subs, id: \.self) { s in
@@ -153,7 +161,7 @@ struct GuideView: View {
                             .overlay(Capsule().stroke(now ? Color.clear : theme.ink.opacity(0.4), lineWidth: 1))
                     }
                 }
-                .padding(.horizontal, 16).padding(.top, 12)
+                .padding(.horizontal, gutter).padding(.top, 12)
             }
             ForEach(p.groups.filter(\.current), id: \.goal) { gr in goal(g, gr, theme) }
             let others = p.groups.filter { !$0.current }
@@ -197,13 +205,13 @@ struct GuideView: View {
     }
 
     private func h3(_ t: String) -> some View {
-        Text(t).studio(18, 500, tracking: -0.4).padding(.horizontal, 18).padding(.top, 22).padding(.bottom, 8)
+        Text(t).studio(18, 500, tracking: -0.4).padding(.horizontal, gutter).padding(.top, 22).padding(.bottom, 8)
     }
 
     private func card<C: View>(_ theme: Theme, @ViewBuilder _ c: () -> C) -> some View {
         c().frame(maxWidth: .infinity, alignment: .leading)
             .overlay(RoundedRectangle(cornerRadius: 18).stroke(theme.ink.opacity(0.25), lineWidth: 1))
-            .padding(.horizontal, 16)
+            .padding(.horizontal, gutter)
     }
 
     private func fold<C: View>(_ t: String, _ theme: Theme, @ViewBuilder _ c: () -> C) -> some View {
@@ -211,7 +219,7 @@ struct GuideView: View {
         let on = open.contains(key)
         return VStack(alignment: .leading, spacing: 0) {
             DisclosureRow(theme: theme, title: t, open: on) { if on { open.remove(key) } else { open.insert(key) } }
-                .padding(.horizontal, 18).frame(minHeight: 52)
+                .padding(.horizontal, gutter).frame(minHeight: 52)
                 .padding(.top, 14)
             if on { c() }
         }

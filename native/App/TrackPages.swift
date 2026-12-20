@@ -59,20 +59,25 @@ private struct TrackPageBody: View {
         let theme = app.theme
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                content(theme)
+                content(theme).environment(\.pageTab, bandTab)
                 Spacer(minLength: 60)
             }
             .padding(.top, topInset)
             .background(alignment: .top) {
-                BandBackground(color: theme.band(.track), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
+                BandBackground(color: theme.band(bandTab), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
             }
         }
-        .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.track), height: topInset) }
+        .overlay(alignment: .top) { StatusBarStrip(color: theme.band(bandTab), height: topInset) }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .ignoresSafeArea(edges: .top)
         .background(theme.paper.ignoresSafeArea())
     }
+
+    /// The band is the colour of the tab the page was opened from (Plan › Block › All blocks stays
+    /// Plan's green, Plan's weight card opens Weight in green); Charge is Recover's, so its page is
+    /// Recover blue wherever it opens from.
+    private var bandTab: Tab { seg == "metric:charge" ? .recover : app.tab }
 
     @ViewBuilder private func content(_ theme: Theme) -> some View {
         if seg == "all" || seg == "prs" {
@@ -221,6 +226,7 @@ private struct HistoryListPage: View {
 // MARK: - A Trends row's page
 
 private struct MetricDetailPage: View {
+    @Environment(\.pageTab) private var pageTab
     @Environment(AppModel.self) private var app
     let metric: TrackScreen.Metric
     @State private var period: MetricDetail.Period = .daily
@@ -252,7 +258,7 @@ private struct MetricDetailPage: View {
                         Text(big).studio(96, 300, tracking: -7.2).lineLimit(1).fixedSize()
                         if let u = d.unit { Text(u).studio(24, 400) }
                     }
-                    .foregroundStyle(theme.mode == .black ? theme.accent(.track) : theme.ink).frame(height: 81).padding(.leading, -4)
+                    .foregroundStyle(theme.mode == .black ? theme.accent(pageTab) : theme.ink).frame(height: 81).padding(.leading, -4)
                     .accessibilityElement(children: .ignore).accessibilityLabel(big + (d.unit.map { " " + $0 } ?? ""))
                     HStack(spacing: 12) {
                         if let dl = d.delta {
@@ -497,6 +503,7 @@ private struct WorkoutPageView: View {
 // MARK: - A lift's page
 
 private struct LiftPageView: View {
+    @Environment(\.pageTab) private var pageTab
     @Environment(AppModel.self) private var app
     let key: String
     let name: String
@@ -519,7 +526,7 @@ private struct LiftPageView: View {
                         Text(l.unit).studio(22, 500).fixedSize()
                     }
                     .fixedSize()
-                    .foregroundStyle(theme.mode == .black ? theme.accent(.track) : theme.ink)
+                    .foregroundStyle(theme.mode == .black ? theme.accent(pageTab) : theme.ink)
                     if let c = l.chip {
                         Text(c.text).studio(12, 500).foregroundStyle(c.good ? theme.paper : theme.ink)
                             .padding(.horizontal, 9).frame(height: 25)
@@ -696,5 +703,14 @@ private struct BlocksPageView: View {
             .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
             .padding(.horizontal, gutter).padding(.top, 12).rise(0)
         }
+    }
+}
+
+private struct PageTabKey: EnvironmentKey { static let defaultValue: Tab = .track }
+extension EnvironmentValues {
+    /// The tab whose colour a pushed Progress page wears (TrackPageBody.bandTab).
+    var pageTab: Tab {
+        get { self[PageTabKey.self] }
+        set { self[PageTabKey.self] = newValue }
     }
 }
