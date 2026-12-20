@@ -116,7 +116,7 @@ struct SkillPageView: View {
         } label: {
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
-                    Text(l.label.uppercased()).studio(12, 500).lineLimit(1).truncationMode(.tail).frame(width: 150, alignment: .leading)
+                    Text(l.label).studio(13, 500).lineLimit(1).truncationMode(.tail).frame(width: 150, alignment: .leading)
                     Spacer(minLength: 8)
                     HStack(spacing: l.active ? 9.5 : 10) {
                         ForEach(0..<l.rungs, id: \.self) { i in

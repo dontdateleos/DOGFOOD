@@ -787,7 +787,7 @@ private struct LiftsPageView: View {
                 ForEach(rows, id: \.key) { r in
                     Button { app.pushTrack("lift:\(r.key)|\(r.name)") } label: {
                         HStack {
-                            Text(r.name.uppercased()).studio(12, 500)
+                            Text(r.name).studio(13, 500)
                             Spacer()
                             Text(r.sub.uppercased()).studio(12, 500)
                         }
