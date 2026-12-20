@@ -6,7 +6,7 @@ public enum Words {
     static let swaps: [(String, String)] = [
         ("Readiness", "Charge"), ("readiness", "Charge"), ("recovery is down", "Charge is down"),
         ("Recovery score", "Charge"), ("recovery score", "Charge"),
-        ("Consider a deload week", "Time for an easy week?"), ("Hurt something", "Log a niggle"),
+        ("Consider a deload week", "Time for an easy week?"), ("Hurt something", "Log an injury"),
         ("Deload next week", "Easy week next"), ("a deload", "an easy week"), ("Deload week", "Easy week"), ("deload week", "easy week"), ("Deload", "Easy week"), ("deload", "easy week"),
     ]
     /// A stored line in today's words: "Readiness low" is "Charge low".

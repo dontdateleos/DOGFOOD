@@ -97,7 +97,7 @@ struct TrainView: View {
         .background(theme.paper)
         .overlay(alignment: .bottom) { if firstRun { Colophon(theme: theme).padding(.bottom, 81) } }
         .overlay(alignment: .top) { if !firstRun { ScrollGated(sc: sc) { stickyBar(theme, scrolled: $0.y) } } }
-        .overlay(alignment: .bottom) { if !firstRun && !app.trainWeek { ScrollGated(sc: sc) { fab(theme, heroButtonY: $0.heroY).padding(.bottom, 80) } } }
+        .overlay(alignment: .bottom) { if !firstRun && !app.trainWeek { ScrollGated(sc: sc) { fabLayer(theme, heroButtonY: $0.heroY) } } }
     }
 
     // MARK: the sticky bar, the floating button and the strip
@@ -116,6 +116,15 @@ struct TrainView: View {
 
     /// Space under the page: the strip's line, or enough that the floating button never covers the last row.
     private var footRoom: CGFloat { TrainMore.strip(app.today) != nil ? 68 : 180 }
+
+    /// The floating button with the paper fading in behind it over the tab bar, so the row under it
+    /// (Change today's plan) never shows round it.
+    @ViewBuilder private func fabLayer(_ theme: Theme, heroButtonY: CGFloat) -> some View {
+        ZStack(alignment: .bottom) {
+            if heroButtonY < topInset + 60 { BottomScrim(theme: theme, height: 110).padding(.bottom, 66).transition(.opacity) }
+            fab(theme, heroButtonY: heroButtonY).padding(.bottom, 80)
+        }
+    }
 
     /// logFab: once the hero's button has gone under the top, the button floats bottom right
     /// (Start, Resume, Edit, Log). Held on a planned lift not yet started, it logs the session as
@@ -149,7 +158,7 @@ struct TrainView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
         }
-        .padding(.leading, gutter).padding(.trailing, 16)
+        .padding(.horizontal, gutter)
         .animation(Motion.collapse.animation, value: show)
     }
 

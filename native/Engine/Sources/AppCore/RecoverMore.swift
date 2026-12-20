@@ -203,8 +203,8 @@ extension RecoverScreen {
         }
         if hurt.count > 3 { out[out.count - 1].sub += " \u{00B7} \(hurt.count - 3) more" }
         out.append(hurt.isEmpty
-            ? BodyRow(key: "injurylog", title: "Injuries", sub: "None. Log a niggle and the plan works round it", value: "", link: .injuryLog)
-            : BodyRow(key: "injurylog", title: "Log a niggle", sub: "", value: "", link: .injuryLog))
+            ? BodyRow(key: "injurylog", title: "Injuries", sub: "None. Log an injury and the plan works round it", value: "", link: .injuryLog)
+            : BodyRow(key: "injurylog", title: "Log an injury", sub: "", value: "", link: .injuryLog))
         if let b = ["am", "pm"].compactMap({ records.object("weekplan:\(day.today):\($0)") }).first(where: { $0.string("type") == "mobility" }) {
             let done = loggedToday(records, day.today, types: ["mobility"])
             out.append(BodyRow(key: "mobility", title: PlannedWeek.title(b), sub: done ? "Done today" : "Planned today", value: "", link: .mobility))

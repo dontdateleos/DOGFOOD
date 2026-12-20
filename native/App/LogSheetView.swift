@@ -297,8 +297,8 @@ struct LogSheetView: View {
                         app.trainSheet = .injuryLog
                     }
                 } label: {
-                    Text("Log a niggle".uppercased()).kicker().foregroundStyle(theme.ink)
-                        .accessibilityLabel("Log a niggle")
+                    Text("Log an injury".uppercased()).kicker().foregroundStyle(theme.ink)
+                        .accessibilityLabel("Log an injury")
                         .padding(.top, 22).padding(.trailing, gutter).padding(.leading, 12).padding(.bottom, 10)
                         .contentShape(Rectangle())
                 }

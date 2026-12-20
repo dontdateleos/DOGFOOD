@@ -234,7 +234,7 @@ struct BuildView: View {
                 }
                 .padding(.top, 14)
                 if pt.injuries.isEmpty {
-                    Text("None. Log a niggle and the plan works round it.").studio(14, 500).opacity(0.85).padding(.top, 10)
+                    Text("None. Log an injury and the plan works round it.").studio(14, 500).opacity(0.85).padding(.top, 10)
                 }
                 ForEach(pt.injuries, id: \.key) { r in
                     Button { app.trainSheet = .injuryCheck } label: {

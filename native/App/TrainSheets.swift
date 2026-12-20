@@ -535,7 +535,7 @@ struct InjuryLogSheet: View {
 
     var body: some View {
         let theme = app.theme
-        StudioSheetFrame(title: "Log a niggle", gap: 100, titleSize: 30, close: close) {
+        StudioSheetFrame(title: "Log an injury", gap: 100, titleSize: 30, close: close) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ask("Where does it hurt?", theme)
@@ -543,7 +543,7 @@ struct InjuryLogSheet: View {
                         .font(Inter.font(26, 500)).foregroundStyle(theme.ink)
                         .padding(.bottom, 8)
                         .overlay(alignment: .bottom) { Rule(theme: theme) }
-                        .padding(.leading, 22).padding(.top, 22)
+                        .padding(.top, 22)
                     // Tap to fill: the words the app knows.
                     TrainChipLayout(spacing: 6) {
                         ForEach(InjuryLog.areas, id: \.self) { a in
@@ -556,18 +556,18 @@ struct InjuryLogSheet: View {
                             .accessibilityAddTraits(on ? [.isSelected] : [])
                         }
                     }
-                    .padding(.leading, 22).padding(.top, 18)
+                    .padding(.top, 18)
                     ask("When did it start?", theme)
                     DatePicker("", selection: Binding(get: { Self.date(form.date) }, set: { form.date = AppDay.dayString($0, app.day.timeZone) }),
                                in: ...Self.date(app.day.today), displayedComponents: .date)
                         .labelsHidden().datePickerStyle(.compact).tint(theme.ink).environment(\.locale, Locale(identifier: "en_AU"))
-                        .padding(.leading, 22).padding(.top, 18)
+                        .padding(.top, 18)
                     ask("How bad is it, one to ten?", theme)
                     // The same chips as Injury check, one to ten.
                     ScaleChips(theme: theme, values: Array(1...10), picked: Int(form.severity), spoken: "How bad") { v in
                         form.severity = String(v)
                     }
-                    .padding(.leading, 22).padding(.top, 18)
+                    .padding(.top, 18)
                     ask("What kind of injury is it?", theme)
                     answers(InjuryLog.types, $form.type, theme)
                     ask("Which movement hurts?", theme)
@@ -585,11 +585,13 @@ struct InjuryLogSheet: View {
                         }
                         Text("Flares easily? Each line moves down one.").studio(13, 500).foregroundStyle(theme.dim)
                     }
-                    .padding(.top, 34).padding(.bottom, 24)
+                    .padding(.top, 34).padding(.bottom, 52)
                 }
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
+            // The rows fade out above Log it rather than being cut off by it.
+            .overlay(alignment: .bottom) { BottomScrim(theme: theme, height: 36, solid: 1) }
             // Log it, pinned at the foot.
             PillButton(title: "Log it", theme: theme, size: .wide, action: add)
                 .padding(.top, 12)
@@ -599,7 +601,7 @@ struct InjuryLogSheet: View {
     }
 
     private func ask(_ q: String, _ theme: Theme) -> some View {
-        Text(q).studio(26, 500).foregroundStyle(theme.ink).padding(.top, 42)
+        Text(q).studio(26, 300).foregroundStyle(theme.ink).padding(.top, 42)
     }
     private func answers(_ list: [(v: String, label: String)], _ sel: Binding<String>, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {

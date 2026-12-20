@@ -72,7 +72,7 @@ public enum EmptyText {
     /// A lift with no weights.
     public static let lift = "Fills in when you log it with a weight"
     /// Body › Injuries with none.
-    public static let injuries = "None. Log a niggle if something hurts"
+    public static let injuries = "None. Log an injury if something hurts"
     /// Week in review with no sessions.
     public static let review = "Fills in as you log sessions."
 }
