@@ -255,10 +255,10 @@ struct ContourCorner: View {
     }
 }
 
-/* The Uptempo mark: three leaves that rise and grow (UptempoMarkShape, native/Shared, the app's
-   own), fitted into the rect and centred. */
+/* The Uptempo mark: the contour lines (ContourMarkShape, native/Shared, the app's own), fitted
+   into the rect and centred, the lines never under 1.4 pt. */
 struct DogfoodMark: Shape {
-    func path(in rect: CGRect) -> Path { UptempoMarkShape().path(in: rect) }
+    func path(in rect: CGRect) -> Path { ContourMarkShape().path(in: rect) }
 }
 
 /* A battery, filled to the charge. Drawn rather than an SF Symbol so the fill is exact rather
@@ -354,7 +354,7 @@ struct ChargeView: View {
                     }
                     Spacer(minLength: 8)
                     VStack(alignment: .trailing, spacing: 3) {
-                        DogfoodMark().fill(Volt.volt).frame(width: 24, height: 12)
+                        DogfoodMark().fill(Volt.volt).frame(width: 18, height: 15)
                         Spacer().frame(height: 6)
                         if let s = lastLine { accentLine(s).font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.8) }
                         if r.charge != nil, !r.drain.isEmpty {
@@ -382,7 +382,7 @@ struct ChargeView: View {
                     Text(chargeText).font(.system(size: 46, weight: .ultraLight)).foregroundColor(Volt.cream)
                         .lineLimit(1).minimumScaleFactor(0.6)
                     Spacer(minLength: 4)
-                    DogfoodMark().fill(Volt.volt).frame(width: 22, height: 11)
+                    DogfoodMark().fill(Volt.volt).frame(width: 17, height: 14)
                 }
                 Text("CHARGE").font(.system(size: 9, weight: .medium)).kerning(1.6).foregroundColor(Volt.dim).padding(.top, 2)
                 Spacer(minLength: 6)

@@ -1,12 +1,21 @@
 import Foundation
 
 /* THE LAUNCH CURTAIN: "uptempo", the beat quickening. It starts on the launch image's picture (the
-   mark over UPTEMPO on ink, same size and place). The three leaves pop in turn, left to right, each
-   beat sooner than the last (300, 220, 160 ms apart), a light tick on each; on the fourth beat the
-   lockup shoots off up and to the right, the way the mark rises, and the ink opens behind it along
-   the leaves' slant, a volt edge leading, as the first screen rises in. About 1.3 s. A tap skips
-   it; Reduce Motion cross-fades instead. If the app is slow to draw, the leaves breathe on the last
-   beat until it is ready (CurtainClock). Deliberately not the web's curtain (PARITY.md).
+   contour mark over UPTEMPO, cream on ink, same size and place), every line drawn. Then the lines are
+   redrawn one after another, inner ring, middle ring, outer arc, top arc: a gap opens at a line's
+   start, runs along it and closes at its end, so the line behind it is drawn afresh. Each redraw
+   starts sooner than the last (240, 180, 135 then 100 ms apart) with a light tick, and each runs until
+   the next begins, so it reads as one pass outward, speeding up. On the fifth beat the lockup shoots
+   off up and to the right and the ink opens behind it along a 15° lean, a volt edge leading, as the
+   first screen rises in. About 1.3 s. A tap skips it; Reduce Motion cross-fades instead. If the app
+   is slow to draw, the lines pulse in turn, inner to outer, until it is ready (CurtainClock).
+
+   Why redraw rather than draw in from nothing: the launch image iOS shows before the app runs is a
+   still picture, and the curtain's first frame must be that picture exactly or the screen jumps. A
+   launch image with the whole mark (the icon you just tapped, carried on) and lines that are only
+   ever whole or one travelling gap short keeps every frame continuous with it; drawing in from
+   nothing would need a launch image without the mark, and the mark would blink off at first frame
+   or never be seen when Reduce Motion is on. Deliberately not the web's curtain (PARITY.md).
    All times in ms from the curtain's first frame. */
 public enum LaunchMotion {
     // MARK: the lockup, placed as the launch image places it
@@ -16,58 +25,66 @@ public enum LaunchMotion {
     /// The launch image (tools/build-launch.mjs) places it by the same rule.
     public static let unitsShare = 0.56, lift = 0.02
     public static let lockupW = 1033.2, lockupH = 509.8
-    /// Where the mark's 706 × 330 viewBox sits in the lockup; the letters are CurtainArt's.
-    public static let markBox = (x: 206.6, y: 0.0, w: 620.0, h: 289.8)
+    /// Where the mark's ink (UptempoMark.inkBounds) sits in the lockup, centred over the name; the
+    /// letters are CurtainArt's.
+    public static let markBox = (x: 344.4, y: 0.0, w: 344.4, h: 289.8)
     /// The lockup's width on a screen this wide, in points.
     public static func lockupWidth(screenW: Double) -> Double { screenW * unitsShare * lockupW / 1000 }
 
-    // MARK: 1 · the beats
+    // MARK: 1 · the beats: each line redrawn, sooner each time
 
-    /// Leaf i pops at beatMs(i): 140, 440, 660; the exit is the fourth beat, at 820. Each gap is
-    /// about three quarters of the one before (300, 220, 160): the tempo rising.
+    /// Line i (UptempoMark.lineNames: inner, middle, outer, top) is redrawn from beatMs(i): 140, 380,
+    /// 560, 695; the exit is the fifth beat, at 795. Each gap is three quarters of the one before
+    /// (240, 180, 135, 100): the tempo rising.
     public static let firstBeatMs: Double = 140
-    public static let beatGapsMs: [Double] = [300, 220, 160]
+    public static let beatGapsMs: [Double] = [240, 180, 135, 100]
+    /// One beat per line.
+    public static var lineCount: Int { beatGapsMs.count }
     public static func beatMs(_ i: Int) -> Double {
         firstBeatMs + beatGapsMs.prefix(max(0, min(i, beatGapsMs.count))).reduce(0, +)
     }
-    /// When the lockup leaves if the app is ready: the fourth beat.
-    public static var exitMs: Double { beatMs(3) }
-    /// One pop: up in 90 ms (fast out), back down past rest by 16 % in 150 ms, settled 130 ms later.
-    public static let popUp = MotionTiming(90, CubicBezier(0.2, 0.8, 0.3, 1))
-    public static let popDown = MotionTiming(150, CubicBezier(0.5, 0, 0.5, 1))
-    public static let popSettle = MotionTiming(130, CubicBezier(0.4, 0, 0.4, 1))
-    public static let popOvershoot = 0.16
-    public static var popMs: Double { popUp.ms + popDown.ms + popSettle.ms }
-    /// At the top of a pop a leaf is 18 % bigger and has moved 30 % of its height up its own slant.
-    public static let popScale = 0.18, popLift = 0.30
-    /// The leaves' slant: their sides lean 15° right of upright (skewX −34°, then −19°).
+    /// When the lockup leaves if the app is ready: the beat after the last line's.
+    public static var exitMs: Double { beatMs(lineCount) }
+    /// A line's redraw lasts until the next beat.
+    public static func redrawMs(_ i: Int) -> Double { beatGapsMs[max(0, min(i, beatGapsMs.count - 1))] }
+    /// The gap is 42 % of the line long; its front runs from the line's start to 142 % (so the back,
+    /// redrawing, reaches the end), slow-fast-slow.
+    public static let gapLength = 0.42
+    public static let redrawCurve = CubicBezier(0.45, 0, 0.55, 1)
+    /// The gap in line i `t` ms into the curtain, as fractions of the line's length from its start
+    /// (from < to), or nil while the line is whole: before its beat, after its redraw, and at the
+    /// instants the gap is only opening or closing.
+    public static func gap(line i: Int, atMs t: Double) -> (from: Double, to: Double)? {
+        let u = (t - beatMs(i)) / redrawMs(i)
+        guard u > 0, u < 1 else { return nil }
+        let front = redrawCurve(u) * (1 + gapLength)
+        let from = max(0, front - gapLength), to = min(1, front)
+        return to > from ? (from, to) : nil
+    }
+    /// The haptic on each line's beat and the exit (a light impact), a little stronger each time.
+    public static let beatIntensity: [Double] = [0.5, 0.62, 0.74, 0.87, 1]
+    /// CurtainClock's stages: 0…4 lines begun, then the exit, the ink opening (the launch-in), done.
+    public static var exitStage: Int { lineCount + 1 }
+    public static var inStage: Int { lineCount + 2 }
+    public static var doneStage: Int { lineCount + 3 }
+    /// The wipe's lean: its edge stands 15° right of upright.
     public static let slantDegrees = 15.0
-    /// Up the slant, in screen axes (y down): (sin 15°, −cos 15°).
+    /// Up the edge, in screen axes (y down): (sin 15°, −cos 15°).
     public static var slant: (x: Double, y: Double) {
         let a = slantDegrees * .pi / 180
         return (sin(a), -cos(a))
     }
-    /// A pop's shape `t` ms after its beat: 0 at rest, 1 at the top, −0.16 at the bottom of the settle.
-    public static func pop(atMs t: Double) -> Double {
-        if t <= 0 { return 0 }
-        let u = popUp.ms, d = popDown.ms, s = popSettle.ms
-        if t < u { return popUp.curve(t / u) }
-        if t < u + d { return 1 - (1 + popOvershoot) * popDown.curve((t - u) / d) }
-        if t < u + d + s { return -popOvershoot * (1 - popSettle.curve((t - u - d) / s)) }
-        return 0
-    }
-    /// The haptic on each beat and the exit (a light impact), a little stronger each time.
-    public static let beatIntensity: [Double] = [0.55, 0.7, 0.85, 1]
 
     // MARK: 2 · holding, when the app is slow
 
-    /// After the third beat, while the app is not ready, the leaves breathe in turn: each one 3 %
-    /// bigger and back over 70 % of a 720 ms cycle, 10 % of a cycle after the one before. The exit
-    /// waits for a cycle's end (all three at rest), and goes after 4 cycles whatever happens.
+    /// After the last line's beat, while the app is not ready, the lines pulse in turn: each one 35 %
+    /// thicker and back over 70 % of a 720 ms cycle, 10 % of a cycle after the one before (so the top
+    /// arc comes to rest just as the cycle ends). The exit waits for a cycle's end (all four at rest),
+    /// and goes after 4 cycles whatever happens.
     public static let holdCycleMs: Double = 720
-    public static let holdScale = 0.03
+    public static let holdWidth = 0.35
     public static let maxHoldCycles = 4
-    public static func breath(leaf i: Int, holdMs t: Double) -> Double {
+    public static func breath(line i: Int, holdMs t: Double) -> Double {
         guard t > 0 else { return 0 }
         let u = t.truncatingRemainder(dividingBy: holdCycleMs) / holdCycleMs - 0.1 * Double(i)
         guard u > 0, u < 0.7 else { return 0 }
@@ -84,7 +101,7 @@ public enum LaunchMotion {
 
     /// The lockup leaves at 20° above the horizontal, 1.6 screen widths in 320 ms, speeding up all
     /// the way (ease-in), growing 12 %; the rightmost piece first, the leftmost 50 ms later; the
-    /// letters 10 ms behind the leaves above them, fading out over the first 45 % of their move.
+    /// letters 10 ms behind the lines above them, fading out over the first 45 % of their move.
     public static let exit = MotionTiming(320, CubicBezier(0.6, 0, 0.9, 0.55))
     public static let exitDegrees = 20.0
     public static var exitDirection: (x: Double, y: Double) {
@@ -104,8 +121,8 @@ public enum LaunchMotion {
     /// A letter's opacity as it leaves.
     public static func letterOpacity(_ progress: Double) -> Double { 1 - min(1, max(0, progress * letterFade)) }
 
-    /// The ink opens from 70 ms after the exit, over 400 ms: its edge leans with the leaves, and
-    /// runs across the screen behind the lockup with a 14 pt volt band leading it.
+    /// The ink opens from 70 ms after the exit, over 400 ms: its edge leans 15°, and runs across the
+    /// screen behind the lockup with a 14 pt volt band leading it.
     public static let wipe = MotionTiming(400, delay: 70, CubicBezier(0.65, 0, 0.3, 1))
     public static let wipePad: Double = 40, wipeBand: Double = 14
     /// Across the edge (the edge's normal), pointing the way the ink goes: (cos 15°, sin 15°).
@@ -153,7 +170,7 @@ public enum LaunchMotion {
 
 /* The curtain's own clock. Fed each frame's time, it runs in ms from the first frame, but a frame
    that comes late counts as at most 50 ms (a hitch while the app builds its first screen pauses the
-   beat instead of skipping it). It also decides when the lockup leaves: on the fourth beat if the
+   beat instead of skipping it). It also decides when the lockup leaves: on the fifth beat if the
    last 6 frames came on time, else at the end of the first breathing cycle that finds them so (at
    most 4 cycles). `stage` counts what has happened, for the haptics and the launch-in. */
 public struct CurtainClock: Sendable {
@@ -194,22 +211,23 @@ public struct CurtainClock: Sendable {
         return ms
     }
 
-    /// How long the leaves have been breathing (0 while beating or once the exit starts).
+    /// How long the lines have been pulsing (0 while beating or once the exit starts).
     public var holdMs: Double {
         let end = exitAt ?? ms
         return max(0, min(ms, end) - LaunchMotion.exitMs)
     }
     /// ms since the exit started (negative before).
     public var sinceExit: Double { exitAt.map { ms - $0 } ?? -1 }
-    /// 0 to 3: beats played; 4: the exit started; 5: the ink is opening (the launch-in); 6: done.
+    /// 0 to 4: lines begun; 5 (exitStage): the exit started; 6 (inStage): the ink is opening (the
+    /// launch-in); 7 (doneStage): done.
     public var stage: Int {
         if let e = exitAt {
             let t = ms - e
-            if t >= LaunchMotion.exitTotalMs { return 6 }
-            if t >= LaunchMotion.launchInAtMs { return 5 }
-            return 4
+            if t >= LaunchMotion.exitTotalMs { return LaunchMotion.doneStage }
+            if t >= LaunchMotion.launchInAtMs { return LaunchMotion.inStage }
+            return LaunchMotion.exitStage
         }
-        return (0..<3).filter { ms >= LaunchMotion.beatMs($0) }.count
+        return (0..<LaunchMotion.lineCount).filter { ms >= LaunchMotion.beatMs($0) }.count
     }
-    public var done: Bool { stage == 6 }
+    public var done: Bool { stage == LaunchMotion.doneStage }
 }

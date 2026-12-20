@@ -3,13 +3,15 @@ import UIKit
 import AppCore
 
 /* THE LAUNCH CURTAIN, "uptempo" (LaunchMotion has the times, CurtainClock the clock). It starts on
-   the launch image's picture, Uptempo's mark over UPTEMPO on ink. The leaves pop in turn, left to
-   right, each beat sooner than the last, with a light tick each (Settings › Haptics); on the fourth
-   beat the lockup shoots off up and to the right and the ink opens behind it along the leaves'
-   slant, a volt edge leading; as it opens, AppModel.launchToken ticks and the band, the contour
-   lines, the first screen's rows and the tab bar rise in. If the app is slow to draw, the leaves
-   breathe on the last beat until it is ready. A touch skips it. Reduce Motion: the picture
-   cross-fades to the app. Only at a cold start (the curtain lives once, in RootView). */
+   the launch image's picture, Uptempo's contour mark over UPTEMPO, cream on ink, every line drawn
+   (so the first frame is the launch image exactly: see LaunchMotion). The lines are redrawn one
+   after another, inner ring, middle ring, outer arc, top arc, a gap running along each, every beat
+   sooner than the last, with a light tick each (Settings › Haptics); on the fifth beat the lockup
+   shoots off up and to the right and the ink opens behind it along a 15° lean, a volt edge leading;
+   as it opens, AppModel.launchToken ticks and the band, the contour lines, the first screen's rows
+   and the tab bar rise in. If the app is slow to draw, the lines pulse in turn until it is ready.
+   A touch skips it. Reduce Motion: the picture cross-fades to the app. Only at a cold start (the
+   curtain lives once, in RootView). */
 struct LaunchCurtain: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
@@ -35,9 +37,9 @@ struct LaunchCurtain: View {
             // Takes touches only while the lockup is on its beats: from the exit (when the ink
             // starts to open), after a skip, and all through the Reduce Motion fade, every touch
             // goes to the app; once it is done the curtain leaves the view tree altogether.
-            .allowsHitTesting(!reduce && tapped == nil && played < 4)
+            .allowsHitTesting(!reduce && tapped == nil && played < LaunchMotion.exitStage)
             // No clock or battery over the ink (dark text there): back as the wipe shows the app.
-            .statusBarHidden(tapped == nil && played < 5)
+            .statusBarHidden(tapped == nil && played < LaunchMotion.inStage)
             .accessibilityHidden(true)
             .task {
                 start = Date()
@@ -69,15 +71,15 @@ struct LaunchCurtain: View {
         }
     }
 
-    /// What each stage brings: a tick on each beat and on the exit, the launch-in as the ink opens.
+    /// What each stage brings: a tick on each line's beat and on the exit, the launch-in as the ink opens.
     private func advance(to stage: Int) {
         guard tapped == nil else { return }
-        if stage > played, (1...4).contains(stage), Haptics.enabled {
+        if stage > played, stage >= 1, stage <= LaunchMotion.exitStage, Haptics.enabled {
             tick.impactOccurred(intensity: LaunchMotion.beatIntensity[stage - 1])
             tick.prepare()
         }
-        if stage >= 5, played < 5 { app.launchToken += 1 }
-        if stage >= 6 { gone = true }
+        if stage >= LaunchMotion.inStage, played < LaunchMotion.inStage { app.launchToken += 1 }
+        if stage >= LaunchMotion.doneStage { gone = true }
         played = max(played, stage)
     }
 
@@ -92,13 +94,15 @@ struct LaunchCurtain: View {
 
     /// The letters' middles across the lockup, for who leaves first.
     private static let letterX: [Double] = CurtainArt.letters.map { Double($0.boundingRect.midX) }
+    /// Each line's middle in the mark's box, to grow it about and to place it in the stagger.
+    private static let lineMid: [CGPoint] = ContourMarkShape.lines.map { CGPoint(x: $0.boundingRect.midX, y: $0.boundingRect.midY) }
 
     private static func draw(_ gc: inout GraphicsContext, _ size: CGSize, _ c: CurtainClock) {
         let W = Double(size.width), H = Double(size.height)
         let volt = Color(hex: UptempoMark.volt), ink = Color(hex: UptempoMark.ink), cream = Color(hex: UptempoMark.cream)
         let t = c.sinceExit
 
-        // The ink (in both themes, as the launch image), opening along the slant behind a volt edge.
+        // The ink (in both themes, as the launch image), opening along the lean behind a volt edge.
         if t < 0 {
             gc.fill(Path(CGRect(origin: .zero, size: size)), with: .color(ink))
         } else {
@@ -114,23 +118,32 @@ struct LaunchCurtain: View {
         l.translateBy(x: W / 2 - w / 2, y: H / 2 - H * LaunchMotion.lift - w * LH / LW / 2)
         l.scaleBy(x: s, y: s)
         let dir = LaunchMotion.exitDirection, far = LaunchMotion.exitWidths * W / s
-        let sl = LaunchMotion.slant
 
-        let mb = LaunchMotion.markBox, v = UptempoMark.viewBox, k = mb.w / v.w
-        for (i, leaf) in UptempoMark.leaves.enumerated() {
-            let p0 = LaunchMotion.pop(atMs: c.ms - LaunchMotion.beatMs(i))
-            let breath = LaunchMotion.breath(leaf: i, holdMs: c.holdMs) * LaunchMotion.holdScale
-            let x = mb.x + (leaf.cx - v.x) * k
+        // The mark: the box's ink fitted into markBox, each line stroked on its own.
+        let mb = LaunchMotion.markBox, b = UptempoMark.inkBounds, k = mb.w / b.w
+        for i in 0..<min(LaunchMotion.lineCount, ContourMarkShape.lines.count) {
+            let mid = lineMid[i]
+            let x = mb.x + (Double(mid.x) - b.x) * k
             let e = t < 0 ? 0 : LaunchMotion.exitProgress(atMs: t, delayMs: LaunchMotion.exitDelayMs(x: x, letter: false))
-            let lift = LaunchMotion.popLift * leaf.h * p0
-            let sc = (1 + LaunchMotion.popScale * p0 + breath) * (1 + LaunchMotion.exitGrow * e)
+            let sc = 1 + LaunchMotion.exitGrow * e
             var p = l
             p.translateBy(x: dir.x * far * e, y: dir.y * far * e)
-            p.translateBy(x: mb.x, y: mb.y); p.scaleBy(x: k, y: k); p.translateBy(x: -v.x, y: -v.y)
-            p.translateBy(x: leaf.cx + sl.x * lift, y: leaf.cy + sl.y * lift)
+            p.translateBy(x: mb.x, y: mb.y)
+            p.scaleBy(x: k, y: k)
+            p.translateBy(x: -b.x, y: -b.y)
+            p.translateBy(x: mid.x, y: mid.y)
             p.scaleBy(x: sc, y: sc)
-            p.translateBy(x: -leaf.cx, y: -leaf.cy)
-            p.fill(UptempoMarkShape.leaf(i), with: .color(volt))
+            p.translateBy(x: -mid.x, y: -mid.y)
+            let pulse = 1 + LaunchMotion.holdWidth * LaunchMotion.breath(line: i, holdMs: c.holdMs)
+            let style = StrokeStyle(lineWidth: CGFloat(UptempoMark.strokeWidth * pulse), lineCap: .round, lineJoin: .round)
+            let line = ContourMarkShape.lines[i]
+            if let g = LaunchMotion.gap(line: i, atMs: c.ms) {
+                // The line with its travelling gap: drawn up to the gap's back, and on from its front.
+                if g.from > 0 { p.stroke(line.trimmedPath(from: 0, to: g.from), with: .color(cream), style: style) }
+                if g.to < 1 { p.stroke(line.trimmedPath(from: g.to, to: 1), with: .color(cream), style: style) }
+            } else {
+                p.stroke(line, with: .color(cream), style: style)
+            }
         }
         for (i, piece) in CurtainArt.letters.enumerated() {
             let e = t < 0 ? 0 : LaunchMotion.exitProgress(atMs: t, delayMs: LaunchMotion.exitDelayMs(x: letterX[i], letter: true))

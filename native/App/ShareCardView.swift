@@ -38,7 +38,8 @@ enum ShareCardArt {
             y += 40
             for t in c.lines.prefix(4) { text(t, font("Inter-Regular", 44), ink.withAlphaComponent(0.85), kern: 0, x: 80, baseline: y); y += 64 }
             // The mark and the name, bottom left.
-            let mark = LogoMark().path(in: CGRect(x: 80, y: H - 207, width: 150, height: 150 * 330 / 706))
+            // The contour mark 96 tall (lines 4 px), its foot where the old mark's was.
+            let mark = LogoMark().path(in: CGRect(x: 80, y: H - 233, width: 96 * 965.3 / 812.4, height: 96))
             g.addPath(mark.cgPath); g.setFillColor(ink.cgColor); g.fillPath()
             text("UPTEMPO", font("Inter-Medium", 30), dim, kern: 4, x: 80, baseline: H - 80)
         }

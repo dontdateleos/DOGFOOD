@@ -208,43 +208,57 @@ final class FigureStageTests: XCTestCase {
 
 final class LaunchMotionTests: XCTestCase {
     func testTheBeatQuickens() {
-        XCTAssertEqual((0...3).map(LaunchMotion.beatMs), [140, 440, 660, 820])
-        XCTAssertEqual(LaunchMotion.exitMs, 820)
-        // Each gap shorter than the one before, by about a quarter.
+        XCTAssertEqual((0...4).map(LaunchMotion.beatMs), [140, 380, 560, 695, 795])
+        XCTAssertEqual(LaunchMotion.exitMs, 795)
+        // One beat per line of the mark, each gap shorter than the one before, by about a quarter.
+        XCTAssertEqual(LaunchMotion.lineCount, UptempoMark.lineCount)
         let g = LaunchMotion.beatGapsMs
-        for i in 1..<g.count { XCTAssertLessThan(g[i], g[i - 1]); XCTAssertEqual(g[i] / g[i - 1], 0.73, accuracy: 0.03) }
-        XCTAssertEqual(LaunchMotion.beatIntensity.count, 4)
+        for i in 1..<g.count { XCTAssertLessThan(g[i], g[i - 1]); XCTAssertEqual(g[i] / g[i - 1], 0.75, accuracy: 0.02) }
+        // A tick on each line and on the exit, each a little stronger.
+        XCTAssertEqual(LaunchMotion.beatIntensity.count, LaunchMotion.lineCount + 1)
+        XCTAssertEqual(LaunchMotion.beatIntensity, LaunchMotion.beatIntensity.sorted())
+        XCTAssertEqual(LaunchMotion.beatIntensity.last, 1)
     }
 
-    func testOnePop() {
-        XCTAssertEqual(LaunchMotion.pop(atMs: 0), 0)
-        XCTAssertEqual(LaunchMotion.pop(atMs: 90), 1, accuracy: 1e-9)
-        XCTAssertGreaterThan(LaunchMotion.pop(atMs: 45), 0.7)                        // fast out
-        XCTAssertEqual(LaunchMotion.pop(atMs: 240), -0.16, accuracy: 1e-9)            // the overshoot
-        XCTAssertEqual(LaunchMotion.pop(atMs: 370), 0, accuracy: 1e-9)
-        XCTAssertEqual(LaunchMotion.popMs, 370)
-        let low = stride(from: 0.0, through: 400, by: 5).map(LaunchMotion.pop).min()!
-        XCTAssertEqual(low, -0.16, accuracy: 0.01)
-        // Up the slant: up and a little right.
-        XCTAssertEqual(LaunchMotion.slant.x, 0.2588, accuracy: 1e-4)
-        XCTAssertEqual(LaunchMotion.slant.y, -0.9659, accuracy: 1e-4)
-    }
-
-    func testTheSlantIsTheLeaves() {
-        // A leaf's side (0, 1) through skewX(−34°) then rotate(−19°) leans 15° from upright.
-        let k = tan(-34 * Double.pi / 180), t = -19 * Double.pi / 180
-        let x = cos(t) * k - sin(t), y = sin(t) * k + cos(t)
-        XCTAssertEqual(atan2(-x, y) * 180 / .pi, LaunchMotion.slantDegrees, accuracy: 0.3)
+    func testOneRedraw() {
+        // Whole before its beat and from the next beat on.
+        XCTAssertNil(LaunchMotion.gap(line: 0, atMs: 140))
+        XCTAssertNil(LaunchMotion.gap(line: 0, atMs: 380))
+        XCTAssertNil(LaunchMotion.gap(line: 1, atMs: 300))
+        // The inner ring halfway through its redraw: the gap's front at 71 %, its back at 29 %.
+        let mid = try! XCTUnwrap(LaunchMotion.gap(line: 0, atMs: 260))
+        XCTAssertEqual(mid.to, 0.71, accuracy: 1e-9); XCTAssertEqual(mid.from, 0.29, accuracy: 1e-9)
+        // It opens at the start and closes at the end, never longer than 42 % of the line.
+        var last = (from: -1.0, to: -1.0)
+        for ms in stride(from: 141.0, to: 380, by: 1) {
+            let g = try! XCTUnwrap(LaunchMotion.gap(line: 0, atMs: ms))
+            XCTAssertLessThanOrEqual(g.to - g.from, LaunchMotion.gapLength + 1e-9)
+            XCTAssertGreaterThanOrEqual(g.from, last.from); XCTAssertGreaterThanOrEqual(g.to, last.to)
+            XCTAssertTrue(g.from >= 0 && g.to <= 1 && g.from < g.to)
+            last = g
+        }
+        XCTAssertEqual(try XCTUnwrap(LaunchMotion.gap(line: 0, atMs: 142)).from, 0)
+        XCTAssertEqual(try XCTUnwrap(LaunchMotion.gap(line: 0, atMs: 379)).to, 1)
+        // One line at a time: no two lines have a gap at once.
+        for ms in stride(from: 0.0, through: 900, by: 5) {
+            XCTAssertLessThanOrEqual((0..<4).filter { LaunchMotion.gap(line: $0, atMs: ms) != nil }.count, 1)
+        }
+        // The top arc's redraw is the shortest and ends on the exit.
+        XCTAssertNotNil(LaunchMotion.gap(line: 3, atMs: 745))
+        XCTAssertNil(LaunchMotion.gap(line: 3, atMs: LaunchMotion.exitMs))
     }
 
     func testTheExitAndTheWipe() {
-        // The big leaf (right) goes first, U last; letters a touch after.
+        // The rightmost piece goes first, U last; letters a touch after.
         XCTAssertEqual(LaunchMotion.exitDelayMs(x: LaunchMotion.lockupW, letter: false), 0)
         XCTAssertEqual(LaunchMotion.exitDelayMs(x: 0, letter: true), 60)
         XCTAssertEqual(LaunchMotion.exitProgress(atMs: 0, delayMs: 0), 0)
         XCTAssertEqual(LaunchMotion.exitProgress(atMs: 320, delayMs: 0), 1)
         XCTAssertLessThan(LaunchMotion.exitProgress(atMs: 160, delayMs: 0), 0.3)    // speeding up
         XCTAssertEqual(LaunchMotion.letterOpacity(0), 1); XCTAssertEqual(LaunchMotion.letterOpacity(0.5), 0)
+        // The edge leans 15°: up it is up and a little right.
+        XCTAssertEqual(LaunchMotion.slant.x, 0.2588, accuracy: 1e-4)
+        XCTAssertEqual(LaunchMotion.slant.y, -0.9659, accuracy: 1e-4)
         // The ink covers the screen until 70 ms in, and has left its far corner by the end.
         let far = LaunchMotion.wipeNormal.x * 390 + LaunchMotion.wipeNormal.y * 844
         XCTAssertEqual(far, 595.1, accuracy: 0.1)
@@ -252,16 +266,17 @@ final class LaunchMotionTests: XCTestCase {
         XCTAssertEqual(LaunchMotion.wipeEdge(atMs: 470, screenW: 390, screenH: 844) - LaunchMotion.wipeBand, far + 40, accuracy: 1e-9)
         XCTAssertEqual(LaunchMotion.exitTotalMs, 480)
         // About 1.3 s in all.
-        XCTAssertEqual(LaunchMotion.exitMs + LaunchMotion.exitTotalMs, 1300)
+        XCTAssertEqual(LaunchMotion.exitMs + LaunchMotion.exitTotalMs, 1275)
     }
 
     func testTheClockOnTime() {
         var c = CurtainClock()
         var stages: [Int] = []
         for f in 0...200 { c.tick(nowMs: 5000 + Double(f) * 1000 / 60); stages.append(c.stage) }
-        XCTAssertEqual(c.exitAt, 820)
+        XCTAssertEqual(c.exitAt, 795)
         XCTAssertTrue(c.done)
-        XCTAssertEqual(Array(Set(stages)).sorted(), [0, 1, 2, 3, 4, 5, 6])
+        XCTAssertEqual(Array(Set(stages)).sorted(), Array(0...LaunchMotion.doneStage))
+        XCTAssertEqual([LaunchMotion.exitStage, LaunchMotion.inStage, LaunchMotion.doneStage], [5, 6, 7])
         XCTAssertEqual(c.holdMs, 0)
     }
 
@@ -285,13 +300,18 @@ final class LaunchMotionTests: XCTestCase {
             c.tick(nowMs: now)
             if c.ms > 1000 && c.exitAt == nil { XCTAssertGreaterThan(c.holdMs, 0) }
         }
-        // It left at the end of a breathing cycle, after 2000.
+        // It left at the end of a pulsing cycle, after 2000.
         let e = try! XCTUnwrap(c.exitAt)
         XCTAssertGreaterThan(e, 2000)
-        XCTAssertEqual((e - 820).truncatingRemainder(dividingBy: 720), 0, accuracy: 1e-9)
-        // At a cycle's end every leaf is at rest.
-        for leaf in 0..<3 { XCTAssertEqual(LaunchMotion.breath(leaf: leaf, holdMs: 720), 0, accuracy: 1e-9) }
-        XCTAssertGreaterThan(LaunchMotion.breath(leaf: 0, holdMs: 252), 0.99)
+        XCTAssertEqual((e - 795).truncatingRemainder(dividingBy: 720), 0, accuracy: 1e-9)
+        // At a cycle's end every line is at rest; they pulse in turn, inner first.
+        for line in 0..<4 {
+            XCTAssertEqual(LaunchMotion.breath(line: line, holdMs: 720), 0, accuracy: 1e-9)
+            XCTAssertEqual(LaunchMotion.breath(line: line, holdMs: 719.9), 0, accuracy: 1e-3)
+        }
+        XCTAssertGreaterThan(LaunchMotion.breath(line: 0, holdMs: 252), 0.99)
+        XCTAssertGreaterThan(LaunchMotion.breath(line: 3, holdMs: 468), 0.99)
+        XCTAssertEqual(LaunchMotion.breath(line: 3, holdMs: 100), 0)
     }
 
     func testNeverHoldsForever() {
@@ -300,14 +320,18 @@ final class LaunchMotionTests: XCTestCase {
         c.tick(nowMs: now)
         // Every frame late: never "ready".
         while !c.done && c.ms < 10000 { now += 45; c.tick(nowMs: now) }
-        XCTAssertEqual(c.exitAt, 820 + 4 * 720)
+        XCTAssertEqual(c.exitAt, 795 + 4 * 720)
         XCTAssertTrue(c.done)
     }
 
     func testAHeldFrame() {
-        XCTAssertNil(CurtainClock(fixedAt: 500).exitAt)
-        XCTAssertEqual(CurtainClock(fixedAt: 500).stage, 2)
-        XCTAssertEqual(CurtainClock(fixedAt: 1000).sinceExit, 180)
+        // -PMCurtainMs 450: the middle ring mid-redraw, the exit not yet decided.
+        XCTAssertNil(CurtainClock(fixedAt: 450).exitAt)
+        XCTAssertEqual(CurtainClock(fixedAt: 450).stage, 2)
+        XCTAssertNotNil(LaunchMotion.gap(line: 1, atMs: 450))
+        // 0 is the launch image: every line whole.
+        XCTAssertTrue((0..<4).allSatisfy { LaunchMotion.gap(line: $0, atMs: 0) == nil })
+        XCTAssertEqual(CurtainClock(fixedAt: 1000).sinceExit, 205)
         var c = CurtainClock(fixedAt: 300); c.tick(nowMs: 1); c.tick(nowMs: 99)
         XCTAssertEqual(c.ms, 300)
     }

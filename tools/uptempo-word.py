@@ -9,8 +9,9 @@ copy of it draws from the JSON this writes: the launch images, the web app's lau
 also writes). Outlines, not
 the font, so neither app has to load Unbounded to show its own name.
 
-Units: the lockup is 1033.2 wide and 509.8 tall. The mark's viewBox (tools/uptempo-mark.mjs) sits in
-the box `mark`; the name is Unbounded 800 at 160 units (16 % of 1000), letter-spacing 0.01em, its
+Units: the lockup is 1033.2 wide and 509.8 tall. The mark's ink (the contour lines of
+tools/art/uptempo-contours.json, 965.3 x 812.4 from (32.5, 62.8) in their 1024 box) fills the box `mark`,
+centred over the name, as tall as the old three-leaf mark was (2026-12-20); the name is Unbounded 800 at 160 units (16 % of 1000), letter-spacing 0.01em, its
 baseline at `baseline`. The letters' x are where Chromium set them (kerning included) when the
 launch page was first drawn with the font, scaled to these units.
 """
@@ -30,7 +31,7 @@ SIZE = 160.0
 BASELINE = 489.8
 X = [0.0, 143.02, 276.12, 410.35, 540.43, 742.8, 876.4]
 LOCKUP = {'w': 1033.2, 'h': 509.8}
-MARK = {'x': 206.6, 'y': 0.0, 'w': 620.0, 'h': 289.8}
+MARK = {'x': 344.4, 'y': 0.0, 'w': 344.4, 'h': 289.8}
 
 
 class Rounded(SVGPathPen):
@@ -63,7 +64,7 @@ def main():
     swift = ['import SwiftUI', 'import AppCore', '',
              '/* The launch curtain\'s name (window.__curtain in index.html): UPTEMPO, one path per letter (Unbounded',
              '   800 outlines), in the lockup\'s 1033.2 x 509.8 units (LaunchMotion.lockupW, lockupH); the mark is',
-             '   UptempoMarkShape in LaunchMotion.markBox. Written by tools/uptempo-word.py from',
+             '   ContourMarkShape in LaunchMotion.markBox. Written by tools/uptempo-word.py from',
              '   tools/art/uptempo-word.json; do not edit by hand. */',
              'enum CurtainArt {',
              '    static let letters: [Path] = [']

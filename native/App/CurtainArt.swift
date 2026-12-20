@@ -3,7 +3,7 @@ import AppCore
 
 /* The launch curtain's name (window.__curtain in index.html): UPTEMPO, one path per letter (Unbounded
    800 outlines), in the lockup's 1033.2 x 509.8 units (LaunchMotion.lockupW, lockupH); the mark is
-   UptempoMarkShape in LaunchMotion.markBox. Written by tools/uptempo-word.py from
+   ContourMarkShape in LaunchMotion.markBox. Written by tools/uptempo-word.py from
    tools/art/uptempo-word.json; do not edit by hand. */
 enum CurtainArt {
     static let letters: [Path] = [

@@ -11,8 +11,8 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 D = os.path.join(ROOT, 'docs/swift/screens/curtain')
 OUT = os.path.join(ROOT, 'docs/swift/screens/curtain-sheet.png')
-# The sheet's frames: the picture, each beat's top (140 + 90, 440 + 90, 660 + 90), the exit, the wipe.
-PICK = [0, 150, 240, 330, 450, 540, 600, 690, 750, 840, 900, 960, 1020, 1080, 1140, 1200, 1260, 1320]
+# The sheet's frames: the picture, each line's redraw (beats at 140, 380, 560, 695), the exit (795), the wipe.
+PICK = [0, 180, 270, 330, 420, 480, 540, 600, 630, 690, 720, 750, 810, 870, 960, 1050, 1140, 1260]
 ms = lambda f: int(re.findall(r'f(\d+)\.png$', f)[0])
 frames = sorted(glob.glob(os.path.join(D, 'f*.png')), key=ms)
 have = {ms(f): f for f in frames}

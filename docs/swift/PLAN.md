@@ -812,3 +812,12 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   keeps an undo copy, race day is a date picker, Session done stops redrawing after its intro.
   447 tests.
 - 2026-12-20: engine audit fixes (all but units). Bent stored dates, "nan"/"inf" text and odd array items can no longer crash or hang a launch (Day helpers total, bad-date records left out of RecordBag, plain-decimal number reading); RecordBag gives a changed copy its own decode cache; coach plans' dates checked strictly and coach sessions left alone by the purge, Rebalance and Top up; sleep debt against the learned need; jet lag noted on each open (DayOpen, which also prunes old today-only records); Health's second run and deleted food; per-day fuel targets; first link Keep both keeps the phone's edits; a Restore never turns sample mode on or mixes with it; wake clock, 0 kg, DST decay. Engine side only: own calorie target below the floor flagged (Targets.floorWarning), run minutes accept mm:ss. 475 tests.
+- 2026-12-20: the in-app mark and the launch are the icon's contour lines (not shipped). tools/art/uptempo-contours.json
+  is the one drawing (its inner and top lines were misnamed; fixed); `tools/contour-mark.py` writes
+  `native/Shared/ContourMarkShape.swift` (replaces UptempoMarkShape), the current app's widget mark and the web's
+  `<symbol id="upt-mark">`. Header mark 29 × 24 (lines never under 1.4 pt), widgets 18 × 15 and 17 × 14 in volt,
+  share card 96 tall. Launch lockup: the mark, cream, centred over UPTEMPO (uptempo-word.json mark box 344.4 × 289.8);
+  launch images rebuilt. New curtain: starts on the launch image (every line drawn), then each line is redrawn by a
+  travelling gap, inner ring, middle, outer, top arc, at 140, 380, 560, 695 ms with a tick each; exit at 795, gone by
+  1275. Slow app: the lines pulse in turn. Web curtain plays the same beats. Web header logo and its Health-read pulse,
+  share card and old h1 mark use the symbol.

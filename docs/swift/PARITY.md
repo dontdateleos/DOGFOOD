@@ -177,9 +177,10 @@ Counts are at the end (`python3` one-liner there recounts them).
 - Charge's Daily / Weekly chip shows "↑ 1.3": the web writes the same text and its active chip's CSS paints it ink on ink.
 - The Mobility assessment's knee-to-wall fields show the saved values; the web's open empty though its draft holds them.
 - The skill sheet's draft follows an Advance; the web's keeps the old level until the sheet reopens.
-- The launch curtain: the web keeps the old settle, push and split on the new lockup; the Swift app plays
-  "uptempo" (the leaves pop on a quickening beat with a haptic tick each, then the lockup leaves up and to
-  the right and the ink opens along the slant; MOTION.md row 39). The web app is legacy and keeps its own.
+- The launch curtain: both redraw the contour lines on the same quickening beats (LaunchMotion; the web's
+  copy is checked by UptempoMarkTests), then the lockup leaves up and to the right. The Swift app adds a
+  haptic tick per line, opens the ink along a 15° lean behind a volt edge, and pulses the lines while the
+  app is slow to draw (MOTION.md row 39); the web fades its ink.
 - Session done's share card puts a space between a lift and its figure ("Back Squat 125.5 kg est. max"); the web's textContent runs them together.
 
 ## Records written from Train and the log sheet (round three check)

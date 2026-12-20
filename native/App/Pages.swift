@@ -82,8 +82,8 @@ struct BigPageTop: View {
         // The mark 20 pt in from the right edge, whatever the phone's width (390 at the reference).
         ZStack(alignment: .topLeading) {
             RoundIconButton(kind: .back, theme: theme, action: back).offset(x: 14, y: 12)
-            LogoMark().fill(theme.ink).frame(width: 46, height: 28)
-                .padding(.top, 9).padding(.trailing, 20)
+            LogoMark().fill(theme.ink).frame(width: 29, height: 24)
+                .padding(.top, 11).padding(.trailing, 20)
                 .frame(maxWidth: .infinity, alignment: .topTrailing)
                 .accessibilityHidden(true)
         }
