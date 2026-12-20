@@ -447,7 +447,8 @@ struct TabHeader: View {
                 .accessibilityIdentifier(tab.mark.uppercased())   // the tap check finds the page by "03 — RECOVER"
             Button { app.settingsPath = []; app.settingsOpen = true } label: {
                 Circle().fill(theme.gear).frame(width: 34, height: 34)
-                    .overlay(SlidersIcon().fill(Color.white).frame(width: 23, height: 23))
+                    // A gear, so it reads apart from Change today's plan's sliders.
+                    .overlay(Image(systemName: "gearshape.fill").resizable().scaledToFit().foregroundStyle(Color.white).frame(width: 21, height: 21).accessibilityHidden(true))
                     // A 44 pt target round the 34 pt button.
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
@@ -478,7 +479,7 @@ struct TabBar: View {
                             Button { pick(t) } label: {
                                 VStack(spacing: 0) {
                                     Text(t.label).studio(12, 500, tracking: 0.24)
-                                        .foregroundStyle(t == tab ? theme.accent(t) : theme.ink.opacity(0.45))
+                                        .foregroundStyle(t == tab ? theme.accent(t) : theme.dim)
                                         .animation(Motion.navLabel.animation, value: tab)
                                         .modifier(NavPop(on: t == tab, tab: tab))
                                         .padding(.top, 28)

@@ -974,6 +974,7 @@ struct ProgramView: View {
                         Button { app.write([("dayoff:\(d)", nil)]) } label: {
                             Text("\(ProgramMore.dateWords(d, today: app.day.today)) \u{00D7}").studio(13, 500)
                                 .padding(.horizontal, 10).frame(height: 28).overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1))
+                                .padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
                         }
                         .buttonStyle(.studio)
                         .accessibilityLabel("\(ProgramMore.dateWords(d, today: app.day.today)) is unavailable. Tap to clear")

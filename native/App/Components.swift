@@ -169,12 +169,14 @@ struct RoundIconButton: View {
     }
 }
 
-/// A text link: small capitals, spaced, with " ›" ("SEE ALL ›"). VoiceOver reads just the words.
+/// A text link: small capitals, spaced, with " ›" ("SEE ALL ›"), 44 pt tall to the finger. VoiceOver reads just the words.
 struct LinkLabel: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
         Text(text.uppercased() + " \u{203A}").studio(11, 500, tracking: 1.1)
+            // 44 pt tall to the finger without changing the layout.
+            .padding(.vertical, 15).contentShape(Rectangle()).padding(.vertical, -15)
             .accessibilityLabel(text)
     }
 }

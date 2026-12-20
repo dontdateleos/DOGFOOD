@@ -102,6 +102,12 @@ struct WeekReviewView: View {
         .padding(.horizontal, gutter)
     }
 
+    /// A tile as one VoiceOver element: "4 sessions, Trained".
+    static func tileSpoken(_ big: String, _ unit: String, _ label: String) -> String {
+        let figure: String = unit.isEmpty ? big : big + " " + unit
+        return figure + ", " + label
+    }
+
     private func tiles(_ m: ReviewPage, _ theme: Theme) -> some View {
         let t = m.tiles
         return LazyVGrid(columns: [GridItem(.flexible(), spacing: 22), GridItem(.flexible())], alignment: .leading, spacing: 0) {
@@ -116,6 +122,8 @@ struct WeekReviewView: View {
                 }
                 .foregroundStyle(theme.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Self.tileSpoken(t[i].big, t[i].unit, t[i].label))
                 .padding(.top, 14).padding(.bottom, 12)
                 .overlay(alignment: .top) { Rectangle().fill(theme.ink.opacity(0.34)).frame(height: 1) }
             }

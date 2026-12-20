@@ -83,6 +83,9 @@ struct SessionDoneView: View {
                             Text(f.label.uppercased()).studio(10, 500, tracking: 1.4)
                         }
                         .foregroundStyle(ink)
+                        // One element: the final figure and its label (not the count-up as it runs).
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(f.value + " " + f.label)
                     }
                 }
                 .padding(.top, 14).padding(.bottom, 24)
