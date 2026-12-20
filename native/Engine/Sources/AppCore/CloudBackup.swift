@@ -16,8 +16,7 @@ import StoreCore
    JSON.stringify writes it, a bare string as it is. So both apps can share one account. */
 public enum CloudBackup {
     /// Device-only keys never leave the phone (the old app's DEVICE pattern).
-    static let device = try! NSRegularExpression(pattern:
-        "^(sync|bk|studio|eyes|testdata|ui|debug|tmp|snapshot):|^settings:(disclaimer|haptics|nativeHealth|nativeHealthLastSync|nativeHealthAuth|appleHealthSync|healthWeightSeen|workoutReminders|bedtimeReminder|lastExport|hrvSource|textSize|sampleMode)$")
+    static let device = SampleKeys.device
 
     /// Account backup waits while sample data is on (SampleData): no pass, no push.
     public static func paused(_ records: RecordBag) -> Bool { SampleData.isOn(records) }
