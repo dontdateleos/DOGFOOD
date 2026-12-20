@@ -372,7 +372,7 @@ struct ChargeWhyView: View {
         let w = ChargeWhy(app.readings)
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Today's charge").studio(30, 300, tracking: -1.2).foregroundStyle(theme.ink)
+                Text("Today\u{2019}s charge").studio(30, 300, tracking: -1.5).foregroundStyle(theme.ink)
                 Spacer()
                 CloseButton(theme: theme) { app.sheet = nil }
             }
@@ -505,7 +505,7 @@ struct CheckInView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack { Spacer(); CloseButton(theme: theme) { close() } }
                         .padding(.top, 14)
-                    Text("This morning").studio(34, 300, tracking: -1.36).foregroundStyle(theme.ink).padding(.top, 1)
+                    Text("This morning").studio(30, 300, tracking: -1.5).foregroundStyle(theme.ink).padding(.top, 1)
                     Rule(theme: theme).padding(.top, 9)
                     if let s = m.summary {
                         summary(s, theme).padding(.top, 25)
