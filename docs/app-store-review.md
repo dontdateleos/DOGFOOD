@@ -20,6 +20,12 @@ The backup is encrypted on the phone with a key made from the password (AES-GCM,
 developer and Supabase can't read it. Apple's rules may let end-to-end encrypted data go
 undeclared; we declare it anyway, the cautious reading.
 
+Settings › Coach (a coach key, off until one is made): with a key that can read it, a training
+summary (sessions, Charge, sleep, bodyweight, meals, targets, injuries; last 90 days) is stored with
+Supabase **unencrypted**, so the coach the user chose can read it. Same categories as above, linked,
+App Functionality; it is not tracking and not sold. Plans and changes the coach sends wait in the
+app until the user accepts them. This alone means the health and fitness answers must be declared.
+
 - Tracking: none. `NSPrivacyTracking` is false and there are no tracking domains.
 - Required-reason APIs: `UserDefaults`, for the app's own settings (CA92.1) and to hand
   today's Charge to the widget through the app group (1C8F.1); file timestamps (C617.1).

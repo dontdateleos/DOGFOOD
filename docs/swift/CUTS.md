@@ -70,6 +70,10 @@ on a day) stay in storage, export and restore untouched.
 3. **Personal sync** (5 taps on Backup & data: Sync, Paste a plan, a Files folder) — the account's
    backup does the job. The account's sign-in (Keychain `cloud-session`) is shared with account
    backup and is kept; personal sync's own device state is cleared once.
+   **Came back 2026-12-20 (the owner's request), through the account only:** Settings › Coach makes
+   and revokes coach keys, sends the summary to the coach and takes its plans and change proposals
+   (Accept only writes). The 5-tap switch, Paste a plan and the Files folder stay cut. Its device
+   state (`pm.sync.state`) is no longer cleared by the one-time cleanup (`pm.cutTrim1`).
 4. **"Why the score moved" and "What the score is made of"** (About) — with the score sample log
    behind them. Report a problem stays.
 5. **Placeholder pages** in Settings ("not in the Swift app yet") — never shown; the real pages are.

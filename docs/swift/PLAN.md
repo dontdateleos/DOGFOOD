@@ -671,3 +671,22 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   Charge, session, bedtime and week-recap reminders are off; Health reads and the old app's import
   wait. Shot `sampledemo` (first run with -PMInMemory, then the link's load). Review notes updated.
   8 tests (397).
+- 2026-12-20: **Personal sync is back as Settings › Coach** (the owner's request; CUTS.md). A new row in
+  Settings, signed in to the account only ("Sign in to Account & backup first" otherwise). Make a key
+  ("Read my data and send plans" = scope `read`, "Send plans only" = `write`; `create_agent_token`),
+  the raw key shown once with Copy (the key plus how to call `submit_plan`, `read_plan`,
+  `read_export`, `submit_change`, `read_proposals`), the keys with Revoke (`revoke_agent_token`).
+  The summary (AppCore `PersonalSync.buildExport`, now also `exercise_library`, `fuel_log`,
+  `completed_at`, stretches, protein; checked against `Sync/Schemas/export.schema.json`) is upserted to
+  `exports` 10 s after the last write it shows (`CoachSync.Debounce`, `touchesExport`) and on each
+  check, only with a read key, never with `settings:sampleMode` on or in CI's sample and in-memory
+  runs, and not again when it says the same (`fingerprint`). It is NOT encrypted; the page, the
+  privacy policy (section 3, 6, 10, `dataGoes`, `docs/privacy.html`), the Health read string and
+  `docs/app-store-review.md` say so. A check (app open, coming back at most once a minute, the page)
+  reads the keys, the newest `plans` row (`PersonalSync.check`) and pending `proposals`. A new plan
+  shows "Plan from your coach" on Train's Today (Review opens Coach, Not now hides it until a newer
+  plan); the page has Accept (writes the week, Undo), Not now and Turn it down. Change proposals
+  (nutrition targets, a day's meals, bodyweight, training setup, a new injury: AppCore `CoachChange`,
+  the old app's buildChange) have Accept (Undo) and Turn down, and the coach is told. State in
+  `pm.sync.state` (`PersonalSync.State`, reads older saves), no longer cleared by `pm.cutTrim1`.
+  App: `CoachRun.swift`, `CoachPage.swift`, SyncClient's coach requests. 400 tests.

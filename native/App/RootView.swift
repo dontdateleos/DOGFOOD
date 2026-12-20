@@ -176,6 +176,8 @@ struct RootView: View {
             if let say = await HealthReader.shared.sync(app) { app.showToast(say) }
             // Account backup, when signed in: a pass each time the app opens.
             await app.backupRun()
+            // The coach (Settings › Coach), when signed in: a new plan or changes, then the summary.
+            await app.coachRun()
             // purgeStalePlans, three seconds after the app opens (the web's load + 3 s).
             try? await Task.sleep(for: .seconds(3))
             let stale = ProgramMore.purgeStale(day: app.day, records: app.records, content: app.content)
