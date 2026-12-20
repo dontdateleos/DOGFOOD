@@ -184,19 +184,16 @@ struct InjuryCheckSheet: View {
     var body: some View {
         let theme = app.theme
         StudioSheetFrame(title: "Injury check", titleSize: 30, close: close) {
-            ForEach(Array(items.enumerated()), id: \.offset) { i, it in
-                Text(it.question.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).padding(.top, i == 0 ? 16 : 26)
-                ScaleChips(theme: theme, values: Array(0...10), picked: picks.indices.contains(i) ? picks[i] : nil, marked: it.last, spoken: it.part) { v in
-                    if picks.indices.contains(i) { picks[i] = v }
+            // The items scroll (three injuries or large text run past the screen); the button stays under them.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.offset) { i, it in item(i, it, theme) }
                 }
-                .padding(.top, 12)
-                Text(it.hint).studio(11, 500).foregroundStyle(theme.ink).padding(.top, 8)
-                FlowChips(chips: it.chips.map(\.label), on: Set(flags.indices.contains(i) ? it.chips.filter { flags[i].contains($0.key) }.map(\.label) : []), theme: theme) { label in
-                    guard flags.indices.contains(i), let c = it.chips.first(where: { $0.label == label }) else { return }
-                    if let k = flags[i].firstIndex(of: c.key) { flags[i].remove(at: k) } else { flags[i].append(c.key) }
-                }
-                .padding(.top, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 8)
             }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
             PillButton(title: TrainMore.injuryButton(items, picks: picks.isEmpty ? items.map(\.last) : picks), theme: theme, size: .wide) {
                 let r = TrainMore.saveInjuryCheck(items, picks: picks, flags: flags, records: app.records, day: app.day)
                 app.write(r.writes)
@@ -209,6 +206,25 @@ struct InjuryCheckSheet: View {
             picks = items.map(\.last)
             flags = items.map { $0.chips.filter(\.on).map(\.key) }
         }
+    }
+
+    @ViewBuilder private func item(_ i: Int, _ it: TrainMore.InjuryItem, _ theme: Theme) -> some View {
+        Text(it.question.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).padding(.top, i == 0 ? 16 : 26)
+        ScaleChips(theme: theme, values: Array(0...10), picked: picks.indices.contains(i) ? picks[i] : nil, marked: it.last, spoken: it.part) { v in
+            if picks.indices.contains(i) { picks[i] = v }
+        }
+        .padding(.top, 12)
+        Text(it.hint).studio(11, 500).foregroundStyle(theme.ink).padding(.top, 8)
+        FlowChips(chips: it.chips.map(\.label), on: onLabels(i, it), theme: theme) { label in
+            guard flags.indices.contains(i), let c = it.chips.first(where: { $0.label == label }) else { return }
+            if let k = flags[i].firstIndex(of: c.key) { flags[i].remove(at: k) } else { flags[i].append(c.key) }
+        }
+        .padding(.top, 12)
+    }
+
+    private func onLabels(_ i: Int, _ it: TrainMore.InjuryItem) -> Set<String> {
+        guard flags.indices.contains(i) else { return [] }
+        return Set(it.chips.filter { flags[i].contains($0.key) }.map(\.label))
     }
 }
 
