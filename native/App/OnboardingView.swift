@@ -59,7 +59,7 @@ struct OnboardingPanel: View {
                 .accessibilityHint("Fills the app with made-up history. Clear it in Settings.")
             }
             if o.step == .muscles {
-                Text("Pick single muscles any time in Settings, under Training setup.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 18)
+                Text("Pick single muscles any time in Plan \u{203A} Program.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 18)
             }
             if o.step == .often, o.picked[.often] != nil { daysAside(theme).padding(.top, 26) }
         }
@@ -73,10 +73,13 @@ struct OnboardingPanel: View {
                     let on = o.days.contains(d)
                     Button { o.toggle(d) } label: {
                         Text(d).studio(12, 500).foregroundStyle(on ? theme.paper : theme.ink)
-                            .frame(width: 43, height: 34).background(Capsule().fill(on ? theme.ink : .clear))
+                            .frame(maxWidth: .infinity).frame(height: 34).background(Capsule().fill(on ? theme.ink : .clear))
                             .overlay(Capsule().strokeBorder(theme.ink.opacity(on ? 1 : 0.4), lineWidth: 1))
+                            .padding(.vertical, 5).contentShape(Rectangle())
                     }
                     .buttonStyle(.studio)
+                    .accessibilityLabel(d)
+                    .accessibilityAddTraits(on ? [.isSelected] : [])
                 }
             }
             Button { o.twoSessionOk.toggle() } label: {
@@ -99,7 +102,7 @@ struct OnboardingPanel: View {
             }
             .padding(.top, 10)
             PillButton(title: "Build my first week", theme: theme) { build() }.padding(.top, 26)
-            Text("You can change this plan later further down this screen, or in Settings.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 14)
+            Text("You can change this plan later in Plan \u{203A} Program.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 14)
             if let r = result { Text(r).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 10) }
             Text("All of it changeable afterwards.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.6)).padding(.top, 16)
         }

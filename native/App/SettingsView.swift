@@ -129,11 +129,14 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 // The old app's .group-head: 12 pt capitals spaced 1.44, the line under in 15 pt at 78 %;
                 // 73 pt tall, 53 without a line under.
-                ForEach(s.rows(id)) { r in
+                ForEach(s.rows(id).filter { !Self.inlined.contains($0.id) }) { r in
                     let hasSub = !(r.sub ?? "").isEmpty
                     ChevronRow(theme: theme, title: r.title, sub: r.sub, height: hasSub ? 73 : 53, subSize: 15, subOpacity: 0.78,
                                lift: hasSub ? 0 : 2.5, titleSize: 12, titleTracking: 1.44, gap: 5) { open(r.id) }
                 }
+                // The common choices sit on the page itself (Units on Display, How hard to push on Devices).
+                if id == "display" { unitsInline(s, theme).padding(.top, 34) }
+                if id == "devices" { pushInline(s, theme).padding(.top, 34) }
             }
             .padding(.horizontal, gutter).padding(.top, id == "devices" ? 56 : 85)
         }
@@ -231,6 +234,35 @@ struct SettingsView: View {
                 }
             }
             .padding(.horizontal, gutter).padding(.top, 98)
+        }
+    }
+    /// Rows whose choices are on their page, not a page of their own (the pages stay for links).
+    static let inlined: Set<String> = ["units", "push"]
+
+    private func inlineHead(_ t: String, _ theme: Theme) -> some View {
+        Text(t.uppercased()).studio(12, 500, tracking: 1.44).foregroundStyle(theme.ink)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 10)
+            .accessibilityAddTraits(.isHeader)
+    }
+    private func unitsInline(_ s: SettingsScreen, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            inlineHead("Units", theme)
+            Rule(theme: theme)
+            ForEach([("kg", "Kilograms"), ("lb", "Pounds")], id: \.0) { u in
+                pickRow(u.1, s.units.w == u.0, theme) { setUnits(w: u.0, d: s.units.d) }
+            }
+            ForEach([("km", "Kilometres"), ("mi", "Miles")], id: \.0) { u in
+                pickRow(u.1, s.units.d == u.0, theme) { setUnits(w: s.units.w, d: u.0) }
+            }
+        }
+    }
+    private func pushInline(_ s: SettingsScreen, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            inlineHead("How hard to push", theme)
+            Rule(theme: theme)
+            ForEach(SettingsScreen.goalProfiles, id: \.key) { o in
+                pickRow(o.label, s.goalProfile == o.key, theme) { app.write([("settings:goalProfile", .string(o.key))]) }
+            }
         }
     }
     private func setUnits(w: String, d: String) {
