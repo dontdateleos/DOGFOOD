@@ -6,7 +6,7 @@ import StoreCore
 /* Build › Body › Strength and Mobility: every ladder as a lane (renderSkillBoard), easiest to
    hardest, and a lane's sheet (openSkillSheet) with the whole ladder, the line under it and the
    progress box. Ticking a rung and "Work on …" edit the picker's draft (skillPickerState), which
-   "Save skill goals & assessment" writes with the goals (saveGoalsFromForm). "Advance to …"
+   is written with the goals (saveGoalsFromForm) once, when the sheet closes. "Advance to …"
    (advanceSkillLevel) moves the saved level up one, says "Level advanced" and celebrates the new
    level once (skill:<category>:<skill>:<level>). The mobility test lives on Plan (Skills & tests). What
    every line says comes from AppCore's SkillBoard, GoalSave and MobilityAssessment. */
@@ -19,6 +19,8 @@ struct SkillPageView: View {
     /// The picker's draft; seeded from the goals standing today when the page opens.
     @State private var draft: SkillBoard.Draft? = nil
     @State private var result = ""
+    /// A rung ticked or Work on changed since the last save: the sheet's close saves.
+    @State private var dirty = false
 
     var body: some View {
         let theme = app.theme
@@ -46,10 +48,7 @@ struct SkillPageView: View {
                     }
                     Rule(theme: theme)
                     ForEach(b.lanes.indices, id: \.self) { i in lane(b, b.lanes[i], theme) }
-                    // #saveFunctionBtn: the goals and both pickers, saved together.
-                    PillButton(title: "Save skill goals", theme: theme, size: .compact) { save(b) }
-                        .padding(.top, 38)
-                    // #goalResult takes no room until a save writes to it.
+                    // #goalResult takes no room until a save writes to it (the sheet's close saves).
                     if !result.isEmpty {
                         Text(result).studio(12, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 8)
@@ -61,9 +60,9 @@ struct SkillPageView: View {
             .blur(radius: open ? 6 : 0)
             if open, let k = b.current, let s = b.sheet(k) {
                 SkillSheet(sheet: s, category: category,
-                           tick: { level in draft = b.tick(k, level: level) },
+                           tick: { level in draft = b.tick(k, level: level); dirty = true },
                            toggle: {
-                               if let d = b.toggleActive(k) { draft = d }
+                               if let d = b.toggleActive(k) { draft = d; dirty = true }
                                else { Haptics.play(.error); app.showToast("Two skills at a time \u{2014} untick one first") }
                            },
                            advanced: {
@@ -71,12 +70,15 @@ struct SkillPageView: View {
                                var d = draft ?? b.draft
                                if let li = d.entries[k]?.levelIndex { d.entries[k]?.levelIndex = li + 1; draft = d }
                            },
-                           close: { withAnimation(Motion.sheetOut.animation) { open = false } })
+                           close: {
+                               withAnimation(Motion.sheetOut.animation) { open = false }
+                               saveIfChanged()
+                           })
                     .transition(.move(edge: .bottom)).zIndex(2)
             }
         }
         .onChange(of: open) { _, o in app.barCovered = o }
-        .onDisappear { app.barCovered = false }
+        .onDisappear { app.barCovered = false; saveIfChanged() }
         .onAppear {
             // A ladder tapped on Plan opens straight on its sheet.
             if let k = app.skillOpen {
@@ -93,12 +95,19 @@ struct SkillPageView: View {
         #endif
     }
 
+    /// The draft as it stands now, saved once (the goals and both pickers together).
+    private func saveIfChanged() {
+        guard dirty else { return }
+        dirty = false
+        save(SkillBoard(category: category, day: app.day, records: app.records, content: app.content, draft: draft))
+    }
+
     private func save(_ b: SkillBoard) {
         let other = SkillBoard.Draft.seed(category: category == "exercise" ? "mobility" : "exercise", records: app.records, today: app.day.today, content: app.content)
         let ex = category == "exercise" ? b.draft : other, mob = category == "exercise" ? other : b.draft
         let sg = SkillBoard.goals(ex, content: app.content) + SkillBoard.goals(mob, content: app.content)
         let r = GoalSave.save(Goals.board(day: app.day, records: app.records), skillGoals: sg, day: app.day, records: app.records, content: app.content)
-        if r.refused { Haptics.play(.error); app.showToast(r.toasts.first ?? ""); return }
+        if r.refused { Haptics.play(.error); app.showToast(r.toasts.first ?? ""); dirty = true; return }
         app.write(r.writes)
         result = r.result
         Haptics.play(.success)
