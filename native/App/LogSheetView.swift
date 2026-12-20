@@ -114,6 +114,7 @@ struct LogSheetView: View {
                         }
                         .padding(.bottom, 22).padding(.horizontal, gutter)
                     } else if app.logStage == .lifts, let n = barSet(s) { logBar(s, n, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
+                    else if app.logStage == .lifts, s.totalSets > 0 { finishBar(s, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
                 }
             }
             .ignoresSafeArea(edges: .bottom)
@@ -147,7 +148,7 @@ struct LogSheetView: View {
                         .buttonStyle(.studio)
                     }
                     .padding(.bottom, 100)
-                    .task { try? await Task.sleep(for: .seconds(4)); undoSet = nil }
+                    .task { try? await Task.sleep(for: .seconds(AppModel.undoSeconds)); undoSet = nil }
                 } else if let n = note {
                     ToastPill(text: n, theme: theme).padding(.bottom, 100).id(n)
                         .task { try? await Task.sleep(for: .milliseconds(Int(Motion.toastMs))); if note == n { note = nil } }
@@ -163,7 +164,7 @@ struct LogSheetView: View {
                         .buttonStyle(.studio)
                     }
                     .padding(.bottom, 100)
-                    .task { try? await Task.sleep(for: .seconds(4)); removed = nil }
+                    .task { try? await Task.sleep(for: .seconds(AppModel.undoSeconds)); removed = nil }
                 }
             }
             .overlay(alignment: .bottom) {
@@ -193,7 +194,8 @@ struct LogSheetView: View {
             }
         }
         .task(id: summary?.kicker) {
-            guard summary != nil else { return }
+            // Under VoiceOver the card waits for Close.
+            guard summary != nil, !UIAccessibility.isVoiceOverRunning else { return }
             try? await Task.sleep(for: .milliseconds(4500))
             if !Task.isCancelled { withAnimation(Motion.liftSummaryIn.animation) { summary = nil } }
         }
@@ -484,20 +486,18 @@ struct LogSheetView: View {
             ForEach(Array(s.lifts.enumerated()), id: \.offset) { li, l in
                 liftCard(li, l, s, theme).id("lift-\(li)").padding(.top, li == 0 ? 30.3 : 24)
             }
-            if s.lifts.isEmpty {
-                // A session added from Day options starts empty: the web's add-row.
-                Button { withAnimation { pick = .add } } label: {
-                    HStack {
-                        Text("Add a lift").studio(17, 500)
-                        Spacer()
-                        Image(systemName: "plus").font(.system(size: 15, weight: .semibold)).accessibilityHidden(true)
-                    }
-                    .foregroundStyle(theme.ink).frame(minHeight: 56).contentShape(Rectangle())
+            // Add a lift, after the last lift (a session added from Day options starts empty).
+            Button { withAnimation { pick = .add } } label: {
+                HStack {
+                    Text("Add a lift").studio(17, 500)
+                    Spacer()
+                    Image(systemName: "plus").font(.system(size: 15, weight: .semibold)).accessibilityHidden(true)
                 }
-                .buttonStyle(.studio)
-                .overlay(alignment: .bottom) { Rule(theme: theme) }
-                .padding(.top, 30)
+                .foregroundStyle(theme.ink).frame(minHeight: 56).contentShape(Rectangle())
             }
+            .buttonStyle(.studio)
+            .overlay(alignment: .bottom) { Rule(theme: theme) }
+            .padding(.top, 30)
             restRow(theme).padding(.top, 24)
             PillButton(title: "Save", theme: theme, size: .wide) { save() }
                 .padding(.top, 28)
@@ -508,15 +508,25 @@ struct LogSheetView: View {
     private func liftCard(_ li: Int, _ l: LogSheet.Lift, _ s: LogSheet, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Rule(theme: theme)
-            Text(l.name).studio(30, 400, tracking: -0.45).foregroundStyle(theme.ink).padding(.top, 23.4)
-                .accessibilityAddTraits(.isHeader)
+            // The name opens Swap exercise.
+            Button { withAnimation { pick = .swap(li) } } label: {
+                Text(l.name).studio(30, 400, tracking: -0.45).foregroundStyle(theme.ink)
+                    .multilineTextAlignment(.leading).contentShape(Rectangle())
+            }
+            .buttonStyle(.studio)
+            .padding(.top, 23.4)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityHint("Swap exercise")
             // The lift being logged shows its figure, moving (lf-hero: 168 high, a faint well).
             let hero = s.next?.lift == li ? Figures.bundled.flatMap { LogSheet.liftFigure(l.name, $0) } : nil
             if let hero {
+                // The figure opens How-to (the How-to link under the lift says the same to VoiceOver).
                 FigureView(id: hero, theme: theme)
                     .frame(maxWidth: .infinity).frame(height: 168)
                     .background(RoundedRectangle(cornerRadius: 18).fill(figureWell.opacity(0.07)))
                     .clipShape(RoundedRectangle(cornerRadius: 18))
+                    .contentShape(Rectangle())
+                    .onTapGesture { withAnimation { howTo = l.name } }
                     .accessibilityHidden(true)
                     .id("lf-hero")
                     .padding(.top, 16)
@@ -578,28 +588,32 @@ struct LogSheetView: View {
         }
     }
 
-    /// "+ Add set" and the lift's ⋯ (Same as set 1, How-to), as the old app's st-acts and lf-menu.
+    /// "+ Add set · Swap · How-to" as links, and the lift's ⋯ for the rarer things (warm-up sets,
+    /// Same as set 1, superset, tags, remove), as the old app's st-acts and lf-menu.
     private func liftActions(_ li: Int, _ l: LogSheet.Lift, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 18) {
-                Button { change { $0.addSet(lift: li) } } label: {
-                    Text("+ ADD SET").studio(12, 500, tracking: 1.2).foregroundStyle(theme.dim).padding(.vertical, 10)
-                        .padding(.vertical, 7).contentShape(Rectangle()).padding(.vertical, -7)
-                }
-                .buttonStyle(.studio)
-                .accessibilityLabel("Add set to \(l.name)")
+                Button { change { $0.addSet(lift: li) } } label: { actLink("+ Add set", theme) }
+                    .buttonStyle(.studio)
+                    .accessibilityLabel("Add set to \(l.name)")
+                Button { withAnimation { pick = .swap(li) } } label: { actLink("Swap", theme) }
+                    .buttonStyle(.studio)
+                    .accessibilityLabel("Swap \(l.name)")
+                Button { withAnimation { howTo = l.name } } label: { actLink("How-to", theme) }
+                    .buttonStyle(.studio)
+                    .accessibilityLabel("How-to for \(l.name)")
+                Spacer(minLength: 0)
                 Button { withAnimation(Motion.collapse.animation) { moreOpen = moreOpen == li ? nil : li } } label: {
-                    Text("\u{22EF}").studio(20, 500).foregroundStyle(theme.dim).frame(minWidth: 44, minHeight: 40)
+                    Text("\u{22EF}").studio(20, 500).foregroundStyle(theme.dim).frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(.studio)
-                .accessibilityLabel("More for this lift")
+                .accessibilityLabel("More for \(l.name)")
             }
             if moreOpen == li {
                 VStack(spacing: 0) {
                     Rule(theme: theme)
                     if sheet?.canWarm(lift: li) == true { menuRow("Add warm-up sets", theme) { change { $0.addWarmupSets(lift: li) }; moreOpen = nil } }
                     if l.sets.count > 1 { menuRow("Same as set 1", theme) { change { $0.sameAsFirst(lift: li) }; moreOpen = nil } }
-                    menuRow("How-to", theme) { moreOpen = nil; withAnimation { howTo = l.name } }
                     if sheet?.pairOf(lift: li) != nil {
                         menuRow("Unpair superset", theme) { change { _ = $0.toggleSuperset(lift: li) }; moreOpen = nil }
                     } else if sheet?.canPair(lift: li) == true {
@@ -610,9 +624,7 @@ struct LogSheetView: View {
                             if let t { note = t }
                         }
                     }
-                    menuRow("Swap lift", theme) { moreOpen = nil; withAnimation { pick = .swap(li) } }
                     menuRow("Edit tags", theme) { moreOpen = nil; withAnimation { pick = .tags(li) } }
-                    menuRow("Add a lift", theme) { moreOpen = nil; withAnimation { pick = .add } }
                     menuRow("Remove lift", theme) {
                         moreOpen = nil
                         guard var s = sheet, let gone = s.removeLift(li) else { return }
@@ -623,6 +635,12 @@ struct LogSheetView: View {
                 .id(li == 0 ? "lf-menu" : "lf-menu-\(li)")
             }
         }
+    }
+
+    /// A lift's link: small spaced capitals, 44 pt tall to the finger.
+    private func actLink(_ t: String, _ theme: Theme) -> some View {
+        Text(t.uppercased()).studio(11, 500, tracking: 1.1).foregroundStyle(theme.dim)
+            .frame(minHeight: 44).contentShape(Rectangle())
     }
 
     private func menuRow(_ t: String, _ theme: Theme, color: Color? = nil, _ tap: @escaping () -> Void) -> some View {
@@ -710,7 +728,7 @@ struct LogSheetView: View {
             // The swipe to delete, for VoiceOver.
             .accessibilityAction(named: "Delete set") { deleteSet(li, si) }
         }
-        .frame(height: 68)
+        .frame(minHeight: 68)
         // Swipe a row left to show Delete; keep going (past 150 pt) and it goes, with Undo. Right puts it back.
         .offset(x: isOpen(li, si) ? -92 : 0)
         .animation(Motion.collapse.animation, value: isOpen(li, si))
@@ -780,6 +798,22 @@ struct LogSheetView: View {
         .background(Capsule().fill(theme.ink))
     }
 
+    /// Every set done: the bar finishes the session (Save).
+    private func finishBar(_ s: LogSheet, _ theme: Theme) -> some View {
+        Button { save() } label: {
+            Text(finishWords(s)).studio(13, 500, tracking: 1.56).foregroundStyle(theme.paper)
+                .frame(maxWidth: .infinity).frame(height: 64)
+                .background(Capsule().fill(theme.ink))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.studioPill)
+        .accessibilityLabel("Finish, \(s.doneSets) of \(s.totalSets) sets done")
+    }
+    private func finishWords(_ s: LogSheet) -> String {
+        let n: String = "\(s.doneSets) of \(s.totalSets)"
+        return "FINISH \u{00B7} " + n
+    }
+
     private func fmt(_ v: Double?) -> String {
         guard let v else { return "\u{2013}" }
         return v == v.rounded() ? String(Int(v)) : String(format: "%g", (v * 100).rounded() / 100)
@@ -839,7 +873,7 @@ struct LogSheetView: View {
                     } label: {
                         Text(Int(sec) % 60 == 0 ? "\(Int(sec) / 60)M" : "\(Int(sec))S").studio(12, 500, tracking: 0.72)
                             .foregroundStyle(sec == chosen ? theme.ink : theme.dim).padding(.vertical, 7)
-                            .padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
+                            .padding(.vertical, 8).padding(.horizontal, 7).contentShape(Rectangle()).padding(.vertical, -8).padding(.horizontal, -7)
                     }
                     .buttonStyle(.studio)
                     .accessibilityLabel(Int(sec) % 60 == 0 ? "\(Int(sec) / 60) minute rest" : "\(Int(sec)) second rest")
@@ -972,6 +1006,7 @@ struct LiftSummaryView: View {
                         Text(k.uppercased()).micro().foregroundStyle(theme.dim)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityElement(children: .combine)
                 }
             }
             .padding(.vertical, 16)
@@ -1045,7 +1080,8 @@ struct LogSetPill: View {
             let W: CGFloat = 100, H: CGFloat = 44
             ZStack(alignment: .trailing) {
                 Text("Log set".uppercased()).kicker().foregroundStyle(theme.ink)
-                    .frame(width: W, height: H)
+                    .lineLimit(1).padding(.horizontal, 12)
+                    .frame(minWidth: W, minHeight: H)
                     .background(Capsule().fill(theme.paper))
                     .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
                     .opacity(f.pillOpacity)
@@ -1059,7 +1095,7 @@ struct LogSetPill: View {
                     }
                     .opacity(f.tickOpacity)
             }
-            .frame(width: W, height: H)
+            .frame(minWidth: W, minHeight: H)
         }
     }
     private var running: Bool { morphAt.map { Date().timeIntervalSince($0) * 1000 < Motion.logMorph.ms + 50 } ?? false }

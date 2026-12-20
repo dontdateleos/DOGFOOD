@@ -389,10 +389,21 @@ final class AppModel {
         if let a = f.alsoKey { write([(key: Celebration.storageKey(a), value: .string(day.today))], quiet: true) }
     }
 
+    /// How long a toast stays: 5 s with Undo (10 s under VoiceOver), else the toast's own time.
+    static func toastMs(undo: Bool, long: Bool) -> Double {
+        if undo { return UIAccessibility.isVoiceOverRunning ? 10_000 : 5_000 }
+        return long ? Motion.toastLongMs : Motion.toastMs
+    }
+    /// The time an Undo pill on a sheet stays (4 s, 10 s under VoiceOver).
+    static var undoSeconds: Double { UIAccessibility.isVoiceOverRunning ? 10 : 4 }
+
     func showToast(_ t: String, undo: (() -> Void)? = nil, long: Bool = false) {
         toast = t; toastUndo = undo
+        // VoiceOver says it, and an Undo stays twice as long while VoiceOver is on.
+        AccessibilityNotification.Announcement(t).post()
+        let ms: Double = Self.toastMs(undo: undo != nil, long: long)
         Task { @MainActor in
-            try? await Task.sleep(nanoseconds: undo != nil ? 5_000_000_000 : UInt64((long ? Motion.toastLongMs : Motion.toastMs) * 1_000_000))
+            try? await Task.sleep(nanoseconds: UInt64(ms * 1_000_000))
             if toast == t { toast = nil; toastUndo = nil }
         }
     }
@@ -726,17 +737,29 @@ final class AppModel {
         return t
     }
     /// The card's Start: the log sheet from the warm-up, on the card's session.
-    func openLog() { logStage = .warmup; logDate = nil; logType = nil; logSlot = nil; logOpen = true }
+    func openLog() { logDate = nil; logType = nil; logSlot = nil; logStage = firstLogStage(); logOpen = true }
+    /// Where the log opens: the lifts once the warm-up is marked done, a set is ticked, or there is no
+    /// warm-up; else the warm-up.
+    func firstLogStage() -> LogStage {
+        let s = LogSheet(logToday)
+        if s.warmup == nil { return .lifts }
+        if records.object("prepDone:\(day.today):warmup") != nil { return .lifts }
+        for l in s.lifts {
+            if l.sets.contains(where: { $0.done }) { return .lifts }
+        }
+        return .warmup
+    }
     /// The floating button and the strip (openLogFromAnywhere): today's session of the card's kind,
     /// else any session today, else a free slot.
-    func openLogAnySlot() { logStage = .warmup; logDate = nil; logType = nil; logSlot = today.fabSlot; logOpen = true }
+    func openLogAnySlot() { logDate = nil; logType = nil; logSlot = today.fabSlot; logStage = firstLogStage(); logOpen = true }
     /// One day's one slot (the day options' Edit and Add a session).
     func openLog(date: String, slot: String) {
-        logStage = .warmup; logDate = date; logSlot = slot
+        logDate = date; logSlot = slot
         logType = records.object("weekplan:\(date):\(slot)")?.string("type")
+        logStage = firstLogStage()
         logOpen = true
     }
-    func openLog(date: String, type: String) { logStage = .warmup; logDate = date; logType = type; logSlot = nil; logOpen = true }
+    func openLog(date: String, type: String) { logDate = date; logType = type; logSlot = nil; logStage = firstLogStage(); logOpen = true }
     /// Edit or add a session on a day: Build's plan for the week.
     func openBuildDay(_ date: String) { tab = .build; buildPage = .program }
 

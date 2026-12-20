@@ -175,8 +175,11 @@ struct TrainView: View {
         t.charge = app.chargeNow; t.readiness = app.srNow; t.learned = app.learned
         let s = LogSheet(t)
         let sr = app.readings.sr
-        app.write(s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: sr.available ? sr.shown : nil))
-        app.showToast("Logged as planned")
+        let writes = s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: sr.available ? sr.shown : nil)
+        // Undo puts back what each key held before (training:, logging: and the rest the save wrote).
+        let before: [(key: String, value: JSONValue?)] = writes.map { w in (key: w.key, value: app.records[w.key]) }
+        app.write(writes)
+        app.showToast("Logged as planned", undo: { [app] in app.write(before) })
     }
 
     // MARK: the rows under the session

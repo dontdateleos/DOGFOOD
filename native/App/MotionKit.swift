@@ -319,6 +319,8 @@ struct ToastPill<Trailing: View>: View {
     let text: String
     let theme: Theme
     var error = false
+    /// VoiceOver says the words as it shows (off where the caller already said them).
+    var speak = true
     @ViewBuilder var trailing: () -> Trailing
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var shownAt: Date? = nil
@@ -341,6 +343,7 @@ struct ToastPill<Trailing: View>: View {
         .onAppear {
             from = Motion.toastOffset(lastTapY: TapTracker.lastY, screenHeight: TapTracker.screenHeight)
             Haptics.play(error ? .error : .success)
+            if speak { AccessibilityNotification.Announcement(text).post() }
             if !MotionShots.still { shownAt = Date() }
         }
         .task(id: shownAt) { if shownAt != nil { try? await Task.sleep(for: .milliseconds(200)); shownAt = nil } }

@@ -136,7 +136,7 @@ struct RootView: View {
                     .zIndex(3)
                 }
                 if let t = app.toast {
-                    ToastPill(text: t, theme: theme) {
+                    ToastPill(text: t, theme: theme, speak: false) {
                         if let u = app.toastUndo {
                             Button { u(); app.toast = nil; app.toastUndo = nil } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
                                 .buttonStyle(.studio)
