@@ -26,6 +26,10 @@ public struct RunLog {
     public var distance: String
     public var minutes: String
     public var notes: String
+    /// kg or lb, km or miles: the distance box is in your unit.
+    public let units: Units
+    /// The km the distance box was filled from (so a box left alone saves exactly that).
+    var kmWas: Double? = nil
 
     /// The type chips: the select's options without their "/ …" (weekRunType).
     public static let types: [(key: String, label: String)] = [
@@ -36,14 +40,18 @@ public struct RunLog {
     public init(_ t: Today) {
         today = t
         let d = t.details
+        let u = Units(t.records)
+        units = u
+        func box(_ km: Double) -> String { u.mi ? u.distanceNumber(km) : JS.str(km) }
         runType = d.string("runType") ?? ""
-        distance = d.number("distanceKm").map(JS.str) ?? ""
+        kmWas = d.number("distanceKm")
+        distance = d.number("distanceKm").map(box) ?? ""
         minutes = ""
         notes = Self.isGeneratedNote(d.string("notes")) ? "" : (d.string("notes") ?? "")
         // The logged session first (applyLoggedRun).
         if let k = t.loggedKey, let s = t.records.object(k) {
             if let r = s.string("runType"), !r.isEmpty { runType = r }
-            if let v = s.number("distanceKm") { distance = JS.str(v) }
+            if let v = s.number("distanceKm") { distance = box(v); kmWas = v }
             if let v = s.number("durationMin") { minutes = JS.str(v) }
             if let n = s.string("notes") { notes = n }
         }
@@ -80,7 +88,8 @@ public struct RunLog {
         let m = parts.count == 2 ? n[0] + n[1] / 60 : n[0] * 60 + n[1] + n[2] / 60
         return JS.round(m * 100) / 100
     }
-    public var km: Double? { Self.num(distance) }
+    /// The distance box in km (typed or dialed in your unit).
+    public var km: Double? { units.mi ? units.km(fromInput: distance, was: kmWas) : Self.num(distance) }
     public var mins: Double? { Self.minutesText(minutes) }
 
     /// paceLabel: "5:30/km", or nil until both are in.
@@ -89,7 +98,8 @@ public struct RunLog {
         let total = Int(JS.round(min / km * 60))
         return "\(total / 60):" + String(format: "%02d", total % 60) + "/km"
     }
-    public var pace: String? { Self.paceLabel(km, mins) }
+    /// The pace as the form shows it, per km or per mile.
+    public var pace: String? { units.pace(km: km, minutes: mins) }
 
     /// The chip tapped: picked, or unpicked when it was already.
     public mutating func pick(_ k: String) { runType = runType == k ? "" : k }
@@ -116,7 +126,7 @@ public struct RunLog {
         }
         return nil
     }
-    public var plan: String? { Self.planText(today.details) }
+    public var plan: String? { Self.planText(today.details).map(units.text) }
 
     /// The last run before today, of the planned type when there is one (wireRunLogging's history).
     public var lastRun: String? {
@@ -134,12 +144,12 @@ public struct RunLog {
         var s = (same.isEmpty ? "Last run: " : "Last \(wanted) run: ") + "\(stamp) \(JS.str(r.number("distanceKm")!)) km"
         if let m = r.number("durationMin"), m > 0 { s += " \u{00B7} \(JS.str(JS.round(m))) min" }
         if let p = Self.paceLabel(r.number("distanceKm"), r.number("durationMin")) { s += " \u{00B7} " + p }
-        return s
+        return units.text(s)
     }
 
-    /// The bar under the form: "0:00 · 5 km · 27.5 min".
+    /// The bar under the form: "0:00 · 5 km · 27.5 min" (the box's own number, in your unit).
     public func barLine(clock: String) -> String {
-        clock + " \u{00B7} " + (distance.isEmpty ? "\u{2013} km" : "\(distance) km") + " \u{00B7} " + (minutes.isEmpty ? "\u{2013} min" : "\(minutes) min")
+        clock + " \u{00B7} " + (distance.isEmpty ? "\u{2013} \(units.d)" : "\(distance) \(units.d)") + " \u{00B7} " + (minutes.isEmpty ? "\u{2013} min" : "\(minutes) min")
     }
 
     /// Save run.

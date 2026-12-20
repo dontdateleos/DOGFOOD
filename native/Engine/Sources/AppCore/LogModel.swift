@@ -68,6 +68,8 @@ public struct LogSheet {
         public var target: Double? = nil
         /// Last time's weight per set, when it was logged per set (else empty: lastWeight stands).
         public var lastSetKg: [Double] = []
+        /// kg or lb, km or miles (settings:units): how this lift's lines read. Not compared.
+        public var units: Units = .metric
         public var fromPlan: Bool { planName != nil && planName == name.trimmingCharacters(in: .whitespaces) }
         public static func == (a: Lift, b: Lift) -> Bool {
             a.name == b.name && a.exercise == b.exercise && a.repLow == b.repLow && a.repHigh == b.repHigh && a.sets == b.sets
@@ -81,12 +83,13 @@ public struct LogSheet {
             var delta = ""
             if let w = wk?.weight, let l0 = lastWeight.first {
                 let d = JS.round((w - l0) * 100) / 100
-                delta = d > 0 ? " \u{2191} +\(JS.str(d)) vs last" : d < 0 ? " \u{2193} \(JS.str(d)) vs last" : ""
+                let dt = units.lb ? Units.round1(units.shownWeight(abs(d))) : JS.str(abs(d))
+                delta = d > 0 ? " \u{2191} +\(dt) vs last" : d < 0 ? " \u{2193} -\(dt) vs last" : ""
             }
             var aimTxt = ""
             if let lo = repLow, lo > 0, let hi = repHigh, hi > 0 {
                 let r = lo == hi ? JS.str(lo) : "\(JS.str(lo))\u{2013}\(JS.str(hi))"
-                aimTxt = "Aim \(r) reps" + (wk?.weight != nil ? " at \(JS.str(wk!.weight!)) kg\(delta)" : (lastReps.isEmpty ? " \u{00B7} start light" : ""))
+                aimTxt = "Aim \(r) reps" + (wk?.weight != nil ? units.text(" at \(JS.str(wk!.weight!)) kg") + delta : (lastReps.isEmpty ? " \u{00B7} start light" : ""))
             }
             return [sets.isEmpty ? "" : "\(sets.count) set\(sets.count == 1 ? "" : "s")", aimTxt].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
         }
@@ -98,22 +101,20 @@ public struct LogSheet {
         }
         /// "last 105 kg" for set i.
         public func last(_ i: Int) -> String? {
-            if !lastWeight.isEmpty { return "last \(JS.str(lastWeight[min(i, lastWeight.count - 1)])) kg" }
+            if !lastWeight.isEmpty { return units.text("last \(JS.str(lastWeight[min(i, lastWeight.count - 1)])) kg") }
             if i < lastReps.count { return "last \(JS.str(lastReps[i])) reps" }
             return nil
         }
         /// "20 kg bar + 25 + 15 + 2.5 + 1.25 each side", for the next set (or the last).
         public func plates(min plate: Double) -> String? {
             guard isBarbell, let ref = (sets.first { !$0.done } ?? sets.last), let kg = ref.weight else { return nil }
-            var side = (kg - 20) / 2, out: [String] = []
-            if side > 0 { for p in [25, 20, 15, 10, 5, 2.5, 1.25] where p >= plate { while side >= p - 1e-9 { out.append(JS.str(p)); side -= p } } }
-            return out.isEmpty ? (kg > 0 && kg <= 20 ? "Bar only" : nil) : "20 kg bar + " + out.joined(separator: " + ") + " each side"
+            return units.plates(kg, minPlate: plate)
         }
         public var lastDone: Int? { sets.lastIndex { $0.done } }
         /// "Felt easy. +2.5 kg next time?": every set done, the last with 2 or more in reserve.
         public func feltEasy(jump: Double) -> String? {
             guard let r = rir, r >= 2, !sets.isEmpty, sets.allSatisfy(\.done), let w = sets.last?.weight, w > 0 else { return nil }
-            return "Felt easy. +\(JS.str(jump)) kg next time?"
+            return "Felt easy. +\(units.jump(jump)) next time?"
         }
     }
 
@@ -123,6 +124,8 @@ public struct LogSheet {
     public var cooldown: Stage?
     public var lifts: [Lift]
     public var plateJump: Double
+    /// kg or lb, km or miles (settings:units).
+    public var units: Units = .metric
     /// The Apple Health workout this session was confirmed from (settings:watchLink), if any.
     public var watch: JSONObject? = nil
 
@@ -144,6 +147,8 @@ public struct LogSheet {
         cooldown = cs.isEmpty ? nil : Stage(name: "Cooldown", drills: cs.map { c in .init(stage: c.drill.stage, text: c.drill.text, dose: c.drill.dose, key: c.key, done: cIds.contains(c.key), area: c.area, seconds: c.seconds) },
                                             minutes: nil, doneCount: cIds.count)
         plateJump = rec.string("df_plates") == "home" ? 5 : 2.5
+        let units = Units(rec)
+        self.units = units
 
         // The draft, by lift name, over the session already saved in this slot (applyLoggedSession,
         // then applyLogDraft): going back into a saved session finds its numbers, and Save corrects
@@ -190,11 +195,14 @@ public struct LogSheet {
                     let w = e.number("coachKg") ?? Self.startingLoad(name, content: t.content)
                     sets = (0..<max(1, n)).map { _ in SetRow(reps: lo, weight: w, done: false) }
                 }
+                // In lb, what is planned goes on a weight the plates make.
+                if units.lb { for j in sets.indices { sets[j].weight = sets[j].weight.map(units.liftKg) } }
             }
             let id = e.string("exerciseId") ?? t.content.guess(name)?.exerciseId
             let eq = t.content.library[id]?.equipment ?? []
             var lift = Lift(name: name, exercise: e, repLow: lo, repHigh: hi, sets: sets, lastReps: lr, lastWeight: lw, rir: rir,
                             isBarbell: eq.isEmpty || eq.contains("barbell"), planName: name, draftBoxes: draftBoxes, restoredSets: draftBoxes == nil ? nil : sets)
+            lift.units = units
             lift.target = s.pg.weight ?? e.number("coachKg")
             if let hk = Self.history(name, t)?.weight, hk.count > 1, hk.count == lr.count, Set(hk).count > 1 { lift.lastSetKg = hk }
             return lift
@@ -321,7 +329,7 @@ public struct LogSheet {
     }
     public mutating func addWarmupSets(lift li: Int) {
         guard canWarm(lift: li), let first = lifts[li].sets.first(where: { !$0.warm }), let w = first.weight else { return }
-        let ramp = Self.rampUpSets(w, reps: first.reps, jump: plateJump).map { SetRow(reps: $0.reps, weight: $0.kg, done: false, warm: true) }
+        let ramp = Self.rampUpSets(w, reps: first.reps, jump: plateJump).map { SetRow(reps: $0.reps, weight: units.liftKg($0.kg), done: false, warm: true) }
         lifts[li].sets.insert(contentsOf: ramp, at: 0)
     }
     /// The set type menu: n Normal, w Warm-up, d Drop set, f Failure.
@@ -384,8 +392,10 @@ public struct LogSheet {
             return SetRow(reps: lo, weight: Self.startingLoad(name, content: today.content), done: false)
         }
         let eq = lib?.equipment ?? []
-        return Lift(name: name, exercise: e, repLow: lo, repHigh: hi, sets: sets, lastReps: h?.reps ?? [], lastWeight: h?.weight ?? [], rir: nil,
-                    isBarbell: eq.isEmpty || eq.contains("barbell"))
+        var l = Lift(name: name, exercise: e, repLow: lo, repHigh: hi, sets: units.lb ? sets.map { var x = $0; x.weight = x.weight.map(units.liftKg); return x } : sets,
+                     lastReps: h?.reps ?? [], lastWeight: h?.weight ?? [], rir: nil, isBarbell: eq.isEmpty || eq.contains("barbell"))
+        l.units = units
+        return l
     }
     /// Last time's sets of a lift by name, from the logged sessions.
     static func history(_ name: String, _ t: Today) -> (reps: [Double], weight: [Double])? {
@@ -466,11 +476,14 @@ public struct LogSheet {
         lifts[li].sets.insert(x, at: min(si, lifts[li].sets.count))
     }
     /// lfRound: to the plate jump, never under the 20 kg bar.
-    public func roundKg(_ kg: Double) -> Double { max(20, (kg / plateJump).rounded() * plateJump) }
+    /// In lb: to the nearest 5 lb, never under the 45 lb bar.
+    public func roundKg(_ kg: Double) -> Double {
+        units.lb ? max(units.kg(45), units.liftKg(kg)) : max(20, (kg / plateJump).rounded() * plateJump)
+    }
     /// "Felt easy. +2.5 kg next time?" → Yes: nextkg:<lift>, read by the lift's next session.
     public func nextKg(lift li: Int, today: String) -> (key: String, value: JSONValue?, kg: Double)? {
         guard lifts.indices.contains(li), lifts[li].feltEasy(jump: plateJump) != nil, let w = lifts[li].sets.last?.weight else { return nil }
-        let kg = roundKg(w + plateJump)
+        let kg = roundKg(w + units.jumpKg(plateJump))
         let key = "nextkg:" + lifts[li].name.trimmingCharacters(in: .whitespaces).lowercased()
         return (key, .object(JSONObject([("kg", .number(JSONNumber(kg))), ("date", .string(today))])), kg)
     }
@@ -556,19 +569,22 @@ public struct LiftSummary: Equatable {
         let dv: Double? = pv != 0 ? vol - pv : nil
         bars = work.enumerated().map { i, x in
             Bar(value: amt(x.weight, x.reps), last: lastAt(i),
-                label: (!byReps && x.weight != nil ? JS.str(JS.round(x.weight! * 100) / 100) + "\u{00D7}" : "") + JS.str(x.reps ?? 0))
+                label: (!byReps && x.weight != nil ? sheet.units.weightNumber(x.weight!) + "\u{00D7}" : "") + JS.str(x.reps ?? 0))
         }
         top = max(1, bars.map { max($0.value, $0.last ?? 0) }.max() ?? 1) * 1.08
         kicker = "Lift \(li + 1) of \(sheet.lifts.count) done"
         name = l.name
         sets = String(work.count)
-        moved = groupedNumber(JS.round(vol))
-        movedLabel = byReps ? "Reps" : "Kg moved"
-        vsLast = dv.map { ($0 >= 0 ? "+" : "\u{2212}") + groupedNumber(abs(JS.round($0))) } ?? "\u{2013}"
+        // The volume in your unit (kg or lb × reps); the line is written in kg and read in yours.
+        let u = sheet.units, inW = { (v: Double) -> Double in byReps ? v : u.shownWeight(v) }
+        moved = groupedNumber(JS.round(inW(vol)))
+        movedLabel = u.text(byReps ? "Reps" : "Kg moved")
+        let vsKg = dv.map { ($0 >= 0 ? "+" : "\u{2212}") + groupedNumber(abs(JS.round($0))) } ?? "\u{2013}"
+        vsLast = dv.map { ($0 >= 0 ? "+" : "\u{2212}") + groupedNumber(abs(JS.round(inW($0)))) } ?? "\u{2013}"
         caption = bars.contains { $0.last != nil } ? "One bar per set. The dashed line is last time." : nil
         let nextName = sheet.lifts[(li + 1)...].first { $0.sets.contains { !$0.done } }?.name
         button = nextName.map { "Next \u{00B7} " + $0 } ?? "Done"
-        line = Self.resultLine(l, byReps: byReps, volumeDelta: dv, vsLast: vsLast)
+        line = u.text(Self.resultLine(l, byReps: byReps, volumeDelta: dv, vsLast: vsKg))
     }
 }
 
@@ -614,15 +630,8 @@ extension LogSheet {
     }
     /// The kg wheel for a lift: by the plate jump, from 0 to well past the heaviest set.
     public func kgWheel(lift li: Int) -> Wheel {
-        var jump = plateJump > 0 ? plateJump : 2.5
         let weights = lifts.indices.contains(li) ? lifts[li].sets.compactMap(\.weight) : []
-        let top = weights.max() ?? 0
-        // A weight the plates can't make (33.75 on 2.5 jumps) gets a finer wheel, so opening the
-        // wheel never moves it.
-        func fits(_ step: Double) -> Bool { weights.allSatisfy { abs(($0 / step).rounded() * step - $0) < 0.001 } }
-        if !fits(jump) { jump = fits(1.25) ? 1.25 : fits(0.5) ? 0.5 : 0.25 }
-        let maxKg = Swift.max(200, (top * 2 / jump).rounded(.up) * jump)
-        return Wheel(title: "Kg", min: 0, max: maxKg, step: jump, decimals: jump == jump.rounded() ? 0 : 2, unit: "kg")
+        return units.liftWheel(weightsKg: weights, plateJump: plateJump)
     }
 
     /// The best load logged for a lift before `day` (loadExerciseHistory's bestBefore carried to

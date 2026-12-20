@@ -71,7 +71,7 @@ struct HowToSheet: View {
                         ForEach(t.cues, id: \.self) { c in
                             HStack(alignment: .firstTextBaseline, spacing: 10) {
                                 Text("\u{2022}").studio(15, 400)
-                                Text(c).studio(15, 400).lineSpacing(7.5).fixedSize(horizontal: false, vertical: true)
+                                Text(app.units.text(c)).studio(15, 400).lineSpacing(7.5).fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }

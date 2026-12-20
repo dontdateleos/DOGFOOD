@@ -42,14 +42,14 @@ struct OnboardingPanel: View {
                     Button { o.pick(a.value, today: app.day.today) } label: {
                         HStack(spacing: 7) {
                             Image(systemName: "arrow.right").font(.system(size: 22, weight: .medium)).accessibilityHidden(true)
-                            Text(a.label).studio(27, 500, tracking: -0.4)
+                            Text(app.units.text(a.label)).studio(27, 500, tracking: -0.4)
                         }
                         .foregroundStyle(theme.ink).opacity(o.picked[o.step] == nil || on ? 1 : 0.45)
                         .lineBox(33.5)
                         .padding(.vertical, 6).contentShape(Rectangle()).padding(.vertical, -6)
                     }
                     .buttonStyle(.studio)
-                    .accessibilityLabel(a.label)
+                    .accessibilityLabel(app.units.text(a.label))
                     .accessibilityAddTraits(on ? [.isSelected] : [])
                 }
             }
@@ -102,7 +102,7 @@ struct OnboardingPanel: View {
             Text("That is everything.").studio(27, 500, tracking: -0.4).foregroundStyle(theme.ink).padding(.top, 34)
             Text("And roughly what do you weigh?").studio(15, 500).foregroundStyle(theme.ink).padding(.top, 26)
             HStack(spacing: 12) {
-                TextField("kg", text: $weight).keyboardType(.decimalPad).font(Inter.font(16, 500)).frame(width: 90)
+                TextField(app.units.w, text: $weight).keyboardType(.decimalPad).font(Inter.font(16, 500)).frame(width: 90)
                     .padding(.horizontal, 12).frame(height: 40).overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.line))
                 Text("optional, for strength standards").studio(12.5, 500).foregroundStyle(theme.ink.opacity(0.7))
             }
@@ -116,7 +116,7 @@ struct OnboardingPanel: View {
 
     private func build() {
         var x = o
-        x.weight = Double(weight.replacingOccurrences(of: ",", with: "."))
+        x.weight = app.units.kg(fromInput: weight)
         let b = x.build(day: app.day, records: app.records, content: app.content)
         result = b.message
         if !b.writes.isEmpty { app.write(b.writes) }

@@ -190,7 +190,8 @@ public struct MetricDetail {
 
     public init(day: AppDay, records: RecordBag, content: EngineContent, metric k: TrackScreen.Metric, period: Period) {
         metric = k; self.period = period; timeZone = day.timeZone
-        let m = TrackScreen.meta(k)
+        let u = Units(records)
+        let m = TrackScreen.meta(k, units: u)
         title = m.name
         let track = TrackScreen(day: day, records: records, content: content)
         // headline(): the latest figure and this week against last.
@@ -263,7 +264,7 @@ public struct MetricDetail {
         case .weight, .bodyFat:
             for key in records.keys(prefix: "bodymetrics:") {
                 guard let b = records.object(key), let val = b[k == .weight ? "weight" : "bodyFat"], !val.isNull, let n = val.lenientNumber else { continue }
-                pts.append(Point(x: String(key.dropFirst(12)), y: n))
+                pts.append(Point(x: String(key.dropFirst(12)), y: k == .weight ? u.shownWeight(n) : n))
             }
         }
         let agg = Self.aggregate(pts, period)
@@ -458,18 +459,19 @@ public struct WorkoutPage: Equatable {
         sub = TrackFmt.dayLong(date)
         let all = TrackSessions.all(records).map(\.sn)
         let exs = sn.objects("exercises") ?? []
+        let u = Units(records)
         switch ty {
         case "strength":
             let sets = exs.reduce(0.0) { $0 + ($1.number("sets") ?? 0) }
             let dur = sn.number("durationMin") ?? 0
             stats = [dur > 0 ? Stat(value: "\(JS.str(JS.round(dur))) min", label: "Duration") : nil,
-                     Stat(value: JS.str(sets), label: "Sets"), Stat(value: groupedNumber(sn.number("totalVolume") ?? 0), label: "kg moved")].compactMap { $0 }
+                     Stat(value: JS.str(sets), label: "Sets"), Stat(value: groupedNumber(u.lb ? JS.round(u.shownWeight(sn.number("totalVolume") ?? 0)) : sn.number("totalVolume") ?? 0), label: u.text("kg moved"))].compactMap { $0 }
         case "run":
             let km = sn.number("distanceKm") ?? 0, mn = sn.number("durationMin") ?? 0
-            let pace = HealthMerge.pace(km, mn).replacingOccurrences(of: "/km", with: "")
-            stats = [Stat(value: (km != 0 ? JS.str(km) : "\u{2013}") + " km", label: "Distance"),
+            let pace = (u.pace(km: km, minutes: mn) ?? "").replacingOccurrences(of: u.perD, with: "")
+            stats = [Stat(value: (km != 0 ? (u.mi ? u.distanceNumber(km) : JS.str(km)) : "\u{2013}") + " " + u.d, label: "Distance"),
                      Stat(value: mn != 0 ? "\(JS.str(JS.round(mn))) min" : "\u{2013}", label: "Time"),
-                     Stat(value: pace.isEmpty ? "\u{2013}" : pace, label: "Pace /km")]
+                     Stat(value: pace.isEmpty ? "\u{2013}" : pace, label: "Pace " + u.perD)]
         default:
             stats = [Stat(value: "\(sn["stretches"]?.array?.count ?? 0)", label: "Movements"),
                      Stat(value: "\(JS.str(JS.round((sn.number("totalHoldSeconds") ?? 0) / 60))) min", label: "Held")]
@@ -481,11 +483,11 @@ public struct WorkoutPage: Equatable {
                 let rps = e.numbers("repsPerSet") ?? []
                 let rp = !rps.isEmpty ? (rps.allSatisfy { $0 == rps[0] } ? JS.str(rps[0]) : rps.map(JS.str).joined(separator: ", ")) : (e["reps"]?.lenientString ?? "")
                 let wt = e["weight"].flatMap { $0.isNull || $0.lenientString == "" ? nil : $0.lenientString }
-                return Row(name: e.string("name") ?? "", detail: "\(JS.str(e.number("sets") ?? 0)) \u{00D7} \(rp)" + (wt.map { " \u{00B7} \($0) kg" } ?? ""),
-                           vs: Self.vsLast(e, sn, all))
+                return Row(name: e.string("name") ?? "", detail: "\(JS.str(e.number("sets") ?? 0)) \u{00D7} \(rp)" + (wt.map { u.text(" \u{00B7} \($0) kg") } ?? ""),
+                           vs: u.text(Self.vsLast(e, sn, all)))
             }
         case "run":
-            rows = sn.string("plan").flatMap { $0.isEmpty ? nil : [Row(name: "Planned", detail: $0)] } ?? []
+            rows = sn.string("plan").flatMap { $0.isEmpty ? nil : [Row(name: "Planned", detail: u.text($0))] } ?? []
         default:
             rows = (sn.objects("stretches") ?? []).map { x in
                 let sets = x.number("sets") ?? 0, hold = x.number("holdSeconds") ?? 0, reps = x.number("reps") ?? 0
@@ -548,6 +550,8 @@ public struct LiftPage: Equatable {
     public let spark: [Double]
     public let goal: Double?
     public let goalLabel: String
+    /// The big figure's unit: "kg" or "lb" (the figure, the chart and the goal are in it).
+    public let unit: String
     public let prs: [Row]
     public let recent: [Row]
 
@@ -596,6 +600,9 @@ public struct LiftPage: Equatable {
 
     public init(day: AppDay, records: RecordBag, key: String, name: String = "") {
         self.key = key
+        let u = Units(records)
+        unit = u.w
+        func r1(_ kg: Double) -> String { u.lb ? Units.round1(u.shownWeight(kg)) : TrackFmt.r1(kg) }
         let all = TrackSessions.all(records).map(\.sn)
         let sessions = all.filter { ($0.string("date") ?? "") <= day.today }
         let tracked = Self.tracked(day: day, sessions: sessions)
@@ -632,25 +639,25 @@ public struct LiftPage: Equatable {
         recent = hist.prefix(8).map { h in
             let e = h.ex, rps = e.numbers("repsPerSet") ?? []
             let w = e["weight"].flatMap { $0.isNull ? nil : $0.lenientString }
-            return Row(left: TrackFmt.trackDate(h.date), right: (w.map { "\($0) kg \u{00D7} " } ?? "") + (!rps.isEmpty ? rps.map(JS.str).joined(separator: ", ") : (e["reps"]?.lenientString ?? "")))
+            return Row(left: TrackFmt.trackDate(h.date), right: (w.map { u.text("\($0) kg") + " \u{00D7} " } ?? "") + (!rps.isEmpty ? rps.map(JS.str).joined(separator: ", ") : (e["reps"]?.lenientString ?? "")))
         }
         let prEvents = TrackHistory.prEvents(sessions).reversed().filter { TrackSessions.liftKey($0.name) == key }
         prs = prEvents.prefix(4).enumerated().map { i, b in
-            Row(left: "\(JS.str(b.w)) kg \u{00D7} \(JS.str(b.n))", right: "\(TrackFmt.trackDate(b.date)) \u{00B7} \(Self.prWord[b.kind] ?? "")", tag: i == 0 ? "new" : "pr")
+            Row(left: u.text("\(JS.str(b.w)) kg") + " \u{00D7} \(JS.str(b.n))", right: "\(TrackFmt.trackDate(b.date)) \u{00B7} \(Self.prWord[b.kind] ?? "")", tag: i == 0 ? "new" : "pr")
         }
         if let L {
             title = L.name
-            big = TrackFmt.r1(L.now)
-            chip = L.change.flatMap { d in abs(d) < 0.05 ? nil : TrackScreen.Delta(text: (d > 0 ? "+" : "\u{2212}") + TrackFmt.r1(abs(d)) + " kg", good: d > 0) }
-            spark = L.spark
+            big = r1(L.now)
+            chip = L.change.flatMap { d in abs(d) < 0.05 ? nil : TrackScreen.Delta(text: (d > 0 ? "+" : "\u{2212}") + r1(abs(d)) + " " + u.w, good: d > 0) }
+            spark = L.spark.map(u.shownWeight)
         } else {
             title = name.isEmpty ? (hist.first?.ex.string("name") ?? key) : name
             big = nil; chip = nil; spark = []
         }
         if let g = goalNow {
-            line = g.done ? "Goal \(TrackFmt.r1(g.target)) kg reached." : "Goal \(TrackFmt.r1(g.target)) kg" + (g.eta.map { " \u{00B7} about \(TrackFmt.trackDate($0)) at this rate" } ?? " \u{00B7} not moving yet") + "."
-            goal = g.done ? nil : g.target
-            goalLabel = "Goal \(JS.str(JS.round(g.target))) kg"
+            line = g.done ? "Goal \(r1(g.target)) \(u.w) reached." : "Goal \(r1(g.target)) \(u.w)" + (g.eta.map { " \u{00B7} about \(TrackFmt.trackDate($0)) at this rate" } ?? " \u{00B7} not moving yet") + "."
+            goal = g.done ? nil : u.shownWeight(g.target)
+            goalLabel = "Goal \(JS.str(JS.round(u.shownWeight(g.target)))) \(u.w)"
         } else { line = nil; goal = nil; goalLabel = "" }
     }
 
@@ -761,15 +768,16 @@ public struct BlockHistory: Equatable {
         }
         guard !blocks.isEmpty else { rows = []; summary = nil; empty = "Fills in when your first block ends."; return }
         let maxVol = max(blocks.map(\.volume).max()!, 1)
+        let u = Units(records)
         rows = blocks.enumerated().map { i, b in
             var delta: String? = nil
             if i > 0, blocks[i - 1].volume > 0 {
                 let pct = JS.round((b.volume - blocks[i - 1].volume) / blocks[i - 1].volume * 100)
                 delta = b.current ? "in progress" : "\(pct >= 0 ? "+" : "")\(JS.str(pct))% volume"
             }
-            let lifts = b.top.isEmpty ? "no loads logged" : b.top.map { "\($0.0) \(JS.str($0.1)) kg" }.joined(separator: " \u{00B7} ")
+            let lifts = b.top.isEmpty ? "no loads logged" : b.top.map { "\($0.0) " + u.text("\(JS.str($0.1)) kg") }.joined(separator: " \u{00B7} ")
             return Row(title: "Block \(b.idx - firstIdx + 1)" + (b.current ? " (current)" : ""),
-                       right: "\(b.sessions) session\(b.sessions == 1 ? "" : "s") \u{00B7} \(groupedNumber(b.volume)) kg",
+                       right: u.text("\(b.sessions) session\(b.sessions == 1 ? "" : "s") \u{00B7} \(groupedNumber(b.volume)) kg"),
                        sub: "from \(TrackFmt.trackDate(Day.string(b.start))) \u{00B7} \(lifts)", bar: JS.round(b.volume / maxVol * 100) / 100, current: b.current, delta: delta)
         }
         let fin = blocks.filter { !$0.current }

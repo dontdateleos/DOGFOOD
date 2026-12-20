@@ -19,6 +19,8 @@ public struct ReviewPage: Equatable {
     public var start: String, end: String
     public var planned = 0, done = 0, missed = 0, sessions = 0
     public var km = 0.0, tonnes = 0.0
+    /// kg or lb, km or miles (settings:units).
+    public var units: Units = .metric
     public var bests: [Best] = []
     public var bestCount = 0
     public var first = false
@@ -37,6 +39,7 @@ public struct ReviewPage: Equatable {
     public init(day: AppDay, records: RecordBag, content: EngineContent, dates: [String]? = nil) {
         let dates = dates ?? Self.dates(today: day.today)
         start = dates[0]; end = dates[6]
+        units = Units(records)
         let inWeek = Set(dates)
         let all = records.keys(prefix: "training:").compactMap { records.object($0) }.filter { ($0.string("date") ?? "") != "" }
         let wk = all.filter { inWeek.contains($0.string("date")!) && Self.types.contains($0.string("type") ?? "") }
@@ -72,7 +75,7 @@ public struct ReviewPage: Equatable {
             return a.offset < b.offset
         }.map(\.element)
         bestCount = prs.count
-        bests = prs.prefix(3).map { Best(name: $0.name, weight: "\(JS.str(JS.round($0.w * 10) / 10)) kg \u{00D7} \(JS.str($0.n))", kind: Self.kindWord[$0.kind] ?? "") }
+        bests = prs.prefix(3).map { Best(name: $0.name, weight: units.text("\(JS.str(JS.round($0.w * 10) / 10)) kg") + " \u{00D7} \(JS.str($0.n))", kind: Self.kindWord[$0.kind] ?? "") }
         first = !all.contains { $0.string("date")! < dates[0] }
         allDone = planned > 0 && done >= planned
         band = allDone ? "all" : (planned == 0 && sessions == 0) ? "quiet" : planned == 0 ? "free" : (Double(done) / Double(planned) >= 0.6 ? "most" : "some")
@@ -120,9 +123,13 @@ public struct ReviewPage: Equatable {
         func s(_ n: Int) -> String { n == 1 ? "" : "s" }
         var t: [(String, String, String)] = [(planned > 0 ? "\(done) of \(planned)" : "\(sessions)", "", planned > 0 ? "Sessions" : "Session\(s(sessions))"),
                                               ("\(bestCount)", "", "Best\(s(bestCount))")]
-        if km > 0 { t.append((JS.str(km), "km", "Run")) }
-        if tonnes > 0 { t.append((JS.str(tonnes), "t", "Lifted")) }
+        if km > 0 { t.append((units.mi ? units.distanceNumber(km) : JS.str(km), units.d, "Run")) }
+        if tonnes > 0 { t.append(lifted) }
         return t
+    }
+    /// What the week lifted: tonnes, or in lb thousands of pounds ("12.3", "k lb").
+    public var lifted: (big: String, unit: String, label: String) {
+        units.lb ? (Units.round1(tonnes * 1000 / Units.kgPerLb / 1000), "k lb", "Lifted") : (JS.str(tonnes), "t", "Lifted")
     }
     public var moreBests: Int { max(0, bestCount - 3) }
     public var noBests: String { first && sessions > 0 ? "This week sets your marks." : sessions > 0 ? "None this week." : EmptyText.review }

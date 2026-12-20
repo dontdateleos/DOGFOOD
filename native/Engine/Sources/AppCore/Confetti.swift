@@ -131,7 +131,9 @@ public enum Confetti {
 public enum Celebration {
     /// A new best, the moment the set that beats it is logged (once per lift per day).
     public static func bestKey(lift: String, day: String) -> String { "pr:\(day):\(lift.trimmingCharacters(in: .whitespaces).lowercased())" }
-    public static func bestLine(lift: String, kg: Double, reps: Int) -> String { "New best \u{00b7} \(lift) \(JS.str(kg)) kg \u{00d7} \(reps)" }
+    public static func bestLine(lift: String, kg: Double, reps: Int, units: Units = .metric) -> String {
+        "New best \u{00b7} \(lift) \(units.lb ? units.weight(kg) : JS.str(kg) + " kg") \u{00d7} \(reps)"
+    }
     /// Every session planned this week done (once per week).
     public static func weekKey(monday: String) -> String { "week:\(monday)" }
     /// The day's Fuel target hit (once per day).

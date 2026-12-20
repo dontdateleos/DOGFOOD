@@ -694,7 +694,7 @@ struct WeighInForm: View {
                     .frame(width: 130, height: 58)
                     .background(RoundedRectangle(cornerRadius: 12).fill(theme.mode == .white ? Color.white : theme.ink.opacity(0.08)))
                     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.ink.opacity(0.12), lineWidth: 1))
-                Text("kg").studio(15, 500).foregroundStyle(theme.ink).opacity(0.6)
+                Text(app.units.w).studio(15, 500).foregroundStyle(theme.ink).opacity(0.6)
             }
             .frame(maxWidth: .infinity).padding(.top, 24)
             HStack(spacing: 8) {
@@ -710,7 +710,7 @@ struct WeighInForm: View {
                 }
             }
             .padding(.top, 16)
-            PillButton(title: saveTitle(v), theme: theme, size: .wide) { save(v) }
+            PillButton(title: saveTitle(v), theme: theme, size: .wide) { save(v, was: g.latest) }
                 .padding(.top, 16)
         }
         .padding(.horizontal, gutter)
@@ -722,11 +722,13 @@ struct WeighInForm: View {
     }
 
     private func stepText(_ d: Double) -> String { (d > 0 ? "+" : "\u{2212}") + String(format: "%.1f", abs(d)) }
-    private func stepVoice(_ d: Double) -> String { (d > 0 ? "Add " : "Take off ") + String(format: "%.1f", abs(d)) + " kilograms" }
+    private func stepVoice(_ d: Double) -> String { (d > 0 ? "Add " : "Take off ") + String(format: "%.1f", abs(d)) + " " + app.units.wSpoken }
 
+    /// The field is in your unit (kg or lb); an empty one starts from 75 kg.
     private func step(_ d: Double, from v: Double?) {
         Haptics.play(.tick)
-        let base: Double = (v ?? 0) > 0 ? (v ?? 75) : 75
+        let fallback = app.units.shownWeight(75)
+        let base: Double = (v ?? 0) > 0 ? (v ?? fallback) : fallback
         kg = toFixed(JS.round((base + d) * 10) / 10, 1)
     }
 
@@ -735,14 +737,15 @@ struct WeighInForm: View {
             .calloutRule(theme)
     }
 
-    /// "Save 81.4 kg", or "Log weight" before a number is in.
+    /// "Save 81.4 kg" (or lb), or "Log weight" before a number is in.
     private func saveTitle(_ v: Double?) -> String {
         guard let w = v, w > 0 else { return "Log weight" }
-        return "Save " + toFixed(w, 1) + " kg"
+        return "Save " + toFixed(w, 1) + " " + app.units.w
     }
 
-    private func save(_ v: Double?) {
-        guard let w = v, w > 0 else { Haptics.play(.error); app.showToast("Enter a weight"); return }
+    /// What was typed, in your unit, saved as kg.
+    private func save(_ v: Double?, was: Double?) {
+        guard v.map({ $0 > 0 }) == true, let w = app.units.kg(fromInput: kg, was: was), w > 0 else { Haptics.play(.error); app.showToast("Enter a weight"); return }
         typing = false
         let r = WeightGuidance.save(w, day: app.day, records: app.records)
         app.write([r])
@@ -1232,8 +1235,10 @@ struct GoalsView: View {
                 }
                 .padding(.top, 30)
                 if fields.contains("distance") {
-                    textRow("Target distance (km)", "or leave blank", draft(g, "km", g.targetDistance.map { JS.str($0) } ?? ""), decimal: true) { v in
-                        drafts["\(g.id)km"] = v; update(g.id, list) { $0.targetDistance = Double(v.replacingOccurrences(of: ",", with: ".")) }
+                    // Typed in your unit (km or miles), kept in km.
+                    let u = app.units
+                    textRow(u.text("Target distance (km)"), "or leave blank", draft(g, "km", g.targetDistance.map { u.mi ? u.distanceNumber($0) : JS.str($0) } ?? ""), decimal: true) { v in
+                        drafts["\(g.id)km"] = v; update(g.id, list) { $0.targetDistance = u.mi ? u.km(fromInput: v) : Double(v.replacingOccurrences(of: ",", with: ".")) }
                     }
                     .padding(.top, 14)
                 }
@@ -1394,7 +1399,7 @@ struct RunStartPanel: View {
             ForEach(opts.indices, id: \.self) { i in
                 let sel = on == opts[i].v
                 Button { pick(opts[i].v) } label: {
-                    Text(opts[i].label.uppercased()).kicker().multilineTextAlignment(.center)
+                    Text(app.units.text(opts[i].label).uppercased()).kicker().multilineTextAlignment(.center)
                         .foregroundStyle(sel ? theme.paper : theme.ink).padding(.horizontal, 20)
                         .frame(maxWidth: .infinity).frame(height: 48)
                         .background(Capsule().fill(sel ? theme.ink : .clear))

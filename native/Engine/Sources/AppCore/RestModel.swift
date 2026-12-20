@@ -61,9 +61,9 @@ public struct RestTimer: Equatable {
 
     /// "Set 2 of 3 · 60 kg × 5": the next set, as the countdown shows it under Next (__s2next):
     /// weight with its unit × reps, or reps alone for a set with no weight.
-    public static func nextLine(set: Int, of: Int, reps: Double?, weight: Double?) -> String {
+    public static func nextLine(set: Int, of: Int, reps: Double?, weight: Double?, units: Units = .metric) -> String {
         let r = reps.map(JS.str) ?? "\u{2013}"
-        let detail = weight.map { "\(JS.str($0)) kg \u{00D7} \(r)" } ?? "\(r) reps"
+        let detail = weight.map { "\(units.lb ? units.weight($0) : JS.str($0) + " kg") \u{00D7} \(r)" } ?? "\(r) reps"
         return "Set \(set) of \(of) \u{00B7} \(detail)"
     }
 }
@@ -81,6 +81,6 @@ extension LogSheet {
     public var restNext: (name: String, line: String)? {
         guard let n = next else { return nil }
         let l = lifts[n.lift], x = l.sets[n.set]
-        return (l.name, RestTimer.nextLine(set: n.set + 1, of: l.sets.count, reps: x.reps, weight: x.weight))
+        return (l.name, RestTimer.nextLine(set: n.set + 1, of: l.sets.count, reps: x.reps, weight: x.weight, units: units))
     }
 }

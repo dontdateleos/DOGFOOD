@@ -244,7 +244,8 @@ public enum CoachChange {
             let date = pl.string("date")
             guard okDate(date), let date, let kg = num(pl["weight_kg"]), kg >= 30, kg <= 300 else { bad = "Needs a date and a weight between 30 and 300 kg"; break }
             var bm = records.object("bodymetrics:\(date)") ?? JSONObject([("date", .string(date))])
-            L.append("Bodyweight \(date): \(bm.number("weight").map { JS.str($0) } ?? "\u{2014}") \u{2192} \(JS.str(kg)) kg")
+            let u = Units(records)
+            L.append("Bodyweight \(date): \(bm.number("weight").map { u.lb ? u.weight($0) : JS.str($0) } ?? "\u{2014}") \u{2192} \(u.lb ? u.weight(kg) : JS.str(kg) + " kg")")
             bm["weight"] = .number(kg)
             W.append(("bodymetrics:\(date)", .object(bm)))
         case "training_setup":

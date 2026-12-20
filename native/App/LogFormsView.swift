@@ -64,6 +64,26 @@ private struct WheelField: View {
     }
 }
 
+/// The run's time, typed: minutes, or mm:ss or h:mm:ss (RunLog.minutesText), drawn as a WheelField.
+private struct MinutesField: View {
+    let theme: Theme
+    @Binding var text: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("MIN").studio(11, 500, tracking: 1.1).foregroundStyle(theme.dim)
+            TextField("", text: $text, prompt: Text("min or mm:ss").font(Inter.font(15, 300)).foregroundColor(theme.dim))
+                .font(Inter.font(25, 300)).foregroundStyle(theme.ink)
+                .keyboardType(.numbersAndPunctuation).autocorrectionDisabled()
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.bottom, 8)
+                .frame(width: 130, alignment: .leading)
+                .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
+                .accessibilityLabel("Minutes")
+                .accessibilityHint("Minutes, or minutes and seconds like 27:30")
+        }
+    }
+}
+
 // MARK: a run
 
 struct RunLogPanel: View {
@@ -93,16 +113,17 @@ struct RunLogPanel: View {
             if let p = log.pace {
                 Text("Pace".uppercased()).studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).padding(.top, 44)
                 HStack(alignment: .lastTextBaseline, spacing: 4) {
-                    Text(p.replacingOccurrences(of: "/km", with: "")).studio(96, 200, tracking: -4).foregroundStyle(theme.ink)
-                    Text("/km").studio(26, 300).foregroundStyle(theme.dim)
+                    Text(p.replacingOccurrences(of: log.units.perD, with: "")).studio(96, 200, tracking: -4).foregroundStyle(theme.ink)
+                    Text(log.units.perD).studio(26, 300).foregroundStyle(theme.dim)
                 }
                 .padding(.top, 2).padding(.leading, -3)
                 Rule(theme: theme).padding(.top, 14)
             }
             HStack(alignment: .top, spacing: 56) {
-                // Dialed, not typed (wireWheelField): Distance 0–60 km by 0.1, Duration 0–240 min.
-                WheelField(theme: theme, label: "km", text: log.distance) { wheel = WheelRequest(wheel: .distance, field: log.distance) { [b = $log] t in b.wrappedValue.distance = t } }
-                WheelField(theme: theme, label: "min", text: log.minutes) { wheel = WheelRequest(wheel: .duration, field: log.minutes) { [b = $log] t in b.wrappedValue.minutes = t } }
+                // The distance is dialed (wireWheelField: 0–60 km, or 0–40 mi, by 0.1); the time is
+                // typed, as minutes or a clock ("27:30", "1:05:30"), so the keyboard has the colon.
+                WheelField(theme: theme, label: log.units.d, text: log.distance) { wheel = WheelRequest(wheel: log.units.distanceWheel, field: log.distance) { [b = $log] t in b.wrappedValue.distance = t } }
+                MinutesField(theme: theme, text: $log.minutes)
             }
             .padding(.top, log.pace == nil ? 40 : 26)
             Rule(theme: theme).padding(.top, 18)

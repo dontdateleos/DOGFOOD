@@ -172,13 +172,13 @@ public enum LiveSessionText {
     static func n(_ v: Double) -> String { JS.str((v * 100).rounded() / 100) }
 
     /// After set `i` of a lift is ticked: the lift, "Set 3 of 5 · 60 kg × 8", and what to load next.
-    public static func set(name: String, index i: Int, sets: [(reps: Double?, weight: Double?, done: Bool)], unit: String = "kg") -> Lines? {
+    public static func set(name: String, index i: Int, sets: [(reps: Double?, weight: Double?, done: Bool)], unit: String = "kg", units: Units = .metric) -> Lines? {
         guard i >= 0, i < sets.count else { return nil }
         let x = sets[i]
         let detail = "Set \(i + 1) of \(sets.count) \u{00B7} " + (x.weight.map { "\(n($0)) \(unit) \u{00D7} \(n(x.reps ?? 0))" } ?? "\(n(x.reps ?? 0)) reps")
         let nx = sets[(i + 1)...].first { !$0.done }
         let next = nx.map { s in "Next \u{00B7} " + (s.weight.map { "\(n($0)) \(unit) \u{00D7} \(s.reps.map(n) ?? "?")" } ?? "\(s.reps.map(n) ?? "?") reps") } ?? "Last set of this lift"
-        return Lines(exercise: name.isEmpty ? "Set" : name, detail: detail, next: next)
+        return Lines(exercise: name.isEmpty ? "Set" : name, detail: units.text(detail), next: units.text(next))
     }
 }
 

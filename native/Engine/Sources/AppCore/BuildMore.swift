@@ -234,13 +234,16 @@ public struct WeightGuidance: Equatable {
         let label = type.map { p.blockTypeDef($0) }.flatMap { $0.truthy ? $0["label"].text : nil } ?? ""
         let name = t.deload ? (t.dietBreak ? "Easy week (diet break)" : "Easy week")
             : type != nil ? "\(label) block" + (t.cut ? " (cut)" : t.recomp ? " (holding while a cut is due)" : "") : "This block"
+        // In kg or lb: a weight to 0.1.
+        let u = Units(records)
+        func fw(_ v: Double) -> String { u.lb ? Units.round1(u.shownWeight(v)) : exactFixed(v, 1) }
         var bandText = ""
         if let w = latest {
-            func kg(_ v: Double) -> String { exactFixed(abs(w * v / 100), 1) }
+            func kg(_ v: Double) -> String { fw(abs(w * v / 100)) }
             bandText = t.lo == Self.hold.lo && t.hi == Self.hold.hi ? "steady weight"
-                : t.lo >= 0 ? (t.lo == 0 ? "steady to +\(kg(t.hi)) kg a week" : "+\(kg(t.lo)) to +\(kg(t.hi)) kg a week")
-                : t.hi < 0 ? "a loss of \(kg(t.hi))\u{2013}\(kg(t.lo)) kg a week"
-                : "steady to a loss of \(kg(t.lo)) kg a week"
+                : t.lo >= 0 ? (t.lo == 0 ? "steady to +\(kg(t.hi)) \(u.w) a week" : "+\(kg(t.lo)) to +\(kg(t.hi)) \(u.w) a week")
+                : t.hi < 0 ? "a loss of \(kg(t.hi))\u{2013}\(kg(t.lo)) \(u.w) a week"
+                : "steady to a loss of \(kg(t.lo)) \(u.w) a week"
         }
         band = bandText
         let lname = name.lowercased()
@@ -249,13 +252,13 @@ public struct WeightGuidance: Equatable {
             let st = pct < t.lo ? "low" : pct > t.hi ? "high" : "on"
             status = st
             let arrow = per > 0.05 ? "\u{2191}" : per < -0.05 ? "\u{2193}" : "\u{2192}"
-            big = "\(exactFixed(w, 1)) kg \u{00B7} \(arrow) \(exactFixed(abs(per), 1))/wk"
+            big = "\(fw(w)) \(u.w) \u{00B7} \(arrow) \(fw(abs(per)))/wk"
             small = st == "on" ? "On target \u{2014} the \(lname) wants \(bandText)."
                 : st == "low" ? "Below target \u{2014} the \(lname) wants \(bandText). Eat a little more."
                 : "Above target \u{2014} the \(lname) wants \(bandText). Ease back a little."
         } else {
             status = "unknown"
-            big = latest.map { "\(exactFixed($0, 1)) kg" } ?? "No weigh-ins yet"
+            big = latest.map { "\(fw($0)) \(u.w)" } ?? "No weigh-ins yet"
             small = latest != nil ? "Weigh in a few times a week to see if eating matches the \(lname)." : "Log your weight to see what this block wants."
         }
 
@@ -266,13 +269,13 @@ public struct WeightGuidance: Equatable {
             : t.type == "muscle" ? "A small surplus is where muscle grows; a deficit costs muscle gain."
             : t.type == "strength" ? "Strength holds up either way; steady or slowly up keeps the lifts climbing."
             : "A fast change either way costs speed and power, so this block holds."
-        func kgWeek(_ v: Double) -> String { (v > 0 ? "+" : v < 0 ? "\u{2212}" : "") + exactFixed(abs(v), 1) }
-        lines = [("Now", latest.map { "\(exactFixed($0, 1)) kg" } ?? "\u{2014}"),
-                 ("Last 3 weeks", per.map { "\(kgWeek($0)) kg/wk" } ?? "not enough weigh-ins"),
+        func kgWeek(_ v: Double) -> String { (v > 0 ? "+" : v < 0 ? "\u{2212}" : "") + fw(abs(v)) }
+        lines = [("Now", latest.map { "\(fw($0)) \(u.w)" } ?? "\u{2014}"),
+                 ("Last 3 weeks", per.map { "\(kgWeek($0)) \(u.w)/wk" } ?? "not enough weigh-ins"),
                  ("This block wants", bandText.isEmpty ? "\u{2014}" : bandText)]
         let r5 = all.suffix(5).reversed()
-        recent = r5.isEmpty ? nil : r5.map { "\(Self.shortDate($0.date)) \(exactFixed($0.weight, 1))" }.joined(separator: " \u{00B7} ")
-        start = latest.map { exactFixed($0, 1) }
+        recent = r5.isEmpty ? nil : r5.map { "\(Self.shortDate($0.date)) \(fw($0.weight))" }.joined(separator: " \u{00B7} ")
+        start = latest.map { fw($0) }
     }
 
     /// Save: today's bodymetrics record, keeping the height and body fat already true.
@@ -341,8 +344,8 @@ public struct ShareCard: Equatable {
     /// Week in review's: "Week of 8 Jun", the sessions, the bests, km and tonnes.
     public static func week(_ m: ReviewPage) -> ShareCard {
         let big = (m.planned > 0 ? "\(m.done) of \(m.planned)" : "\(m.sessions)") + "\nsessions"
-        let lines = ["\(m.bestCount) \(m.bestCount == 1 ? "best" : "bests")", m.km > 0 ? "\(JS.str(m.km)) km run" : "",
-                     m.tonnes > 0 ? "\(JS.str(m.tonnes)) t lifted" : ""].filter { !$0.isEmpty }
+        let lines = ["\(m.bestCount) \(m.bestCount == 1 ? "best" : "bests")", m.km > 0 ? m.units.text("\(JS.str(m.km)) km run") : "",
+                     m.tonnes > 0 ? "\(m.lifted.big)\(m.units.lb ? "k lb" : " t") lifted" : ""].filter { !$0.isEmpty }
         return ShareCard(seed: 3, amp: m.allDone ? 1.4 : 1.1, label: "Week of " + ReviewPage.dm(m.start), big: big, lines: lines)
     }
 

@@ -224,17 +224,27 @@ public enum TrainMore {
     /// app applies itself leaves the stack (autoApplyAdvice), then holds and, on a rest day, the
     /// cards that change today's session; the block, week, retest and injury cards go in front.
     /// A card answered today stays answered (dropDecidedCards).
-    public static func cards(_ t: Today) -> [Card] { stack(t).cards }
+    public static func cards(_ t: Today) -> [Card] { inUnits(stack(t).cards, t) }
 
     /// What autoApplyAdvice changes in today's plan, and the toast's notices.
     public static func autoApply(_ t: Today) -> (writes: [RecordWrite], fresh: [AutoAdjust.Fresh]) {
         let a = stack(t).auto
-        return (a?.writes ?? [], a?.fresh ?? [])
+        return (a?.writes ?? [], inUnits(a?.fresh ?? [], t))
     }
     /// Both at once (the stack is built once): the cards, and what the app applies itself.
     public static func stackAndAuto(_ t: Today) -> (cards: [Card], writes: [RecordWrite], fresh: [AutoAdjust.Fresh]) {
         let s = stack(t)
-        return (s.cards, s.auto?.writes ?? [], s.auto?.fresh ?? [])
+        return (inUnits(s.cards, t), s.auto?.writes ?? [], inUnits(s.auto?.fresh ?? [], t))
+    }
+    /// The cards' words in your units (they are written in kg and km).
+    static func inUnits(_ cards: [Card], _ t: Today) -> [Card] {
+        let u = Units(t.records)
+        guard !u.isMetric else { return cards }
+        return cards.map { c in var c = c; c.title = u.text(c.title); c.signals = c.signals.map(u.text); return c }
+    }
+    static func inUnits(_ fresh: [AutoAdjust.Fresh], _ t: Today) -> [AutoAdjust.Fresh] {
+        let u = Units(t.records)
+        return fresh.map { f in var f = f; f.notice = u.text(f.notice); return f }
     }
 
     static func stack(_ t: Today) -> (cards: [Card], auto: AutoAdjust.Result?) {

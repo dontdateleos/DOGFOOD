@@ -154,7 +154,7 @@ public enum HealthMerge {
                 put("training:\(date):\(JS.str(ts))", .object(session))
                 sessions.append(session)
                 if date >= Day.shift(day.today, -1) {
-                    out.freshRun = "Logged your " + (km.map { toFixed($0, 1) + " km " } ?? "") + "run from " + (r.string("source") ?? "Apple Health")
+                    out.freshRun = Units(bag).text("Logged your " + (km.map { toFixed($0, 1) + " km " } ?? "") + "run from " + (r.string("source") ?? "Apple Health"))
                 }
                 if date == day.today && bag["sessionSummary:\(date)"] == nil { put("sessionSummary:\(date)", .object(session)) }
             }
@@ -195,10 +195,10 @@ public enum HealthMerge {
             guard p.count == 3, let dt = cal.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: 12)) else { return d }
             return f.string(from: dt)
         }
-        if let ah { return "Scale: \(JS.str(ah.1)) kg on \(name(ah.0)), from Apple Health." }
+        if let ah { return Units(records).text("Scale: \(JS.str(ah.1)) kg on \(name(ah.0)), from Apple Health.") }
         guard let seen else { return nil }
         if let l = seen.object("latest"), let d = l.string("date"), let kg = l.number("kg") {
-            return "Apple Health has \(JS.str(kg)) kg on \(name(d)), but you entered a weight for that day yourself, so yours is kept. Delete that entry to use the scale."
+            return Units(records).text("Apple Health has \(JS.str(kg)) kg on \(name(d)), but you entered a weight for that day yourself, so yours is kept. Delete that entry to use the scale.")
         }
         return "No weight came from Apple Health in the last two weeks. Check Health \u{2192} your profile \u{2192} Apps \u{2192} Uptempo that Weight is on, and that your scale\u{2019}s own app is set to write to Apple Health."
     }

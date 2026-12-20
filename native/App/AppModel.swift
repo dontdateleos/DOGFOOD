@@ -451,6 +451,9 @@ final class AppModel {
             noteBackup(Array(Set(before.keys).union(records.keys)), before: before)
             afterReplace()
             return "Restored \(r.imported) item\(r.imported == 1 ? "" : "s")"
+        } catch let refused as RestoreRefused {
+            // Refused for a reason it can say (a file saved in sample mode): its own words.
+            container.mainContext.rollback(); reload(); return refused.reason
         } catch { container.mainContext.rollback(); reload(); return "That file could not be restored" }
     }
 
@@ -851,6 +854,10 @@ final class AppModel {
     func openBuildDay(_ date: String) { tab = .build; buildPage = .program }
 
     /// studio:mode as the old app stored it, unless a launch argument says otherwise.
+    /// kg or lb, km or miles (settings:units): every weight and distance shown or typed goes
+    /// through it (AppCore's Units); what is stored stays kg and km.
+    var units: Units { Units(records) }
+
     var theme: Theme {
         Theme(mode: themeOverride ?? (records.string("studio:mode") == "black" ? .black : .white))
     }

@@ -57,6 +57,7 @@ public struct SessionDone: Equatable {
         let latestTs = today.map { $0.number("timestamp") ?? 0 }.max() ?? 0
         let main = today.last { ($0.number("timestamp") ?? 0) == latestTs } ?? today[today.count - 1]
         let many = today.count > 1
+        let u = Units(records)
 
         // The scores: each session's own (sessionPerformance), in the card's order per kind.
         let inp = Readings.inputs(day: day, records: records, content: content)
@@ -64,11 +65,11 @@ public struct SessionDone: Equatable {
         let firstLift = !all.contains { $0.string("type") == "strength" && ($0.string("date") ?? "") < t }
         var used = ["lift": 0, "run": 0]
 
-        let mainFigs = Self.figs(main)
+        let mainFigs = Self.figs(main, units: u)
         figs = mainFigs
         let chars = mainFigs.reduce(0) { $0 + $1.value.count }
         figSize = chars > 10 ? 2 : chars > 7 ? 1 : 0
-        line = mainFigs.isEmpty ? Self.line(main) : nil
+        line = mainFigs.isEmpty ? u.text(Self.line(main)) : nil
 
         var rows: [Row] = []
         var best = false
@@ -76,11 +77,11 @@ public struct SessionDone: Equatable {
             let type = x.string("type") ?? "strength"
             let kindWord = type == "strength" ? "Lift" : type == "run" ? "Run" : "Mobility"
             if (x.number("timestamp") ?? -1) != (main.number("timestamp") ?? -2) {
-                rows.append(Row(kind: .also, small: "Also today \u{00B7} \(kindWord)", text: Self.line(x)))
+                rows.append(Row(kind: .also, small: "Also today \u{00B7} \(kindWord)", text: u.text(Self.line(x))))
             }
             if let pr = Self.bestLift(x, all: all) {
                 best = true
-                rows.append(Row(kind: .best, small: "New best", text: "\(pr.name) \u{00B7} \(JS.str(JS.round(pr.weight * 100) / 100)) kg \u{00D7} \(JS.str(pr.reps))", tag: "PR"))
+                rows.append(Row(kind: .best, small: "New best", text: "\(pr.name) \u{00B7} \(u.weight(pr.weight)) \u{00D7} \(JS.str(pr.reps))", tag: "PR"))
             }
             let label = "Score" + (many ? " \u{00B7} \(kindWord)" : "")
             guard type == "strength" || type == "run" else { continue }
@@ -103,7 +104,7 @@ public struct SessionDone: Equatable {
         self.rows = rows
         isBest = best
         headline = best ? "New\nbest" : "Session\ndone"
-        moved = Self.moved(today: today, all: all, day: day, records: records)
+        moved = Self.moved(today: today, all: all, day: day, records: records, units: u)
 
         let on = Set(all.compactMap { $0.string("date") }).union([t])
         let letters = ["M", "T", "W", "T", "F", "S", "S"]
@@ -128,21 +129,21 @@ public struct SessionDone: Equatable {
     }
 
     /// dFigs: the session in two or three big numbers.
-    static func figs(_ x: JSONObject) -> [Fig] {
+    static func figs(_ x: JSONObject, units u: Units = .metric) -> [Fig] {
         var f: [Fig] = []
         switch x.string("type") ?? "strength" {
         case "strength":
             let sets = (x.objects("exercises") ?? []).reduce(0.0) { $0 + ($1.number("sets") ?? 0) }
             f.append(Fig(value: JS.str(sets), label: "Sets", counts: true))
-            f.append(Fig(value: groupedNumber(x.number("totalVolume") ?? 0), label: "kg moved", counts: true))
+            f.append(Fig(value: groupedNumber(u.lb ? JS.round(u.shownWeight(x.number("totalVolume") ?? 0)) : x.number("totalVolume") ?? 0), label: u.text("kg moved"), counts: true))
             if let m = x.number("durationMin"), m != 0 { f.append(Fig(value: JS.str(m), label: "min", counts: true)) }
         case "run":
             let km = x.number("distanceKm"), m = x.number("durationMin")
-            if let km { f.append(Fig(value: JS.str(Double(toFixed(km, 2)) ?? km), label: "km", counts: true)) }
+            if let km { f.append(Fig(value: u.mi ? u.distanceNumber(km) : JS.str(Double(toFixed(km, 2)) ?? km), label: u.d, counts: true)) }
             if let m, m != 0 { f.append(Fig(value: JS.str(m), label: "min", counts: true)) }
             if let km, let m, km >= 1, m > 0 {
-                let sec = JS.round(m / km * 60)
-                f.append(Fig(value: "\(Int(sec) / 60):" + String(format: "%02d", Int(sec) % 60), label: "a km", counts: false))
+                let sec = u.paceSeconds(perKm: JS.round(m / km * 60))
+                f.append(Fig(value: "\(Int(sec) / 60):" + String(format: "%02d", Int(sec) % 60), label: u.mi ? "a mile" : "a km", counts: false))
             }
         default:
             f.append(Fig(value: String(x["stretches"]?.array?.count ?? 0), label: "Movements", counts: true))
@@ -215,7 +216,7 @@ public struct SessionDone: Equatable {
 
     /// What today moved: up to four lifts (the biggest gain on the old best first), then runs.
     /// A lift with nothing in the last eight weeks to compare is left out, as the page hides it.
-    static func moved(today: [JSONObject], all: [JSONObject], day: AppDay, records: RecordBag) -> [Moved] {
+    static func moved(today: [JSONObject], all: [JSONObject], day: AppDay, records: RecordBag, units u: Units = .metric) -> [Moved] {
         let t = day.today, from = Day.shift(t, -56)
         func key(_ n: String) -> String { n.trimmingCharacters(in: .whitespaces).lowercased() }
         // liftSeries over the sessions before today: one point a day, the day's best.
@@ -234,7 +235,7 @@ public struct SessionDone: Equatable {
                 guard let ex = g.string("targetExercise"), let kg = g.number("targetWeight"), kg != 0 else { return nil }
                 var name = ex
                 if let r = name.range(of: "^(barbell|back|dumbbell)\\s+", options: [.regularExpression, .caseInsensitive]) { name.removeSubrange(r) }
-                return (ex, name.prefix(1).uppercased() + name.dropFirst() + " " + JS.str(kg), kg)
+                return (ex, name.prefix(1).uppercased() + name.dropFirst() + " " + (u.lb ? u.weightNumber(kg) : JS.str(kg)), kg)
             }
         }()
         struct Item { var key: String; var name: String; var e: Double; var ref: Double?; var goal: (label: String, left: Double)? }
@@ -267,20 +268,22 @@ public struct SessionDone: Equatable {
             let delta = it.e > ref ? "+\(JS.str(r1(it.e - ref))) kg" : "held \(JS.str(JS.round(100 * it.e / ref)))%"
             var sub = "\(JS.str(r1(it.e))) kg est. max"
             if let g = it.goal, g.left > 0 { sub += " \u{00B7} \(JS.str(r1(g.left))) kg to \(g.label)" }
-            out.append(Moved(name: it.name, sub: sub, base: base, ext: ext, delta: delta, up: it.e > ref, hasBar: true))
+            out.append(Moved(name: it.name, sub: u.text(sub), base: base, ext: ext, delta: u.text(delta), up: it.e > ref, hasBar: true))
         }
+        // Minutes a km, or a mile.
+        let per = u.mi ? Units.kmPerMi : 1, perWord = u.mi ? "a mile" : "a km"
         for x in today where x.string("type") == "run" {
             guard let km = x.number("distanceKm"), let m = x.number("durationMin"), km >= 1, m > 0 else { continue }
-            let pace = m / km
+            let pace = m / km * per
             let usual = all.filter { sn in
                 let d = sn.string("date") ?? ""
                 return sn.string("type") == "run" && d < t && d >= Day.shift(t, -60) && (sn.number("distanceKm") ?? 0) >= 3 && (sn.number("durationMin") ?? 0) > 0
-            }.map { $0.number("durationMin")! / $0.number("distanceKm")! }.sorted()
+            }.map { $0.number("durationMin")! / $0.number("distanceKm")! * per }.sorted()
             let u: Double? = usual.count >= 3 ? (usual.count % 2 == 1 ? usual[usual.count / 2] : (usual[usual.count / 2 - 1] + usual[usual.count / 2]) / 2) : nil
             func pf(_ v: Double) -> String { "\(Int(v)):" + String(format: "%02d", Int(JS.round(v.truncatingRemainder(dividingBy: 1) * 60))) }
             let diff = u.map { JS.round(($0 - pace) * 60) }
             let delta: String? = diff.map { $0 >= 3 ? "\(JS.str($0)) s faster" : $0 <= -3 ? "\(JS.str(-$0)) s slower" : "usual" }
-            out.append(Moved(name: "Run pace", sub: "\(pf(pace)) a km" + (u.map { " \u{00B7} usual \(pf($0))" } ?? ""), base: 0, ext: 0,
+            out.append(Moved(name: "Run pace", sub: "\(pf(pace)) \(perWord)" + (u.map { " \u{00B7} usual \(pf($0))" } ?? ""), base: 0, ext: 0,
                              delta: delta, up: (diff ?? 0) >= 3, hasBar: false))
         }
         return out

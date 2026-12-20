@@ -98,8 +98,9 @@ public struct PlanBoard {
         // Goals, main first.
         let board = Goals.board(day: day, records: records)
         let hasSaved = records.keys(prefix: "goals:").contains { String($0.dropFirst(6)) <= t }
+        let u = Units(records)
         goals = hasSaved ? board.map { g in
-            Self.goal(g, today: t, sessions: sessions, muscles: m, setOn: g.role == "main" ? Self.setOn(g, records: records, today: t) : nil)
+            Self.inUnits(Self.goal(g, today: t, sessions: sessions, muscles: m, setOn: g.role == "main" ? Self.setOn(g, records: records, today: t) : nil), u)
         } : []
 
         // The block.
@@ -167,6 +168,36 @@ public struct PlanBoard {
     }
 
     // MARK: goals
+
+    /// A goal worked out in kg and km, as it reads in your units: the words, the figure and its
+    /// unit, the bars and the goal line; a next lift target on a weight the plates make in lb.
+    static func inUnits(_ g: Goal, _ u: Units) -> Goal {
+        guard !u.isMetric else { return g }
+        var o = g
+        o.title = u.text(g.title); o.what = u.text(g.what); o.line = u.text(g.line)
+        let isW = g.unit == "kg" && u.lb, isD = g.unit == "km" && u.mi
+        if isW || isD {
+            let shown = { (v: Double) -> Double in isW ? u.shownWeight(v) : u.shownDistance(v) }
+            o.unit = isW ? u.w : u.d
+            if let f = g.figure, let v = Double(f.replacingOccurrences(of: ",", with: "")) { o.figure = Units.round1(shown(v)) }
+            o.history = g.history.map(shown)
+            o.target = g.target.map(shown)
+        }
+        if var f = g.finish {
+            f.title = u.text(f.title); f.line = u.text(f.line); f.forecast = f.forecast.map(u.text)
+            f.chips = f.chips.map { c in
+                var c = c
+                if c.field == "targetWeight" && u.lb {
+                    c.value = u.liftKg(c.value)
+                    c.label = u.weight(c.value)
+                    if let t = g.target { c.sub = "+" + Units.round1(u.shownWeight(c.value) - u.shownWeight(t)) + " lb" }
+                } else { c.label = u.text(c.label); c.sub = u.text(c.sub) }
+                return c
+            }
+            o.finish = f
+        }
+        return o
+    }
 
     static func goal(_ g: Goals.Goal, today: String, sessions: [JSONObject], muscles: MusclesScreen, setOn: String? = nil) -> Goal {
         let role = g.roleLabel

@@ -21,6 +21,8 @@ public struct TrackHistory {
     public let recent: [Workout]
     public let all: [Workout]
     public let hasAny: Bool
+    /// kg or lb, km or miles (settings:units).
+    public let units: Units
 
     static let runLabels = ["easy": "Easy run", "tempo": "Tempo run", "long": "Long run", "interval": "Intervals",
                             "sprint": "Sprints", "race": "Race", "fartlek": "Fartlek", "hills": "Hills"]
@@ -28,6 +30,8 @@ public struct TrackHistory {
 
     public init(day: AppDay, records: RecordBag, content: EngineContent) {
         let sessions = records.keys(prefix: "training:").compactMap { records.object($0) }.filter { ($0.string("date") ?? "") != "" }
+        let u = Units(records)
+        units = u
         let thisWk = Day.weekStart(day.today)
         let keys = (0..<12).reversed().map { Day.shift(thisWk, -7 * $0) }
         var cnt: [String: Int] = [:]
@@ -48,7 +52,7 @@ public struct TrackHistory {
             let ka = a.element.string("date") ?? "" + (a.element.string("timestamp") ?? ""), kb = b.element.string("date") ?? "" + (b.element.string("timestamp") ?? "")
             return ka != kb ? ka > kb : a.offset < b.offset
         }.map(\.element)
-        all = sorted.map(Self.row)
+        all = sorted.map { var w = Self.row($0); w.sub = u.text(w.sub); return w }
         recent = Array(all.prefix(3))
         hasAny = !sessions.isEmpty
     }
@@ -253,7 +257,7 @@ extension TrackHistory {
         let word = ["weight": "heaviest", "reps": "most reps", "e1rm": "best est. max"]
         return prs.map { p in
             let d = p.date.split(separator: "-").compactMap { Int($0) }
-            return ("\(p.name) \(JS.str(p.w)) \u{00D7} \(JS.str(p.n))", "\(d[2]) \(Self.months[d[1] - 1]) \u{00B7} \(word[p.kind] ?? "PR")")
+            return ("\(p.name) \(units.lb ? units.weightNumber(p.w) : JS.str(p.w)) \u{00D7} \(JS.str(p.n))", "\(d[2]) \(Self.months[d[1] - 1]) \u{00B7} \(word[p.kind] ?? "PR")")
         }
     }
 }

@@ -848,3 +848,19 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   is now the locked paywall over Train with made-up A$ prices. docs/LAUNCH.md, app-store-review.md
   and appstore/listing.md say the app requires a subscription after the trial. 488 tests.
 - 2026-12-20: product ids renamed before they exist in App Store Connect: `com.touringgroup.dogfood.monthly` and `com.touringgroup.dogfood.annual` (the earlier `.plus.` ids are not used).
+- 2026-12-20: **Units work everywhere** (Settings › Units, settings:units {w: kg|lb, d: km|mi}). Stored
+  values stay kg and km; AppCore `Units` (Units.swift, tested) is the one converter every screen uses,
+  ported from the web's UNITS layer: lb and miles shown to 0.1 (1,000 lb and over whole), paces per
+  mile, `text()` rewrites model lines written in kg/km ("107.5 kg" → "237 lb", "5:30/km" → "8:51/mi",
+  "1.6 g/kg" → "0.73 g/lb", "(km)" → "(miles)"; identity in kg/km, so metric output is unchanged),
+  typed or dialed input back to kg/km to 0.001 (re-shows as typed; a field left alone keeps its exact
+  value). Lifts in lb: planned weights (plan, last time, warm-up sets, Felt easy's next time, Train's
+  tile) go on the nearest 5 lb, plates are a 45 lb bar with 45/35/25/10/5/2.5, the weight wheel turns by
+  5 lb. Covered: log sheet (boxes, wheel, aim, last time, plates, lift summary, rest and lock-screen
+  lines, best toast), run form (distance wheel in miles, pace /mi, last run, plan line), weigh-in and
+  weight guidance, Plan goals (figure, bars, goal line, next-target chips), Plan tiles, Progress (weight
+  metric and chart, running row, lift pages, history, blocks, workout pages), Session done, Week in
+  review and both share cards, Fuel's per-kg line, Health notes, adviser cards and auto-adjust notes,
+  onboarding weight and run answers, goal distance field, how-to cues. Run form minutes are typed now
+  (numbersAndPunctuation, "min or mm:ss"). Restore of a sample-mode file shows the engine's own reason.
+  Fuel shows the safe-floor warning under the calorie target when your own target is below it. 501 tests.

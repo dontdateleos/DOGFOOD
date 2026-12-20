@@ -65,6 +65,7 @@ public struct TrainScreen: Equatable {
         if t.block?.string("type") == "strength", !t.plannedExercises.isEmpty, state != .done {
             heading = "The session"
             let focus = t.details.string("plannedFocus")
+            let u = Units(t.records)
             for e in t.plannedExercises {
                 let sets = e.number("sets").map(JS.str) ?? ""
                 let rl = e.number("repLow"), rh = e.number("repHigh")
@@ -73,14 +74,16 @@ public struct TrainScreen: Equatable {
                 let s = t.suggestion(e, focusKey: focus)
                 let lastW = s.history.first?.weight.flatMap { $0 > 0 ? $0 : nil }
                 var sub: String? = nil
-                if let tw = s.pg.weight ?? e.number("coachKg") {
+                if let tw0 = s.pg.weight ?? e.number("coachKg") {
+                    // In lb, on a weight the plates make (as the log sheet fills it).
+                    let tw = u.liftKg(tw0)
                     let arr = s.pg.action == "add_weight" ? " \u{2191}" : s.pg.action == "reset" ? " \u{2193}" : ""
-                    let dl = lastW.map { JS.round((tw - $0) * 100) / 100 }
+                    let dl = lastW.map { u.lb ? JS.round((u.shownWeight(tw) - u.shownWeight($0)) * 10) / 10 : JS.round((tw - $0) * 100) / 100 }
                     let tail = s.injuryLighter ? " \u{00B7} lighter for injury"
                         : dl == nil ? "" : dl == 0 ? " \u{00B7} same as last" : " \u{00B7} \(dl! > 0 ? "+" : "\u{2212}")\(JS.str(abs(dl!))) vs last"
-                    sub = "\(JS.str(tw)) kg\(arr)\(tail)"
+                    sub = "\(u.lb ? u.weight(tw) : JS.str(tw) + " kg")\(arr)\(tail)"
                 } else if s.pg.bodyweight { sub = "Bodyweight" }
-                else if let l = lastW { sub = "last \(JS.str(l)) kg" }
+                else if let l = lastW { sub = u.text("last \(JS.str(l)) kg") }
                 rows.append(Row(name: e.string("name") ?? "", dose: dose, sub: sub))
             }
         }

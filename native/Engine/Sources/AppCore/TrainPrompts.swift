@@ -164,7 +164,7 @@ extension LogSheet.Lift {
     public func lastTime(_ i: Int) -> String? {
         guard i >= 0, i < lastReps.count else { return nil }
         let r = JS.str(lastReps[i])
-        if let w = lastKgAt(i), w > 0 { return "Last \(Self.kg(w)) \u{00D7} \(r)" }
+        if let w = lastKgAt(i), w > 0 { return "Last \(units.weightNumber(w)) \u{00D7} \(r)" }
         return "Last \(r) reps"
     }
 
@@ -176,8 +176,8 @@ extension LogSheet.Lift {
         let top = ws.max() ?? 0
         var head: String
         if top <= 0 { head = "Last time \(reps.joined(separator: ", ")) reps" }
-        else if Set(ws).count == 1 { head = "Last time \(Self.kg(top)) kg \u{00D7} \(reps.joined(separator: ", "))" }
-        else { head = "Last time " + zip(ws, reps).map { "\(Self.kg($0)) \u{00D7} \($1)" }.joined(separator: ", ") }
+        else if Set(ws).count == 1 { head = "Last time \(units.weight(top)) \u{00D7} \(reps.joined(separator: ", "))" }
+        else { head = "Last time " + zip(ws, reps).map { "\(units.weightNumber($0)) \u{00D7} \($1)" }.joined(separator: ", ") }
         // The aim line above already says today's change ("↑ +2.5 vs last"), so no second one here.
         return head
     }
@@ -233,7 +233,7 @@ public struct TestDue: Equatable {
                 } else if let b = bestSet(lift, sessions: sessions) {
                     tail = "No test yet. Best set lately \(LogSheet.Lift.kg(b.kg)) kg \u{00D7} \(JS.str(b.reps))."
                 } else { tail = "No test yet." }
-                return TestDue(kind: .lift, kicker: kicker, title: "\(sentence(lift)) 3-rep max", body: "\(lead) \(tail)",
+                return TestDue(kind: .lift, kicker: kicker, title: "\(sentence(lift)) 3-rep max", body: Units(records).text("\(lead) \(tail)"),
                                button: "Add to \(dayWord(spot.date, today: t))", lift: lift, date: spot.date, slot: spot.slot, laterUntil: nextBlock)
             }
         }

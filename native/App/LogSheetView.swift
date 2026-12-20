@@ -639,13 +639,14 @@ struct LogSheetView: View {
             if let fe = l.feltEasy(jump: s.plateJump) {
                 let nk = s.nextKg(lift: li, today: app.day.today)
                 let set = nk.map { app.records.object($0.key)?.number("kg") == $0.kg && app.records.object($0.key)?.string("date") == app.day.today } ?? false
+                let nextText: String = "Next time: " + (nk.map { app.units.weight($0.kg) } ?? "\u{2013}")
                 HStack {
-                    Text(set ? "Next time: \(fmt(nk?.kg)) kg" : fe).studio(13, 500)
+                    Text(set ? nextText : fe).studio(13, 500)
                     Spacer()
                     if set { Text("\u{2713}").studio(13, 500) } else {
                         Button {
                             guard let nk else { return }
-                            app.write([(nk.key, nk.value)]); note = "Next time: \(fmt(nk.kg)) kg"
+                            app.write([(nk.key, nk.value)]); note = "Next time: \(app.units.weight(nk.kg))"
                         } label: { Text("Yes").studio(13, 500).lineBox(38).contentShape(Rectangle()) }
                         .buttonStyle(.studio)
                     }
@@ -774,7 +775,7 @@ struct LogSheetView: View {
                 }
             }
             .frame(width: 83, alignment: .leading)
-            box(fmt(x.weight), theme, spoken: "Set \(si + 1) weight", unit: "kilograms") { startEdit(li, si, "kg", x.weight) }
+            box(x.weight.map { app.units.weightNumber($0) } ?? "\u{2013}", theme, spoken: "Set \(si + 1) weight", unit: app.units.wSpoken) { startEdit(li, si, "kg", x.weight) }
             Spacer().frame(width: 14)
             box(fmt(x.reps), theme, spoken: "Set \(si + 1) reps", unit: "reps") { startEdit(li, si, "reps", x.reps) }
             Spacer(minLength: 0)
@@ -821,7 +822,7 @@ struct LogSheetView: View {
 
     private func setSpoken(_ si: Int, _ l: LogSheet.Lift, _ x: LogSheet.SetRow) -> String {
         var s: String = "Set \(si + 1) of \(l.name)"
-        if let w = x.weight { s += ", " + fmt(w) + " kilograms" }
+        if let w = x.weight { s += ", " + app.units.weightNumber(w) + " " + app.units.wSpoken }
         if let r = x.reps { s += " for " + fmt(r) + " reps" }
         return s
     }
@@ -1013,7 +1014,7 @@ struct LogSheetView: View {
             let l = s.lifts[li], w = l.sets[si].weight
             if LogSheet.isNewBest(weight: w, best: LogSheet.bestKg(l.name, records: app.records, before: app.day.today)) {
                 app.celebrateOnce(Celebration.bestKey(lift: l.name, day: app.day.today),
-                                  say: Celebration.bestLine(lift: l.name, kg: w ?? 0, reps: Int(l.sets[si].reps ?? 0)))
+                                  say: Celebration.bestLine(lift: l.name, kg: w ?? 0, reps: Int(l.sets[si].reps ?? 0), units: app.units))
             }
             if s.restsAfter(lift: li) {
                 // The rest runs in the log bar; its clock opens the full countdown.
@@ -1021,7 +1022,7 @@ struct LogSheetView: View {
                 restClosed = true
             }
             // The lock screen and the Dynamic Island: this set, the next, the rest (LiveSession).
-            if let lines = LiveSessionText.set(name: l.name, index: si, sets: l.sets.map { ($0.reps, $0.weight, $0.done) }) {
+            if let lines = LiveSessionText.set(name: l.name, index: si, sets: l.sets.map { ($0.reps, $0.weight, $0.done) }, units: app.units) {
                 LiveSession.set(lines, title: s.title, restEndsMs: rest?.endsAtMs, charge: NativeBridge.lastCharge)
             }
             // A superset: on to the other half, 350 ms on, as the web (the first half rests no time).
@@ -1049,12 +1050,13 @@ struct LogSheetView: View {
     private func startEdit(_ li: Int, _ si: Int, _ field: String, _ v: Double?) {
         guard let s = sheet else { return }
         let w: Wheel = field == "kg" ? s.kgWheel(lift: li) : Wheel.reps
-        let text: String = v.map(fmt) ?? ""
+        // The weight wheel turns in your unit (kg or lb); the set keeps kg.
+        let text: String = v.map { field == "kg" ? app.units.weightNumber($0).replacingOccurrences(of: ",", with: "") : fmt($0) } ?? ""
         wheel = WheelRequest(wheel: w, field: text) { t in commitWheel(li, si, field, t, was: v) }
     }
     /// The wheel's value into the set, and every later set of the lift not yet ticked.
     private func commitWheel(_ li: Int, _ si: Int, _ field: String, _ t: String, was: Double?) {
-        let v: Double? = Double(t)
+        let v: Double? = field == "kg" ? app.units.kg(fromInput: t, was: was) : Double(t)
         if v == was { return }
         change { $0.setValue(lift: li, set: si, field: field, v) }
     }

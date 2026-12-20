@@ -516,7 +516,7 @@ private struct LiftPageView: View {
                 HStack(alignment: .center, spacing: 12) {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         CountUp(text: big) { Text($0).studio(96, 500, tracking: -7.2).fixedSize() }
-                        Text("kg").studio(22, 500).fixedSize()
+                        Text(l.unit).studio(22, 500).fixedSize()
                     }
                     .fixedSize()
                     .foregroundStyle(theme.mode == .black ? theme.accent(.track) : theme.ink)

@@ -24,11 +24,14 @@ public struct FuelScreen {
     public let firstDay: Bool
     public let nudge: (t: String, p: String)?
     public let ea: Pillars.EnergyAvail
+    /// kg or lb (the per-kg targets read per lb).
+    public let units: Units
     let days: [String]
     let week: [Pillars.Effective]
     let weekTargets: [Pillars.Targets]
 
     public init(day: AppDay, records: RecordBag, content: EngineContent) {
+        units = Units(records)
         let p = Pillars(day: day, records: records, content: content)
         scores = p.scores()
         targets = scores.t
@@ -109,6 +112,8 @@ public struct FuelScreen {
     }
     public var caloriesEaten: Double { eff.cal }
     public var calorieTarget: String { "/ " + groupedNumber(targets.cal) }
+    /// Under the calorie target, when your own target is under the safe floor (Targets.floorWarning).
+    public var floorNote: String? { targets.floorWarning }
     public var calorieFraction: Double { min(1, eff.cal / max(1, targets.cal)) }
     public var calorieSub: String { eff.cal > targets.cal ? "\(groupedNumber(eff.cal - targets.cal)) over" : "\(groupedNumber(max(0, targets.cal - eff.cal))) left" }
     public var proteinGrams: Double { eff.hasProtein ? JS.round(eff.protein) : 0 }
@@ -188,7 +193,7 @@ public struct FuelScreen {
         let title = targets.dayLabel.prefix(1).uppercased() + targets.dayLabel.dropFirst()
         var sub = "\(groupedNumber(targets.carbs)) g carbs"
         if let w = targets.weight, w > 0 {
-            sub = "Carbs \(groupedNumber(targets.carbs)) g (\(toFixed(targets.carbs / w, 1)) g/kg) \u{00B7} protein \(toFixed(targets.protein / w, 1)) g/kg"
+            sub = units.text("Carbs \(groupedNumber(targets.carbs)) g (\(toFixed(targets.carbs / w, 1)) g/kg) \u{00B7} protein \(toFixed(targets.protein / w, 1)) g/kg")
         } else { sub += " \u{00B7} \(JS.str(targets.protein)) g protein" }
         return Row(key: "plan", title: title, sub: sub, value: nil)
     }

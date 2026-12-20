@@ -46,6 +46,11 @@ struct FuelView: View {
                            of: hydra ? nil : s.calorieTarget, fraction: hydra ? s.waterFraction : s.calorieFraction,
                            sub: hydra ? nil : s.calorieSub, theme: theme)
                         .padding(.horizontal, gutter).padding(.top, 46).rise(2)
+                    // Your own target under the safe floor: the warning under it.
+                    if !hydra, let w = s.floorNote {
+                        Text(w).studio(13, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
+                            .calloutRule(theme).padding(.horizontal, gutter).padding(.top, 12)
+                    }
                     if !hydra {
                         macroBar("Protein", s.protein, s.proteinTarget, s.proteinFraction, theme).padding(.horizontal, gutter).padding(.top, 20).rise(3)
                         macroBar("Carbs", s.carbs, s.carbsTarget, s.carbsFraction, theme).padding(.horizontal, gutter).padding(.top, 16).rise(3)
