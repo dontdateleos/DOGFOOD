@@ -539,7 +539,7 @@ struct LogSheetView: View {
                         Button {
                             guard let nk else { return }
                             app.write([(nk.key, nk.value)]); note = "Next time: \(fmt(nk.kg)) kg"
-                        } label: { Text("Yes").studio(13, 500).frame(height: 38).contentShape(Rectangle()) }
+                        } label: { Text("Yes").studio(13, 500).lineBox(38).contentShape(Rectangle()) }
                         .buttonStyle(.studio)
                     }
                 }

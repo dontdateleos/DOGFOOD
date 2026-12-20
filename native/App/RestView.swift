@@ -28,7 +28,7 @@ struct RestView: View {
                     }
                     .buttonStyle(.studio)
                     .padding(.leading, 16).padding(.top, 16)
-                    Text("REST").studio(12, 500, tracking: 1.68).frame(height: 15).padding(.top, 52).padding(.leading, gutter)
+                    Text("REST").studio(12, 500, tracking: 1.68).lineBox(15).padding(.top, 52).padding(.leading, gutter)
                     Text(timer.clock(nowMs)).studio(132.6, 200, tracking: -7.956)
                         .frame(height: 132.6).padding(.top, 4).padding(.leading, gutter - 1)
                     ticks.padding(.top, 22).padding(.horizontal, gutter)
@@ -41,19 +41,19 @@ struct RestView: View {
                     Spacer(minLength: 0)
                     if let n = next {
                         Rule(theme: theme)
-                        Text("NEXT").studio(13, 500, tracking: 1.56).frame(height: 16).padding(.top, 16)
+                        Text("NEXT").studio(13, 500, tracking: 1.56).lineBox(16).padding(.top, 16)
                         Text(n.name).studio(28, 300, tracking: -1.12).lineSpacing(-4.5).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
-                        Text(n.line).studio(16, 500).frame(height: 20).padding(.top, 3)
+                        Text(n.line).studio(16, 500).lineBox(20).padding(.top, 3)
                     }
                     HStack(spacing: 12) {
                         Button(action: addThirty) {
-                            Text("+30S").studio(13, 500, tracking: 1.56).frame(maxWidth: .infinity).frame(height: 48)
+                            Text("+30S").studio(13, 500, tracking: 1.56).frame(maxWidth: .infinity).lineBox(48)
                                 .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
                         }
                         // The current app paints Skip's word in the pill's own colour, so it cannot
                         // be read; here it is in paper on ink.
                         Button(action: skip) {
-                            Text("SKIP").studio(13, 500, tracking: 1.56).foregroundStyle(theme.paper).frame(maxWidth: .infinity).frame(height: 48)
+                            Text("SKIP").studio(13, 500, tracking: 1.56).foregroundStyle(theme.paper).frame(maxWidth: .infinity).lineBox(48)
                                 .background(Capsule().fill(theme.ink))
                         }
                     }

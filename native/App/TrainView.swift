@@ -233,7 +233,7 @@ struct TrainView: View {
                 }
                 Spacer()
                 if !r.meta.isEmpty {
-                    Text(r.meta).studio(13, 500).padding(.horizontal, 12).frame(height: 28)
+                    Text(r.meta).studio(13, 500).padding(.horizontal, 12).lineBox(28)
                         .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1))
                 }
                 ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 16, height: 16)

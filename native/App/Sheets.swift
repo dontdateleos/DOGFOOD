@@ -76,6 +76,7 @@ struct CloseButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.studio)
+        .accessibilityLabel("Close")
     }
 }
 
@@ -432,7 +433,7 @@ struct ChargeWhyView: View {
 
     private func column(_ title: String, _ ds: [ChargeWhy.Driver], _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title.uppercased()).studio(10, 500, tracking: 0.3).foregroundStyle(theme.ink).frame(height: 18)
+            Text(title.uppercased()).studio(10, 500, tracking: 0.3).foregroundStyle(theme.ink).lineBox(18)
             if ds.isEmpty {
                 Text("Nothing much").studio(13, 500).foregroundStyle(theme.ink).padding(.top, 5)
             } else {

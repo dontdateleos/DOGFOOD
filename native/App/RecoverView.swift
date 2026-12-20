@@ -88,7 +88,7 @@ struct RecoverView: View {
     private func hero(_ s: RecoverScreen, _ c: RecoverScreen.Chip, _ theme: Theme) -> some View {
         let h = s.hero(c, health: HealthReader.shared.connected)
         return VStack(alignment: .leading, spacing: 0) {
-            Text(h.title.uppercased()).studio(11, 500, tracking: 0.99).frame(height: 10.45).foregroundStyle(theme.ink).heroIntro(0)
+            Text(h.title.uppercased()).studio(11, 500, tracking: 0.99).lineBox(10.45).foregroundStyle(theme.ink).heroIntro(0)
             CountUp(text: h.figure) { Text($0).studio(80, 300, tracking: -6).fixedSize().frame(height: 72) }
                 .foregroundStyle(theme.mode == .black ? theme.accent(.recover) : theme.ink)
                 .padding(.leading, -4).padding(.top, 3.95).heroIntro(1)

@@ -386,7 +386,7 @@ struct BuildView: View {
                                 Text(t.sub).studio(13, 500).opacity(0.85).lineLimit(2)
                             }
                             Spacer(minLength: 8)
-                            Text(t.value.uppercased()).studio(12, 500, tracking: 1.2).padding(.horizontal, 12).frame(height: 34)
+                            Text(t.value.uppercased()).studio(12, 500, tracking: 1.2).padding(.horizontal, 12).lineBox(34)
                                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.3), lineWidth: 1))
                         }
                         .foregroundStyle(theme.ink).padding(.vertical, 12)
@@ -761,8 +761,11 @@ struct ProgramView: View {
                                 TickCircle(on: setup.days.contains(d), theme: theme)
                                 Text(d.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
                             }
+                            .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
                         }
                         .buttonStyle(.studio)
+                        .accessibilityLabel(d)
+                        .accessibilityAddTraits(setup.days.contains(d) ? [.isSelected] : [])
                     }
                 }
                 .padding(.leading, 6).padding(.top, 30)
@@ -781,7 +784,10 @@ struct ProgramView: View {
                         Text("TWO SESSIONS ON ONE DAY IS FINE").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
                     }
                 }
-                .buttonStyle(.studio).padding(.leading, 22).padding(.top, 43)
+                .buttonStyle(.studio)
+                .accessibilityLabel("Two sessions on one day is fine")
+                .accessibilityAddTraits(setup.multiSessionOk ? [.isSelected] : [])
+                .padding(.leading, 22).padding(.top, 43)
                 Button { withAnimation(Motion.collapse.animation) { more.toggle() } } label: {
                     Text("MORE OPTIONS " + (more ? "\u{25B4}" : "\u{25BE}")).studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink).frame(maxWidth: .infinity)
                 }
@@ -796,6 +802,7 @@ struct ProgramView: View {
                                 }
                             }
                             .buttonStyle(.studio)
+                            .accessibilityAddTraits(setup.flags[o.key] ?? o.def ? [.isSelected] : [])
                         }
                     }
                     .padding(.leading, 22).padding(.top, 20)
@@ -828,6 +835,8 @@ struct ProgramView: View {
                         .foregroundStyle(theme.ink).frame(height: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.studio)
+                    .accessibilityLabel("Deload, about 50% volume")
+                    .accessibilityAddTraits(setup.deload ? [.isSelected] : [])
                 }
                 .padding(.horizontal, 18)
                 PillButton(title: "Generate", theme: theme, height: 48, tracking: 1.65, fullWidth: true) { generate(setup) }
@@ -1077,7 +1086,7 @@ struct GoalsView: View {
                         Button {
                             let l = Goals.adding(list); goals = l; if let last = l.last { open(last.id) }
                         } label: {
-                            Text("+ add goal").studio(12, 500).foregroundStyle(theme.ink).frame(maxWidth: .infinity).frame(height: 48)
+                            Text("+ add goal").studio(12, 500).foregroundStyle(theme.ink).frame(maxWidth: .infinity).lineBox(48)
                                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
                         }
                         .buttonStyle(.studio).padding(.top, 8)
@@ -1187,7 +1196,9 @@ struct GoalsView: View {
                         }
                         .foregroundStyle(theme.ink).contentShape(Rectangle())
                     }
-                    .buttonStyle(.studioTick).padding(.top, 28)
+                    .buttonStyle(.studioTick)
+                    .accessibilityAddTraits(g.power ? [.isSelected] : [])
+                    .padding(.top, 28)
                 }
                 Text("How much does this one matter?").studio(16, 500).foregroundStyle(theme.ink).padding(.top, 32)
                 VStack(spacing: 8) {

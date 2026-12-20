@@ -93,6 +93,8 @@ final class AppModel {
     /// Screenshots: Train scrolled to the rows under the session; the log sheet's first ⋯ open.
     var trainScrollDemo = false
     var logMenuDemo = false
+    /// Screenshots: the whole app at the largest text size it follows (largetext).
+    var largeTextDemo = false
     /// Screenshots: a run's form typed in, a stretch session's first stretch done.
     var formDemo = false
     /// Ticks when the launch curtain splits: the launch-in (band, lines, rows, tab bar) plays on it.
@@ -193,6 +195,8 @@ final class AppModel {
                 if s == "mealplus" { sheet = .meal }
             case "water": tab = .fuel; fuelChip = 1; sheet = .water
             case "recoversleep", "recovermore": tab = .recover
+            // Recover at the largest text size the app follows (RootType in Theme.swift).
+            case "largetext": tab = .recover; largeTextDemo = true
             case "why": tab = .recover; sheet = .why
             case "checkin": tab = .recover; sheet = .checkin(editNight: false)
             case "howto": tab = .train; sheet = .howTo("Back Squat")

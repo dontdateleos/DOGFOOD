@@ -165,7 +165,7 @@ struct SkillSheet: View {
                     HStack(spacing: 14) {
                         Text(sheet.title).studio(30, 300, tracking: -1.5).lineLimit(1).minimumScaleFactor(0.7)
                         if !sheet.tier.isEmpty {
-                            Text(sheet.tier).studio(30, 500, tracking: -1.5).padding(.horizontal, 10).frame(height: 42)
+                            Text(sheet.tier).studio(30, 500, tracking: -1.5).padding(.horizontal, 10).lineBox(42)
                                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
                         }
                         Spacer(minLength: 8)

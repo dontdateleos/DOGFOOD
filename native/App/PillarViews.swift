@@ -21,20 +21,27 @@ struct PillarTop: View {
                     let on = i == chip
                     Button { chip = i; app.markFresh() } label: {
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(c).studio(12, 500, tracking: 0.24).frame(height: 14.4)
+                            Text(c).studio(12, 500, tracking: 0.24).lineBox(14.4)
                                 .foregroundStyle(on ? (theme.mode == .black ? theme.accent(tab) : theme.ink) : theme.ink)
                                 .opacity(on ? 1 : 0.8)
                             Rectangle().fill(on ? (theme.mode == .black ? theme.accent(tab) : theme.ink) : .clear)
                                 .frame(height: 2).padding(.top, 4)
                         }
                         .fixedSize()
+                        // 44 pt tall to tap; the underline stays where it was.
+                        .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
                     }
                     .buttonStyle(.studio)
+                    .accessibilityLabel(c)
+                    .accessibilityAddTraits(on ? [.isSelected] : [])
+                    .accessibilityShowsLargeContentViewer()
                 }
             }
             .padding(.leading, gutter).padding(.top, 14)
             DaySeg(theme: theme, tab: tab, week: $week).padding(.leading, 258).padding(.top, 10)
         }
+        // Laid out to the point (the pill sits at 258): stays at the default text size.
+        .dynamicTypeSize(.large)
         .frame(width: 390, alignment: .topLeading)
     }
 }
@@ -57,12 +64,19 @@ struct DaySeg: View {
                         .foregroundStyle(on ? (theme.mode == .black ? Color(hex: 0x0B0B0B) : theme.paper) : theme.ink)
                         .frame(width: w == "Today" ? 57 : 51, height: 20)
                         .background(Capsule().fill(on ? edge : .clear))
+                        // A 44 pt tall target round the 20 pt pill.
+                        .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
                 }
                 .buttonStyle(.studio)
+                .accessibilityLabel(w)
+                .accessibilityAddTraits(on ? [.isSelected] : [])
             }
         }
         .padding(1)
         .overlay(Capsule().strokeBorder(edge, lineWidth: 1))
+        .dynamicTypeSize(.large)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Today or week")
     }
 }
 
@@ -109,21 +123,24 @@ struct PillarRow: View {
                 Rule(theme: theme)
                 HStack(alignment: .top, spacing: 8) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(title.uppercased()).studio(11, 500, tracking: 0.99).frame(height: 11)
-                        Text(sub).studio(12, 500).frame(height: 15.6).padding(.top, 2)
+                        Text(title.uppercased()).studio(11, 500, tracking: 0.99).lineBox(11)
+                        Text(sub).studio(12, 500).lineBox(15.6).padding(.top, 2)
                     }
                     .padding(.top, 12)
                     Spacer(minLength: 0)
                     if let v = value, !v.isEmpty {
-                        Text(v).studio(15, 500).opacity(0.75).frame(height: 19).padding(.top, 18)
+                        Text(v).studio(15, 500).opacity(0.75).lineBox(19).padding(.top, 18)
                     }
                 }
                 .foregroundStyle(theme.ink)
-                .frame(height: 55, alignment: .top)
+                .lineBox(55, alignment: .top)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.studio)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title + (sub.isEmpty ? "" : ", " + sub) + ((value ?? "").isEmpty ? "" : ", " + (value ?? "")))
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -177,6 +194,7 @@ struct WeekBars: View {
                 }
             }
             .padding(.top, 6)
+            .accessibilityHidden(true)
         }
     }
 }
@@ -187,5 +205,6 @@ struct Colophon: View {
     var body: some View {
         Text("UPTEMPO (ADJ.) \u{2014} AT A QUICKER PACE THAN BEFORE.").studio(10, 500, tracking: 1.6)
             .foregroundStyle(theme.ink).opacity(0.32).frame(height: 12).frame(maxWidth: .infinity)
+            .accessibilityHidden(true)
     }
 }

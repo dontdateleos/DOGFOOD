@@ -70,7 +70,7 @@ struct TrackView: View {
                 let col = on && theme.mode == .black ? theme.accent(.track) : theme.ink
                 Button { app.trackView = ["trends", "history", "muscles"][i]; app.markFresh() } label: {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(c).studio(12, 500, tracking: 0.24).frame(height: 14.4).foregroundStyle(col).opacity(on ? 1 : 0.8)
+                        Text(c).studio(12, 500, tracking: 0.24).lineBox(14.4).foregroundStyle(col).opacity(on ? 1 : 0.8)
                         Rectangle().fill(on ? col : .clear).frame(height: 2).padding(.top, 4)
                     }
                     .fixedSize()

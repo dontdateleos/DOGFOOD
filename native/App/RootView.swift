@@ -430,17 +430,24 @@ struct TabHeader: View {
     var body: some View {
         let words = onBand ? Color(hex: 0x111111) : theme.ink
         ZStack(alignment: .topLeading) {
-            LogoMark().fill(theme.ink).frame(width: 46, height: 28).offset(x: 20, y: 9)
+            LogoMark().fill(theme.ink).frame(width: 46, height: 28).offset(x: 20, y: 9).accessibilityHidden(true)
             Text(dateLine.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(words).offset(x: 80, y: 15)
+                .accessibilityLabel(dateLine)
             Text(tab.mark.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(words)
                 .frame(width: 228, alignment: .trailing).offset(x: 100, y: 12.5)
+                .accessibilityLabel(tab.label).accessibilityAddTraits(.isHeader)
             Button { app.settingsPath = []; app.settingsOpen = true } label: {
                 Circle().fill(theme.gear).frame(width: 34, height: 34)
                     .overlay(SlidersIcon().fill(Color.white).frame(width: 23, height: 23))
+                    // A 44 pt target round the 34 pt button.
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.studio)
-            .offset(x: 342, y: 6)
+            .accessibilityLabel("Settings")
+            .offset(x: 337, y: 1)
         }
+        // The header is laid out to the point, so it stays at the default text size (VoiceOver reads it).
+        .dynamicTypeSize(.large)
         .frame(width: 390, height: 58, alignment: .topLeading)
     }
 }
@@ -472,15 +479,21 @@ struct TabBar: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.studioNav)
+                            .accessibilityLabel(t.label)
+                            .accessibilityAddTraits(t == tab ? [.isSelected] : [])
+                            .accessibilityShowsLargeContentViewer()
                         }
                     }
                     // The dot glides to the open tab (320 ms).
                     Circle().fill(theme.ink).frame(width: 4.5, height: 4.5)
                         .offset(x: 6 + w * (i + 0.5) - 2.25, y: 28 + 14.5 + 17)
                         .animation(reduce ? nil : Motion.navDot.animation, value: tab)
+                        .accessibilityHidden(true)
                 }
             }
         }
+        // Tab names stay at the default size; holding one shows it large (Large Content Viewer).
+        .dynamicTypeSize(.large)
         .frame(height: 66)
         .background(theme.paper)
     }

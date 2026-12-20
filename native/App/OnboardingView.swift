@@ -70,6 +70,7 @@ struct OnboardingPanel: View {
                 HStack(spacing: 12) { TickCircle(on: o.twoSessionOk, theme: theme); Text("Two sessions in one day is fine").studio(14, 500).foregroundStyle(theme.ink) }
             }
             .buttonStyle(.studio)
+            .accessibilityAddTraits(o.twoSessionOk ? [.isSelected] : [])
             PillButton(title: "Continue", theme: theme) { o.next() }
         }
     }

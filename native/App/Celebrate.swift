@@ -19,8 +19,18 @@ struct ConfettiRain: View {
     }
     let run: Run
     let done: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
+        // Reduce Motion: no rain at all (the buzz and the line still come); screenshots still show it.
+        if reduce && run.frozenMs == nil {
+            Color.clear.allowsHitTesting(false).accessibilityHidden(true).task(id: run.start) { done() }
+        } else {
+            rain
+        }
+    }
+
+    private var rain: some View {
         GeometryReader { geo in
             TimelineView(.animation(minimumInterval: nil, paused: run.frozenMs != nil)) { ctx in
                 Canvas { g, size in

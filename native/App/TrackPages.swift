@@ -690,7 +690,7 @@ private struct LiftPageView: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
                 HStack(spacing: 8) {
                     if let t = r.tag {
-                        Text(t.uppercased()).studio(10, 500, tracking: 0.9).padding(.horizontal, 6).frame(height: 18)
+                        Text(t.uppercased()).studio(10, 500, tracking: 0.9).padding(.horizontal, 6).lineBox(18)
                             .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
                     }
                     Text(r.left).studio(16, 500)

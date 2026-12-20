@@ -50,10 +50,31 @@ enum Tab: String, CaseIterable, Identifiable {
 }
 
 /// Inter at the weights the Studio look uses: 200, 300, 400 and 500.
+///
+/// Text follows the phone's text size (Settings › Accessibility › Display & Text Size): at the
+/// default size every point size is exactly as written; bigger settings grow it, as far as
+/// `Inter.largestType` (RootType caps the whole app there). Reading text scales like body text;
+/// titles of 24 to 39 pt grow less (as a large title does); the hero numbers of 40 pt and up stay
+/// as they are, since they are already large and sit in fixed-height rows.
 enum Inter {
+    /// The biggest text size the app follows. Past this, rows and heroes would break.
+    static let largestType: DynamicTypeSize = .accessibility1
+
     static func font(_ size: CGFloat, _ weight: Int = 500) -> Font {
         let name = weight <= 200 ? "Inter-ExtraLight" : weight <= 300 ? "Inter-Light" : weight <= 400 ? "Inter-Regular" : "Inter-Medium"
-        return .custom(name, fixedSize: size)
+        if size >= 40 { return .custom(name, fixedSize: size) }
+        return .custom(name, size: size, relativeTo: size >= 24 ? .largeTitle : .body)
+    }
+}
+
+/// The whole app's text size: the phone's, capped at `Inter.largestType`. `forced` sets it to
+/// that size whatever the phone says (the largetext screenshot).
+struct RootType: ViewModifier {
+    var forced = false
+    func body(content: Content) -> some View {
+        content
+            .transformEnvironment(\.dynamicTypeSize) { if forced { $0 = Inter.largestType } }
+            .dynamicTypeSize(...Inter.largestType)
     }
 }
 
@@ -62,6 +83,23 @@ extension Text {
     func studio(_ size: CGFloat, _ weight: Int = 500, tracking: CGFloat = 0) -> some View {
         self.font(Inter.font(size, weight)).tracking(tracking)
     }
+}
+
+/// A line of text measured to the point at the default text size: exactly `height` there (and
+/// at smaller sizes), at least `height` at bigger ones, so grown text gets the room it needs.
+struct LineBox: ViewModifier {
+    let height: CGFloat
+    let alignment: Alignment
+    @Environment(\.dynamicTypeSize) private var type
+    func body(content: Content) -> some View {
+        if type <= .large { content.frame(height: height, alignment: alignment) }
+        else { content.frame(minHeight: height, alignment: alignment).fixedSize(horizontal: false, vertical: true) }
+    }
+}
+
+extension View {
+    /// `.frame(height:)` that gives way when the phone's text is bigger than the default (LineBox).
+    func lineBox(_ height: CGFloat, alignment: Alignment = .center) -> some View { modifier(LineBox(height: height, alignment: alignment)) }
 }
 
 extension Color {

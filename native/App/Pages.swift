@@ -35,14 +35,14 @@ struct BigPage<Content: View>: View {
                             Circle().fill(theme.mode == .white ? theme.paper : Color(hex: 0x111111)).frame(width: 44, height: 44)
                                 .overlay(BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 22, height: 22))
                         }
-                        .buttonStyle(.studio).offset(x: 14, y: 12)
-                        LogoMark().fill(theme.ink).frame(width: 46, height: 28).offset(x: 324, y: 9)
+                        .buttonStyle(.studio).accessibilityLabel("Back").offset(x: 14, y: 12)
+                        LogoMark().fill(theme.ink).frame(width: 46, height: 28).offset(x: 324, y: 9).accessibilityHidden(true)
                     }
                     .frame(width: 390, height: 58, alignment: .topLeading)
                     // Short titles big; longer ones smaller, two lines when they must (as the old app fits them).
                     let size: CGFloat = title.count <= 9 ? 56 : title.count <= 14 ? 45 : 40
                     Text(title).studio(size, 300, tracking: -size * 0.04).foregroundStyle(theme.ink).lineLimit(2).minimumScaleFactor(0.7)
-                        .lineSpacing(-size * 0.2).frame(width: 340, alignment: .leading)
+                        .lineSpacing(-size * 0.2).frame(width: 340, alignment: .leading).accessibilityAddTraits(.isHeader)
                         .padding(.leading, gutter - 1).padding(.top, 3)
                     if let s = subtitle {
                         Text(s.uppercased()).studio(11, 500, tracking: 1.0).lineSpacing(2).foregroundStyle(theme.ink)
@@ -88,10 +88,10 @@ struct SheetPage<Content: View>: View {
                         Circle().strokeBorder(theme.ink.opacity(0.45), lineWidth: 1).frame(width: 41, height: 47)
                             .overlay(BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 20, height: 20))
                     }
-                    .buttonStyle(.studio).padding(.leading, 14).padding(.top, 12)
+                    .buttonStyle(.studio).accessibilityLabel("Back").padding(.leading, 14).padding(.top, 12)
                     // The old app's page title: 34 pt light, spaced -1.7.
                     Text(title).studio(34, 300, tracking: -1.7).foregroundStyle(theme.ink).padding(.leading, gutter + 1).padding(.top, -1)
-                        .frame(height: 50)
+                        .lineBox(50).accessibilityAddTraits(.isHeader)
                     Rule(theme: theme).padding(.top, 8)
                     content()
                     Spacer(minLength: 28)
@@ -160,11 +160,14 @@ struct ChevronRow: View {
                         .frame(width: 22, height: 22).padding(.trailing, 2)
                 }
                 .foregroundStyle(theme.ink)
-                .frame(height: height - 1)
+                .lineBox(height - 1)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.studio)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title + ((sub ?? "").isEmpty ? "" : ", " + (sub ?? "")))
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -183,6 +186,7 @@ struct TickCircle: View {
             }
         }
         .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 

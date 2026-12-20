@@ -119,14 +119,14 @@ struct FuelView: View {
     /// The label, the big number with the target beside it, the bar and what is left.
     private func figure(label: String, big: String, of: String?, fraction: Double, sub: String?, theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(label.uppercased()).studio(11, 500, tracking: 1.32).frame(height: 11).heroIntro(2)
+            Text(label.uppercased()).studio(11, 500, tracking: 1.32).lineBox(11).heroIntro(2)
             HStack(alignment: .lastTextBaseline, spacing: 8) {
                 CountUp(text: big) { Text($0).studio(74.1, 300, tracking: -5.56).frame(height: 66.69) }
                 if let of { Text(of).studio(27.3, 300, tracking: -1.09).opacity(0.55) }
             }
             .padding(.leading, -3).padding(.top, 8).heroIntro(3)
             bar(fraction, theme).padding(.top, 16)
-            if let sub { Text(sub).studio(12, 400).opacity(0.55).frame(height: 12).padding(.top, 7) }
+            if let sub { Text(sub).studio(12, 400).opacity(0.55).lineBox(12).padding(.top, 7) }
         }
         .foregroundStyle(theme.ink)
     }
