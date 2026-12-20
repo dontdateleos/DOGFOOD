@@ -788,11 +788,12 @@ struct LogSheetView: View {
                     }
                 }
             }
-            .frame(width: 83, alignment: .leading)
+            // Narrow phones (and larger text) take the room from here first, so the tick always fits.
+            .frame(minWidth: 40, maxWidth: 83, alignment: .leading)
             box(x.weight.map { app.units.weightNumber($0) } ?? "\u{2013}", theme, done: x.done, spoken: "Set \(si + 1) weight", unit: app.units.wSpoken) { startEdit(li, si, "kg", x.weight) }
-            Spacer().frame(width: 14)
+            Spacer(minLength: 8).frame(maxWidth: 14)
             box(fmt(x.reps), theme, done: x.done, spoken: "Set \(si + 1) reps", unit: "reps") { startEdit(li, si, "reps", x.reps) }
-            Spacer(minLength: 0)
+            Spacer(minLength: 8)
             Button { toggleSet(li, si) } label: {
                 ZStack {
                     Circle().fill(theme.ink).scaleEffect(x.done ? 1 : 0.001)
@@ -804,6 +805,7 @@ struct LogSheetView: View {
                 }
                 .frame(width: 40, height: 40)
                 .popWhen(x.done)
+                .fixedSize()
                 .padding(2).contentShape(Rectangle()).padding(-2)
             }
             .buttonStyle(.studio)
@@ -900,7 +902,9 @@ struct LogSheetView: View {
         Button(action: tap) {
             // A logged set's numbers in full ink and a touch heavier; still to do, grey.
             Text(text).studio(20, done ? 500 : 400, tracking: -0.2).foregroundStyle(done ? theme.ink : theme.dim)
-                .frame(width: 78, height: 44)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.horizontal, 4)
+                .frame(minWidth: 58, maxWidth: 78, minHeight: 44, maxHeight: 44)
                 .background(RoundedRectangle(cornerRadius: 10).fill(theme.field))
         }
         .buttonStyle(.studio)
