@@ -603,3 +603,20 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   the Health read string and the privacy manifest (email, health, fitness, other user content; linked,
   app functionality) now match Account & backup. `Sync/supabase-4.sql` drops personal sync's tables
   and token functions (run by the owner). 385 tests.
+- 2026-12-20: **Accessibility for launch** (the look at the default text size unchanged). Text follows
+  the phone's text size: `Inter.font` scales reading sizes like body text and 24 to 39 pt titles like a
+  large title, leaves 40 pt and up (the heroes) as they are, and the whole app is capped at
+  accessibility1 (`RootType` in Theme.swift). Rows measured to the point use `lineBox(h)`: exactly
+  `h` at the default size, at least `h` when the text is bigger. The tab header, tab bar, Charge /
+  Sleep chips with Today / Week and the charts' labels stay at the default size (laid out to the
+  point); tab names show in the Large Content Viewer. VoiceOver: heroes read as one with the final
+  figure ("Charge, 72, Good", "Calories, 1,840 of 2,600"), not the count-up's; rows read title, line
+  and value; selected chips, pills, ticks and tabs say so; set rows say "Set 2 of Back Squat, 100
+  kilograms for 5 reps, done" with Delete set as an action (the swipe); kg and reps boxes, rest
+  lengths, reps in reserve, Log set, the floating button (Log as planned as an action), the week's
+  days, the wheel (one adjustable control), Progress' hero (swipe up or down for the next measure),
+  charts as a summary (low, high, latest), the widget as one line, the scrims as Close. Decorative
+  marks, contours, gauges, tick lines and chevrons are hidden. Reduce Motion now also stops the
+  confetti (the line and the buzz still come); Reduce Transparency swaps the sheets' blur for a plain
+  dim. Small controls get 44 pt tap areas without changing what is drawn (settings button, back
+  buttons, chips, Today / Week, Add set, rest, servings). Shot `largetext` (Recover at accessibility1).
