@@ -175,8 +175,11 @@ struct TrainView: View {
     @ViewBuilder private func trainRows(_ theme: Theme) -> some View {
         // The three rows read the log sheet and the planner: worked out once per records version.
         let rows = app.trainRows(peek: peek)
+        let prompts = app.trainPrompts(peek: peek)
         VStack(alignment: .leading, spacing: 0) {
+            if let w = prompts.watch { watchCard(w, theme).padding(.bottom, 30) }
             if let c = stackCards.first(where: { !($0.isReview && doneReviews.contains($0.title)) }) { card(c, theme).padding(.bottom, 30) }
+            if let d = prompts.test { testCard(d, theme).padding(.bottom, 30) }
             if let a = rows[0] {
                 Button {
                     if let r = a.undoRule { app.write(AutoAdjust.undo(r, date: app.day.today, records: app.records)) }
@@ -271,6 +274,64 @@ struct TrainView: View {
             }
             .padding(.top, 16)
         }
+    }
+
+    // MARK: the watch card and the test-due card (AppCore TrainPrompts)
+
+    /// The recommendation card's look with a small kicker over the title: a rule, the kicker, the
+    /// title big, its lines, a black pill and an outlined one.
+    private func promptCard(kicker: String, title: String, lines: [String], primary: String, secondary: String,
+                            _ theme: Theme, onPrimary: @escaping () -> Void, onSecondary: @escaping () -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Rule(theme: theme)
+            Text(kicker.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).opacity(0.6).padding(.top, 16)
+            Text(title).studio(30, 300, tracking: -1.2).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, l in
+                Text(l).studio(17, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+            }
+            HStack(spacing: 10) {
+                PillButton(title: primary, theme: theme, height: 38, padding: 22, action: onPrimary)
+                Button(action: onSecondary) {
+                    Text(secondary.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
+                        .padding(.horizontal, 22).frame(height: 38)
+                        .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).contentShape(Capsule())
+                }
+                .buttonStyle(.studio)
+            }
+            .padding(.top, 16)
+        }
+    }
+
+    /// A strength workout from the watch on a lift day not logged: Confirm opens the log sheet on
+    /// that session with every set ticked and the workout linked; Not this hides it.
+    private func watchCard(_ w: WatchMatch, _ theme: Theme) -> some View {
+        promptCard(kicker: w.kicker, title: w.title, lines: [w.detail, w.body].filter { !$0.isEmpty },
+                   primary: "Confirm session", secondary: "Not this", theme, onPrimary: {
+            app.write([w.confirm()])
+            app.openLog(date: app.day.today, slot: w.slot)
+            app.logStage = .lifts
+        }, onSecondary: {
+            let before: [RecordWrite] = [(key: WatchMatch.skipKey, value: app.records[WatchMatch.skipKey])]
+            app.write([w.dismiss(records: app.records)])
+            app.showToast("Not matched", undo: { app.write(before) })
+        })
+    }
+
+    /// Near the end of a block: the test to do. Add puts it on the next lift day; Later waits for
+    /// the next block. The mobility test opens straight away.
+    private func testCard(_ d: TestDue, _ theme: Theme) -> some View {
+        promptCard(kicker: d.kicker, title: d.title, lines: [d.body], primary: d.button, secondary: "Later", theme, onPrimary: {
+            guard d.kind == .lift else { retesting = true; return }
+            let w = d.add(records: app.records, content: app.content)
+            guard !w.isEmpty else { return }
+            let before: [RecordWrite] = w.map { (key: $0.key, value: app.records[$0.key]) }
+            app.write(w)
+            app.showToast(d.button.replacingOccurrences(of: "Add to", with: "Added to"), undo: { app.write(before) })
+        }, onSecondary: {
+            let before: [RecordWrite] = [(key: TestDue.laterKey, value: app.records[TestDue.laterKey])]
+            app.write([d.later()])
+            app.showToast("Back next block", undo: { app.write(before) })
+        })
     }
 
     /// logRecDecision: the answer kept for today, with Undo; accepting the injury check opens it.
