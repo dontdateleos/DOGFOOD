@@ -294,7 +294,10 @@ public struct RecoverScreen {
     /// "No streak yet" before the first week of two).
     public static func trainStreakLine(_ r: RecordBag, _ day: AppDay) -> String {
         let t = trainStreak(r, day)
-        return (t.n > 0 ? "\(t.n)-week streak" : "No streak yet") + " \u{00B7} \(t.thisWeek) of \(t.need) sessions this week" + (t.n > 0 && t.frozen > 0 ? " \u{00B7} \(t.frozen) \(t.frozen == 1 ? "week" : "weeks") paused" : "")
+        // The week's session count is already said above it on Train's Week: only what the streak needs.
+        let left = max(0, t.need - t.thisWeek)
+        let need = left == 0 ? "this week counts" : "\(left) more \(left == 1 ? "session" : "sessions") this week " + (t.n > 0 ? "keeps it going" : "starts one")
+        return (t.n > 0 ? "\(t.n)-week streak \u{00B7} " : "No streak yet \u{00B7} ") + need + (t.n > 0 && t.frozen > 0 ? " \u{00B7} \(t.frozen) \(t.frozen == 1 ? "week" : "weeks") paused" : "")
     }
 }
 

@@ -33,9 +33,9 @@ final class RecoverMoreTests: XCTestCase {
         for d in ["2026-06-15", "2026-06-02", "2026-06-04", "2026-05-26", "2026-05-28"] { p.append(("training:\(d):1", #"{"date":"\#(d)","type":"strength"}"#)) }
         for d in ["2026-06-08", "2026-06-09", "2026-06-10"] { p.append(("entry:\(d)", #"{"date":"\#(d)","unwell":1}"#)) }
         let r = Self.bag(p)
-        XCTAssertEqual(RecoverScreen.trainStreakLine(r, Self.day), "2-week streak \u{00B7} 1 of 2 sessions this week \u{00B7} 1 week paused")
+        XCTAssertEqual(RecoverScreen.trainStreakLine(r, Self.day), "2-week streak \u{00B7} 1 more session this week keeps it going \u{00B7} 1 week paused")
         XCTAssertEqual(TrainWeek(day: Self.day, records: r, content: RecoverFuelTests.content).streak, RecoverScreen.trainStreakLine(r, Self.day))
-        XCTAssertEqual(RecoverScreen.trainStreakLine(RecordBag(), Self.day), "No streak yet \u{00B7} 0 of 2 sessions this week")
+        XCTAssertEqual(RecoverScreen.trainStreakLine(RecordBag(), Self.day), "No streak yet \u{00B7} 2 more sessions this week starts one")
     }
 
     func testNothingLoggedIsHonest() {

@@ -545,3 +545,6 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   switch on the rest timer now. Old `mind:` and `sync:` records stay in storage and backups. Device
   state of the cut features is cleared once (`pm.cutTrim1`). Legal and Where your data goes now
   describe Account & backup instead of personal sync. About 1,250 lines out. CUTS.md lists it.
+- 2026-12-20: Privacy text matches account backup (Health Shortcut out; how to delete a backup). Train's
+  Week streak line says only what the streak needs ("1 more session this week keeps it going"), since the
+  line above already counts the week's sessions.

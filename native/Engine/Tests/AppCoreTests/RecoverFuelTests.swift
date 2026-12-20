@@ -77,7 +77,7 @@ final class RecoverFuelTests: XCTestCase {
         XCTAssertEqual(s.rows(.sleep).last?.value, "95")
         XCTAssertEqual(RecoverScreen.Chip.allCases, [.charge, .sleep])
         // The training streak moved to Train's Week.
-        XCTAssertEqual(RecoverScreen.trainStreakLine(Self.records, Self.day), "No streak yet \u{00B7} 1 of 2 sessions this week")
+        XCTAssertEqual(RecoverScreen.trainStreakLine(Self.records, Self.day), "No streak yet \u{00B7} 1 more session this week starts one")
     }
 
     func testFuel() {
