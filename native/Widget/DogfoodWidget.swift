@@ -221,6 +221,7 @@ struct ContourCorner: View {
         }
         .clipped()
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -272,6 +273,14 @@ struct ChargeView: View {
 
     var body: some View {
         content.widgetURL(r.link)
+            // VoiceOver reads the widget as one line: "Charge 72, woke at 6:40, …".
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken)
+    }
+
+    var spoken: String {
+        let head = r.charge == nil ? r.empty : "Charge \(chargeText)"
+        return ([head] + [r.charge == nil ? nil : subline, lastLine].compactMap { $0 }).joined(separator: ", ")
     }
 
     @ViewBuilder var content: some View {

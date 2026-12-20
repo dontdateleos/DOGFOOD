@@ -333,7 +333,7 @@ struct DayOptionsSheet: View {
                                     Text(r.sub).studio(14, 400).foregroundStyle(theme.dim)
                                 }
                                 Spacer()
-                                Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold))
+                                Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).accessibilityHidden(true)
                             }
                             .foregroundStyle(theme.ink)
                             .frame(minHeight: 64).contentShape(Rectangle())

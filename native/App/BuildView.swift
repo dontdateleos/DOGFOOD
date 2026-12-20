@@ -886,7 +886,7 @@ struct ProgramView: View {
                             Text(offPick.map { ProgramMore.dateWords(AppDay.dayString($0, app.day.timeZone), today: app.day.today) } ?? "dd/mm/yyyy")
                                 .studio(16, 400).foregroundStyle(theme.ink.opacity(offPick == nil ? 0.75 : 1))
                             Spacer()
-                            Image(systemName: "calendar").font(.system(size: 13, weight: .medium)).foregroundStyle(theme.ink)
+                            Image(systemName: "calendar").font(.system(size: 13, weight: .medium)).foregroundStyle(theme.ink).accessibilityHidden(true)
                         }
                         .padding(.horizontal, 10).frame(height: 34)
                         Rectangle().fill(theme.ink.opacity(0.45)).frame(height: 1)
@@ -1024,7 +1024,7 @@ struct ProgramView: View {
             HStack {
                 Text(text).studio(16, 400).foregroundStyle(theme.ink)
                 Spacer()
-                Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.ink)
+                Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.ink).accessibilityHidden(true)
             }
             .padding(.horizontal, 12).frame(height: 33)
             Rectangle().fill(theme.ink.opacity(0.45)).frame(height: 1)
@@ -1161,7 +1161,7 @@ struct GoalsView: View {
                         HStack {
                             Text(Goals.types.first { $0.key == g.type }?.label ?? g.type).studio(16, 500).lineLimit(1).minimumScaleFactor(0.7)
                             Spacer(minLength: 4)
-                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
+                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).accessibilityHidden(true)
                         }
                         .foregroundStyle(theme.ink).padding(.horizontal, 14).frame(height: 27)
                         .background(RoundedRectangle(cornerRadius: 14).fill(theme.mode == .black ? Color.white.opacity(0.06) : Color.white))

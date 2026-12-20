@@ -268,6 +268,9 @@ struct GuideView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
                         .onTapGesture { if on { open.remove(key); open.remove(e.name) } else { open.insert(key) } }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityHint(on ? "Shows less" : "Shows how well research backs it")
                         .overlay(alignment: .top) { Rectangle().fill(theme.ink.opacity(0.12)).frame(height: i == 0 ? 0 : 1) }
                     }
                 }

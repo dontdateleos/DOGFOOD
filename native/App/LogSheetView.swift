@@ -1004,6 +1004,7 @@ struct LiftSummaryView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { done() }
+        .accessibilityAction(named: "Close") { done() }
         .onAppear {
             withAnimation(.linear(duration: Motion.liftSummaryAutoMs / 1000)) { shrink = true }
             // lfgrow: the bars grow from the baseline (600 ms).

@@ -265,7 +265,7 @@ struct StretchLogPanel: View {
                     Button { areaFor = i } label: {
                         HStack(spacing: 8) {
                             Text((log.areaLabel(r.area) ?? "area").uppercased()).studio(11, 500, tracking: 1.1).foregroundStyle(theme.dim)
-                            Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.ink)
+                            Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.ink).accessibilityHidden(true)
                         }
                     }
                     .buttonStyle(.studio)

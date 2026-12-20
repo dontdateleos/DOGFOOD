@@ -55,7 +55,7 @@ struct AppearancePage: View {
                     HStack {
                         Text(opts.first { $0.0 == now }?.1 ?? now).studio(16, 500).foregroundStyle(theme.ink)
                         Spacer()
-                        Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.ink)
+                        Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.ink).accessibilityHidden(true)
                     }
                     .padding(.leading, 14).padding(.trailing, 4).frame(height: 47)
                     Rectangle().fill(theme.ink.opacity(0.3)).frame(height: 1)

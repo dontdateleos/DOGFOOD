@@ -37,6 +37,7 @@ struct SessionLiveActivity: Widget {
                         Spacer()
                         if let c = context.state.charge {
                             Text("CHARGE \(c)").font(.system(size: 10, weight: .medium)).kerning(1.6).foregroundColor(dimInk)
+                                .accessibilityLabel("Charge \(c)")
                         }
                     }
                     HStack(alignment: .firstTextBaseline) {
@@ -44,6 +45,7 @@ struct SessionLiveActivity: Widget {
                             .font(.system(size: 38, weight: .light))
                             .foregroundColor(lime)
                         Text("REST").font(.system(size: 10, weight: .medium)).kerning(1.6).foregroundColor(dimInk)
+                            .accessibilityLabel("rest")
                         Spacer(minLength: 0)
                     }
                     Rectangle().fill(lime.opacity(0.3)).frame(height: 0.5)
