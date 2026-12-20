@@ -159,16 +159,16 @@ extension LogSheet.Lift {
         return w[min(i, w.count - 1)]
     }
 
-    /// A set row's "Last time 97.5 × 5" ("Last time 8 reps" with no weight); nil when last time
+    /// A set row's "Last 97.5 × 5" ("Last 8 reps" with no weight); nil when last time
     /// had no set of that number.
     public func lastTime(_ i: Int) -> String? {
         guard i >= 0, i < lastReps.count else { return nil }
         let r = JS.str(lastReps[i])
-        if let w = lastKgAt(i), w > 0 { return "Last time \(Self.kg(w)) \u{00D7} \(r)" }
-        return "Last time \(r) reps"
+        if let w = lastKgAt(i), w > 0 { return "Last \(Self.kg(w)) \u{00D7} \(r)" }
+        return "Last \(r) reps"
     }
 
-    /// The lift's head: "Last time 97.5 kg × 5, 5, 5, 4, 4 · today's target is up 2.5 kg".
+    /// The lift's head: "Last time 97.5 kg × 5, 5, 5, 4, 4".
     public var lastTimeLine: String? {
         guard !lastReps.isEmpty else { return nil }
         let reps = lastReps.map { JS.str($0) }
@@ -178,10 +178,7 @@ extension LogSheet.Lift {
         if top <= 0 { head = "Last time \(reps.joined(separator: ", ")) reps" }
         else if Set(ws).count == 1 { head = "Last time \(Self.kg(top)) kg \u{00D7} \(reps.joined(separator: ", "))" }
         else { head = "Last time " + zip(ws, reps).map { "\(Self.kg($0)) \u{00D7} \($1)" }.joined(separator: ", ") }
-        if top > 0, let tg = target, tg > 0 {
-            let d = JS.round((tg - top) * 100) / 100
-            head += d == 0 ? " \u{00B7} same as last time" : " \u{00B7} today\u{2019}s target is \(d > 0 ? "up" : "down") \(Self.kg(abs(d))) kg"
-        }
+        // The aim line above already says today's change ("↑ +2.5 vs last"), so no second one here.
         return head
     }
 }

@@ -115,35 +115,35 @@ final class TrainPromptsTests: XCTestCase {
 
     func testLastTimeWords() {
         XCTAssertEqual(lift([5, 5, 5, 4, 4], [97.5], target: 100).lastTimeLine,
-                       "Last time 97.5 kg \u{00D7} 5, 5, 5, 4, 4 \u{00B7} today\u{2019}s target is up 2.5 kg")
-        XCTAssertEqual(lift([5, 5, 5], [97.5], target: 97.5).lastTimeLine, "Last time 97.5 kg \u{00D7} 5, 5, 5 \u{00B7} same as last time")
-        XCTAssertEqual(lift([5, 5], [100], target: 92.5).lastTimeLine, "Last time 100 kg \u{00D7} 5, 5 \u{00B7} today\u{2019}s target is down 7.5 kg")
+                       "Last time 97.5 kg \u{00D7} 5, 5, 5, 4, 4")
+        XCTAssertEqual(lift([5, 5, 5], [97.5], target: 97.5).lastTimeLine, "Last time 97.5 kg \u{00D7} 5, 5, 5")
+        XCTAssertEqual(lift([5, 5], [100], target: 92.5).lastTimeLine, "Last time 100 kg \u{00D7} 5, 5")
         XCTAssertEqual(lift([5, 5], [100], target: nil).lastTimeLine, "Last time 100 kg \u{00D7} 5, 5")
         XCTAssertEqual(lift([10, 9, 8], [], target: nil).lastTimeLine, "Last time 10, 9, 8 reps")
         XCTAssertNil(lift([], [], target: 100).lastTimeLine)
         let l = lift([5, 5, 5, 4, 4], [97.5], target: 100)
-        XCTAssertEqual(l.lastTime(0), "Last time 97.5 \u{00D7} 5")
-        XCTAssertEqual(l.lastTime(4), "Last time 97.5 \u{00D7} 4")
+        XCTAssertEqual(l.lastTime(0), "Last 97.5 \u{00D7} 5")
+        XCTAssertEqual(l.lastTime(4), "Last 97.5 \u{00D7} 4")
         XCTAssertNil(l.lastTime(5), "no fifth set last time")
-        XCTAssertEqual(lift([8], [], target: nil).lastTime(0), "Last time 8 reps")
+        XCTAssertEqual(lift([8], [], target: nil).lastTime(0), "Last 8 reps")
         // Weights that changed set to set.
         var m = lift([1, 1, 1], [32], target: 32)
         m.lastSetKg = [32, 32, 30]
-        XCTAssertEqual(m.lastTime(2), "Last time 30 \u{00D7} 1")
-        XCTAssertEqual(m.lastTimeLine, "Last time 32 \u{00D7} 1, 32 \u{00D7} 1, 30 \u{00D7} 1 \u{00B7} same as last time")
+        XCTAssertEqual(m.lastTime(2), "Last 30 \u{00D7} 1")
+        XCTAssertEqual(m.lastTimeLine, "Last time 32 \u{00D7} 1, 32 \u{00D7} 1, 30 \u{00D7} 1")
     }
 
     func testLastTimeOnTheSheet() {
         let sheet = LogSheet(StackTests.today { _ in })
         let sq = sheet.lifts.first { $0.name == "Back Squat" }!
         // Last time: 15 Jun, 4 × 5 at 105.
-        XCTAssertEqual(sq.lastTime(0), "Last time 105 \u{00D7} 5")
+        XCTAssertEqual(sq.lastTime(0), "Last 105 \u{00D7} 5")
         XCTAssertNil(sq.lastTime(4))
         XCTAssertTrue(sq.lastTimeLine?.hasPrefix("Last time 105 kg \u{00D7} 5, 5, 5, 5") == true, sq.lastTimeLine ?? "nil")
         XCTAssertNotNil(sq.target)
         // A lift with per-set weights last time keeps them.
         let fc = sheet.newLift("Farmer Carry")
-        XCTAssertEqual(fc.lastTime(2), "Last time 30 \u{00D7} 1")
+        XCTAssertEqual(fc.lastTime(2), "Last 30 \u{00D7} 1")
     }
 
     // MARK: test due

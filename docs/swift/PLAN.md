@@ -573,8 +573,8 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   Confirm session writes settings:watchLink and opens the log sheet on that slot with every set ticked;
   Save stamps the session with the watch's start, end, minutes and heart rate (healthStart), so the load
   counts it once and nothing goes back to Health. Not this keeps the workout's start in settings:watchSkip.
-  Last time: each set row reads "Last time 97.5 × 5" (per-set weights when logged that way), and under
-  the lift's aim "Last time 97.5 kg × 5, 5, 5, 4, 4 · today's target is up 2.5 kg" (or same, or down).
+  Last time: each set row reads "Last 97.5 × 5" (per-set weights when logged that way), and under
+  the lift's aim "Last time 97.5 kg × 5, 5, 5, 4, 4" (the aim line already says today's change).
   Test due: in the block's last or easy week, the main goal's lift (else the most trained) with no set of
   3 reps or fewer under load in six weeks gets "Test due · end of block / Back squat 3-rep max / Week 5 is
   your easy week, a good time to test. Last test 112.5 kg, 8 weeks ago." Add puts a 1 × 3 test (isTest,

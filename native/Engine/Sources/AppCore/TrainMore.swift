@@ -254,7 +254,7 @@ public enum TrainMore {
         }
         var injuryCard: Card? = nil
         if !stale.isEmpty {
-            var s = stale.map { "\($0.part): last rated \(JS.str($0.said)) out of 10\($0.days == 1 ? " yesterday" : ", \($0.days) days ago")." }
+            var s = stale.map { "\(Words.sentence($0.part)): last rated \(JS.str($0.said)) out of 10\($0.days == 1 ? " yesterday" : ", \($0.days) days ago")." }
             s.append("Check opens on that number. If nothing changed it is one tap.")
             injuryCard = Card(type: "injury_check", title: stale.count == 1 ? "How is the \(stale[0].part) today?" : "How are your \(stale.count) injuries today?", signals: s,
                               meta: JSONObject([("parts", .array(stale.map { .string($0.part) }))]))

@@ -498,7 +498,7 @@ struct LogSheetView: View {
                     .padding(.top, 16)
             }
             Text(l.aim).studio(12, 500, tracking: 0.36).foregroundStyle(theme.ink).opacity(0.6).lineLimit(1).padding(.top, hero != nil ? 19.3 : 17.3)
-            // Last time's sets and today's change ("Last time 97.5 kg × 5, 5, 5 · today's target is up 2.5 kg").
+            // Last time's sets ("Last time 97.5 kg × 5, 5, 5"); the aim line above has today's change.
             if let lt = l.lastTimeLine {
                 Text(lt).studio(12, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             }
