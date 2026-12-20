@@ -42,6 +42,11 @@ struct LogSheetView: View {
     /// "What the stages mean" under the warm-up or cooldown, open.
     @State private var glossaryOpen = false
     @State private var openRow: (lift: Int, set: Int)? = nil
+    /// The set row under the finger: it follows the swipe (x, pt from where it rests), `axis` is
+    /// locked on the first move so a scroll never drags a row, and `armed` is past the delete line.
+    @State private var swipe: (lift: Int, set: Int, x: CGFloat)? = nil
+    @State private var swipeAxis: Bool? = nil
+    @State private var swipeArmed = false
     @State private var rowDrag: CGFloat = 0
     @State private var howTo: String? = nil
     @State private var undoSet: (lift: Int, set: Int, row: LogSheet.SetRow)? = nil
@@ -784,9 +789,9 @@ struct LogSheetView: View {
                 }
             }
             .frame(width: 83, alignment: .leading)
-            box(x.weight.map { app.units.weightNumber($0) } ?? "\u{2013}", theme, spoken: "Set \(si + 1) weight", unit: app.units.wSpoken) { startEdit(li, si, "kg", x.weight) }
+            box(x.weight.map { app.units.weightNumber($0) } ?? "\u{2013}", theme, done: x.done, spoken: "Set \(si + 1) weight", unit: app.units.wSpoken) { startEdit(li, si, "kg", x.weight) }
             Spacer().frame(width: 14)
-            box(fmt(x.reps), theme, spoken: "Set \(si + 1) reps", unit: "reps") { startEdit(li, si, "reps", x.reps) }
+            box(fmt(x.reps), theme, done: x.done, spoken: "Set \(si + 1) reps", unit: "reps") { startEdit(li, si, "reps", x.reps) }
             Spacer(minLength: 0)
             Button { toggleSet(li, si) } label: {
                 ZStack {
@@ -809,24 +814,71 @@ struct LogSheetView: View {
             .accessibilityAction(named: "Delete set") { deleteSet(li, si) }
         }
         .frame(minHeight: 68)
-        // Swipe a row left to show Delete; keep going (past 150 pt) and it goes, with Undo. Right puts it back.
-        .offset(x: isOpen(li, si) ? -92 : 0)
-        .animation(Motion.collapse.animation, value: isOpen(li, si))
+        // Logged: the row takes a light shade, so a done set reads at a glance.
+        .background {
+            RoundedRectangle(cornerRadius: 12).fill(theme.ink.opacity(x.done ? 0.06 : 0))
+                .padding(.horizontal, -10).padding(.vertical, 4)
+                .animation(reduce ? nil : .easeOut(duration: 0.2), value: x.done)
+        }
+        // Swipe a row left: it follows the finger and Delete grows behind it. Let go past 150 pt
+        // (a tick says when) and it slides away, with Undo; short of that it rests open on Delete.
+        // Right puts it back.
+        .offset(x: rowX(li, si))
         .background(alignment: .trailing) {
-            if isOpen(li, si) {
+            let shown = -rowX(li, si)
+            if shown > 1 {
+                let armed = swipeArmed && swipe?.lift == li && swipe?.set == si
                 Button {
                     deleteSet(li, si)
-                } label: { Text("Delete").studio(13, 500).foregroundStyle(.white).frame(width: 84, height: 56).background(RoundedRectangle(cornerRadius: 10).fill(theme.bad)) }
+                } label: {
+                    Text("Delete").studio(13, 500).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, alignment: armed ? .leading : .center)
+                        .padding(.horizontal, 18)
+                        .frame(width: max(0, shown - 8), height: 56)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(theme.bad))
+                        .clipped()
+                }
                 .buttonStyle(.studio)
-                .transition(.opacity)
+                .animation(.easeOut(duration: 0.15), value: armed)
             }
         }
-        .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { g in
-            let d = g.translation.width, dy = g.translation.height
-            guard abs(d) >= 40, abs(d) >= abs(dy) * 1.5 else { return }
-            if d < -150 { deleteSet(li, si); return }
-            if d < 0 { openRow = (li, si); Haptics.play(.tick) } else if isOpen(li, si) { openRow = nil }
-        })
+        .simultaneousGesture(DragGesture(minimumDistance: 12)
+            .onChanged { g in
+                let d = g.translation.width, dy = g.translation.height
+                if swipeAxis == nil { swipeAxis = abs(d) > abs(dy) * 1.2 }
+                guard swipeAxis == true else { return }
+                let base: CGFloat = isOpen(li, si) ? -92 : 0
+                var x = base + d
+                if x > 0 { x = x / 4 }   // rubber band past the rest
+                swipe = (li, si, x)
+                let armed = x < -150
+                if armed != swipeArmed { swipeArmed = armed; Haptics.play(.tick) }
+            }
+            .onEnded { g in
+                defer { swipeAxis = nil; swipeArmed = false }
+                guard swipeAxis == true, let x = swipe?.x else { swipe = nil; return }
+                if x < -150 {
+                    withAnimation(.easeIn(duration: 0.18)) { swipe = (li, si, -500) }
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(170))
+                        withAnimation(Motion.collapse.animation) { deleteSet(li, si) }
+                        swipe = nil
+                    }
+                    return
+                }
+                let open = x < -46 || (x < -20 && g.predictedEndTranslation.width < -80)
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
+                    swipe = nil
+                    openRow = open ? (li, si) : (isOpen(li, si) ? nil : openRow)
+                }
+                if open && !isOpen(li, si) { Haptics.play(.tick) }
+            })
+    }
+
+    /// Where the row sits: under the finger, open on Delete, or at rest.
+    private func rowX(_ li: Int, _ si: Int) -> CGFloat {
+        if let s = swipe, s.lift == li, s.set == si { return s.x }
+        return isOpen(li, si) ? -92 : 0
     }
 
     private func setSpoken(_ si: Int, _ l: LogSheet.Lift, _ x: LogSheet.SetRow) -> String {
@@ -844,9 +896,10 @@ struct LogSheetView: View {
         undoSet = (li, si, gone)
     }
 
-    private func box(_ text: String, _ theme: Theme, spoken: String, unit: String, tap: @escaping () -> Void) -> some View {
+    private func box(_ text: String, _ theme: Theme, done: Bool = false, spoken: String, unit: String, tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
-            Text(text).studio(20, 400, tracking: -0.2).foregroundStyle(theme.dim)
+            // A logged set's numbers in full ink and a touch heavier; still to do, grey.
+            Text(text).studio(20, done ? 500 : 400, tracking: -0.2).foregroundStyle(done ? theme.ink : theme.dim)
                 .frame(width: 78, height: 44)
                 .background(RoundedRectangle(cornerRadius: 10).fill(theme.field))
         }

@@ -877,3 +877,4 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   before it (tested). 512 tests.
 - 2026-12-20: Contour lines drift slowly (10 pt across, 14 pt down, 70 s loop) as an animated offset of the drawn layer; off with Reduce Motion, subtle lines and shots.
 - 2026-12-20: Sign-outs: the session token is refreshed only while the app is open (inside a background task), the Keychain updates in place, and a session the Keychain refused is kept for the run. Coach plans and changes are accepted on Train's card (Accept / Not now or Turn down, See it all opens Settings › Coach).
+- 2026-12-20: Log sheet: set rows follow the finger on a swipe, Delete grows behind, a tick at the 150 pt line and the row slides away on release; done sets get a light shade and ink numbers.
