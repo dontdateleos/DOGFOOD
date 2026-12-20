@@ -67,9 +67,21 @@ public struct RunLog {
         return t.hasPrefix("Auto-generated") || t.range(of: #"^Level \d+/\d+ —"#, options: .regularExpression) != nil
     }
 
-    static func num(_ s: String) -> Double? { Double(s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")).flatMap { $0.isFinite ? $0 : nil } }
+    static func num(_ s: String) -> Double? { plainDecimal(s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")) }
+    /// Minutes as typed: "27.5", or a clock "27:30" (mm:ss) or "1:05:30" (h:mm:ss); seconds and
+    /// minutes after the first part must be under 60. Kept to two decimals.
+    public static func minutesText(_ s: String) -> Double? {
+        let t = s.trimmingCharacters(in: .whitespaces)
+        guard t.contains(":") else { return num(t) }
+        let parts = t.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count == 2 || parts.count == 3, parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } }) else { return nil }
+        let n = parts.compactMap { Double($0) }
+        guard n.count == parts.count, n.dropFirst().allSatisfy({ $0 < 60 }) else { return nil }
+        let m = parts.count == 2 ? n[0] + n[1] / 60 : n[0] * 60 + n[1] + n[2] / 60
+        return JS.round(m * 100) / 100
+    }
     public var km: Double? { Self.num(distance) }
-    public var mins: Double? { Self.num(minutes) }
+    public var mins: Double? { Self.minutesText(minutes) }
 
     /// paceLabel: "5:30/km", or nil until both are in.
     public static func paceLabel(_ km: Double?, _ min: Double?) -> String? {

@@ -95,3 +95,40 @@ final class MinorFixTests: XCTestCase {
         XCTAssertEqual(Pillars.loggedSessions(bag).map(\.distanceKm), [5, 10])
     }
 }
+
+/* A user's own calorie target below the safety floor is kept, and flagged with words. */
+final class CalorieFloorTests: XCTestCase {
+    func testOwnTargetBelowTheFloorIsFlagged() {
+        var bag = OddDataTests.sample
+        let base = Pillars(day: OddDataTests.day, records: bag, content: OddDataTests.content).targets()
+        XCTAssertGreaterThan(base.floor, 0)
+        XCTAssertFalse(base.ownBelowFloor); XCTAssertNil(base.floorWarning)
+        bag.set("settings:fuelTarget", .object(JSONObject([("cal", .number(base.floor - 300))])))
+        let low = Pillars(day: OddDataTests.day, records: bag, content: OddDataTests.content).targets()
+        XCTAssertEqual(low.cal, base.floor - 300)
+        XCTAssertTrue(low.ownBelowFloor)
+        XCTAssertEqual(low.floorWarning, "Below your safe floor of \(groupedNumber(base.floor)) kcal. Eating this little for long can stall recovery.")
+        bag.set("settings:fuelTarget", .object(JSONObject([("cal", .number(base.floor + 100))])))
+        XCTAssertFalse(Pillars(day: OddDataTests.day, records: bag, content: OddDataTests.content).targets().ownBelowFloor)
+    }
+}
+
+/* The run form reads a clock as minutes: "27:30" is 27.5 min. */
+final class RunMinutesTests: XCTestCase {
+    func testMinutesAsAClock() {
+        XCTAssertEqual(RunLog.minutesText("27:30"), 27.5)
+        XCTAssertEqual(RunLog.minutesText(" 1:05:30 "), 65.5)
+        XCTAssertEqual(RunLog.minutesText("27:20"), 27.33)
+        XCTAssertEqual(RunLog.minutesText("27.5"), 27.5)
+        XCTAssertEqual(RunLog.minutesText("27,5"), 27.5)
+        for bad in ["27:75", "27:", ":30", "a:30", "1:2:3:4", "nan", "inf", "0x1F"] { XCTAssertNil(RunLog.minutesText(bad), bad) }
+    }
+    func testSaveWithAClock() {
+        var r = RunLog(SessionFormTests.today("run"))
+        r.distance = "5"; r.minutes = "27:30"
+        XCTAssertEqual(r.pace, "5:30/km")
+        let s = r.save(nowMs: SessionFormTests.now)
+        XCTAssertTrue(s.logged)
+        XCTAssertTrue(SessionFormTests.value(s.writes, "training:2026-06-17:1781645400000")?.contains("\"durationMin\":27.5") ?? false)
+    }
+}

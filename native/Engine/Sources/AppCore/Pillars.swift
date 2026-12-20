@@ -224,6 +224,13 @@ public struct Pillars {
         /// Water: the body's share, what today's training adds, and why in a few words
         /// ("95 min run at 24°"); empty when training adds nothing.
         public var waterBase = 2500.0, waterExtra = 0.0, waterWhy = ""
+        /// Your own calorie target (Settings) is below the floor the app would never go under
+        /// for your body: the screens can warn (the target itself is kept as you set it).
+        public var ownBelowFloor: Bool { calOwn && floor > 0 && cal < floor }
+        /// The warning's words, when there is one.
+        public var floorWarning: String? {
+            ownBelowFloor ? "Below your safe floor of \(groupedNumber(floor)) kcal. Eating this little for long can stall recovery." : nil
+        }
     }
     /* SWEAT. Water for training on top of the body's 30 ml/kg: 600 ml an hour of running (the
        old app's figure), more in the heat (a watch writes the weather with an outdoor workout:
