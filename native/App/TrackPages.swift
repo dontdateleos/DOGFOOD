@@ -10,11 +10,10 @@ import StoreCore
      prs                 PRs set in History's twelve weeks; a row opens its lift
      metric:<key>        a Trends row's page: Daily / Weekly, the trend chart drawing itself in,
                          and for Charge what has been moving it
-     workout:<date>:<ts> one workout against last time, with Edit and Delete
-     edit:<date>:<ts>    its edit form
+     workout:<date>:<ts> one workout against last time, with Edit (the log sheet on it) and Delete
      lift:<key>|<name>   a lift's page: est. max, chart, PRs, recent sessions
      lifts / blocks      History's Lifts (with search) and Blocks rows
-   From AppCore's MetricDetail, WorkoutPage, WorkoutEdit, LiftPage, LiftIndex and BlockHistory. */
+   From AppCore's MetricDetail, WorkoutPage, LiftPage, LiftIndex and BlockHistory. */
 struct TrackListPage: View {
     @Environment(AppModel.self) private var app
     let page: String
@@ -83,9 +82,6 @@ private struct TrackPageBody: View {
         } else if seg.hasPrefix("workout:") {
             let (d, ts) = Self.dateTs(seg.dropFirst(8))
             WorkoutPageView(date: d, timestamp: ts)
-        } else if seg.hasPrefix("edit:") {
-            let (d, ts) = Self.dateTs(seg.dropFirst(5))
-            WorkoutEditView(date: d, timestamp: ts)
         } else if seg.hasPrefix("lift:") {
             let kn = seg.dropFirst(5).split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
             LiftPageView(key: kn[0], name: kn.count > 1 ? kn[1] : "")
@@ -475,7 +471,9 @@ private struct WorkoutPageView: View {
                     .padding(.horizontal, gutter).rise(2)
                 }
                 HStack(spacing: 10) {
-                    PillButton(title: "Edit", theme: theme) { edit(w) }
+                    if WorkoutPage.logTarget(records: app.records, key: w.key) != nil {
+                        PillButton(title: "Edit", theme: theme) { app.openLog(editing: w.key) }
+                    }
                     OutlinePill(title: "Delete", theme: theme, armed: false) { delete(w) }
                 }
                 .padding(.horizontal, gutter).padding(.top, 28).rise(3)
@@ -486,16 +484,6 @@ private struct WorkoutPageView: View {
         }
     }
 
-    /// Edit: the log sheet Train's week opens, on this session, when its save writes this record
-    /// back (a lift session whose plan holds its lifts); else the page's own form.
-    private func edit(_ w: WorkoutPage) {
-        if let t = WorkoutPage.logTarget(records: app.records, key: w.key) {
-            app.openLog(date: t.date, slot: t.slot, type: t.type)
-        } else {
-            app.pushTrack("edit:\(w.date):\(w.timestamp)")
-        }
-    }
-
     /// Delete goes at once; Undo on the toast writes the record back.
     private func delete(_ w: WorkoutPage) {
         let key: String = w.key
@@ -503,132 +491,6 @@ private struct WorkoutPageView: View {
         app.write([(key: key, value: nil)])
         app.showToast("Session deleted", undo: { [app] in app.write([(key: key, value: old)]) })
         app.popTrack()
-    }
-}
-
-// MARK: - Editing a workout
-
-private struct WorkoutEditView: View {
-    @Environment(AppModel.self) private var app
-    let date: String
-    let timestamp: String?
-    @State private var draft: WorkoutEdit? = nil
-
-    var body: some View {
-        let theme = app.theme
-        VStack(alignment: .leading, spacing: 0) {
-            if let e = draft {
-                PageHeader(title: e.title, sub: TrackFmt.dayLong(date))
-                form(e, theme)
-            } else {
-                PageHeader(title: "Edit", sub: TrackFmt.dayLong(date))
-            }
-        }
-        .onAppear {
-            if draft == nil, let f = WorkoutPage.find(app.records, date: date, timestamp: timestamp) { draft = WorkoutEdit(records: app.records, key: f.key) }
-        }
-    }
-
-    private func binding(_ get: @escaping (WorkoutEdit) -> String, _ set: @escaping (inout WorkoutEdit, String) -> Void) -> Binding<String> {
-        Binding(get: { draft.map(get) ?? "" }, set: { v in if var d = draft { set(&d, v); draft = d } })
-    }
-
-    private func field(_ text: Binding<String>, _ prompt: String, _ theme: Theme, numeric: Bool = false) -> some View {
-        TextField("", text: text, prompt: Text(prompt).foregroundStyle(theme.ink.opacity(0.4)))
-            .font(Inter.font(16, 500)).foregroundStyle(theme.ink)
-            .keyboardType(numeric ? .decimalPad : .default)
-            .autocorrectionDisabled(numeric)
-            .padding(.horizontal, 2).frame(height: 37)
-            .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
-    }
-
-    private func colHead(_ t: String, _ w: CGFloat?, _ theme: Theme) -> some View {
-        Text(t.uppercased()).micro().foregroundStyle(theme.ink).opacity(0.6)
-            .frame(width: w, alignment: .leading).frame(maxWidth: w == nil ? .infinity : nil, alignment: .leading)
-    }
-
-    @ViewBuilder private func form(_ e: WorkoutEdit, _ theme: Theme) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if e.type == "strength" {
-                SecHead(text: "Lifts", theme: theme).padding(.top, 12)
-                HStack(spacing: 8) {
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
-                    colHead("Sets", 44, theme); colHead("Reps", 74, theme); colHead("kg", 74, theme)
-                }
-                .padding(.top, 12)
-                ForEach(e.lifts.indices, id: \.self) { i in
-                    HStack(spacing: 8) {
-                        field(binding({ $0.lifts[i].name }, { $0.lifts[i].name = $1 }), "Exercise", theme)
-                        field(binding({ $0.lifts[i].sets }, { $0.lifts[i].sets = $1 }), "0", theme, numeric: true).frame(width: 44)
-                        field(binding({ $0.lifts[i].reps }, { $0.lifts[i].reps = $1 }), "0", theme, numeric: true).frame(width: 74)
-                        field(binding({ $0.lifts[i].kg }, { $0.lifts[i].kg = $1 }), "0", theme, numeric: true).frame(width: 74)
-                    }
-                    .padding(.top, 12)
-                }
-                Text("Lists work, like 10,8,8. Clear reps to drop a lift.").studio(14, 500).foregroundStyle(theme.ink).padding(.top, 12)
-            } else if e.type == "run" {
-                SecHead(text: "Run", theme: theme).padding(.top, 12)
-                HStack(spacing: 8) {
-                    Menu {
-                        ForEach(WorkoutEdit.runTypes.indices, id: \.self) { i in
-                            let t = WorkoutEdit.runTypes[i]
-                            Button(t.label) { draft?.runType = t.key }
-                        }
-                    } label: {
-                        Text(WorkoutEdit.runTypes.first { $0.key == e.runType }?.label ?? "Easy run").studio(16, 500).foregroundStyle(theme.ink)
-                            .frame(maxWidth: .infinity, alignment: .leading).frame(height: 37)
-                            .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
-                    }
-                    field(binding({ $0.km }, { $0.km = $1 }), "km", theme, numeric: true).frame(width: 74)
-                    field(binding({ $0.minutes }, { $0.minutes = $1 }), "min", theme, numeric: true).frame(width: 74)
-                }
-                .padding(.top, 12)
-                HStack(spacing: 8) { colHead("Type", nil, theme); colHead("km", 74, theme); colHead("min", 74, theme) }.padding(.top, 6)
-            } else {
-                SecHead(text: "Stretches", theme: theme).padding(.top, 12)
-                HStack(spacing: 8) {
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
-                    colHead("Sets", 60, theme); colHead("Hold s", 74, theme)
-                }
-                .padding(.top, 12)
-                ForEach(e.stretches.indices, id: \.self) { i in
-                    HStack(spacing: 8) {
-                        Text(e.stretches[i].name).studio(15, 500).foregroundStyle(theme.ink).frame(maxWidth: .infinity, alignment: .leading)
-                        field(binding({ $0.stretches[i].sets }, { $0.stretches[i].sets = $1 }), "0", theme, numeric: true).frame(width: 60)
-                        field(binding({ $0.stretches[i].hold }, { $0.stretches[i].hold = $1 }), "0", theme, numeric: true).frame(width: 74)
-                    }
-                    .padding(.top, 12)
-                }
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                SecHead(text: "Notes", theme: theme)
-                field(binding({ $0.notes }, { $0.notes = $1 }), "How it went", theme)
-            }
-            .padding(.top, 12)
-            .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
-            .padding(.top, 24)
-            HStack(spacing: 10) {
-                PillButton(title: "Save", theme: theme) { save() }
-                OutlinePill(title: "Cancel", theme: theme) { app.popTrack() }
-            }
-            .padding(.top, 30)
-        }
-        .padding(.top, 14)
-        .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
-        .padding(.horizontal, gutter)
-        .rise(0)
-    }
-
-    private func save() {
-        guard let e = draft else { return }
-        switch e.save(content: app.content) {
-        case .failure(let f):
-            Haptics.play(.error); app.showToast(f.say)
-        case .success(let v):
-            app.write([(key: e.key, value: v)])
-            app.showToast("Session updated")
-            app.popTrack()
-        }
     }
 }
 

@@ -215,11 +215,26 @@ extension LogSheet {
         var total = 0.0, any = false
         var doneAreas: [String] = []
         let split = (primary: 1.0, secondary: 0.5)   // VOLUME_SPLIT
+        // A correction (Progress' Edit): a lift whose sets are still as saved is kept exactly as
+        // saved (its result, effort and set types with it). Train's own re-save works the lift out
+        // again, as the web's does.
+        let saved = today.editKey.flatMap { today.records.object($0)?.objects("exercises") } ?? []
+        let savedRows = saved.isEmpty ? [] : Self.loggedRows(today)
         for (i, l) in lifts.enumerated() {
             let name = l.name.trimmingCharacters(in: .whitespaces)
             guard !name.isEmpty else { continue }
             let b = boxes(i)
             let tg = tags(l)
+            if let d = l.draftBoxes, l.sets == l.restoredSets, let j = savedRows.lastIndex(where: { Today.histKey($0.string("name") ?? "") == Today.histKey(name) }),
+               j < saved.count, Today.histKey(saved[j].string("name") ?? "") == Today.histKey(name),
+               savedRows[j].string("sets") == d.sets, savedRows[j].string("reps") == d.reps, savedRows[j].string("weight") == d.weight,
+               (savedRows[j].string("rir").flatMap { Int($0) }) == l.rir {
+                any = true
+                if b.anyTyped { doneAreas.append(tg.area) }
+                exercises.append(.object(saved[j]))
+                total += saved[j].number("volume") ?? 0
+                continue
+            }
             let repsPrefilled = b.planned[1]
             let r = Self.parseReps(b.reps)
             var w = Self.parseWeight(b.weight)
@@ -302,10 +317,13 @@ extension LogSheet {
     public func saveRecords(nowMs: Double, morningScore: Double? = nil) -> [(key: String, value: JSONValue?)] {
         let t = today.day.today, slot = today.slot
         let rec = today.records
-        let clear: [RecordWrite] = [("logging:\(t)", nil), ("logdraft:\(t):\(slot)", nil)]
+        // A correction (Progress' Edit) leaves the day's live session alone, and writes the week's
+        // block only over a plan of its own kind (never a new block, never another kind's).
+        let editing = today.editKey != nil
+        let clear: [RecordWrite] = editing ? [("logdraft:\(t):\(slot)", nil)] : [("logging:\(t)", nil), ("logdraft:\(t):\(slot)", nil)]
         let planBefore = rec.object("weekplan:\(t):\(slot)")
         var block = planBlock()
-        var writes: [RecordWrite] = [("weekplan:\(t):\(slot)", .object(block))]
+        var writes: [RecordWrite] = editing && today.block == nil ? [] : [("weekplan:\(t):\(slot)", .object(block))]
         let swapsToNote: [(String, String)] = lifts.compactMap { l in
             guard let p = l.planName, !p.isEmpty, !l.name.trimmingCharacters(in: .whitespaces).isEmpty,
                   p != l.name.trimmingCharacters(in: .whitespaces) else { return nil }
@@ -329,9 +347,9 @@ extension LogSheet {
         if d.bool("deloadApplied") == true { s["deload"] = .bool(true) }
         // applyLoggedSession puts a logged session's note back in the form, so a correction keeps it.
         s["notes"] = .string(logged?.string("notes") ?? "")
-        s["exercises"] = .array(ex.exercises)
+        s["exercises"] = .array(Self.keepSavedFields(ex.exercises, saved: logged?.objects("exercises") ?? []))
         s["totalVolume"] = .number(ex.total)
-        if let st = today.startedAtMs {
+        if !editing, let st = today.startedAtMs {
             let mins = JS.round((nowMs - st) / 60000)
             if mins >= 4 && mins <= 240 { s["durationMin"] = .number(mins) }
             s["startedAt"] = .number(st)
@@ -347,13 +365,22 @@ extension LogSheet {
         // not write (the watch's heart rate and times).
         if let logged {
             for k in ["durationMin", "startedAt", "morningScore"] { if let v = logged[k], !v.isNull { s[k] = v } }
-            for k in logged.keys where s[k] == nil { s[k] = logged[k] }
+            if editing {
+                // Its own morning score (none stays none) and its kind of day when the plan says
+                // nothing; then the sheet's fields over the saved record, in its own order, its slot
+                // as saved.
+                s["morningScore"] = logged["morningScore"]
+                for k in ["workoutTag", "focus"] where (s.string(k) ?? "").isEmpty { s[k] = logged[k] }
+                s = Self.overSaved(s, logged)
+            } else {
+                for k in logged.keys where s[k] == nil { s[k] = logged[k] }
+            }
         }
         let key = today.loggedKey ?? "training:\(t):\(JS.str(s.number("timestamp") ?? nowMs))"
 
         // reconcileLoggedSession: a session that turned out to be another kind of day.
         var swapped = false
-        if let planned = d.string("workoutTag"), !planned.isEmpty {
+        if !editing, let planned = d.string("workoutTag"), !planned.isEmpty {
             let horizon = Day.shift(t, 7)
             let loggedSlots = Set(rec.keys(prefix: "training:").compactMap { rec.object($0) }.map { "\($0.string("date") ?? ""):\($0.string("slot") ?? "am")" })
             var upcoming: [(date: String, slot: String, raw: JSONObject, tag: String)] = []
@@ -383,8 +410,36 @@ extension LogSheet {
         writes = Self.withMirrors(writes, records: rec)
         writes.append((key, .object(s)))
         if !swapped { writes += swapWrites() }
-        writes.append(("sessionSummary:\(t)", .object(s)))
+        // The day's summary follows a correction only when it is this session's.
+        if !editing || rec.object("sessionSummary:\(t)")?.number("timestamp") == s.number("timestamp") {
+            writes.append(("sessionSummary:\(t)", .object(s)))
+        }
         return writes + clear + linkClear
+    }
+
+    /// A correction: the sheet's fields written over the saved record, which keeps its own order
+    /// and every field the sheet does not write; the slot stays as saved (none stays none).
+    public static func overSaved(_ s: JSONObject, _ saved: JSONObject) -> JSONObject {
+        var o = saved
+        for m in s { o[m.key] = m.value }
+        o["slot"] = saved["slot"]
+        return o
+    }
+
+    /// A corrected lift keeps every field of its saved self the sheet does not write (by name).
+    /// The fields the sheet owns, written or left out on purpose, are not put back.
+    static let sheetOwned: Set<String> = ["repsPrefilled", "weightTyped", "setTypes", "result", "resultUnit", "repsPerSet", "weightPerSet", "effort"]
+    static func keepSavedFields(_ exercises: [JSONValue], saved: [JSONObject]) -> [JSONValue] {
+        guard !saved.isEmpty else { return exercises }
+        return exercises.map { v in
+            guard var o = v.object else { return v }
+            let k = Today.histKey(o.string("name") ?? "")
+            guard let old = saved.last(where: { Today.histKey($0.string("name") ?? "") == k }) else { return v }
+            for f in old.keys where o[f] == nil && !sheetOwned.contains(f) { o[f] = old[f] }
+            // Drop and failure sets kept while the sets are as saved (the boxes read back untouched).
+            if o["setTypes"] == nil, let st = old["setTypes"], o["repsPerSet"] == old["repsPerSet"], o["weightPerSet"] == old["weightPerSet"], o["sets"] == old["sets"] { o["setTypes"] = st }
+            return .object(o)
+        }
     }
 
     /// logdraft:<date>:<slot> (collectLogDraft): every lift's boxes as typed (a box the plan filled
@@ -392,7 +447,7 @@ extension LogSheet {
     public func draftRecords(nowMs: Double) -> [(key: String, value: JSONValue?)] {
         let t = today.day.today
         var out: [(String, JSONValue?)] = []
-        if today.startedAtMs == nil { out.append(("logging:\(t)", .object(JSONObject([("at", .number(nowMs))])))) }
+        if today.startedAtMs == nil && today.editKey == nil { out.append(("logging:\(t)", .object(JSONObject([("at", .number(nowMs))])))) }
         let rows: [JSONValue] = lifts.indices.map { i in
             let b = boxes(i)
             func typed(_ v: String, _ p: Bool) -> JSONValue { .string(p ? "" : v) }

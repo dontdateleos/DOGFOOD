@@ -142,7 +142,7 @@ Counts are at the end (`python3` one-liner there recounts them).
 | Metric detail page (Daily / Weekly trend, chart draw) | built | |
 | History: bars, workouts, PRs, recent | built | |
 | History: All workouts page (See all) | built | |
-| History: a workout's page, its edit form and Delete | built | |
+| History: a workout's page, Edit (the log sheet on the session) and Delete | built | |
 | History: PRs set feed | built | |
 | History: Lifts and Blocks pages, a lift's page | built | |
 | Muscles | built | |

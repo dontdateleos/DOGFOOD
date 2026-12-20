@@ -789,3 +789,11 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   the stretch log on its rung (AppCore SkillPractice). 436 tests.
 - 2026-12-20: polish. The kg wheel goes finer (1.25, 0.5 or 0.25) when a logged weight is off the plate steps, so opening it never moves the weight. The widget line ends at the usual bedtime (`bedAt`: median bedClock of the last 14 nights, else wake + 16 h), labelled with its time.
 - 2026-12-20: build 2.0 (1289) uploaded to TestFlight: the 13 fewer-taps changes, widget D, kg wheel and bedtime polish.
+- 2026-12-20: Progress' Edit is always the log sheet, for a lift, a run or a stretch session (the old
+  edit form is gone; the workoutedit shot shows the sheet). `Today(editing:)` opens the record's own kind
+  and slot whatever the slot's plan holds, and Save writes back to that key. A lift session lists every
+  logged lift (the plan's first, then the ones it lacks, ticked as saved, with drop and failure sets and
+  reps in reserve); lifts left as saved are kept exactly. A run and a stretch session fill from the saved
+  record and keep every field the sheet does not write (heart rate, start, splits, notes). A correction
+  never creates a plan or writes over another kind's, never starts the day's clock, moves the day's
+  summary only when it is this session's, and has no rest timer or Session done page. 443 tests.

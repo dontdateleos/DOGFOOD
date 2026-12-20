@@ -104,8 +104,8 @@ final class FewerTapsTests: XCTestCase {
     func testPastSessionEditsInPlace() throws {
         var recs = TrainTests.records
         let key = "training:2026-06-04:s13"
-        // No plan kept for that day: the page's own form edits it.
-        XCTAssertNil(WorkoutPage.logTarget(records: recs, key: key))
+        // No plan kept for that day: still the log sheet (EditInPlaceTests seeds it from the session).
+        XCTAssertEqual(WorkoutPage.logTarget(records: recs, key: key)?.slot, "am")
         // A made-up plan for the slot holding both logged lifts, and a made-up duration and heart rate.
         func ex(_ n: String) -> JSONValue { .object(JSONObject([("name", .string(n)), ("sets", .number(3)), ("repLow", .number(5)), ("repHigh", .number(8))])) }
         recs.set("weekplan:2026-06-04:am", .object(JSONObject([("type", .string("strength")),
@@ -129,14 +129,17 @@ final class FewerTapsTests: XCTestCase {
         XCTAssertEqual(saved.number("durationMin"), 52)
         XCTAssertEqual(saved.number("avgHR"), 131)
         XCTAssertEqual(saved.objects("exercises")?.first?.number("weight"), 107.5)
-        // A lift logged that the plan does not hold, a run, or another kind planned in the slot: nil.
+        // A lift the plan does not hold, another kind planned in the slot, a run: the sheet all the same.
         var other = recs
         other.set("weekplan:2026-06-04:am", .object(JSONObject([("type", .string("strength")), ("details", .object(JSONObject([("exercises", .array([ex("Back Squat")]))])))])))
-        XCTAssertNil(WorkoutPage.logTarget(records: other, key: key))
+        XCTAssertNotNil(WorkoutPage.logTarget(records: other, key: key))
         other.set("weekplan:2026-06-04:am", .object(JSONObject([("type", .string("run"))])))
-        XCTAssertNil(WorkoutPage.logTarget(records: other, key: key))
-        XCTAssertNil(WorkoutPage.logTarget(records: recs, key: "training:2026-06-14:1781386200000"))
+        XCTAssertNotNil(WorkoutPage.logTarget(records: other, key: key))
+        let run = try XCTUnwrap(WorkoutPage.logTarget(records: recs, key: "training:2026-06-14:1781386200000"))
+        XCTAssertEqual([run.date, run.slot, run.type], ["2026-06-14", "pm", "run"])
+        // Not a saved session: nothing to edit.
         XCTAssertNil(WorkoutPage.logTarget(records: recs, key: "weekplan:2026-06-19:am"))
+        XCTAssertNil(WorkoutPage.logTarget(records: recs, key: "training:2026-01-01:nope"))
     }
 
     // Item 13: Practise on a mobility skill opens the stretch log on its current rung.

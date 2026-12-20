@@ -21,6 +21,9 @@ public struct Today {
     public let slotGiven: Bool
     /// The session the log sheet edits: findLoggedSession(date, slot, type). Save writes back to it.
     public let loggedKey: String?
+    /// A saved session corrected in place (Progress' Edit): the sheet opens on that record, of its
+    /// kind and in its slot, whatever the slot's plan now holds, and Save writes back to that key.
+    public let editKey: String?
     /// A session of that kind saved on the day in either slot (findLoggedSession(date, null, type)):
     /// what Train's card, the floating button and the warm-up rows read.
     public let anyLoggedKey: String?
@@ -38,11 +41,23 @@ public struct Today {
 
     /// `slot`: the session in that slot (the day options' Edit, Add a second session, the floating
     /// button's todaysBlockAnySlot). nil: the first block of the kind, else a free slot (the card's Start).
-    public init(day: AppDay, records: RecordBag, content: EngineContent, sessionType: String? = nil, slot: String? = nil) {
+    /// `editing`: a saved training record to correct (its date must be the day's).
+    public init(day: AppDay, records: RecordBag, content: EngineContent, sessionType: String? = nil, slot: String? = nil, editing: String? = nil) {
         self.day = day; self.records = records; self.content = content
         let t = day.today
         let blocks = ["am", "pm"].compactMap { s in records.object("weekplan:\(t):\(s)").map { (s, $0) } }
-        if let given = slot {
+        var edited: (key: String, sn: JSONObject)? = nil
+        if let k = editing, k.hasPrefix("training:"), let o = records.object(k), o.string("date") == t { edited = (k, o) }
+        if let sn = edited?.sn {
+            // The record's own kind and slot; the slot's plan only when it is of that kind.
+            let type = sn.string("type") ?? "strength"
+            let given = sn.string("slot") ?? ""
+            self.sessionType = type
+            self.slot = given.isEmpty ? "am" : given
+            let b = records.object("weekplan:\(t):\(self.slot)")
+            block = b?.string("type") == type ? b : nil
+            slotGiven = true
+        } else if let given = slot {
             let b = records.object("weekplan:\(t):\(given)")
             self.sessionType = b?.string("type") ?? sessionType ?? blocks.first?.1.string("type") ?? "strength"
             block = b
@@ -58,7 +73,8 @@ public struct Today {
             self.slot = hit?.0 ?? (blocks.contains { $0.0 == "am" } ? "pm" : "am")
             slotGiven = false
         }
-        loggedKey = Self.findLoggedSession(records, date: t, slot: self.slot, type: self.sessionType)
+        editKey = edited?.key
+        loggedKey = edited?.key ?? Self.findLoggedSession(records, date: t, slot: self.slot, type: self.sessionType)
         anyLoggedKey = Self.findLoggedSession(records, date: t, slot: nil, type: self.sessionType)
         startedAtMs = records.object("logging:\(t)")?.number("at")
         let injuries = records.keys(prefix: "injury:").compactMap { records.decode($0, as: InjuryRecord.self) }

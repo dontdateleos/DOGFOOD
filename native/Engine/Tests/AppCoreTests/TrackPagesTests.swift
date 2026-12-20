@@ -100,35 +100,6 @@ final class TrackPagesTests: XCTestCase {
         XCTAssertEqual(WorkoutPage(records: Self.records, date: "2026-04-23", timestamp: nil)!.rows.map(\.vs), ["first time", "first time"])
     }
 
-    func testWorkoutEdit() {
-        let key = WorkoutPage(records: Self.records, date: "2026-06-15", timestamp: nil)!.key
-        var e = WorkoutEdit(records: Self.records, key: key)!
-        XCTAssertEqual(e.title, "Edit Lower")
-        XCTAssertEqual(e.lifts.map { [$0.name, $0.sets, $0.reps, $0.kg] }, [["Back Squat", "4", "5", "105"], ["Farmer Carry", "3", "1", "32,32,30"]])
-        e.lifts[0].reps = "6,5,5,4"; e.lifts[0].kg = "100"; e.notes = "Heavy"
-        guard case .success(let v) = e.save(content: Self.content), let o = v.object else { return XCTFail() }
-        let sq = o.objects("exercises")![0]
-        XCTAssertEqual(sq.numbers("repsPerSet"), [6, 5, 5, 4])
-        XCTAssertEqual(sq.number("sets"), 4); XCTAssertEqual(sq.number("reps"), 5); XCTAssertEqual(sq.number("volume"), 2000)
-        XCTAssertEqual(sq.number("primaryVolume"), 2000); XCTAssertEqual(sq.number("secondaryVolume"), 1000)
-        XCTAssertEqual(sq.object("effort")?.number("rir"), 1)
-        XCTAssertNil(sq["repsPrefilled"])
-        XCTAssertEqual(o.string("notes"), "Heavy")
-        // Farmer carry logs a result (metres), so it moves no volume and its kg becomes the result.
-        XCTAssertEqual(o.number("totalVolume"), 2000)
-        XCTAssertEqual(o.objects("exercises")![1].number("result"), 32)
-        e.lifts = e.lifts.map { var l = $0; l.reps = ""; return l }
-        if case .failure(let f) = e.save(content: Self.content) { XCTAssertEqual(f.say, "Add reps to at least one lift, or delete the session") } else { XCTFail() }
-        let runKey = WorkoutPage(records: Self.records, date: "2026-05-17", timestamp: nil)!.key
-        var r = WorkoutEdit(records: Self.records, key: runKey)!
-        XCTAssertEqual([r.runType, r.km, r.minutes], ["long", "7.6", "47"])
-        r.km = "8"; r.minutes = "48"
-        guard case .success(let rv) = r.save(content: Self.content) else { return XCTFail() }
-        XCTAssertEqual(rv.object?.string("pace"), "6:00/km")
-        r.minutes = ""
-        if case .failure(let f) = r.save(content: Self.content) { XCTAssertEqual(f.say, "Add the time") } else { XCTFail() }
-    }
-
     func testLiftPages() {
         let sq = LiftPage(day: Self.day, records: Self.records, key: "back squat")
         XCTAssertEqual(sq.title, "Back Squat"); XCTAssertEqual(sq.big, "122.5")

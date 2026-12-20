@@ -11,7 +11,7 @@ import StoreCore
    mornings (renderScoreDrivers).
 
    WorkoutPage (__s2workout): one workout with its numbers, each lift against last time, the
-   notes, Edit and Delete; WorkoutEdit (editWorkout) is its form and what Save writes.
+   notes, Edit (the log sheet on the session, logTarget) and Delete.
    LiftPage (__s2lift), LiftIndex (__s2lifts: every logged lift, with a search) and
    BlockHistory (__s2blocks, renderBlockHistory). */
 
@@ -519,168 +519,19 @@ public struct WorkoutPage: Equatable {
     }
 }
 
-/* editWorkout: the form (a row per lift with sets, reps and kg; a run's type, km and minutes; a
-   stretch's sets and hold), and the record Save writes. */
+/* Progress' Edit: the log sheet, on the saved session (LogSheet, RunLog, StretchLog with
+   Today's editKey), for a lift, a run or a stretch session alike. */
 extension WorkoutPage {
-    /// Where the log sheet opens to edit a logged session in place (Train's week sheet): its day,
-    /// slot and kind, only when the sheet's save would write that same record back. Nil: the
-    /// page's own form edits it (a kind the sheet does not log, or a slot another session holds).
+    /// Where the log sheet opens to correct a logged session in place: its day, its slot as saved
+    /// (the morning when it has none) and its kind. Save writes that same record back, whatever
+    /// the slot's plan holds now. Nil only for a key that is not a saved session.
     public static func logTarget(records: RecordBag, key: String) -> (date: String, slot: String, type: String)? {
-        guard key.hasPrefix("training:"), let sn = records.object(key), let date = sn.string("date"), let type = sn.string("type") else { return nil }
-        // Only a lift session: the run and stretch forms write a fresh record and fill from the plan.
-        guard type == "strength" else { return nil }
+        guard key.hasPrefix("training:"), let sn = records.object(key), let date = sn.string("date"), !date.isEmpty else { return nil }
+        let type = sn.string("type") ?? "strength"
+        guard ["strength", "run", "mobility"].contains(type) else { return nil }
         let given = sn.string("slot") ?? ""
-        let slot = given.isEmpty ? "am" : given
-        // The sheet lists the plan's lifts: every lift logged must be in that slot's plan.
-        guard let block = records.object("weekplan:\(date):\(slot)"), block.string("type") == type else { return nil }
-        let planned = Set((block.object("details")?.objects("exercises") ?? []).map { Today.histKey($0.string("name") ?? "") })
-        let logged = (sn.objects("exercises") ?? []).map { Today.histKey($0.string("name") ?? "") }
-        guard !logged.isEmpty, logged.allSatisfy({ planned.contains($0) }) else { return nil }
-        guard Today.findLoggedSession(records, date: date, slot: slot, type: type) == key else { return nil }
-        return (date, slot, type)
+        return (date, given.isEmpty ? "am" : given, type)
     }
-}
-
-public struct WorkoutEdit: Equatable {
-    public struct Lift: Equatable { public var name: String, sets: String, reps: String, kg: String }
-    public struct Stretch: Equatable { public var name: String, sets: String, hold: String }
-    public var key: String
-    public var type: String
-    public var lifts: [Lift] = []
-    public var runType = "easy", km = "", minutes = ""
-    public var stretches: [Stretch] = []
-    public var notes: String
-    let original: JSONObject
-
-    public static let runTypes: [(key: String, label: String)] = [("easy", "Easy run"), ("tempo", "Tempo run"), ("long", "Long run"), ("interval", "Intervals"),
-                                                                   ("sprint", "Sprints"), ("race", "Race"), ("fartlek", "Fartlek"), ("hills", "Hills")]
-
-    public init?(records: RecordBag, key: String) {
-        guard let sn = records.object(key) else { return nil }
-        self.key = key; original = sn
-        type = sn.string("type") ?? "strength"
-        notes = sn.string("notes") ?? ""
-        func list(_ a: [Double]?, _ one: JSONValue?) -> String {
-            if let a, !a.isEmpty, a.contains(where: { $0 != a[0] }) { return a.map(JS.str).joined(separator: ",") }
-            if let a, !a.isEmpty { return JS.str(a[0]) }
-            return one.flatMap { $0.isNull ? nil : $0.lenientString } ?? ""
-        }
-        lifts = (sn.objects("exercises") ?? []).map { e in
-            Lift(name: e.string("name") ?? "", sets: e["sets"]?.lenientString ?? "",
-                 reps: list(e.numbers("repsPerSet"), e["reps"]), kg: list(e.numbers("weightPerSet"), e["weight"]))
-        }
-        runType = sn.string("runType") ?? "easy"
-        km = sn["distanceKm"].flatMap { $0.isNull ? nil : $0.lenientString } ?? ""
-        minutes = sn["durationMin"].flatMap { $0.isNull ? nil : $0.lenientString } ?? ""
-        stretches = (sn.objects("stretches") ?? []).map { x in
-            Stretch(name: x.string("name").flatMap { $0.isEmpty ? nil : $0 } ?? "Stretch", sets: x["sets"]?.lenientString ?? "", hold: x["holdSeconds"]?.lenientString ?? "")
-        }
-    }
-
-    public var title: String { "Edit " + WorkoutPage.title(original) }
-
-    /// SET_LIST_SEP: commas, spaces, slashes and dashes.
-    static func parts(_ raw: String) -> [Double] {
-        raw.split(whereSeparator: { ",/ \t\n\u{2013}\u{2014}-".contains($0) }).compactMap { Double($0.trimmingCharacters(in: .whitespaces)) }.filter { $0 > 0 }
-    }
-    static func parseReps(_ raw: String) -> (reps: Double, perSet: [Double]?) {
-        let p = parts(raw.trimmingCharacters(in: .whitespaces))
-        if p.isEmpty { return (0, nil) }
-        if p.count == 1 { return (p[0], nil) }
-        return (JS.round(p.reduce(0, +) / Double(p.count) * 10) / 10, p)
-    }
-    static func parseWeight(_ raw: String) -> (weight: Double, perSet: [Double]?) {
-        let p = parts(raw.trimmingCharacters(in: .whitespaces))
-        if p.isEmpty { return (0, nil) }
-        if p.count == 1 { return (p[0], nil) }
-        return (p.max()!, p)
-    }
-    static func pairedVolume(_ rps: [Double]?, _ reps: Double, _ sets: Double, _ wps: [Double]?, _ w: Double) -> Double {
-        if let wps, let rps {
-            let n = max(rps.count, wps.count)
-            return (0..<n).reduce(0.0) { $0 + rps[min($1, rps.count - 1)] * wps[min($1, wps.count - 1)] }
-        }
-        if let wps { return wps.reduce(0) { $0 + $1 * reps } }
-        if let rps { return rps.reduce(0, +) * w }
-        return sets * reps * w
-    }
-    /// estimateEffortFromDropoff.
-    static func effort(_ rps: [Double]?) -> JSONObject? {
-        guard let r = rps, r.count >= 2, r[0] > 0 else { return nil }
-        let drop = (r[0] - r[r.count - 1]) / r[0]
-        let (level, label) = drop >= 0.25 ? ("near_failure", "close to failure") : drop >= 0.10 ? ("moderate", "moderate effort") : ("submaximal", "well short of failure")
-        return JSONObject([("level", .string(level)), ("label", .string(label)), ("dropPct", .number(JS.round(drop * 100))),
-                           ("sets", .number(r.count)), ("assumesConstantLoad", .bool(true))])
-    }
-    static func num(_ v: Double?) -> JSONValue { v.map { JSONValue.number($0) } ?? .null }
-    static func nums(_ a: [Double]?) -> JSONValue { a.map { .array($0.map { JSONValue.number($0) }) } ?? .null }
-
-    /// Save: the record to write, or what to say instead.
-    public func save(content: EngineContent) -> Result<JSONValue, Failure> {
-        var nx = original
-        nx["notes"] = .string(notes.trimmingCharacters(in: .whitespaces))
-        switch type {
-        case "strength":
-            var exs: [JSONValue] = [], tot = 0.0
-            let olds = original.objects("exercises") ?? []
-            for (i, row) in lifts.enumerated() {
-                let o = i < olds.count ? olds[i] : JSONObject()
-                let nm = row.name.trimmingCharacters(in: .whitespaces)
-                let name = nm.isEmpty ? (o.string("name") ?? "") : nm
-                let R = Self.parseReps(row.reps), W = Self.parseWeight(row.kg)
-                guard !name.isEmpty, R.reps > 0 else { continue }
-                let typed = Int(row.sets.trimmingCharacters(in: .whitespaces).prefix { $0.isNumber }) ?? 0
-                let oldSets: Double = o.number("sets").flatMap { $0 != 0 ? $0 : nil } ?? 1
-                let sets: Double = R.perSet.map { Double($0.count) } ?? (typed != 0 ? Double(typed) : oldSets)
-                var e = o
-                e["name"] = .string(name); e["sets"] = .number(sets); e["reps"] = .number(R.reps)
-                e["repsPerSet"] = Self.nums(R.perSet); e["weight"] = W.weight != 0 ? .number(W.weight) : .null; e["weightPerSet"] = Self.nums(W.perSet)
-                if name != o.string("name"), let g = content.guess(name) {
-                    if let p = g.primary, !p.isEmpty { e["area"] = .string(p) }
-                    e["secondaryArea"] = .string(g.secondary ?? "")
-                    if let m = g.movement, !m.isEmpty { e["movement"] = .string(m) }
-                    e["exerciseId"] = .string(g.exerciseId)
-                }
-                let result = o["resultUnit"].map { !$0.isNull && $0.lenientString != "" } ?? false
-                if result { e["result"] = W.weight != 0 ? .number(W.weight) : .null; e["weight"] = .null; e["weightPerSet"] = .null }
-                let vol = result ? 0 : Self.pairedVolume(R.perSet, R.reps, sets, W.perSet, W.weight)
-                let sec = (e.string("secondaryArea") ?? "") != ""
-                e["volume"] = .number(vol); e["primaryVolume"] = .number(sec ? vol * 1.0 : vol); e["secondaryVolume"] = .number(sec ? vol * 0.5 : 0)
-                var eff = Self.effort(R.perSet)
-                if let oe = o.object("effort"), oe["rir"].map({ !$0.isNull }) ?? false {
-                    var x = eff ?? JSONObject()
-                    for k in ["rir", "level", "label", "source"] { x[k] = oe[k] ?? .null }
-                    eff = x
-                } else if eff == nil, let oe = o.object("effort"), oe["dropPct"] == nil || oe["dropPct"]!.isNull { eff = oe }
-                e["effort"] = eff.map { .object($0) } ?? .null
-                e["repsPrefilled"] = nil
-                exs.append(.object(e)); tot += vol
-            }
-            guard !exs.isEmpty else { return .failure(.init(say: "Add reps to at least one lift, or delete the session")) }
-            nx["exercises"] = .array(exs); nx["totalVolume"] = .number(tot)
-        case "run":
-            let k = Double(km.trimmingCharacters(in: .whitespaces)).flatMap { $0 != 0 ? $0 : nil }
-            let m = Double(minutes.trimmingCharacters(in: .whitespaces)).flatMap { $0 != 0 ? $0 : nil }
-            guard let m else { return .failure(.init(say: "Add the time")) }
-            nx["runType"] = .string(runType.isEmpty ? "easy" : runType); nx["distanceKm"] = Self.num(k); nx["durationMin"] = .number(m)
-            nx["pace"] = .string(k.map { HealthMerge.pace($0, m) } ?? "")
-        default:
-            var tot = 0.0
-            let olds = original.objects("stretches") ?? []
-            nx["stretches"] = .array(olds.enumerated().map { i, x in
-                var y = x
-                if i < stretches.count {
-                    y["sets"] = .number(Int(stretches[i].sets.trimmingCharacters(in: .whitespaces)) ?? 0)
-                    y["holdSeconds"] = .number(Int(stretches[i].hold.trimmingCharacters(in: .whitespaces)) ?? 0)
-                }
-                tot += (y.number("sets") ?? 0) * (y.number("holdSeconds") ?? 0)
-                return .object(y)
-            })
-            nx["totalHoldSeconds"] = .number(tot)
-        }
-        return .success(.object(nx))
-    }
-    public struct Failure: Error, Equatable { public var say: String }
 }
 
 // MARK: - A lift's page
