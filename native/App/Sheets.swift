@@ -49,7 +49,7 @@ struct BottomSheet<Content: View>: View {
             HStack {
                 Text(title.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).sheetTitleRise()
                 Spacer()
-                CloseButton(theme: theme, size: 40) { app.sheet = nil }
+                CloseButton(theme: theme) { app.sheet = nil }
             }
             .padding(.top, 16).padding(.horizontal, 18)
             if tall {
@@ -64,20 +64,11 @@ struct BottomSheet<Content: View>: View {
     }
 }
 
+/// The sheets' close button: the shared round button with a cross.
 struct CloseButton: View {
     let theme: Theme
-    var size: CGFloat = 40
-    var bold = false
     let action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            Circle().strokeBorder(theme.ink.opacity(0.45), lineWidth: 1).frame(width: size, height: size)
-                .overlay(CrossMark().stroke(theme.ink, style: StrokeStyle(lineWidth: bold ? 2.6 : 2, lineCap: .round)).frame(width: bold ? 11 : 14, height: bold ? 11 : 14))
-                .contentShape(Circle())
-        }
-        .buttonStyle(.studio)
-        .accessibilityLabel("Close")
-    }
+    var body: some View { RoundIconButton(kind: .close, theme: theme, action: action) }
 }
 
 struct CrossMark: Shape {
@@ -383,7 +374,7 @@ struct ChargeWhyView: View {
             HStack {
                 Text("Today's charge").studio(30, 300, tracking: -1.2).foregroundStyle(theme.ink)
                 Spacer()
-                CloseButton(theme: theme, size: 42, bold: true) { app.sheet = nil }
+                CloseButton(theme: theme) { app.sheet = nil }
             }
             .padding(.leading, 23).padding(.trailing, 22).frame(height: 80)
             .background(theme.band(.recover))
@@ -538,7 +529,7 @@ struct CheckInView: View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack { Spacer(); CloseButton(theme: theme, size: 42, bold: true) { close() } }
+                    HStack { Spacer(); CloseButton(theme: theme) { close() } }
                         .padding(.top, 14)
                     Text("This morning").studio(34, 300, tracking: -1.36).foregroundStyle(theme.ink).padding(.top, 1)
                     Rule(theme: theme).padding(.top, 9)

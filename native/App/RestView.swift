@@ -21,14 +21,8 @@ struct RestView: View {
             ZStack(alignment: .topLeading) {
                 theme.paper.ignoresSafeArea()
                 VStack(alignment: .leading, spacing: 0) {
-                    Button(action: close) {
-                        Circle().strokeBorder(theme.line, lineWidth: 1).frame(width: 46, height: 46)
-                            .overlay(CloseMark().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round)).frame(width: 20, height: 20))
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.studio)
-                    .accessibilityLabel("Close")
-                    .padding(.leading, 16).padding(.top, 16)
+                    RoundIconButton(kind: .close, theme: theme, action: close)
+                        .padding(.leading, 17).padding(.top, 17)
                     Text("REST").studio(12, 500, tracking: 1.68).lineBox(15).padding(.top, 52).padding(.leading, gutter).accessibilityHidden(true)
                     Text(timer.clock(nowMs)).studio(132.6, 200, tracking: -7.956)
                         .frame(height: 132.6).padding(.top, 4).padding(.leading, gutter - 1)

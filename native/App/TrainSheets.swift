@@ -29,7 +29,7 @@ struct StudioSheetFrame<Content: View>: View {
                         Text(title).studio(22, 300, tracking: -0.44).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     Spacer()
-                    CloseButton(theme: theme, size: 42, action: close)
+                    CloseButton(theme: theme, action: close)
                 }
                 // Full height, the button clears the status bar.
                 .padding(.top, gap > 0 ? 22 : max(geo.safeAreaInsets.top, 50) + 8)
@@ -618,9 +618,9 @@ struct InjuryPlanSheet: View {
                 HStack {
                     Text("Update your plan?".uppercased()).studio(11, 500).foregroundStyle(theme.ink)
                     Spacer()
-                    Button { close() } label: { Text("Close".uppercased()).studio(11, 500).foregroundStyle(theme.ink) }.buttonStyle(.studio)
+                    CloseButton(theme: theme, action: close)
                 }
-                .padding(.top, 17)
+                .padding(.top, 9)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(offer.text).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 8).padding(.bottom, 12)

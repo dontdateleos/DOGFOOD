@@ -128,3 +128,31 @@ func voice(_ parts: String?...) -> String {
     let kept: [String] = parts.compactMap { $0 }.filter { !$0.isEmpty }
     return kept.joined(separator: ", ")
 }
+
+/// The round back or close button every page and sheet uses: a 44 pt hairline circle, a 20 pt glyph.
+struct RoundIconButton: View {
+    enum Kind { case back, close }
+    let kind: Kind
+    let theme: Theme
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Circle().strokeBorder(theme.line, lineWidth: 1).frame(width: 44, height: 44)
+                .overlay(glyph)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.studio)
+        .accessibilityLabel(kind == .back ? "Back" : "Close")
+    }
+
+    private var stroke: StrokeStyle { StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round) }
+
+    @ViewBuilder private var glyph: some View {
+        switch kind {
+        case .back:
+            BackChevron().stroke(theme.ink, style: stroke).frame(width: 20, height: 20)
+        case .close:
+            CloseMark().stroke(theme.ink, style: stroke).frame(width: 20, height: 20)
+        }
+    }
+}

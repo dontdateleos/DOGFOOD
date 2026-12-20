@@ -16,13 +16,7 @@ struct WeekReviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 ZStack(alignment: .topLeading) {
-                    Button { close() } label: {
-                        Circle().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1).frame(width: 46, height: 46)
-                            .overlay(BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 20, height: 20))
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.studio).offset(x: 14, y: 12)
-                    .accessibilityLabel("Back")
+                    RoundIconButton(kind: .back, theme: theme) { close() }.offset(x: 14, y: 12)
                     VStack(alignment: .leading, spacing: 0) {
                         Text("Week in").studio(46, 500, tracking: -2.3).frame(height: 45)
                         Text("review").studio(46, 500, tracking: -2.3).frame(height: 45)

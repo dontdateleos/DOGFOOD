@@ -27,7 +27,7 @@ struct WheelPickerSheet: View {
             HStack {
                 Text(w.title).studio(30, 300, tracking: -1.5).foregroundStyle(theme.ink).accessibilityAddTraits(.isHeader)
                 Spacer()
-                CloseButton(theme: theme, size: 42) { dismiss() }
+                CloseButton(theme: theme) { dismiss() }
             }
             .padding(.horizontal, gutter).padding(.top, 22).padding(.bottom, 14)
             Rule(theme: theme)

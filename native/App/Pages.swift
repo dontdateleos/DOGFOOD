@@ -31,11 +31,7 @@ struct BigPage<Content: View>: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ZStack(alignment: .topLeading) {
-                        Button(action: back) {
-                            Circle().fill(theme.mode == .white ? theme.paper : Color(hex: 0x111111)).frame(width: 44, height: 44)
-                                .overlay(BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 22, height: 22))
-                        }
-                        .buttonStyle(.studio).accessibilityLabel("Back").offset(x: 14, y: 12)
+                        RoundIconButton(kind: .back, theme: theme, action: back).offset(x: 14, y: 12)
                         LogoMark().fill(theme.ink).frame(width: 46, height: 28).offset(x: 324, y: 9).accessibilityHidden(true)
                     }
                     .frame(width: 390, height: 58, alignment: .topLeading)
@@ -84,11 +80,7 @@ struct SheetPage<Content: View>: View {
           ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Button(action: back) {
-                        Circle().strokeBorder(theme.ink.opacity(0.45), lineWidth: 1).frame(width: 41, height: 47)
-                            .overlay(BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 20, height: 20))
-                    }
-                    .buttonStyle(.studio).accessibilityLabel("Back").padding(.leading, 14).padding(.top, 12)
+                    RoundIconButton(kind: .back, theme: theme, action: back).padding(.leading, 14).padding(.top, 12)
                     // The old app's page title: 34 pt light, spaced -1.7.
                     Text(title).studio(34, 300, tracking: -1.7).foregroundStyle(theme.ink).padding(.leading, gutter + 1).padding(.top, -1)
                         .lineBox(50).accessibilityAddTraits(.isHeader)

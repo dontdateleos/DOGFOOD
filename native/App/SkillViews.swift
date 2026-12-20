@@ -172,7 +172,7 @@ struct SkillSheet: View {
                                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
                         }
                         Spacer(minLength: 8)
-                        CloseButton(theme: theme, size: 42, action: close).accessibilityLabel("Close")
+                        CloseButton(theme: theme, action: close).accessibilityLabel("Close")
                     }
                     .foregroundStyle(theme.ink).padding(.horizontal, gutter).frame(height: 80)
                     .background(theme.bandOf(Tab.build.band))

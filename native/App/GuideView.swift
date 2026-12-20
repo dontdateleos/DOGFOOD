@@ -35,12 +35,7 @@ struct GuideView: View {
 
     private func head(_ title: String, _ sub: String?, _ theme: Theme, back: @escaping () -> Void) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Button(action: back) {
-                Circle().stroke(theme.ink.opacity(0.4), lineWidth: 1).frame(width: 44, height: 44)
-                    .overlay(BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 20, height: 20))
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.studio)
+            RoundIconButton(kind: .back, theme: theme, action: back)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).studio(16, 500, tracking: -0.3)
                 if let sub, !sub.isEmpty { Text(sub).studio(14, 500) }

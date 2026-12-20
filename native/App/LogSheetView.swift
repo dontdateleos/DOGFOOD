@@ -252,15 +252,8 @@ struct LogSheetView: View {
     private func head(_ s: LogSheet, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
-                Button { app.logOpen = false } label: {
-                    BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
-                        .frame(width: 20, height: 20).frame(width: 38, height: 38)
-                        // 44 pt to tap round the 38 pt mark.
-                        .padding(3).contentShape(Rectangle()).padding(-3)
-                }
-                .buttonStyle(.studio)
-                .accessibilityLabel("Back")
-                .padding(.leading, 16).padding(.top, 14)
+                RoundIconButton(kind: .back, theme: theme) { app.logOpen = false }
+                    .padding(.leading, 13).padding(.top, 11)
                 Spacer()
                 // #pickInjury: the sheet goes down (the session stays on the bar, its draft kept), then Log an injury comes up.
                 Button {

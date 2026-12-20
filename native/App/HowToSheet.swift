@@ -18,8 +18,7 @@ struct HowToSheet: View {
             HStack {
                 Text(t.title.uppercased()).studio(11, 500, tracking: 0.99).sheetTitleRise()
                 Spacer()
-                Button(action: close) { Text("CLOSE").studio(11, 500, tracking: 0.99).contentShape(Rectangle()) }
-                    .buttonStyle(.studio)
+                RoundIconButton(kind: .close, theme: theme, action: close)
             }
             .foregroundStyle(theme.ink)
             .padding(.bottom, 8)

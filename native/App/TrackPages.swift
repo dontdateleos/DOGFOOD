@@ -119,13 +119,7 @@ struct PageHeader: View {
         let theme = app.theme
         VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .topLeading) {
-                Button { app.popTrack() } label: {
-                    Circle().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1).frame(width: 46, height: 46)
-                        .overlay(BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 20, height: 20))
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.studio).offset(x: 14, y: 12)
-                .accessibilityLabel("Back")
+                RoundIconButton(kind: .back, theme: theme) { app.popTrack() }.offset(x: 14, y: 12)
                 let s = size == 46 && title.count > 12 ? 40 : size
                 Text(title).studio(s, 500, tracking: -s * 0.05).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
                     .frame(height: s * 0.98, alignment: .leading).padding(.trailing, 20).offset(x: 20, y: 78)
