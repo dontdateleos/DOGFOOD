@@ -77,9 +77,21 @@ final class WarmupTests: XCTestCase {
             func drills(_ key: String) -> [Warmup.Drill] {
                 (c[key] as! [[String: Any]]).map { .init(stage: $0["stage"] as! String, text: $0["text"] as! String, dose: $0["dose"] as? String) }
             }
-            let w = Warmup.warmup(d, content: Self.content), ww = drills("warmup")
+            let w = Warmup.warmup(d, content: Self.content), cd = Warmup.cooldown(d, content: Self.content)
+            // A lifting day of 45 min and under: the Swift app diverges from the old app here on
+            // the owner's request (2026-12-20), a shorter warm-up and cool-down. Those cases are
+            // checked against the Swift app's own lists and the new minutes.
+            if let short = ShortSessionTests.shortWarmups[n] {
+                m.check(w.map(\.description) == short.warmup, "\(n) warm-up (Swift, short session):\n  got  \(w)")
+                m.check(cd.map(\.description) == short.cooldown, "\(n) cool-down (Swift, short session):\n  got  \(cd)")
+                let len = Double(d.sessionLength ?? "")
+                m.check(Warmup.warmupMinutes(d, content: Self.content) <= TimeEstimate.warmupAllowanceMin(len), "\(n) warm-up minutes")
+                m.check(Warmup.cooldownMinutes(d, content: Self.content) <= TimeEstimate.cooldownBudgetMin(len), "\(n) cool-down minutes")
+                continue
+            }
+            let ww = drills("warmup")
             m.check(w == ww, "\(n) warm-up:\n  got  \(w)\n  want \(ww)")
-            let cd = Warmup.cooldown(d, content: Self.content), wc = drills("cooldown")
+            let wc = drills("cooldown")
             m.check(cd == wc, "\(n) cool-down:\n  got  \(cd)\n  want \(wc)")
         }
         m.assertNone()

@@ -709,3 +709,32 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   Shot `paywall`: simctl launches don't use the StoreKit file, so it shows made-up A$ plans (Debug).
   docs/LAUNCH.md has the App Store Connect steps; docs/app-store-review.md the subscription notes.
   8 tests (397).
+- 2026-12-20: **Short sessions fit more lifts** (the owner: a 45-minute session only got 3). At 45 min
+  and under the Swift app now diverges from the old app (60 and up unchanged, proved by the spec's
+  60-minute plan cases and a before/after snapshot of 60-minute weeks in `ShortSessionTests`).
+  `TimeEstimate`: warm-up 5 / 4 / 3 min at 45 / 30 / 20 (was 7 / 5 / 3, which also held a 3 min
+  cool-down), cool-down budget 5 / 4 / 3 (was 11 / 7 / 7) and now counted inside the session (the
+  estimate is warm-up + lifts + cool-down, so the planner's lift time is the length less the
+  cool-down), ramp-up 1 min for every compound after the day's first (2 min), heavy compound rest
+  180 s at 31 to 45 min (150 s at 30 and under as before). `isShort` = 1 to 45. Planner
+  (PlanStrength): picks a day 8 / 5 / 5 / 4 / 3 at 75 / 60 / 45 / 30 / under (was 8 / 5 / 3 / 2);
+  over time on a short day, accessories pair into supersets on their own (antagonists first, then
+  any two accessories off each other's muscles; main, skill, goal-named, sport and injury-flagged
+  lifts never), marked A1/A2 as the superset setting does, before any cut, and again between
+  cuts; after the cuts the last lifts cut come back if they fit (paired if that is what fits); the
+  weekly-coverage top-up does the same on short days. Warm-up drills trim to the new allowance; the
+  short cool-down still picks an area and keeps planned stretches, holds, moves and PNF before
+  rolls, as many as fit. Lifts a day (made-up histories, strength / hypertrophy): 45 min 4-5 on
+  full body and upper/lower (was 3, sometimes 4), estimate 39-45; a push/pull/legs split 3-5; 30
+  min 3-4 (was 2-3); 20 min mostly 2, a heavy bodyweight day can drop to 1; 60 min as before.
+  Train on the sample at 45: Warm-up ~5 min, Cooldown ~5 min (30: ~3 / ~4, 20: ~3 / ~3; 60 still ~6
+  / ~9). Spec tests that compare short cases now assert the Swift values (TimeTests, PlanTests'
+  three short cases, WarmupTests / WarmupBranchesTests' three short cases). The Train and log
+  screens list a pair next to each other but do not label supersets yet. 416 tests.
+
+- 2026-12-20: Build 2.0 (1287) on TestFlight: the coach without subscriptions (Uptempo Plus held out, back on
+  the branch right after). Plan redrawn as six tiles (owner picked design C): Goal, This week, Block, Skills,
+  Body, Weight (AppCore PlanTiles, tested); Goal opens the old hero and goals list, Skills the ladders and
+  mobility test; muscles and recent bests stay on Progress only. planmid/planlow shots now show those two
+  pages. Account creation failing for the second tester: Supabase "Confirm email" is on and the built-in
+  mailer only sends to team members; the owner turns it off (or adds SMTP) in the dashboard.

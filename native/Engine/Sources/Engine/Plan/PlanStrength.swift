@@ -977,7 +977,10 @@ extension Plan.Planner {
                     blockProgressionFactor: bpf, growthBlock: growthPref, flags: flags)
         }
         func goalTypeFor(_ st: DayState) -> String? { st.plannedFocus.flatMap { c("FOCUS_TO_GOAL_TYPE")[$0].str } ?? topGoalType }
-        let maxPicksPerDay = sessionLength >= 75 ? 8 : sessionLength >= 60 ? 5 : sessionLength >= 45 ? 3 : 2
+        // The Swift app diverges from the old app here on the owner's request (2026-12-20): more
+        // picks a day at 45 min and under (the old app's 8 / 5 / 3 / 2), the time check below
+        // trims what does not fit. 60 min and up are as the old app.
+        let maxPicksPerDay = sessionLength >= 75 ? 8 : sessionLength >= 45 ? 5 : sessionLength >= 30 ? 4 : 3
         var picksSoFar = dayStates.map { _ in 0 }
         for _ in 0..<maxPicksPerDay {
             var any = false
@@ -1127,8 +1130,11 @@ extension Plan.Planner {
             }
             var supersetPairs = 0, dropSetCount = 0
             var preEstimate = strengthMinutes(exercises, plannedFocus, personalSets, sessionLength)
-            if te.supersets, let pe = preEstimate, pe > sessionLength {
-                supersetPairs = applySupersets(&exercises)
+            // At 45 min and under, accessories pair up on their own before anything is cut (the
+            // Swift app's own rule, the owner's request 2026-12-20).
+            let shortDay = TimeEstimate.isShort(sessionLength)
+            if te.supersets || shortDay, let pe = preEstimate, pe > sessionLength {
+                supersetPairs = applySupersets(&exercises, anyAccessories: shortDay)
                 preEstimate = strengthMinutes(exercises, plannedFocus, personalSets, sessionLength)
             }
             if te.dropSets, let pe = preEstimate, pe > sessionLength {
@@ -1139,7 +1145,7 @@ extension Plan.Planner {
                     if le.truthy && le["category"] == "isolation" { exercises[j]["dropSet"] = true; dropSetCount += 1 }
                 }
             }
-            var trimmed: [String] = []
+            var trimmed: [String] = [], trimmedEx: [PV] = []
             func clearGroup(_ g: PV) {
                 for j in exercises.indices where exercises[j]["supersetGroup"] == g { exercises[j].remove("supersetGroup"); exercises[j].remove("supersetSlot") }
             }
@@ -1147,17 +1153,19 @@ extension Plan.Planner {
                 var est = strengthMinutes(exercises, plannedFocus, personalSets, sessionLength)
                 while let e = est, e > sessionLength, exercises.count > 1 {
                     if exercises.count <= 2 && shaveOneSet(&exercises) { est = strengthMinutes(exercises, plannedFocus, personalSets, sessionLength); continue }
+                    // A short day pairs what a cut left single before it cuts again.
+                    if shortDay && applySupersets(&exercises, anyAccessories: true) > 0 { est = strengthMinutes(exercises, plannedFocus, personalSets, sessionLength); continue }
                     st.exercises = exercises   // weekSetsOf reads the day states (the same array in the app)
                     let cut = trimCandidateIndex(exercises, topGoalType, powerLeadIsPrimary, floor: majorFloorDict, weekSets: weekSetsOf)
                     if cut < 0 { break }
                     let removed = exercises.remove(at: cut)
-                    if !removed["skippedForInjury"].truthy { trimmed.append(removed["name"].text) }
+                    if !removed["skippedForInjury"].truthy { trimmed.append(removed["name"].text); trimmedEx.append(removed) }
                     if removed["supersetGroup"].truthy { clearGroup(removed["supersetGroup"]) }
                     est = strengthMinutes(exercises, plannedFocus, personalSets, sessionLength)
                 }
             }
             refitLoop()
-            let trimNote = trimmed.isEmpty ? "" : " — trimmed \(trimmed.joined(separator: ", ")) to fit your \(JS.str(sessionLength))min session length\(finisher != nil ? " with its finisher" : "")"
+            let firstTrimmed = trimmed.count
             var groupCounts: [String: Int] = [:], groupOrder: [String] = []
             for e in exercises where e["supersetGroup"].truthy {
                 let g = e["supersetGroup"].text
@@ -1178,6 +1186,21 @@ extension Plan.Planner {
             }
             supersetPairs = groupCounts.values.filter { $0 >= 2 }.count
             refitLoop()
+            // A short day takes back what the cuts overshot: the last lifts cut first, each paired
+            // up if that is what makes it fit (the Swift app's own rule, the owner's request 2026-12-20).
+            var readded = Set<Int>()
+            if shortDay {
+                for t in trimmedEx.indices.reversed() {
+                    var cand = trimmedEx[t]; cand.remove("supersetGroup"); cand.remove("supersetSlot")
+                    var trial = exercises + [cand]
+                    var e = strengthMinutes(trial, plannedFocus, personalSets, sessionLength)
+                    if let v = e, v > sessionLength, applySupersets(&trial, anyAccessories: true) > 0 { e = strengthMinutes(trial, plannedFocus, personalSets, sessionLength) }
+                    if let v = e, v <= sessionLength { exercises = trial; readded.insert(t) }
+                }
+                supersetPairs = Set(exercises.compactMap { $0["supersetGroup"].str }).count
+            }
+            let cutNames = trimmed.prefix(firstTrimmed).enumerated().filter { i, _ in !readded.contains(i) }.map { $0.element }
+            let trimNote = cutNames.isEmpty ? "" : " — trimmed \(cutNames.joined(separator: ", ")) to fit your \(JS.str(sessionLength))min session length\(finisher != nil ? " with its finisher" : "")"
             var k = exercises.count - 1
             while k > 0 {
                 let e = exercises[k]
@@ -1306,7 +1329,11 @@ extension Plan.Planner {
                 func sync() { details["exercises"] = .arr(exs); block["details"] = details; if wasLoaded { blocks[fillDate] = block } }
                 sync()
                 var est = strengthMinutes(exs, details["plannedFocus"].str, personalSets, sessionLength)
+                let shortFill = TimeEstimate.isShort(sessionLength)
+                var fillCut: [PV] = []
                 while let e = est, e > sessionLength, exs.count > 1 {
+                    // A short day pairs accessories before it cuts (the owner's request 2026-12-20).
+                    if shortFill && applySupersets(&exs, anyAccessories: true) > 0 { sync(); est = strengthMinutes(exs, details["plannedFocus"].str, personalSets, sessionLength); continue }
                     let list = Array(blocks.values) + (wasLoaded ? [] : [block])
                     let fillWeekSets: (String) -> Double = { area in
                         list.reduce(0) { acc, bk in acc + bk["details"]["exercises"].arr.reduce(0) { a, ex in
@@ -1315,11 +1342,30 @@ extension Plan.Planner {
                     }
                     let cut = trimCandidateIndex(exs, topGoalType, powerLeadIsPrimary, floor: majorFloorDict, weekSets: fillWeekSets)
                     if cut < 0 { break }
-                    exs.remove(at: cut)
+                    let gone = exs.remove(at: cut)
+                    fillCut.append(gone)
+                    if shortFill && gone["supersetGroup"].truthy {
+                        for j in exs.indices where exs[j]["supersetGroup"] == gone["supersetGroup"] { exs[j].remove("supersetGroup"); exs[j].remove("supersetSlot") }
+                    }
                     sync()
                     est = strengthMinutes(exs, details["plannedFocus"].str, personalSets, sessionLength)
                 }
+                if shortFill {   // take back what the cuts overshot, as on the day itself
+                    for var cand in fillCut.reversed() where !cand["skippedForInjury"].truthy {
+                        cand.remove("supersetGroup"); cand.remove("supersetSlot")
+                        var trial = exs + [cand]
+                        var e = strengthMinutes(trial, details["plannedFocus"].str, personalSets, sessionLength)
+                        if let v = e, v > sessionLength, applySupersets(&trial, anyAccessories: true) > 0 { e = strengthMinutes(trial, details["plannedFocus"].str, personalSets, sessionLength) }
+                        if let v = e, v <= sessionLength { exs = trial }
+                    }
+                }
                 details["exercises"] = .arr(orderSessionExercises(exs))
+                if shortFill {
+                    let pairs = Set(exs.compactMap { $0["supersetGroup"].str }).count
+                    details["supersetPairs"] = PV(pairs)
+                    let dropSets = details["dropSetCount"].n0
+                    details["densityMultiplier"] = PV(JS.round((pairs > 0 ? cn("SUPERSET_STRESS_MULTIPLIER") : 1) * (dropSets > 0 ? cn("DROPSET_STRESS_MULTIPLIER") : 1) * 100) / 100)
+                }
                 details["notes"] = .str(details["notes"].or("").text + " — added to guarantee weekly hamstring/calf coverage")
                 block["details"] = details
                 if wasLoaded { blocks[fillDate] = block }
@@ -1347,19 +1393,40 @@ extension Plan.Planner {
         if b["secondaryArea"].truthy && b["secondaryArea"] == a["area"] { return false }
         return c("SUPERSET_ANTAGONIST")[a["area"].text].strs.contains(b["area"].text)
     }
-    func applySupersets(_ exercises: inout [PV]) -> Int {
-        var pairs = 0
-        var taken = Set<Int>()
-        for i in exercises.indices where !taken.contains(i) {
-            for j in (i + 1)..<exercises.count where !taken.contains(j) {
-                if !canSuperset(exercises[i], exercises[j]) { continue }
-                let gid = "ss\(pairs + 1)"
-                let letter = String(UnicodeScalar(UInt8(65 + pairs % 26)))
-                pairs += 1
-                exercises[i]["supersetGroup"] = .str(gid); exercises[i]["supersetSlot"] = .str(letter + "1")
-                exercises[j]["supersetGroup"] = .str(gid); exercises[j]["supersetSlot"] = .str(letter + "2")
-                taken.insert(i); taken.insert(j)
-                break
+    /// Two accessories that work different muscles and stay off each other's: what a short
+    /// session pairs when no antagonist is left.
+    func canPairAccessories(_ a: PV, _ b: PV) -> Bool {
+        if !a.truthy || !b.truthy || a["skippedForInjury"].truthy || b["skippedForInjury"].truthy { return false }
+        for k in ["isMainLift", "isSkillWork", "goalNamed", "sportWork", "injuryFlagged", "isPowerLead"] where a[k].truthy || b[k].truthy { return false }
+        if !a["area"].truthy || !b["area"].truthy || a["area"] == b["area"] { return false }
+        if a["secondaryArea"].truthy && (a["secondaryArea"] == b["area"] || a["secondaryArea"] == b["secondaryArea"]) { return false }
+        if b["secondaryArea"].truthy && b["secondaryArea"] == a["area"] { return false }
+        return true
+    }
+    /// Pairs lifts into supersets (A1/A2, B1/B2...): antagonists first; with `anyAccessories`
+    /// (a short session), the accessories left then pair with each other too.
+    func applySupersets(_ exercises: inout [PV], anyAccessories: Bool = false) -> Int {
+        // Lifts already in a pair stay in it; new pairs take the next free letters.
+        var taken = Set(exercises.indices.filter { exercises[$0]["supersetGroup"].truthy })
+        var used = Set(exercises.compactMap { $0["supersetGroup"].str })
+        var letters = Set(exercises.compactMap { $0["supersetSlot"].str?.first })
+        var pairs = 0, next = used.count
+        for loose in anyAccessories ? [false, true] : [false] {
+            for i in exercises.indices where !taken.contains(i) {
+                for j in (i + 1)..<exercises.count where !taken.contains(j) {
+                    if !(loose ? canPairAccessories(exercises[i], exercises[j]) : canSuperset(exercises[i], exercises[j])) { continue }
+                    var n = next + 1
+                    while used.contains("ss\(n)") { n += 1 }
+                    let gid = "ss\(n)"
+                    var l = next
+                    while letters.contains(Character(UnicodeScalar(UInt8(65 + l % 26)))) && l < next + 26 { l += 1 }
+                    let letter = String(UnicodeScalar(UInt8(65 + l % 26)))
+                    next += 1; pairs += 1; used.insert(gid); letters.insert(Character(letter))
+                    exercises[i]["supersetGroup"] = .str(gid); exercises[i]["supersetSlot"] = .str(letter + "1")
+                    exercises[j]["supersetGroup"] = .str(gid); exercises[j]["supersetSlot"] = .str(letter + "2")
+                    taken.insert(i); taken.insert(j)
+                    break
+                }
             }
         }
         return pairs
