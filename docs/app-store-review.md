@@ -46,26 +46,18 @@ from a server.
 
 ## Encryption
 
-`ITSAppUsesNonExemptEncryption` is false: the app makes no network requests of its own.
+`ITSAppUsesNonExemptEncryption` is false. The only encryption is Apple's own: HTTPS to Supabase
+for Account & backup, and CryptoKit (AES-GCM) and CommonCrypto (PBKDF2) to seal the backup. Encryption
+built into iOS is exempt, so no export documents are needed.
 
-## Notes for the reviewer (paste into "Notes" under App Review Information)
+## Notes for the reviewer
 
-> Dogfood is a training app for lifting and running. There is no login.
->
-> To see it working without Apple Health data: open the app, tap the mascot on the first
-> screen to do the morning check-in, then open Workouts and log a session (tap a day on the
-> week strip, then a set). The Charge score, its ring around the mascot, the Build tab's
-> Training lines and the lock-screen widget all fill in from the check-in and the session.
->
-> Apple Health is optional. When connected, Dogfood reads sleep, heart rate and workouts to
-> estimate how recovered the user is. It never writes to Health and nothing leaves the device.
->
-> The Live Activity appears on the lock screen once a set is ticked during today's session.
+The current notes for 2.0, with the rest of the store page, are in `docs/appstore/listing.md`.
 
 ## Still to do in App Store Connect
 
 - Fill in the App Privacy answers above.
-- Add the reviewer notes above.
+- Add the reviewer notes from `docs/appstore/listing.md`.
 - Age rating: no objectionable content (4+); it gives training advice, not medical advice.
 - Category: Health & Fitness.
 
