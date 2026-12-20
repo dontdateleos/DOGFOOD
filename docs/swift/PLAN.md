@@ -811,3 +811,12 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   Activity opens the session and says NEXT SET, Restore and Sign in spinners, Replace this phone
   keeps an undo copy, race day is a date picker, Session done stops redrawing after its intro.
   447 tests.
+- 2026-12-20: the in-app mark and the launch are the icon's contour lines (not shipped). tools/art/uptempo-contours.json
+  is the one drawing (its inner and top lines were misnamed; fixed); `tools/contour-mark.py` writes
+  `native/Shared/ContourMarkShape.swift` (replaces UptempoMarkShape), the current app's widget mark and the web's
+  `<symbol id="upt-mark">`. Header mark 29 × 24 (lines never under 1.4 pt), widgets 18 × 15 and 17 × 14 in volt,
+  share card 96 tall. Launch lockup: the mark, cream, centred over UPTEMPO (uptempo-word.json mark box 344.4 × 289.8);
+  launch images rebuilt. New curtain: starts on the launch image (every line drawn), then each line is redrawn by a
+  travelling gap, inner ring, middle, outer, top arc, at 140, 380, 560, 695 ms with a tick each; exit at 795, gone by
+  1275. Slow app: the lines pulse in turn. Web curtain plays the same beats. Web header logo and its Health-read pulse,
+  share card and old h1 mark use the symbol.

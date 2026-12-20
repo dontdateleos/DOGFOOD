@@ -6,7 +6,8 @@
  * 780 x 1688 each. Writes docs/appstore/shots/<n>-<name>-6.9.png (1320 x 2868) and
  * <n>-<name>-6.7.png (1290 x 2796). Each screen is resized once with Lanczos (Pillow) to the exact
  * pixels it fills, so the browser draws it 1:1. Frames alternate: ink with a White screen, cream
- * with a Studio Black screen. Inter ExtraLight captions, the volt mark from tools/uptempo-mark.mjs.
+ * with a Studio Black screen. Inter ExtraLight captions, the contour mark (volt on ink, ink on cream)
+ * from tools/uptempo-mark.mjs.
  */
 import { chromium } from 'playwright';
 import { execFileSync } from 'child_process';
@@ -54,7 +55,7 @@ for (const [i, s] of SHOTS.entries()) {
     const html = `<!doctype html><html><head><style>${fonts}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{width:${z.w}px;height:${z.h}px;background:${bg};overflow:hidden}
-.mark{position:absolute;left:${px(110)}px;top:${px(150)}px;width:${px(128)}px}
+.mark{position:absolute;left:${px(110)}px;top:${px(148)}px;width:${px(84)}px}
 .mark svg{display:block;width:100%;height:auto}
 .n{position:absolute;right:${px(110)}px;top:${px(158)}px;font:500 ${px(30)}px/1 Inter;letter-spacing:${px(6)}px;color:${fg};opacity:.55}
 h1{position:absolute;left:${px(104)}px;top:${px(272)}px;font:200 ${px(118)}px/1.04 Inter;letter-spacing:${-px(3)}px;color:${fg}}

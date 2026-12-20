@@ -441,7 +441,7 @@ struct TabHeader: View {
     var body: some View {
         let words = onBand ? Color(hex: 0x111111) : theme.ink
         ZStack(alignment: .topLeading) {
-            LogoMark().fill(theme.ink).frame(width: 46, height: 28).offset(x: 20, y: 9).accessibilityHidden(true)
+            LogoMark().fill(theme.ink).frame(width: 29, height: 24).offset(x: 20, y: 11).accessibilityHidden(true)
             Text(dateLine.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(words).offset(x: 80, y: 15)
                 .accessibilityLabel(dateLine).accessibilityHidden(dateLine.isEmpty)
             // Sample data on: "Sample data · Clear" under the date, on every tab.

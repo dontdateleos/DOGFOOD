@@ -72,7 +72,7 @@ ported on purpose) · **System** (iOS does it the platform way).
 | 36 | Lift summary (lf-sum) | slide .4 s; bars lfgrow .6 s; auto bar 4.5 s linear | `liftSummaryIn`, `grown` bars, auto bar | Done |
 | 37 | Check-in streak card | 520 ms linear swell; number pops 520 ms after 200 ms; save after 950 ms | keyframes in `CheckInView`, `streakSaveMs` | Done |
 | 38 | Session done page: slide 400 ms, h2 hop 1.7 s, rows rise 480 ms, PR shake 520 ms (prLineIn, psGrow), banner confetti | `SessionDoneView` | Done |
-| 39 | Launch curtain and launch-in (tfWash, tfUp .55 s, nav .5 s, tfLines, tfShim) | the old settle, push and split on the Uptempo lockup | **Differs on purpose**: "uptempo", below; then `.launchIn(.wash/.row/.nav/.lines)` as the web | Done |
+| 39 | Launch curtain and launch-in (tfWash, tfUp .55 s, nav .5 s, tfLines, tfShim) | the contour lines redrawn on the same beats, then the lockup leaves and the ink fades | **Differs on purpose**: "uptempo", below; then `.launchIn(.wash/.row/.nav/.lines)` as the web | Done |
 | 40 | Mood marks on caps (stblink, stbob, stpop, stsleep) | small loops on `.cap::before` | — | Not built |
 | 41 | Mind timer bar | width .5 s linear | bar follows the clock | Done |
 | 42 | Flow bar (s2-flow) | width .25 s linear | — | Not built |
@@ -84,7 +84,7 @@ ported on purpose) · **System** (iOS does it the platform way).
 | 48 | Disclaimer overlay | fade | first-run sheet uses the sheet motion | Done |
 | 49 | Bar tap label | tooltip fade | `.barTip` (BarTip.swift): 150 ms fade, tick, gone after 2.6 s; Build hero, Fuel and Recover week bars | Done |
 
-## 1a · The launch curtain, "uptempo" (Swift only)
+## 1a · The launch curtain, "uptempo" (the web plays the same beats, without the ticks, wipe or hold)
 
 The beat quickening. Numbers in `LaunchMotion` and `CurtainClock` (AppCore, `LaunchMotionTests`);
 drawn by `LaunchCurtain` (native/App). Frames and a film: `docs/swift/screens/curtain-sheet.png`,
@@ -93,15 +93,15 @@ holds a frame every 30 ms; `tools/curtain-sheet.py --film` makes the sheet and t
 
 | ms | What |
 |---|---|
-| 0 | The launch image's picture: the mark over UPTEMPO on ink, same size and place, so the hand-off from the system launch screen doesn't show |
-| 140, 440, 660 | Leaf 1, 2, 3 pops: 18 % bigger and 30 % of its height up its own slant (15° right of upright) in 90 ms (0.2,0.8,0.3,1), back down 16 % past rest in 150 ms, settled in 130 ms. Gaps 300 then 220 then 160 ms: each about ¾ of the last. A light impact on each, at 0.55, 0.7, 0.85 intensity (Settings › Haptics) |
-| 820 | The fourth beat (tick at 1.0): the lockup leaves 20° above the horizontal, 1.6 screen widths in 320 ms, ease-in (0.6,0,0.9,0.55), growing 12 %; the big leaf first, U 50 ms later (letters 10 ms behind, fading over the first 45 % of their move) |
-| 890 | The ink opens over 400 ms (0.65,0,0.3,1): its edge leans with the leaves, a 14 pt volt band leading, behind the lockup. `launchToken` ticks: the band, the lines, the rows and the tab bar rise in (the launch-in) |
-| 1300 | Gone |
+| 0 | The launch image's picture: the contour mark over UPTEMPO, cream on ink, every line drawn, same size and place, so the hand-off from the system launch screen doesn't show (why the lines are redrawn rather than drawn in from nothing: LaunchMotion's header) |
+| 140, 380, 560, 695 | The inner ring, the middle ring, the outer arc, the top arc, each redrawn: a gap 42 % of the line opens at its start, runs along it (0.45,0,0.55,1) and closes at its end, lasting until the next beat. Gaps 240, 180, 135, 100 ms: each ¾ of the last. A light impact on each, at 0.5, 0.62, 0.74, 0.87 intensity (Settings › Haptics) |
+| 795 | The fifth beat (tick at 1.0): the lockup leaves 20° above the horizontal, 1.6 screen widths in 320 ms, ease-in (0.6,0,0.9,0.55), growing 12 %; the rightmost piece first, U 50 ms later (letters 10 ms behind, fading over the first 45 % of their move) |
+| 865 | The ink opens over 400 ms (0.65,0,0.3,1): its edge leans 15°, a 14 pt volt band leading, behind the lockup. `launchToken` ticks: the band, the lines, the rows and the tab bar rise in (the launch-in) |
+| 1275 | Gone |
 
 - Slow launch: the curtain's clock counts a late frame as at most 50 ms, so a hitch pauses the beat
-  instead of jumping it. The exit waits until 6 frames in a row came on time; until then the leaves
-  breathe in turn (3 %, a 720 ms cycle) and the exit goes at a cycle's end, after 4 cycles at most.
+  instead of jumping it. The exit waits until 6 frames in a row came on time; until then the lines
+  pulse in turn, inner to outer (35 % thicker, a 720 ms cycle) and the exit goes at a cycle's end, after 4 cycles at most.
   Gone after 8 s whatever happens. Nothing waits for it: the data and the import are underneath.
 - It takes touches only while the lockup is on its beats: from the exit, after a skip and through the
   Reduce Motion fade every touch goes to the app, and once done it leaves the view tree.

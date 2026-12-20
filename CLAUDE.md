@@ -30,9 +30,11 @@ the chat ends.
 - Keep `NSHealthUpdateUsageDescription` in Info.plist.
 - The owner reads on a phone: send screenshots as PNG files, keep text short, and put any approval question
   in its own last paragraph.
-- Name and logo: Uptempo, wordmark UPTEMPO. The "Volt" mark (three rounded parallelograms rising left to
-  right) is drawn once in `tools/uptempo-mark.mjs`: volt #D8FA36 on ink #0A0A0A, cream #F3F0E8 for the
-  wordmark on dark, set in Unbounded 800 (launch screen only). Icon and launch art come from
+- Name and logo: Uptempo, wordmark UPTEMPO. The mark is the owner's contour lines (inner ring, middle
+  ring, outer arc, top arc), drawn once in `tools/art/uptempo-contours.json`; `tools/contour-mark.py`
+  writes the apps' copies and `tools/uptempo-mark.mjs` reads it. Cream #F3F0E8 on ink #0A0A0A for the icon
+  and launch, volt #D8FA36 kept for the widget mark; the wordmark is cream on dark, set in Unbounded 800
+  (launch screen only). Icon and launch art come from
   `tools/build-icon.mjs` and `tools/build-launch.mjs`. A side-by-side Swift build is "Uptempo β".
 - Look ("Studio"): White and Studio Black themes, Inter at thin weights, a colour band per tab, black pill
   buttons, 22px side gutter. Short labels.
