@@ -1084,17 +1084,7 @@ struct ProgramView: View {
     }
 
     private func pillRow(_ title: String, _ value: String, _ theme: Theme, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                Text(title.uppercased()).studio(11, 500).frame(width: 98, alignment: .leading)
-                Text(value.uppercased()).studio(11.5, 500)
-                Spacer()
-                Text("\u{203A}").studio(14, 500)
-            }
-            .foregroundStyle(theme.ink).padding(.horizontal, 13).frame(height: 47)
-            .overlay(Capsule().strokeBorder(theme.ink.opacity(0.4), lineWidth: 1))
-        }
-        .buttonStyle(.studio)
+        ChevronRow(theme: theme, title: title, sub: value, action: action)
     }
 }
 
@@ -1118,21 +1108,14 @@ struct GoalsView: View {
                     editor(g, list, theme).transition(.opacity)
                 } else {
                     Text("Up to 3. The main one shapes your week.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 2)
-                    ForEach(Goals.sorted(list)) { g in
-                        Button { open(g.id) } label: {
-                            HStack(spacing: 0) {
-                                Text(g.roleLabel).studio(15, 500).frame(width: 70, alignment: .leading)
-                                Text(Goals.short(g.type)).studio(15, 500)
-                                Spacer(minLength: 12)
-                                Text(g.lane).studio(15, 500).lineLimit(1).minimumScaleFactor(0.7)
-                            }
-                            .foregroundStyle(theme.ink).padding(.leading, 19).padding(.trailing, 18).frame(height: 47)
-                            .overlay(Capsule().strokeBorder(theme.ink.opacity(0.4), lineWidth: 1))
-                            .contentShape(Capsule())
+                    VStack(spacing: 0) {
+                        ForEach(Goals.sorted(list)) { g in
+                            ChevronRow(theme: theme, title: goalTitle(g), sub: g.lane) { open(g.id) }
+                                .accessibilityLabel(goalVoice(g))
                         }
-                        .buttonStyle(.studio)
-                        .accessibilityLabel("\(Goals.types.first { $0.key == g.type }?.label ?? g.type), \(g.roleLabel.lowercased()), \(g.lane.isEmpty ? "no target set" : g.lane)")
+                        Rule(theme: theme)
                     }
+                    .padding(.top, 10)
                     if list.count < 3 {
                         Button {
                             let l = Goals.adding(list); goals = l; if let last = l.last { open(last.id) }
@@ -1176,6 +1159,16 @@ struct GoalsView: View {
     }
 
     private func open(_ id: UUID?) { editing = id; drafts = [:] }
+
+    /// A goal's row: "Main · Strength".
+    private func goalTitle(_ g: Goals.Goal) -> String { g.roleLabel + " \u{00B7} " + Goals.short(g.type) }
+
+    /// VoiceOver for a goal's row: the type, its role, its target.
+    private func goalVoice(_ g: Goals.Goal) -> String {
+        let type = Goals.types.first { $0.key == g.type }?.label ?? g.type
+        let lane = g.lane.isEmpty ? "no target set" : g.lane
+        return type + ", " + g.roleLabel.lowercased() + ", " + lane
+    }
 
     /// -PMScreen runstart scrolls to the starting point's save button.
     private static var shotScroll: String? {

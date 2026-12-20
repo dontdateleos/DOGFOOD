@@ -429,16 +429,12 @@ struct SettingsView: View {
                             Text("This deletes the old backup on the server. The data on this phone is not touched. Changed your password on another phone? Sign out and sign in with the new one instead.")
                                 .studio(12, 500).foregroundStyle(theme.ink.opacity(0.8)).padding(.top, 6)
                             HStack(spacing: 8) {
-                                Button {
+                                OutlinePill(title: "Start new backup", theme: theme, tint: theme.bad) {
                                     Task {
                                         await app.startNewBackup()
                                         show(app.backupMessage.isEmpty ? "New backup started" : "Could not back up")
                                     }
-                                } label: {
-                                    Text("Start new backup").studio(13, 500).foregroundStyle(theme.bad).padding(.horizontal, 14).frame(height: 34)
-                                        .overlay(Capsule().strokeBorder(theme.bad.opacity(0.7), lineWidth: 1))
                                 }
-                                .buttonStyle(.studio)
                                 small("Not now", theme) { lockNotNow = true }
                             }
                             .padding(.top, 10)

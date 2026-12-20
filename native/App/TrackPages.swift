@@ -147,14 +147,19 @@ struct OutlinePill: View {
     let title: String
     let theme: Theme
     var armed = false
+    /// The words and the edge in another colour (theme.bad for a destructive one).
+    var tint: Color? = nil
     let action: () -> Void
+    private var edge: Color { tint ?? theme.ink }
+    private var words: Color { armed ? theme.paper : edge }
+    private var fill: Color { armed ? edge : Color.clear }
     var body: some View {
         Button(action: action) {
             Text(title.uppercased()).studio(11, 500, tracking: 0.99)
-                .foregroundStyle(armed ? theme.paper : theme.ink)
+                .foregroundStyle(words)
                 .padding(.horizontal, 22).frame(height: 42)
-                .background(Capsule().fill(armed ? theme.ink : .clear))
-                .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
+                .background(Capsule().fill(fill))
+                .overlay(Capsule().strokeBorder(edge, lineWidth: 1))
                 .contentShape(Capsule())
         }
         .buttonStyle(.studioPill)
