@@ -627,3 +627,7 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   (now returns its task, so the Low Charge note is scheduled first), after 25 s, or at once on an error.
   Health data can't be read while the phone is locked, so a wake while it is locked finds nothing new
   and the note waits for a later wake or the first open. 4 tests (389).
+- 2026-12-20: **Before you start** in the Swift app: once per install (settings:disclaimer "1", the old
+  app's key, so people who said yes there aren't asked again), the not-medical-advice card with I
+  understand, over the tabs and under the curtain. Not on CI's sample or in-memory runs. Where your data
+  goes reads "This phone · optional backup".

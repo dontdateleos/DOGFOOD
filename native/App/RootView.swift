@@ -1,5 +1,6 @@
 import SwiftUI
 import AppCore
+import StoreCore
 
 /* The frame every tab shares: the tab's band at the top (under the status bar too), the header
    (mark, date, tab number, settings), the screen, and the Studio tab bar: five words, the open
@@ -158,6 +159,9 @@ struct RootView: View {
         .celebrationLayer(app)
         // Week in review opening itself on Sunday (WeekReviewAuto.swift).
         .weekReviewAuto(app)
+        // Before you start: once per install, the not-medical-advice note (the old app's
+        // settings:disclaimer, "1" when understood). Under the curtain, so it waits for the logo.
+        .overlay { if app.askDisclaimer && app.records["settings:disclaimer"] == nil { DisclaimerCard() } }
         .overlay { LaunchCurtain() }
         #if DEBUG
         .overlay { if TabDemo.on { TabDemoMark(on: demoMark) } }
@@ -501,5 +505,33 @@ private struct NavPop: ViewModifier {
                 KeyframeTrack { MoveKeyframe(0.0); LinearKeyframe(1.0, duration: Motion.navPop.seconds) }
             }
             .onChange(of: tab) { if on && !reduce { trigger += 1 } }
+    }
+}
+
+/// Before you start: a one-time note that Uptempo is not medical advice, with I understand.
+struct DisclaimerCard: View {
+    @Environment(AppModel.self) private var app
+    var body: some View {
+        let theme = app.theme
+        ZStack {
+            Color.black.opacity(0.45).ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Before you start").studio(28, 300).foregroundStyle(theme.ink)
+                Text(SettingsScreen.legalNote).studio(15, 500).foregroundStyle(theme.ink)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+                Text("Stop and get advice if you feel chest pain, dizziness or unusual pain. Full terms and privacy: Settings › About › Legal.")
+                    .studio(13, 500).foregroundStyle(theme.ink.opacity(0.75))
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+                PillButton(title: "I understand", theme: theme, height: 48, fullWidth: true) {
+                    app.write([(key: "settings:disclaimer", value: .object(JSONObject([("__raw", .string("1"))])))])
+                }
+                .padding(.top, 24)
+            }
+            .padding(24)
+            .background(RoundedRectangle(cornerRadius: 24).fill(theme.paper))
+            .padding(.horizontal, gutter)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
+        }
     }
 }

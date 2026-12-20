@@ -57,7 +57,7 @@ public struct SettingsScreen {
                     Row("units", "Units", "\(units.w) \u{00B7} \(units.d)")]
         case "about":
             return [Row("version", "Version", nil),
-                    Row("datagoes", "Where your data goes", "Stays on this phone"),
+                    Row("datagoes", "Where your data goes", "This phone \u{00B7} optional backup"),
                     Row("legal", "Legal", "Terms \u{00B7} privacy")]
         default: return []
         }

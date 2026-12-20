@@ -111,8 +111,12 @@ final class AppModel {
     /// again at the next one). Cleared when closed.
     var importNote: String? = nil
 
+    /// Real launches only: CI's sample and in-memory runs skip "Before you start".
+    var askDisclaimer = false
+
     init(launch: Launch) {
         clock = launch.clock
+        askDisclaimer = !launch.sample && !launch.inMemory && launch.screen == nil
         themeOverride = launch.theme
         let libURL = Bundle.main.url(forResource: "libraries", withExtension: "json")!
         let constURL = Bundle.main.url(forResource: "constants", withExtension: "json")
