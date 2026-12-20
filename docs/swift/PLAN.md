@@ -821,3 +821,8 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   travelling gap, inner ring, middle, outer, top arc, at 140, 380, 560, 695 ms with a tick each; exit at 795, gone by
   1275. Slow app: the lines pulse in turn. Web curtain plays the same beats. Web header logo and its Health-read pulse,
   share card and old h1 mark use the symbol.
+- 2026-12-20: launch lockup rebalanced (not shipped). The mark is 1.7 times as big (box 585.5 × 492.8, centred
+  over the name, 90 units above the caps) and its lines 46 wide in the 1024 box on the launch (the icon keeps 34),
+  so it holds its own over UPTEMPO; lockup now 1033.2 × 730, baseline 710. `tools/uptempo-word.py` moves the
+  letters, writes the stroke into uptempo-word.json, and now also writes the web curtain's LW/LH/MB/MS/WORD.
+  LaunchMotion.markBox and markStroke follow; launch images rebuilt. Animation unchanged.

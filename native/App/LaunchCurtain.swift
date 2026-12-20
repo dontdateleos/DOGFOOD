@@ -135,7 +135,7 @@ struct LaunchCurtain: View {
             p.scaleBy(x: sc, y: sc)
             p.translateBy(x: -mid.x, y: -mid.y)
             let pulse = 1 + LaunchMotion.holdWidth * LaunchMotion.breath(line: i, holdMs: c.holdMs)
-            let style = StrokeStyle(lineWidth: CGFloat(UptempoMark.strokeWidth * pulse), lineCap: .round, lineJoin: .round)
+            let style = StrokeStyle(lineWidth: CGFloat(LaunchMotion.markStroke * pulse), lineCap: .round, lineJoin: .round)
             let line = ContourMarkShape.lines[i]
             if let g = LaunchMotion.gap(line: i, atMs: c.ms) {
                 // The line with its travelling gap: drawn up to the gap's back, and on from its front.

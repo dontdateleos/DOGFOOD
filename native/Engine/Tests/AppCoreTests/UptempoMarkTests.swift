@@ -91,8 +91,8 @@ final class UptempoMarkTests: XCTestCase {
     func testTheLineWeightHoldsAtSmallSizes() {
         // The header's 24 pt mark would draw the lines 1 pt wide: held at 1.4.
         XCTAssertEqual(UptempoMark.lineWidth(markHeight: 24), 1.4)
-        // The launch mark (289.8 of the lockup's units, on a 390 pt phone 63 pt tall) keeps the drawing's own.
-        let launch = 289.8 * LaunchMotion.lockupWidth(screenW: 390) / LaunchMotion.lockupW
+        // The launch mark (492.8 of the lockup's units, on a 390 pt phone 108 pt tall) keeps the drawing's own.
+        let launch = 492.8 * LaunchMotion.lockupWidth(screenW: 390) / LaunchMotion.lockupW
         XCTAssertEqual(UptempoMark.lineWidth(markHeight: launch), 34 * launch / 812.4, accuracy: 1e-9)
         XCTAssertGreaterThan(UptempoMark.lineWidth(markHeight: launch), 2.5)
     }
@@ -104,6 +104,15 @@ final class UptempoMarkTests: XCTestCase {
         let m = try XCTUnwrap(json["mark"] as? [String: Double])
         let mb = LaunchMotion.markBox
         XCTAssertEqual([m["x"], m["y"], m["w"], m["h"]], [mb.x, mb.y, mb.w, mb.h])
+        XCTAssertEqual(json["stroke"] as? Double, LaunchMotion.markStroke)
+        // The mark reads as big as the name: 1.7 times the old mark (289.8 tall), a touch heavier than the icon.
+        XCTAssertEqual(mb.h / 289.8, 1.7, accuracy: 0.01)
+        XCTAssertGreaterThan(LaunchMotion.markStroke, UptempoMark.strokeWidth)
+        // The heavier stroke's extra half-width stays inside the lockup, and the caps sit below the mark.
+        let pad = (LaunchMotion.markStroke - UptempoMark.strokeWidth) / 2 * mb.w / UptempoMark.inkBounds.w
+        XCTAssertGreaterThanOrEqual(mb.y, pad - 0.05)
+        let baseline = try XCTUnwrap(json["baseline"] as? Double)
+        XCTAssertGreaterThan(baseline - 120 - (mb.y + mb.h + pad), 60)
         // The mark box keeps the ink's shape, and is centred over the name.
         XCTAssertEqual(mb.h, mb.w * UptempoMark.inkBounds.h / UptempoMark.inkBounds.w, accuracy: 0.1)
         XCTAssertEqual(mb.x + mb.w / 2, LaunchMotion.lockupW / 2, accuracy: 0.05)
@@ -118,6 +127,8 @@ final class UptempoMarkTests: XCTestCase {
         let html = try Self.text("index.html")
         XCTAssertTrue(html.contains("const LW = \(LaunchMotion.lockupW), LH = \(LaunchMotion.lockupH);"))
         XCTAssertTrue(html.contains("const MB = [\(mb.x), \(mb.y), \(mb.w), \(mb.h)];"))
+        XCTAssertTrue(html.contains("const MS = \(Int(LaunchMotion.markStroke));"))
+        XCTAssertTrue(html.contains("stroke-width=\"${MS}\""))
         let gaps = LaunchMotion.beatGapsMs.map { String(Int($0)) }.joined(separator: ", ")
         XCTAssertTrue(html.contains("const GAPS = [\(gaps)], BEAT = [\(Int(LaunchMotion.firstBeatMs))];"))
         XCTAssertTrue(html.contains("EXIT = BEAT[4], GAP = \(LaunchMotion.gapLength);"))
