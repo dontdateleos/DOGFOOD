@@ -394,7 +394,7 @@ struct SettingsView: View {
                         Text("Health is not letting Uptempo save workouts. Turn on Workouts and Active Energy in the Health app \u{2192} your profile \u{2192} Apps \u{2192} Uptempo.").studio(13.5, 400)
                     }
                     PillButton(title: h.busy ? "Reading\u{2026}" : "Read Apple Health now", theme: theme, size: .compact) {
-                        Task { let say = await h.sync(app, days: 14); show(say ?? "Read Apple Health") }
+                        readHealthNow(h)
                     }
                     }
                 } else {
@@ -408,6 +408,18 @@ struct SettingsView: View {
             }
             .foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, gutter).padding(.top, 84)
+        }
+    }
+
+    /// Read Apple Health now: says what happened (not "Read" for a read that was already going or
+    /// could not reach Health).
+    private func readHealthNow(_ h: HealthReader) {
+        guard !h.busy else { show("Already reading Apple Health"); return }
+        Task {
+            let say = await h.sync(app, days: 14)
+            if let say { show(say) }
+            else if h.lastFailed { show("Could not read Apple Health. Unlock your phone and try again.") }
+            else { show("Read Apple Health") }
         }
     }
 

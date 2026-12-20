@@ -46,7 +46,8 @@ enum NativeBridge {
                 let night = app.records.object("entry:\(app.day.today)")?["durationHrs"]
                 let gap = (night == nil || night == .null || night == .string("")) ? 120_000.0 : 300_000.0
                 let since = Date().timeIntervalSince1970 * 1000 - (h.lastSync ?? 0)
-                if !first || since >= gap {
+                // A read that failed (locked) or found nothing goes again at once.
+                if !first || since >= gap || h.lastFailed || h.lastEmpty {
                     if let say = await h.sync(app, days: 3) { app.showToast(say) }
                     refresh(app, now: true)
                 }
