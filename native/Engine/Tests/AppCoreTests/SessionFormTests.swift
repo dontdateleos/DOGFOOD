@@ -80,20 +80,20 @@ final class SessionFormTests: XCTestCase {
                                               "Lateral shuffle and carioca", "Walking lunge with rotation", "Band pull-aparts and external rotations"])
         var flow = StretchFlow()
         var c = flow.card(log, nowMs: Self.now)!
-        XCTAssertEqual([c.kicker, c.name, c.detail, c.clock], ["Stretch 1 of 5", "Easy jog and skipping with arm circles", "Set 1 of 1 \u{00B7} 4 reps", "4 reps"])
-        XCTAssertEqual(c.buttons.map(\.title), ["Done set", "Skip"])
+        XCTAssertEqual([c.kicker, c.name, c.detail, c.clock], ["Stretch 1 of 5", "Easy jog and skipping with arm circles", "Set 1 of 1", "4 reps"])
+        XCTAssertEqual(c.buttons.map(\.title), ["Set done", "Skip"])
         XCTAssertEqual(c.next, "Next: Leg swings, front-to-back and side-to-side")
         XCTAssertNil(log.bar(clock: "0:00"))
         flow.act("done", &log, nowMs: Self.now)
         c = flow.card(log, nowMs: Self.now)!
-        XCTAssertEqual([c.kicker, c.name, c.detail, c.clock], ["Stretch 2 of 5 \u{00B7} Hamstrings", "Leg swings, front-to-back and side-to-side", "Set 1 of 1 \u{00B7} 10 reps", "10 reps"])
+        XCTAssertEqual([c.kicker, c.name, c.detail, c.clock], ["Stretch 2 of 5 \u{00B7} Hamstrings", "Leg swings, front-to-back and side-to-side", "Set 1 of 1", "10 reps"])
         XCTAssertEqual(c.next, "Next: Lateral shuffle and carioca")
         flow.act("done", &log, nowMs: Self.now)
         c = flow.card(log, nowMs: Self.now)!
         XCTAssertEqual(c.kicker, "Stretch 3 of 5 \u{00B7} Hips")
         flow.act("done", &log, nowMs: Self.now)
         c = flow.card(log, nowMs: Self.now)!
-        XCTAssertEqual([c.kicker, c.detail, c.next!], ["Stretch 4 of 5 \u{00B7} Hips", "Set 1 of 1 \u{00B7} 6 reps", "Next: Band pull-aparts and external rotations"])
+        XCTAssertEqual([c.kicker, c.detail, c.next!], ["Stretch 4 of 5 \u{00B7} Hips", "Set 1 of 1", "Next: Band pull-aparts and external rotations"])
         XCTAssertEqual(log.bar(clock: "0:00")?.title, "Save your session")
         XCTAssertEqual(log.bar(clock: "0:00")?.line, "0:00 \u{00B7} 3 of 5 sets")
         let s = log.save(nowMs: Self.now)

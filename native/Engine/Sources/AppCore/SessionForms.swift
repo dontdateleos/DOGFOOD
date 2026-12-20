@@ -464,7 +464,7 @@ public struct StretchLog {
 
 /* GUIDED STRETCHING: the stretch you are on has a card at the top. A hold counts down, ticks the
    set when it ends and, with Auto-start next on, gets ready for 5 s and starts the next hold; a
-   rep-based stretch shows its reps and Done set. Pause and Skip; a skipped stretch stays unticked. */
+   rep-based stretch shows its reps and Set done. Pause and Skip; a skipped stretch stays unticked. */
 public struct StretchFlow: Equatable {
     public enum Mode: Equatable { case idle, hold, rest, paused }
     public var mode: Mode = .idle
@@ -484,6 +484,8 @@ public struct StretchFlow: Equatable {
         public var buttons: [Button]
         /// "Next: set 2", "Next: Couch stretch", "Last one"; nil on the end card.
         public var next: String?
+        /// The bar is shown only for a timed hold (how far in); a set of reps has no bar.
+        public var showsBar: Bool { clock.contains(":") }
     }
 
     /// The stretch on now: the first live row with a set to tick that was not skipped.
@@ -513,7 +515,8 @@ public struct StretchFlow: Equatable {
         let later = (ci + 1..<live.count).filter { !skip.contains($0) }
         let next = r.done + 1 < n ? "Next: set \(setNo + 1)" : later.first.map { "Next: " + log.rows[live[$0]].displayName } ?? "Last one"
         let hold = r.flowHold
-        let detail = "Set \(setNo) of \(n)" + (hold > 0 ? " \u{00B7} \(hold)" + (r.secs ? " s hold" : " reps") : "")
+        // The reps are the big figure below, so the line says only which set (a hold keeps its length).
+        let detail = "Set \(setNo) of \(n)" + (hold > 0 && r.secs ? " \u{00B7} \(hold) s hold" : "")
         let left = secondsLeft(nowMs)
         let frac = total > 0 ? min(1, max(0, 1 - left / total)) : 0
         switch mode {
@@ -529,7 +532,7 @@ public struct StretchFlow: Equatable {
                         buttons: [.init(act: "start", title: "Start hold", main: true), .init(act: "skip", title: "Skip", main: false)], next: next)
         case .idle:
             return Card(kicker: kk, name: r.displayName, detail: detail, clock: hold > 0 ? "\(hold) reps" : "", bar: Double(dn) / Double(max(1, tot)),
-                        buttons: [.init(act: "done", title: "Done set", main: true), .init(act: "skip", title: "Skip", main: false)], next: next)
+                        buttons: [.init(act: "done", title: "Set done", main: true), .init(act: "skip", title: "Skip", main: false)], next: next)
         }
     }
 

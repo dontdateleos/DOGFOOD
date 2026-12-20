@@ -190,20 +190,23 @@ struct StretchLogPanel: View {
         if let c = flow.card(log, nowMs: date.timeIntervalSince1970 * 1000) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(c.kicker.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.dim)
-                Text(c.name).studio(34, 400, tracking: -0.68).foregroundStyle(theme.ink).lineSpacing(-2)
+                // Hyphens that do not break ("front-to-back" stays whole on its line).
+                Text(c.name.replacingOccurrences(of: "-", with: "\u{2011}")).studio(34, 300, tracking: -0.68).foregroundStyle(theme.ink).lineSpacing(-2)
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 12)
                 Text(c.detail).studio(14, 300).foregroundStyle(theme.dim).padding(.top, 4)
                 if !c.clock.isEmpty {
                     Text(c.clock).studio(84, 200, tracking: -3).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.5).padding(.top, 8)
                 }
-                // The bar: how far into the hold, or how many sets are done.
-                GeometryReader { g in
-                    ZStack(alignment: .leading) {
-                        Rectangle().fill(theme.line).frame(height: 1)
-                        Rectangle().fill(theme.ink).frame(width: g.size.width * c.bar, height: 2)
+                // The bar: how far into a timed hold (a set of reps has none).
+                if c.showsBar {
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Rectangle().fill(theme.line).frame(height: 1)
+                            Rectangle().fill(theme.ink).frame(width: g.size.width * c.bar, height: 2)
+                        }
                     }
+                    .frame(height: 2).padding(.top, 10)
                 }
-                .frame(height: 2).padding(.top, 10)
                 if let main = c.buttons.first(where: \.main) {
                     PillButton(title: main.title, theme: theme, size: .wide) { act(main.act) }
                         .padding(.top, 18)
@@ -220,7 +223,7 @@ struct StretchLogPanel: View {
                 .padding(.top, 8)
                 if let nx = c.next {
                     HStack(spacing: 12) {
-                        Text(nx).studio(13, 500).foregroundStyle(theme.dim).lineLimit(1).truncationMode(.tail)
+                        Text(nx).studio(13, 500).foregroundStyle(theme.dim).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 8)
                         Button { flow.auto.toggle(); UserDefaults.standard.set(flow.auto ? "on" : "off", forKey: "flow:auto") } label: {
                             HStack(spacing: 10) {
@@ -251,9 +254,12 @@ struct StretchLogPanel: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 if r.skill != nil {
-                    Text(r.displayName).studio(22, 300, tracking: -0.22).foregroundStyle(theme.ink).lineLimit(1)
+                    Text(r.displayName).studio(22, 300, tracking: -0.22).foregroundStyle(theme.ink).lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    TextField("stretch", text: Binding(get: { log.rows[safe: i]?.name ?? "" }, set: { if log.rows.indices.contains(i) { log.rows[i].name = $0 } }))
+                    // Wraps rather than cutting the name short.
+                    TextField("stretch", text: Binding(get: { log.rows[safe: i]?.name ?? "" }, set: { if log.rows.indices.contains(i) { log.rows[i].name = $0 } }), axis: .vertical)
+                        .lineLimit(1...3)
                         .font(Inter.font(22, 300)).foregroundStyle(theme.ink)
                 }
                 Spacer(minLength: 8)

@@ -77,19 +77,24 @@ struct MobilityAssessmentView: View {
     private func lane(_ l: MobilityAssessment.Lane, _ theme: Theme, tap: @escaping () -> Void) -> some View {
         Button { Haptics.play(.tick); tap() } label: {
             VStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    Text(l.name).studio(13, 500).lineLimit(1).frame(width: 93, alignment: .leading)
-                    HStack(spacing: 9) {
-                        ForEach(0..<l.cells, id: \.self) { j in
-                            let on = (l.score ?? 0) > j
-                            Capsule().fill(theme.ink.opacity(on ? 1 : 0.3)).frame(width: 2, height: on ? 16 : 9)
+                // The name and the five cells, then what the rung says on its own line, in full.
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 0) {
+                        Text(l.name).studio(13, 500).lineLimit(1).frame(width: 93, alignment: .leading)
+                        HStack(spacing: 9) {
+                            ForEach(0..<l.cells, id: \.self) { j in
+                                let on = (l.score ?? 0) > j
+                                Capsule().fill(theme.ink.opacity(on ? 1 : 0.3)).frame(width: 2, height: on ? 16 : 9)
+                            }
                         }
+                        Spacer(minLength: 0)
                     }
-                    .frame(width: 55, alignment: .leading)
-                    Text(l.at.uppercased()).studio(12, 500).lineLimit(1).truncationMode(.tail)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if !l.at.isEmpty {
+                        Text(Dose.tidy(l.at)).studio(13, 400).foregroundStyle(theme.dim)
+                            .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
-                .foregroundStyle(theme.ink).frame(minHeight: 44)
+                .foregroundStyle(theme.ink).padding(.vertical, 8).frame(minHeight: 44)
                 Rule(theme: theme)
             }
             .contentShape(Rectangle())
@@ -116,7 +121,7 @@ struct MobilityAssessmentView: View {
                             .frame(width: 30, height: 30)
                             .background(Circle().fill(chosen ? theme.ink : Color.clear))
                             .frame(width: 34)
-                        Text(texts[lvl]).studio(16, 500, tracking: -0.64).fixedSize(horizontal: false, vertical: true)
+                        Text(Dose.tidy(texts[lvl])).studio(16, 500, tracking: -0.64).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
                     .foregroundStyle(theme.ink).padding(.vertical, 4).frame(minHeight: 46).contentShape(Rectangle())
@@ -132,13 +137,13 @@ struct MobilityAssessmentView: View {
     private func ktw(_ m: MobilityAssessment, _ d: MobilityAssessment.Draft, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Knee-to-wall test").studio(14, 500)
-            Text(MobilityAssessment.ktwHelp).studio(12, 500).lineSpacing(3).opacity(0.75).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+            Text(Dose.tidy(MobilityAssessment.ktwHelp)).studio(12, 500).lineSpacing(3).opacity(0.75).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
             HStack(spacing: 12) {
                 field("Left", $left, theme) { draft = m.setKTW(draft ?? d, left: true, $0) }
                 field("Right", $right, theme) { draft = m.setKTW(draft ?? d, left: false, $0) }
             }
             .padding(.top, 10)
-            Text(MobilityAssessment.ktwReadout(d)).studio(12, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+            Text(Dose.tidy(MobilityAssessment.ktwReadout(d))).studio(12, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
         }
         .foregroundStyle(theme.ink)
     }
