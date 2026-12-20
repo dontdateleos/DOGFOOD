@@ -153,7 +153,7 @@ struct MobilityAssessmentView: View {
                     }
                 }
             }
-            .overlay(Capsule().strokeBorder(armed ? Color(hex: 0xD93A2B) : theme.ink.opacity(0.34), lineWidth: 1))
+            .overlay(Capsule().strokeBorder(armed ? theme.bad : theme.ink.opacity(0.34), lineWidth: 1))
             .contentShape(Capsule())
             .onTapGesture { if !armed { save(m, d) } }
             .onLongPressGesture(minimumDuration: 1.6, maximumDistance: 30) {

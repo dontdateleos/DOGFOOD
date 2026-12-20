@@ -1216,8 +1216,8 @@ struct GoalsView: View {
                             Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).accessibilityHidden(true)
                         }
                         .foregroundStyle(theme.ink).padding(.horizontal, 14).frame(height: 27)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(theme.mode == .black ? Color.white.opacity(0.06) : Color.white))
-                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0xDED6C6), lineWidth: 1.5))
+                        .background(RoundedRectangle(cornerRadius: 14).fill(theme.paper))
+                        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(theme.line, lineWidth: 1))
                     }
                     .accessibilityLabel("Type")
                 }

@@ -165,8 +165,7 @@ struct OutlinePill: View {
 private extension Theme {
     /// --hair: the score panel's lighter rules.
     var hair: Color { ink.opacity(0.16) }
-    /// --ink-bad and the lime of a driver that helps.
-    var bad: Color { mode == .white ? Color(hex: 0xCB3318) : Color(hex: 0xF45A3C) }
+    /// The lime of a driver that helps.
     var lime: Color { Color(hex: 0xC6F333) }
 }
 

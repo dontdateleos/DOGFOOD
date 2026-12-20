@@ -188,7 +188,7 @@ struct MealSheetView: View {
             if let h = m.healthLine(day) { Text(h).studio(13, 400).foregroundStyle(theme.dim).padding(.top, 14) }
             field("What was it?", m.defaultName, $name, .default, theme).padding(.top, m.saved.isEmpty && m.recent.isEmpty && m.yesterday.isEmpty && !m.showFoods ? 21 : 17)
             field("Calories", "e.g. 600", $cal, .numberPad, theme).padding(.top, 17)
-            if let msg { Text(msg).studio(13, 500).foregroundStyle(Color(hex: 0xC43D3D)).padding(.top, 6) }
+            if let msg { Text(msg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 6) }
             field("Protein, g (optional)", "e.g. 35", $pro, .numberPad, theme).padding(.top, 17)
             if more {
                 field("Carbs, g (optional)", "", $carb, .numberPad, theme).padding(.top, 17)

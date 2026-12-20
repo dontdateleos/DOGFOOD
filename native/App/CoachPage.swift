@@ -19,7 +19,6 @@ struct CoachPage: View {
     @State private var making = false
     @State private var revoking: CoachKey.Key? = nil
 
-    private let red = Color(hex: 0xC0392B)
 
     var body: some View {
         let theme = app.theme
@@ -65,7 +64,7 @@ struct CoachPage: View {
     @ViewBuilder private func signedIn(_ theme: Theme) -> some View {
         Text(CoachKey.intro).studio(14, 400).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
         if !app.coachMessage.isEmpty {
-            Text(app.coachMessage).studio(13, 500).foregroundStyle(red).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+            Text(app.coachMessage).studio(13, 500).foregroundStyle(theme.bad).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
         }
         heading("Coach key", theme)
         if let r = raw { shownKey(r, theme) } else { makeKey(theme) }
@@ -250,7 +249,7 @@ struct CoachPage: View {
                 Text(c.note).studio(13, 500).opacity(0.8).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
             }
             if let bad = c.bad {
-                Text("Can\u{2019}t be applied: " + bad).studio(13, 500).foregroundStyle(red).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
+                Text("Can\u{2019}t be applied: " + bad).studio(13, 500).foregroundStyle(theme.bad).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
             } else {
                 ForEach(Array(c.lines.enumerated()), id: \.offset) { _, l in
                     Text(l).studio(13, 400).fixedSize(horizontal: false, vertical: true).padding(.top, 4)

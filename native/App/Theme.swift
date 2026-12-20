@@ -21,6 +21,8 @@ struct Theme: Equatable {
     var field: Color { ink.opacity(0.08) }
     /// The settings button: dark in both themes.
     var gear: Color { Color(hex: 0x111111) }
+    /// The one red: errors, a delete that is armed, a change for the worse, the Low band.
+    var bad: Color { Color(hex: 0xE5322D) }
 
     /// A tab's band as the page shows it: full in White, 30% over the paper in Black.
     func band(_ tab: Tab) -> Color { mode == .white ? tab.band : tab.band.mixed(with: Color(hex: 0x0B0B0B), amount: 0.7) }

@@ -403,7 +403,7 @@ struct SettingsView: View {
                 if let s = c.session {
                     line("Signed in", s.email ?? "", theme)
                     line("Last backed up", app.backupBusy ? "Syncing\u{2026}" : (c.backup.at.map { Date(timeIntervalSince1970: $0 / 1000).formatted(.dateTime.day().month(.abbreviated).hour().minute()) } ?? "not yet"), theme)
-                    if !app.backupMessage.isEmpty { Text(app.backupMessage).studio(13, 500).foregroundStyle(Color(hex: 0xC0392B)).padding(.top, 8) }
+                    if !app.backupMessage.isEmpty { Text(app.backupMessage).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
                     HStack(spacing: 8) {
                         small("Back up now", theme) { Task { await app.backupRun(); show(app.backupMessage.isEmpty ? "Backed up" : "Could not back up") } }
                         small("Sign out", theme) {
@@ -435,8 +435,8 @@ struct SettingsView: View {
                                         show(app.backupMessage.isEmpty ? "New backup started" : "Could not back up")
                                     }
                                 } label: {
-                                    Text("Start new backup").studio(13, 500).foregroundStyle(Color(hex: 0xC0392B)).padding(.horizontal, 14).frame(height: 34)
-                                        .overlay(Capsule().strokeBorder(Color(hex: 0xC0392B).opacity(0.7), lineWidth: 1))
+                                    Text("Start new backup").studio(13, 500).foregroundStyle(theme.bad).padding(.horizontal, 14).frame(height: 34)
+                                        .overlay(Capsule().strokeBorder(theme.bad.opacity(0.7), lineWidth: 1))
                                 }
                                 .buttonStyle(.studio)
                                 small("Not now", theme) { lockNotNow = true }
@@ -449,7 +449,7 @@ struct SettingsView: View {
                         if changingPassword {
                             accountField("Current password", $password, secure: true, theme).padding(.top, 16)
                             accountField("New password (8+ characters)", $newPassword, secure: true, theme).padding(.top, 6)
-                            if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(Color(hex: 0xC0392B)).padding(.top, 8) }
+                            if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
                             HStack(spacing: 8) {
                                 small("Save new password", theme) {
                                     Task {
@@ -471,7 +471,7 @@ struct SettingsView: View {
                         Text("Your backup is now encrypted with your password. Enter it once to keep backing up.")
                             .studio(13, 500).foregroundStyle(theme.ink.opacity(0.8)).padding(.top, 16)
                         accountField("Password", $password, secure: true, theme).padding(.top, 8)
-                        if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(Color(hex: 0xC0392B)).padding(.top, 8) }
+                        if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
                         small("Unlock backup", theme) {
                             Task {
                                 if let m = await c.unlock(password: password) { accountMsg = m; return }
@@ -485,7 +485,7 @@ struct SettingsView: View {
                 } else {
                     accountField("Email", $email, secure: false, theme)
                     accountField("Password (8+ characters)", $password, secure: true, theme).padding(.top, 6)
-                    if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(Color(hex: 0xC0392B)).padding(.top, 8) }
+                    if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
                     HStack(spacing: 0) {
                         PillButton(title: "Sign in", theme: theme) { Task { await accountSignIn(create: false) } }
                         Spacer()
