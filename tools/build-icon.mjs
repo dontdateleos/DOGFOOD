@@ -50,17 +50,21 @@ const DARK_GROUND = '#0c0d0b', LIGHT_GROUND = '#fbfaf6';
    the header use. The piñata stays the mascot inside the app; the icon is the brand.
      any       the mark across 66% of the tile, a touch above centre
      maskable  scaled into the central 80% circle a launcher's mask always keeps */
-import { markGroup, MARK_VIEWBOX as MV, VOLT, INK } from './uptempo-mark.mjs';
+/* THE CONTOURS (2026.12.20). The icon is the owner's own design: contour lines, cream on ink,
+   kept as one drawing in tools/art/uptempo-icon.svg (1024 square, no rounding: iOS masks it).
+     any       the drawing as it is
+     maskable  scaled into the central 80% circle a launcher's mask always keeps */
+import { INK } from './uptempo-mark.mjs';
+const ART = readFileSync(join(ROOT, 'tools/art/uptempo-icon.svg'), 'utf8').replace(/<!--[\s\S]*?-->/, '');
+const INNER = ART.slice(ART.indexOf('>', ART.indexOf('<svg')) + 1, ART.lastIndexOf('</svg>'));
 const GROUND = 'ink', SHELL = 'ink (maskable fit)';
 const PEACH = INK;
 const browser = await chromium.launch({ executablePath: EXEC });
 const S = 512;
-const tile = (maskable, fill = VOLT)=>{
-  const w = (maskable ? 0.56 : 0.66) * S, k = w / MV.w, h = MV.h * k;
-  const x = (S - w) / 2, y = (S - h) / 2 - S * 0.01;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S} ${S}">`
-    + `<rect width="${S}" height="${S}" fill="${INK}"/>`
-    + `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${k.toFixed(4)}) translate(${-MV.x} ${-MV.y})">${markGroup(fill)}</g></svg>`;
+const tile = (maskable, tinted = false)=>{
+  let inner = maskable ? `<rect width="1024" height="1024" fill="${INK}"/><g transform="translate(102.4 102.4) scale(0.8)">${INNER}</g>` : INNER;
+  if (tinted) inner = inner.replaceAll('#0A0A0A', '#000000').replaceAll('#F3F0E8', '#FFFFFF');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">${inner}</svg>`;
 };
 async function png(svg, size) {
   const p = await browser.newPage({ viewport: { width: size, height: size }, deviceScaleFactor: 1 });
@@ -76,9 +80,9 @@ const maskPng = await png(tile(true), 512);
 const touchPng = await png(tile(false), 180);
 // The iPhone app's one 1024 icon; Xcode makes the rest. Opaque: the App Store refuses alpha.
 const appIconPng = await png(tile(false), 1024);
-/* Its dark-appearance slot is the same picture (it is already ink). The tinted slot is the mark
+/* Its dark-appearance slot is the same picture (it is already ink). The tinted slot is the lines
    in white on black: iOS reads that one's lightness and paints it in the chosen tint. */
-const tintedPng = await png(tile(false, '#FFFFFF').replace(`fill="${INK}"`, 'fill="#000000"'), 1024);
+const tintedPng = await png(tile(false, true), 1024);
 // The tab favicon stays inline.
 const b32 = (await png(tile(false), 32)).toString('base64');
 await browser.close();
