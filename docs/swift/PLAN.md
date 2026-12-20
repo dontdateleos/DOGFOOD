@@ -880,3 +880,4 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-20: Log sheet: set rows follow the finger on a swipe, Delete grows behind, a tick at the 150 pt line and the row slides away on release; done sets get a light shade and ink numbers.
 - 2026-12-20: Log set row fits narrow phones and large text: the range column and number boxes shrink first, the tick keeps its size.
 - 2026-12-20: Pull to refresh on every tab (Train, Plan, Progress added): Apple Health, the coach and the backup, with an "Up to date" toast since the spinner can sit under the band.
+- 2026-12-20: TestFlight 2.0 (1290) and 2.0 (1291) uploaded.
