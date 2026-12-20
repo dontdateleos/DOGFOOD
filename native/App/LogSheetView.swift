@@ -55,6 +55,9 @@ struct LogSheetView: View {
     /// A run's form and a stretch session's (LogFormsView.swift), with the guided card's state.
     @State private var runLog: RunLog? = nil
     @State private var stretchLog: StretchLog? = nil
+    /// The typed draft waiting to be written (draftSoon), and whether the minutes were typed.
+    @State private var draftTask: Task<Void, Never>? = nil
+    @State private var draftMinutes: Bool? = nil
     @State private var flow = StretchFlow(auto: UserDefaults.standard.string(forKey: "flow:auto") != "off")
 
     var body: some View {
@@ -175,7 +178,7 @@ struct LogSheetView: View {
                         } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
                         .buttonStyle(.studio)
                     }
-                    .padding(.bottom, 100)
+                    .padding(.bottom, secondPillBottom)
                     .task { try? await Task.sleep(for: .seconds(AppModel.undoSeconds)); removed = nil }
                 } else if let r = removedStretch {
                     ToastPill(text: "\(r.row.displayName) removed", theme: theme) {
@@ -185,7 +188,7 @@ struct LogSheetView: View {
                         } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
                         .buttonStyle(.studio)
                     }
-                    .padding(.bottom, 100)
+                    .padding(.bottom, secondPillBottom)
                     .id(r.at)
                     .task { try? await Task.sleep(for: .seconds(AppModel.undoSeconds)); removedStretch = nil }
                 }
@@ -225,17 +228,24 @@ struct LogSheetView: View {
         .onChange(of: rest?.endsAtMs) { _, ends in LiveSession.push(restEndsMs: ends, charge: NativeBridge.lastCharge) }
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
         // The form's draft, as the web's input events write it (saveLogDraftSoon).
+        // Typing writes the draft 400 ms after the last key, not on every key (each write is a fetch,
+        // a save and a widget refresh); closing the sheet writes what is pending.
         .onChange(of: runLog?.minutes) { old, _ in
-            if old != nil, let r = runLog { app.write(r.draftRecords(nowMs: nowMs, records: app.records, minutesTyped: true)) }
+            if old != nil, runLog != nil { draftSoon(minutesTyped: true) }
         }
         .onChange(of: runLog.map { [$0.distance, $0.runType, $0.notes] }) { old, _ in
-            if old != nil, let r = runLog { app.write(r.draftRecords(nowMs: nowMs, records: app.records, minutesTyped: false)) }
+            if old != nil, runLog != nil { draftSoon(minutesTyped: false) }
         }
         .onChange(of: stretchLog.map { $0.rows.map { "\($0.name)|\($0.area)|\($0.sets)|\($0.value)" } }) { old, new in
             // A typed change to a row (not a tick, an added or a removed row).
-            if let old, let new, old.count == new.count, old != new, let st = stretchLog { app.write(st.draftRecords()) }
+            if let old, let new, old.count == new.count, old != new, stretchLog != nil { draftSoon(minutesTyped: false) }
         }
-        .onDisappear { dropEditDraft(); app.logDate = nil; app.logType = nil; app.logSlot = nil; app.logEditKey = nil }
+        .onDisappear {
+            flushDraft()
+            dropEditDraft()
+            // Not when the sheet is already open again (a fast close and reopen): that one's target stays.
+            if !app.logOpen { app.logDate = nil; app.logType = nil; app.logSlot = nil; app.logEditKey = nil }
+        }
         .onAppear {
             if sheet == nil {
                 let t = app.logToday
@@ -337,6 +347,7 @@ struct LogSheetView: View {
     /// goToLogSession(date, slot): the sheet built again for the other session on the day. The
     /// draft is already written on every change, so nothing typed is lost.
     private func switchSlot(_ slot: String) {
+        flushDraft()
         if app.logDate == nil { app.logDate = app.day.today }
         app.logEditKey = nil
         app.logSlot = slot
@@ -863,6 +874,9 @@ struct LogSheetView: View {
         .background(Capsule().fill(theme.ink))
     }
 
+    /// The lift or stretch Undo pill sits above the set one (or a note) when both are up.
+    private var secondPillBottom: CGFloat { undoSet != nil || note != nil ? 156 : 100 }
+
     private func barClockLine(_ s: LogSheet) -> String { "\(elapsed()) \u{00B7} \(s.doneSets) of \(s.totalSets) sets" }
 
     /// Resting: the countdown (it opens the full rest timer) and +30s, beside Log set.
@@ -1043,6 +1057,26 @@ struct LogSheetView: View {
         if v == was { return }
         change { $0.setValue(lift: li, set: si, field: field, v) }
     }
+    /// A typed change: the form's draft goes 400 ms after the last one.
+    private func draftSoon(minutesTyped: Bool) {
+        draftMinutes = (draftMinutes ?? false) || minutesTyped
+        draftTask?.cancel()
+        draftTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            flushDraft()
+        }
+    }
+    /// The pending form draft, written now.
+    private func flushDraft() {
+        guard let typed = draftMinutes else { return }
+        draftTask?.cancel(); draftTask = nil; draftMinutes = nil
+        if let r = runLog { app.write(r.draftRecords(nowMs: nowMs, records: app.records, minutesTyped: typed)) }
+        else if let st = stretchLog { app.write(st.draftRecords()) }
+    }
+    /// Saved: nothing pending is written after the save.
+    private func dropPendingDraft() { draftTask?.cancel(); draftTask = nil; draftMinutes = nil }
+
     /// The draft as it stands; logging:<date> only the first time (it is when the session started).
     private func writeDraft(_ s: LogSheet) {
         let started = app.records["logging:\(s.today.day.today)"] != nil
@@ -1052,6 +1086,7 @@ struct LogSheetView: View {
     /// sheet goes, and a logged session gets the Session done page.
     private func saveForm(_ r: FormSave) {
         if r.isError { note = r.toast; Haptics.play(.warning); return }
+        dropPendingDraft()
         let editing: Bool = isEditing
         app.write(r.writes)
         app.logOpen = false
