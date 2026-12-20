@@ -3,14 +3,12 @@ import AppCore
 import Engine
 import StoreCore
 
-/* Plan (Tab.build; the tab was called Build): your program, the block, your goals and how close
-   you are. Body guide at the top; the main goal as the figure (where you are, how close, a date
-   from the trend when there is one, its history as bars with the goal line), or the sessions of
-   the last four weeks when no goal has a number. Then Goals, Block (the weeks, the easy week
-   ahead), Muscles under their weekly aim, Skills & tests (the ladders you work on, room for more,
-   the mobility test), Recent bests, and the rows Program, Body, Weight. Each opens its page:
-   Block, Plan the week, Goals, Body, the skill boards. Numbers and words come from AppCore's
-   BuildScreen and PlanBoard (the Engine's planner underneath). */
+/* Plan (Tab.build; the tab was called Build): Body guide at the top, then six tiles (AppCore's
+   PlanTiles): Goal, This week, Block, Skills, Body, Weight, each one number that opens its page.
+   Goal opens the main goal as the figure (where you are, how close, its history as bars with the
+   goal line, or the finish line once reached) with the other goals under it; Skills opens the
+   ladders and the mobility test. Edit goals and Program below. Muscles and recent bests live on
+   Progress. Numbers and words come from AppCore's BuildScreen, PlanBoard and PlanTiles. */
 struct BuildView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.tabPeek) private var peek
@@ -25,6 +23,8 @@ struct BuildView: View {
             case .block: BlockPageView(topInset: topInset)
             case .body: BodyPageView(topInset: topInset)
             case .skills(let c): SkillPageView(category: c, topInset: topInset)
+            case .goal: goalPage(s, theme)
+            case .skillList: skillsPage(s, theme)
             default: main(s, theme)
             }
         }
@@ -70,18 +70,12 @@ struct BuildView: View {
                         .background(Capsule().fill(theme.ink))
                     }
                     .buttonStyle(.studio).padding(.leading, 20).padding(.top, -6).rise(0)
-                    Group {
-                        if let g = mainGoal { goalHero(g, s, theme) } else { noGoal(theme) }
-                    }.rise(1)
-                    VStack(alignment: .leading, spacing: 0) {
-                        goalsSection(b, hasHero: true, theme)
-                        if let bl = b.block { blockSection(bl, theme).id("plan-block") }
-                        if b.muscleLine != nil { musclesSection(b, theme) }
-                        skillsSection(b, theme).id("plan-skills")
-                        if !b.bests.isEmpty { bestsSection(b, theme) }
-                        moreSection(s, theme)
+                    tileGrid(PlanTiles(screen: s, records: app.records), theme).rise(1)
+                    HStack(spacing: 10) {
+                        PillButton(title: b.goals.isEmpty ? "Set a goal" : "Edit goals", theme: theme, padding: 18) { app.buildPage = .goals }
+                        OutlinePill(title: "Program", theme: theme) { app.buildPage = .program }
                     }
-                    .padding(.horizontal, gutter).rise(2)
+                    .padding(.horizontal, gutter).padding(.top, 18).rise(2)
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 80)
                 }
@@ -92,14 +86,6 @@ struct BuildView: View {
                 }
             }
             .scrollIndicators(.hidden).contourScroll()
-            #if DEBUG
-            .onAppear {
-                // -PMScreen planmid / planlow: Plan scrolled to its block, or to its skills.
-                let shot = UserDefaults.standard.string(forKey: "PMScreen")
-                guard !peek, let id = ["planmid": "plan-block", "planlow": "plan-skills"][shot ?? ""] else { return }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { proxy.scrollTo(id, anchor: .top) }
-            }
-            #endif
           }
         }
         .background(theme.paper)
@@ -110,6 +96,72 @@ struct BuildView: View {
         }
         .fullScreenCover(isPresented: Binding(get: { app.planAssessing }, set: { app.planAssessing = $0 })) {
             MobilityAssessmentView { app.planAssessing = false }.environment(app)
+        }
+    }
+
+    // MARK: Tiles (design C)
+
+    /// Six tiles, two by three; each opens its page.
+    private func tileGrid(_ pt: PlanTiles, _ theme: Theme) -> some View {
+        let rows = stride(from: 0, to: pt.tiles.count, by: 2).map { Array(pt.tiles[$0..<min($0 + 2, pt.tiles.count)]) }
+        return VStack(spacing: 12) {
+            ForEach(rows.indices, id: \.self) { i in
+                HStack(spacing: 12) {
+                    ForEach(rows[i], id: \.key) { t in tile(t, theme) }
+                }
+            }
+        }
+        .padding(.horizontal, gutter).padding(.top, 34)
+    }
+
+    private func tile(_ t: PlanTiles.Tile, _ theme: Theme) -> some View {
+        let fg: Color = t.dark ? theme.paper : theme.ink
+        let bg: Color = t.dark ? theme.ink : tileFill(theme)
+        return Button { openTile(t.key) } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(t.label.uppercased()).studio(10.5, 500, tracking: 1.3).opacity(0.62)
+                Spacer(minLength: 6)
+                Text(t.value).studio(38, 200, tracking: -1).lineLimit(1).minimumScaleFactor(0.6)
+                Spacer(minLength: 6)
+                Text(t.sub).studio(12, 500).opacity(0.78).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(fg)
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 128, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(bg))
+            .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.studio)
+        .accessibilityLabel(t.spoken)
+        .accessibilityHint("Opens \(t.label.lowercased())")
+    }
+
+    private func tileFill(_ theme: Theme) -> Color { theme.mode == .white ? Color.white : Color(hex: 0x1A1A1A) }
+
+    private func openTile(_ k: PlanTiles.Key) {
+        switch k {
+        case .goal: app.buildPage = .goal
+        case .week: app.buildPage = .program
+        case .block: app.buildPage = .block
+        case .skills: app.buildPage = .skillList
+        case .body: app.buildPage = .body
+        case .weight: app.buildPage = .weight
+        }
+    }
+
+    /// The goal tile's page: the main goal as before (figure, bar, trend or finish line), then the others.
+    private func goalPage(_ s: BuildScreen, _ theme: Theme) -> some View {
+        let b = s.board
+        return BigPage(theme: theme, band: Tab.build.band, title: "Goal", topInset: topInset, back: { app.buildPage = nil }) {
+            if let g = b.goals.first { goalHero(g, s, theme, top: 30) } else { noGoal(theme) }
+            goalsSection(b, hasHero: true, theme).padding(.horizontal, gutter)
+        }
+    }
+
+    /// The skills tile's page: the ladders, room for more, and the mobility test.
+    private func skillsPage(_ s: BuildScreen, _ theme: Theme) -> some View {
+        BigPage(theme: theme, band: Tab.build.band, title: "Skills", subtitle: "Ladders and tests.", topInset: topInset, back: { app.buildPage = nil }) {
+            skillsSection(s.board, theme).padding(.horizontal, gutter)
         }
     }
 
@@ -145,7 +197,7 @@ struct BuildView: View {
 
     /// The main goal as the tab's figure: where you are, how close, and the trend as bars. Once
     /// reached, the finish line instead: when, the next targets on offer, and the pace to the next.
-    private func goalHero(_ g: PlanBoard.Goal, _ s: BuildScreen, _ theme: Theme) -> some View {
+    private func goalHero(_ g: PlanBoard.Goal, _ s: BuildScreen, _ theme: Theme, top: CGFloat = 78) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("\(g.role) goal \u{00B7} \(g.title)".uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).lineLimit(1).heroIntro(0)
             if let f = g.finish {
@@ -172,7 +224,7 @@ struct BuildView: View {
                 trendBars(g.history, target: g.target, unit: g.unit ?? "", theme).padding(.top, 11)
             }
         }
-        .padding(.horizontal, gutter).padding(.top, 78)
+        .padding(.horizontal, gutter).padding(.top, top)
     }
 
     /// "🎉 Goal reached", when and how long it took, a chip for each next target and Other (the
@@ -285,69 +337,6 @@ struct BuildView: View {
         }
     }
 
-    private func blockSection(_ bl: PlanBoard.Block, _ theme: Theme) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            head(2, "Block", link: "Open", theme) { app.buildPage = .block }
-            Button { app.buildPage = .block } label: {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(bl.title).studio(16, 500, tracking: -0.3)
-                    HStack(spacing: 6) {
-                        ForEach(Array(bl.weeks.enumerated()), id: \.offset) { _, w in
-                            VStack(spacing: 1) {
-                                Text(w.label).studio(14, 500)
-                                if let sm = w.small { Text(sm.uppercased()).studio(8.5, 500, tracking: 0.85) }
-                            }
-                            .foregroundStyle(w.now ? theme.paper : theme.ink)
-                            .frame(maxWidth: .infinity).frame(height: 40)
-                            .background {
-                                if w.now { RoundedRectangle(cornerRadius: 9).fill(theme.ink) }
-                                else if w.easy { Rectangle().strokeBorder(theme.ink.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3, 3])) }
-                                else { Rectangle().strokeBorder(theme.ink.opacity(w.done ? 0.4 : 0.2), lineWidth: 1) }
-                            }
-                            .opacity(w.done ? 0.7 : 1)
-                        }
-                    }
-                    .padding(.top, 12)
-                    Text(bl.note).studio(13, 500).padding(.top, 12)
-                    if let t = bl.thisWeek { Text(t).studio(13, 500).opacity(0.8).padding(.top, 3) }
-                }
-                .foregroundStyle(theme.ink).padding(.bottom, 16).contentShape(Rectangle())
-            }
-            .buttonStyle(.studio)
-            .accessibilityLabel("\(bl.title). \(bl.note) Open the block")
-            Rule(theme: theme)
-        }
-    }
-
-    private func musclesSection(_ b: PlanBoard, _ theme: Theme) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            head(3, "Muscles \u{00B7} this week", link: "All", theme) {
-                app.tab = .track; app.trackView = "muscles"; app.trackPage = nil
-            }
-            Text(b.muscleLine ?? "").studio(13, 500).foregroundStyle(theme.ink).padding(.bottom, 10)
-            if b.gaps.isEmpty {
-                Rule(theme: theme)
-                Text("Every muscle you train is at its weekly aim.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.85)).padding(.vertical, 14)
-            }
-            ForEach(b.gaps, id: \.area) { g in
-                VStack(alignment: .leading, spacing: 0) {
-                    Rule(theme: theme)
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(g.name).studio(15, 500)
-                        Spacer()
-                        Text(g.text).studio(13, 500)
-                        Text("UNDER").studio(9, 500, tracking: 1.1).opacity(0.62)
-                    }
-                    .padding(.top, 13)
-                    meter(g.sets / max(g.aim, 0.1), theme).padding(.top, 9).padding(.bottom, 13)
-                }
-                .foregroundStyle(theme.ink)
-                .accessibilityElement(children: .combine)
-            }
-            Rule(theme: theme)
-        }
-    }
-
     private func skillsSection(_ b: PlanBoard, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             head(b.muscleLine == nil ? 3 : 4, "Skills & tests", theme)
@@ -404,47 +393,6 @@ struct BuildView: View {
         }
     }
 
-    private func bestsSection(_ b: PlanBoard, _ theme: Theme) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            head(b.muscleLine == nil ? 4 : 5, "Recent bests", link: "All", theme) {
-                app.tab = .track; app.trackView = "history"; app.trackPage = "prs"
-            }
-            ForEach(Array(b.bests.enumerated()), id: \.offset) { _, p in
-                Button {
-                    app.tab = .track; app.trackView = "history"; app.trackPage = "lift:\(TrackSessions.liftKey(p.name))|\(p.name)"
-                } label: {
-                    VStack(spacing: 0) {
-                        Rule(theme: theme)
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(p.title).studio(15, 500)
-                                Text(p.sub).studio(12.5, 500).opacity(0.85)
-                            }
-                            Spacer()
-                            ChevronRight().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14)
-                        }
-                        .foregroundStyle(theme.ink).frame(height: 60)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.studio)
-            }
-            Rule(theme: theme)
-        }
-    }
-
-    /// Program, Body (levels and injuries) and Weight, as rows.
-    private func moreSection(_ s: BuildScreen, _ theme: Theme) -> some View {
-        let pick: [(String, BuildPage)] = [("Program", .program), ("Body", .body), ("Weight", .weight)]
-        return VStack(spacing: 0) {
-            ForEach(pick, id: \.0) { item in
-                ChevronRow(theme: theme, title: item.0, sub: s.rows.first { $0.title == item.0 }?.sub) { app.buildPage = item.1 }
-            }
-            Rule(theme: theme)
-        }
-        .padding(.top, 40)
-    }
-
     private func openSkill(_ category: String, _ key: String?) {
         app.skillFromPlan = true
         app.skillOpen = key
@@ -458,7 +406,7 @@ private struct Line: Shape {
     func path(in r: CGRect) -> Path { var p = Path(); p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)); return p }
 }
 
-enum BuildPage: Equatable { case block, program, goals, body, guide, weight, skills(String) }
+enum BuildPage: Equatable { case block, program, goals, body, guide, weight, goal, skillList, skills(String) }
 
 // MARK: - Block
 

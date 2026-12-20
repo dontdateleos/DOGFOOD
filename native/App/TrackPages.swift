@@ -149,7 +149,7 @@ private struct SecHead: View {
 }
 
 /// The outlined pill beside a black one (Delete, Cancel); filled while it waits for the second tap.
-private struct OutlinePill: View {
+struct OutlinePill: View {
     let title: String
     let theme: Theme
     var armed = false

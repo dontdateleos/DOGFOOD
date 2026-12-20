@@ -232,8 +232,9 @@ final class AppModel {
             case "history": tab = .track; trackView = "history"
             case "muscles": tab = .track; trackView = "muscles"
             case "bodyguide": tab = .build; buildPage = .guide
-            // Plan scrolled to its block and muscles, and to its skills and tests (BuildView reads PMScreen).
-            case "planmid", "planlow": tab = .build
+            // Plan's goal page and its skills page (the goal and skills tiles opened).
+            case "planmid": tab = .build; buildPage = .goal
+            case "planlow": tab = .build; buildPage = .skillList
             // Plan with the sample's main goal reached (Back Squat 120 at 122.5): the finish line,
             // with the rain held at 900 ms over it.
             case "goalreached":
