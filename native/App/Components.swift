@@ -168,3 +168,13 @@ struct RoundIconButton: View {
         }
     }
 }
+
+/// A text link: small capitals, spaced, with " ›" ("SEE ALL ›"). VoiceOver reads just the words.
+struct LinkLabel: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text.uppercased() + " \u{203A}").studio(11, 500, tracking: 1.1)
+            .accessibilityLabel(text)
+    }
+}

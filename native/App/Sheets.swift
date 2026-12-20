@@ -203,7 +203,7 @@ struct MealSheetView: View {
                 .padding(.top, 17)
             } else {
                 Button { more = true } label: {
-                    Text("More: carbs, fat, day").studio(13, 500).underline().foregroundStyle(theme.ink.opacity(0.75))
+                    LinkLabel("More: carbs, fat, day").foregroundStyle(theme.ink.opacity(0.75))
                 }
                 .buttonStyle(.studio).padding(.top, 13)
             }

@@ -228,7 +228,7 @@ struct CoachPage: View {
             }
             .padding(.top, 14)
             Button { app.coachRejectPlan() } label: {
-                Text("Turn it down").studio(13, 500).underline()
+                LinkLabel("Turn it down")
             }
             .buttonStyle(.studio).padding(.top, 12)
             Text("Accept changes today and the days ahead. Past days and today\u{2019}s finished session are never touched.")

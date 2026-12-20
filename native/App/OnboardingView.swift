@@ -18,7 +18,7 @@ struct OnboardingPanel: View {
                 Text(o.progress.uppercased()).studio(13, 500).foregroundStyle(theme.ink)
                 Spacer()
                 if o.step != .goal {
-                    Button { o.back() } label: { Text("Back").studio(12.5, 500).underline().foregroundStyle(theme.ink) }.buttonStyle(.studio)
+                    Button { o.back() } label: { Text("\u{2039} BACK").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).accessibilityLabel("Back") }.buttonStyle(.studio)
                 }
             }
             if o.step == .done { done(theme) } else { question(theme) }
@@ -51,7 +51,7 @@ struct OnboardingPanel: View {
             // An empty first run: a quiet way to see the whole app filled in with made-up data.
             if o.step == .goal && app.sampleOffered {
                 Button { app.loadSample() } label: {
-                    Text("Try with sample data").studio(13, 500).underline().foregroundStyle(theme.ink.opacity(0.7))
+                    LinkLabel("Try with sample data").foregroundStyle(theme.ink.opacity(0.7))
                         .padding(.vertical, 10).contentShape(Rectangle()).padding(.vertical, -10)
                 }
                 .buttonStyle(.studio)

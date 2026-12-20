@@ -60,7 +60,7 @@ struct SampleBadge: View {
             Text("SAMPLE DATA").studio(10.5, 500, tracking: 0.9).foregroundStyle(words.opacity(0.75))
             Text("\u{00B7}").studio(10.5, 500).foregroundStyle(words.opacity(0.75))
             Button { app.clearSample() } label: {
-                Text("CLEAR").studio(10.5, 500, tracking: 0.9).underline().foregroundStyle(words)
+                LinkLabel("Clear").foregroundStyle(words)
                     .padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
             }
             .buttonStyle(.studio)

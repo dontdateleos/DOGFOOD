@@ -268,7 +268,7 @@ struct TrainView: View {
             if c.profileLink {
                 // "These limits are yours": Change it opens the effort setting.
                 Button { app.tab = .build; app.settingsOpen = true; app.settingsPath = ["push"] } label: {
-                    Text("Change it").studio(15, 500).underline().foregroundStyle(theme.ink)
+                    LinkLabel("Change it").foregroundStyle(theme.ink)
                 }
                 .buttonStyle(.studio).padding(.top, 6)
             }

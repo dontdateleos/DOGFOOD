@@ -541,7 +541,7 @@ struct BlockPageView: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(b.heading).studio(16, 500, tracking: -0.3)
                     Spacer()
-                    Text("All blocks").studio(14, 500).underline()
+                    LinkLabel("All blocks")
                 }
                 .foregroundStyle(theme.ink)
                 HStack(spacing: 6) {

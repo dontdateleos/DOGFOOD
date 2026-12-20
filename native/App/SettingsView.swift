@@ -209,7 +209,7 @@ struct SettingsView: View {
                 }
                 Rule(theme: theme)
                 HStack(spacing: 10) {
-                    Button { confirmFresh = true } label: { Text("Start fresh\u{2026}").studio(13.5, 500).underline().foregroundStyle(Color(hex: 0xD4301C)) }
+                    Button { confirmFresh = true } label: { LinkLabel("Start fresh\u{2026}").foregroundStyle(theme.bad) }
                         .buttonStyle(.studio)
                     Text(s.counts).studio(13.5, 400).foregroundStyle(theme.ink.opacity(0.7)).fixedSize()
                 }
@@ -420,7 +420,7 @@ struct SettingsView: View {
                     if app.backupLocked {
                         if lockNotNow {
                             Button { lockNotNow = false } label: {
-                                Text("Start a new backup\u{2026}").studio(13, 500).underline().foregroundStyle(theme.ink)
+                                LinkLabel("Start a new backup\u{2026}").foregroundStyle(theme.ink)
                             }
                             .buttonStyle(.studio).padding(.top, 14)
                         } else {
@@ -486,13 +486,13 @@ struct SettingsView: View {
                         PillButton(title: "Sign in", theme: theme) { Task { await accountSignIn(create: false) } }
                         Spacer()
                         Button { Task { await accountSignIn(create: true) } } label: {
-                            Text("Create account").studio(15, 500).underline().foregroundStyle(theme.ink)
+                            LinkLabel("Create account").foregroundStyle(theme.ink)
                         }
                         .buttonStyle(.studio).padding(.trailing, 27)
                     }
                     .padding(.top, 20)
                     Button { Task { await forgotPassword() } } label: {
-                        Text("Forgot password?").studio(13, 500).underline().foregroundStyle(theme.ink)
+                        LinkLabel("Forgot password?").foregroundStyle(theme.ink)
                     }
                     .buttonStyle(.studio).padding(.top, 14)
                     Text("The app works fully without one. Your backup is encrypted with your password; if you forget it, the backup can\u{2019}t be read.").studio(11, 500).foregroundStyle(theme.ink.opacity(0.8)).padding(.top, 8)
@@ -554,7 +554,7 @@ struct SettingsView: View {
             Text(text).studio(14, 400).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
         } else {
             Button { withAnimation(Motion.collapse.animation) { _ = folds.insert(key) } } label: {
-                Text("Read more").studio(14, 500).underline().foregroundStyle(theme.ink)
+                LinkLabel("Read more").foregroundStyle(theme.ink)
             }
             .buttonStyle(.studio)
         }

@@ -369,7 +369,7 @@ struct MusclesView: View {
             }
             if !m.idle.isEmpty {
                 Button { withAnimation(Motion.collapse.animation) { showIdle.toggle() } } label: {
-                    Text("NOT TRAINED \u{00B7} \(m.idle.count)").studio(11, 500, tracking: 1.1).underline().foregroundStyle(theme.ink)
+                    LinkLabel("Not trained \u{00B7} \(m.idle.count)").foregroundStyle(theme.ink)
                 }
                 .buttonStyle(.studio).padding(.leading, 18).padding(.top, 24)
                 if showIdle { Text(m.idle.joined(separator: ", ")).studio(13, 500).foregroundStyle(theme.dim).padding(.top, 8) }
