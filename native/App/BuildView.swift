@@ -530,7 +530,8 @@ struct BlockPageView: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(b.heading).studio(16, 500, tracking: -0.3)
                     Spacer()
-                    LinkLabel("All blocks")
+                    Button { app.pushTrack("blocks") } label: { LinkLabel("All blocks") }
+                        .buttonStyle(.studio)
                 }
                 .foregroundStyle(theme.ink)
                 HStack(spacing: 6) {
@@ -778,8 +779,13 @@ struct BodyPageView: View {
                     .buttonStyle(.studio)
                     .accessibilityLabel("\(b.title), \(b.level). Open")
                 }
-                ChevronRow(theme: theme, title: "Daily practice", sub: "A few minutes a day", subOpacity: 0.85)
-                ChevronRow(theme: theme, title: "Injuries", sub: active == 0 ? EmptyText.injuries : "\(active) active", subOpacity: 0.85)
+                // Daily practice is Plan's Skills tab; Injuries opens the check (or Log a niggle when none).
+                ChevronRow(theme: theme, title: "Daily practice", sub: "A few minutes a day", subOpacity: 0.85) {
+                    app.buildPage = nil; app.planTab = 1
+                }
+                ChevronRow(theme: theme, title: "Injuries", sub: active == 0 ? EmptyText.injuries : "\(active) active", subOpacity: 0.85) {
+                    app.trainSheet = active == 0 ? .injuryLog : .injuryCheck
+                }
             }
             .padding(.horizontal, gutter).padding(.top, 65)
         }
@@ -792,14 +798,11 @@ struct ProgramView: View {
     @Environment(AppModel.self) private var app
     @State private var p: ProgramSetup? = nil
     @State private var more = false
-    @State private var moreWeeks = false
     /// The date picked for Unavailable, until Add.
     @State private var offPick: Date? = nil
     @State private var toast: String? = nil
     /// The last Rebalance / Top up / Clear, to put back (offerWeekUndo), and what it was.
     @State private var undo: (label: String, entries: [(key: String, value: JSONValue?)])? = nil
-    /// The button waiting for its second tap (confirmInPlace).
-    @State private var arming: String? = nil
 
     var body: some View {
         let theme = app.theme
@@ -849,26 +852,9 @@ struct ProgramView: View {
                 .accessibilityLabel("Two sessions on one day is fine")
                 .accessibilityAddTraits(setup.multiSessionOk ? [.isSelected] : [])
                 .padding(.top, 43)
-                DisclosureRow(theme: theme, title: "More options", open: more) { withAnimation(Motion.collapse.animation) { more.toggle() } }
-                    .padding(.top, 42)
-                if more {
-                    VStack(alignment: .leading, spacing: 16) {
-                        ForEach(ProgramSetup.options, id: \.key) { o in
-                            Button { edit { $0.flags[o.key] = !($0.flags[o.key] ?? o.def) } } label: {
-                                HStack(spacing: 14) {
-                                    TickCircle(on: setup.flags[o.key] ?? o.def, theme: theme)
-                                    Text(o.label).studio(13, 500).foregroundStyle(theme.ink)
-                                }
-                            }
-                            .buttonStyle(.studio)
-                            .accessibilityAddTraits(setup.flags[o.key] ?? o.def ? [.isSelected] : [])
-                        }
-                    }
-                    .padding(.top, 20)
-                }
                 VStack(spacing: 0) {
                     pillRow("Goals", setup.goalsSummary, theme) { app.buildPage = .goals }
-                    pillRow("Sport", setup.sportSummary, theme) {}
+                    plainRow("Sport", setup.sportSummary, theme)
                 }
                 .padding(.top, 31)
                 VStack(spacing: 0) {
@@ -896,14 +882,30 @@ struct ProgramView: View {
                     .accessibilityLabel("Deload, about 50% volume")
                     .accessibilityAddTraits(setup.deload ? [.isSelected] : [])
                 }
-                PillButton(title: "Generate", theme: theme, size: .wide) { generate(setup) }
-                    .padding(.top, 35)
-                DisclosureRow(theme: theme, title: "More", open: moreWeeks) { withAnimation(Motion.collapse.animation) { moreWeeks.toggle() } }
-                    .padding(.top, 16)
-                if moreWeeks {
+                // One More: the planner's options, Weeks and Unavailable, then Rebalance, Top up, Clear.
+                DisclosureRow(theme: theme, title: "More", open: more) { withAnimation(Motion.collapse.animation) { more.toggle() } }
+                    .padding(.top, 24)
+                if more {
+                    VStack(alignment: .leading, spacing: 16) {
+                        ForEach(ProgramSetup.options, id: \.key) { o in
+                            Button { edit { $0.flags[o.key] = !($0.flags[o.key] ?? o.def) } } label: {
+                                HStack(spacing: 14) {
+                                    TickCircle(on: setup.flags[o.key] ?? o.def, theme: theme)
+                                    Text(o.label).studio(13, 500).foregroundStyle(theme.ink)
+                                }
+                            }
+                            .buttonStyle(.studio)
+                            .accessibilityAddTraits(setup.flags[o.key] ?? o.def ? [.isSelected] : [])
+                        }
+                    }
+                    .padding(.top, 20)
+                }
+                if more {
                     weeksAndDaysOff(setup, theme).padding(.top, 28)
                     moreActions(theme).padding(.top, 10).id("more-end")
                 }
+                PillButton(title: "Generate", theme: theme, size: .wide) { generate(setup) }
+                    .padding(.top, 35)
                 weekList(theme).padding(.top, 34)
             }
             .padding(.horizontal, gutter)
@@ -911,7 +913,7 @@ struct ProgramView: View {
         .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
         .onAppear {
             if p == nil { p = ProgramSetup(day: app.day, records: app.records, content: app.content) }
-            if app.programMore { moreWeeks = true }
+            if app.programMore { more = true }
         }
     }
 
@@ -987,15 +989,16 @@ struct ProgramView: View {
     private func moreActions(_ theme: Theme) -> some View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
-                outline(arming == "rebalance" ? "Tap again to rebalance" : "Rebalance week", theme) {
-                    if arm("rebalance") { run(ProgramMore.rebalance(day: app.day, records: app.records, content: app.content), "rebalance") }
+                // Each has Undo below, so one tap does it.
+                outline("Rebalance week", theme) {
+                    run(ProgramMore.rebalance(day: app.day, records: app.records, content: app.content), "rebalance")
                 }
                 outline(ProgramMore.topUpLabel(app.records), theme) {
                     run(ProgramMore.topUp(day: app.day, records: app.records, content: app.content), "top up")
                 }
             }
-            outline(arming == "clear" ? "Tap again to clear every planned week" : "Clear everything", theme) {
-                if arm("clear") { run(ProgramMore.clearAll(day: app.day, records: app.records, content: app.content), "clear") }
+            outline("Clear everything", theme) {
+                run(ProgramMore.clearAll(day: app.day, records: app.records, content: app.content), "clear")
             }
             if let u = undo {
                 outline("Undo \(u.label)", theme) {
@@ -1003,14 +1006,6 @@ struct ProgramView: View {
                 }
             }
         }
-    }
-
-    /// First tap arms the button for three seconds; the second does it.
-    private func arm(_ id: String) -> Bool {
-        if arming == id { arming = nil; return true }
-        arming = id
-        Task { try? await Task.sleep(nanoseconds: 3_000_000_000); if arming == id { arming = nil } }
-        return false
     }
 
     private func run(_ o: ProgramMore.Outcome, _ label: String) {
@@ -1066,8 +1061,13 @@ struct ProgramView: View {
                             .opacity(d.today ? 1 : 0.7)
                         Text(d.sessions.isEmpty ? "Rest" : d.sessions.joined(separator: " \u{00B7} ")).studio(14, 500).opacity(d.sessions.isEmpty ? 0.5 : 1)
                         Spacer()
+                        RowChevron(theme: theme)
                     }
-                    .foregroundStyle(theme.ink).frame(height: 40)
+                    .foregroundStyle(theme.ink).frame(minHeight: 44).contentShape(Rectangle())
+                    .onTapGesture { app.trainSheet = .dayOptions(d.date) }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityHint("Day options")
                 }
             }
             Rule(theme: theme)
@@ -1090,6 +1090,24 @@ struct ProgramView: View {
     private func pillRow(_ title: String, _ value: String, _ theme: Theme, action: @escaping () -> Void) -> some View {
         ChevronRow(theme: theme, title: title, sub: value, action: action)
     }
+
+    /// A row that only says something (no chevron, not a button): ChevronRow's words and height.
+    private func plainRow(_ title: String, _ value: String, _ theme: Theme) -> some View {
+        VStack(spacing: 0) {
+            Rule(theme: theme)
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title.uppercased()).studio(11, 500, tracking: 1.0)
+                    if !value.isEmpty { Text(value).studio(12, 400).lineLimit(1).minimumScaleFactor(0.8) }
+                }
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(theme.ink)
+            .lineBox(54)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(voice(title, value))
+    }
 }
 
 // MARK: - Goals
@@ -1100,8 +1118,6 @@ struct GoalsView: View {
     @State private var editing: UUID? = nil
     /// What is typed in a field, as typed, until the goal is left (the number is kept as well).
     @State private var drafts: [String: String] = [:]
-    /// Remove this goal, tapped once: the next tap removes it.
-    @State private var removeArmed = false
 
     var body: some View {
         let theme = app.theme
@@ -1164,7 +1180,7 @@ struct GoalsView: View {
         #endif
     }
 
-    private func open(_ id: UUID?) { editing = id; drafts = [:]; removeArmed = false }
+    private func open(_ id: UUID?) { editing = id; drafts = [:] }
 
     /// The header's back: from a goal's form to the list, from the list off the page.
     private func back() {
@@ -1267,9 +1283,9 @@ struct GoalsView: View {
                 }
                 .padding(.top, 14)
                 if list.count > 1 {
-                    // Two taps: the first arms it, the second removes the goal.
-                    OutlinePill(title: removeArmed ? "Tap again to remove" : "Remove this goal", theme: theme, armed: removeArmed) {
-                        if removeArmed { goals = Goals.removing(list, g.id); open(nil) } else { removeArmed = true }
+                    // One tap: nothing is kept until Save goals, so leaving without saving brings it back.
+                    OutlinePill(title: "Remove this goal", theme: theme) {
+                        goals = Goals.removing(list, g.id); open(nil)
                     }
                     .padding(.top, 25)
                 }
