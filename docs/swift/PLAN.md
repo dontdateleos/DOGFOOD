@@ -743,3 +743,5 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   add a skill), Body (injuries with Log, the weight's line, body guide, levels, measurements). One switch
   (`Segments`) for Plan's tabs and every Today · Week (Train, Fuel, Recover). planmid / planlow shots show the
   Skills and Body tabs.
+- 2026-12-20: Build 2.0 (1288) on TestFlight (34d1ecf): Plan's three tabs, one Today · Week switch, shorter
+  sessions at 45 min and below, Uptempo Plus in (PlusGate off, nothing locked).
