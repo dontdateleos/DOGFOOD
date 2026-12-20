@@ -28,3 +28,11 @@ extension AppAuditFixTests {
         XCTAssertNil(MorningCheckIn.hoursValue("late"))
     }
 }
+
+extension AppAuditFixTests {
+    func testScheduledToast() {
+        XCTAssertEqual(TrainMore.scheduledToast("strength"), "Strength scheduled")
+        XCTAssertEqual(TrainMore.scheduledToast("run"), "Run scheduled")
+        XCTAssertEqual(TrainMore.scheduledToast("mobility"), "Mobility scheduled")
+    }
+}

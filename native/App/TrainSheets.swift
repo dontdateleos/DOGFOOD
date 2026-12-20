@@ -461,7 +461,7 @@ struct DayOptionsSheet: View {
     private func place(_ type: String) {
         guard let slot = addSlot else { return }
         app.write(LogSheet.withMirrors([TrainMore.placeBlock(date: date, slot: slot, type: type)], records: app.records))
-        app.showToast("\(type) scheduled")
+        app.showToast(TrainMore.scheduledToast(type))
         Haptics.play(.tick)
         close()
         // placeBlock then openBlockEditor(date, slot, block): the sheet on the session just placed,

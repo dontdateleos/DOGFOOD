@@ -15,8 +15,6 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var app
     let topInset: CGFloat
     @State private var toast: String? = nil
-    @State private var exporting = false
-    @State private var exportDoc: BackupDocument? = nil
     @State private var importing = false
     @State private var confirmFresh = false
     @State private var email = ""
@@ -65,9 +63,6 @@ struct SettingsView: View {
         .sectionSlide(depth: app.settingsPath.count)
         .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
         .overlay { if restoring { BusyOverlay(text: "Restoring\u{2026}", theme: theme) } }
-        .fileExporter(isPresented: $exporting, document: exportDoc, contentType: .json, defaultFilename: "dogfood-backup-\(app.day.today).json") { r in
-            if case .success = r { app.lastExportMs = app.day.nowMs; show("Exported") }
-        }
         // A backup file to restore.
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .plainText]) { r in
             importing = false
@@ -195,7 +190,7 @@ struct SettingsView: View {
                 PillButton(title: "Export all data", theme: theme) {
                     // The share sheet, as the old app's Backup plugin: Files, iCloud Drive, AirDrop or Mail.
                     if let d = app.exportData() {
-                        ShareSheet.share(d, filename: "dogfood-backup-\(app.day.today).json") { saved in
+                        ShareSheet.share(d, filename: "uptempo-backup-\(app.day.today).json") { saved in
                             if saved { app.lastExportMs = app.day.nowMs; show("Backup saved") }
                             else { show("Not saved as a file: tap Export again and choose Save to Files") }
                         }
@@ -698,9 +693,15 @@ struct SettingsView: View {
             switch id {
             case "datagoes": return ("Where your data goes", SettingsScreen.dataGoes.map { (String?.none, $0) })
             case "legal": return ("Legal", legal())
-            case "version": return ("Version", [(nil, "Uptempo \u{03B2} \(app.version)"), (nil, "The Swift app, built beside the current one.")])
+            case "version": return ("Version", [(nil, "\(appName) \(app.version)")])
             default: return (id, [])
             }
+    }
+
+    /// The name on the Home Screen ("Uptempo", or "Uptempo β" for the side-by-side build).
+    private var appName: String {
+        let i = Bundle.main.infoDictionary
+        return (i?["CFBundleDisplayName"] as? String) ?? (i?["CFBundleName"] as? String) ?? "Uptempo"
     }
 
     private func line(_ a: String, _ b: String, _ theme: Theme) -> some View {
@@ -714,15 +715,6 @@ struct SettingsView: View {
         .buttonStyle(.studio)
     }
 
-}
-
-/// The backup as a file for the share sheet / Files.
-struct BackupDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.json] }
-    var data: Data
-    init(data: Data) { self.data = data }
-    init(configuration: ReadConfiguration) throws { data = configuration.file.regularFileContents ?? Data() }
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }
 }
 
 /// A spinner over the page while something that takes a moment runs.
