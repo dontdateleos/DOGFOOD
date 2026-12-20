@@ -791,3 +791,11 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-20: build 2.0 (1289) uploaded to TestFlight: the 13 fewer-taps changes, widget D, kg wheel and bedtime polish.
 - 2026-12-20: sample mode no longer sends made-up Charge to the widget: the snapshot is `{day, sample: true}` and the widget says "Sample data is on. Turn it off in Uptempo."
 - 2026-12-20: the E in the UPTEMPO wordmark redrawn plain (straight spine; Unbounded's notched one read as a flaw). One path, `PLAIN_E` in tools/uptempo-word.py, written into tools/art/uptempo-word.json, CurtainArt.swift and the web curtain; launch images rebuilt with tools/build-launch.mjs.
+- 2026-12-20: Progress' Edit is always the log sheet, for a lift, a run or a stretch session (the old
+  edit form is gone; the workoutedit shot shows the sheet). `Today(editing:)` opens the record's own kind
+  and slot whatever the slot's plan holds, and Save writes back to that key. A lift session lists every
+  logged lift (the plan's first, then the ones it lacks, ticked as saved, with drop and failure sets and
+  reps in reserve); lifts left as saved are kept exactly. A run and a stretch session fill from the saved
+  record and keep every field the sheet does not write (heart rate, start, splits, notes). A correction
+  never creates a plan or writes over another kind's, never starts the day's clock, moves the day's
+  summary only when it is this session's, and has no rest timer or Session done page. 443 tests.

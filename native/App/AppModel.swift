@@ -208,11 +208,13 @@ final class AppModel {
             case "assessment": tab = .build; planAssessing = true
             case "review", "sharecard": tab = .train; trainWeek = true; reviewOpen = true
             case "allworkouts": tab = .track; trackView = "history"; trackPage = "all"
-            // Track's pages (TrackPages.swift): Charge's, the 15 Jun workout and its edit form, Back Squat, Lifts, Blocks.
+            // Track's pages (TrackPages.swift): Charge's, the 15 Jun workout and its Edit (the log sheet on it), Back Squat, Lifts, Blocks.
             case "metric": tab = .track; trackPage = "metric:charge"
             case "metricweight": tab = .track; trackPage = "metric:weight"
             case "workout": tab = .track; trackView = "history"; trackPage = "workout:2026-06-15:"
-            case "workoutedit": tab = .track; trackView = "history"; trackPage = "workout:2026-06-15:>edit:2026-06-15:"
+            case "workoutedit":
+                tab = .track; trackView = "history"; trackPage = "workout:2026-06-15:"
+                if let f = WorkoutPage.find(records, date: "2026-06-15", timestamp: nil) { openLog(editing: f.key) }
             case "lift": tab = .track; trackView = "history"; trackPage = "lift:back squat|Back Squat"
             case "lifts": tab = .track; trackView = "history"; trackPage = "lifts"
             case "blocks": tab = .track; trackView = "history"; trackPage = "blocks"
@@ -727,19 +729,21 @@ final class AppModel {
     var logDate: String? = nil
     var logType: String? = nil
     var logSlot: String? = nil
+    /// A saved session corrected in place (Progress' Edit): the training record Save writes back to.
+    var logEditKey: String? = nil
     /// The log sheet's day and slot: Train's own Today, or that day's slot (another day gets no
     /// charge or readiness: those are today's).
     var logToday: Today {
         let d = logDate ?? day.today
         if d == day.today && logSlot == nil { return today }
         var t = Today(day: AppDay(today: d, nowMs: day.nowMs, timeZone: day.timeZone), records: records, content: content,
-                      sessionType: logType ?? trainType, slot: logSlot)
+                      sessionType: logType ?? trainType, slot: logSlot, editing: logEditKey)
         t.learned = learned
         if d == day.today { t.charge = chargeNow; t.readiness = srNow }
         return t
     }
     /// The card's Start: the log sheet from the warm-up, on the card's session.
-    func openLog() { logDate = nil; logType = nil; logSlot = nil; logStage = firstLogStage(); logOpen = true }
+    func openLog() { logDate = nil; logType = nil; logSlot = nil; logEditKey = nil; logStage = firstLogStage(); logOpen = true }
     /// Where the log opens: the lifts once the warm-up is marked done, a set is ticked, or there is no
     /// warm-up; else the warm-up.
     func firstLogStage() -> LogStage {
@@ -753,21 +757,32 @@ final class AppModel {
     }
     /// The floating button and the strip (openLogFromAnywhere): today's session of the card's kind,
     /// else any session today, else a free slot.
-    func openLogAnySlot() { logDate = nil; logType = nil; logSlot = today.fabSlot; logStage = firstLogStage(); logOpen = true }
+    func openLogAnySlot() { logDate = nil; logType = nil; logSlot = today.fabSlot; logEditKey = nil; logStage = firstLogStage(); logOpen = true }
     /// One day's one slot (the day options' Edit and Add a session).
     func openLog(date: String, slot: String) {
-        logDate = date; logSlot = slot
+        logDate = date; logSlot = slot; logEditKey = nil
         logType = records.object("weekplan:\(date):\(slot)")?.string("type")
         logStage = firstLogStage()
         logOpen = true
     }
-    /// A logged session corrected in place (Progress' Edit): its day, slot and kind, on the lifts.
+    /// One day's one slot of a given kind (Practise on a mobility skill), on the lifts for a lift session.
     func openLog(date: String, slot: String, type: String) {
-        logDate = date; logSlot = slot; logType = type
+        logDate = date; logSlot = slot; logType = type; logEditKey = nil
         logStage = type == "strength" ? .lifts : firstLogStage()
         logOpen = true
     }
-    func openLog(date: String, type: String) { logDate = date; logType = type; logSlot = nil; logStage = firstLogStage(); logOpen = true }
+    /// A logged session corrected in place (Progress' Edit): the sheet on that record, its day,
+    /// slot and kind, on the lifts. The draft left by an edit not saved goes first, so the sheet
+    /// starts from the session as saved.
+    func openLog(editing key: String) {
+        guard let t = WorkoutPage.logTarget(records: records, key: key) else { return }
+        let draft: String = "logdraft:\(t.date):\(t.slot)"
+        if records[draft] != nil { write([(key: draft, value: nil)]) }
+        logDate = t.date; logSlot = t.slot; logType = t.type; logEditKey = key
+        logStage = .lifts
+        logOpen = true
+    }
+    func openLog(date: String, type: String) { logDate = date; logType = type; logSlot = nil; logEditKey = nil; logStage = firstLogStage(); logOpen = true }
     /// Edit or add a session on a day: Build's plan for the week.
     func openBuildDay(_ date: String) { tab = .build; buildPage = .program }
 

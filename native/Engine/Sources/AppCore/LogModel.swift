@@ -170,11 +170,8 @@ public struct LogSheet {
             var rir: Int? = nil
             var draftBoxes: (sets: String, reps: String, weight: String)? = nil
             if let d = draft.last(where: { Today.histKey($0.string("name") ?? "") == Today.histKey(name) && !list($0.string("reps")).isEmpty }) {
-                let r = list(d.string("reps")), w = list(d.string("weight"))
-                let n = max(r.count, Int(d.string("sets") ?? "") ?? 0)
-                sets = (0..<max(1, n)).map { i in SetRow(reps: r[min(i, r.count - 1)], weight: w.isEmpty ? nil : w[min(i, w.count - 1)], done: true) }
-                rir = d.string("rir").flatMap { Int($0) }
-                draftBoxes = (d.string("sets") ?? "", d.string("reps") ?? "", d.string("weight") ?? "")
+                let back = Self.restored(d)
+                sets = back.sets; rir = back.rir; draftBoxes = back.boxes
             } else {
                 let n = Int(e.number("sets") ?? 0)
                 let clamp = { (v: Double) -> Double in var v = v; if let lo, lo > 0, v < lo { v = lo }; if let hi, hi > 0, v > hi { v = hi }; return v }
@@ -202,9 +199,25 @@ public struct LogSheet {
             if let hk = Self.history(name, t)?.weight, hk.count > 1, hk.count == lr.count, Set(hk).count > 1 { lift.lastSetKg = hk }
             return lift
         }
+        // A lift in the saved session (or the draft) that the plan does not hold: its own row after
+        // the plan's, so going back into the session finds every lift and Save keeps them all.
+        var extra: [(name: String, row: JSONObject, saved: JSONObject?)] = []
+        if t.sessionType == "strength" {
+            var seen = Set(lifts.map { Today.histKey($0.name) })
+            let saved = t.loggedKey.flatMap { rec.object($0)?.objects("exercises") } ?? []
+            for d in draft.reversed() {
+                let name = (d.string("name") ?? "").trimmingCharacters(in: .whitespaces), k = Today.histKey(name)
+                guard !name.isEmpty, !seen.contains(k), !list(d.string("reps")).isEmpty else { continue }
+                seen.insert(k)
+                let ex = saved.last { Today.histKey($0.string("name") ?? "") == k }
+                extra.insert((name, d, ex), at: 0)
+            }
+        }
+        for x in extra { lifts.append(seededLift(x.name, row: x.row, saved: x.saved)) }
         // Confirmed from the watch: the session was done, so every set starts ticked and Save
-        // writes it over the watch's times (WatchMatch).
-        watch = WatchMatch.link(for: t)
+        // writes it over the watch's times (WatchMatch). Not for a correction: that session is
+        // already saved with its own times.
+        watch = t.editKey == nil ? WatchMatch.link(for: t) : nil
         if watch != nil {
             for i in lifts.indices where lifts[i].draftBoxes == nil { for j in lifts[i].sets.indices { lifts[i].sets[j].done = true } }
         }
@@ -220,9 +233,48 @@ public struct LogSheet {
             let rps = ex["repsPerSet"]?.array ?? [], wps = ex["weightPerSet"]?.array ?? []
             let reps = !rps.isEmpty ? rps.map { text($0) }.joined(separator: ",") : (truthy(ex["reps"]) ? text(ex["reps"]) : "")
             let weight = truthy(ex["weight"]) || !wps.isEmpty ? (!wps.isEmpty ? wps.map { text($0) }.joined(separator: ",") : text(ex["weight"])) : ""
-            return JSONObject([("name", .string(ex.string("name") ?? "")), ("sets", .string(truthy(ex["sets"]) ? text(ex["sets"]) : "")),
-                               ("reps", .string(reps)), ("weight", .string(weight))])
+            var row = JSONObject([("name", .string(ex.string("name") ?? "")), ("sets", .string(truthy(ex["sets"]) ? text(ex["sets"]) : "")),
+                                  ("reps", .string(reps)), ("weight", .string(weight))])
+            // The effort's reps in reserve and the drop and failure sets, so a correction keeps them.
+            if let r = ex.object("effort")?.number("rir") { row["rir"] = .string(JS.str(r)) }
+            if let st = ex.string("setTypes"), !st.isEmpty { row["setTypes"] = .string(st) }
+            return row
         }
+    }
+
+    /// A draft row (or a saved lift as loggedRows reads it) as ticked sets, its reps in reserve and
+    /// the three boxes it held.
+    static func restored(_ d: JSONObject) -> (sets: [SetRow], rir: Int?, boxes: (sets: String, reps: String, weight: String)) {
+        func list(_ s: String?) -> [Double] {
+            (s ?? "").split(whereSeparator: { ",/ \u{2013}\u{2014}-".contains($0) }).compactMap { Double($0) }.filter { $0.isFinite }
+        }
+        let r = list(d.string("reps")), w = list(d.string("weight"))
+        let n = max(r.count, Int(d.string("sets") ?? "") ?? 0)
+        // "n,n,f" as the sheet writes it, or "nnf" as older saves hold it.
+        let rawTypes = d.string("setTypes") ?? ""
+        let types: [String] = rawTypes.contains(",") ? rawTypes.split(separator: ",").map(String.init) : rawTypes.map { String($0) }
+        let sets: [SetRow] = (0..<max(1, n)).map { i in
+            let ty: String? = i < types.count && (types[i] == "d" || types[i] == "f") ? types[i] : nil
+            return SetRow(reps: r.isEmpty ? nil : r[min(i, r.count - 1)], weight: w.isEmpty ? nil : w[min(i, w.count - 1)], done: true, type: ty)
+        }
+        return (sets, d.string("rir").flatMap { Int($0) }, (d.string("sets") ?? "", d.string("reps") ?? "", d.string("weight") ?? ""))
+    }
+
+    /// A lift the plan does not hold, from its saved or draft row: the saved lift's own tags and
+    /// id, its sets ticked as saved, last time from the sessions before.
+    func seededLift(_ name: String, row d: JSONObject, saved: JSONObject?) -> Lift {
+        var l = newLift(name)
+        let back = Self.restored(d)
+        if let ex = saved {
+            // The saved lift's own area, movement and id (a lift renamed or tagged by hand keeps them).
+            for k in ["exerciseId", "area", "secondaryArea", "movement"] { if let v = ex[k], !v.isNull, v.lenientString != "" { l.exercise[k] = v } }
+            if let id = ex.string("exerciseId"), let eq = today.content.library[id]?.equipment { l.isBarbell = eq.isEmpty || eq.contains("barbell") }
+        }
+        let reps = back.sets.compactMap(\.reps)
+        if let lo = reps.min(), let hi = reps.max(), lo > 0 { l.repLow = lo; l.repHigh = hi }
+        l.sets = back.sets; l.rir = back.rir
+        l.draftBoxes = back.boxes; l.restoredSets = back.sets
+        return l
     }
 
     /// BARE_IMPLEMENT_KG: what the empty implement weighs.

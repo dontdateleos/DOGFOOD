@@ -64,7 +64,8 @@ struct LogSheetView: View {
                             } else if stretchLog != nil, let b = Binding($stretchLog) {
                                 StretchLogPanel(theme: theme, log: b, flow: $flow, nowMs: { nowMs }, onRemove: { r, i in removedStretch = (r, i) })
                             } else {
-                            stages(s, theme).padding(.top, 19)
+                            // A correction is the lifts alone: the warm-up and cooldown are today's.
+                            if !isEditing { stages(s, theme).padding(.top, 19) }
                             switch app.logStage {
                             case .warmup: if let w = s.warmup { prep(w, theme, list: "warmup") }
                             case .cooldown: if let c = s.cooldown { prep(c, theme, list: "cooldown") }
@@ -232,7 +233,7 @@ struct LogSheetView: View {
             // A typed change to a row (not a tick, an added or a removed row).
             if let old, let new, old.count == new.count, old != new, let st = stretchLog { app.write(st.draftRecords()) }
         }
-        .onDisappear { app.logDate = nil; app.logType = nil; app.logSlot = nil }
+        .onDisappear { dropEditDraft(); app.logDate = nil; app.logType = nil; app.logSlot = nil; app.logEditKey = nil }
         .onAppear {
             if sheet == nil {
                 let t = app.logToday
@@ -290,6 +291,11 @@ struct LogSheetView: View {
             .frame(height: 54, alignment: .top)
             Text(s.title).studio(46, 300, tracking: -0.92).foregroundStyle(theme.ink).padding(.leading, gutter)
                 .accessibilityAddTraits(.isHeader)
+            if isEditing {
+                // A saved session corrected: no clock, the day it was.
+                Text(editLine).studio(14, 500, tracking: 0.56).foregroundStyle(theme.dim)
+                    .padding(.leading, gutter)
+            } else {
             HStack(spacing: 9) {
                 BreathingDot(color: theme.ink).accessibilityHidden(true)
                 TimelineView(.periodic(from: openedAt, by: 1)) { _ in
@@ -301,10 +307,12 @@ struct LogSheetView: View {
                 }
             }
             .padding(.leading, gutter).padding(.top, 0)
+            }
             // A day with two sessions: each by its name, the open one in ink (the old app's AM and PM
             // in the date row). The other re-opens the sheet there (goToLogSession).
+            // Not while correcting a saved session: the sheet stays on that record.
             let names = Today.slotNames(app.records, date: s.today.day.today)
-            if names.allSatisfy({ !$0.empty }) {
+            if !isEditing, names.allSatisfy({ !$0.empty }) {
                 HStack(spacing: 18) {
                     ForEach(names.indices, id: \.self) { i in
                         let n = names[i]
@@ -327,6 +335,7 @@ struct LogSheetView: View {
     /// draft is already written on every change, so nothing typed is lost.
     private func switchSlot(_ slot: String) {
         if app.logDate == nil { app.logDate = app.day.today }
+        app.logEditKey = nil
         app.logSlot = slot
         app.logType = nil
         rest = nil; restClosed = false; summary = nil; jump = nil; moreOpen = nil; openRow = nil
@@ -338,6 +347,20 @@ struct LogSheetView: View {
         stretchLog = t.sessionType == "mobility" ? StretchLog(t) : nil
         if t.sessionType == "strength", app.logStage != .lifts { app.logStage = .lifts }
         Haptics.play(.tick)
+    }
+
+    /// A correction left without saving leaves no draft behind (Save has already cleared it).
+    private func dropEditDraft() {
+        guard isEditing, let s = sheet else { return }
+        let key: String = "logdraft:\(s.today.day.today):\(s.today.slot)"
+        if app.records[key] != nil { app.write([(key: key, value: nil)]) }
+    }
+    /// Correcting a saved session (Progress' Edit).
+    private var isEditing: Bool { app.logEditKey != nil }
+    /// "Editing · 15 Jun"
+    private var editLine: String {
+        let d: String = app.logDate ?? app.day.today
+        return "Editing \u{00B7} " + ProgramMore.dateWords(d, today: app.day.today)
     }
 
     private func elapsed() -> String {
@@ -871,7 +894,8 @@ struct LogSheetView: View {
     }
     private func finishWords(_ s: LogSheet) -> String {
         let n: String = "\(s.doneSets) of \(s.totalSets)"
-        return "FINISH \u{00B7} " + n
+        let lead: String = isEditing ? "SAVE CHANGES" : "FINISH"
+        return lead + " \u{00B7} " + n
     }
 
     private func fmt(_ v: Double?) -> String {
@@ -950,7 +974,8 @@ struct LogSheetView: View {
         sheet = s
         writeDraft(s)
         // Ticking a set starts the rest it calls for (restNow); unticking leaves the clock alone.
-        if s.lifts[li].sets[si].done {
+        // A correction ticks quietly: no rest, best or lock-screen set for a session already done.
+        if s.lifts[li].sets[si].done && !isEditing {
             let l = s.lifts[li], w = l.sets[si].weight
             if LogSheet.isNewBest(weight: w, best: LogSheet.bestKg(l.name, records: app.records, before: app.day.today)) {
                 app.celebrateOnce(Celebration.bestKey(lift: l.name, day: app.day.today),
@@ -1008,8 +1033,10 @@ struct LogSheetView: View {
     /// sheet goes, and a logged session gets the Session done page.
     private func saveForm(_ r: FormSave) {
         if r.isError { note = r.toast; Haptics.play(.warning); return }
+        let editing: Bool = isEditing
         app.write(r.writes)
         app.logOpen = false
+        if editing { app.showToast(r.toast); return }
         LiveSession.end()
         app.showToast(r.toast)
         if r.logged {
@@ -1023,8 +1050,11 @@ struct LogSheetView: View {
     private func save() {
         guard let s = sheet else { return }
         let sr = app.readings.sr
+        let editing: Bool = isEditing
         app.write(s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: sr.available ? sr.shown : nil))
         app.logOpen = false
+        // A correction: back to the session's page, which reads the record again.
+        if editing { app.showToast("Session updated"); return }
         LiveSession.end()
         app.showSessionDone()
         // CELEBRATE: the last planned session of the week, once a week.
