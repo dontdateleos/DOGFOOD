@@ -19,6 +19,7 @@ import AppCore
                                    notifications: Settings › Notifications
                                    sampledemo: with -PMInMemory, Try with sample data loaded as the
                                    first run's link loads it (Sample data · Clear in the header)
+                                   paywall: Uptempo Plus's paywall over Settings (made-up A$ prices)
      -PMCurtainMs 450              with -PMScreen launch: the frame this many ms into the curtain
      -PMInMemory YES               a store that is not kept
 
