@@ -422,7 +422,7 @@ struct ChargeWhyView: View {
             Circle().trim(from: 0, to: (w.value ?? 0) / 100).stroke(theme.ink, style: StrokeStyle(lineWidth: 9))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 4) {
-                Text(w.value.map(JS.str) ?? "\u{2013}").studio(56, 500, tracking: -1).foregroundStyle(theme.ink)
+                Text(w.value.map(JS.str) ?? "\u{2013}").studio(56, 300, tracking: -1).foregroundStyle(theme.ink)
                 if let b = w.band { BandPill(mark: b, theme: theme, dot: true) }
             }
             .offset(y: 8)
@@ -434,7 +434,7 @@ struct ChargeWhyView: View {
 
     private func column(_ title: String, _ ds: [ChargeWhy.Driver], _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title.uppercased()).studio(10, 500, tracking: 0.3).foregroundStyle(theme.ink).lineBox(18)
+            Text(title.uppercased()).kicker().foregroundStyle(theme.ink).lineBox(18)
             if ds.isEmpty {
                 Text("Nothing much").studio(13, 500).foregroundStyle(theme.ink).padding(.top, 5)
             } else {

@@ -15,7 +15,7 @@ struct OnboardingPanel: View {
         let theme = app.theme
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(o.progress.uppercased()).studio(13, 500).foregroundStyle(theme.ink)
+                Text(o.progress.uppercased()).kicker().foregroundStyle(theme.ink)
                 Spacer()
                 if o.step != .goal {
                     // A 44 pt target round the small word.
@@ -34,7 +34,7 @@ struct OnboardingPanel: View {
 
     private func question(_ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(Onboarding.questions[o.step] ?? "").studio(27, 500, tracking: -0.4).foregroundStyle(theme.ink)
+            Text(Onboarding.questions[o.step] ?? "").studio(27, 300, tracking: -0.4).foregroundStyle(theme.ink)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 23)
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(Onboarding.answers[o.step] ?? [], id: \.value) { a in
@@ -99,7 +99,7 @@ struct OnboardingPanel: View {
 
     private func done(_ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("That is everything.").studio(27, 500, tracking: -0.4).foregroundStyle(theme.ink).padding(.top, 34)
+            Text("That is everything.").studio(27, 300, tracking: -0.4).foregroundStyle(theme.ink).padding(.top, 34)
             Text("And roughly what do you weigh?").studio(15, 500).foregroundStyle(theme.ink).padding(.top, 26)
             HStack(spacing: 12) {
                 TextField(app.units.w, text: $weight).keyboardType(.decimalPad).font(Inter.font(16, 500)).frame(width: 90)

@@ -167,7 +167,7 @@ struct TrainView: View {
     @ViewBuilder private func logStrip(_ theme: Theme) -> some View {
         if let strip = TrainMore.strip(app.today) {
             // On the left, clear of the floating button on the same line (.log-strip-word).
-            Text(strip.uppercased()).studio(12, 500).foregroundStyle(theme.ink)
+            Text(strip.uppercased()).kicker().foregroundStyle(theme.ink)
                 .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading).contentShape(Rectangle())
                 .onTapGesture { app.openLogAnySlot() }
                 .accessibilityLabel(strip).accessibilityAddTraits(.isButton)
@@ -564,7 +564,7 @@ struct TrainView: View {
             .foregroundStyle(theme.ink)
             .padding(.horizontal, gutter).padding(.top, 25)
 
-            Text("Tap a day to change it").studio(16, 500, tracking: -0.3).foregroundStyle(theme.ink)
+            Text("Tap a day to change it").studio(20, 300, tracking: -0.3).foregroundStyle(theme.ink)
                 .padding(.horizontal, gutter).padding(.top, 58)
             HStack(spacing: 0) {
                 ForEach(w.days, id: \.date) { d in

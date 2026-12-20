@@ -561,7 +561,7 @@ struct SettingsView: View {
                         small("Sign out", theme) { confirmSignOut = true }
                         // Hidden while account backup is off: the account holds the old app's
                         // backup, the only copy of the data off this phone (AUDIT should-fix 1).
-                        if AppModel.backupOn { small("Delete account", theme) { confirmDelete = true } }
+                        if AppModel.backupOn { small("Delete account", theme, tint: theme.bad) { confirmDelete = true } }
                     }
                     .padding(.top, 14)
                     // The backup on the server is sealed with a password this phone has no key for
@@ -806,10 +806,10 @@ struct SettingsView: View {
     private func line(_ a: String, _ b: String, _ theme: Theme) -> some View {
         HStack { Text(a).studio(14, 400); Spacer(); Text(b).studio(14, 500) }.foregroundStyle(theme.ink)
     }
-    private func small(_ t: String, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
+    private func small(_ t: String, _ theme: Theme, tint: Color? = nil, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
-            Text(t).studio(13, 500).foregroundStyle(theme.ink).padding(.horizontal, 14).frame(height: 34)
-                .overlay(Capsule().strokeBorder(theme.ink.opacity(0.5), lineWidth: 1))
+            Text(t).studio(13, 500).foregroundStyle(tint ?? theme.ink).padding(.horizontal, 14).frame(height: 34)
+                .overlay(Capsule().strokeBorder(tint ?? theme.ink.opacity(0.5), lineWidth: 1))
         }
         .buttonStyle(.studio)
     }

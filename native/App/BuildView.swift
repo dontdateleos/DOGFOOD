@@ -691,7 +691,7 @@ struct WeighInForm: View {
             if let r = g.recent { note(r, theme).padding(.top, 8) }
             HStack(alignment: .lastTextBaseline, spacing: 6) {
                 TextField("", text: $kg, prompt: Text("0.0").foregroundStyle(theme.ink.opacity(0.3)))
-                    .font(Inter.font(46, 500)).foregroundStyle(theme.ink).multilineTextAlignment(.center)
+                    .font(Inter.font(46, 300)).foregroundStyle(theme.ink).multilineTextAlignment(.center)
                     .keyboardType(.decimalPad).focused($typing)
                     .frame(width: 130, height: 58)
                     .background(RoundedRectangle(cornerRadius: 12).fill(theme.mode == .white ? Color.white : theme.ink.opacity(0.08)))
@@ -781,7 +781,7 @@ struct ProgramView: View {
                 HStack {
                     Text("YOUR WEEK").studio(11, 500, tracking: 1.32)
                     Spacer()
-                    Text(setup.summary.uppercased()).studio(11, 500)
+                    Text(setup.summary.uppercased()).kicker()
                 }
                 .foregroundStyle(theme.ink).padding(.top, 16)
                 Rule(theme: theme).padding(.top, 12)
@@ -828,7 +828,7 @@ struct ProgramView: View {
                 VStack(spacing: 0) {
                     Rule(theme: theme)
                     HStack {
-                        Text("SPLIT").studio(11, 500).frame(width: 98, alignment: .leading)
+                        Text("SPLIT").kicker().frame(width: 98, alignment: .leading)
                         Menu {
                             Button(setup.recommended.isEmpty ? "Auto" : "\(setup.recommended) (auto)") { edit { $0.split = "auto" } }
                             ForEach(ProgramSetup.splits, id: \.value) { s in Button(s.label) { edit { $0.split = s.value } } }
@@ -839,7 +839,7 @@ struct ProgramView: View {
                     Rule(theme: theme)
                     Button { edit { $0.deload.toggle() } } label: {
                         HStack {
-                            Text("DELOAD").studio(11, 500).frame(width: 98, alignment: .leading)
+                            Text("DELOAD").kicker().frame(width: 98, alignment: .leading)
                             Text("~50% VOLUME").studio(11.5, 500)
                             Spacer()
                             TickCircle(on: setup.deload, theme: theme).padding(.trailing, 10)
@@ -905,7 +905,7 @@ struct ProgramView: View {
         return VStack(alignment: .leading, spacing: 0) {
             Rule(theme: theme)
             HStack(spacing: 0) {
-                Text("WEEKS").studio(11, 500).frame(width: 98, alignment: .leading)
+                Text("WEEKS").kicker().frame(width: 98, alignment: .leading)
                 Menu {
                     ForEach(ProgramMore.weekChoices, id: \.value) { c in Button(c.label) { Haptics.play(.tick); edit { $0.weeks = c.value } } }
                 } label: {
@@ -948,7 +948,7 @@ struct ProgramView: View {
                     run(ProgramMore.topUp(day: app.day, records: app.records, content: app.content), "top up")
                 }
             }
-            outline("Clear everything", theme) { confirmClear = true }
+            outline("Clear everything", theme, tint: theme.bad) { confirmClear = true }
             if let u = undo {
                 outline("Undo \(u.label)", theme) {
                     app.write(u.entries); undo = nil; show("Plan restored")
@@ -973,11 +973,11 @@ struct ProgramView: View {
         show(o.message)
     }
 
-    private func outline(_ title: String, _ theme: Theme, _ action: @escaping () -> Void) -> some View {
+    private func outline(_ title: String, _ theme: Theme, tint: Color? = nil, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title.uppercased()).kicker().multilineTextAlignment(.center).foregroundStyle(theme.ink)
-                .padding(.horizontal, 12).frame(maxWidth: .infinity).frame(height: 48)
-                .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1))
+            Text(title.uppercased()).kicker().multilineTextAlignment(.center).foregroundStyle(tint ?? theme.ink)
+                .padding(.horizontal, 12).frame(maxWidth: .infinity).frame(minHeight: 48)
+                .overlay(Capsule().strokeBorder(tint ?? theme.ink.opacity(0.35), lineWidth: 1))
                 .contentShape(Capsule())
         }
         .buttonStyle(.studio)
@@ -1267,7 +1267,7 @@ struct GoalsView: View {
                     .accessibilityAddTraits(g.power ? [.isSelected] : [])
                     .padding(.top, 28)
                 }
-                Text("How much does this one matter?").studio(16, 500).foregroundStyle(theme.ink).padding(.top, 32)
+                Text("How much does this one matter?").studio(20, 300).foregroundStyle(theme.ink).padding(.top, 32)
                 VStack(spacing: 8) {
                     ForEach(Goals.roles, id: \.key) { r in
                         let on = g.role == r.key
@@ -1286,7 +1286,7 @@ struct GoalsView: View {
                 .padding(.top, 14)
                 if list.count > 1 {
                     // One tap, with Undo (Back saves the list as it stands).
-                    OutlinePill(title: "Remove this goal", theme: theme) {
+                    OutlinePill(title: "Remove this goal", theme: theme, tint: theme.bad) {
                         let before = list
                         goals = Goals.removing(list, g.id); open(nil)
                         app.showToast("Goal removed", undo: { goals = before })
@@ -1374,7 +1374,7 @@ struct RunStartPanel: View {
 
     private func question(_ t: String) -> some View {
         // text-wrap: balance — the two lines as even as the words allow.
-        Text(Self.balanced(t)).studio(26, 500).foregroundStyle(app.theme.ink).frame(maxWidth: .infinity, alignment: .leading)
+        Text(Self.balanced(t)).studio(26, 300).foregroundStyle(app.theme.ink).frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true).accessibilityLabel(t).accessibilityAddTraits(.isHeader)
     }
 

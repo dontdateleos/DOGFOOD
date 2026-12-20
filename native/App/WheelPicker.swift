@@ -58,7 +58,7 @@ struct WheelPickerSheet: View {
                     Rule(theme: theme)
                     HStack {
                         Spacer()
-                        Text(w.unit.uppercased()).studio(13, 500).foregroundStyle(theme.ink)
+                        Text(w.unit.uppercased()).kicker().foregroundStyle(theme.ink)
                             .frame(width: 80, alignment: .leading).padding(.leading, 40)
                         Spacer()
                     }

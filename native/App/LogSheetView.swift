@@ -696,7 +696,7 @@ struct LogSheetView: View {
                         }
                     }
                     menuRow("Edit tags", theme) { moreOpen = nil; withAnimation { pick = .tags(li) } }
-                    menuRow("Remove lift", theme) {
+                    menuRow("Remove lift", theme, color: theme.bad) {
                         moreOpen = nil
                         guard var s = sheet, let gone = s.removeLift(li) else { return }
                         sheet = s; writeDraft(s); removed = (gone, li)
@@ -816,7 +816,7 @@ struct LogSheetView: View {
             if isOpen(li, si) {
                 Button {
                     deleteSet(li, si)
-                } label: { Text("Delete").studio(13, 500).foregroundStyle(.white).frame(width: 84, height: 56).background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0xB3261E))) }
+                } label: { Text("Delete").studio(13, 500).foregroundStyle(.white).frame(width: 84, height: 56).background(RoundedRectangle(cornerRadius: 10).fill(theme.bad)) }
                 .buttonStyle(.studio)
                 .transition(.opacity)
             }

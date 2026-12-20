@@ -657,7 +657,7 @@ struct InjuryPlanSheet: View {
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text("Update your plan?".uppercased()).studio(11, 500).foregroundStyle(theme.ink)
+                    Text("Update your plan?".uppercased()).kicker().foregroundStyle(theme.ink)
                     Spacer()
                     CloseButton(theme: theme, action: close)
                 }
@@ -685,7 +685,7 @@ struct InjuryPlanSheet: View {
                     .padding(.bottom, offer.swaps > 0 ? 0 : 22)
                 if offer.swaps > 0 {
                     Button { finish("no") } label: {
-                        Text("Not now".uppercased()).studio(10, 500).foregroundStyle(theme.ink)
+                        Text("Not now".uppercased()).kicker().foregroundStyle(theme.ink)
                             .frame(maxWidth: .infinity).frame(height: 42)
                             .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
                     }

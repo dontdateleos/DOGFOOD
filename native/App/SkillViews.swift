@@ -201,7 +201,7 @@ struct SkillSheet: View {
             } label: {
                 HStack(spacing: 20) {
                     TickCircle(on: sheet.active, theme: theme)
-                    Text(sheet.activeLabel.uppercased()).studio(11, 500, tracking: 0.5)
+                    Text(sheet.activeLabel.uppercased()).kicker()
                     Spacer(minLength: 0)
                 }
                 .foregroundStyle(theme.ink).contentShape(Rectangle())
@@ -268,7 +268,7 @@ struct SkillSheet: View {
         VStack(alignment: .leading, spacing: 0) {
             Rule(theme: theme)
             HStack {
-                Text("PROGRESS").studio(12, 500)
+                Text("PROGRESS").kicker()
                 Spacer()
                 Text(p.shown).studio(12, 500)
             }

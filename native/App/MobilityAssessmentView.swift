@@ -34,7 +34,7 @@ struct MobilityAssessmentView: View {
                     lane(l, theme) { withAnimation(Motion.collapse.animation) { draft = m.open(d, i) } }
                     if l.open { rungs(m, d, l, theme) }
                 }
-                Text(m.count(d).uppercased()).studio(12, 500).foregroundStyle(theme.ink)
+                Text(m.count(d).uppercased()).kicker().foregroundStyle(theme.ink)
                     .frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.top, 8)
                 ktw(m, d, theme).padding(.top, 26)
                 saveButton(m, d, theme).padding(.top, 14)
@@ -156,7 +156,7 @@ struct MobilityAssessmentView: View {
                 .frame(height: 44).overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.34)).frame(height: 1) }
                 .onChange(of: text.wrappedValue) { _, v in changed(v) }
                 .accessibilityLabel("\(label), cm")
-            Text("CM").studio(12, 500).opacity(0.7)
+            Text("CM").kicker().opacity(0.7)
         }
         .frame(maxWidth: .infinity)
     }

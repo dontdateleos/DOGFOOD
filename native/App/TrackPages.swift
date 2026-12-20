@@ -372,7 +372,7 @@ private struct DriversPanel: View {
                         .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
                     Spacer(minLength: 0)
                 }
-                Text("LAST 7 MORNINGS, IN POINTS").studio(11, 500)
+                Text("LAST 7 MORNINGS, IN POINTS").kicker()
             }
             .foregroundStyle(theme.ink)
             // The head sits on the chart's own bottom rule (the web's group-head top border is the same line).
@@ -437,7 +437,7 @@ private struct WorkoutPageView: View {
                 HStack(spacing: 0) {
                     ForEach(Array(w.stats.enumerated()), id: \.offset) { i, s in
                         VStack(spacing: 7) {
-                            Text(s.value).studio(34, 500, tracking: -1.7).lineLimit(1).minimumScaleFactor(0.6)
+                            Text(s.value).studio(34, 300, tracking: -1.7).lineLimit(1).minimumScaleFactor(0.6)
                             Text(s.label.uppercased()).micro()
                         }
                         .foregroundStyle(theme.ink)
@@ -480,7 +480,7 @@ private struct WorkoutPageView: View {
                     if WorkoutPage.logTarget(records: app.records, key: w.key) != nil {
                         PillButton(title: "Edit", theme: theme) { app.openLog(editing: w.key) }
                     }
-                    OutlinePill(title: "Delete", theme: theme, armed: false) { delete(w) }
+                    OutlinePill(title: "Delete", theme: theme, armed: false, tint: theme.bad) { delete(w) }
                 }
                 .padding(.horizontal, gutter).padding(.top, 28).rise(3)
             }
@@ -522,8 +522,8 @@ private struct LiftPageView: View {
             if let big = l.big {
                 HStack(alignment: .center, spacing: 12) {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
-                        CountUp(text: big) { Text($0).studio(96, 500, tracking: -7.2).fixedSize() }
-                        Text(l.unit).studio(22, 500).fixedSize()
+                        CountUp(text: big) { Text($0).studio(96, 300, tracking: -7.2).fixedSize() }
+                        Text(l.unit).studio(22, 400).fixedSize()
                     }
                     .fixedSize()
                     .foregroundStyle(theme.mode == .black ? theme.accent(pageTab) : theme.ink)
@@ -655,7 +655,7 @@ private struct LiftsPageView: View {
                         HStack {
                             Text(r.name).studio(13, 500)
                             Spacer()
-                            Text(r.sub.uppercased()).studio(12, 500)
+                            Text(r.sub.uppercased()).kicker()
                         }
                         .foregroundStyle(theme.ink).frame(height: 39).contentShape(Rectangle())
                     }
@@ -682,9 +682,9 @@ private struct BlocksPageView: View {
                 ForEach(Array(b.rows.enumerated()), id: \.offset) { i, r in
                     VStack(alignment: .leading, spacing: 0) {
                         HStack {
-                            Text(r.title.uppercased()).studio(12, 500)
+                            Text(r.title.uppercased()).kicker()
                             Spacer()
-                            Text(r.right.uppercased()).studio(12, 500)
+                            Text(r.right.uppercased()).kicker()
                         }
                         GeometryReader { g in Rectangle().fill(theme.ink.opacity(0.2)).frame(width: g.size.width * r.bar) }
                             .frame(height: 8).padding(.top, 5)
