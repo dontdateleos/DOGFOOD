@@ -155,21 +155,21 @@ struct FuelView: View {
         .accessibilityLabel("\(name), \(got) of \(Self.spoken(target))")
     }
 
-    /* ONE TAP, beside the big button: the meals you usually have about now and yesterday's again
-       (Nutrition), a glass or a bottle (Hydration). Each writes at once, with Undo on the toast. */
+    /* ONE TAP, beside the big button: the meal you usually have about now or yesterday's again, and
+       a glass of water (Nutrition); a glass or a bottle (Hydration). Each writes at once, with Undo
+       on the toast. */
     private struct Quick { let label: String; let tap: () -> Void }
     private func quick(_ hydra: Bool) -> [Quick] {
         let today = app.day.today, key = "fuel:\(today)"
         let before = app.records[key]
         let undo: () -> Void = { [app] in app.write([(key: key, value: before)]) }
-        if hydra {
-            return [250.0, 500].map { ml in
-                Quick(label: "+\(JS.str(ml)) ml") {
-                    app.write([WaterSheet.add(ml, records: app.records, today: today).write])
-                    app.showToast("\(JS.str(ml)) ml added.", undo: undo)
-                }
+        let water: (Double) -> Quick = { ml in
+            Quick(label: "+\(JS.str(ml)) ml") {
+                app.write([WaterSheet.add(ml, records: app.records, today: today).write])
+                app.showToast("\(JS.str(ml)) ml added.", undo: undo)
             }
         }
+        if hydra { return [water(250), water(500)] }
         let m = MealSheet(day: app.day, records: app.records)
         var out = m.usualNow.map { meal in
             Quick(label: "+ " + meal.n) {
@@ -183,7 +183,8 @@ struct FuelView: View {
                 app.showToast("Yesterday\u{2019}s meals added.", undo: undo)
             }, at: 0)
         }
-        return Array(out.prefix(2))
+        // One meal chip, then a glass of water (the same write as Hydration's +250 ml).
+        return Array(out.prefix(1)) + [water(250)]
     }
 
     /// "/ 2,600" or " / 140 g" as VoiceOver should say it after "of": "2,600", "140 g".
