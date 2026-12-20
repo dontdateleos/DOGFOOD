@@ -807,9 +807,9 @@ struct ProgramView: View {
                     Spacer()
                     Text(setup.summary.uppercased()).studio(11, 500)
                 }
-                .foregroundStyle(theme.ink).padding(.horizontal, 15).padding(.top, 16)
+                .foregroundStyle(theme.ink).padding(.top, 16)
                 Rule(theme: theme).padding(.top, 12)
-                Text("Which days can you train?").studio(13, 500).foregroundStyle(theme.ink).padding(.leading, 6).padding(.top, 6)
+                Text("Which days can you train?").studio(13, 500).foregroundStyle(theme.ink).padding(.top, 6)
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(84), spacing: 0, alignment: .leading), count: 4), alignment: .leading, spacing: 24) {
                     ForEach(ProgramSetup.weekdays, id: \.self) { d in
                         Button { edit { s in if s.days.contains(d) { s.days.removeAll { $0 == d } } else { s.days = ProgramSetup.weekdays.filter { s.days.contains($0) || $0 == d } } } } label: {
@@ -824,7 +824,7 @@ struct ProgramView: View {
                         .accessibilityAddTraits(setup.days.contains(d) ? [.isSelected] : [])
                     }
                 }
-                .padding(.leading, 6).padding(.top, 30)
+                .padding(.top, 30)
                 HStack(spacing: 18) {
                     Text("SESSION LENGTH").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink)
                     Menu {
@@ -833,7 +833,7 @@ struct ProgramView: View {
                         selectBox(ProgramSetup.lengths.first { $0.value == setup.sessionLength }?.label ?? "~\(setup.sessionLength) min", width: 180, theme)
                     }
                 }
-                .padding(.leading, 18).padding(.top, 36)
+                .padding(.top, 36)
                 Button { edit { $0.multiSessionOk.toggle() } } label: {
                     HStack(spacing: 20) {
                         TickCircle(on: setup.multiSessionOk, theme: theme)
@@ -843,7 +843,7 @@ struct ProgramView: View {
                 .buttonStyle(.studio)
                 .accessibilityLabel("Two sessions on one day is fine")
                 .accessibilityAddTraits(setup.multiSessionOk ? [.isSelected] : [])
-                .padding(.leading, 22).padding(.top, 43)
+                .padding(.top, 43)
                 DisclosureRow(theme: theme, title: "More options", open: more) { withAnimation(Motion.collapse.animation) { more.toggle() } }
                     .padding(.top, 42)
                 if more {
@@ -859,14 +859,13 @@ struct ProgramView: View {
                             .accessibilityAddTraits(setup.flags[o.key] ?? o.def ? [.isSelected] : [])
                         }
                     }
-                    .padding(.leading, 22).padding(.top, 20)
+                    .padding(.top, 20)
                 }
-                Rule(theme: theme).padding(.top, 31)
-                VStack(spacing: 2) {
+                VStack(spacing: 0) {
                     pillRow("Goals", setup.goalsSummary, theme) { app.buildPage = .goals }
                     pillRow("Sport", setup.sportSummary, theme) {}
                 }
-                .padding(.horizontal, 14).padding(.top, 10)
+                .padding(.top, 31)
                 VStack(spacing: 0) {
                     Rule(theme: theme)
                     HStack {
@@ -892,7 +891,6 @@ struct ProgramView: View {
                     .accessibilityLabel("Deload, about 50% volume")
                     .accessibilityAddTraits(setup.deload ? [.isSelected] : [])
                 }
-                .padding(.horizontal, 18)
                 PillButton(title: "Generate", theme: theme, size: .wide) { generate(setup) }
                     .padding(.top, 35)
                 DisclosureRow(theme: theme, title: "More", open: moreWeeks) { withAnimation(Motion.collapse.animation) { moreWeeks.toggle() } }
@@ -903,7 +901,7 @@ struct ProgramView: View {
                 }
                 weekList(theme).padding(.top, 34)
             }
-            .padding(.horizontal, gutter + 4)
+            .padding(.horizontal, gutter)
         }
         .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
         .onAppear {
@@ -1103,7 +1101,7 @@ struct GoalsView: View {
     var body: some View {
         let theme = app.theme
         let list = goals ?? Goals.board(day: app.day, records: app.records)
-        SheetPage(theme: theme, band: Tab.build.band, title: "Goals", back: { app.buildPage = nil }, scrollTo: Self.shotScroll) {
+        SheetPage(theme: theme, band: Tab.build.band, title: "Goals", back: { back() }, scrollTo: Self.shotScroll) {
             VStack(alignment: .leading, spacing: 10) {
                 // Two panes, one sheet (the old app's goal list and goal editor): opening a lane
                 // swaps the list for that goal's own fields and an "All goals" back control.
@@ -1144,7 +1142,7 @@ struct GoalsView: View {
                 }
                 .padding(.top, editing == nil ? 14 : 40)
             }
-            .padding(.horizontal, gutter + 10).padding(.top, 12)
+            .padding(.horizontal, gutter).padding(.top, 12)
             .animation(Motion.sectionSlide.animation, value: editing)
         }
         #if DEBUG
@@ -1162,6 +1160,11 @@ struct GoalsView: View {
     }
 
     private func open(_ id: UUID?) { editing = id; drafts = [:]; removeArmed = false }
+
+    /// The header's back: from a goal's form to the list, from the list off the page.
+    private func back() {
+        if editing != nil { withAnimation(Motion.sectionSlide.animation) { open(nil) } } else { app.buildPage = nil }
+    }
 
     /// A goal's row: "Main · Strength".
     private func goalTitle(_ g: Goals.Goal) -> String { g.roleLabel + " \u{00B7} " + Goals.short(g.type) }
@@ -1193,13 +1196,6 @@ struct GoalsView: View {
     private func editor(_ g: Goals.Goal, _ list: [Goals.Goal], _ theme: Theme) -> some View {
         let fields = Goals.fields(g.type)
         return VStack(alignment: .leading, spacing: 0) {
-            Button { open(nil) } label: {
-                Text("\u{2039} ALL GOALS").studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink)
-                    .padding(.horizontal, 18).frame(height: 39)
-                    .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).contentShape(Capsule())
-            }
-            .buttonStyle(.studio)
-            .accessibilityLabel("Back to all goals")
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
                     Text("Type").studio(11.5, 500).frame(width: 122, alignment: .leading)
@@ -1273,7 +1269,6 @@ struct GoalsView: View {
                     .padding(.top, 25)
                 }
             }
-            .padding(.horizontal, 22)
             // The running starting point shows only while the goal open here is the running one.
             if g.type == "running" { RunStartPanel().padding(.top, 34) }
         }
@@ -1312,13 +1307,11 @@ struct RunStartPanel: View {
                 }
                 Text("so the plan starts where you are, not where a beginner is").studio(11, 500, tracking: 0.11)
             }
-            // The sheet's content sits 32 in; the head's rules run 10 from each edge, as the old
-            // app's group heads do, and the asked questions 26 in.
-            .foregroundStyle(theme.ink).padding(.horizontal, 22).padding(.vertical, 17)
+            // Everything at the sheet's gutter, the head's rules included.
+            .foregroundStyle(theme.ink).padding(.vertical, 17)
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(alignment: .top) { Rectangle().fill(theme.ink.opacity(0.34)).frame(height: 1) }
             .overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.34)).frame(height: 1) }
-            .padding(.horizontal, -22)
             VStack(alignment: .leading, spacing: 0) {
                 question("How far could you run today?").padding(.top, 5)
                 options(RunStart.far, f, theme) { far = .some($0) }.padding(.top, 23)
@@ -1337,7 +1330,6 @@ struct RunStartPanel: View {
                         .transition(.opacity)
                 }
             }
-            .padding(.horizontal, -6)
         }
     }
 
