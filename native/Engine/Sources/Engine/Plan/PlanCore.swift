@@ -102,9 +102,9 @@ extension Plan.Planner {
     func weekDatesForOffset(_ w: Int) -> [String] { weekDates().map { Day.shift($0, 7 * w) } }
     func weekdayOf(_ d: String) -> String { Day.names[Day.weekdayMon0(d)] }
     /// new Date('YYYY-MM-DD').getTime(): UTC midnight.
-    func utcMs(_ d: String) -> Double { Double(Day.number(d)!) * 864e5 }
+    func utcMs(_ d: String) -> Double { Double(Day.lenientNumber(d) ?? 0) * 864e5 }
     /// localDateFrom(d).getTime(): midnight in Brisbane (UTC+10, no daylight saving).
-    func localMs(_ d: String) -> Double { Double(Day.number(d)!) * 864e5 - 36e6 }
+    func localMs(_ d: String) -> Double { Double(Day.lenientNumber(d) ?? 0) * 864e5 - 36e6 }
     func weekIndexLocal(_ d: String) -> Int { Int((localMs(d) / (7 * 864e5)).rounded(.down)) }
     func weeksBetween(_ a: String, _ b: String) -> Int { Int(((utcMs(b) - utcMs(a)) / (7 * 864e5)).rounded(.down)) }
     /// (new Date(todayStr) - new Date(d)) / day

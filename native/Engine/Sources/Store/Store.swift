@@ -95,9 +95,16 @@ public struct StoreImporter {
     /// skips are left out and listed in the report, which is also kept as an ImportRun.
     @discardableResult
     public func importBackup(_ file: BackupFile, source: String = "file") throws -> ImportReport {
-        let (records, report) = Migration.records(from: file)
+        var (records, report) = Migration.records(from: file)
         var existing: [String: StoredRecord] = [:]
         for r in try context.fetch(FetchDescriptor<StoredRecord>()) { existing[r.key] = r }
+        if source == "file" {
+            // A Restore never turns sample mode on, and replaces sample data rather than mixing with it.
+            let plan = try Migration.restoreRecords(from: file, existing: Array(existing.keys),
+                                                    sampleOn: SampleKeys.isOn(existing[SampleKeys.flag]?.value))
+            records = plan.records; report = plan.report
+            for k in plan.deletes { if let r = existing.removeValue(forKey: k) { context.delete(r) } }
+        }
         let base = (existing.values.map(\.position).max() ?? -1) + 1
         for rec in records {
             if let e = existing[rec.key] {

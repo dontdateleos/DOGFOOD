@@ -95,7 +95,7 @@ public struct Pillars {
     // MARK: sessions, the body, the targets
 
     /// A session as the fuel targets read it: logged, or planned from the week's plan.
-    struct FuelSession { var type: String; var distanceKm: Double?; var durationMin: Double?; var runType: String?; var focus: String?; var date: String; var timestamp: Double? }
+    struct FuelSession { var type: String; var distanceKm: Double?; var durationMin: Double?; var runType: String?; var focus: String?; var date: String; var timestamp: Double?; var slot: String? = nil }
     /// Every logged session, in the app's order.
     /// Every logged session as fuel reads it. Worked out once per Pillars (the day's targets, types
     /// and drains read it for every day of a week).
@@ -106,18 +106,29 @@ public struct Pillars {
             guard let o = records.object(k), let s = records.decode(k, as: Session.self) else { return nil }
             return (s, o)
         }
-        let order = Session.chronological(pairs.map(\.0)).map { s in pairs.firstIndex { $0.0.date == s.date && $0.0.timestamp == s.timestamp && $0.0.slot == s.slot && $0.0.type == s.type }! }
+        // Session.chronological's order, on the indices (two sessions alike in date, slot, time
+        // and kind stay two: looking each one up again found the first for both).
+        let order = pairs.indices.sorted { i, j in
+            let a = pairs[i].0, b = pairs[j].0
+            if a.date != b.date { return a.date < b.date }
+            if (a.slot ?? "") != (b.slot ?? "") { return (a.slot ?? "") < (b.slot ?? "") }
+            if (a.timestamp ?? 0) != (b.timestamp ?? 0) { return (a.timestamp ?? 0) < (b.timestamp ?? 0) }
+            return i < j
+        }
         return order.map { i in let (s, o) = pairs[i]
-            return FuelSession(type: s.type, distanceKm: s.distanceKm, durationMin: s.durationMin, runType: s.runType, focus: o.string("focus"), date: s.date, timestamp: s.timestamp) }
+            return FuelSession(type: s.type, distanceKm: s.distanceKm, durationMin: s.durationMin, runType: s.runType, focus: o.string("focus"), date: s.date, timestamp: s.timestamp, slot: s.slot) }
     }
-    /// fuelDaySessions: today's logged sessions, or else what is planned.
+    /// fuelDaySessions: the day's logged sessions, and, from today on, what is planned for the
+    /// slots not logged yet (a morning lift logged keeps the evening run's fuel and sweat in the
+    /// target). A logged session with no slot stands for the whole day, as before.
     func daySessions(_ d: String) -> [FuelSession] {
         let ss = logged.filter { $0.date == d }
-        if !ss.isEmpty { return ss }
+        if !ss.isEmpty && (d < day.today || ss.contains { ($0.slot ?? "").isEmpty }) { return ss }
+        let loggedSlots = Set(ss.compactMap(\.slot))
         var len = 50.0
         if let l = records.object("settings:trainingSetup")?.number("sessionLength"), l > 0 { len = l }
-        var out: [FuelSession] = []
-        for sl in ["am", "pm"] {
+        var out: [FuelSession] = ss
+        for sl in ["am", "pm"] where !loggedSlots.contains(sl) {
             guard let b = records.object("weekplan:\(d):\(sl)"), let type = b.string("type"), type != "rest" else { continue }
             let dt = b.object("details") ?? JSONObject()
             let dist = dt.number("distanceKm").flatMap { $0 != 0 ? $0 : nil }
@@ -193,7 +204,7 @@ public struct Pillars {
     func bodyFacts(_ d: String) -> (sex: String, heightCm: Double?, age: Double?) {
         var age: Double? = nil
         if let ys = records.string("settings:birthYear"), let y = Double(String(ys.prefix { $0.isNumber })) {
-            let a = Double(d.prefix(4))! - y
+            let a = (Double(d.prefix(4)) ?? y) - y
             if y > 1900 && a >= 14 && a <= 100 { age = a }
         }
         var height: Double? = nil
@@ -213,6 +224,13 @@ public struct Pillars {
         /// Water: the body's share, what today's training adds, and why in a few words
         /// ("95 min run at 24°"); empty when training adds nothing.
         public var waterBase = 2500.0, waterExtra = 0.0, waterWhy = ""
+        /// Your own calorie target (Settings) is below the floor the app would never go under
+        /// for your body: the screens can warn (the target itself is kept as you set it).
+        public var ownBelowFloor: Bool { calOwn && floor > 0 && cal < floor }
+        /// The warning's words, when there is one.
+        public var floorWarning: String? {
+            ownBelowFloor ? "Below your safe floor of \(groupedNumber(floor)) kcal. Eating this little for long can stall recovery." : nil
+        }
     }
     /* SWEAT. Water for training on top of the body's 30 ml/kg: 600 ml an hour of running (the
        old app's figure), more in the heat (a watch writes the weather with an outdoor workout:
@@ -352,7 +370,8 @@ public struct Pillars {
         return o
     }
     /// sleepNeed: the learned need (Signal.sleepNeed's range); 8 h until there is one.
-    public var sleepNeed: Double { Signal.sleepNeed(records.object("settings:sleepNeed")?.number("h")) }
+    public var sleepNeed: Double { Self.sleepNeed(records) }
+    public static func sleepNeed(_ records: RecordBag) -> Double { Signal.sleepNeed(records.object("settings:sleepNeed")?.number("h")) }
     /// The need as the sleep debt lines say it ("7.75 h a night"), and what follows while SleepNeed
     /// has not settled on it.
     public static func sleepNeedWords(_ records: RecordBag) -> (hours: String, learning: String) {
@@ -394,7 +413,7 @@ public struct Pillars {
         if let g = records.object("settings:bodyGoal")?.string("dir"), ["lose", "maintain", "gain"].contains(g) { o.goal = g }
         let pts = Self.weighIns(records).points.filter { $0.date >= Day.shift(day.today, -28) && $0.date <= day.today }
         guard pts.count >= 4, let x0 = Day.number(pts[0].date) else { return o }
-        let xs = pts.map { Double(Day.number($0.date)! - x0) }, ys = pts.map(\.weight), n = Double(xs.count)
+        let xs = pts.map { Double((Day.lenientNumber($0.date) ?? x0) - x0) }, ys = pts.map(\.weight), n = Double(xs.count)
         guard JS.round(xs.last!) >= 10 else { return o }
         let mx = xs.reduce(0, +) / n, my = ys.reduce(0, +) / n
         let sxx = xs.reduce(0) { $0 + ($1 - mx) * ($1 - mx) }

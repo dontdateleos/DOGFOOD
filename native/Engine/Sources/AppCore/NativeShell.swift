@@ -35,7 +35,7 @@ extension JSONValue {
     var jsNumber: Double {
         switch self {
         case .number(let n): return n.double
-        case .string(let s): let t = s.trimmingCharacters(in: .whitespaces); return t.isEmpty ? 0 : Double(t) ?? .nan
+        case .string(let s): let t = s.trimmingCharacters(in: .whitespaces); return t.isEmpty ? 0 : plainDecimal(t) ?? .nan
         case .bool(let b): return b ? 1 : 0
         case .null: return 0
         default: return .nan
@@ -243,7 +243,9 @@ public struct BedtimeAdvice: Equatable {
         let slope = sxx > 0 ? sxy / sxx : 0, r = sxx > 0 && syy > 0 ? sxy / (sxx * syy).squareRoot() : 0
         pred = slope > 0 && r > 0.15 ? max(0, min(100, JS.round(ms + slope * (need - mh)))) : nil
         func clock(_ m: Double) -> String {
-            String(format: "%02d:%02d", Int((m / 60).rounded(.down)) % 24, Int(JS.round(m.truncatingRemainder(dividingBy: 60))))
+            // Whole minutes first, then hours and minutes: 419.5 is 07:00, never 06:60.
+            let t = ((Int(JS.round(m)) % 1440) + 1440) % 1440
+            return String(format: "%02d:%02d", t / 60, t % 60)
         }
         self.bed = clock(bed); bedMin = bed; self.wake = clock(wake)
         self.need = need; self.overhead = JS.round(overhead)

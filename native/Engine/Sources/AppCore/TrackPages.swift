@@ -250,11 +250,12 @@ public struct MetricDetail {
             pts = entries.compactMap { e in e["durationHrs"].flatMap { $0.isNull ? nil : $0.lenientNumber }.map { Point(x: e.string("date") ?? "", y: $0) } }
         case .sleepDebt:
             let dn = entries.filter { e in (e["durationHrs"].map { !$0.isNull } ?? false) && e.string("date") != nil }
+            let need = Pillars.sleepNeed(records)
             for (ix, e) in dn.enumerated() {
-                let d = e.string("date")!
+                let d = e.string("date") ?? ""
                 var owed = 0.0
-                for f in dn[0...ix] where Day.between(f.string("date")!, d) <= 13 {
-                    let sh = 8 - (f.number("durationHrs") ?? 0)
+                for f in dn[0...ix] where Day.between(f.string("date") ?? "", d) <= 13 {
+                    let sh = need - (f.number("durationHrs") ?? 0)
                     owed += sh > 0 ? sh : sh * 0.5
                 }
                 pts.append(Point(x: d, y: JS.round(max(0, owed) * 10) / 10))
@@ -725,13 +726,13 @@ public struct BlockHistory: Equatable {
         }
         let p = PlanBridge.planner(records, content: content, today: day.today)
         let spans = p.blockSpans(day.today)
-        let anchor = Day.number(spans[0].start)!, len = p.blockLength * 7
+        let anchor = Day.lenientNumber(spans[0].start) ?? 0, len = p.blockLength * 7
         let dayNums = sessions.compactMap { Day.number($0.string("date") ?? "") }
         let earliest = dayNums.min() ?? anchor
         let firstIdx = min(0, Int((Double(earliest - anchor) / Double(len)).rounded(.down)))
         var ranges: [(idx: Int, start: Int, end: Int)] = []
         for k in stride(from: firstIdx, to: 0, by: 1) { ranges.append((k, anchor + k * len, anchor + (k + 1) * len)) }
-        for (i, sp) in spans.enumerated() { let st = Day.number(sp.start)!; ranges.append((i, st, st + sp.weeks * 7)) }
+        for (i, sp) in spans.enumerated() { let st = Day.lenientNumber(sp.start) ?? anchor; ranges.append((i, st, st + sp.weeks * 7)) }
         let nowIdx = spans.count - 1
         struct B { var idx: Int; var start: Int; var sessions: Int; var volume: Double; var top: [(String, Double)]; var current: Bool }
         var blocks: [B] = []

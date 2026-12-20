@@ -81,7 +81,9 @@ extension Plan.Planner {
                     let open = days.indices.filter { i in
                         let d = days[i]
                         let tagAreas = TTA[d.block["details"]["workoutTag"].text]
-                        return d.date >= today && !loggedDates.contains(d.date) && (tagAreas.truthy ? tagAreas : TTA["full_body"]).strs.contains(area)
+                        // A coach plan's session (planSessionId) counts towards the week but takes nothing.
+                        return d.date >= today && !loggedDates.contains(d.date) && !d.block["details"]["planSessionId"].truthy
+                            && (tagAreas.truthy ? tagAreas : TTA["full_body"]).strs.contains(area)
                     }.planSorted { a, b in
                         let h = hasArea(a) - hasArea(b)
                         return h != 0 ? h : slack(b) - slack(a)
@@ -129,6 +131,13 @@ extension Plan.Planner {
         for d in dates { seats.append((d, "am")); if multi { seats.append((d, "pm")) } }
         var blocks: [(date: String, slot: String, value: PV)] = []
         for d in weekDates() { for s in ["am", "pm"] { if let v = sget("weekplan:\(d):\(s)"), d >= today { blocks.append((d, s, v)) } } }
+        // A coach plan's session (planSessionId) stays on its day; the rest spread over the seats left.
+        let fixed = blocks.filter { $0.value["details"]["planSessionId"].truthy }
+        if !fixed.isEmpty {
+            seats.removeAll { s in fixed.contains { $0.date == s.date && $0.slot == s.slot } }
+            blocks.removeAll { $0.value["details"]["planSessionId"].truthy }
+            if blocks.isEmpty { return RebalanceResult(ok: false, message: "Coach sessions stay on their days") }
+        }
         if blocks.isEmpty || seats.count < blocks.count { return RebalanceResult(ok: false, message: "Not enough open days to rebalance") }
         for b in blocks { sdel("weekplan:\(b.date):\(b.slot)") }
         for (i, b) in blocks.enumerated() {

@@ -624,7 +624,11 @@ final class AppModel {
             }
         }
         activeObserver = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refreshModels() }
+            MainActor.assumeIsolated {
+                // Today's time zone for jet lag, and old today-only records out (AppCore DayOpen).
+                if let s = self { let w = DayOpen.writes(day: s.day, records: s.records); if !w.isEmpty { s.write(w, quiet: true) } }
+                self?.refreshModels()
+            }
         }
     }
     @ObservationIgnored private var clockTask: Task<Void, Never>? = nil

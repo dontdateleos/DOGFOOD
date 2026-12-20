@@ -99,11 +99,15 @@ public enum PersonalSync {
         if o.number("schema_version") != 1 { return "schema_version is \(o["schema_version"].map { JSONWriter.compact($0) } ?? "undefined"), this app reads 1" }
         if !isUUID(o.string("id")) { return "plan id is not a UUID" }
         guard let u = o.string("updated_at"), parseISO(u) != nil else { return "updated_at is missing" }
+        // Dates are bare calendar dates, as the plan's schema writes them; a timestamp or any other
+        // shape is refused here rather than placed on no day or on the wrong one.
+        if !isBareDate(o["start_date"]) { return "start_date is not a date (YYYY-MM-DD)" }
         guard let weeks = o.object("block")?.objects("weeks"), !weeks.isEmpty else { return "the block has no weeks" }
         for (wi, w) in weeks.enumerated() {
             guard let ss = w["sessions"]?.array else { return "week \(wi + 1) has no sessions list" }
             for sv in ss {
                 guard let s = sv.object, isUUID(s.string("id")) else { return "a session in week \(wi + 1) has no UUID" }
+                if !isBareDate(s["scheduled_date"]) { return "\"\(s.string("name") ?? "")\" has a scheduled_date that is not a date (YYYY-MM-DD)" }
                 let kind = s.string("kind") ?? ""
                 guard ["training", "mobility", "run"].contains(kind) else { continue }
                 if kind == "training" {
@@ -121,6 +125,13 @@ public enum PersonalSync {
             }
         }
         return nil
+    }
+
+    /// Missing or null, or a real date written YYYY-MM-DD.
+    static func isBareDate(_ v: JSONValue?) -> Bool {
+        guard let v, !v.isNull else { return true }
+        guard case .string(let s) = v else { return false }
+        return Day.isValid(s)
     }
 
     static func parseISO(_ s: String) -> Date? {

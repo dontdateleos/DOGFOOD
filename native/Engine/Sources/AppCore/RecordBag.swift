@@ -22,13 +22,31 @@ public struct RecordBag {
     public subscript(_ key: String) -> JSONValue? { values[key] }
     public mutating func set(_ key: String, _ value: JSONValue?) {
         // A changed bag keeps what it decoded for every other key; its copies keep all of theirs.
-        if !decoded.isEmpty { decoded = decoded.copy(dropping: key) }
+        // Always a cache of its own, even an empty one: a copy still holding the old value would
+        // otherwise fill the shared cache with it, and this bag would read the old value back.
+        decoded = decoded.copy(dropping: key)
+        if let value, !Self.readable(key, value) {
+            // A record whose date cannot be read (an old file, a restore, a row from outside):
+            // left out of what the screens see, never a crash. The store keeps it as it is.
+            if values.removeValue(forKey: key) != nil { keys.removeAll { $0 == key } }
+            return
+        }
         if let value {
             if values[key] == nil { keys.append(key) }
             values[key] = value
         } else if values.removeValue(forKey: key) != nil {
             keys.removeAll { $0 == key }
         }
+    }
+
+    /// False for a dated key whose date is not a real date, and for a dated record whose own
+    /// "date" is text that is not one (a timestamp, "", "17/06/2026"). Anything else that should
+    /// be a date and is not is read by Day's total helpers.
+    static func readable(_ key: String, _ value: JSONValue) -> Bool {
+        if KeyCatalog.hasBadDate(key) { return false }
+        if case .object(let o) = value, case .string(let d)? = o["date"], !KeyCatalog.isRealDate(d),
+           KeyCatalog.family(of: key).pattern.contains("<date>") { return false }
+        return true
     }
 
     public func object(_ key: String) -> JSONObject? { values[key]?.object }

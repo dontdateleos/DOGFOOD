@@ -5,7 +5,8 @@ import Foundation
      - a skill ladder's rung ("Pull-up: …") whose skill is not an active goal;
      - jumps, throws and sprints (library category power) while hypertrophy is the first goal;
      - lower-body accessories and sport prehab riding on an upper, push or pull day.
-   A block that would be left with no lifts is left as it is. Each touched day's mirror
+   A block that would be left with no lifts is left as it is, and so is a coach plan's session
+   (details.planSessionId). Each touched day's mirror
    (planned_session) is worked out again. Returns how many lifts went. */
 extension Plan.Planner {
     @discardableResult
@@ -38,6 +39,8 @@ extension Plan.Planner {
             let date = String(parts[1])
             if date <= today { continue }
             guard var b = sget(k), b.isObj, b["type"] == "strength", b["details"].isObj, b["details"]["exercises"].isArr else { continue }
+            // A session the coach sent is the coach's: left exactly as it came.
+            if b["details"]["planSessionId"].truthy { continue }
             let tag = b["details"]["workoutTag"].truthy ? b["details"]["workoutTag"].text : ""
             let all = b["details"]["exercises"].arr
             let keep = all.filter { ex in

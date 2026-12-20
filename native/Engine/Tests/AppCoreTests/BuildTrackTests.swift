@@ -101,7 +101,7 @@ final class BuildTrackTests: XCTestCase {
         XCTAssertEqual(h.bars.last, 12)
         let rows = t.rows
         XCTAssertEqual(rows.map(\.title), ["Charge", "Resting HR", "Sleep", "Sleep debt \u{00B7} 14 days", "Weight", "Body fat"])
-        XCTAssertEqual(rows.map(\.value), ["12", "53", "7", "6.8", "65.6", "23.8"])
+        XCTAssertEqual(rows.map(\.value), ["12", "53", "7", "3.8", "65.6", "23.8"])
         XCTAssertEqual(rows.map { $0.delta?.text }, ["\u{2191} 1.3", "\u{2191} 0.4", "\u{2013}", "\u{2191} 0.1", nil, nil])
         XCTAssertEqual(rows.map { $0.delta?.good }, [true, false, false, false, nil, nil])
         XCTAssertEqual(t.performance.map(\.title), ["Strength score", "VO2 max", "Running", "Deep Squat"])

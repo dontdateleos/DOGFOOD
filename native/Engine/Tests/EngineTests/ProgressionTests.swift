@@ -50,4 +50,14 @@ final class ProgressionTests: XCTestCase {
         XCTAssertEqual(sm["repLow"], Progression.smallMuscleRepRange.repLow); XCTAssertEqual(sm["repHigh"], Progression.smallMuscleRepRange.repHigh)
         XCTAssertEqual((c["SMALL_SHOULDER_RE"] as? [String: String])?["regex"], Progression.smallShoulder.pattern)
     }
+
+    // First week back with a lift lighter than one jump: never "0kg".
+    func testReintroNeverSuggestsZero() throws {
+        let ex = try JSONDecoder().decode(PlannedExercise.self, from: Data(#"{"name":"Made-up Squat","area":"quads_knees","sets":3,"repLow":10,"repHigh":15}"#.utf8))
+        let hist = try JSONDecoder().decode([Progression.Logged].self, from: Data(#"[{"date":"2026-04-20","weight":1,"reps":12,"sets":3}]"#.utf8))
+        let got = Progression.suggest(ex, focusKey: nil, history: hist, context: .init(today: "2026-06-17"), library: Spec.library)
+        XCTAssertEqual(got.action, "reintroduce")
+        XCTAssertEqual(got.weight, 1)
+        XCTAssertFalse(got.note?.contains(" 0kg") ?? true, got.note ?? "")
+    }
 }

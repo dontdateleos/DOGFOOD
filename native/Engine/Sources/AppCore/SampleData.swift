@@ -17,12 +17,11 @@ import StoreCore
    millisecond time (numbers and 13-digit strings between 2017 and 2036, as in injury ids and
    training:<date>:<ms> keys) moves by the same number of days. */
 public enum SampleData {
-    public static let flag = "settings:sampleMode"
+    public static let flag = SampleKeys.flag
     public static let resource = "backup-sample"
 
     public static func isOn(_ records: RecordBag) -> Bool {
-        guard let s = records.string(flag) else { return false }
-        return s == "1" || s == "true"
+        SampleKeys.isOn(records[flag])
     }
 
     /// The link shows on an empty first run only: nothing this phone would back up.
@@ -33,16 +32,14 @@ public enum SampleData {
     /// Keys of the sample that are not brought in: this phone's own state in the sample (backup
     /// bookkeeping, display, Health and reminder switches, the install's id), so the phone keeps
     /// its own look and nothing turns on by itself.
-    static let leftOut: Set<String> = ["installKey", "dev", "shell2:off", "firstLightSeen", "mind:run", "df_sess0",
-                                       "settings:updateValidator", "settings:healthWrite", "settings:healthWriteDenied",
-                                       "settings:weekRecap", "settings:lowChargeMornings"]
+    static let leftOut = SampleKeys.leftOut
     static func keep(_ k: String) -> Bool {
         if leftOut.contains(k) || k.hasPrefix("logdraft:") || k.hasPrefix("logging:") { return false }
         return !phoneOwn(k)
     }
     /// This phone's own display and device settings: the backup's device-only keys, appearance.
     static func phoneOwn(_ k: String) -> Bool {
-        k.hasPrefix("appearance:") || CloudBackup.device.firstMatch(in: k, range: NSRange(k.startIndex..., in: k)) != nil
+        SampleKeys.phoneOwn(k)
     }
 
     /// The sample's last day: its newest night (entry:YYYY-MM-DD).
@@ -86,7 +83,7 @@ public enum SampleData {
     /// Clear: every record goes (what was logged on top of the sample too) but this phone's own
     /// display and device settings and the switches the sample leaves alone; the flag goes too.
     public static func clearWrites(_ records: RecordBag) -> [(key: String, value: JSONValue?)] {
-        records.keys.filter { $0 == flag || !(phoneOwn($0) || leftOut.contains($0)) }.map { (key: $0, value: nil) }
+        records.keys.filter(SampleKeys.cleared).map { (key: $0, value: nil) }
     }
 
     // MARK: the move

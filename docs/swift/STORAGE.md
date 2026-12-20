@@ -369,7 +369,7 @@ backups via `storage.list('')` unless device-only). **D** = device-only (not clo
 | `settings:lastExport` | W D | `{at ISO}` | drop |
 | `settings:updateValidator` | W | `{etag, lastModified, version}` web self-update | drop |
 | `settings:disclaimer` | L D | `1` once accepted | carry (or re-ask) |
-| `settings:tzByDate` | L | `{date: minutes east of UTC}` last 21 days | drop |
+| `settings:tzByDate` | L | `{date: minutes east of UTC}` last 21 days | migrate (written on each open by AppCore DayOpen; jet lag) |
 | `settings:nativeHealthLastSync` | L D | ISO string | drop |
 | `settings:nativeHealthAuth` | L D | auth version string | drop |
 | `settings:healthWriteDenied` | L D | `1` | drop |

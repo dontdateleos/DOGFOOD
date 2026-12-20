@@ -16,8 +16,7 @@ import StoreCore
    JSON.stringify writes it, a bare string as it is. So both apps can share one account. */
 public enum CloudBackup {
     /// Device-only keys never leave the phone (the old app's DEVICE pattern).
-    static let device = try! NSRegularExpression(pattern:
-        "^(sync|bk|studio|eyes|testdata|ui|debug|tmp|snapshot):|^settings:(disclaimer|haptics|nativeHealth|nativeHealthLastSync|nativeHealthAuth|appleHealthSync|healthWeightSeen|workoutReminders|bedtimeReminder|lastExport|hrvSource|textSize|sampleMode)$")
+    static let device = SampleKeys.device
 
     /// Account backup waits while sample data is on (SampleData): no pass, no push.
     public static func paused(_ records: RecordBag) -> Bool { SampleData.isOn(records) }
@@ -159,6 +158,13 @@ public enum CloudBackup {
         }
     }
 
+    /// When a record says it was written (epoch ms in its own timestamp, updatedAt or at), if it does.
+    static func ownTime(_ v: JSONValue) -> Double? {
+        guard let o = v.object else { return nil }
+        for k in ["updatedAt", "timestamp", "at"] { if let t = o.number(k), t > 1.5e12, t < 4.1e12 { return t } }
+        return nil
+    }
+
     /// What to do on the first link when both the phone and the account have data.
     public enum LinkMode: String, Sendable { case merge, account, device }
 
@@ -185,8 +191,21 @@ public enum CloudBackup {
             remote = []
             for k in records.keys where synced(k) { state.ts[k] = Stamp(nowMs, false) }
         case .merge:
+            // Keep both on a first link: nothing here has a stamp yet, so the account's copy is not
+            // known to be newer. A record on both sides with different values keeps the phone's
+            // (and sends it up) unless the phone's copy carries its own time and the account's row
+            // is later; a deleted marker never deletes a record that is live here (it goes back up).
             let have = Set(remote.map(\.k))
-            for r in remote { if let w = state.apply(r, to: &bag) { writes.append(w); n += 1 } }
+            var phoneWins = Set<String>()
+            for r in remote {
+                if synced(r.k), let mine = records[r.k] {
+                    let differs = r.deleted || r.v != BackupFile.storageString(for: mine)
+                    let accountNewer = !r.deleted && (ownTime(mine).map { (parseISO(r.updatedAt) ?? 0) > $0 } ?? false)
+                    if differs && !accountNewer { phoneWins.insert(r.k); continue }
+                }
+                if let w = state.apply(r, to: &bag) { writes.append(w); n += 1 }
+            }
+            for k in phoneWins { state.ts[k] = Stamp(nowMs, false) }
             for k in records.keys where synced(k) && state.ts[k] == nil { state.ts[k] = Stamp(have.contains(k) ? 0 : nowMs, false) }
         }
         state.uid = uid
