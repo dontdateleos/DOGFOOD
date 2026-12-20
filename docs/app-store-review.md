@@ -56,22 +56,6 @@ from a server.
 for Account & backup, and CryptoKit (AES-GCM) and CommonCrypto (PBKDF2) to seal the backup. Encryption
 built into iOS is exempt, so no export documents are needed.
 
-## Subscriptions (Uptempo Plus)
-
-- Auto-renewable subscriptions in one group, "Uptempo Plus": Monthly A$14.99 with a 7-day free
-  trial, Annual A$119.99 with a 14-day free trial (introductory offers set in App Store Connect).
-  Purchases are made and handled by Apple through StoreKit; the app stores no payment details.
-- The paywall (Settings › Uptempo Plus) shows, above the button, the trial length, the price it
-  renews at and how often, that it renews automatically, and "Cancel anytime in Settings › Apple ID
-  › Subscriptions, at least 24 hours before it renews." Under it: Restore purchases, Redeem code,
-  Terms (Apple's standard licence agreement) and Privacy (the Privacy Policy URL), as guideline
-  3.1.2 asks.
-- In this build nothing is locked behind the subscription (AppCore `PlusGate`, policy off); the
-  reviewer can buy, restore and manage with a sandbox account. Add to the reviewer notes:
-  "Uptempo Plus can be tested with any sandbox Apple ID from Settings › Uptempo Plus. All features
-  are available without subscribing in this version."
-- App Privacy: purchases add nothing to declare (Apple processes them; the app sends nothing).
-
 ## Notes for the reviewer
 
 The current notes for 2.0, with the rest of the store page, are in `docs/appstore/listing.md`.

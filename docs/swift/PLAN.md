@@ -690,22 +690,3 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   the old app's buildChange) have Accept (Undo) and Turn down, and the coach is told. State in
   `pm.sync.state` (`PersonalSync.State`, reads older saves), no longer cleared by `pm.cutTrim1`.
   App: `CoachRun.swift`, `CoachPage.swift`, SyncClient's coach requests. 400 tests.
-- 2026-12-20: **Uptempo Plus (StoreKit 2), nothing locked.** One group "Uptempo Plus": Monthly
-  `com.touringgroup.dogfood.plus.monthly` A$14.99 (7-day trial), Annual `…plus.annual` A$119.99
-  (14-day trial), Australian storefront; trials are App Store introductory offers read from
-  `Product.subscription?.introductoryOffer` and `isEligibleForIntroOffer`, never written in the app.
-  `PlusStore` (App/PlusStore.swift; not `Store`, the data module) starts at launch: loads the
-  products, listens to `Transaction.updates`, reads `Transaction.currentEntitlements` (verified,
-  unrevoked, unexpired), finishes transactions, buy (pending, cancelled, unverified handled),
-  Restore (`AppStore.sync`), Redeem code (`AppStore.presentOfferCodeRedeemSheet(in:)`).
-  `PaywallView` (App/PaywallView.swift): Annual pre-selected with "Save X%" from the real prices,
-  "A$10.00/mo, billed A$119.99/yr", the trial, renewal and cancel lines above the button ("Start
-  14-day free trial" / "Subscribe"), Restore purchases, Redeem code, Terms, Privacy; Reduce Motion
-  and VoiceOver. Settings gets one row, `PlusSettingsRow` ("Not subscribed" → paywall, "Active ·
-  renews 12 Jan" → Apple's manage sheet). AppCore `Paywall.swift`: the words and sums, `PlusStatus`,
-  and `PlusGate` (policy `.off`; `.hardAfterTrial`, `.freeCore` and where each hooks in are written
-  above it). `native/StoreKit/Uptempo.storekit` (both products, trials, a 1-month code, AUD) is the
-  Pacemade scheme's StoreKit configuration (project.yml `storeKitConfiguration`, run from Xcode).
-  Shot `paywall`: simctl launches don't use the StoreKit file, so it shows made-up A$ plans (Debug).
-  docs/LAUNCH.md has the App Store Connect steps; docs/app-store-review.md the subscription notes.
-  8 tests (397).

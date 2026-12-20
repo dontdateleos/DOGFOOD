@@ -26,9 +26,6 @@ options:
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
-# Files in the project that belong to no target (the StoreKit file the scheme runs with).
-fileGroups:
-  - StoreKit
 packages:
   Engine:
     path: Engine
@@ -42,11 +39,7 @@ targets:
   Pacemade:
     type: application
     platform: iOS
-    # Run from Xcode, the simulator sells Uptempo Plus from this StoreKit file (both products,
-    # their trials and a launch offer code, priced in A$ on the Australian storefront), with no
-    # App Store Connect or sandbox account needed. Release builds and simctl launches ignore it.
-    scheme:
-      storeKitConfiguration: StoreKit/Uptempo.storekit
+    scheme: {}
     sources:
       - path: App
       # SessionActivityAttributes, compiled into the app and the widget alike.
