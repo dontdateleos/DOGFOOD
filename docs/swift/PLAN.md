@@ -788,3 +788,4 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   Fuel: +250 ml on Nutrition. Levels opens Skills; the Body page gone. Practise on a mobility skill opens
   the stretch log on its rung (AppCore SkillPractice). 436 tests.
 - 2026-12-20: polish. The kg wheel goes finer (1.25, 0.5 or 0.25) when a logged weight is off the plate steps, so opening it never moves the weight. The widget line ends at the usual bedtime (`bedAt`: median bedClock of the last 14 nights, else wake + 16 h), labelled with its time.
+- 2026-12-20: build 2.0 (1289) uploaded to TestFlight: the 13 fewer-taps changes, widget D, kg wheel and bedtime polish.
