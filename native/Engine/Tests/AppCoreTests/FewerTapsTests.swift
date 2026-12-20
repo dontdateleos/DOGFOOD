@@ -38,4 +38,35 @@ final class FewerTapsTests: XCTestCase {
         lift.sets[1].done = true
         XCTAssertTrue(LogSheet.liftSetBest(lift, records: TrainTests.records, before: "2026-06-17"))
     }
+
+    // Item 3: one change fills the later sets not yet ticked.
+    func testSetValueFillsLaterUnticked() {
+        var l = LogSheet(TrainTests.today)
+        l.lifts[1].sets = [LogSheet.SetRow(reps: 8, weight: 40, done: true), LogSheet.SetRow(reps: 8, weight: 40, done: false),
+                           LogSheet.SetRow(reps: 8, weight: 40, done: true), LogSheet.SetRow(reps: 8, weight: 40, done: false)]
+        l.setValue(lift: 1, set: 1, field: "kg", 42.5)
+        XCTAssertEqual(l.lifts[1].sets.map(\.weight), [40, 42.5, 40, 42.5])
+        l.setValue(lift: 1, set: 0, field: "reps", 6)
+        XCTAssertEqual(l.lifts[1].sets.map(\.reps), [6, 6, 8, 6])
+        // A warm-up set fills only warm-up sets.
+        var w = LogSheet.SetRow(reps: 5, weight: 20, done: false); w.warm = true
+        l.lifts[1].sets.insert(w, at: 0)
+        l.setValue(lift: 1, set: 0, field: "kg", 25)
+        XCTAssertEqual(l.lifts[1].sets.map(\.weight), [25, 40, 42.5, 40, 42.5])
+        // Out of range: nothing.
+        l.setValue(lift: 9, set: 0, field: "kg", 1)
+        l.setValue(lift: 1, set: 9, field: "kg", 1)
+        XCTAssertEqual(l.lifts[1].sets.count, 5)
+    }
+
+    func testKgWheel() {
+        var l = LogSheet(TrainTests.today)
+        let w = l.kgWheel(lift: 0)
+        XCTAssertEqual(w.step, l.plateJump)
+        XCTAssertEqual(w.unit, "kg")
+        XCTAssertGreaterThanOrEqual(w.max, 200)
+        XCTAssertEqual(w.label(w.start("107.5")), "107.5")
+        l.lifts[0].sets[0].weight = 180
+        XCTAssertEqual(l.kgWheel(lift: 0).max, 360)
+    }
 }

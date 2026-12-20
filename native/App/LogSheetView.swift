@@ -14,8 +14,8 @@ struct LogSheetView: View {
     @State private var morphAt: Date? = nil
     @State private var sheet: LogSheet?
     @State private var openedAt = Date()
-    @State private var editing: (lift: Int, set: Int, field: String)? = nil
-    @State private var editText = ""
+    /// A set's kg or reps on the wheel (kg by the plate jump); the change fills the later sets.
+    @State private var wheel: WheelRequest? = nil
     @State private var rest: RestTimer?
     @State private var restClosed = false
     /// A rest length picked from the presets (restPicked): every set's rest uses it from then on.
@@ -258,11 +258,7 @@ struct LogSheetView: View {
                 }
             }
         }
-        .alert(editing?.field == "kg" ? "Kg" : "Reps", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
-            TextField("", text: $editText).keyboardType(.decimalPad)
-            Button("Done") { commitEdit() }
-            Button("Cancel", role: .cancel) { editing = nil }
-        }
+        .wheelPicker($wheel)
     }
 
     // MARK: the top: back, Hurt something, the session's name and clock
@@ -331,7 +327,7 @@ struct LogSheetView: View {
         app.logSlot = slot
         app.logType = nil
         rest = nil; restClosed = false; summary = nil; jump = nil; moreOpen = nil; openRow = nil
-        undoSet = nil; note = nil; pick = nil; removed = nil; typeMenu = nil; editing = nil
+        undoSet = nil; note = nil; pick = nil; removed = nil; typeMenu = nil; wheel = nil
         let t = app.logToday
         let st = makeSheet()
         sheet = st; drillFigs = Self.figures(st)
@@ -612,7 +608,7 @@ struct LogSheetView: View {
     }
 
     /// "+ Add set · Swap · How-to" as links, and the lift's ⋯ for the rarer things (warm-up sets,
-    /// Same as set 1, superset, tags, remove), as the old app's st-acts and lf-menu.
+    /// superset, tags, remove), as the old app's st-acts and lf-menu.
     private func liftActions(_ li: Int, _ l: LogSheet.Lift, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 18) {
@@ -636,7 +632,6 @@ struct LogSheetView: View {
                 VStack(spacing: 0) {
                     Rule(theme: theme)
                     if sheet?.canWarm(lift: li) == true { menuRow("Add warm-up sets", theme) { change { $0.addWarmupSets(lift: li) }; moreOpen = nil } }
-                    if l.sets.count > 1 { menuRow("Same as set 1", theme) { change { $0.sameAsFirst(lift: li) }; moreOpen = nil } }
                     if sheet?.pairOf(lift: li) != nil {
                         menuRow("Unpair superset", theme) { change { _ = $0.toggleSuperset(lift: li) }; moreOpen = nil }
                     } else if sheet?.canPair(lift: li) == true {
@@ -796,7 +791,7 @@ struct LogSheetView: View {
         .buttonStyle(.studio)
         .accessibilityLabel(spoken)
         .accessibilityValue(text == "\u{2013}" ? "empty" : "\(text) \(unit)")
-        .accessibilityHint("Double tap to type")
+        .accessibilityHint("Double tap to pick. Later sets not yet done follow it.")
     }
 
     private func logBar(_ s: LogSheet, _ n: (lift: Int, set: Int), _ theme: Theme) -> some View {
@@ -990,16 +985,16 @@ struct LogSheetView: View {
         writeDraft(s)
     }
     private func startEdit(_ li: Int, _ si: Int, _ field: String, _ v: Double?) {
-        editText = v.map(fmt) ?? ""
-        editing = (li, si, field)
+        guard let s = sheet else { return }
+        let w: Wheel = field == "kg" ? s.kgWheel(lift: li) : Wheel.reps
+        let text: String = v.map(fmt) ?? ""
+        wheel = WheelRequest(wheel: w, field: text) { t in commitWheel(li, si, field, t, was: v) }
     }
-    private func commitEdit() {
-        guard let e = editing, var s = sheet else { return }
-        let v = Double(editText.replacingOccurrences(of: ",", with: "."))
-        if e.field == "kg" { s.lifts[e.lift].sets[e.set].weight = v } else { s.lifts[e.lift].sets[e.set].reps = v }
-        sheet = s
-        editing = nil
-        writeDraft(s)
+    /// The wheel's value into the set, and every later set of the lift not yet ticked.
+    private func commitWheel(_ li: Int, _ si: Int, _ field: String, _ t: String, was: Double?) {
+        let v: Double? = Double(t)
+        if v == was { return }
+        change { $0.setValue(lift: li, set: si, field: field, v) }
     }
     /// The draft as it stands; logging:<date> only the first time (it is when the session started).
     private func writeDraft(_ s: LogSheet) {

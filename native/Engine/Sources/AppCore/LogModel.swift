@@ -550,6 +550,24 @@ extension LogSheet {
         let best = bestKg(l.name, records: records, before: day)
         return l.sets.contains { $0.done && !$0.warm && isNewBest(weight: $0.weight, best: best) }
     }
+    /// Changing one set's kg or reps fills every later set of the lift not yet ticked (warm-up
+    /// sets keep their own).
+    public mutating func setValue(lift li: Int, set si: Int, field: String, _ v: Double?) {
+        guard lifts.indices.contains(li), lifts[li].sets.indices.contains(si) else { return }
+        let isKg = field == "kg"
+        let warm = lifts[li].sets[si].warm
+        for j in lifts[li].sets.indices where j == si || (j > si && !lifts[li].sets[j].done && lifts[li].sets[j].warm == warm) {
+            if isKg { lifts[li].sets[j].weight = v } else { lifts[li].sets[j].reps = v }
+        }
+    }
+    /// The kg wheel for a lift: by the plate jump, from 0 to well past the heaviest set.
+    public func kgWheel(lift li: Int) -> Wheel {
+        let jump = plateJump > 0 ? plateJump : 2.5
+        let top = lifts.indices.contains(li) ? (lifts[li].sets.compactMap(\.weight).max() ?? 0) : 0
+        let maxKg = Swift.max(200, (top * 2 / jump).rounded(.up) * jump)
+        return Wheel(title: "Kg", min: 0, max: maxKg, step: jump, decimals: jump == jump.rounded() ? 0 : 2, unit: "kg")
+    }
+
     /// The best load logged for a lift before `day` (loadExerciseHistory's bestBefore carried to
     /// the last session: the heaviest exercise weight in any earlier strength session), 0 when
     /// there is none. Names match as the web's exHistKey does: trimmed, lower case.
