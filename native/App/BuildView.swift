@@ -798,8 +798,6 @@ struct ProgramView: View {
     @Environment(AppModel.self) private var app
     @State private var p: ProgramSetup? = nil
     @State private var more = false
-    /// The date picked for Unavailable, until Add.
-    @State private var offPick: Date? = nil
     @State private var toast: String? = nil
     /// The last Rebalance / Top up / Clear, to put back (offerWeekUndo), and what it was.
     @State private var undo: (label: String, entries: [(key: String, value: JSONValue?)])? = nil
@@ -882,7 +880,7 @@ struct ProgramView: View {
                     .accessibilityLabel("Deload, about 50% volume")
                     .accessibilityAddTraits(setup.deload ? [.isSelected] : [])
                 }
-                // One More: the planner's options, Weeks and Unavailable, then Rebalance, Top up, Clear.
+                // One More: the planner's options and Weeks, then Rebalance, Top up, Clear.
                 DisclosureRow(theme: theme, title: "More", open: more) { withAnimation(Motion.collapse.animation) { more.toggle() } }
                     .padding(.top, 24)
                 if more {
@@ -923,8 +921,8 @@ struct ProgramView: View {
         }
     }
 
-    /// More's Weeks select (1, 4 or 8 weeks) and Unavailable: a date and Add, which marks the day
-    /// off (dayoff:<date>) so the planner leaves it empty; this week's are listed with a × to undo.
+    /// More's Weeks select (1, 4 or 8 weeks), and this week's days already marked off (dayoff:<date>)
+    /// with a × to clear. Marking a day off lives in Day options.
     private func weeksAndDaysOff(_ setup: ProgramSetup, _ theme: Theme) -> some View {
         let off = ProgramMore.unavailable(day: app.day, records: app.records)
         return VStack(alignment: .leading, spacing: 0) {
@@ -941,38 +939,7 @@ struct ProgramView: View {
             }
             .foregroundStyle(theme.ink).frame(height: 45)
             Rule(theme: theme)
-            HStack(spacing: 10) {
-                Text("UNAVAILABLE").studio(11, 500).frame(width: 98, alignment: .leading)
-                ZStack {
-                    VStack(spacing: 0) {
-                        HStack {
-                            Text(offPick.map { ProgramMore.dateWords(AppDay.dayString($0, app.day.timeZone), today: app.day.today) } ?? "dd/mm/yyyy")
-                                .studio(16, 400).foregroundStyle(theme.ink.opacity(offPick == nil ? 0.75 : 1))
-                            Spacer()
-                            Image(systemName: "calendar").font(.system(size: 13, weight: .medium)).foregroundStyle(theme.ink).accessibilityHidden(true)
-                        }
-                        .padding(.horizontal, 10).frame(height: 34)
-                        Rectangle().fill(theme.ink.opacity(0.45)).frame(height: 1)
-                    }
-                    // The system's date picker, nearly invisible over the field: a tap opens its calendar.
-                    DatePicker("Date you are unavailable", selection: Binding(get: { offPick ?? Date(timeIntervalSince1970: app.day.nowMs / 1000) }, set: { offPick = $0 }),
-                               displayedComponents: .date)
-                        .labelsHidden().environment(\.timeZone, app.day.timeZone).environment(\.locale, Locale(identifier: "en_AU")).colorMultiply(.clear).opacity(0.02)
-                }
-                .frame(maxWidth: .infinity)
-                Button {
-                    guard let d = offPick else { return }
-                    let ds = AppDay.dayString(d, app.day.timeZone)
-                    app.write([ProgramMore.dayOff(ds, nowMs: app.day.nowMs)])
-                    offPick = nil
-                    show("\(ProgramMore.dateWords(ds, today: app.day.today)) marked unavailable")
-                } label: {
-                    Text("ADD").kicker().foregroundStyle(theme.ink)
-                        .frame(width: 72, height: 48).overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).contentShape(Capsule())
-                }
-                .buttonStyle(.studio)
-            }
-            .foregroundStyle(theme.ink).frame(height: 48)
+            // Days already marked off, each with a × to clear (skipping a day lives in Day options).
             if !off.isEmpty {
                 HStack(spacing: 6) {
                     Text("Unavailable:").studio(13, 500)
