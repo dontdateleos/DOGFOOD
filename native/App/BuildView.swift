@@ -3,8 +3,8 @@ import AppCore
 import Engine
 import StoreCore
 
-/* Plan (Tab.build; the tab was called Build): Body guide at the top, then three tabs (Segments,
-   the switch every tab uses). Overview: Goal, This week, Block and Weight as tiles, Next up, Edit
+/* Plan (Tab.build; the tab was called Build): Body guide at the top, then three tabs (UnderlineTabs,
+   drawn as the Charge · Sleep chips). Overview: Goal, This week, Block and Weight as tiles, Next up, Edit
    goals and Program; the goal tile opens the main goal as the figure (where you are, how close,
    its history as bars with the goal line, or the finish line once reached) with the other goals.
    Skills: a card per ladder with Practise, the mobility test, room for more. Body: open injuries,
@@ -71,10 +71,10 @@ struct BuildView: View {
                     }
                     .buttonStyle(.studio).padding(.leading, 20).padding(.top, -6).rise(0)
                     let pt = PlanTiles(screen: s, records: app.records)
-                    Segments(theme: theme, labels: ["Overview", "Skills", "Body"], selected: app.planTab) { i in
+                    UnderlineTabs(theme: theme, tab: .build, labels: ["Overview", "Skills", "Body"], selected: app.planTab) { i in
                         app.planTab = i; app.markFresh()
                     }
-                    .padding(.horizontal, gutter).padding(.top, 22).rise(1)
+                    .padding(.horizontal, gutter).padding(.top, 26).rise(1)
                     .accessibilityLabel("Plan")
                     Group {
                         switch app.planTab {

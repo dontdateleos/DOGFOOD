@@ -38,7 +38,7 @@ struct PillarTop: View {
                 }
             }
             .padding(.leading, gutter).padding(.top, 14)
-            DaySeg(theme: theme, tab: tab, week: $week).padding(.leading, 256).padding(.top, 4)
+            DaySeg(theme: theme, tab: tab, week: $week).padding(.leading, 258).padding(.top, 10)
         }
         // Laid out to the point (the pill sits at 258): stays at the default text size.
         .dynamicTypeSize(.large)
@@ -46,42 +46,37 @@ struct PillarTop: View {
     }
 }
 
-/// The switch every tab uses (Plan's Overview · Skills · Body, and Today · Week): a soft track,
-/// the chosen part a solid pill. Compact for Today · Week in the header row.
-struct Segments: View {
+/// Underlined words to switch between views (Plan's Overview · Skills · Body), drawn as the
+/// Charge · Sleep chips are.
+struct UnderlineTabs: View {
     let theme: Theme
+    let tab: Tab
     let labels: [String]
     let selected: Int
-    var compact = false
-    /// The chosen pill's colour (ink unless the band would swallow it).
-    var fill: Color? = nil
     let pick: (Int) -> Void
     var body: some View {
-        let on = fill ?? theme.ink
-        HStack(spacing: 0) {
+        HStack(alignment: .top, spacing: 20) {
             ForEach(labels.indices, id: \.self) { i in
-                let sel = i == selected
+                let on = i == selected
+                let mark = theme.mode == .black ? theme.accent(tab) : theme.ink
                 Button { pick(i) } label: {
-                    Text(labels[i]).studio(compact ? 11.5 : 13, 500)
-                        .foregroundStyle(sel ? (theme.mode == .black ? Color(hex: 0x0B0B0B) : theme.paper) : theme.ink.opacity(0.7))
-                        .frame(maxWidth: .infinity).frame(height: compact ? 24 : 36)
-                        .background(Capsule().fill(sel ? on : .clear))
-                        // A 44 pt tall target.
-                        .padding(.vertical, compact ? 10 : 4).contentShape(Rectangle()).padding(.vertical, compact ? -10 : -4)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(labels[i]).studio(12, 500, tracking: 0.24).lineBox(14.4)
+                            .foregroundStyle(on ? mark : theme.ink).opacity(on ? 1 : 0.8)
+                        Rectangle().fill(on ? mark : .clear).frame(height: 2).padding(.top, 4)
+                    }
+                    .fixedSize()
+                    .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
                 }
                 .buttonStyle(.studio)
                 .accessibilityLabel(labels[i])
-                .accessibilityAddTraits(sel ? [.isSelected] : [])
+                .accessibilityAddTraits(on ? [.isSelected] : [])
             }
         }
-        .padding(compact ? 3 : 4)
-        .background(Capsule().fill(theme.ink.opacity(0.1)))
-        .dynamicTypeSize(.large)
-        .accessibilityElement(children: .contain)
     }
 }
 
-/// Today / Week, in the header row of Train, Fuel and Recover.
+/// Today / Week: a hairline pill, the open half filled.
 struct DaySeg: View {
     @Environment(AppModel.self) private var app
     let theme: Theme
@@ -90,11 +85,27 @@ struct DaySeg: View {
     /// The pill's colour when the band's own would vanish (Train's first run in Black).
     var edge: Color? = nil
     var body: some View {
-        Segments(theme: theme, labels: ["Today", "Week"], selected: week ? 1 : 0, compact: true,
-                 fill: edge ?? (theme.mode == .black ? theme.accent(tab) : theme.ink)) { i in
-            week = i == 1; app.markFresh()
+        let edge = self.edge ?? (theme.mode == .black ? theme.accent(tab) : theme.ink)
+        HStack(spacing: 0) {
+            ForEach(["Today", "Week"], id: \.self) { w in
+                let on = (w == "Week") == week
+                Button { week = (w == "Week"); app.markFresh() } label: {
+                    Text(w.uppercased()).studio(10, 500, tracking: 1)
+                        .foregroundStyle(on ? (theme.mode == .black ? Color(hex: 0x0B0B0B) : theme.paper) : theme.ink)
+                        .frame(width: w == "Today" ? 57 : 51, height: 20)
+                        .background(Capsule().fill(on ? edge : .clear))
+                        // A 44 pt tall target round the 20 pt pill.
+                        .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
+                }
+                .buttonStyle(.studio)
+                .accessibilityLabel(w)
+                .accessibilityAddTraits(on ? [.isSelected] : [])
+            }
         }
-        .frame(width: 112)
+        .padding(1)
+        .overlay(Capsule().strokeBorder(edge, lineWidth: 1))
+        .dynamicTypeSize(.large)
+        .accessibilityElement(children: .contain)
         .accessibilityLabel("Today or week")
     }
 }
