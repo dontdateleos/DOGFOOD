@@ -67,8 +67,9 @@ struct TrainView: View {
                 trainRows(theme).rise(4)
                 logStrip(theme)
                 }
-                // The strip sits on the floating button's line once the page is at its end (.log-strip runs to the foot).
-                Spacer(minLength: TrainMore.strip(app.today) != nil ? 68 : 120)
+                // The strip sits on the floating button's line once the page is at its end (.log-strip runs to the foot);
+                // without it, room for the floating button under the last row.
+                Spacer(minLength: footRoom)
             }
             .padding(.top, topInset)
             // The page's place in the scroll, on every change (scrollTo included), for the sticky bar.
@@ -112,6 +113,9 @@ struct TrainView: View {
                 .transition(.opacity)
         }
     }
+
+    /// Space under the page: the strip's line, or enough that the floating button never covers the last row.
+    private var footRoom: CGFloat { TrainMore.strip(app.today) != nil ? 68 : 180 }
 
     /// logFab: once the hero's button has gone under the top, the button floats bottom right
     /// (Start, Resume, Edit, Log). Held on a planned lift not yet started, it logs the session as

@@ -79,6 +79,7 @@ struct LogSheetView: View {
                     }
                     .scrollIndicators(.hidden)
                     .ignoresSafeArea(edges: .top)
+                    .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.train), height: geo.safeAreaInsets.top).ignoresSafeArea(edges: .top) }
                     .onChange(of: jump?.lift) { _, li in
                         guard let li else { return }
                         withAnimation(reduce ? nil : Motion.collapse.animation) { proxy.scrollTo("lift-\(li)", anchor: .top) }

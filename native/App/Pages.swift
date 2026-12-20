@@ -54,6 +54,7 @@ struct BigPage<Content: View>: View {
                     BandBackground(color: theme.bandOf(band), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
                 }
             }
+            .overlay(alignment: .top) { StatusBarStrip(color: theme.bandOf(band), height: topInset) }
             .scrollIndicators(.hidden)
             .onAppear {
                 guard let id = scrollTo else { return }
@@ -98,6 +99,9 @@ struct SheetPage<Content: View>: View {
                     }
                     .padding(.top, -geo.safeAreaInsets.top)
                 }
+            }
+            .overlay(alignment: .top) {
+                StatusBarStrip(color: theme.bandOf(band), height: geo.safeAreaInsets.top).offset(y: -geo.safeAreaInsets.top)
             }
             .scrollIndicators(.hidden)
             .onAppear {
@@ -222,6 +226,18 @@ struct RowChevron: View {
     var body: some View {
         ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
             .frame(width: 18, height: 18)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The band's colour behind the status bar, so a page's words never scroll under the clock.
+/// At rest it matches the band beneath it; laid over the top of a scroll view that reaches the top edge.
+struct StatusBarStrip: View {
+    let color: Color
+    let height: CGFloat
+    var body: some View {
+        color.frame(height: max(0, height)).frame(maxWidth: .infinity)
+            .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 }
