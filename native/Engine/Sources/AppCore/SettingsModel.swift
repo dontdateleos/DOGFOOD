@@ -50,7 +50,7 @@ public struct SettingsScreen {
     public func rows(_ page: String) -> [Row] {
         switch page {
         case "devices":
-            return [Row("health", "Connect devices", healthConnected ? "Apple Health connected" : "none connected"),
+            return [Row("health", "Devices", healthConnected ? "Apple Health connected" : "none connected"),
                     Row("push", "How hard to push", Self.goalProfiles.first { $0.key == goalProfile }?.label ?? "Balanced"),
                     Row("bodymetrics", "Body metrics", "Height \u{00B7} year born \u{00B7} body fat")]
         case "display":

@@ -7,7 +7,7 @@ import StoreCore
 /* APPLE HEALTH, read the way the current app's HealthBridge reads it (ios/App/App/
    HealthBridgePlugin.swift: the same types, the same per-day fields, the same queries, copied
    from it), then merged into the records by AppCore's HealthMerge as syncNativeHealthOnce does.
-   Settings > Connect devices > Apple Health connects it; it reads again each time the app opens.
+   Settings > Devices & recovery > Devices > Apple Health connects it; it reads again each time the app opens.
    HealthKit never says whether reading was allowed: a refused type reads back empty. Connecting
    also asks to save the workouts logged here (HealthWriter.swift), as the old app's does. */
 @MainActor @Observable
