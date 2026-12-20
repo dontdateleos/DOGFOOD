@@ -105,6 +105,12 @@ extension View {
     /// The smallest capitals (a label under a figure, a chip's second line): 10 pt, 500, spaced 1.0.
     func micro() -> some View { self.font(Inter.font(10, 500)).tracking(1.0) }
 
+    /// A callout: a thin rule down the left, the words 11 pt in from it (as Weight's and Blocks' notes).
+    func calloutRule(_ theme: Theme) -> some View {
+        self.padding(.leading, 11)
+            .overlay(alignment: .leading) { Rectangle().fill(theme.line).frame(width: 2) }
+    }
+
     /// `.frame(height:)` that gives way when the phone's text is bigger than the default (LineBox).
     func lineBox(_ height: CGFloat, alignment: Alignment = .center) -> some View { modifier(LineBox(height: height, alignment: alignment)) }
 }

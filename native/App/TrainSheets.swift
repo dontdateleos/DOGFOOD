@@ -314,8 +314,8 @@ struct DayOptionsSheet: View {
                     Text(n).studio(16, 400).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(theme.ink)
-                .padding(16)
-                .overlay(Rectangle().strokeBorder(theme.line, lineWidth: 1))
+                .padding(.vertical, 6)
+                .calloutRule(theme)
                 .padding(.top, 8)
             }
             ScrollView {

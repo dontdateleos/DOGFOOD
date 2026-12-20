@@ -570,9 +570,8 @@ struct LogSheetView: View {
                     }
                 }
                 .foregroundStyle(theme.ink)
-                .padding(.horizontal, 15)
                 .frame(height: 38)
-                .overlay(Rectangle().strokeBorder(theme.line, lineWidth: 1))
+                .calloutRule(theme)
                 .padding(.top, 18)
             }
             liftActions(li, l, theme).padding(.top, 6)

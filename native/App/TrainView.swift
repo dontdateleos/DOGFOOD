@@ -197,7 +197,7 @@ struct TrainView: View {
                     else { app.write(TrainMore.revertAdjustment(today: app.day.today)) }
                     app.showToast("Back to as planned")
                 } label: {
-                    // .s2-alert: a pale pink (#FFF0F6) in White, a faint lift with a top rule in Black.
+                    // A callout with the thin left rule, as every note in the app.
                     HStack(spacing: 14) {
                         Image(systemName: "bolt.fill").font(.system(size: 18)).frame(width: 22).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
@@ -207,9 +207,8 @@ struct TrainView: View {
                         Spacer(minLength: 0)
                     }
                     .foregroundStyle(theme.ink)
-                    .padding(.vertical, 11).padding(.horizontal, 14).frame(minHeight: 44)
-                    .background(theme.mode == .black ? Color.white.opacity(0.06) : Color(hex: 0xFFF0F6))
-                    .overlay(alignment: .top) { if theme.mode == .black { Rectangle().fill(Color.white.opacity(0.14)).frame(height: 1) } }
+                    .padding(.vertical, 6).frame(minHeight: 44)
+                    .calloutRule(theme)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.studio)
