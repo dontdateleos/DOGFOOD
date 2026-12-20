@@ -540,7 +540,7 @@ struct DisclaimerCard: View {
                 Text("Stop and get advice if you feel chest pain, dizziness or unusual pain. Full terms and privacy: Settings › About › Legal.")
                     .studio(13, 500).foregroundStyle(theme.ink.opacity(0.75))
                     .fixedSize(horizontal: false, vertical: true).padding(.top, 10)
-                PillButton(title: "I understand", theme: theme, height: 48, fullWidth: true) {
+                PillButton(title: "I understand", theme: theme, size: .wide) {
                     app.write([(key: "settings:disclaimer", value: .object(JSONObject([("__raw", .string("1"))])))])
                 }
                 .padding(.top, 24)

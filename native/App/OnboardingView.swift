@@ -98,7 +98,7 @@ struct OnboardingPanel: View {
                 Text("optional, for strength standards").studio(12.5, 500).foregroundStyle(theme.ink.opacity(0.7))
             }
             .padding(.top, 10)
-            PillButton(title: "Build my first week", theme: theme, height: 46) { build() }.padding(.top, 26)
+            PillButton(title: "Build my first week", theme: theme) { build() }.padding(.top, 26)
             Text("You can change this plan later further down this screen, or in Settings.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 14)
             if let r = result { Text(r).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 10) }
             Text("All of it changeable afterwards.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.6)).padding(.top, 16)

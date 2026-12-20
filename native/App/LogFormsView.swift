@@ -190,7 +190,7 @@ struct StretchLogPanel: View {
                 }
                 .frame(height: 2).padding(.top, 10)
                 if let main = c.buttons.first(where: \.main) {
-                    PillButton(title: main.title, theme: theme, height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) { act(main.act) }
+                    PillButton(title: main.title, theme: theme, size: .wide) { act(main.act) }
                         .padding(.top, 18)
                 }
                 HStack(spacing: 0) {

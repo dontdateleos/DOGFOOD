@@ -134,7 +134,7 @@ struct BuildView: View {
                 .buttonStyle(.studio).accessibilityLabel("Next up, \(n). Open skills")
             }
             HStack(spacing: 10) {
-                PillButton(title: b.goals.isEmpty ? "Set a goal" : "Edit goals", theme: theme, padding: 18) { app.buildPage = .goals }
+                PillButton(title: b.goals.isEmpty ? "Set a goal" : "Edit goals", theme: theme) { app.buildPage = .goals }
                 OutlinePill(title: "Program", theme: theme) { app.buildPage = .program }
             }
             .padding(.top, 6)
@@ -221,7 +221,7 @@ struct BuildView: View {
             meter(k.fill, theme).padding(.top, 10)
             Text(k.next).studio(13, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 9)
             if let f = k.forecast { Text(f + ".").studio(13, 500).opacity(0.85).padding(.top, 3) }
-            PillButton(title: "Practise", theme: theme, height: 38, padding: 18) { openSkill(k.category, k.key) }.padding(.top, 12)
+            PillButton(title: "Practise", theme: theme, size: .compact) { openSkill(k.category, k.key) }.padding(.top, 12)
         }
         .foregroundStyle(theme.ink).padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -422,7 +422,7 @@ struct BuildView: View {
             Text("No goal yet.").studio(40, 300, tracking: -1.2).padding(.top, 10)
             Text("Set one and Plan shows how close you are, with a date once the trend allows.").studio(14, 500).opacity(0.88)
                 .fixedSize(horizontal: false, vertical: true).padding(.top, 12)
-            PillButton(title: "Set a goal", theme: theme, padding: 18) { app.buildPage = .goals }.padding(.top, 18)
+            PillButton(title: "Set a goal", theme: theme) { app.buildPage = .goals }.padding(.top, 18)
         }
         .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 86)
     }
@@ -893,7 +893,7 @@ struct ProgramView: View {
                     .accessibilityAddTraits(setup.deload ? [.isSelected] : [])
                 }
                 .padding(.horizontal, 18)
-                PillButton(title: "Generate", theme: theme, height: 48, tracking: 1.65, fullWidth: true) { generate(setup) }
+                PillButton(title: "Generate", theme: theme, size: .wide) { generate(setup) }
                     .padding(.top, 35)
                 Button { withAnimation(Motion.collapse.animation) { moreWeeks.toggle() } } label: {
                     Text("MORE " + (moreWeeks ? "\u{25B4}" : "\u{25BE}")).studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink).frame(maxWidth: .infinity)
@@ -1146,7 +1146,7 @@ struct GoalsView: View {
                         .buttonStyle(.studio).padding(.top, 8)
                     }
                 }
-                PillButton(title: "Save goals", theme: theme, height: 48, tracking: 1.65, fullWidth: true) {
+                PillButton(title: "Save goals", theme: theme, size: .wide) {
                     // saveGoalsFromForm: the goals with the skill goals standing today, first targets
                     // for goals without one, timelines, then the days ahead planned again.
                     let r = GoalSave.save(list, day: app.day, records: app.records, content: app.content)

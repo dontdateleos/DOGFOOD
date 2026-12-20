@@ -54,7 +54,7 @@ struct SkillPageView: View {
                     Rule(theme: theme)
                     ForEach(b.lanes.indices, id: \.self) { i in lane(b, b.lanes[i], theme) }
                     // #saveFunctionBtn: the goals and both pickers, saved together.
-                    PillButton(title: "Save skill goals", theme: theme, height: 40, padding: 16, size: 12, tracking: 1.08) { save(b) }
+                    PillButton(title: "Save skill goals", theme: theme, size: .compact) { save(b) }
                         .padding(.top, 38)
                     // #goalResult takes no room until a save writes to it.
                     if !result.isEmpty {

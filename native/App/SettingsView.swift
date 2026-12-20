@@ -185,7 +185,7 @@ struct SettingsView: View {
         page("Backup & data", theme) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Copies all your data, to move or keep.").studio(14, 500).foregroundStyle(theme.ink)
-                PillButton(title: "Export all data", theme: theme, height: 48, padding: 24, size: 11.5, tracking: 2.3) {
+                PillButton(title: "Export all data", theme: theme) {
                     // The share sheet, as the old app's Backup plugin: Files, iCloud Drive, AirDrop or Mail.
                     if let d = app.exportData() {
                         ShareSheet.share(d, filename: "dogfood-backup-\(app.day.today).json") { saved in
@@ -309,7 +309,7 @@ struct SettingsView: View {
                 }
                 .padding(.top, 8)
                 Text(bmNote ?? BodyMetrics.note(r, today: today)).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
-                PillButton(title: "Save", theme: theme, height: 48, padding: 24, size: 11.5, tracking: 2.3) {
+                PillButton(title: "Save", theme: theme) {
                     guard let w = BodyMetrics.save(height: bmHeight, bodyFat: bmFat, records: r, today: today) else { show("Enter your height"); return }
                     app.write([w]); bmNote = nil; show("Body metrics updated")
                 }
@@ -366,14 +366,14 @@ struct SettingsView: View {
                     if HealthWriter.shared.denied {
                         Text("Health is not letting Uptempo save workouts. Turn on Workouts and Active Energy in the Health app \u{2192} your profile \u{2192} Apps \u{2192} Uptempo.").studio(13.5, 400)
                     }
-                    PillButton(title: h.busy ? "Reading\u{2026}" : "Read Apple Health now", theme: theme, height: 40, padding: 18) {
+                    PillButton(title: h.busy ? "Reading\u{2026}" : "Read Apple Health now", theme: theme, size: .compact) {
                         Task { let say = await h.sync(app, days: 14); show(say ?? "Read Apple Health") }
                     }
                     }
                 } else {
                     Text("Apple Health").studio(13.5, 500)
                     Text("Let Uptempo read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your Oura and Garmin apps put there. It fills days you have not logged yourself, and saves the workouts you log here to Health so they count toward your rings.").studio(13.5, 400)
-                    PillButton(title: "Connect Apple Health", theme: theme, height: 40, padding: 18) {
+                    PillButton(title: "Connect Apple Health", theme: theme, size: .compact) {
                         Task { await h.connect(); if h.connected { await h.sync(app, days: 30) } }
                     }
                 }
@@ -492,7 +492,7 @@ struct SettingsView: View {
                     accountField("Password (8+ characters)", $password, secure: true, theme).padding(.top, 6)
                     if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(Color(hex: 0xC0392B)).padding(.top, 8) }
                     HStack(spacing: 0) {
-                        PillButton(title: "Sign in", theme: theme, height: 48, padding: 50, size: 11.5, tracking: 2.3) { Task { await accountSignIn(create: false) } }
+                        PillButton(title: "Sign in", theme: theme) { Task { await accountSignIn(create: false) } }
                         Spacer()
                         Button { Task { await accountSignIn(create: true) } } label: {
                             Text("Create account").studio(15, 500).underline().foregroundStyle(theme.ink)

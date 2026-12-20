@@ -106,7 +106,7 @@ struct RecoverView: View {
             } else {
                 InsightLine(text: s.insight(c, health: HealthReader.shared.connected), mark: h.band, theme: theme).frame(minHeight: 23.2).padding(.top, 24).heroIntro(2)
             }
-            PillButton(title: h.button, theme: theme, padding: 18) {
+            PillButton(title: h.button, theme: theme) {
                 switch h.button {
                 case "See why": app.sheet = .why
                 case "Edit night": app.sheet = .checkin(editNight: true)
@@ -154,7 +154,7 @@ struct RecoverView: View {
                 Text(l).studio(15, 500).lineSpacing(2).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
             }
             if let b = button {
-                PillButton(title: b, theme: theme, height: 38, padding: 22, action: action).padding(.top, 16)
+                PillButton(title: b, theme: theme, size: .compact, action: action).padding(.top, 16)
             }
         }
         .accessibilityElement(children: .contain)

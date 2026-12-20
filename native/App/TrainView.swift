@@ -271,9 +271,9 @@ struct TrainView: View {
             HStack(spacing: 10) {
                 if c.isReview {
                     // A report is not a recommendation: Done closes it and keeps nothing.
-                    PillButton(title: "Done", theme: theme, height: 38, padding: 22) { withAnimation(Motion.sheetOut.animation) { _ = doneReviews.insert(c.title) } }
+                    PillButton(title: "Done", theme: theme, size: .compact) { withAnimation(Motion.sheetOut.animation) { _ = doneReviews.insert(c.title) } }
                 } else {
-                PillButton(title: c.type == "return_break" ? "Yes, I was ill" : "Accept", theme: theme, height: 38, padding: 22) { decide(c, accepted: true) }
+                PillButton(title: c.type == "return_break" ? "Yes, I was ill" : "Accept", theme: theme, size: .compact) { decide(c, accepted: true) }
                 Button { decide(c, accepted: false) } label: {
                     Text(c.type == "return_break" ? "NO" : "DISMISS").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
                         .padding(.horizontal, 22).frame(height: 38)
@@ -300,7 +300,7 @@ struct TrainView: View {
                 Text(l).studio(17, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
             }
             HStack(spacing: 10) {
-                PillButton(title: primary, theme: theme, height: 38, padding: 22, action: onPrimary)
+                PillButton(title: primary, theme: theme, size: .compact, action: onPrimary)
                 Button(action: onSecondary) {
                     Text(secondary.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
                         .padding(.horizontal, 22).frame(height: 38)

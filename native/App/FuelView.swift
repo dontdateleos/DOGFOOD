@@ -36,7 +36,7 @@ struct FuelView: View {
                         .padding(.horizontal, gutter).padding(.top, 36).heroIntro(0).rise(1)
                     // No horizontal scroll here (it would fight the tab swipe): chips past the width shrink.
                     HStack(spacing: 8) {
-                        PillButton(title: hydra ? "Add water" : "Log meal", theme: theme, padding: 18) { app.sheet = hydra ? .water : .meal }
+                        PillButton(title: hydra ? "Add water" : "Log meal", theme: theme) { app.sheet = hydra ? .water : .meal }
                             .fixedSize().layoutPriority(1)
                         ForEach(quick(hydra), id: \.label) { q in QuickChip(label: q.label, theme: theme, action: q.tap) }
                     }

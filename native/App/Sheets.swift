@@ -656,7 +656,7 @@ struct CheckInView: View {
                      : "Let Apple Health fill this in: your sleep, wake time and resting heart rate from your Oura and Garmin.")
                     .studio(13, 400).foregroundStyle(theme.dim).padding(.top, 8)
                 if !health.connected {
-                    PillButton(title: "Connect Apple Health", theme: theme, height: 36, padding: 16) {
+                    PillButton(title: "Connect Apple Health", theme: theme, size: .compact) {
                         Task { await health.connect(); await health.sync(app) }
                     }
                     .padding(.top, 10)

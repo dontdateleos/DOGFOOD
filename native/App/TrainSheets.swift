@@ -166,7 +166,7 @@ struct TagsSheet: View {
             Text("MOVEMENT").studio11dim(theme).padding(.top, 12)
             Picker("Movement", selection: $movement) { ForEach(movements, id: \.key) { Text($0.label).tag($0.key) } }
                 .pickerStyle(.menu).tint(theme.ink)
-            PillButton(title: "Save", theme: theme, height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) { save(area, movement) }
+            PillButton(title: "Save", theme: theme, size: .wide) { save(area, movement) }
                 .padding(.top, 22)
         }
     }
@@ -207,8 +207,7 @@ struct InjuryCheckSheet: View {
                 }
                 .padding(.top, 12)
             }
-            PillButton(title: TrainMore.injuryButton(items, picks: picks.isEmpty ? items.map(\.last) : picks), theme: theme,
-                       height: 40, padding: 0, size: 12, tracking: 1.44, fullWidth: true) {
+            PillButton(title: TrainMore.injuryButton(items, picks: picks.isEmpty ? items.map(\.last) : picks), theme: theme, size: .wide) {
                 let r = TrainMore.saveInjuryCheck(items, picks: picks, flags: flags, records: app.records, day: app.day)
                 app.write(r.writes)
                 close()
@@ -354,7 +353,7 @@ struct DayOptionsSheet: View {
                         Rule(theme: theme)
                     }
                     if o.startAsPlanned {
-                        PillButton(title: "Start as planned", theme: theme, height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) {
+                        PillButton(title: "Start as planned", theme: theme, size: .wide) {
                             close(); app.openLogAnySlot()
                         }
                         .padding(.top, 18)
@@ -638,7 +637,7 @@ struct InjuryPlanSheet: View {
                 }
                 .frame(maxHeight: 420)
                 .scrollBounceBehavior(.basedOnSize)
-                PillButton(title: offer.button, theme: theme, height: 45, size: 12, tracking: 0, fullWidth: true) { finish(offer.swaps > 0 ? "apply" : "ok") }
+                PillButton(title: offer.button, theme: theme, size: .wide) { finish(offer.swaps > 0 ? "apply" : "ok") }
                     .padding(.top, 26)
                 Button { finish("no") } label: {
                     Text("Not now".uppercased()).studio(10, 500).foregroundStyle(theme.ink)

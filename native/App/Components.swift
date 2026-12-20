@@ -98,24 +98,36 @@ struct Rule: View {
     var body: some View { Rectangle().fill(theme.line).frame(height: 1) }
 }
 
+/// The three pill sizes: compact (in a card or a row), standard, wide (a sheet's full-width save).
+enum PillSize {
+    case compact, standard, wide
+    var height: CGFloat {
+        switch self {
+        case .compact: return 38
+        case .standard: return 42
+        case .wide: return 54
+        }
+    }
+    var textSize: CGFloat { self == .wide ? 13 : 11 }
+    var tracking: CGFloat { self == .wide ? 1.56 : 0.99 }
+    var fullWidth: Bool { self == .wide }
+}
+
 /// The black pill: ink with paper words (paper with ink words in Black), capitals, letter-spaced.
 struct PillButton: View {
     let title: String
     let theme: Theme
-    var height: CGFloat = 42
-    var padding: CGFloat = 22
-    var size: CGFloat = 11
-    var tracking: CGFloat = 0.99
-    var fullWidth = false
+    var size: PillSize = .standard
     let action: () -> Void
+    private var maxWidth: CGFloat? { size.fullWidth ? .infinity : nil }
     var body: some View {
         Button(action: action) {
             Text(title.uppercased())
-                .studio(size, 500, tracking: tracking)
+                .studio(size.textSize, 500, tracking: size.tracking)
                 .foregroundStyle(theme.paper)
-                .padding(.horizontal, padding)
-                .frame(maxWidth: fullWidth ? .infinity : nil)
-                .frame(height: height)
+                .padding(.horizontal, 22)
+                .frame(maxWidth: maxWidth)
+                .frame(height: size.height)
                 .background(Capsule().fill(theme.ink))
         }
         .buttonStyle(.studioPill)

@@ -387,8 +387,7 @@ struct LogSheetView: View {
                 Text("What the stages mean".uppercased()).studio(12, 500, tracking: 0.96)
             }
             .foregroundStyle(theme.ink).padding(.top, 17)
-            PillButton(title: isPrepDone(list) ? "\(st.name) done ✓" : "Mark \(st.name.lowercased()) done", theme: theme,
-                       height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) { markPrepDone(list) }
+            PillButton(title: isPrepDone(list) ? "\(st.name) done ✓" : "Mark \(st.name.lowercased()) done", theme: theme, size: .wide) { markPrepDone(list) }
                 .padding(.top, 22)
         }
         .padding(.horizontal, gutter)
@@ -485,7 +484,7 @@ struct LogSheetView: View {
                 .padding(.top, 30)
             }
             restRow(theme).padding(.top, 24)
-            PillButton(title: "Save", theme: theme, height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) { save() }
+            PillButton(title: "Save", theme: theme, size: .wide) { save() }
                 .padding(.top, 28)
         }
         .padding(.horizontal, gutter)
@@ -986,7 +985,7 @@ struct LiftSummaryView: View {
             .frame(height: 130).padding(.top, 24).padding(.bottom, 6)
             if let c = s.caption { Text(c).studio(11, 300).foregroundStyle(theme.dim) }
             Spacer()
-            PillButton(title: s.button, theme: theme, height: 54, padding: 0, size: 13, tracking: 1.56, fullWidth: true) { done() }
+            PillButton(title: s.button, theme: theme, size: .wide) { done() }
             Text("Tap anywhere to skip").studio(11, 300).foregroundStyle(theme.dim).frame(maxWidth: .infinity).padding(.top, 10)
         }
         .foregroundStyle(theme.ink)

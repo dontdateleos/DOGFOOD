@@ -85,7 +85,7 @@ struct PaywallView: View {
                 ForEach(m.terms, id: \.self) { t in termLine(t, theme) }
             }
             .padding(.top, 18)
-            PillButton(title: buttonTitle(m), theme: theme, height: 50, size: 12, fullWidth: true) { buy(m.selectedID) }
+            PillButton(title: buttonTitle(m), theme: theme, size: .wide) { buy(m.selectedID) }
                 .disabled(busy || Self.shot)
                 .padding(.top, 16)
             if let n = note { noteLine(n, theme) }

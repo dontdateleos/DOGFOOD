@@ -107,7 +107,7 @@ struct CoachPage: View {
             ForEach(CoachKey.Scope.allCases, id: \.self) { s in
                 scopeRow(s, theme)
             }
-            PillButton(title: making ? "Making\u{2026}" : "Make a key", theme: theme, height: 44, padding: 28) { make() }
+            PillButton(title: making ? "Making\u{2026}" : "Make a key", theme: theme) { make() }
                 .padding(.top, 12)
                 .disabled(making)
         }
@@ -147,7 +147,7 @@ struct CoachPage: View {
                 .padding(.top, 8)
             Text(CoachKey.pasteLine(rawScope)).studio(13, 500).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
             HStack(spacing: 8) {
-                PillButton(title: "Copy", theme: theme, height: 38, padding: 22) { copy(r) }
+                PillButton(title: "Copy", theme: theme, size: .compact) { copy(r) }
                 small("Done", theme) { raw = nil }
             }
             .padding(.top, 12)
@@ -224,7 +224,7 @@ struct CoachPage: View {
                 Text(l).studio(13, 400).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
             }
             HStack(spacing: 8) {
-                PillButton(title: "Accept", theme: theme, height: 38, padding: 22) { app.coachAcceptPlan() }
+                PillButton(title: "Accept", theme: theme, size: .compact) { app.coachAcceptPlan() }
                 small("Not now", theme) { app.coachSnooze(); app.showToast("It stays here") }
             }
             .padding(.top, 14)
@@ -258,7 +258,7 @@ struct CoachPage: View {
             }
             HStack(spacing: 8) {
                 if c.bad == nil {
-                    PillButton(title: "Accept", theme: theme, height: 38, padding: 22) { answer(row, accept: true) }
+                    PillButton(title: "Accept", theme: theme, size: .compact) { answer(row, accept: true) }
                 }
                 small("Turn down", theme) { answer(row, accept: false) }
             }
