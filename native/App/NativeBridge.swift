@@ -107,14 +107,19 @@ enum NativeBridge {
     /// The day the Low Charge note last went (device state: notifications are this phone's).
     static let lowChargeDayKey = "pm.lowChargeDay"
 
-    /// Pull to refresh on Recover and Fuel: Apple Health read now (waiting out a read already
+    /// Pull to refresh on every tab: Apple Health read now (waiting out a read already
     /// under way), then Charge, the widget and the reminders from what came in.
     static func pullRefresh(_ app: AppModel) async {
         let h = HealthReader.shared
         var waited = 0
         while h.busy && waited < 40 { try? await Task.sleep(for: .milliseconds(250)); waited += 1 }
-        if let say = await h.sync(app, days: 3) { app.showToast(say) }
+        let said = await h.sync(app, days: 3)
+        // The coach's plan and the backup too, so a pull on any tab brings everything in.
+        await app.coachRun(force: true)
+        _ = await app.backupRun()
         refresh(app, now: true)
+        // The spinner can sit under a tab's band, so the pull always says it finished.
+        app.showToast(said ?? "Up to date")
     }
 
     static var sharedDefaults: UserDefaults { UserDefaults(suiteName: WidgetSnapshot.group) ?? .standard }

@@ -82,6 +82,8 @@ struct BuildView: View {
                 }
             }
             .scrollIndicators(.hidden).contourScroll()
+            // Pull down: Apple Health, the coach and the backup checked now.
+            .refreshable { await NativeBridge.pullRefresh(app) }
           }
         }
         .background(theme.paper)

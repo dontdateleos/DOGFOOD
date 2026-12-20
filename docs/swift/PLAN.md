@@ -879,3 +879,4 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-20: Sign-outs: the session token is refreshed only while the app is open (inside a background task), the Keychain updates in place, and a session the Keychain refused is kept for the run. Coach plans and changes are accepted on Train's card (Accept / Not now or Turn down, See it all opens Settings › Coach).
 - 2026-12-20: Log sheet: set rows follow the finger on a swipe, Delete grows behind, a tick at the 150 pt line and the row slides away on release; done sets get a light shade and ink numbers.
 - 2026-12-20: Log set row fits narrow phones and large text: the range column and number boxes shrink first, the tick keeps its size.
+- 2026-12-20: Pull to refresh on every tab (Train, Plan, Progress added): Apple Health, the coach and the backup, with an "Up to date" toast since the spinner can sit under the band.

@@ -95,6 +95,8 @@ struct TrainView: View {
         .trainScrollOffset { sc.y = $0 }
         .onPreferenceChange(HeroButtonKey.self) { sc.heroY = $0 }
         .scrollIndicators(.hidden).contourScroll()
+            // Pull down: Apple Health, the coach and the backup checked now.
+            .refreshable { await NativeBridge.pullRefresh(app) }
         .background(theme.paper)
         .overlay(alignment: .bottom) { if firstRun { Colophon(theme: theme).padding(.bottom, 40) } }
         .overlay(alignment: .top) { if !firstRun { ScrollGated(sc: sc) { stickyBar(theme, scrolled: $0.y) } } }
