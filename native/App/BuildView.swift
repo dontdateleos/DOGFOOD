@@ -326,7 +326,6 @@ struct BuildView: View {
     /// "01  GOALS" with a link on the right, as Progress heads its groups.
     private func head(_ n: Int, _ title: String, link: String? = nil, _ theme: Theme, action: (() -> Void)? = nil) -> some View {
         HStack(spacing: 18) {
-            Text(String(format: "%02d", n)).studio(11, 500, tracking: 1.32).opacity(0.7)
             Text(title.uppercased()).studio(11, 500, tracking: 1.32)
             Spacer(minLength: 8)
             if let link, let action {
@@ -1301,10 +1300,7 @@ struct RunStartPanel: View {
         let f = far ?? saved.far, o = often ?? saved.often
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 23) {
-                    Text("01").studio(11, 500, tracking: 0.99).opacity(0.7)
-                    Text("Running starting point").studio(11, 500, tracking: 0.99)
-                }
+                Text("Running starting point".uppercased()).studio(11, 500, tracking: 0.99)
                 Text("so the plan starts where you are, not where a beginner is").studio(11, 500, tracking: 0.11)
             }
             // Everything at the sheet's gutter, the head's rules included.

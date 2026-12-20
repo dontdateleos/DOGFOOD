@@ -374,7 +374,6 @@ private struct DriversPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .trailing, spacing: 6) {
                 HStack(spacing: 16) {
-                    Text("01").studio(11, 500, tracking: 0.99).opacity(0.7)
                     Text("WHAT\u{2019}S MOVING YOUR SCORE").studio(11, 500, tracking: 0.99)
                         .padding(.horizontal, 12).frame(height: 20)
                         .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))

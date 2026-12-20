@@ -157,10 +157,7 @@ struct TrackView: View {
         let shown = s.shown(pick).rawValue
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(gs, id: \.1) { g in
-                HStack(spacing: 18) {
-                    Text(g.0).studio(11, 500, tracking: 1.32).opacity(0.7)
-                    Text(g.1.uppercased()).studio(11, 500, tracking: 1.32)
-                }
+                Text(g.1.uppercased()).studio(11, 500, tracking: 1.32)
                 .foregroundStyle(theme.ink).padding(.top, 38).padding(.bottom, 13)
                 ForEach(g.2, id: \.title) { r in
                     row(r, selected: r.key == shown, theme) {
