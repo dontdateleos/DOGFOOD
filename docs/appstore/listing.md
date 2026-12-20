@@ -50,7 +50,7 @@ APPLE HEALTH
 Uptempo reads sleep, heart rate, blood oxygen, workouts, steps, body measurements and nutrition. It writes only the sessions you log, and you can switch that off.
 
 PRIVATE BY DESIGN
-No ads. No tracking. No analytics. Your data stays on your iPhone. Account & backup is optional: if you turn it on, the backup is encrypted on your phone with a key from your password, so nobody else can read it, us included. Export or erase everything from Settings.
+Your data stays on your iPhone. Account & backup is optional: if you turn it on, the backup is encrypted on your phone with a key from your password, so nobody else can read it, us included. Export or erase everything from Settings.
 
 Also: a home screen widget for today's Charge, session reminders, a note on low Charge mornings, and White and Studio Black themes.
 
