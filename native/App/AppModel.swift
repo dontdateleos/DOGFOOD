@@ -33,6 +33,8 @@ final class AppModel {
     /// A skill page opened from Plan's Skills (back goes to Plan, not Body), and the ladder to open on it.
     var skillFromPlan = false
     var skillOpen: String? = nil
+    /// Practise on a mobility skill: the stretch log opens with this skill row at the top.
+    var stretchSeed: JSONObject? = nil
     /// The mobility test, open over Plan (its one home: Plan › Skills & tests).
     var planAssessing = false
     /// Screenshots: Plan the week opens with More open, scrolled to its buttons.
@@ -757,6 +759,12 @@ final class AppModel {
         logDate = date; logSlot = slot
         logType = records.object("weekplan:\(date):\(slot)")?.string("type")
         logStage = firstLogStage()
+        logOpen = true
+    }
+    /// A logged session corrected in place (Progress' Edit): its day, slot and kind, on the lifts.
+    func openLog(date: String, slot: String, type: String) {
+        logDate = date; logSlot = slot; logType = type
+        logStage = type == "strength" ? .lifts : firstLogStage()
         logOpen = true
     }
     func openLog(date: String, type: String) { logDate = date; logType = type; logSlot = nil; logStage = firstLogStage(); logOpen = true }

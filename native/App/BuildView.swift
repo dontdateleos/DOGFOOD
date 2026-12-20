@@ -22,7 +22,6 @@ struct BuildView: View {
         Group {
             switch app.buildPage {
             case .block: BlockPageView(topInset: topInset)
-            case .body: BodyPageView(topInset: topInset)
             case .skills(let c): SkillPageView(category: c, topInset: topInset)
             case .goal: goalPage(s, theme)
             default: main(s, theme)
@@ -211,7 +210,7 @@ struct BuildView: View {
             meter(k.fill, theme).padding(.top, 10)
             Text(k.next).studio(13, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 9)
             if let f = k.forecast { Text(f + ".").studio(13, 500).opacity(0.85).padding(.top, 3) }
-            PillButton(title: "Practise", theme: theme, size: .compact) { openSkill(k.category, k.key) }.padding(.top, 12)
+            PillButton(title: "Practise", theme: theme, size: .compact) { practise(k) }.padding(.top, 12)
         }
         .foregroundStyle(theme.ink).padding(.bottom, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -275,7 +274,7 @@ struct BuildView: View {
 
             VStack(spacing: 0) {
                 ChevronRow(theme: theme, title: "Body guide", sub: "Every muscle, and how to train it", subOpacity: 0.85) { app.buildPage = .guide }
-                ChevronRow(theme: theme, title: "Levels", sub: "Strength and mobility levels", subOpacity: 0.85) { app.buildPage = .body }
+                ChevronRow(theme: theme, title: "Levels", sub: "Strength and mobility levels", subOpacity: 0.85) { app.buildPage = nil; app.planTab = 1 }
                 ChevronRow(theme: theme, title: "Measurements", sub: "Body fat, waist, height", subOpacity: 0.85) {
                     app.settingsPath = ["devices", "bodymetrics"]; app.settingsOpen = true
                 }
@@ -481,6 +480,21 @@ struct BuildView: View {
         }
     }
 
+    /// Practise: a mobility skill opens the stretch log on today's practice with the current rung's
+    /// drill and dose (so it counts toward the week's minutes); a strength skill, or a day with no
+    /// safe slot for it, opens the ladder.
+    private func practise(_ k: PlanBoard.Skill) {
+        let today: String = app.day.today
+        let row: JSONObject? = SkillPractice.row(skill: k.key, category: k.category, records: app.records, today: today, content: app.content)
+        let slot: String? = SkillPractice.slot(records: app.records, today: today)
+        if let row, let slot {
+            app.stretchSeed = row
+            app.openLog(date: today, slot: slot, type: "mobility")
+        } else {
+            openSkill(k.category, k.key)
+        }
+    }
+
     private func openSkill(_ category: String, _ key: String?) {
         app.skillFromPlan = true
         app.skillOpen = key
@@ -494,7 +508,7 @@ private struct Line: Shape {
     func path(in r: CGRect) -> Path { var p = Path(); p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)); return p }
 }
 
-enum BuildPage: Equatable { case block, program, goals, body, guide, weight, goal, skills(String) }
+enum BuildPage: Equatable { case block, program, goals, guide, weight, goal, skills(String) }
 
 // MARK: - Block
 
@@ -741,65 +755,12 @@ private extension View {
     func studio13(_ theme: Theme) -> some View { self.font(Inter.font(13, 500)).foregroundStyle(theme.ink) }
 }
 
-// MARK: - Body
-
-struct BodyPageView: View {
-    @Environment(AppModel.self) private var app
-    let topInset: CGFloat
-    var body: some View {
-        let theme = app.theme
-        let bigs = AppCore.Body.page(day: app.day, records: app.records, content: app.content)
-        let active = app.records.keys(prefix: "injury:").compactMap { app.records.object($0) }.filter { $0.bool("resolved") != true && $0.string("status") != "resolved" }.count
-        BigPage(theme: theme, band: Tab.build.band, title: "Body", subtitle: "Levels, injuries\nand tests.", topInset: topInset, back: { app.buildPage = nil }) {
-            VStack(spacing: 0) {
-                ForEach(bigs, id: \.title) { b in
-                    Button { app.buildPage = .skills(b.title == "Strength" ? "exercise" : "mobility") } label: {
-                    VStack(spacing: 0) {
-                        Rule(theme: theme)
-                        HStack {
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(b.title).studio(16, 500, tracking: -0.5)
-                                HStack(spacing: 10) {
-                                    Text(b.level).studio(16, 500, tracking: -0.5)
-                                    if let f = b.fill {
-                                        ZStack(alignment: .leading) {
-                                            Capsule().fill(theme.ink.opacity(0.2)).frame(width: 120, height: 7)
-                                            Capsule().fill(theme.ink).frame(width: 120 * f, height: 7)
-                                        }
-                                    }
-                                }
-                            }
-                            Spacer()
-                            RowChevron(theme: theme).padding(.trailing, 2)
-                        }
-                        .foregroundStyle(theme.ink).frame(height: 80)
-                    }
-                    .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.studio)
-                    .accessibilityLabel("\(b.title), \(b.level). Open")
-                }
-                // Daily practice is Plan's Skills tab; Injuries opens the check (or Log a niggle when none).
-                ChevronRow(theme: theme, title: "Daily practice", sub: "A few minutes a day", subOpacity: 0.85) {
-                    app.buildPage = nil; app.planTab = 1
-                }
-                ChevronRow(theme: theme, title: "Injuries", sub: active == 0 ? EmptyText.injuries : "\(active) active", subOpacity: 0.85) {
-                    app.trainSheet = active == 0 ? .injuryLog : .injuryCheck
-                }
-            }
-            .padding(.horizontal, gutter).padding(.top, 65)
-        }
-    }
-}
-
 // MARK: - Plan the week
 
 struct ProgramView: View {
     @Environment(AppModel.self) private var app
     @State private var p: ProgramSetup? = nil
     @State private var more = false
-    /// The date picked for Unavailable, until Add.
-    @State private var offPick: Date? = nil
     @State private var toast: String? = nil
     /// The last Rebalance / Top up / Clear, to put back (offerWeekUndo), and what it was.
     @State private var undo: (label: String, entries: [(key: String, value: JSONValue?)])? = nil
@@ -882,7 +843,7 @@ struct ProgramView: View {
                     .accessibilityLabel("Deload, about 50% volume")
                     .accessibilityAddTraits(setup.deload ? [.isSelected] : [])
                 }
-                // One More: the planner's options, Weeks and Unavailable, then Rebalance, Top up, Clear.
+                // One More: the planner's options and Weeks, then Rebalance, Top up, Clear.
                 DisclosureRow(theme: theme, title: "More", open: more) { withAnimation(Motion.collapse.animation) { more.toggle() } }
                     .padding(.top, 24)
                 if more {
@@ -912,13 +873,19 @@ struct ProgramView: View {
         }
         .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
         .onAppear {
-            if p == nil { p = ProgramSetup(day: app.day, records: app.records, content: app.content) }
+            if p == nil {
+                var s = ProgramSetup(day: app.day, records: app.records, content: app.content)
+                if let sp = UserDefaults.standard.string(forKey: "program:split") { s.split = sp }
+                let wk: Int = UserDefaults.standard.integer(forKey: "program:weeks")
+                if wk > 0 { s.weeks = wk }
+                p = s
+            }
             if app.programMore { more = true }
         }
     }
 
-    /// More's Weeks select (1, 4 or 8 weeks) and Unavailable: a date and Add, which marks the day
-    /// off (dayoff:<date>) so the planner leaves it empty; this week's are listed with a × to undo.
+    /// More's Weeks select (1, 4 or 8 weeks), and this week's days already marked off (dayoff:<date>)
+    /// with a × to clear. Marking a day off lives in Day options.
     private func weeksAndDaysOff(_ setup: ProgramSetup, _ theme: Theme) -> some View {
         let off = ProgramMore.unavailable(day: app.day, records: app.records)
         return VStack(alignment: .leading, spacing: 0) {
@@ -935,38 +902,7 @@ struct ProgramView: View {
             }
             .foregroundStyle(theme.ink).frame(height: 45)
             Rule(theme: theme)
-            HStack(spacing: 10) {
-                Text("UNAVAILABLE").studio(11, 500).frame(width: 98, alignment: .leading)
-                ZStack {
-                    VStack(spacing: 0) {
-                        HStack {
-                            Text(offPick.map { ProgramMore.dateWords(AppDay.dayString($0, app.day.timeZone), today: app.day.today) } ?? "dd/mm/yyyy")
-                                .studio(16, 400).foregroundStyle(theme.ink.opacity(offPick == nil ? 0.75 : 1))
-                            Spacer()
-                            Image(systemName: "calendar").font(.system(size: 13, weight: .medium)).foregroundStyle(theme.ink).accessibilityHidden(true)
-                        }
-                        .padding(.horizontal, 10).frame(height: 34)
-                        Rectangle().fill(theme.ink.opacity(0.45)).frame(height: 1)
-                    }
-                    // The system's date picker, nearly invisible over the field: a tap opens its calendar.
-                    DatePicker("Date you are unavailable", selection: Binding(get: { offPick ?? Date(timeIntervalSince1970: app.day.nowMs / 1000) }, set: { offPick = $0 }),
-                               displayedComponents: .date)
-                        .labelsHidden().environment(\.timeZone, app.day.timeZone).environment(\.locale, Locale(identifier: "en_AU")).colorMultiply(.clear).opacity(0.02)
-                }
-                .frame(maxWidth: .infinity)
-                Button {
-                    guard let d = offPick else { return }
-                    let ds = AppDay.dayString(d, app.day.timeZone)
-                    app.write([ProgramMore.dayOff(ds, nowMs: app.day.nowMs)])
-                    offPick = nil
-                    show("\(ProgramMore.dateWords(ds, today: app.day.today)) marked unavailable")
-                } label: {
-                    Text("ADD").kicker().foregroundStyle(theme.ink)
-                        .frame(width: 72, height: 48).overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).contentShape(Capsule())
-                }
-                .buttonStyle(.studio)
-            }
-            .foregroundStyle(theme.ink).frame(height: 48)
+            // Days already marked off, each with a × to clear (skipping a day lives in Day options).
             if !off.isEmpty {
                 HStack(spacing: 6) {
                     Text("Unavailable:").studio(13, 500)
@@ -1024,9 +960,15 @@ struct ProgramView: View {
         .buttonStyle(.studio)
     }
 
+    /// Every change saves at once (the setup record and the deload box); the split and the weeks
+    /// to generate stay on the phone. Back loses nothing.
     private func edit(_ f: (inout ProgramSetup) -> Void) {
         var s = p ?? ProgramSetup(day: app.day, records: app.records, content: app.content)
         f(&s); p = s
+        let w = s.saveWrites(day: app.day, records: app.records)
+        if !w.isEmpty { app.write(w) }
+        UserDefaults.standard.set(s.split, forKey: "program:split")
+        UserDefaults.standard.set(s.weeks, forKey: "program:weeks")
     }
 
     private func generate(_ s: ProgramSetup) {
@@ -1128,6 +1070,9 @@ struct GoalsView: View {
     @State private var editing: UUID? = nil
     /// What is typed in a field, as typed, until the goal is left (the number is kept as well).
     @State private var drafts: [String: String] = [:]
+    /// The running starting point's answers, saved with the goals (nil: as saved).
+    @State private var runFar: Double?? = nil
+    @State private var runOften: Double?? = nil
 
     var body: some View {
         let theme = app.theme
@@ -1159,17 +1104,7 @@ struct GoalsView: View {
                     }
                 }
                 PillButton(title: "Save goals", theme: theme, size: .wide) {
-                    // saveGoalsFromForm: the goals with the skill goals standing today, first targets
-                    // for goals without one, timelines, then the days ahead planned again.
-                    let r = GoalSave.save(list, day: app.day, records: app.records, content: app.content)
-                    if r.refused { Haptics.play(.error); app.showToast(r.toasts.first ?? ""); return }
-                    app.write(r.writes)
-                    app.showToast(r.toasts[0])
-                    if r.toasts.count > 1 {
-                        let t = r.toasts[1]
-                        Task { @MainActor in try? await Task.sleep(for: .milliseconds(900)); app.showToast(t, long: true) }
-                    }
-                    app.buildPage = nil
+                    if saveAll(list, goalsToo: true) { app.buildPage = nil }
                 }
                 .padding(.top, editing == nil ? 14 : 40)
             }
@@ -1192,9 +1127,42 @@ struct GoalsView: View {
 
     private func open(_ id: UUID?) { editing = id; drafts = [:] }
 
-    /// The header's back: from a goal's form to the list, from the list off the page.
+    /// The header's back: from a goal's form to the list, from the list off the page, saving what
+    /// changed first (a refused save says why and stays).
     private func back() {
-        if editing != nil { withAnimation(Motion.sectionSlide.animation) { open(nil) } } else { app.buildPage = nil }
+        if editing != nil { withAnimation(Motion.sectionSlide.animation) { open(nil) }; return }
+        let list = goals ?? Goals.board(day: app.day, records: app.records)
+        if saveAll(list, goalsToo: goals != nil) { app.buildPage = nil }
+    }
+
+    /// saveGoalsFromForm, with the running starting point when it was changed: the starting point
+    /// first, then the goals with the skill goals standing today, first targets for goals without
+    /// one, timelines, and the days ahead planned again. False when either is refused.
+    private func saveAll(_ list: [Goals.Goal], goalsToo: Bool) -> Bool {
+        var said: [String] = []
+        if runFar != nil || runOften != nil {
+            let saved = RunStart.picked(app.records)
+            let far: Double? = runFar ?? saved.far
+            let often: Double? = runOften ?? saved.often
+            let rs = RunStart.save(far: far, often: often, today: app.day.today)
+            if rs.writes.isEmpty { Haptics.play(.error); app.showToast(rs.result); return false }
+            app.write(rs.writes)
+            runFar = nil; runOften = nil
+            said.append("Running starting point saved")
+        }
+        if goalsToo {
+            let r = GoalSave.save(list, day: app.day, records: app.records, content: app.content)
+            if r.refused { Haptics.play(.error); app.showToast(r.toasts.first ?? ""); return false }
+            app.write(r.writes)
+            goals = nil
+            said = r.toasts
+        }
+        if let first = said.first { app.showToast(first) }
+        if said.count > 1 {
+            let t = said[1]
+            Task { @MainActor in try? await Task.sleep(for: .milliseconds(900)); app.showToast(t, long: true) }
+        }
+        return true
     }
 
     /// A goal's row: "Main · Strength".
@@ -1293,15 +1261,17 @@ struct GoalsView: View {
                 }
                 .padding(.top, 14)
                 if list.count > 1 {
-                    // One tap: nothing is kept until Save goals, so leaving without saving brings it back.
+                    // One tap, with Undo (Back saves the list as it stands).
                     OutlinePill(title: "Remove this goal", theme: theme) {
+                        let before = list
                         goals = Goals.removing(list, g.id); open(nil)
+                        app.showToast("Goal removed", undo: { goals = before })
                     }
                     .padding(.top, 25)
                 }
             }
             // The running starting point shows only while the goal open here is the running one.
-            if g.type == "running" { RunStartPanel().padding(.top, 34) }
+            if g.type == "running" { RunStartPanel(far: $runFar, often: $runOften).padding(.top, 34) }
         }
     }
 
@@ -1319,12 +1289,11 @@ struct GoalsView: View {
 }
 
 /// The Goal editor's "Running starting point" (the old app's #runStartPanel): two asked questions
-/// as stacked pills, a save, and the line saying which rung the plan starts on.
+/// as stacked pills; Save goals (or Back) saves them with the goals.
 struct RunStartPanel: View {
     @Environment(AppModel.self) private var app
-    @State private var far: Double?? = nil
-    @State private var often: Double?? = nil
-    @State private var result = ""
+    @Binding var far: Double??
+    @Binding var often: Double??
 
     var body: some View {
         let theme = app.theme
@@ -1344,19 +1313,7 @@ struct RunStartPanel: View {
                 question("How far could you run today?").padding(.top, 5)
                 options(RunStart.far, f, theme) { far = .some($0) }.padding(.top, 23)
                 question("And how often have you been running?").padding(.top, 38)
-                options(RunStart.often, o, theme) { often = .some($0) }.padding(.top, 22)
-                PillButton(title: "Save running starting point", theme: theme, size: .wide) {
-                    let s = RunStart.save(far: f, often: o, today: app.day.today)
-                    result = s.result
-                    if s.writes.isEmpty { Haptics.play(.error); return }
-                    app.write(s.writes)
-                    app.showToast("Running starting point saved")
-                }
-                .padding(.top, 8).id("runstart-end")
-                if !result.isEmpty {
-                    Text(result).studio(13, 500).foregroundStyle(theme.ink).padding(.top, 12)
-                        .transition(.opacity)
-                }
+                options(RunStart.often, o, theme) { often = .some($0) }.padding(.top, 22).id("runstart-end")
             }
         }
     }

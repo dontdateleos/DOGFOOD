@@ -342,6 +342,13 @@ extension LogSheet {
             WatchMatch.stamp(&s, link: w, isNew: logged == nil)
             linkClear = [(WatchMatch.linkKey, nil)]
         }
+        // A correction (a session already saved in this slot, as Progress' Edit opens) keeps the
+        // saved session's own time, duration and morning score, and every field this sheet does
+        // not write (the watch's heart rate and times).
+        if let logged {
+            for k in ["durationMin", "startedAt", "morningScore"] { if let v = logged[k], !v.isNull { s[k] = v } }
+            for k in logged.keys where s[k] == nil { s[k] = logged[k] }
+        }
         let key = today.loggedKey ?? "training:\(t):\(JS.str(s.number("timestamp") ?? nowMs))"
 
         // reconcileLoggedSession: a session that turned out to be another kind of day.

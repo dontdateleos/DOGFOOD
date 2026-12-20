@@ -475,7 +475,7 @@ private struct WorkoutPageView: View {
                     .padding(.horizontal, gutter).rise(2)
                 }
                 HStack(spacing: 10) {
-                    PillButton(title: "Edit", theme: theme) { app.pushTrack("edit:\(w.date):\(w.timestamp)") }
+                    PillButton(title: "Edit", theme: theme) { edit(w) }
                     OutlinePill(title: "Delete", theme: theme, armed: false) { delete(w) }
                 }
                 .padding(.horizontal, gutter).padding(.top, 28).rise(3)
@@ -483,6 +483,16 @@ private struct WorkoutPageView: View {
         } else {
             PageHeader(title: "Session", sub: nil)
             Text("This session has been deleted.").studio(14, 500).foregroundStyle(theme.ink).padding(.horizontal, gutter)
+        }
+    }
+
+    /// Edit: the log sheet Train's week opens, on this session, when its save writes this record
+    /// back (a lift session whose plan holds its lifts); else the page's own form.
+    private func edit(_ w: WorkoutPage) {
+        if let t = WorkoutPage.logTarget(records: app.records, key: w.key) {
+            app.openLog(date: t.date, slot: t.slot, type: t.type)
+        } else {
+            app.pushTrack("edit:\(w.date):\(w.timestamp)")
         }
     }
 

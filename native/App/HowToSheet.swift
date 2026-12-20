@@ -1,5 +1,6 @@
 import SwiftUI
 import AppCore
+import StoreCore
 
 /* HOW TO (lfOpenTips, lfSheet): a lift's name on Train, or How-to in a lift's menu in the log
    sheet, opens this from the bottom: the title and Close in small capitals on the tab's colour,
@@ -8,9 +9,40 @@ import AppCore
 struct HowToSheet: View {
     @Environment(AppModel.self) private var app
     let name: String
+    /// Opened from Train's session rows: today's planned lift gets Swap (LiftSwap writes the plan).
+    var swappable = false
     let close: () -> Void
+    @State private var choosing = false
 
     var body: some View {
+        if choosing, let it = swapItem { swapList(it) } else { guide }
+    }
+
+    /// Today's planned lift by this name, when the sheet may swap it.
+    private var swapItem: LiftSwap.Item? {
+        guard swappable else { return nil }
+        let today: String = app.day.today
+        return LiftSwap.upcoming(day: app.day, records: app.records).first { $0.date == today && $0.name == name }
+    }
+
+    private func swapList(_ it: LiftSwap.Item) -> some View {
+        let idx = app.model("liftIndex") { LiftSwap.index(records: $0.records, content: $0.content) }
+        let rows: [LiftSwap.Row] = LiftSwap.choices(idx, for: it, query: "", content: app.content)
+        let items: [PickListSheet.Item] = rows.map { PickListSheet.Item(id: $0.key, title: $0.name, sub: $0.sub) }
+        return PickListSheet(title: "Swap " + it.name, lead: nil, items: items, search: true,
+                             pick: { p in doSwap(it, to: p.title) }, close: { choosing = false })
+    }
+
+    /// The pick writes today's plan; the toast has Undo (what each key held before).
+    private func doSwap(_ it: LiftSwap.Item, to newName: String) {
+        guard let s = LiftSwap.swap(it, to: newName, records: app.records, content: app.content) else { close(); return }
+        let before: [RecordWrite] = s.writes.map { w in (key: w.key, value: app.records[w.key]) }
+        app.write(s.writes)
+        close()
+        app.showToast(s.say, undo: { [app] in app.write(before) })
+    }
+
+    @ViewBuilder private var guide: some View {
         let theme = app.theme
         let t = HowTo(name: name, content: app.content)
         let fig = Figures.bundled?.figure(for: name)
@@ -22,6 +54,11 @@ struct HowToSheet: View {
             }
             .foregroundStyle(theme.ink)
             .padding(.bottom, 8)
+            if swapItem != nil {
+                OutlinePill(title: "Swap", theme: theme) { withAnimation { choosing = true } }
+                    .accessibilityHint("Pick another lift for today")
+                    .padding(.bottom, 10)
+            }
                 VStack(alignment: .leading, spacing: 0) {
                     if let fig {
                         FigureView(id: fig, theme: theme)

@@ -521,6 +521,26 @@ public struct WorkoutPage: Equatable {
 
 /* editWorkout: the form (a row per lift with sets, reps and kg; a run's type, km and minutes; a
    stretch's sets and hold), and the record Save writes. */
+extension WorkoutPage {
+    /// Where the log sheet opens to edit a logged session in place (Train's week sheet): its day,
+    /// slot and kind, only when the sheet's save would write that same record back. Nil: the
+    /// page's own form edits it (a kind the sheet does not log, or a slot another session holds).
+    public static func logTarget(records: RecordBag, key: String) -> (date: String, slot: String, type: String)? {
+        guard key.hasPrefix("training:"), let sn = records.object(key), let date = sn.string("date"), let type = sn.string("type") else { return nil }
+        // Only a lift session: the run and stretch forms write a fresh record and fill from the plan.
+        guard type == "strength" else { return nil }
+        let given = sn.string("slot") ?? ""
+        let slot = given.isEmpty ? "am" : given
+        // The sheet lists the plan's lifts: every lift logged must be in that slot's plan.
+        guard let block = records.object("weekplan:\(date):\(slot)"), block.string("type") == type else { return nil }
+        let planned = Set((block.object("details")?.objects("exercises") ?? []).map { Today.histKey($0.string("name") ?? "") })
+        let logged = (sn.objects("exercises") ?? []).map { Today.histKey($0.string("name") ?? "") }
+        guard !logged.isEmpty, logged.allSatisfy({ planned.contains($0) }) else { return nil }
+        guard Today.findLoggedSession(records, date: date, slot: slot, type: type) == key else { return nil }
+        return (date, slot, type)
+    }
+}
+
 public struct WorkoutEdit: Equatable {
     public struct Lift: Equatable { public var name: String, sets: String, reps: String, kg: String }
     public struct Stretch: Equatable { public var name: String, sets: String, hold: String }
