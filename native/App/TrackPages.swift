@@ -244,6 +244,8 @@ private struct MetricDetailPage: View {
         let d = app.model("metric:\(metric.rawValue):\(period)") { [metric, period] inp in MetricDetail(day: inp.day, records: inp.records, content: inp.content, metric: metric, period: period) }
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: d.title, sub: nil, size: 54)
+            // Weight: the weigh-in first (Plan's Weight opens this page), then the chart.
+            if metric == .weight { WeighInForm().padding(.bottom, 18) }
             DaySeg(theme: theme, tab: .track, week: weekly)
                 .padding(.horizontal, gutter).padding(.top, 14)
             VStack(alignment: .leading, spacing: 0) {

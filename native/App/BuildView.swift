@@ -3,7 +3,7 @@ import AppCore
 import Engine
 import StoreCore
 
-/* Plan (Tab.build; the tab was called Build): Body guide at the top, then three tabs (UnderlineTabs,
+/* Plan (Tab.build; the tab was called Build): three tabs (UnderlineTabs,
    drawn as the Charge · Sleep chips). Overview: Goal, This week, Block and Weight as tiles, Next up, Edit
    goals and Program; the goal tile opens the main goal as the figure (where you are, how close,
    its history as bars with the goal line, or the finish line once reached) with the other goals.
@@ -162,7 +162,7 @@ struct BuildView: View {
         case .block: app.buildPage = .block
         case .skills: app.planTab = 1
         case .body: app.planTab = 2
-        case .weight: app.buildPage = .weight
+        case .weight: app.pushTrack("metric:weight")
         }
     }
 
@@ -256,7 +256,7 @@ struct BuildView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             let w = pt.tiles.first { $0.key == .weight }
-            Button { app.buildPage = .weight } label: {
+            Button { app.pushTrack("metric:weight") } label: {
                 VStack(alignment: .leading, spacing: 0) {
                     Rule(theme: theme)
                     Text("WEIGHT").kicker().opacity(0.62).padding(.top, 14)
@@ -639,57 +639,66 @@ struct BlockWeekSheet: View {
 
 /// Build › Weight (planWeightSheet): now, the last three weeks' trend and what this block wants,
 /// why, the last five weigh-ins, then the figure (nudged by ±0.1 and ±0.5) and Save.
+/// Plan's old weight page, kept as a frame round the weigh-in (Plan now opens Progress' Weight page).
 struct WeightSheetView: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        let theme = app.theme
+        SheetPage(theme: theme, band: Tab.build.band, title: "Weight", back: { app.buildPage = nil }) {
+            WeighInForm { app.buildPage = nil }
+        }
+    }
+}
+
+/// The weigh-in: the guidance lines and notes, the number, ± steps and Save. On Progress' Weight page.
+struct WeighInForm: View {
     @Environment(AppModel.self) private var app
     @State private var kg = ""
     @FocusState private var typing: Bool
+    /// After a save.
+    var onSaved: () -> Void = {}
 
     var body: some View {
         let theme = app.theme
         let g = WeightGuidance(day: app.day, records: app.records, content: app.content)
         let v = Double(kg.replacingOccurrences(of: ",", with: "."))
-        SheetPage(theme: theme, band: Tab.build.band, title: "Weight", back: { app.buildPage = nil }) {
-            VStack(alignment: .leading, spacing: 0) {
-                VStack(spacing: 6) {
-                    ForEach(g.lines.indices, id: \.self) { i in
-                        HStack { Text(g.lines[i].0); Spacer(); Text(g.lines[i].1) }.studio13(theme)
-                    }
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: 6) {
+                ForEach(g.lines.indices, id: \.self) { i in
+                    HStack { Text(g.lines[i].0); Spacer(); Text(g.lines[i].1) }.studio13(theme)
                 }
-                .padding(.top, 16)
-                note(g.why, theme).padding(.top, 12)
-                if let r = g.recent { note(r, theme).padding(.top, 8) }
-                HStack(alignment: .lastTextBaseline, spacing: 6) {
-                    TextField("", text: $kg, prompt: Text("0.0").foregroundStyle(theme.ink.opacity(0.3)))
-                        .font(Inter.font(46, 500)).foregroundStyle(theme.ink).multilineTextAlignment(.center)
-                        .keyboardType(.decimalPad).focused($typing)
-                        .frame(width: 130, height: 58)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(theme.mode == .white ? Color.white : theme.ink.opacity(0.08)))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.ink.opacity(0.12), lineWidth: 1))
-                    Text("kg").studio(15, 500).foregroundStyle(theme.ink).opacity(0.6)
-                }
-                .frame(maxWidth: .infinity).padding(.top, 24)
-                HStack(spacing: 8) {
-                    ForEach([-0.5, -0.1, 0.1, 0.5], id: \.self) { d in
-                        Button {
-                            Haptics.play(.tick)
-                            let base = (v ?? 0) > 0 ? v! : 75
-                            kg = toFixed(JS.round((base + d) * 10) / 10, 1)
-                        } label: {
-                            Text((d > 0 ? "+" : "\u{2212}") + String(format: "%.1f", abs(d))).kicker().foregroundStyle(theme.ink)
-                                .accessibilityLabel((d > 0 ? "Add " : "Take off ") + String(format: "%.1f", abs(d)) + " kilograms")
-                                .frame(maxWidth: .infinity).frame(height: 44)
-                                .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
-                                .contentShape(Capsule())
-                        }
-                        .buttonStyle(.studio)
-                    }
-                }
-                .padding(.top, 16)
-                PillButton(title: saveTitle(v), theme: theme, size: .wide) { save(v) }
-                    .padding(.top, 16)
             }
-            .padding(.horizontal, gutter)
+            .padding(.top, 16)
+            note(g.why, theme).padding(.top, 12)
+            if let r = g.recent { note(r, theme).padding(.top, 8) }
+            HStack(alignment: .lastTextBaseline, spacing: 6) {
+                TextField("", text: $kg, prompt: Text("0.0").foregroundStyle(theme.ink.opacity(0.3)))
+                    .font(Inter.font(46, 500)).foregroundStyle(theme.ink).multilineTextAlignment(.center)
+                    .keyboardType(.decimalPad).focused($typing)
+                    .frame(width: 130, height: 58)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(theme.mode == .white ? Color.white : theme.ink.opacity(0.08)))
+                    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.ink.opacity(0.12), lineWidth: 1))
+                Text("kg").studio(15, 500).foregroundStyle(theme.ink).opacity(0.6)
+            }
+            .frame(maxWidth: .infinity).padding(.top, 24)
+            HStack(spacing: 8) {
+                ForEach([-0.5, -0.1, 0.1, 0.5], id: \.self) { d in
+                    Button { step(d, from: v) } label: {
+                        Text(stepText(d)).kicker().foregroundStyle(theme.ink)
+                            .accessibilityLabel(stepVoice(d))
+                            .frame(maxWidth: .infinity).frame(height: 44)
+                            .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(.studio)
+                }
+            }
+            .padding(.top, 16)
+            PillButton(title: saveTitle(v), theme: theme, size: .wide) { save(v) }
+                .padding(.top, 16)
         }
+        .padding(.horizontal, gutter)
         .onAppear {
             if kg.isEmpty, let s = g.start { kg = s }
             // cutDueFor keeps this block's answer the first time it is known.
@@ -697,10 +706,18 @@ struct WeightSheetView: View {
         }
     }
 
+    private func stepText(_ d: Double) -> String { (d > 0 ? "+" : "\u{2212}") + String(format: "%.1f", abs(d)) }
+    private func stepVoice(_ d: Double) -> String { (d > 0 ? "Add " : "Take off ") + String(format: "%.1f", abs(d)) + " kilograms" }
+
+    private func step(_ d: Double, from v: Double?) {
+        Haptics.play(.tick)
+        let base: Double = (v ?? 0) > 0 ? (v ?? 75) : 75
+        kg = toFixed(JS.round((base + d) * 10) / 10, 1)
+    }
+
     private func note(_ t: String, _ theme: Theme) -> some View {
         Text(t).studio(13, 500).foregroundStyle(theme.ink).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
-            .padding(.leading, 11)
-            .overlay(alignment: .leading) { Rectangle().fill(theme.ink.opacity(0.34)).frame(width: 2) }
+            .calloutRule(theme)
     }
 
     /// "Save 81.4 kg", or "Log weight" before a number is in.
@@ -715,7 +732,7 @@ struct WeightSheetView: View {
         let r = WeightGuidance.save(w, day: app.day, records: app.records)
         app.write([r])
         app.showToast("Weight logged")
-        app.buildPage = nil
+        onSaved()
     }
 }
 
