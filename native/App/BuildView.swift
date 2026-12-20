@@ -63,6 +63,7 @@ struct BuildView: View {
                         HStack(spacing: 12) {
                             RoundedRectangle(cornerRadius: 2.5).fill(theme.paper).frame(width: 12.5, height: 12.5)
                                 .overlay(Rectangle().fill(theme.ink).frame(width: 5, height: 1.6).offset(y: -1.5))
+                                .accessibilityHidden(true)
                             Text("Body guide").studio(14, 500).foregroundStyle(theme.paper)
                         }
                         .padding(.leading, 16).padding(.trailing, 14).frame(height: 40)
@@ -121,7 +122,11 @@ struct BuildView: View {
             Text(title.uppercased()).studio(11, 500, tracking: 1.32)
             Spacer(minLength: 8)
             if let link, let action {
-                Button(action: action) { Text(link.uppercased() + " \u{203A}").studio(11, 500, tracking: 1.1) }.buttonStyle(.studio)
+                Button(action: action) {
+                    Text(link.uppercased() + " \u{203A}").studio(11, 500, tracking: 1.1)
+                        .padding(.vertical, 14).padding(.horizontal, 6).contentShape(Rectangle()).padding(.vertical, -14).padding(.horizontal, -6)
+                }
+                .buttonStyle(.studio).accessibilityLabel("\(link) \(title.lowercased())")
             }
         }
         .foregroundStyle(theme.ink).padding(.top, 44).padding(.bottom, 13)
@@ -634,6 +639,7 @@ struct WeightSheetView: View {
                             kg = toFixed(JS.round((base + d) * 10) / 10, 1)
                         } label: {
                             Text((d > 0 ? "+" : "\u{2212}") + String(format: "%.1f", abs(d))).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                                .accessibilityLabel((d > 0 ? "Add " : "Take off ") + String(format: "%.1f", abs(d)) + " kilograms")
                                 .frame(maxWidth: .infinity).frame(height: 44)
                                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
                                 .contentShape(Capsule())
@@ -1152,6 +1158,7 @@ struct GoalsView: View {
                     .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).contentShape(Capsule())
             }
             .buttonStyle(.studio)
+            .accessibilityLabel("Back to all goals")
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
                     Text("Type").studio(11.5, 500).frame(width: 122, alignment: .leading)

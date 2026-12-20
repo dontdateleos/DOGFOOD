@@ -1,5 +1,6 @@
 import SwiftUI
 import AppCore
+import Engine
 
 /* Progress (Tab.track; the tab was called Track): long-term trends and history. Today's numbers
    live on Recover, so the hero leads with Charge, resting HR and sleep as a 28-day average against

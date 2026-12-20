@@ -311,7 +311,7 @@ struct DayOptionsSheet: View {
             .padding(.vertical, 10)
             if let n = o.note {
                 HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "bolt").font(.system(size: 18, weight: .semibold))
+                    Image(systemName: "bolt").font(.system(size: 18, weight: .semibold)).accessibilityHidden(true)
                     Text(n).studio(16, 400).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(theme.ink)
@@ -324,7 +324,7 @@ struct DayOptionsSheet: View {
                     ForEach(o.rows, id: \.key) { r in
                         Button { tapRow(r, o) } label: {
                             HStack(spacing: 16) {
-                                Image(systemName: Self.icon[r.key] ?? "circle").font(.system(size: 18, weight: .semibold)).frame(width: 26)
+                                Image(systemName: Self.icon[r.key] ?? "circle").font(.system(size: 18, weight: .semibold)).frame(width: 26).accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(spacing: 8) {
                                         Text(r.title).studio(17, 500)

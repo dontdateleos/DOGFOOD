@@ -244,6 +244,7 @@ struct StretchLogPanel: View {
                 Spacer(minLength: 8)
                 Button { log.removeRow(i) } label: {
                     Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.ink).frame(width: 32, height: 32)
+                        .padding(6).contentShape(Rectangle()).padding(-6)
                 }
                 .buttonStyle(.studio)
                 .accessibilityLabel("Remove \(r.displayName)")

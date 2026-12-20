@@ -91,7 +91,7 @@ struct LineBox: ViewModifier {
     let height: CGFloat
     let alignment: Alignment
     @Environment(\.dynamicTypeSize) private var type
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View {
         if type <= .large { content.frame(height: height, alignment: alignment) }
         else { content.frame(minHeight: height, alignment: alignment).fixedSize(horizontal: false, vertical: true) }
     }

@@ -35,13 +35,16 @@ struct OnboardingPanel: View {
                     let on = o.picked[o.step] == a.value
                     Button { o.pick(a.value, today: app.day.today) } label: {
                         HStack(spacing: 7) {
-                            Image(systemName: "arrow.right").font(.system(size: 22, weight: .medium))
+                            Image(systemName: "arrow.right").font(.system(size: 22, weight: .medium)).accessibilityHidden(true)
                             Text(a.label).studio(27, 500, tracking: -0.4)
                         }
                         .foregroundStyle(theme.ink).opacity(o.picked[o.step] == nil || on ? 1 : 0.45)
-                        .frame(height: 33.5)
+                        .lineBox(33.5)
+                        .padding(.vertical, 6).contentShape(Rectangle()).padding(.vertical, -6)
                     }
                     .buttonStyle(.studio)
+                    .accessibilityLabel(a.label)
+                    .accessibilityAddTraits(on ? [.isSelected] : [])
                 }
             }
             .padding(.top, 22).padding(.leading, 2)
