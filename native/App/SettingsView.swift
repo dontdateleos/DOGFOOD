@@ -30,6 +30,8 @@ struct SettingsView: View {
     /// Not now on Start new backup: the question folds to a link until asked again.
     @State private var lockNotNow = false
     @State private var confirmDelete = false
+    /// Sign out asks first: it removes this phone's backup key (the password makes it again).
+    @State private var confirmSignOut = false
     /// A backup file picked for Restore, waiting for the confirmation.
     @State private var restoreURL: URL? = nil
     /// Legal's open folds ("Terms", "Privacy policy") and the notes opened past "Read more".
@@ -78,6 +80,13 @@ struct SettingsView: View {
         .confirmationDialog("Start fresh?", isPresented: $confirmFresh, titleVisibility: .visible) {
             Button("Erase everything", role: .destructive) { app.startFresh(); app.settingsPath = []; show("Started fresh") }
         } message: { Text("This deletes everything on this phone for good. Export a backup first.") }
+        .confirmationDialog("Sign out?", isPresented: $confirmSignOut, titleVisibility: .visible) {
+            Button("Sign out", role: .destructive) {
+                SyncClient.shared.signOut(); app.backupMessage = ""; app.backupOffline = false; app.backupLocked = false
+                accountMsg = ""; changingPassword = false
+                show("Signed out. Your data stays on this phone.")
+            }
+        } message: { Text("Backup stops until you sign in again with your password. Nothing on this phone is deleted.") }
         .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete account", role: .destructive) {
                 Task {
@@ -531,10 +540,7 @@ struct SettingsView: View {
                     }
                     HStack(spacing: 8) {
                         small("Back up now", theme) { backUpNow() }
-                        small("Sign out", theme) {
-                            c.signOut(); app.backupMessage = ""; app.backupLocked = false; accountMsg = ""; changingPassword = false
-                            show("Signed out. Your data stays on this phone.")
-                        }
+                        small("Sign out", theme) { confirmSignOut = true }
                         // Hidden while account backup is off: the account holds the old app's
                         // backup, the only copy of the data off this phone (AUDIT should-fix 1).
                         if AppModel.backupOn { small("Delete account", theme) { confirmDelete = true } }
@@ -569,7 +575,7 @@ struct SettingsView: View {
                     if c.backupKey != nil && !app.backupLocked {
                         if changingPassword {
                             accountField("Current password", $password, secure: true, theme).padding(.top, 16)
-                            accountField("New password (8+ characters)", $newPassword, secure: true, theme).padding(.top, 6)
+                            accountField("New password (8+ characters)", $newPassword, secure: true, theme, kind: .newPassword).padding(.top, 6)
                             if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
                             HStack(spacing: 8) {
                                 small("Save new password", theme) {
@@ -608,12 +614,15 @@ struct SettingsView: View {
                     accountField("Password (8+ characters)", $password, secure: true, theme).padding(.top, 6)
                     if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
                     HStack(spacing: 0) {
-                        PillButton(title: "Sign in", theme: theme) { Task { await accountSignIn(create: false) } }
+                        PillButton(title: signingIn ? "Signing in\u{2026}" : "Sign in", theme: theme) { Task { await accountSignIn(create: false) } }
+                            .disabled(signingIn)
+                        if signingIn { ProgressView().tint(theme.ink).padding(.leading, 12) }
                         Spacer()
                         Button { Task { await accountSignIn(create: true) } } label: {
                             LinkLabel("Create account").foregroundStyle(theme.ink)
                         }
                         .buttonStyle(.studio).padding(.trailing, 27)
+                        .disabled(signingIn)
                     }
                     .padding(.top, 20)
                     Button { Task { await forgotPassword() } } label: {
@@ -651,11 +660,12 @@ struct SettingsView: View {
         }
     }
 
-    private func accountField(_ ph: String, _ t: Binding<String>, secure: Bool, _ theme: Theme) -> some View {
+    private func accountField(_ ph: String, _ t: Binding<String>, secure: Bool, _ theme: Theme, kind: UITextContentType = .password) -> some View {
         VStack(spacing: 0) {
             Group {
-                if secure { SecureField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.45))) }
-                else { TextField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.45))).keyboardType(.emailAddress).textInputAutocapitalization(.never).textContentType(.emailAddress) }
+                // The content type lets Passwords fill the sign-in and suggest a strong new password.
+                if secure { SecureField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.45))).textContentType(kind) }
+                else { TextField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.45))).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.username) }
             }
             .font(Inter.font(15, 500)).foregroundStyle(theme.ink).padding(.leading, 10).frame(height: 42)
             Rule(theme: theme)
@@ -663,9 +673,13 @@ struct SettingsView: View {
     }
 
     private func accountSignIn(create: Bool) async {
+        guard !signingIn else { return }
         let e = email.trimmingCharacters(in: .whitespaces)
         guard !e.isEmpty, password.count >= 8 else { accountMsg = "Enter your email and a password of 8+ characters"; return }
-        if let m = await SyncClient.shared.signIn(email: e, password: password, create: create) { accountMsg = m; return }
+        signingIn = true
+        let m = await SyncClient.shared.signIn(email: e, password: password, create: create)
+        signingIn = false
+        if let m { accountMsg = m; return }
         password = ""; accountMsg = ""; app.backupLocked = false; lockNotNow = false; show("Signed in")
         await app.backupRun()
     }
