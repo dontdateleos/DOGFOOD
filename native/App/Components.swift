@@ -122,3 +122,9 @@ struct PillButton: View {
         .accessibilityLabel(title)
     }
 }
+
+/// VoiceOver text: the parts that are there and not empty, joined with ", ".
+func voice(_ parts: String?...) -> String {
+    let kept: [String] = parts.compactMap { $0 }.filter { !$0.isEmpty }
+    return kept.joined(separator: ", ")
+}

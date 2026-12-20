@@ -166,7 +166,7 @@ struct ChevronRow: View {
         }
         .buttonStyle(.studio)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title + ((sub ?? "").isEmpty ? "" : ", " + (sub ?? "")))
+        .accessibilityLabel(voice(title, sub))
         .accessibilityAddTraits(.isButton)
     }
 }

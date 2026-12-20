@@ -116,7 +116,7 @@ struct FuelView: View {
         }
         .foregroundStyle(theme.ink)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Macros. " + m.note + ". " + m.parts.map { "\($0.name) \($0.pct)%, \($0.grams)" }.joined(separator: ". "))
+        .accessibilityLabel(Self.macrosSpoken(m))
     }
 
     /// The label, the big number with the target beside it, the bar and what is left.
@@ -134,7 +134,19 @@ struct FuelView: View {
         .foregroundStyle(theme.ink)
         // "Calories, 1,840 of 2,600. 760 left": the final figure, not the count-up's.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label), \(big)" + (of.map { " of " + Self.spoken($0) } ?? "") + (sub.map { ". " + $0 } ?? ""))
+        .accessibilityLabel(Self.figureSpoken(label: label, big: big, of: of, sub: sub))
+    }
+
+    static func macrosSpoken(_ m: FuelScreen.Macros) -> String {
+        let parts: [String] = m.parts.map { p in "\(p.name) \(p.pct)%, \(p.grams)" }
+        return "Macros. " + m.note + ". " + parts.joined(separator: ". ")
+    }
+
+    static func figureSpoken(label: String, big: String, of: String?, sub: String?) -> String {
+        var s: String = label + ", " + big
+        if let of { s += " of " + spoken(of) }
+        if let sub { s += ". " + sub }
+        return s
     }
 
     private func macroBar(_ name: String, _ got: String, _ target: String, _ f: Double, _ theme: Theme) -> some View {

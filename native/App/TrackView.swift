@@ -91,7 +91,7 @@ struct TrackView: View {
         return VStack(alignment: .leading, spacing: 0) {
             // VoiceOver: "Charge, 72" as one; swipe up or down for the next measure (the drag's job).
             Text(h.kicker.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).heroIntro(0)
-                .accessibilityLabel(h.kicker + ", " + h.figure + (h.unit.map { " " + $0 } ?? ""))
+                .accessibilityLabel(voice(h.kicker, [h.figure, h.unit].compactMap { $0 }.joined(separator: " ")))
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityAdjustableAction { dir in
                     let all = s.withData
@@ -223,8 +223,15 @@ struct TrackView: View {
         }
         .buttonStyle(.studio)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(r.title + ", " + r.value + (r.unit.map { " " + $0 } ?? "") + (r.delta.map { ", " + $0.text } ?? ""))
+        .accessibilityLabel(Self.rowSpoken(r))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : [.isButton])
+    }
+
+    static func rowSpoken(_ r: TrackScreen.Row) -> String {
+        var s: String = r.title + ", " + r.value
+        if let u = r.unit { s += " " + u }
+        if let d = r.delta { s += ", " + d.text }
+        return s
     }
 }
 

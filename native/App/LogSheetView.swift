@@ -698,7 +698,7 @@ struct LogSheetView: View {
                 .padding(2).contentShape(Rectangle()).padding(-2)
             }
             .buttonStyle(.studio)
-            .accessibilityLabel("Set \(si + 1) of \(l.name)" + (x.weight.map { ", \(fmt($0)) kilograms" } ?? "") + (x.reps.map { " for \(fmt($0)) reps" } ?? ""))
+            .accessibilityLabel(setSpoken(si, l, x))
             .accessibilityValue(x.done ? "done" : "not done")
             .accessibilityAddTraits(x.done ? [.isSelected] : [])
             // The swipe to delete, for VoiceOver.
@@ -723,6 +723,13 @@ struct LogSheetView: View {
             if d < -150 { deleteSet(li, si); return }
             if d < 0 { openRow = (li, si); Haptics.play(.tick) } else if isOpen(li, si) { openRow = nil }
         })
+    }
+
+    private func setSpoken(_ si: Int, _ l: LogSheet.Lift, _ x: LogSheet.SetRow) -> String {
+        var s: String = "Set \(si + 1) of \(l.name)"
+        if let w = x.weight { s += ", " + fmt(w) + " kilograms" }
+        if let r = x.reps { s += " for " + fmt(r) + " reps" }
+        return s
     }
 
     private func isOpen(_ li: Int, _ si: Int) -> Bool { openRow?.lift == li && openRow?.set == si }

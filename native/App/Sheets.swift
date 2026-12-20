@@ -436,7 +436,7 @@ struct ChargeWhyView: View {
         }
         .padding(4.5)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Charge, " + (w.value.map(JS.str) ?? "not yet") + (w.band.map { ", " + $0.label } ?? ""))
+        .accessibilityLabel(voice("Charge", w.value.map(JS.str) ?? "not yet", w.band?.label))
     }
 
     private func column(_ title: String, _ ds: [ChargeWhy.Driver], _ theme: Theme) -> some View {
@@ -627,7 +627,7 @@ struct CheckInView: View {
         }
         .foregroundStyle(theme.ink)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label + ", " + v + (unit.map { " " + $0 } ?? ""))
+        .accessibilityLabel(voice(label, [v, unit].compactMap { $0 }.joined(separator: " ")))
     }
     private func q(_ t: String, _ theme: Theme) -> some View {
         Text(t.uppercased()).studio(10.5, 500, tracking: 1.4).foregroundStyle(theme.ink)

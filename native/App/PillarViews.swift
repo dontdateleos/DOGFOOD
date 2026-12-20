@@ -140,7 +140,7 @@ struct PillarRow: View {
         }
         .buttonStyle(.studio)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title + (sub.isEmpty ? "" : ", " + sub) + ((value ?? "").isEmpty ? "" : ", " + (value ?? "")))
+        .accessibilityLabel(voice(title, sub, value))
         .accessibilityAddTraits(.isButton)
     }
 }
