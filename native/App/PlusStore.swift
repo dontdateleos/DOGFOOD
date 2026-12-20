@@ -89,18 +89,22 @@ final class PlusStore {
             if latest == nil || (t.expirationDate ?? .distantFuture) > (latest?.expirationDate ?? .distantPast) { latest = t }
         }
         guard let t = latest else { status = .none; return }
-        let renews = await willRenew()
+        let renews = await willRenew(t)
         let trial = t.offerType == StoreKit.Transaction.OfferType.introductory
         status = PlusStatus(active: true, expires: t.expirationDate, willRenew: renews, inTrial: trial)
     }
 
-    /// Whether the group's subscription renews (false once cancelled in Settings).
-    private func willRenew() async -> Bool {
-        guard let sub = products.first?.subscription, let states = try? await sub.status else { return true }
+    /// Whether the group's subscription renews (false once cancelled in Settings). Read by the
+    /// transaction's group, so it does not need the products to have loaded; when StoreKit cannot
+    /// say, false (never "renews" for a subscription that may have been cancelled).
+    private func willRenew(_ t: StoreKit.Transaction) async -> Bool {
+        var states: [Product.SubscriptionInfo.Status] = []
+        if let group = t.subscriptionGroupID, let got = try? await Product.SubscriptionInfo.status(for: group) { states = got }
+        else if let sub = products.first?.subscription, let got = try? await sub.status { states = got }
         for s in states {
             if case .verified(let info) = s.renewalInfo, s.state == .subscribed || s.state == .inGracePeriod { return info.willAutoRenew }
         }
-        return true
+        return false
     }
 
     private func handle(_ result: VerificationResult<StoreKit.Transaction>) async {
