@@ -35,15 +35,7 @@ struct BigPage<Content: View>: View {
                         LogoMark().fill(theme.ink).frame(width: 46, height: 28).offset(x: 324, y: 9).accessibilityHidden(true)
                     }
                     .frame(width: 390, height: 58, alignment: .topLeading)
-                    // Short titles big; longer ones smaller, two lines when they must (as the old app fits them).
-                    let size: CGFloat = title.count <= 9 ? 56 : title.count <= 14 ? 45 : 40
-                    Text(title).studio(size, 300, tracking: -size * 0.04).foregroundStyle(theme.ink).lineLimit(2).minimumScaleFactor(0.7)
-                        .lineSpacing(-size * 0.2).frame(width: 340, alignment: .leading).accessibilityAddTraits(.isHeader)
-                        .padding(.leading, gutter - 1).padding(.top, 3)
-                    if let s = subtitle {
-                        Text(s.uppercased()).studio(11, 500, tracking: 1.0).lineSpacing(2).foregroundStyle(theme.ink)
-                            .padding(.leading, gutter).padding(.top, -3)
-                    }
+                    BigPageTitle(theme: theme, title: title, subtitle: subtitle)
                     content()
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 80)
@@ -63,6 +55,38 @@ struct BigPage<Content: View>: View {
           }
         }
         .background(theme.paper)
+    }
+}
+
+/// A page's big light title (short ones bigger, long ones on two lines) and the line in capitals under it.
+struct BigPageTitle: View {
+    let theme: Theme
+    let title: String
+    var subtitle: String? = nil
+    private var size: CGFloat { title.count <= 9 ? 56 : title.count <= 14 ? 45 : 40 }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).studio(size, 300, tracking: -size * 0.04).foregroundStyle(theme.ink).lineLimit(2).minimumScaleFactor(0.7)
+                .lineSpacing(-size * 0.2).frame(width: 340, alignment: .leading).accessibilityAddTraits(.isHeader)
+                .padding(.leading, gutter - 1).padding(.top, 3)
+            if let s = subtitle {
+                Text(s.uppercased()).studio(11, 500, tracking: 1.0).lineSpacing(2).foregroundStyle(theme.ink)
+                    .padding(.leading, gutter).padding(.top, -3)
+            }
+        }
+    }
+}
+
+/// The top of a page: the round back button at the left, the mark at the right.
+struct BigPageTop: View {
+    let theme: Theme
+    let back: () -> Void
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            RoundIconButton(kind: .back, theme: theme, action: back).offset(x: 14, y: 12)
+            LogoMark().fill(theme.ink).frame(width: 46, height: 28).offset(x: 324, y: 9).accessibilityHidden(true)
+        }
+        .frame(width: 390, height: 58, alignment: .topLeading)
     }
 }
 

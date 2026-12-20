@@ -15,17 +15,8 @@ struct WeekReviewView: View {
         let m = app.model("review") { ReviewPage(day: $0.day, records: $0.records, content: $0.content) }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                ZStack(alignment: .topLeading) {
-                    RoundIconButton(kind: .back, theme: theme) { close() }.offset(x: 14, y: 12)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("Week in").studio(46, 300, tracking: -2.3).frame(height: 45)
-                        Text("review").studio(46, 300, tracking: -2.3).frame(height: 45)
-                    }
-                    .foregroundStyle(theme.ink).offset(x: 20, y: 64)
-                }
-                .frame(width: 390, height: 190, alignment: .topLeading)
-                Text(m.range).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
-                    .padding(.top, 6).padding(.horizontal, gutter).rise(0)
+                BigPageTop(theme: theme) { close() }
+                BigPageTitle(theme: theme, title: "Week in review", subtitle: m.range).rise(0)
                 strip(m, theme).padding(.top, 10).rise(1)
                 if m.band != "quiet" {
                     tiles(m, theme).padding(.top, 10).rise(2)
@@ -65,16 +56,13 @@ struct WeekReviewView: View {
                 Spacer(minLength: 60)
             }
             .padding(.top, topInset)
+            .background(alignment: .top) {
+                BandBackground(color: theme.band(.train), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
+            }
         }
+        .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.train), height: topInset) }
         .scrollIndicators(.hidden)
         .ignoresSafeArea(edges: .top)
-        .background(alignment: .top) {
-            // --tb at 62% in White; Black's darkened band at full.
-            let band = theme.band(.train), top = theme.mode == .white ? 0.62 : 1.0
-            LinearGradient(colors: [band.opacity(top), band.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 280 + topInset)
-                .ignoresSafeArea(edges: .top)
-        }
         .background(theme.paper)
         #if DEBUG
         // -PMScreen sharecard: the week's share card, as Share draws it.

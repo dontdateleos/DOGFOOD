@@ -63,16 +63,14 @@ private struct TrackPageBody: View {
                 Spacer(minLength: 60)
             }
             .padding(.top, topInset)
+            .background(alignment: .top) {
+                BandBackground(color: theme.band(.track), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
+            }
         }
+        .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.track), height: topInset) }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .ignoresSafeArea(edges: .top)
-        .background(alignment: .top) {
-            let band = theme.band(.track), top = theme.mode == .white ? 0.62 : 1.0
-            LinearGradient(colors: [band.opacity(top), band.opacity(0)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 280 + topInset)
-                .ignoresSafeArea(edges: .top)
-        }
         .background(theme.paper.ignoresSafeArea())
     }
 
@@ -107,8 +105,8 @@ private struct TrackPageBody: View {
 
 // MARK: - Shared pieces
 
-/// The page's top: the outlined back button, the title (46 pt; 54 on a Trends page) and the small
-/// line under it.
+/// The page's top, as every BigPage: the round back button, the mark, the big light title and
+/// the small line under it. (`size` is kept for the callers; BigPageTitle sizes by length.)
 struct PageHeader: View {
     @Environment(AppModel.self) private var app
     let title: String
@@ -118,19 +116,9 @@ struct PageHeader: View {
     var body: some View {
         let theme = app.theme
         VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .topLeading) {
-                RoundIconButton(kind: .back, theme: theme) { app.popTrack() }.offset(x: 14, y: 12)
-                let s = size == 46 && title.count > 12 ? 40 : size
-                Text(title).studio(s, 300, tracking: -s * 0.05).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
-                    .frame(height: s * 0.98, alignment: .leading).padding(.trailing, 20).offset(x: 20, y: 78)
-                    .dynamicTypeSize(...DynamicTypeSize.large)
-                    .accessibilityAddTraits(.isHeader)
-            }
-            .frame(maxWidth: .infinity, minHeight: 150, maxHeight: 150, alignment: .topLeading)
-            if let sub {
-                Text(sub.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
-                    .padding(.top, 4).padding(.horizontal, gutter).padding(.bottom, 12)
-            }
+            BigPageTop(theme: theme) { app.popTrack() }
+            BigPageTitle(theme: theme, title: title, subtitle: sub)
+                .padding(.bottom, 12)
         }
     }
 }

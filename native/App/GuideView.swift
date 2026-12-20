@@ -37,7 +37,7 @@ struct GuideView: View {
         HStack(alignment: .top, spacing: 12) {
             RoundIconButton(kind: .back, theme: theme, action: back)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).studio(16, 500, tracking: -0.3)
+                Text(title).studio(20, 300, tracking: -0.4)
                 if let sub, !sub.isEmpty { Text(sub).studio(14, 500) }
             }
             .padding(.top, 2)
