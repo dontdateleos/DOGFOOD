@@ -18,10 +18,10 @@ extension JSONValue {
     /// A number, or a string that is one ("45", " 7.5 ").
     public var lenientNumber: Double? {
         switch self {
-        case .number(let n): return n.double
+        case .number(let n): return n.double.isFinite ? n.double : nil
         case .string(let s):
             let t = s.trimmingCharacters(in: .whitespaces)
-            return t.isEmpty ? nil : Double(t)
+            return t.isEmpty ? nil : plainDecimal(t)
         default: return nil
         }
     }
@@ -91,4 +91,22 @@ extension JSONObject {
         if strings(k) == v, self[k]?.array?.count == v.count { return }
         self[k] = .array(v.map { .string($0) })
     }
+}
+
+/// Decimal text as a finite number ("45", "-7.5", ".5", "1e3"): nil for "nan", "inf",
+/// "infinity", hex ("0x1p10") and anything else Double(String) would also accept.
+public func plainDecimal(_ s: String) -> Double? {
+    var seenDigit = false, seenDot = false, seenE = false, prev: UInt8 = 0
+    for (i, b) in s.utf8.enumerated() {
+        switch b {
+        case 48...57: seenDigit = true
+        case 43, 45: guard i == 0 || prev == 101 || prev == 69 else { return nil }
+        case 46: guard !seenDot && !seenE else { return nil }; seenDot = true
+        case 101, 69: guard seenDigit && !seenE else { return nil }; seenE = true
+        default: return nil
+        }
+        prev = b
+    }
+    guard seenDigit, let d = Double(s), d.isFinite else { return nil }
+    return d
 }

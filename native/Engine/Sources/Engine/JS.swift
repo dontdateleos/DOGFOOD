@@ -92,10 +92,32 @@ public enum Day {
         }
         return String(format: "%04d-%02d-%02d", y, m, d)
     }
-    public static func shift(_ s: String, _ days: Int) -> String { string(number(s)! + days) }
-    public static func between(_ from: String, _ to: String) -> Int { number(to)! - number(from)! }
+    /// `number`, also reading the date at the front of a timestamp ("2026-06-17T10:00:00Z").
+    /// Nil for anything else ("", "17/06/2026", "today").
+    public static func lenientNumber(_ s: String) -> Int? {
+        if let n = number(s) { return n }
+        guard s.utf8.count > 10 else { return nil }
+        let after = s.utf8[s.utf8.index(s.utf8.startIndex, offsetBy: 10)]
+        guard after == 84 || after == 32 else { return nil }   // "T" or " "
+        return fastNumber(String(s.prefix(10)))
+    }
+    /// A real calendar date written YYYY-MM-DD (no 2026-02-30, no timestamp).
+    public static func isValid(_ s: String) -> Bool {
+        guard let n = fastNumber(s) else { return false }
+        return string(n) == s
+    }
+
+    /* The helpers below are total: a stored date that is not a date (an old file, a restore, a
+       row from outside) must never stop the app. A date that cannot be read counts as
+       1970-01-01 for `shift` (so a loop stepping a day at a time still moves on and ends), as
+       0 days for `between`, and as a Monday. */
+    public static func shift(_ s: String, _ days: Int) -> String { string((lenientNumber(s) ?? 0) + days) }
+    public static func between(_ from: String, _ to: String) -> Int {
+        guard let a = lenientNumber(from), let b = lenientNumber(to) else { return 0 }
+        return b - a
+    }
     /// 0 = Monday ... 6 = Sunday.
-    public static func weekdayMon0(_ s: String) -> Int { ((number(s)! % 7) + 7 + 3) % 7 }
+    public static func weekdayMon0(_ s: String) -> Int { guard let n = lenientNumber(s) else { return 0 }; return ((n % 7) + 7 + 3) % 7 }
     /// The Monday of the week holding this date (getWeekStartFor).
     public static func weekStart(_ s: String) -> String { shift(s, -weekdayMon0(s)) }
     public static let names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]

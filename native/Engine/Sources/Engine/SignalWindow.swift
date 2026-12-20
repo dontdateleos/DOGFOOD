@@ -103,9 +103,13 @@ public struct TrainingRecord: Decodable {
             if var u = try? c.nestedUnkeyedContainer(forKey: .weightPerSet) {
                 var out: [Double?] = []
                 while !u.isAtEnd {
+                    // Each branch moves past its item (true, an object or an array too), so this ends.
+                    let at = u.currentIndex
                     if let x = try? u.decode(Double.self) { out.append(x) }
-                    else if let s = try? u.decode(String.self) { out.append(Double(s.trimmingCharacters(in: .whitespaces)) ?? .nan) }
-                    else { _ = try? u.decodeNil(); out.append(nil) }
+                    else if let s = try? u.decode(String.self) { out.append(plainDecimal(s.trimmingCharacters(in: .whitespaces)) ?? .nan) }
+                    else if (try? u.decodeNil()) == true { out.append(nil) }
+                    else { _ = try? u.decode(Skip.self); out.append(nil) }
+                    if u.currentIndex == at { break }
                 }
                 weightPerSet = out
             }
@@ -259,7 +263,7 @@ public enum Signal {
     /// Number(s) for a clock part: blank is 0, anything unparseable NaN.
     static func jsNumber(_ s: Substring) -> Double {
         let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        return t.isEmpty ? 0 : (Double(t) ?? .nan)
+        return t.isEmpty ? 0 : (plainDecimal(t) ?? .nan)
     }
     static func clockMinutes(_ s: String?) -> Double? {
         guard let s, !s.isEmpty else { return nil }
@@ -365,7 +369,7 @@ public enum Signal {
     static func hrRefs(_ entries: [SignalEntry?], birthYear: Double?, today: String) -> (rest: Double, max: Double)? {
         let rest = JS.median(entries.suffix(30).compactMap { e in e?.restingHR.flatMap { $0 > 30 ? $0 : nil } })
         var mx: Double? = nil
-        if let y = birthYear, y > 1900 { let age = Double(today.prefix(4))! - y; if age > 10 && age < 100 { mx = 208 - 0.7 * age } }
+        if let y = birthYear, y > 1900 { let age = (Double(today.prefix(4)) ?? y) - y; if age > 10 && age < 100 { mx = 208 - 0.7 * age } }
         if mx == nil || mx == 0 {
             var seen = 0.0
             for e in entries { for w in e?.appleWorkouts ?? [] { if let m = w.maxHR, m > seen { seen = m } } }
@@ -446,7 +450,7 @@ public enum Signal {
     }
     /// tissueDamage: damage per muscle group, decayed to the morning of `asOf`.
     static func tissueDamage(_ sessions: [TrainingRecord], asOf: String, hrRefs: (rest: Double, max: Double)?) -> [String: Double] {
-        let now = Day.number(asOf)!
+        let now = Day.lenientNumber(asOf) ?? 0
         var damage: [String: Double] = [:]
         var exposures: [String: Int] = [:]
         for s in sessions { for ex in s.exercises { guard let n = ex.name, !n.isEmpty else { continue }

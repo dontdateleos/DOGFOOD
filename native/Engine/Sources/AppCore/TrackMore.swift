@@ -33,7 +33,7 @@ public struct TrackHistory {
         var cnt: [String: Int] = [:]
         var mins = 0.0, n = 0, est = false
         for sn in sessions {
-            let q = Day.weekStart(sn.string("date")!)
+            let q = Day.weekStart(sn.string("date") ?? "")
             guard keys.contains(q) else { continue }
             cnt[q, default: 0] += 1; n += 1
             let m = Self.minutes(sn, content); mins += m.m; if m.est { est = true }
@@ -43,9 +43,9 @@ public struct TrackHistory {
         workouts = n
         let tm = JS.round(mins)
         totalTime = (est ? "~" : "") + (tm >= 600 ? "\(JS.str(JS.round(tm / 60))) h" : tm >= 60 ? "\(JS.str(JS.round(tm / 6) / 10)) h" : "\(JS.str(tm)) min")
-        prs = Self.prEvents(sessions.filter { $0.string("date")! <= day.today }).reversed().filter { $0.date >= keys[0] }
+        prs = Self.prEvents(sessions.filter { $0.string("date") ?? "" <= day.today }).reversed().filter { $0.date >= keys[0] }
         let sorted = sessions.enumerated().sorted { a, b in
-            let ka = a.element.string("date")! + (a.element.string("timestamp") ?? ""), kb = b.element.string("date")! + (b.element.string("timestamp") ?? "")
+            let ka = a.element.string("date") ?? "" + (a.element.string("timestamp") ?? ""), kb = b.element.string("date") ?? "" + (b.element.string("timestamp") ?? "")
             return ka != kb ? ka > kb : a.offset < b.offset
         }.map(\.element)
         all = sorted.map(Self.row)
@@ -66,7 +66,7 @@ public struct TrackHistory {
 
     static func row(_ sn: JSONObject) -> Workout {
         let ty = sn.string("type") ?? "strength"
-        let date = sn.string("date")!
+        let date = sn.string("date") ?? ""
         let name: String = {
             if ty == "run" { return runLabels[sn.string("runType") ?? ""] ?? "Run" }
             let nm = sn.string("workoutTag").map { $0.replacingOccurrences(of: "_", with: " ") } ?? (ty == "mobility" ? "Mobility" : "Session")
@@ -97,7 +97,7 @@ public struct TrackHistory {
         var st: [String: S] = [:]
         var out: [PR] = []
         let list = sessions.enumerated().filter { $0.element.string("type") == "strength" }.sorted { a, b in
-            let da = a.element.string("date")!, db = b.element.string("date")!
+            let da = a.element.string("date") ?? "", db = b.element.string("date") ?? ""
             if da != db { return da < db }
             let ta = a.element.number("timestamp") ?? 0, tb = b.element.number("timestamp") ?? 0
             return ta != tb ? ta < tb : a.offset < b.offset
@@ -127,7 +127,7 @@ public struct TrackHistory {
                         else if e != 0 && e > before.e + 0.05 { kind = "e1rm" }
                         if let kind {
                             if best == nil || rank[kind]! > rank[best!.kind]! || (rank[kind]! == rank[best!.kind]! && (e > best!.e || x.w > best!.w)) {
-                                best = PR(name: S0.name, w: x.w, n: x.n, e: e, kind: kind, date: sn.string("date")!)
+                                best = PR(name: S0.name, w: x.w, n: x.n, e: e, kind: kind, date: sn.string("date") ?? "")
                             }
                         }
                     }

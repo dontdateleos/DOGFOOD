@@ -71,6 +71,96 @@ final class OddDataTests: XCTestCase {
         Self.everyTab(Self.bent { v in if case .number = v { return .number(JSONNumber(1e12)) }; return v })
         Self.everyTab(Self.bent { v in if case .number = v { return .number(JSONNumber(0)) }; return v })
     }
+
+    // Bent dates: every date-shaped text in every record, and the date in every key.
+    static func isDateText(_ s: String) -> Bool { KeyCatalog.isDate(s) }
+    static func bentDates(_ f: @escaping (String) -> String) -> RecordBag {
+        RecordBag(sample.keys.map { k in
+            let key = KeyCatalog.info(k).date.map { k.replacingOccurrences(of: $0, with: f($0)) } ?? k
+            return (key, bend(sample[k]!) { v in if case .string(let s) = v, isDateText(s) { return .string(f(s)) }; return v } ?? .null)
+        })
+    }
+    static func valuesOnlyBentDates(_ f: @escaping (String) -> String) -> RecordBag {
+        bent { v in if case .string(let s) = v, isDateText(s) { return .string(f(s)) }; return v }
+    }
+    func testBentDates() {
+        for f: (String) -> String in [{ $0 + "T10:00:00.000Z" }, { _ in "" }, { _ in "17/06/2026" }, { _ in "today" },
+                                      { _ in "2026-02-30" }, { _ in "2026-13-01" }, { _ in "2031-01-01" }, { _ in "1999-01-01" }] {
+            Self.everyTab(Self.bentDates(f))
+            TrainOddDataTests.everyTrainPath(Self.bentDates(f))
+            Self.everyTab(Self.valuesOnlyBentDates(f))
+            TrainOddDataTests.everyTrainPath(Self.valuesOnlyBentDates(f))
+        }
+    }
+    func testDayHelpersAreTotal() {
+        XCTAssertEqual(Day.between("", "2026-06-17"), 0)
+        XCTAssertEqual(Day.between("2026-06-17", "today"), 0)
+        XCTAssertEqual(Day.between("2026-06-10T23:00:00Z", "2026-06-17"), 7)
+        XCTAssertEqual(Day.shift("2026-06-17T10:00:00.000Z", 1), "2026-06-18")
+        XCTAssertEqual(Day.shift("17/06/2026", 1), "1970-01-02")   // moves on, so a day-by-day loop ends
+        XCTAssertEqual(Day.weekdayMon0("x"), 0)
+        XCTAssertEqual(Day.weekStart(""), "1970-01-01")
+        XCTAssertTrue(Day.isValid("2024-02-29")); XCTAssertFalse(Day.isValid("2026-02-29")); XCTAssertFalse(Day.isValid("2026-06-17T00:00:00Z"))
+    }
+    func testBadDateRecordsLeftOutOfTheBag() {
+        let ok = JSONValue.object(JSONObject([("date", .string("2026-06-17")), ("type", .string("run"))]))
+        let bag = RecordBag([("entry:today", .object(JSONObject())), ("weekplan:2026-06-18T00:00:00Z:am", .object(JSONObject())),
+                             ("fuel:2026-02-30", .object(JSONObject())), ("training:2026-06-17:1", .object(JSONObject([("date", .string(""))]))),
+                             ("training:2026-06-17:2", ok), ("settings:raceGoal", .object(JSONObject([("date", .string(""))])))])
+        XCTAssertEqual(bag.keys, ["training:2026-06-17:2", "settings:raceGoal"])
+    }
+
+    // Number fields holding "nan", "inf", "infinity" or hex text read as no number.
+    func testNumbersAsNanText() {
+        for t in ["nan", "NaN", "inf", "-infinity", "Infinity", "0x1p10"] {
+            Self.everyTab(Self.bent { v in if case .number = v { return .string(t) }; return v })
+            TrainOddDataTests.everyTrainPath(Self.bent { v in if case .number = v { return .string(t) }; return v })
+        }
+        XCTAssertNil(JSONValue.string("nan").lenientNumber)
+        XCTAssertNil(JSONValue.string("0x1p10").lenientNumber)
+        XCTAssertEqual(JSONValue.string(" 12.5 ").lenientNumber, 12.5)
+    }
+
+    // Odd arrays: true, objects and arrays inside a list of numbers (repsPerSet) are skipped, never a hang.
+    func testOddArrayItems() throws {
+        for item in ["true", "{\"a\":1}", "[1,2]", "\"x\"", "null", "\"nan\""] {
+            let j = "{\"name\":\"Squat\",\"sets\":3,\"reps\":5,\"repsPerSet\":[5,\(item),6],\"weight\":100}"
+            let e = try JSONDecoder().decode(Session.LoggedExercise.self, from: Data(j.utf8))
+            XCTAssertEqual(e.repsPerSet?.count, 3, item)
+            XCTAssertEqual(e.repsPerSet?.first, 5); XCTAssertEqual(e.repsPerSet?.last, 6)
+        }
+        Self.everyTab(Self.bent { v in if case .array(let a) = v { return .array(a + [.bool(true), .object(JSONObject()), .array([])]) }; return v })
+        TrainOddDataTests.everyTrainPath(Self.bent { v in if case .array(let a) = v { return .array(a + [.bool(true), .object(JSONObject()), .array([])]) }; return v })
+    }
+}
+
+/* RecordBag's decode cache: a copy changed after the other read nothing never serves the old value. */
+final class RecordBagCacheTests: XCTestCase {
+    static func rec(_ k: String) -> JSONValue { .object(JSONObject([("date", .string("2026-01-01")), ("key", .string(k))])) }
+    func testCopyThenWriteThenDecode() {
+        let a = RecordBag([("k", Self.rec("old"))])
+        var b = a
+        b.set("k", Self.rec("new"))
+        XCTAssertEqual(a.decode("k", as: Charge.CondResult.self)?.key, "old")
+        XCTAssertEqual(b.decode("k", as: Charge.CondResult.self)?.key, "new")
+        // And the other way round: the changed bag read first.
+        var c = a
+        c.set("k", Self.rec("newer"))
+        XCTAssertEqual(c.decode("k", as: Charge.CondResult.self)?.key, "newer")
+        XCTAssertEqual(a.decode("k", as: Charge.CondResult.self)?.key, "old")
+    }
+    func testCopiesOnTwoThreads() {
+        let base = RecordBag([("k", Self.rec("old"))])
+        DispatchQueue.concurrentPerform(iterations: 200) { i in
+            var b = base
+            if i % 2 == 0 {
+                b.set("k", Self.rec("new\(i)"))
+                XCTAssertEqual(b.decode("k", as: Charge.CondResult.self)?.key, "new\(i)")
+            } else {
+                XCTAssertEqual(b.decode("k", as: Charge.CondResult.self)?.key, "old")
+            }
+        }
+    }
 }
 
 /* A long made-up history: the sample's dated records copied back 26 times, four weeks apart

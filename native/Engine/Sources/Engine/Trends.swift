@@ -299,7 +299,7 @@ extension Plan.Planner {
             if level["error"].truthy { return ["phase": "benchmarking", "reason": "No bodyweight logged yet — log your weight (Settings → Body metrics) so a target can be calculated."] }
             var lifts = level["lifts"].entries.filter { $0.1.truthy }
             if lifts.isEmpty { return ["phase": "benchmarking", "reason": "No Back Squat, Bench Press, Deadlift, or Overhead Press logged in the last 6 weeks yet — log a few sets of one of these so a target can be calculated."] }
-            lifts = lifts.planSorted { Double(Day.number($1.1["date"].text)! - Day.number($0.1["date"].text)!) }
+            lifts = lifts.planSorted { Double(Day.between($0.1["date"].text, $1.1["date"].text)) }
             let (key, data) = lifts[0]
             let name = key == "squat" ? "Back Squat" : key == "bench" ? "Bench Press" : key == "deadlift" ? "Deadlift" : "Overhead Press"
             let E = c("STRENGTH_PROGRESS_EXPECTATIONS")

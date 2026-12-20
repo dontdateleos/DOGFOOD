@@ -194,6 +194,28 @@ public enum KeyCatalog {
         return KeyInfo(key: key, family: fam, date: nil, rest: tail.isEmpty ? nil : String(tail))
     }
 
+    /// A real calendar date written YYYY-MM-DD: month 1-12, a day the month has.
+    public static func isRealDate<S: StringProtocol>(_ s: S) -> Bool {
+        guard isDate(s) else { return false }
+        let u = Array(s.utf8).map { Int($0) - 48 }
+        let y = u[0] * 1000 + u[1] * 100 + u[2] * 10 + u[3], m = u[5] * 10 + u[6], d = u[8] * 10 + u[9]
+        guard (1...12).contains(m), d >= 1 else { return false }
+        let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
+        let len = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]
+        return d <= len
+    }
+    /// A key of a dated family (entry:<date>, training:<date>:<id>, …) whose date is missing or
+    /// not a real date ("entry:today", "weekplan:2026-06-18T00:00:00Z:am", "fuel:2026-02-30").
+    public static func hasBadDate(_ key: String) -> Bool {
+        let fam = family(of: key)
+        guard fam.pattern.contains("<date>") else { return false }
+        guard let d = info(key).date, isRealDate(d) else { return true }
+        // Something other than ":<rest>" straight after the date ("2026-06-18T00:00:00Z:am").
+        let i = info(key)
+        if let rest = i.rest, !key.hasSuffix(d + ":" + rest) { return true }
+        return false
+    }
+
     /// YYYY-MM-DD.
     public static func isDate<S: StringProtocol>(_ s: S) -> Bool {
         let u = Array(s.utf8)

@@ -83,7 +83,7 @@ extension Plan {
             case .str(let s):
                 let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
                 if t.isEmpty { return 0 }
-                return Double(t) ?? .nan
+                return plainDecimal(t) ?? .nan
             default: return .nan
             }
         }

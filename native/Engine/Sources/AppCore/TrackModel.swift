@@ -49,12 +49,15 @@ public struct TrackScreen {
         s[.sleepHrs] = dn.compactMap { $0.1.number("durationHrs") }
         var debt: [Double] = []
         // Each night's day number read once (Day.between on every pair made this quadratic in parses).
-        let dnDay = dn.map { Day.number($0.1.string("date") ?? $0.0) }
+        let dnDay = dn.map { Day.lenientNumber($0.1.string("date") ?? $0.0) ?? Day.lenientNumber($0.0) ?? 0 }
+        // Owed against the learned need, as Charge's own debt term (Signal.sleepDebt) and the
+        // caption under this line say.
+        let need = Pillars.sleepNeed(records)
         for (ix, _) in dn.enumerated() {
             var owed = 0.0
             for (fx, f) in dn[0...ix].enumerated() {
-                if dnDay[ix]! - dnDay[fx]! > 13 { continue }
-                let sh = 8 - (f.1.number("durationHrs") ?? 0)
+                if dnDay[ix] - dnDay[fx] > 13 { continue }
+                let sh = need - (f.1.number("durationHrs") ?? 0)
                 owed += sh > 0 ? sh : sh * 0.5
             }
             debt.append(JS.round(max(0, owed) * 10) / 10)

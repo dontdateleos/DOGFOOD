@@ -193,7 +193,7 @@ public struct Pillars {
     func bodyFacts(_ d: String) -> (sex: String, heightCm: Double?, age: Double?) {
         var age: Double? = nil
         if let ys = records.string("settings:birthYear"), let y = Double(String(ys.prefix { $0.isNumber })) {
-            let a = Double(d.prefix(4))! - y
+            let a = (Double(d.prefix(4)) ?? y) - y
             if y > 1900 && a >= 14 && a <= 100 { age = a }
         }
         var height: Double? = nil
@@ -352,7 +352,8 @@ public struct Pillars {
         return o
     }
     /// sleepNeed: the learned need (Signal.sleepNeed's range); 8 h until there is one.
-    public var sleepNeed: Double { Signal.sleepNeed(records.object("settings:sleepNeed")?.number("h")) }
+    public var sleepNeed: Double { Self.sleepNeed(records) }
+    public static func sleepNeed(_ records: RecordBag) -> Double { Signal.sleepNeed(records.object("settings:sleepNeed")?.number("h")) }
     /// The need as the sleep debt lines say it ("7.75 h a night"), and what follows while SleepNeed
     /// has not settled on it.
     public static func sleepNeedWords(_ records: RecordBag) -> (hours: String, learning: String) {
@@ -394,7 +395,7 @@ public struct Pillars {
         if let g = records.object("settings:bodyGoal")?.string("dir"), ["lose", "maintain", "gain"].contains(g) { o.goal = g }
         let pts = Self.weighIns(records).points.filter { $0.date >= Day.shift(day.today, -28) && $0.date <= day.today }
         guard pts.count >= 4, let x0 = Day.number(pts[0].date) else { return o }
-        let xs = pts.map { Double(Day.number($0.date)! - x0) }, ys = pts.map(\.weight), n = Double(xs.count)
+        let xs = pts.map { Double((Day.lenientNumber($0.date) ?? x0) - x0) }, ys = pts.map(\.weight), n = Double(xs.count)
         guard JS.round(xs.last!) >= 10 else { return o }
         let mx = xs.reduce(0, +) / n, my = ys.reduce(0, +) / n
         let sxx = xs.reduce(0) { $0 + ($1 - mx) * ($1 - mx) }

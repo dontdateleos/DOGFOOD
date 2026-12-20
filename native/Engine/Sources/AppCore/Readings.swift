@@ -155,7 +155,7 @@ public struct Readings {
                 if let a = v.array { return a.first.map { $0.lenientNumber ?? .nan } ?? .nan }
                 if let s = v.string {
                     let t = (s.split(separator: ",", omittingEmptySubsequences: false).first.map(String.init) ?? "").trimmingCharacters(in: .whitespaces)
-                    return t.isEmpty ? 0 : Double(t) ?? .nan
+                    return t.isEmpty ? 0 : plainDecimal(t) ?? .nan
                 }
                 return v.lenientNumber ?? .nan
             }

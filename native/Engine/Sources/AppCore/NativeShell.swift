@@ -35,7 +35,7 @@ extension JSONValue {
     var jsNumber: Double {
         switch self {
         case .number(let n): return n.double
-        case .string(let s): let t = s.trimmingCharacters(in: .whitespaces); return t.isEmpty ? 0 : Double(t) ?? .nan
+        case .string(let s): let t = s.trimmingCharacters(in: .whitespaces); return t.isEmpty ? 0 : plainDecimal(t) ?? .nan
         case .bool(let b): return b ? 1 : 0
         case .null: return 0
         default: return .nan
