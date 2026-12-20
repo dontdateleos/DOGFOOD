@@ -106,23 +106,20 @@ struct WaterSheetView: View {
             Text(WaterSheet.say(water)).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 11)
             HStack(spacing: 8) {
                 ForEach(WaterSheet.picks, id: \.self) { a in
-                    Button {
+                    QuickChip(label: Self.label(a), theme: theme) {
                         let r = WaterSheet.add(a, records: app.records, today: app.day.today)
                         app.write([r.write])
-                    } label: {
-                        VStack(spacing: 2) {
-                            Text((a < 0 ? "\u{2212}" : "+") + JS.str(abs(a))).studio(16, 500)
-                            Text("ml").studio(11, 500)
-                        }
-                        .foregroundStyle(theme.ink).frame(maxWidth: .infinity).frame(height: 55)
-                        .overlay(Rectangle().strokeBorder(theme.line, lineWidth: 1))
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.studio)
                 }
             }
             .padding(.top, 12)
         }
+    }
+
+    /// "+250 ml", or "−250 ml" to take some off.
+    static func label(_ a: Double) -> String {
+        let sign = a < 0 ? "\u{2212}" : "+"
+        return sign + JS.str(abs(a)) + " ml"
     }
 }
 
