@@ -16,8 +16,8 @@ final class TrainTests: XCTestCase {
     static var today: Today { Today(day: day, records: records, content: content) }
 
     func testDay() {
-        XCTAssertEqual(Self.day.dateLine, "Wednesday 17 Jun.")
-        XCTAssertEqual(Self.day.clock(1_781_643_600_000), "7:00 AM")
+        XCTAssertEqual(Self.day.dateLine, "Wednesday 17 Jun")
+        XCTAssertEqual(Self.day.clock(1_781_643_600_000), "07:00")
         XCTAssertEqual(AppDay.dayString(Date(timeIntervalSince1970: 1_781_645_400), Self.day.timeZone), "2026-06-17")
     }
 
@@ -26,7 +26,7 @@ final class TrainTests: XCTestCase {
         XCTAssertEqual(s.state, .inProgress)
         XCTAssertEqual(s.label, "Today \u{00B7} in progress")
         XCTAssertEqual(s.title, "Full body")
-        XCTAssertEqual(s.caption, "Started at 7:00 AM. Pick up where you left off.")
+        XCTAssertEqual(s.caption, "Started at 07:00. Pick up where you left off.")
         XCTAssertEqual(s.button, "Resume")
         XCTAssertEqual(s.heading, "The session")
         XCTAssertEqual(s.rows.map(\.name), ["Back Squat", "Medicine Ball Rotational Throw", "Barbell Row", "90/90 External Rotation"])

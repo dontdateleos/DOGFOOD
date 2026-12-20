@@ -9,7 +9,7 @@ final class ReviewPageTests: XCTestCase {
         XCTAssertEqual(ReviewPage.dates(today: "2026-06-17").first, "2026-06-08")
         XCTAssertEqual(ReviewPage.dates(today: "2026-06-21").first, "2026-06-15")
         let m = ReviewPage(day: d, records: r, content: c)
-        XCTAssertEqual(m.range, "8 Jun to 14 Jun")
+        XCTAssertEqual(m.range, "8\u{2013}14 Jun")
         XCTAssertEqual(m.sessions, 2); XCTAssertEqual(m.km, 7.2); XCTAssertEqual(m.tonnes, 0); XCTAssertEqual(m.band, "free")
         XCTAssertEqual(m.headline, "Your own way"); XCTAssertEqual(m.line, "No plan, still moving.")
         XCTAssertEqual(m.tiles.map(\.big), ["2", "0", "7.2"]); XCTAssertEqual(m.noBests, "None this week.")

@@ -76,14 +76,13 @@ public struct AppDay {
         let c = cal.dateComponents([.year, .month, .day], from: d)
         return String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
     }
-    /// "7:00 AM", as toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) gives in en-US.
+    /// "07:00": the 24-hour clock.
     public func clock(_ ms: Double) -> String {
         var cal = Calendar(identifier: .gregorian); cal.timeZone = timeZone
         let c = cal.dateComponents([.hour, .minute], from: Date(timeIntervalSince1970: ms / 1000))
-        let h = c.hour!, m = c.minute!
-        return "\(h % 12 == 0 ? 12 : h % 12):" + String(format: "%02d", m) + (h < 12 ? " AM" : " PM")
+        return String(format: "%02d:%02d", c.hour!, c.minute!)
     }
-    /// "Wednesday 17 Jun." — the header's date line (en-GB: September is "Sept").
+    /// "Wednesday 17 Jun" — the header's date line (en-GB: September is "Sept").
     public var dateLine: String {
         guard let n = Day.number(today) else { return today }
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
@@ -91,6 +90,6 @@ public struct AppDay {
         let c = cal.dateComponents([.weekday, .day, .month], from: d)
         let wd = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][c.weekday! - 1]
         let mo = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"][c.month! - 1]
-        return "\(wd) \(c.day!) \(mo)."
+        return "\(wd) \(c.day!) \(mo)"
     }
 }

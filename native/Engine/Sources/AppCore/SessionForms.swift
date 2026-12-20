@@ -114,10 +114,10 @@ public struct RunLog {
         let wanted = today.details.string("runType") ?? ""
         let same = wanted.isEmpty ? [] : runs.filter { $0.string("runType") == wanted }
         guard let r = (same.isEmpty ? runs : same).first else { return nil }
-        let months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
+        let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
         let date = r.string("date") ?? ""
         let parts = date.split(separator: "-")
-        let stamp = parts.count == 3 ? "\(parts[2]) \(months[max(0, min(11, (Int(parts[1]) ?? 1) - 1))])" : date
+        let stamp = parts.count == 3 ? "\(Int(parts[2]) ?? 0) \(months[max(0, min(11, (Int(parts[1]) ?? 1) - 1))])" : date
         var s = (same.isEmpty ? "Last run: " : "Last \(wanted) run: ") + "\(stamp) \(JS.str(r.number("distanceKm")!)) km"
         if let m = r.number("durationMin"), m > 0 { s += " \u{00B7} \(JS.str(JS.round(m))) min" }
         if let p = Self.paceLabel(r.number("distanceKm"), r.number("durationMin")) { s += " \u{00B7} " + p }

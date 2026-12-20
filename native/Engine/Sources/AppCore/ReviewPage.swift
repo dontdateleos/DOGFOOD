@@ -101,8 +101,14 @@ public struct ReviewPage: Equatable {
         return p.count == 3 ? "\(p[2]) \(months[p[1] - 1])" : d
     }
 
-    /// "8 Jun to 14 Jun".
-    public var range: String { "\(Self.dm(start)) to \(Self.dm(end))" }
+    /// "8–14 Jun", or "29 Jun – 5 Jul" across a month.
+    public var range: String {
+        let a = start.split(separator: "-"), b = end.split(separator: "-")
+        if a.count == 3, b.count == 3, a[1] == b[1], let d = Int(a[2]) { return "\(d)\u{2013}" + Self.dm(end) }
+        return Self.dm(start) + " \u{2013} " + Self.dm(end)
+    }
+    /// The week's first day: "8 Jun".
+    public var startLabel: String { Self.dm(start) }
     public var headline: String { (Self.head[band] ?? Self.head["some"]!).0 }
     public var line: String {
         if first && sessions > 0 { return "Your first week. A good start." }

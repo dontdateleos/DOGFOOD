@@ -21,7 +21,7 @@ final class SessionFormTests: XCTestCase {
         XCTAssertEqual(t.slot, "pm")   // am holds the lift, so a run with nothing planned goes in the evening
         var r = RunLog(t)
         XCTAssertEqual(r.runType, "")
-        XCTAssertEqual(r.lastRun, "Last run: 14 JUN 7.2 km \u{00B7} 41 min \u{00B7} 5:42/km")
+        XCTAssertEqual(r.lastRun, "Last run: 14 Jun 7.2 km \u{00B7} 41 min \u{00B7} 5:42/km")
         XCTAssertNil(r.pace)
         XCTAssertEqual(r.save(nowMs: Self.now).toast, "Add the distance or the time first")
         XCTAssertTrue(r.save(nowMs: Self.now).isError)

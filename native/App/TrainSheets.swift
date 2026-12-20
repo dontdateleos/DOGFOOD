@@ -514,7 +514,7 @@ struct InjuryLogSheet: View {
                     ask("When did it start?", theme)
                     DatePicker("", selection: Binding(get: { Self.date(form.date) }, set: { form.date = AppDay.dayString($0, app.day.timeZone) }),
                                in: ...Self.date(app.day.today), displayedComponents: .date)
-                        .labelsHidden().datePickerStyle(.compact).tint(theme.ink)
+                        .labelsHidden().datePickerStyle(.compact).tint(theme.ink).environment(\.locale, Locale(identifier: "en_AU"))
                         .padding(.leading, 22).padding(.top, 18)
                     ask("How bad is it, one to ten?", theme)
                     Button { wheel = WheelRequest(wheel: Wheel(title: "How bad is it", min: 1, max: 10, step: 1, unit: "/10"), field: form.severity) { t in form.severity = t } } label: {

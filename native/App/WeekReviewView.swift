@@ -24,7 +24,7 @@ struct WeekReviewView: View {
                     .foregroundStyle(theme.ink).offset(x: 20, y: 64)
                 }
                 .frame(width: 390, height: 190, alignment: .topLeading)
-                Text(m.range.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
+                Text(m.range).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
                     .padding(.top, 6).padding(.horizontal, gutter).rise(0)
                 strip(m, theme).padding(.top, 10).rise(1)
                 if m.band != "quiet" {
@@ -160,7 +160,7 @@ struct WeekReviewView: View {
             .buttonStyle(.studioPill)
             if m.sessions > 0 {
                 // The card as a picture (stShareCard), through the share sheet.
-                ShareLink(item: ShareCardItem(card: .week(m), black: theme.mode == .black), preview: SharePreview("Week of \(m.range.components(separatedBy: " to ").first ?? "")")) {
+                ShareLink(item: ShareCardItem(card: .week(m), black: theme.mode == .black), preview: SharePreview("Week of " + m.startLabel)) {
                     Text("SHARE THIS WEEK").kicker().foregroundStyle(theme.ink)
                         .frame(maxWidth: .infinity).frame(height: 46)
                         .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
