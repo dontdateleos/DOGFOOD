@@ -68,9 +68,12 @@ enum NativeBridge {
     /// refreshCharge's native half: works out today's Charge and tonight's bedtime off the main
     /// thread (it reads a year of days), writes the widget's snapshot and reschedules the bedtime
     /// reminder. Records changing call it with now = false, so a burst of writes runs it once.
-    static func refresh(_ app: AppModel, now: Bool = false) {
+    /// The task is returned so a Health wake can wait for it (the Low Charge note) before telling
+    /// iOS it is done.
+    @discardableResult
+    static func refresh(_ app: AppModel, now: Bool = false) -> Task<Void, Never> {
         pending?.cancel()
-        pending = Task { @MainActor [weak app] in
+        let task: Task<Void, Never> = Task { @MainActor [weak app] in
             if !now { try? await Task.sleep(for: .seconds(2)) }
             guard !Task.isCancelled, let app else { return }
             let d = app.day, recs = app.records, content = app.content
@@ -96,6 +99,8 @@ enum NativeBridge {
             await Reminders.shared.scheduleBedtime(bed, records: recs, day: d)
             await Reminders.shared.scheduleWorkouts(recs, day: d)
         }
+        pending = task
+        return task
     }
 
     /// The day the Low Charge note last went (device state: notifications are this phone's).

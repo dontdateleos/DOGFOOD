@@ -39,7 +39,7 @@ extension AppModel {
         guard Self.backupOn else {
             backupMessage = "Account backup is off in this test build"; return
         }
-        guard let s = c.session, let uid = s.user_id, !backupBusy, cloudAsk == nil else { return }
+        guard let s = c.session, let uid = s.user_id, !backupBusy, cloudAsk == nil, !backupLocked else { return }
         // Encrypted backup needs the key, made from the password at sign in.
         guard c.backupKey != nil else { backupMessage = "Enter your password to keep backing up"; return }
         if c.backup.uid != uid { await firstLink(uid); return }
@@ -55,7 +55,36 @@ extension AppModel {
             if !w.isEmpty { write(w, fromAccount: true) }
             try await push(uid)
             if !w.isEmpty { showToast("Synced \(w.count) change\(w.count == 1 ? "" : "s") from your other device") }
-        } catch { backupMessage = (error as? SyncError)?.text ?? error.localizedDescription }
+        } catch { backupFailed(error) }
+    }
+
+    /// What went wrong, in backupMessage; a backup no key here opens offers Start new backup.
+    private func backupFailed(_ error: Error) {
+        if let e = error as? BackupSeal.OpenError {
+            backupMessage = e.localizedDescription
+            if e == .otherPassword { backupLocked = true }
+        } else {
+            backupMessage = (error as? SyncError)?.text ?? error.localizedDescription
+        }
+    }
+
+    /// Start new backup (Account & backup, after the backup turned out locked with another
+    /// password, and only from that tap): the account's rows are deleted and every key on this
+    /// phone goes up sealed with this phone's key.
+    func startNewBackup() async {
+        let c = SyncClient.shared
+        guard Self.backupOn, let uid = c.session?.user_id, c.backupKey != nil, !backupBusy else { return }
+        backupLocked = false; backupMessage = ""
+        backupBusy = true
+        defer { backupBusy = false }
+        do {
+            try await c.clearAccount(uid)
+            var st = c.backup
+            CloudBackup.startNew(records: records, state: &st, uid: uid, nowMs: nowMs)
+            c.backup = st
+            try await push(uid)
+            showToast("New backup started")
+        } catch { backupFailed(error) }
     }
 
     /// pushDirty: what changed since the last push goes up; pushedAt moves to when it started.
@@ -63,11 +92,13 @@ extension AppModel {
         let c = SyncClient.shared
         let start = nowMs
         var st = c.backup
+        let full = st.fullPush
         let rows = st.dirtyRows(records, uid: uid, nowMs: start)
         c.backup = st
         try await c.pushRows(rows)
         var done = c.backup
-        done.pushedAt = start; done.at = nowMs
+        // After a password change, the old key goes once everything is up under the new one.
+        if done.pushed(startMs: start, nowMs: nowMs, wasFull: full) { c.retireOldKey() }
         c.backup = done
     }
 
@@ -85,7 +116,7 @@ extension AppModel {
             try await link(.merge, uid: uid, remote: remote)
         } catch {
             backupBusy = false
-            backupMessage = (error as? SyncError)?.text ?? error.localizedDescription
+            backupFailed(error)
         }
     }
 
@@ -94,7 +125,7 @@ extension AppModel {
         cloudAsk = nil
         guard let mode, let uid = SyncClient.shared.session?.user_id else { return }
         do { try await link(mode, uid: uid, remote: nil) }
-        catch { backupMessage = (error as? SyncError)?.text ?? error.localizedDescription }
+        catch { backupFailed(error) }
     }
 
     /// link(mode, remote): Keep both, Replace this phone with my account, or Replace my account

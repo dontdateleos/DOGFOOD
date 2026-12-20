@@ -116,6 +116,14 @@ jobs:
               s = s.replace("CODE_SIGN_ENTITLEMENTS = App/AppWithWidget.entitlements;", "CODE_SIGN_ENTITLEMENTS = App/App.entitlements;")
               print("building without the widget (App Group not set up yet)")
           open(p, "w").write(s)
+          # HealthKit background delivery only when this run's profile carries it (asc-sign).
+          if os.environ.get("DOGFOOD_HEALTH_BG") != "1":
+              for e in ["ios/App/App/App.entitlements", "ios/App/App/AppWithWidget.entitlements"]:
+                  t = open(e).read()
+                  t = t.replace("\t<key>com.apple.developer.healthkit.background-delivery</key>\n\t<true/>\n", "")
+                  assert "background-delivery" not in t, e
+                  open(e, "w").write(t)
+              print("building without HealthKit background delivery")
           PY
           # every upload needs a build number higher than the last; this workflow's run count is
           BUILD=$((100 + ${{ github.run_number }}))
@@ -243,6 +251,16 @@ jobs:
           open("project.yml", "w").write(s)
           PY
             echo "building without the widget (App Group not set up yet)"
+          fi
+          # HealthKit background delivery only when this run's profile carries it (asc-sign).
+          if [ "$DOGFOOD_HEALTH_BG" != "1" ]; then
+            python3 - <<'PY'
+          s = open("project.yml").read()
+          line = "        com.apple.developer.healthkit.background-delivery: true\n"
+          assert s.count(line) == 1
+          open("project.yml", "w").write(s.replace(line, ""))
+          PY
+            echo "building without HealthKit background delivery"
           fi
           xcodegen generate
       - name: Archive, signed for the App Store

@@ -63,6 +63,9 @@ public enum CloudBackup {
         /// True once every key has gone up encrypted (BackupSeal). nil on phones that backed up
         /// before encryption: the next pass sends everything again, sealed.
         public var sealed: Bool?
+        /// True after a password change until every key has gone up under the new key: the old key
+        /// is kept ("backup-key-old") so rows not yet sent again still open.
+        public var rekeying: Bool?
         public init() {}
 
         /// resealAll: every backed-up key goes up again on the next push (now encrypted). The
@@ -74,7 +77,24 @@ public enum CloudBackup {
         }
 
         /// Signing out forgets the account, keeps the change list.
-        public mutating func forgetAccount() { uid = nil; pulledAt = nil; pushedAt = nil; at = nil; sealed = nil }
+        public mutating func forgetAccount() { uid = nil; pulledAt = nil; pushedAt = nil; at = nil; sealed = nil; rekeying = nil }
+
+        /// A password change went through on the server and the new key is in place: everything
+        /// goes up again (resealAll runs on the next pass, under the new key) and the old key is
+        /// kept until that push has gone through.
+        public mutating func beginRekey() { sealed = nil; rekeying = true }
+
+        /// Whether the next push sends every key (nothing pushed yet, or a reseal asked for it).
+        public var fullPush: Bool { (pushedAt ?? 0) == 0 }
+
+        /// After a push went through: pushedAt moves to when it started. True when the old key can
+        /// go (a password change was waiting and this push was a full one).
+        public mutating func pushed(startMs: Double, nowMs: Double, wasFull: Bool) -> Bool {
+            pushedAt = startMs; at = nowMs
+            guard rekeying == true, wasFull, sealed == true else { return false }
+            rekeying = nil
+            return true
+        }
 
         /// Notes the keys whose stored string changed between two sets of records (setItem and
         /// removeItem, when the value is not the same).
@@ -164,6 +184,7 @@ public enum CloudBackup {
             for k in records.keys where synced(k) && state.ts[k] == nil { state.ts[k] = Stamp(have.contains(k) ? 0 : nowMs, false) }
         }
         state.uid = uid
+        if mode == .device { state.sealed = true }      // every key goes up, sealed
         state.pulledAt = remote.compactMap(\.syncedAt).max()
         state.pushedAt = mode == .account ? nowMs : 0
         // An account row deleted then written again leaves the merged write list with both: keep the last.
@@ -171,6 +192,13 @@ public enum CloudBackup {
         for (i, w) in writes.enumerated() { last[w.key] = i }
         let kept = writes.enumerated().filter { last[$0.element.key] == $0.offset }.map(\.element)
         return (kept, mode == .device, n)
+    }
+
+    /// "Start new backup", after the account's backup turned out to be locked with another
+    /// password: the account's rows are cleared (the app does that) and this phone links as
+    /// "Replace my account with this phone", so every key goes up sealed with this phone's key.
+    public static func startNew(records: RecordBag, state: inout State, uid: String, nowMs: Double) {
+        _ = link(.device, remote: [], records: records, state: &state, uid: uid, nowMs: nowMs)
     }
 
     /// Days and sessions among the keys (entry: and training:).
@@ -225,11 +253,50 @@ public enum BackupSeal {
             var o = r; o["v"] = .string(try seal(k, v)); return o
         }
     }
+    /// Why sealed rows could not be opened.
+    public enum OpenError: Error, Equatable, LocalizedError {
+        /// Signed in before encryption, or the key is gone: the password once more makes it.
+        case noKey
+        /// No key this phone holds opens them: they were sealed under another password (reset by
+        /// email, or changed on another phone).
+        case otherPassword
+        public var errorDescription: String? {
+            switch self {
+            case .noKey: return "Enter your password to keep backing up"
+            case .otherPassword: return "Your backup was locked with your old password."
+            }
+        }
+    }
+
+    /// Pulled rows opened with the first key that opens each one (the current key, then the one
+    /// kept from before a password change). Plain rows as they are.
+    public static func openRows<K>(_ rows: [CloudBackup.Row], keys: [K], _ open: (K, String, String) throws -> String) throws -> [CloudBackup.Row] {
+        guard rows.contains(where: { $0.v.map(isSealed) ?? false }) else { return rows }
+        guard !keys.isEmpty else { throw OpenError.noKey }
+        return try rows.map { r in
+            guard let v = r.v, isSealed(v) else { return r }
+            for key in keys { if let plain = try? open(key, r.k, v) { var o = r; o.v = plain; return o } }
+            throw OpenError.otherPassword
+        }
+    }
+
     /// Pulled rows with sealed values opened; plain ones (from before encryption) as they are.
     public static func openRows(_ rows: [CloudBackup.Row], _ open: (String, String) throws -> String) rethrows -> [CloudBackup.Row] {
         try rows.map { r in
             guard let v = r.v, isSealed(v) else { return r }
             var o = r; o.v = try open(r.k, v); return o
         }
+    }
+}
+
+/// Change password's checks before anything is sent. nil: go ahead.
+public enum PasswordChange {
+    public static func problem(current: String, new: String, rekeying: Bool, hasKey: Bool) -> String? {
+        if current.isEmpty { return "Enter your current password" }
+        if new.count < 8 { return "The new password needs 8+ characters" }
+        if new == current { return "The new password is the same as the current one" }
+        if !hasKey { return "Unlock your backup first" }
+        if rekeying { return "Back up once before changing your password again" }
+        return nil
     }
 }

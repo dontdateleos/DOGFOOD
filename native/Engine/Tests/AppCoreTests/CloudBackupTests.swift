@@ -144,5 +144,79 @@ final class CloudBackupTests: XCTestCase {
         st.forgetAccount(); XCTAssertNil(st.sealed)
         XCTAssertNotEqual(BackupSeal.salt(uid: "a"), BackupSeal.salt(uid: "b"))
     }
+
+    /// A made-up cipher for the tests: "enc1:<key>|<row>|<value reversed>".
+    private func fakeSeal(_ key: String, _ k: String, _ v: String) -> String { BackupSeal.prefix + key + "|" + k + "|" + String(v.reversed()) }
+    private func fakeOpen(_ key: String, _ k: String, _ v: String) throws -> String {
+        let head = BackupSeal.prefix + key + "|" + k + "|"
+        guard v.hasPrefix(head) else { throw BackupSeal.OpenError.otherPassword }
+        return String(v.dropFirst(head.count).reversed())
+    }
+
+    /// Opening tries the current key, then the one kept from before a password change; rows no key
+    /// opens are "locked with another password", and sealed rows with no key at all ask for it.
+    func testOpenWithKeys() throws {
+        let rows = [CloudBackup.Row(k: "entry:2026-06-15", v: fakeSeal("new", "entry:2026-06-15", "a"), deleted: false, updatedAt: ""),
+                    CloudBackup.Row(k: "entry:2026-06-16", v: fakeSeal("old", "entry:2026-06-16", "b"), deleted: false, updatedAt: ""),
+                    CloudBackup.Row(k: "settings:units", v: "kg", deleted: false, updatedAt: ""),
+                    CloudBackup.Row(k: "x:1", v: nil, deleted: true, updatedAt: "")]
+        let both = try BackupSeal.openRows(rows, keys: ["new", "old"], fakeOpen)
+        XCTAssertEqual(both.map(\.v), ["a", "b", "kg", nil])
+        XCTAssertThrowsError(try BackupSeal.openRows(rows, keys: ["new"], fakeOpen)) { XCTAssertEqual($0 as? BackupSeal.OpenError, .otherPassword) }
+        XCTAssertThrowsError(try BackupSeal.openRows(rows, keys: [String](), fakeOpen)) { XCTAssertEqual($0 as? BackupSeal.OpenError, .noKey) }
+        // Plain rows need no key.
+        XCTAssertEqual(try BackupSeal.openRows([rows[2]], keys: [String](), fakeOpen), [rows[2]])
+        XCTAssertEqual(BackupSeal.OpenError.otherPassword.localizedDescription, "Your backup was locked with your old password.")
+    }
+
+    /// Start new backup: this phone links as "Replace my account with this phone", every key
+    /// goes up, and the state counts as sealed.
+    func testStartNew() {
+        let rec = RecordBag([(key: "entry:2026-06-15", value: obj(#"{"date":"2026-06-15"}"#)), (key: "settings:units", value: raw("kg")),
+                             (key: "studio:mode", value: raw("x"))])
+        var st = CloudBackup.State()
+        st.pulledAt = "2026-06-01T00:00:00Z"
+        CloudBackup.startNew(records: rec, state: &st, uid: "u-2", nowMs: 7_000)
+        XCTAssertEqual(st.uid, "u-2"); XCTAssertNil(st.pulledAt); XCTAssertEqual(st.sealed, true); XCTAssertTrue(st.fullPush)
+        XCTAssertEqual(st.dirtyRows(rec, uid: "u-2", nowMs: 7_100).map { $0.string("k")! }, ["entry:2026-06-15", "settings:units"])
+    }
+
+    /// A password change: the old key stays until a full push under the new key goes through; a
+    /// push that fails leaves it all to send again; a partial push does not retire the old key.
+    func testRekey() {
+        let rec = RecordBag([(key: "entry:2026-06-15", value: obj(#"{"date":"2026-06-15"}"#)), (key: "settings:units", value: raw("kg"))])
+        var st = CloudBackup.State()
+        _ = CloudBackup.link(.merge, remote: [], records: rec, state: &st, uid: "u-1", nowMs: 1_000)
+        st.resealAll(rec, nowMs: 1_000)
+        XCTAssertFalse(st.pushed(startMs: 1_000, nowMs: 1_100, wasFull: true))      // nothing waiting
+        XCTAssertFalse(st.fullPush)
+
+        st.beginRekey()
+        XCTAssertNil(st.sealed); XCTAssertEqual(st.rekeying, true)
+        // The next pass: resealAll, then everything goes up.
+        st.resealAll(rec, nowMs: 2_000)
+        XCTAssertTrue(st.fullPush)
+        XCTAssertEqual(st.dirtyRows(rec, uid: "u-1", nowMs: 2_000).count, 2)
+        // The push failed: pushed() not called, so the next pass still sends everything.
+        XCTAssertTrue(st.fullPush); XCTAssertEqual(st.rekeying, true)
+        // A partial push does not let the old key go.
+        var part = st; part.pushedAt = 1_500
+        XCTAssertFalse(part.pushed(startMs: 2_500, nowMs: 2_600, wasFull: false)); XCTAssertEqual(part.rekeying, true)
+        // The full one does.
+        XCTAssertTrue(st.pushed(startMs: 3_000, nowMs: 3_100, wasFull: true))
+        XCTAssertNil(st.rekeying); XCTAssertEqual(st.pushedAt, 3_000); XCTAssertEqual(st.at, 3_100)
+        XCTAssertFalse(st.pushed(startMs: 4_000, nowMs: 4_100, wasFull: true))
+        st.beginRekey(); st.forgetAccount(); XCTAssertNil(st.rekeying)
+    }
+
+    /// Change password's checks.
+    func testPasswordChangeChecks() {
+        XCTAssertEqual(PasswordChange.problem(current: "", new: "abcdefgh", rekeying: false, hasKey: true), "Enter your current password")
+        XCTAssertEqual(PasswordChange.problem(current: "oldpass12", new: "short", rekeying: false, hasKey: true), "The new password needs 8+ characters")
+        XCTAssertEqual(PasswordChange.problem(current: "oldpass12", new: "oldpass12", rekeying: false, hasKey: true), "The new password is the same as the current one")
+        XCTAssertEqual(PasswordChange.problem(current: "oldpass12", new: "newpass12", rekeying: false, hasKey: false), "Unlock your backup first")
+        XCTAssertEqual(PasswordChange.problem(current: "oldpass12", new: "newpass12", rekeying: true, hasKey: true), "Back up once before changing your password again")
+        XCTAssertNil(PasswordChange.problem(current: "oldpass12", new: "newpass12", rekeying: false, hasKey: true))
+    }
 }
 

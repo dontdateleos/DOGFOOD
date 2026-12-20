@@ -37,14 +37,15 @@ final class SyncClient {
         return s
     }
 
-    private func auth(_ path: String, _ body: [String: String]) async throws -> [String: Any] {
+    private func auth(_ path: String, _ body: [String: String], method: String = "POST", bearer: String? = nil) async throws -> [String: Any] {
         guard let base, let key else { throw SyncError.message("Cloud sync is not set up in this build") }
         guard let url = URL(string: base.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/auth/v1/" + path) else {
             throw SyncError.message("Cloud sync is not set up in this build")
         }
         var r = URLRequest(url: url)
-        r.httpMethod = "POST"
+        r.httpMethod = method
         r.setValue(key, forHTTPHeaderField: "apikey"); r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let bearer { r.setValue("Bearer " + bearer, forHTTPHeaderField: "Authorization") }
         r.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, resp) = try await URLSession.shared.data(for: r)
         let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
@@ -64,10 +65,48 @@ final class SyncClient {
             return nil
         } catch { return (error as? SyncError)?.text ?? error.localizedDescription }
     }
-    func signOut() { Keychain.delete("cloud-session"); Keychain.delete("backup-key"); var b = backup; b.forgetAccount(); backup = b }
+    func signOut() {
+        Keychain.delete("cloud-session"); Keychain.delete("backup-key"); Keychain.delete("backup-key-old")
+        var b = backup; b.forgetAccount(); backup = b
+    }
 
     /// The backup's encryption key (nil: signed in before encryption, or signed out).
     var backupKey: Data? { Keychain.read("backup-key") }
+    /// The key from before a password change, kept until every row has gone up again under the
+    /// new one (CloudBackup.State.rekeying). Only ever used to open, never to seal.
+    var oldBackupKey: Data? { Keychain.read("backup-key-old") }
+    /// The old key goes once a full push under the new key went through.
+    func retireOldKey() { Keychain.delete("backup-key-old") }
+
+    /// Forgot password: Supabase emails a reset link. nil when it was sent; else what to say.
+    func recover(email: String) async -> String? {
+        guard !email.isEmpty else { return "Enter your email first" }
+        do { _ = try await auth("recover", ["email": email]); return nil }
+        catch { return (error as? SyncError)?.text ?? error.localizedDescription }
+    }
+
+    /// Change password. The current one is checked by signing in with it, the server takes the new
+    /// one, and only then does the backup key change: the old key is kept as "backup-key-old"
+    /// and the next pass sends every row again sealed under the new key. nil when it worked;
+    /// else what failed (and the key is as it was).
+    func changePassword(current: String, new: String) async -> String? {
+        guard let e = session?.email, let uid = session?.user_id else { return "Sign out, then sign in again" }
+        if let p = PasswordChange.problem(current: current, new: new, rekeying: backup.rekeying == true, hasKey: backupKey != nil) { return p }
+        let s: Session
+        do {
+            guard let got = keep(try await auth("token?grant_type=password", ["email": e, "password": current]), email: e) else {
+                return "Could not check your current password"
+            }
+            s = got
+        } catch { return "Current password: " + ((error as? SyncError)?.text ?? error.localizedDescription) }
+        do { _ = try await auth("user", ["password": new], method: "PUT", bearer: s.access_token) }
+        catch { return "Could not change the password: " + ((error as? SyncError)?.text ?? error.localizedDescription) }
+        // The server has the new password: swap the key. The old one opens rows not yet sent again.
+        if let old = backupKey { Keychain.write("backup-key-old", old) }
+        Keychain.write("backup-key", Seal.key(password: new, uid: uid))
+        var b = backup; b.beginRekey(); backup = b
+        return nil
+    }
 
     /// Signed in from before encryption: the password once more makes the key. nil when it worked.
     func unlock(password: String) async -> String? {
@@ -132,10 +171,10 @@ final class SyncClient {
             rows += got.compactMap(CloudBackup.Row.init)
             if got.count < 1000 { break }
         }
-        guard rows.contains(where: { $0.v.map(BackupSeal.isSealed) ?? false }) else { return rows }
-        guard let key = backupKey else { throw SyncError.message("Enter your password to keep backing up") }
-        do { return try BackupSeal.openRows(rows) { k, v in try Seal.open(v, key: key, row: k) } }
-        catch { throw SyncError.message("This backup was locked with another password. Sign out, then sign in again.") }
+        // The current key, then the one kept from before a password change. BackupSeal.OpenError
+        // .otherPassword: none opens them (AppModel offers Start new backup).
+        let keys = [backupKey, oldBackupKey].compactMap { $0 }
+        return try BackupSeal.openRows(rows, keys: keys) { key, k, v in try Seal.open(v, key: key, row: k) }
     }
 
     /// Upserts rows, 200 at a time.

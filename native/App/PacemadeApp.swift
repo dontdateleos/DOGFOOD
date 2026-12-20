@@ -8,7 +8,14 @@ import SwiftUI
 struct PacemadeApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @Environment(\.scenePhase) private var phase
-    @State private var app = AppModel(launch: Launch.read())
+    @State private var app: AppModel
+    init() {
+        let a = AppModel(launch: Launch.read())
+        _app = State(initialValue: a)
+        // Apple Health's observers from launch, not only on coming to the front, so a wake in the
+        // background for new sleep is heard (HealthWriter.watchChanges).
+        HealthWriter.shared.watchChanges(a)
+    }
     var body: some Scene {
         WindowGroup {
             Group {

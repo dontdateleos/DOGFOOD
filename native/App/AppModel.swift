@@ -52,6 +52,9 @@ final class AppModel {
     var backupBusy = false
     var backupMessage = ""
     var cloudAsk: (phone: Int, account: Int)? = nil
+    /// The account's backup is sealed with a password this phone has no key for (reset by email):
+    /// Account & backup offers Start new backup. Passes wait until it is answered.
+    var backupLocked = false
     @ObservationIgnored var backupTask: Task<Void, Never>? = nil
 
     // MARK: motion (MotionKit.swift, docs/swift/MOTION.md)
