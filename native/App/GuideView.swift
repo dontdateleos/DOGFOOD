@@ -82,11 +82,7 @@ struct GuideView: View {
                         ForEach(1...4, id: \.self) { n in
                             let on = n == g.rotationWeeks
                             Button { app.write([BodyGuide.setRotation(n)]) } label: {
-                                Text(n == 1 ? "1 wk" : "\(n) wks").studio(14, 500)
-                                    .foregroundStyle(on ? theme.paper : theme.ink)
-                                    .padding(.horizontal, 12).frame(height: 34)
-                                    .background(Capsule().fill(on ? theme.ink : Color.clear))
-                                    .overlay(Capsule().stroke(on ? Color.clear : theme.ink.opacity(0.4), lineWidth: 1))
+                                ChipLabel(label: n == 1 ? "1 wk" : "\(n) wks", on: on, theme: theme, pad: 12)
                             }
                             .buttonStyle(.studio)
                         }

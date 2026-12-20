@@ -178,3 +178,42 @@ struct LinkLabel: View {
             .accessibilityLabel(text)
     }
 }
+
+/// The one chip: a 36 pt capsule, a hairline when off, ink with paper words when on; 13 pt words
+/// in sentence case. `fill` stretches it to share a row; `marked` gives it an ink edge (last time's pick).
+struct ChipLabel: View {
+    let label: String
+    let on: Bool
+    let theme: Theme
+    var fill = false
+    var pad: CGFloat = 14
+    var marked = false
+    private var words: Color { on ? theme.paper : theme.ink }
+    private var back: Color { on ? theme.ink : Color.clear }
+    private var edge: Color { on || marked ? theme.ink : theme.line }
+    private var edgeWidth: CGFloat { marked && !on ? 1.5 : 1 }
+    private var maxW: CGFloat? { fill ? .infinity : nil }
+    var body: some View {
+        Text(label).studio(13, 500).lineLimit(1).minimumScaleFactor(0.8)
+            .foregroundStyle(words)
+            .padding(.horizontal, pad).frame(maxWidth: maxW).frame(height: 36)
+            .background(Capsule().fill(back))
+            .overlay(Capsule().strokeBorder(edge, lineWidth: edgeWidth))
+            .contentShape(Capsule())
+    }
+}
+
+/// A chip that is its own button.
+struct Chip: View {
+    let label: String
+    let on: Bool
+    let theme: Theme
+    var fill = false
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) { ChipLabel(label: label, on: on, theme: theme, fill: fill) }
+            .buttonStyle(.studio)
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(on ? [.isSelected] : [])
+    }
+}

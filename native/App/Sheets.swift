@@ -233,9 +233,9 @@ struct MealSheetView: View {
                 Text(sub).studio(11.5, 400).opacity(filled ? 0.7 : 0.75)
             }
             .foregroundStyle(filled ? theme.paper : theme.ink)
-            .padding(.horizontal, 13).frame(height: 50, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(filled ? theme.ink : .clear))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.ink, lineWidth: 1))
+            .padding(.horizontal, 18).frame(height: 50, alignment: .leading)
+            .background(Capsule().fill(filled ? theme.ink : .clear))
+            .overlay(Capsule().strokeBorder(filled ? theme.ink : theme.line, lineWidth: 1))
         }
         .buttonStyle(.studio)
     }
@@ -534,7 +534,7 @@ struct CheckInView: View {
                             let on = m.tagOn(f)
                             Button {
                                 app.write([MorningCheckIn.set([(f, on ? nil : "1")], records: app.records, today: app.day.today)]); nightChanged = true
-                            } label: { pill(t, on: on, height: 33, size: 13, theme).padding(.vertical, 6).contentShape(Rectangle()).padding(.vertical, -6) }
+                            } label: { pill(t, on: on, theme).padding(.vertical, 6).contentShape(Rectangle()).padding(.vertical, -6) }
                             .buttonStyle(.studio)
                             .accessibilityAddTraits(on ? [.isSelected] : [])
                         }
@@ -595,11 +595,8 @@ struct CheckInView: View {
         Text(t.uppercased()).studio(10.5, 500, tracking: 1.4).foregroundStyle(theme.ink)
             .accessibilityLabel(t).accessibilityAddTraits(.isHeader)
     }
-    private func pill(_ t: String, on: Bool, height: CGFloat, size: CGFloat, _ theme: Theme) -> some View {
-        Text(t).studio(size, 500).foregroundStyle(on ? theme.paper : theme.ink)
-            .padding(.horizontal, 15).frame(height: height)
-            .background(Capsule().fill(on ? theme.ink : .clear))
-            .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
+    private func pill(_ t: String, on: Bool, _ theme: Theme) -> some View {
+        ChipLabel(label: t, on: on, theme: theme)
     }
     private func dots(_ f: String, _ opts: [(String, String)], _ m: MorningCheckIn, _ theme: Theme) -> some View {
         let cur = tapped[f] ?? m.picked(f)
@@ -609,7 +606,7 @@ struct CheckInView: View {
                     tapped[f] = v
                     app.write([MorningCheckIn.set([(f, v)], records: app.records, today: app.day.today)])
                     if f == "unwell" { nightChanged = true }
-                } label: { pill(t, on: cur == v, height: 35, size: 14, theme).padding(.vertical, 5).contentShape(Rectangle()).padding(.vertical, -5) }
+                } label: { pill(t, on: cur == v, theme).padding(.vertical, 5).contentShape(Rectangle()).padding(.vertical, -5) }
                 .buttonStyle(.studio)
                 .accessibilityAddTraits(cur == v ? [.isSelected] : [])
             }

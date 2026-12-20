@@ -190,10 +190,7 @@ struct InjuryCheckSheet: View {
                     ForEach(0...10, id: \.self) { v in
                         let on = picks.indices.contains(i) && picks[i] == v
                         Button { if picks.indices.contains(i) { picks[i] = v } } label: {
-                            Text("\(v)").studio(12, 500).foregroundStyle(on ? theme.paper : theme.ink)
-                                .frame(maxWidth: .infinity).frame(height: 44)
-                                .background(Capsule().fill(on ? theme.ink : .clear))
-                                .overlay(Capsule().strokeBorder(v == it.last ? theme.ink : theme.line, lineWidth: v == it.last ? 1.5 : 1))
+                            ChipLabel(label: "\(v)", on: on, theme: theme, fill: true, pad: 0, marked: v == it.last)
                         }
                         .buttonStyle(.studio)
                         .accessibilityLabel("\(it.part), \(v)")
@@ -234,10 +231,7 @@ struct FlowChips: View {
             ForEach(chips, id: \.self) { c in
                 let sel = on.contains(c)
                 Button { tap(c) } label: {
-                    Text(c).studio(11, 500).foregroundStyle(sel ? theme.paper : theme.ink)
-                        .padding(.horizontal, 12).frame(maxWidth: .infinity).frame(height: 40)
-                        .background(Capsule().fill(sel ? theme.ink : .clear))
-                        .overlay(Capsule().strokeBorder(sel ? theme.ink : theme.line, lineWidth: 1))
+                    ChipLabel(label: c, on: sel, theme: theme, fill: true, pad: 12)
                 }
                 .buttonStyle(.studio)
             }
@@ -502,10 +496,7 @@ struct InjuryLogSheet: View {
                         ForEach(InjuryLog.areas, id: \.self) { a in
                             let on = form.part.trimmingCharacters(in: .whitespaces) == a
                             Button { form.part = a } label: {
-                                Text(a.uppercased()).kicker().foregroundStyle(on ? theme.paper : theme.dim)
-                                    .padding(.horizontal, 12).frame(height: 32)
-                                    .background(Capsule().fill(on ? theme.ink : .clear))
-                                    .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
+                                ChipLabel(label: a, on: on, theme: theme, pad: 12)
                             }
                             .buttonStyle(.studio)
                         }

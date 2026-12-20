@@ -82,11 +82,7 @@ struct RunLogPanel: View {
                     ForEach(RunLog.types, id: \.key) { k, label in
                         let on = log.runType == k
                         Button { log.pick(k) } label: {
-                            Text(label.uppercased()).kicker()
-                                .foregroundStyle(on ? theme.paper : theme.ink)
-                                .padding(.horizontal, 17).frame(height: 40)
-                                .background(Capsule().fill(on ? theme.ink : Color.clear))
-                                .overlay(Capsule().strokeBorder(on ? Color.clear : theme.line, lineWidth: 1))
+                            ChipLabel(label: label, on: on, theme: theme)
                         }
                         .buttonStyle(.studio)
                         .accessibilityAddTraits(on ? .isSelected : [])
