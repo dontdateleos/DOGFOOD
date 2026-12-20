@@ -270,7 +270,7 @@ public enum TrainMore {
         if let sr, sr.available {
             if let r = sr.percentile, r < g.rankDeep { reduce.append("Charge \(JS.str(sr.shown)), one of your lowest days"); profileFired = true }
             else if let r = sr.percentile, r < g.rankLow { reduce.append("Charge \(JS.str(sr.shown)), below your usual"); profileFired = true }
-            if let why = sr.gateReason { reduce.append(why) }
+            if let why = sr.gateReason { reduce.append(LowChargeMorning.gateWords(why)) }
         }
         let sessions = t.records.keys(prefix: "training:").compactMap { t.records.object($0) }
         if sessions.contains(where: { s in

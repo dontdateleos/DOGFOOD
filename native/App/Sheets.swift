@@ -624,8 +624,8 @@ struct CheckInView: View {
             q("Last night", theme).padding(.top, 18)
             if !editNight {
                 Text(health.connected
-                     ? "Last night isn\u{2019}t in Apple Health yet. The Oura app puts it there when it syncs: open Oura, then come back and this fills itself in."
-                     : "Let Apple Health fill this in: your sleep, wake time and resting heart rate from your Oura and Garmin.")
+                     ? "Last night isn\u{2019}t in Apple Health yet. Your watch or ring app puts it there when it syncs: open that app, then come back and this fills itself in."
+                     : "Let Apple Health fill this in: your sleep, wake time and resting heart rate from your watch or ring.")
                     .studio(13, 400).foregroundStyle(theme.dim).padding(.top, 8)
                 if !health.connected {
                     PillButton(title: "Connect Apple Health", theme: theme, size: .compact) {

@@ -276,15 +276,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 enum ShareSheet {
     static func share(_ data: Data, filename: String, done: @escaping (Bool) -> Void) {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
-        guard (try? data.write(to: url, options: .atomic)) != nil,
+        // The plain copy lives only while the sheet is up: removed once it closes, sent or not.
+        let gone: () -> Void = { try? FileManager.default.removeItem(at: url) }
+        guard (try? data.write(to: url, options: [.atomic, .completeFileProtection])) != nil,
               let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive })
                 ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
-              var top = scene.windows.first(where: \.isKeyWindow)?.rootViewController ?? scene.windows.first?.rootViewController else { done(false); return }
+              var top = scene.windows.first(where: \.isKeyWindow)?.rootViewController ?? scene.windows.first?.rootViewController else { gone(); done(false); return }
         while let p = top.presentedViewController { top = p }
         let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
         sheet.popoverPresentationController?.sourceView = top.view
         sheet.popoverPresentationController?.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 1, height: 1)
-        sheet.completionWithItemsHandler = { _, completed, _, _ in done(completed) }
+        sheet.completionWithItemsHandler = { _, completed, _, _ in gone(); done(completed) }
         top.present(sheet, animated: true)
     }
 }

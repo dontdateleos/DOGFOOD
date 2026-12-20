@@ -80,7 +80,7 @@ public enum CoachKey {
                        : "Paste this into your coach. Anyone with it can send you plans."
     }
     /// Said plainly on the page: the summary isn't encrypted, unlike the backup.
-    public static let notEncrypted = "With a read key, a summary of the last 90 days (sessions, Charge, sleep, weight, meals, targets and injuries) is sent to your account unencrypted, so your coach can read it. Your backup stays encrypted. Revoke the key to stop sending."
+    public static let notEncrypted = "With a read key, a summary of the last 90 days (sessions, Charge, sleep, weight, meals, targets and injuries) is sent to your account unencrypted, so your coach can read it. Your backup stays encrypted. Revoke the key to stop: the summary is then deleted from the server."
     public static let mainSub = "Coach key \u{00B7} plans from your coach"
 
     static func stamp(_ s: String) -> Date? {

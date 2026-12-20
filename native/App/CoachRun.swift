@@ -119,6 +119,18 @@ extension AppModel {
         do {
             try await SyncClient.shared.revokeKey(id)
             await coachRefreshKeys()
+            // No key can read any more: the summary leaves the server too.
+            if coach.readKey != true {
+                do {
+                    try await SyncClient.shared.deleteExport()
+                    var st = coach
+                    st.lastExportPrint = nil
+                    saveCoach(st)
+                } catch {
+                    coachMessage = "Key revoked, but the summary is still on the server: " + say(error)
+                    return
+                }
+            }
             showToast("Key revoked")
         } catch { coachMessage = "Could not revoke: " + say(error) }
     }

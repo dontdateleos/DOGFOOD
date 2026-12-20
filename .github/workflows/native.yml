@@ -20,6 +20,8 @@ on:
 concurrency:
   group: native-${{ github.ref }}
   cancel-in-progress: false
+permissions:
+  contents: read
 jobs:
   engine:
     runs-on: macos-15

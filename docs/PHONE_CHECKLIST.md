@@ -6,7 +6,7 @@ Run after each TestFlight build. About 5 minutes. These are the things the build
 1. **Health:** last night's sleep shows on Recover.
 2. **Health:** a strength workout from the watch appears on Train (Confirm session).
 3. **Fuel:** a meal logged in another app fills Fuel. Pull down to reread Health.
-4. **Backup:** Settings › Account & backup shows "Last backed up".
+4. **Backup:** Settings › Backup & data › Account & backup shows "Last backed up".
 5. **Reminders:** the 7:00 nudge arrives on a session day.
 6. **Low Charge:** on a low morning, one notification with what helps.
 7. **Widget:** Charge on the Lock Screen matches the app.

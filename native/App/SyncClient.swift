@@ -306,3 +306,24 @@ enum Keychain {
     }
     static func delete(_ k: String) { SecItemDelete(q(k) as CFDictionary) }
 }
+
+extension SyncClient {
+    /// The page the reset and confirmation emails open (docs/account.html on GitHub Pages). It must
+    /// also be in Supabase's Redirect URLs list, or Supabase falls back to the Site URL.
+    static let accountPage = "https://dontdateleos.github.io/dogfood/account.html"
+
+    /// Forgot password, with the email's link sent back to the account page. nil when it was sent.
+    func recover(email: String, redirect: String) async -> String? {
+        guard !email.isEmpty else { return "Enter your email first" }
+        let to = redirect.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? redirect
+        do { _ = try await auth("recover?redirect_to=" + to, ["email": email]); return nil }
+        catch { return (error as? SyncError)?.text ?? error.localizedDescription }
+    }
+
+    /// The coach summary (this account's exports row) deleted, once no key can read it.
+    func deleteExport() async throws {
+        guard let uid = session?.user_id else { throw SyncError.message("Signed out") }
+        _ = try await rest("/rest/v1/exports?user_id=eq." + (uid.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? uid),
+                           method: "DELETE", prefer: "return=minimal")
+    }
+}

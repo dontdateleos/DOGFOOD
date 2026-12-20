@@ -62,4 +62,21 @@ final class LowChargeTests: XCTestCase {
         if let c = s.charge, c < 31, !s.readings.early { XCTAssertNotNil(n) } else { XCTAssertNil(n) }
         XCTAssertNil(LowChargeMorning.note(s, records: RecoverFuelTests.records, day: day, lastSent: day.today))
     }
+
+    /// The radar's gate reason shows as strain, never illness; other reasons pass through.
+    func testGateWordsSayStrainNotIllness() {
+        let radar = Illness.scoreGate(radarFiring: true, unwell: 0, severeInjury: false).reason!
+        let shown = LowChargeMorning.gateWords(radar)
+        XCTAssertTrue(shown.contains("strain"))
+        XCTAssertFalse(shown.lowercased().contains("ill"))
+        XCTAssertEqual(LowChargeMorning.gateWords("You said you feel unwell. Keep today easy."), "You said you feel unwell. Keep today easy.")
+        XCTAssertFalse(LowChargeMorning.reasonWords.values.contains { $0.contains("illness") })
+    }
+
+    /// The policy names blood oxygen and points at the marked support contact.
+    func testPolicyNamesBloodOxygenAndContact() {
+        XCTAssertTrue(SettingsScreen.privacy.contains { $0.1.contains("blood oxygen") })
+        XCTAssertTrue(SettingsScreen.privacy.last!.1.contains(SettingsScreen.supportEmail))
+        XCTAssertFalse(SettingsScreen.privacy.contains { $0.1.contains("Settings \u{203A} Account & backup") })
+    }
 }

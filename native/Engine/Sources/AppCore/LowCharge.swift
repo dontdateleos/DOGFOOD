@@ -27,12 +27,20 @@ public enum LowChargeMorning {
         return true
     }
 
+    /// The score gate's reason as the app shows it. The engine's radar reason (pinned by the
+    /// spec) speaks of illness; on screen it is strain, with no diagnosis implied.
+    public static func gateWords(_ reason: String) -> String {
+        reason.hasPrefix("Something is disturbing your physiology")
+            ? "Resting heart rate, breathing rate or temperature is well off your normal: your body is under strain. Drinking or travel can do this. Keep today easy. This is not a diagnosis."
+            : reason
+    }
+
     /// Why, in a few words: the inputs costing a point or more, a load one said as "after".
     static let reasonWords: [String: String] = [
         "sleep": "short night", "sleepDebt": "short nights adding up", "bedtime": "late night", "regularity": "wake time all over",
         "fitFatigue": "a heavy week", "form": "sessions below your trend", "localFatigue": "muscles still recovering",
         "activity": "a busy day on your feet", "rhrTrend": "resting heart rate up", "rhrAcute": "high resting heart rate",
-        "hrvTrend": "HRV below normal", "hrvAcute": "low HRV", "illnessCh": "signs of illness", "circadian": "training soon after waking",
+        "hrvTrend": "HRV below normal", "hrvAcute": "low HRV", "illnessCh": "body under strain", "circadian": "training soon after waking",
         "nadir": "heart rate settling late", "jetLag": "jet lag", "hydration": "low morning weight"]
     static let load: Set<String> = ["fitFatigue", "form", "localFatigue", "activity"]
 
@@ -44,7 +52,7 @@ public enum LowChargeMorning {
         case "fitFatigue", "form": return "An easy day helps most."
         case "localFatigue": return "Mobility instead of load helps most."
         case "rhrTrend", "rhrAcute", "hrvTrend", "hrvAcute", "nadir": return "A few minutes of slow breathing before bed helps most."
-        case "illnessCh": return "Rest helps most."
+        case "illnessCh": return "An easy day and rest help most."
         case "activity": return "Keeping today\u{2019}s walking easy helps most."
         case "circadian": return "Training later in the day helps most."
         case "jetLag": return "Morning daylight helps most."

@@ -307,7 +307,7 @@ public struct MetricDetail {
     static let goodLabel = ["sleep": "Good sleep last night", "sleepDebt": "No sleep debt", "regularity": "Steady wake time", "bedtime": "Usual bedtime",
                             "fitFatigue": "Fitness ahead of fatigue", "localFatigue": "Today\u{2019}s muscles are fresh", "form": "Training is going well",
                             "rhrTrend": "Resting HR below normal", "rhrAcute": "Low resting HR last night", "hrvTrend": "HRV above normal", "hrvAcute": "Good HRV last night",
-                            "illnessCh": "No sign of illness", "activity": "A normal day on your feet", "circadian": "Good time of day to train",
+                            "illnessCh": "Breathing and temperature normal", "activity": "A normal day on your feet", "circadian": "Good time of day to train",
                             "nadir": "Heart rate settled early", "jetLag": "No jet lag", "hydration": "Well hydrated"]
 
     /// renderScoreDrivers: the last seven mornings' movers, costs first with how to improve.

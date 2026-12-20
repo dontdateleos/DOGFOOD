@@ -61,7 +61,7 @@ struct SettingsView: View {
         // An opened section slides 44 pt in from the side it opens to (340 ms).
         .sectionSlide(depth: app.settingsPath.count)
         .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
-        .fileExporter(isPresented: $exporting, document: exportDoc, contentType: .json, defaultFilename: "dogfood-backup-\(app.day.today).json") { r in
+        .fileExporter(isPresented: $exporting, document: exportDoc, contentType: .json, defaultFilename: "uptempo-backup-\(app.day.today).json") { r in
             if case .success = r { app.lastExportMs = app.day.nowMs; show("Exported") }
         }
         // A backup file to restore.
@@ -191,7 +191,7 @@ struct SettingsView: View {
                 PillButton(title: "Export all data", theme: theme) {
                     // The share sheet, as the old app's Backup plugin: Files, iCloud Drive, AirDrop or Mail.
                     if let d = app.exportData() {
-                        ShareSheet.share(d, filename: "dogfood-backup-\(app.day.today).json") { saved in
+                        ShareSheet.share(d, filename: "uptempo-backup-\(app.day.today).json") { saved in
                             if saved { app.lastExportMs = app.day.nowMs; show("Backup saved") }
                             else { show("Not saved as a file: tap Export again and choose Save to Files") }
                         }
@@ -399,7 +399,7 @@ struct SettingsView: View {
                     }
                 } else {
                     Text("Apple Health").studio(13.5, 500)
-                    Text("Let Uptempo read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your Oura and Garmin apps put there. It fills days you have not logged yourself, and saves the workouts you log here to Health so they count toward your rings.").studio(13.5, 400)
+                    Text("Let Uptempo read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your watch, ring and other apps put there. It fills days you have not logged yourself, and saves the workouts you log here to Health so they count toward your rings.").studio(13.5, 400)
                     PillButton(title: "Connect Apple Health", theme: theme, size: .compact) {
                         Task { await h.connect(); if h.connected { await h.sync(app, days: 30) } }
                     }
@@ -553,11 +553,12 @@ struct SettingsView: View {
         await app.backupRun()
     }
 
-    /// Forgot password: Supabase emails a reset link (it opens a web page). A password set there
+    /// Forgot password: Supabase emails a reset link that opens the account page (docs/account.html),
+    /// where a new password is set. A password set there
     /// can't open the old encrypted backup; after signing in with it, Start new backup is offered.
     private func forgotPassword() async {
         let e = email.trimmingCharacters(in: .whitespaces)
-        if let m = await SyncClient.shared.recover(email: e) { accountMsg = m; return }
+        if let m = await SyncClient.shared.recover(email: e, redirect: SyncClient.accountPage) { accountMsg = m; return }
         accountMsg = ""; show("Check your email for a reset link.")
     }
 

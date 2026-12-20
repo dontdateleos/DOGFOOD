@@ -205,11 +205,11 @@ public struct ChargeWhy {
     public let tagNote: String?
 
     static let labelUp = ["form": "Training going well", "hrvTrend": "HRV above normal", "rhrTrend": "Resting HR low", "rhrAcute": "Low resting HR last night",
-        "sleep": "Good sleep", "hrvAcute": "Good HRV last night", "sleepDebt": "No sleep debt", "regularity": "Steady wake time", "illnessCh": "No sign of illness",
+        "sleep": "Good sleep", "hrvAcute": "Good HRV last night", "sleepDebt": "No sleep debt", "regularity": "Steady wake time", "illnessCh": "Breathing and temperature normal",
         "fitFatigue": "Training load balanced", "activity": "Normal day on your feet", "circadian": "Good time to train", "localFatigue": "Muscles fresh",
         "nadir": "Heart rate settled early", "bedtime": "Usual bedtime", "jetLag": "No jet lag", "hydration": "Well hydrated"]
     static let labelDown = ["form": "Sessions below your trend", "hrvTrend": "HRV below normal", "rhrTrend": "Resting HR up", "rhrAcute": "High resting HR last night",
-        "sleep": "Short sleep", "hrvAcute": "Low HRV last night", "sleepDebt": "Sleep debt", "regularity": "Wake time all over", "illnessCh": "Signs of illness",
+        "sleep": "Short sleep", "hrvAcute": "Low HRV last night", "sleepDebt": "Sleep debt", "regularity": "Wake time all over", "illnessCh": "Body under strain",
         "fitFatigue": "Training load high", "activity": "Busy day on your feet", "circadian": "Soon after waking", "localFatigue": "Muscles still recovering",
         "nadir": "Heart rate settled late", "bedtime": "Late bedtime", "jetLag": "Jet lag", "hydration": "Low morning weight"]
     static let partName = ["lift": "Lift", "run": "Run", "day": "Busy day", "long day": "Long day", "low fuel": "Low fuel", "low water": "Low water",

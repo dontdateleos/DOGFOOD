@@ -70,7 +70,7 @@ extension RecoverScreen {
         case "hrvAcute": return h("A breathing session", "HRV was low last night. " + breathe)
         case "hrvTrend": return h("A breathing session", "HRV is under your normal. " + breathe)
         case "nadir": return h("A breathing session", "Your heart rate settled late in the night. " + breathe)
-        case "illnessCh": return h("Rest today", "Breathing rate or skin temperature is up. Rest is the fast way back.", train, train == nil ? nil : .train)
+        case "illnessCh": return h("Rest today", "Breathing rate or skin temperature is above your normal. Rest is the fast way back.", train, train == nil ? nil : .train)
         case "activity": return h("Keep walking easy", "Yesterday was much busier on your feet than usual.")
         case "circadian": return h("Train later", "Sessions soon after waking read lower. A few hours later helps.", train, train == nil ? nil : .train)
         case "jetLag": return h("Morning light", "Your body clock is catching up. Daylight early and a normal bedtime.")

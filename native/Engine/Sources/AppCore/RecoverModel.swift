@@ -194,7 +194,7 @@ public struct RecoverScreen {
         "rhrAcute": "Resting heart rate was high last night. Often a drink, a late meal, heat or stress.",
         "hrvTrend": "HRV has been under your normal. Easy training and good sleep bring it back.",
         "hrvAcute": "HRV was low last night. Often a drink, a late meal or stress.",
-        "illnessCh": "Breathing rate or skin temperature is up. You may be getting ill: rest is the fast way back.",
+        "illnessCh": "Breathing rate or skin temperature is above your normal: your body is under strain. Rest is the fast way back. This is not a diagnosis.",
         "activity": "Yesterday was much busier on your feet than usual. Keep today\u{2019}s extra walking easy.",
         "circadian": "You are training soon after waking. A few hours later in the day reads higher.",
         "nadir": "Your heart rate bottomed out late in the night. Late meals, alcohol and late hard sessions do this.",

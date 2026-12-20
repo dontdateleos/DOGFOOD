@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import AppCore
 import Engine
 import StoreCore
@@ -156,7 +157,9 @@ struct CoachPage: View {
     /// The key and how to call with it, so the coach has everything in one paste.
     private func copy(_ r: String) {
         let c = SyncClient.shared
-        UIPasteboard.general.string = CoachKey.instructions(raw: r, scope: rawScope, url: c.projectURL ?? "", apiKey: c.publicKey ?? "")
+        // This phone only (no Universal Clipboard), gone after ten minutes.
+        UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: CoachKey.instructions(raw: r, scope: rawScope, url: c.projectURL ?? "", apiKey: c.publicKey ?? "")]],
+                                      options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
         app.showToast("Copied")
     }
 

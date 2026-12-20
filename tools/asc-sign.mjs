@@ -151,7 +151,7 @@ async function makeRoom() {
           if (!b) continue;
           const up = new Date(b.attributes.uploadedDate).getTime(), signer = certs.find(c => madeAt(c) <= up + 60e3);
           if (signer && !keep.has(signer.id)) { keep.add(signer.id);
-            console.log(`keeping the certificate that signed ${app.attributes.name} build ${b.attributes.version} (version ${v.attributes.versionString}, ${v.attributes.appStoreState})`); } } }
+            console.log(`keeping a certificate that signed a build still in review (${v.attributes.appStoreState})`); } } }
     } catch (e) {
       throw new Error(`Couldn't check which certificates builds in review need (${e.message.slice(0, 160)}), so none were revoked. Run it again in a minute.`); }
     const spare = certs.filter(c => !keep.has(c.id)).reverse();   // oldest first

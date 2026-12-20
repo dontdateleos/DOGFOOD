@@ -25,9 +25,15 @@ on:
         options: [swift, web, status]
         default: swift
 concurrency: testflight
+# Read-only token: no job here writes to the repo.
+permissions:
+  contents: read
 jobs:
   upload:
     if: inputs.app == 'web'
+    # Jobs that hold the Apple key run in the "testflight" environment: add required reviewers to it
+    # (repo Settings › Environments) so no run on any branch can use the key without an approval.
+    environment: testflight
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -64,8 +70,8 @@ jobs:
             if (r.status === 401) { console.log("::error::Apple didn't accept the key (401). Check that ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 all belong to the same Team Key in App Store Connect → Users and Access → Integrations."); process.exit(1); }
             if (r.status === 403) { console.log("::error::Apple knows the key but it isn't allowed to do this (403). Use a Team Key with the Admin role."); process.exit(1); }
             if (!r.ok) { console.log(`::error::App Store Connect answered ${r.status}: ${JSON.stringify(j).slice(0, 300)}`); process.exit(1); }
-            const apps = (j.data || []).map(a => `${a.attributes.name} (${a.attributes.bundleId})`);
-            console.log("The key works. Apps it can see:", apps.join(", ") || "none");
+            // The log is public: say only that the key works, not which apps it can see.
+            console.log("The key works.");
             if (!(j.data || []).some(a => a.attributes.bundleId === "com.touringgroup.dogfood")) console.log("::warning::No app with the bundle id com.touringgroup.dogfood in App Store Connect yet; the next step registers the id and then asks you to make the app.");
           })();
           JS
@@ -180,6 +186,9 @@ jobs:
       BUNDLE_ID: com.touringgroup.dogfood
       APP_NAME: Dogfood
       PROFILE_TAG: Swift
+    # Jobs that hold the Apple key run in the "testflight" environment: add required reviewers to it
+    # (repo Settings › Environments) so no run on any branch can use the key without an approval.
+    environment: testflight
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -216,8 +225,8 @@ jobs:
             if (r.status === 401) { console.log("::error::Apple didn't accept the key (401). Check that ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 all belong to the same Team Key in App Store Connect → Users and Access → Integrations."); process.exit(1); }
             if (r.status === 403) { console.log("::error::Apple knows the key but it isn't allowed to do this (403). Use a Team Key with the Admin role."); process.exit(1); }
             if (!r.ok) { console.log(`::error::App Store Connect answered ${r.status}: ${JSON.stringify(j).slice(0, 300)}`); process.exit(1); }
-            const apps = (j.data || []).map(a => `${a.attributes.name} (${a.attributes.bundleId})`);
-            console.log("The key works. Apps it can see:", apps.join(", ") || "none");
+            // The log is public: say only that the key works, not which apps it can see.
+            console.log("The key works.");
             if (!(j.data || []).some(a => a.attributes.bundleId === "com.touringgroup.dogfood")) console.log("::warning::No app with the bundle id com.touringgroup.dogfood in App Store Connect yet; the next step registers the id and then asks you to make the app.");
           })();
           JS
@@ -353,6 +362,9 @@ jobs:
     # Reads only: the latest builds of the app, their processing and TestFlight states, and why a
     # build can't be tested (export compliance, beta review, expiry). Nothing is changed or sent.
     if: inputs.app == 'status'
+    # Jobs that hold the Apple key run in the "testflight" environment: add required reviewers to it
+    # (repo Settings › Environments) so no run on any branch can use the key without an approval.
+    environment: testflight
     runs-on: ubuntu-latest
     steps:
       - name: Ask App Store Connect about the latest builds
@@ -384,7 +396,7 @@ jobs:
             const groups = await get(`/v1/apps/${app.id}/betaGroups?limit=20`);
             for (const g of groups.data) {
               const gb = await get(`/v1/betaGroups/${g.id}/builds?limit=5&fields[builds]=version,uploadedDate`);
-              console.log("group:", g.attributes.name, g.attributes.isInternalGroup ? "internal" : "external", "allBuilds:", g.attributes.hasAccessToAllBuilds ?? "?", "latest builds:", gb.data.map(x => x.attributes.version).join(", ") || "none");
+              console.log("group:", g.attributes.isInternalGroup ? "internal" : "external", "allBuilds:", g.attributes.hasAccessToAllBuilds ?? "?", "latest builds:", gb.data.map(x => x.attributes.version).join(", ") || "none");
             }
           })().catch(e => { console.log("::error::" + e.message); process.exit(1); });
           JS
