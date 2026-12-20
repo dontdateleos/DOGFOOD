@@ -483,6 +483,8 @@ public struct LiftSummary: Equatable {
     public var top: Double
     public var caption: String?
     public var button: String
+    /// The one line the finished lift's card keeps ("4×5 · +2.5 kg vs last").
+    public var line: String
 
     /// Nil until every set of the lift is done.
     public init?(_ sheet: LogSheet, lift li: Int) {
@@ -514,10 +516,40 @@ public struct LiftSummary: Equatable {
         caption = bars.contains { $0.last != nil } ? "One bar per set. The dashed line is last time." : nil
         let nextName = sheet.lifts[(li + 1)...].first { $0.sets.contains { !$0.done } }?.name
         button = nextName.map { "Next \u{00B7} " + $0 } ?? "Done"
+        line = Self.resultLine(l, byReps: byReps, volumeDelta: dv, vsLast: vsLast)
+    }
+}
+
+extension LiftSummary {
+    /// "4×5 · +2.5 kg vs last": the sets (sets × reps when every set has the same reps), then the
+    /// top weight against last time's; without a weight change, the volume's; with no last time,
+    /// the top weight.
+    static func resultLine(_ l: LogSheet.Lift, byReps: Bool, volumeDelta: Double?, vsLast: String) -> String {
+        let work = l.sets
+        let reps = work.compactMap(\.reps)
+        var shape = "\(work.count) sets"
+        if reps.count == work.count, let r0 = reps.first, reps.allSatisfy({ $0 == r0 }) { shape = "\(work.count)\u{00D7}\(JS.str(r0))" }
+        let top = work.compactMap(\.weight).max() ?? 0
+        let lastTop = l.lastWeight.max() ?? 0
+        var delta: String? = nil
+        if !byReps, lastTop > 0, top > 0, top != lastTop {
+            let d = top - lastTop
+            delta = (d > 0 ? "+" : "\u{2212}") + JS.str(JS.round(abs(d) * 100) / 100) + " kg vs last"
+        }
+        if delta == nil, let dv = volumeDelta {
+            delta = dv == 0 ? "same as last" : vsLast + (byReps ? " reps vs last" : " kg moved vs last")
+        }
+        if delta == nil, !byReps, top > 0 { delta = JS.str(JS.round(top * 100) / 100) + " kg" }
+        return [shape, delta].compactMap { $0 }.joined(separator: " \u{00B7} ")
     }
 }
 
 extension LogSheet {
+    /// A lift whose done sets beat its best before `day` (keeps the full card after its last set).
+    public static func liftSetBest(_ l: Lift, records: RecordBag, before day: String) -> Bool {
+        let best = bestKg(l.name, records: records, before: day)
+        return l.sets.contains { $0.done && !$0.warm && isNewBest(weight: $0.weight, best: best) }
+    }
     /// The best load logged for a lift before `day` (loadExerciseHistory's bestBefore carried to
     /// the last session: the heaviest exercise weight in any earlier strength session), 0 when
     /// there is none. Names match as the web's exHistKey does: trimmed, lower case.

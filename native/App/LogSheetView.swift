@@ -544,6 +544,16 @@ struct LogSheetView: View {
                     .id("lf-hero")
                     .padding(.top, 16)
             }
+            if let res = LiftSummary(s, lift: li) {
+                HStack(spacing: 6) {
+                    Text("\u{2713}").studio(13, 500).accessibilityHidden(true)
+                    Text(res.line).studio(13, 500).lineLimit(1).minimumScaleFactor(0.8)
+                }
+                .foregroundStyle(theme.ink)
+                .padding(.top, 10)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Done, " + res.line)
+            }
             Text(l.aim).studio(12, 500, tracking: 0.36).foregroundStyle(theme.ink).opacity(0.6).lineLimit(1).padding(.top, hero != nil ? 19.3 : 17.3)
             // Last time's sets ("Last time 97.5 kg × 5, 5, 5"); the aim line above has today's change.
             if let lt = l.lastTimeLine {
@@ -961,7 +971,8 @@ struct LogSheetView: View {
             if let o = s.pairOf(lift: li), let to = s.nextAfter(lift: li), s.lifts[to.lift].name == o {
                 Task { try? await Task.sleep(for: .milliseconds(350)); jump = to }
             } else { jump = nil }
-            if let sm = LiftSummary(s, lift: li) {
+            // A finished lift keeps a one-line result in its card; the full card only for a new best.
+            if let sm = LiftSummary(s, lift: li), LogSheet.liftSetBest(s.lifts[li], records: app.records, before: app.day.today) {
                 Task { try? await Task.sleep(for: .milliseconds(350)); withAnimation(Motion.liftSummaryIn.animation) { summary = sm } }
             }
         }
