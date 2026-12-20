@@ -67,11 +67,13 @@ built into iOS is exempt, so no export documents are needed.
   often, that it renews automatically and how to cancel, above the button; under it Restore
   purchases, Redeem code, Terms (Apple's standard licence agreement) and Privacy (the Privacy
   Policy URL), as guideline 3.1.2 asks.
-- After the trial the app needs a subscription. The person's own data stays theirs either way:
-  Export all data (Settings › Backup & data) and Delete account (Settings › Backup & data ›
-  Account & backup) keep working without one.
-- Reviewer notes: the subscription can be tested with any sandbox Apple ID (see
-  `docs/appstore/listing.md`).
+- The app requires a subscription after the free trial. The setup questions on first launch come
+  first; then the paywall covers the app until a trial or subscription is active.
+- The person's own data stays theirs either way: nothing is deleted or hidden without a
+  subscription, and the paywall itself offers Export my data and Delete account (when signed in
+  to Account & backup), as well as Restore purchases and Redeem code.
+- Reviewer notes: reviewers can start the trial with any sandbox Apple ID; export and account
+  deletion work without one (see `docs/appstore/listing.md`).
 - App Privacy: purchases add nothing to declare (Apple processes them; the app sends nothing).
 
 ## Notes for the reviewer

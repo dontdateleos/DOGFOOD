@@ -2,7 +2,8 @@
 
 ## Pricing (decided 2026-12-20)
 
-One auto-renewable subscription group, **"Uptempo Plus"**, priced from the **Australian** storefront:
+The whole app is paid by subscription after a free trial: no free version and no second tier.
+One auto-renewable subscription group, **"Uptempo"**, priced from the **Australian** storefront:
 
 | Plan | Product ID | Price | Free trial (introductory offer) |
 |---|---|---|---|
@@ -14,6 +15,9 @@ One auto-renewable subscription group, **"Uptempo Plus"**, priced from the **Aus
 - Launch promo: **offer codes, 1 month free**, for TestFlight testers, friends and launch-week posts
   (local gyms and run clubs). Redeemed from the paywall's "Redeem code" or the App Store.
 - Trials and codes live in App Store Connect only; the app reads them from StoreKit.
+- The product ids keep `.plus.` from before the one-tier decision. Nobody sees them, and an App
+  Store product id can't be renamed or reused once created. If the products aren't created yet,
+  new ids are possible: change AppCore `SubProducts`, the StoreKit file and this table together.
 - Join the **App Store Small Business Program** (under US$1M a year): Apple's cut drops from 30% to 15%.
 
 ## Legal (done in the app, build 2026.11.30.273)
@@ -44,28 +48,36 @@ One auto-renewable subscription group, **"Uptempo Plus"**, priced from the **Aus
   search for "Uptempo"; whether to publish as yourself or a company; a lawyer's look before paid
   launch.
 
-## Subscriptions: built (StoreKit 2), nothing locked yet
+## Subscriptions: built (StoreKit 2), the app needs one after the trial
 
-- App: `native/App/PlusStore.swift` (products, purchase, Transaction.updates, entitlements,
-  Restore, Redeem code), `native/App/PaywallView.swift` (the paywall and Settings › Uptempo Plus),
-  words and sums in AppCore `Paywall.swift`. `native/StoreKit/Uptempo.storekit` lets Xcode's
+- App: `native/App/SubStore.swift` (products, purchase, Transaction.updates, entitlements,
+  Restore, Redeem code, the saved entitlement), `native/App/PaywallView.swift` (the paywall, the
+  gate over the app, Settings › Subscription), words and sums in AppCore `Paywall.swift`, who gets
+  in in AppCore `Access.swift` (`AccessGate`). `native/StoreKit/Uptempo.storekit` lets Xcode's
   simulator sell both products with their trials and a 1-month code (A$, Australian storefront).
-- **Still a decision: what is free and what is Plus.** AppCore `PlusGate.policy` is `.off`, so
-  nothing is locked. `.hardAfterTrial` locks everything but logging, history and backup once the
-  trial ends; `.freeCore` locks only the adaptive plan, Charge, fuel targets and the coach key.
-  Where each would hook in is written above `PlusGate`.
+- **What people see:** the first run (the setup questions) is never gated; once it is done, the
+  paywall covers the app until a trial or subscription is active. Annual is pre-selected. While
+  locked the paywall still offers Restore purchases, Redeem code, Export my data and Delete
+  account (when signed in). Nothing is deleted or hidden while locked.
+- **Never locking out a payer:** the last active entitlement is kept on the phone. While StoreKit
+  hasn't answered (offline, slow), the app stays open until that period ends (plus 3 days if it was
+  renewing); a renewing period that just ended stays open for 3 days while the renewal arrives.
+  A refund or revocation locks at once. Details above `AccessGate`.
 - The paywall carries what guideline 3.1.2 asks: price, period, trial length, auto-renewal, how
   to cancel, Restore purchases, links to the licence agreement and the privacy policy.
+- Debug builds skip the gate for screenshots and UI tests (`-PMUnlocked`, Launch.swift); Release
+  builds can't.
 
 ### App Store Connect setup (yours)
 
 1. **Agreements, Tax, and Banking:** sign the **Paid Apps** agreement; add bank and tax details.
-2. **Subscriptions → create group** "Uptempo Plus" (localised display name "Uptempo Plus").
-3. **Monthly:** reference name "Uptempo Plus Monthly", product ID
+2. **Subscriptions → create group** "Uptempo" (localised display name "Uptempo"; people see it
+   in their Apple ID's subscriptions).
+3. **Monthly:** reference name "Uptempo Monthly", product ID
    `com.touringgroup.dogfood.plus.monthly`, duration 1 month; price: base country Australia,
    A$14.99 (let Apple set the others); localisation (display name, description); review
    screenshot of the paywall. **Introductory offer:** all countries, free, 1 week.
-4. **Annual:** "Uptempo Plus Annual", `com.touringgroup.dogfood.plus.annual`, 1 year, A$119.99;
+4. **Annual:** "Uptempo Annual", `com.touringgroup.dogfood.plus.annual`, 1 year, A$119.99;
    same localisation and screenshot. **Introductory offer:** free, 2 weeks.
 5. Put **Annual at level 1** and Monthly at level 2 in the group (higher level = higher tier;
    switching between them is then an upgrade/downgrade with no double billing).
@@ -82,7 +94,7 @@ One auto-renewable subscription group, **"Uptempo Plus"**, priced from the **Aus
 - [ ] Purchase flow tested in sandbox on a phone
 - [ ] Privacy Policy URL and Support URL set
 - [ ] App Privacy answers entered (see `docs/app-store-review.md`)
-- [ ] Reviewer notes pasted, plus a sandbox account note if the paywall gates anything
+- [ ] Reviewer notes pasted, with the sandbox account note (the app needs a subscription after the trial)
 - [ ] Age rating: 4+; category Health & Fitness
 - [ ] Screenshots (6.7" and 6.1"), subtitle, keywords
 - [ ] Final TestFlight build checked on a real phone: Health permission, widget, Live Activity, notifications

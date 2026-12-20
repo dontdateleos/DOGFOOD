@@ -812,3 +812,24 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   keeps an undo copy, race day is a date picker, Session done stops redrawing after its intro.
   447 tests.
 - 2026-12-20: engine audit fixes (all but units). Bent stored dates, "nan"/"inf" text and odd array items can no longer crash or hang a launch (Day helpers total, bad-date records left out of RecordBag, plain-decimal number reading); RecordBag gives a changed copy its own decode cache; coach plans' dates checked strictly and coach sessions left alone by the purge, Rebalance and Top up; sleep debt against the learned need; jet lag noted on each open (DayOpen, which also prunes old today-only records); Health's second run and deleted food; per-day fuel targets; first link Keep both keeps the phone's edits; a Restore never turns sample mode on or mixes with it; wake clock, 0 kg, DST decay. Engine side only: own calorie target below the floor flagged (Targets.floorWarning), run minutes accept mm:ss. 475 tests.
+- 2026-12-20: **the whole app is paid by subscription after a free trial** (owner's decision: no
+  free version, no "Plus" tier). Nothing the person reads says Plus: group "Uptempo", Settings ›
+  Subscription (status "Free trial · ends 27 Dec" / "Renews 12 Jan" / "Ends 12 Jan" / "Not
+  subscribed", Manage → Apple's subscriptions sheet, or Subscribe; Restore purchases; Redeem code).
+  Product ids keep `.plus.` (invisible; App Store ids can't be renamed once created). Who gets in is
+  AppCore `AccessGate` (Access.swift, tested): open on an active trial or subscription; while
+  StoreKit hasn't answered, open on the last entitlement saved on the phone until its end (+3 days
+  if renewing); a renewing period that just ended stays open 3 days for the renewal; refunded or
+  revoked locks at once; nothing saved waits 15 s for StoreKit, then locks; a clock set back earns
+  no grace. `SubscriptionGate` (PaywallView.swift, over RootView) covers the app with the locked
+  paywall once the first run is done (sample data counts); the first run itself is never gated. The
+  locked paywall: "Start your free trial. Your first week is ready." (or "has ended" once the trial
+  is used), both plans with Annual picked, the 3.1.2 lines plus "cancel 24 hours before the trial
+  ends and you won't be charged", Restore, Redeem, Terms, Privacy, Export my data, Delete account
+  (signed in), Clear sample data (sample mode). Nothing is deleted or hidden. Cancelled purchase or
+  restore, "Nothing to restore", offline and Screen Time read as plain words, never StoreKit's.
+  `PlusGate` and its policies deleted; types renamed `Sub*` (SubStore, SubPlan, SubPeriod,
+  SubProducts, SubStatus). Debug: `-PMUnlocked` (YES by default with -PMScreen, -PMSample or
+  -PMInMemory, so screenshots and UI tests run as before; Release has no bypass); shot `paywall`
+  is now the locked paywall over Train with made-up A$ prices. docs/LAUNCH.md, app-store-review.md
+  and appstore/listing.md say the app requires a subscription after the trial. 488 tests.
