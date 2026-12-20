@@ -133,6 +133,13 @@ final class NativeShellTests: XCTestCase {
         XCTAssertEqual(JSONWriter.compact(.object(none)), #"{"day":"2026-06-17"}"#)
     }
 
+    func testWidgetSaysSampleDataIsOn() {
+        var recs = Self.records
+        recs.set(SampleData.flag, .string("1"))
+        let snap = WidgetSnapshot.build(Readings(day: Self.day, records: recs, content: Self.content), bedtime: nil)
+        XCTAssertEqual(JSONWriter.compact(.object(snap)), #"{"day":"2026-06-17","sample":true}"#)
+    }
+
     func testWidgetDayEndsAtUsualBedtime() {
         // Made up: bed at 22:30, 23:10 and 00:20 (late, not early) on the last three nights; the median is 23:10.
         let rec = RecordBag([("entry:2026-06-17", .object(obj(#"{"bedClock":"22:30"}"#))),

@@ -32,6 +32,7 @@ struct ChargeSnapshot: Codable {
     var bedtime: String?    // "Bed by 22:35 for tomorrow's lift", when tomorrow is a hard day
     var bedtimeFrom: Double? // ms: from when to show it (seven in the evening)
     var updatedAt: Double?
+    var sample: Bool?       // sample data is on in the app: no number, say so
     var bedAt: Double?      // minute since 1970: where the day line ends (usual bedtime)
     var line: [Double]?     // the day so far: minute since 1970, Charge, minute, Charge, …
 }
@@ -69,8 +70,9 @@ struct ChargeReading {
     }()
 
     init(_ snap: ChargeSnapshot?, at date: Date, unreadable: Bool = false) {
-        let sameDay = snap?.day == ChargeReading.dayFormat.string(from: date)
+        let sameDay = snap?.day == ChargeReading.dayFormat.string(from: date) && snap?.sample != true
         empty = unreadable ? "Can't read Uptempo"
+            : snap?.sample == true ? "Sample data is on. Turn it off in Uptempo."
             : snap == nil ? "Open Uptempo to fill this in"
             : !sameDay ? "Open Uptempo for today"
             : "Fills in with last night\u{2019}s sleep"

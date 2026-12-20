@@ -340,6 +340,8 @@ public enum WidgetSnapshot {
     /// The fields WidgetBridgePlugin.update wrote, in its order, without updatedAt.
     public static func build(_ r: Readings, bedtime: BedtimeAdvice?) -> JSONObject {
         let day = r.day, t = day.today, records = r.records
+        // Made-up numbers never go to the Home or Lock Screen: the widget says sample data is on.
+        if SampleData.isOn(records) { return JSONObject([("day", .string(t)), ("sample", .bool(true))]) }
         guard let ch = r.charge else { return JSONObject([("day", .string(t))]) }
         let shown = ch.charge
         var merged: [(label: String, pts: Double, n: Int)] = []
