@@ -25,6 +25,11 @@ struct SettingsView: View {
     @State private var bmYear = ""
     @State private var bmNote: String? = nil
     @State private var accountMsg = ""
+    /// Account & backup's Change password form, open, and its new password.
+    @State private var changingPassword = false
+    @State private var newPassword = ""
+    /// Not now on Start new backup: the question folds to a link until asked again.
+    @State private var lockNotNow = false
     @State private var confirmDelete = false
     /// A backup file picked for Restore, waiting for the confirmation.
     @State private var restoreURL: URL? = nil
@@ -396,12 +401,66 @@ struct SettingsView: View {
                     if !app.backupMessage.isEmpty { Text(app.backupMessage).studio(13, 500).foregroundStyle(Color(hex: 0xC0392B)).padding(.top, 8) }
                     HStack(spacing: 8) {
                         small("Back up now", theme) { Task { await app.backupRun(); show(app.backupMessage.isEmpty ? "Backed up" : "Could not back up") } }
-                        small("Sign out", theme) { c.signOut(); app.backupMessage = ""; accountMsg = ""; show("Signed out. Your data stays on this phone.") }
+                        small("Sign out", theme) {
+                            c.signOut(); app.backupMessage = ""; app.backupLocked = false; accountMsg = ""; changingPassword = false
+                            show("Signed out. Your data stays on this phone.")
+                        }
                         // Hidden while account backup is off: the account holds the old app's
                         // backup, the only copy of the data off this phone (AUDIT should-fix 1).
                         if AppModel.backupOn { small("Delete account", theme) { confirmDelete = true } }
                     }
                     .padding(.top, 14)
+                    // The backup on the server is sealed with a password this phone has no key for
+                    // (reset by email): nothing is deleted without the Start new backup tap.
+                    if app.backupLocked {
+                        if lockNotNow {
+                            Button { lockNotNow = false } label: {
+                                Text("Start a new backup\u{2026}").studio(13, 500).underline().foregroundStyle(theme.ink)
+                            }
+                            .buttonStyle(.studio).padding(.top, 14)
+                        } else {
+                            Text("Your backup was locked with your old password. Start a new backup from this phone?")
+                                .studio(14, 500).foregroundStyle(theme.ink).padding(.top, 16)
+                            Text("This deletes the old backup on the server. The data on this phone is not touched. Changed your password on another phone? Sign out and sign in with the new one instead.")
+                                .studio(12, 500).foregroundStyle(theme.ink.opacity(0.8)).padding(.top, 6)
+                            HStack(spacing: 8) {
+                                Button {
+                                    Task {
+                                        await app.startNewBackup()
+                                        show(app.backupMessage.isEmpty ? "New backup started" : "Could not back up")
+                                    }
+                                } label: {
+                                    Text("Start new backup").studio(13, 500).foregroundStyle(Color(hex: 0xC0392B)).padding(.horizontal, 14).frame(height: 34)
+                                        .overlay(Capsule().strokeBorder(Color(hex: 0xC0392B).opacity(0.7), lineWidth: 1))
+                                }
+                                .buttonStyle(.studio)
+                                small("Not now", theme) { lockNotNow = true }
+                            }
+                            .padding(.top, 10)
+                        }
+                    }
+                    // Change password: the current one, then the new; the backup is sealed again.
+                    if c.backupKey != nil && !app.backupLocked {
+                        if changingPassword {
+                            accountField("Current password", $password, secure: true, theme).padding(.top, 16)
+                            accountField("New password (8+ characters)", $newPassword, secure: true, theme).padding(.top, 6)
+                            if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(Color(hex: 0xC0392B)).padding(.top, 8) }
+                            HStack(spacing: 8) {
+                                small("Save new password", theme) {
+                                    Task {
+                                        if let m = await c.changePassword(current: password, new: newPassword) { accountMsg = m; return }
+                                        password = ""; newPassword = ""; accountMsg = ""; changingPassword = false
+                                        await app.backupRun()
+                                        show(app.backupMessage.isEmpty ? "Password changed" : "Password changed. The backup finishes next time.")
+                                    }
+                                }
+                                small("Cancel", theme) { password = ""; newPassword = ""; accountMsg = ""; changingPassword = false }
+                            }
+                            .padding(.top, 10)
+                        } else {
+                            small("Change password", theme) { accountMsg = ""; changingPassword = true }.padding(.top, 10)
+                        }
+                    }
                     // Signed in before backup encryption: the password once more makes the key.
                     if c.backupKey == nil {
                         Text("Your backup is now encrypted with your password. Enter it once to keep backing up.")
@@ -431,6 +490,10 @@ struct SettingsView: View {
                         .buttonStyle(.studio).padding(.trailing, 27)
                     }
                     .padding(.top, 20)
+                    Button { Task { await forgotPassword() } } label: {
+                        Text("Forgot password?").studio(13, 500).underline().foregroundStyle(theme.ink)
+                    }
+                    .buttonStyle(.studio).padding(.top, 14)
                     Text("The app works fully without one. Your backup is encrypted with your password; if you forget it, the backup can\u{2019}t be read.").studio(11, 500).foregroundStyle(theme.ink.opacity(0.8)).padding(.top, 8)
                 }
             }
@@ -453,8 +516,16 @@ struct SettingsView: View {
         let e = email.trimmingCharacters(in: .whitespaces)
         guard !e.isEmpty, password.count >= 8 else { accountMsg = "Enter your email and a password of 8+ characters"; return }
         if let m = await SyncClient.shared.signIn(email: e, password: password, create: create) { accountMsg = m; return }
-        password = ""; accountMsg = ""; show("Signed in")
+        password = ""; accountMsg = ""; app.backupLocked = false; lockNotNow = false; show("Signed in")
         await app.backupRun()
+    }
+
+    /// Forgot password: Supabase emails a reset link (it opens a web page). A password set there
+    /// can't open the old encrypted backup; after signing in with it, Start new backup is offered.
+    private func forgotPassword() async {
+        let e = email.trimmingCharacters(in: .whitespaces)
+        if let m = await SyncClient.shared.recover(email: e) { accountMsg = m; return }
+        accountMsg = ""; show("Check your email for a reset link.")
     }
 
     /// Pages that are words: where your data goes, legal, the version; and what is not ported.

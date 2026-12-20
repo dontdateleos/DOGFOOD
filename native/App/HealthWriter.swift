@@ -176,7 +176,11 @@ final class HealthWriter {
     private var watching = false
 
     /// Asks Health to say when sleep, heart rate, weight, steps or workouts change; each change is
-    /// read (three days) and the widget is handed the new Charge, at most once a minute.
+    /// read (three days) and the widget is handed the new Charge, at most once a minute (new sleep
+    /// always). Started at launch (PacemadeApp.init), so a background wake is heard: with the
+    /// background-delivery entitlement, Health wakes the app as soon as sleep arrives and the Low
+    /// Charge note can go while the app is closed (NativeBridge.refresh). iOS is told the wake is
+    /// done once, always: when the read and the note are through, or after 25 s, or at once on an error.
     func watchChanges(_ app: AppModel) {
         guard HKHealthStore.isHealthDataAvailable(), HealthReader.shared.connected, !watching else { return }
         watching = true
@@ -187,21 +191,33 @@ final class HealthWriter {
         if let t = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { types.append(t) }
         types.append(HKObjectType.workoutType())
         for t in types {
+            let sleep = t.identifier == HKCategoryTypeIdentifier.sleepAnalysis.rawValue
             let q = HKObserverQuery(sampleType: t, predicate: nil) { [weak app] _, done, error in
-                if error == nil {
-                    Task { @MainActor in
-                        guard let app, Date().timeIntervalSince(self.lastWake) > 60 else { return }
-                        self.lastWake = Date()
-                        _ = await HealthReader.shared.sync(app, days: 3)
-                        NativeBridge.refresh(app, now: true)
-                    }
+                let finish = ObserverDone(done)
+                DispatchQueue.global().asyncAfter(deadline: .now() + 25) { finish.call() }
+                guard error == nil else { finish.call(); return }
+                Task { @MainActor in
+                    defer { finish.call() }
+                    guard let app, sleep || Date().timeIntervalSince(self.lastWake) > 60 else { return }
+                    self.lastWake = Date()
+                    _ = await HealthReader.shared.sync(app, days: 3)
+                    await NativeBridge.refresh(app, now: true).value
                 }
-                // a few seconds to read before iOS puts the app back to sleep
-                DispatchQueue.global().asyncAfter(deadline: .now() + 8) { done() }
             }
             store.execute(q)
-            store.enableBackgroundDelivery(for: t, frequency: .hourly) { _, _ in }
+            store.enableBackgroundDelivery(for: t, frequency: sleep ? .immediate : .hourly) { _, _ in }
         }
     }
     private var lastWake = Date.distantPast
+}
+
+/// An observer query's completion handler, called once whichever path gets there first.
+private final class ObserverDone: @unchecked Sendable {
+    private let lock = NSLock()
+    private var done: (() -> Void)?
+    init(_ done: @escaping () -> Void) { self.done = done }
+    func call() {
+        lock.lock(); let d = done; done = nil; lock.unlock()
+        d?()
+    }
 }

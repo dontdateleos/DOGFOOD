@@ -122,6 +122,9 @@ targets:
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
+        # Health may wake the app when new sleep arrives (HealthWriter's observers), so the Low
+        # Charge note can go while the app is closed. Taken out at signing if the profile lacks it.
+        com.apple.developer.healthkit.background-delivery: true
         # widget:begin
         com.apple.security.application-groups:
           - group.com.touringgroup.dogfood

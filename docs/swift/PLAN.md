@@ -562,9 +562,10 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   and bedtime; 4:00 to noon, once last night's sleep is in and before a session, once a day (device
   `pm.lowChargeDay`); Settings › Notifications "Low Charge mornings", on by default. It goes when the
   morning's Charge is first worked out: on opening the app (shown as a banner even then) or when Apple
-  Health wakes it. There is no BGAppRefresh, and Health's background delivery needs the
-  `com.apple.developer.healthkit.background-delivery` entitlement the app does not have yet, so in
-  practice it fires on the first open of a low morning. Pull down on Recover or Fuel reads Apple Health
+  Health wakes it. There is no BGAppRefresh. Health's background delivery needs the
+  `com.apple.developer.healthkit.background-delivery` entitlement, added the same day (see the
+  Forgot password entry below), so new sleep can wake the closed app and send the note; until a
+  build with it is signed, it fires on the first open of a low morning. Pull down on Recover or Fuel reads Apple Health
   now (`NativeBridge.pullRefresh`). Shots `goalreached` (Plan with the rain held) and `notifications`.
 - 2026-12-20: **Train: watch, last time, tests** (the owner's yes to the mock-up). AppCore `TrainPrompts.swift`.
   Watch logging: a strength workout Health has for today (entry.appleWorkouts, kind strength, 10 min or
@@ -603,3 +604,26 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   the Health read string and the privacy manifest (email, health, fitness, other user content; linked,
   app functionality) now match Account & backup. `Sync/supabase-4.sql` drops personal sync's tables
   and token functions (run by the owner). 385 tests.
+- 2026-12-20: **Forgot password, Change password, Low Charge while closed.** Sign in has "Forgot
+  password?" (Supabase `auth/v1/recover`; "Check your email for a reset link."). The reset link opens
+  Supabase's web page, and a password set there can't open the old encrypted backup: after signing in
+  with it, a backup no key opens is AppCore `BackupSeal.OpenError.otherPassword` (`openRows(keys:)`
+  tries the current key, then the old one), passes stop, and Account & backup asks "Your backup was
+  locked with your old password. Start a new backup from this phone?" with Start new backup (the
+  account's rows deleted, `CloudBackup.startNew` links as Replace my account with this phone, all
+  sent sealed) and Not now. Nothing is deleted without that tap. Change password (signed in, with the
+  key): current and new (8+, `PasswordChange.problem`), the current one checked by a password sign in,
+  `PUT auth/v1/user`, and only then the new key is made and stored; the old one is kept as
+  `backup-key-old` (opens only, never seals) and `State.beginRekey` makes the next pass reseal and send
+  every key. The old key goes when a full push under the new one went through (`State.pushed(…,
+  wasFull:)`); a failed push leaves pushedAt at 0, so the next pass sends all again with the new key.
+  A second change waits until that is done. Sign out drops both keys. Low Charge while closed: the
+  `com.apple.developer.healthkit.background-delivery` entitlement in project.yml and in the Capacitor
+  app's App.entitlements and AppWithWidget.entitlements; asc-sign checks this run's profile carries it
+  (`DOGFOOD_HEALTH_BG`) and testflight.yml takes it out with a warning when not, so signing can't fail on
+  it. Health's observers now start at launch (PacemadeApp.init), not only on coming to the front, so a
+  background wake is heard; sleep is delivered at once (others hourly), a sleep wake skips the
+  once-a-minute limit, and iOS is told the wake is done once: after the read and `NativeBridge.refresh`
+  (now returns its task, so the Low Charge note is scheduled first), after 25 s, or at once on an error.
+  Health data can't be read while the phone is locked, so a wake while it is locked finds nothing new
+  and the note waits for a later wake or the first open. 4 tests (389).

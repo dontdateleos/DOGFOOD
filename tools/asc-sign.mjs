@@ -85,7 +85,8 @@ async function makeProfile(bundle, name, certId) {
   for (const d of [join(homedir(), "Library/MobileDevice/Provisioning Profiles"), join(homedir(), "Library/Developer/Xcode/UserData/Provisioning Profiles")]) {
     mkdirSync(d, { recursive:true }); writeFileSync(join(d, `${uuid}.mobileprovision`), content); }
   // The entitlements are plain text inside the signed profile.
-  return { id: prof.data.id, uuid, hasGroup: content.toString("latin1").includes(APP_GROUP) }; }
+  const text = content.toString("latin1");
+  return { id: prof.data.id, uuid, hasGroup: text.includes(APP_GROUP), hasHealthBg: text.includes("com.apple.developer.healthkit.background-delivery") }; }
 
 async function make() {
   const bundle = await ensureBundleId();
@@ -118,6 +119,10 @@ async function make() {
   const name = runName(APP_NAME);
   const appProf = await makeProfile(bundle, name, cert.data.id);
   env("ASC_PROFILE_ID", appProf.id); env("ASC_PROFILE_NAME", name); env("ASC_PROFILE_UUID", appProf.uuid);
+  /* HealthKit background delivery (Health wakes the app for new sleep): the build keeps the
+     entitlement only when the profile carries it, so a profile without it can't stop the signing */
+  env("DOGFOOD_HEALTH_BG", appProf.hasHealthBg ? "1" : "0");
+  if (!appProf.hasHealthBg) console.log("::warning::The profile has no HealthKit background delivery entitlement: building without it, so Health can't wake the app while it is closed. developer.apple.com → Identifiers → the app id → HealthKit should show Background Delivery; then run this workflow again.");
   if (NO_WIDGET) { env("DOGFOOD_WIDGET", "0"); return; }
   const wname = runName("Dogfood Widget");
   const wid = await makeProfile(widget, wname, cert.data.id);
