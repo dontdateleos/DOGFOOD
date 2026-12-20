@@ -204,7 +204,7 @@ struct ChipLabel: View {
 }
 
 /// A chip that is its own button.
-struct Chip: View {
+struct ChipButton: View {
     let label: String
     let on: Bool
     let theme: Theme

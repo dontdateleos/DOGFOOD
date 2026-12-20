@@ -745,3 +745,15 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   Skills and Body tabs.
 - 2026-12-20: Build 2.0 (1288) on TestFlight (34d1ecf): Plan's three tabs, one Today · Week switch, shorter
   sessions at 45 min and below, Uptempo Plus in (PlusGate off, nothing locked).
+- 2026-12-20: Consistency pass (not built yet; CI compiles the app). Shared pieces: RoundIconButton (every back
+  and close, 44 pt hairline circle), PillButton sizes (compact 38, standard 42, wide 54 full width), one BandPill
+  (dot / outline options), UnderlineTabs for Progress' chips and the log's stages, DaySeg on metric pages,
+  DisclosureRow (folds, What the stages mean now opens its glossary), RowChevron, ChipLabel (36 pt chips),
+  LinkLabel (caps links with ›), kicker() / micro() type tokens, calloutRule (left-rule notes), theme.bad (one
+  red), StatusBarStrip (band behind the status bar on pages, sheets, the log and Recover). Progress pages and
+  Week in review take BigPage's top and title; section heads lose their numbers; names keep their own case.
+  Plan: cards on Overview only, Skills and Body as hairline rows, the Body guide pill gone. Goals: header back
+  returns to the list, everything at the gutter; Remove this goal takes two taps. One Weight page: Plan opens
+  Progress' Weight, which starts with the weigh-in (WeighInForm). AppCore: 24-hour clock, "7 Jun", "8–14 Jun",
+  no full stop after the header date, "cal", "−1 rep", "Edit Lower", Settings row "Devices". Engine's warm-up
+  ramp "35kg×5" left as is (golden spec). 427 tests.
