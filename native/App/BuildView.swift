@@ -22,7 +22,6 @@ struct BuildView: View {
         Group {
             switch app.buildPage {
             case .block: BlockPageView(topInset: topInset)
-            case .body: BodyPageView(topInset: topInset)
             case .skills(let c): SkillPageView(category: c, topInset: topInset)
             case .goal: goalPage(s, theme)
             default: main(s, theme)
@@ -275,7 +274,7 @@ struct BuildView: View {
 
             VStack(spacing: 0) {
                 ChevronRow(theme: theme, title: "Body guide", sub: "Every muscle, and how to train it", subOpacity: 0.85) { app.buildPage = .guide }
-                ChevronRow(theme: theme, title: "Levels", sub: "Strength and mobility levels", subOpacity: 0.85) { app.buildPage = .body }
+                ChevronRow(theme: theme, title: "Levels", sub: "Strength and mobility levels", subOpacity: 0.85) { app.buildPage = nil; app.planTab = 1 }
                 ChevronRow(theme: theme, title: "Measurements", sub: "Body fat, waist, height", subOpacity: 0.85) {
                     app.settingsPath = ["devices", "bodymetrics"]; app.settingsOpen = true
                 }
@@ -494,7 +493,7 @@ private struct Line: Shape {
     func path(in r: CGRect) -> Path { var p = Path(); p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)); return p }
 }
 
-enum BuildPage: Equatable { case block, program, goals, body, guide, weight, goal, skills(String) }
+enum BuildPage: Equatable { case block, program, goals, guide, weight, goal, skills(String) }
 
 // MARK: - Block
 
@@ -739,57 +738,6 @@ struct WeighInForm: View {
 
 private extension View {
     func studio13(_ theme: Theme) -> some View { self.font(Inter.font(13, 500)).foregroundStyle(theme.ink) }
-}
-
-// MARK: - Body
-
-struct BodyPageView: View {
-    @Environment(AppModel.self) private var app
-    let topInset: CGFloat
-    var body: some View {
-        let theme = app.theme
-        let bigs = AppCore.Body.page(day: app.day, records: app.records, content: app.content)
-        let active = app.records.keys(prefix: "injury:").compactMap { app.records.object($0) }.filter { $0.bool("resolved") != true && $0.string("status") != "resolved" }.count
-        BigPage(theme: theme, band: Tab.build.band, title: "Body", subtitle: "Levels, injuries\nand tests.", topInset: topInset, back: { app.buildPage = nil }) {
-            VStack(spacing: 0) {
-                ForEach(bigs, id: \.title) { b in
-                    Button { app.buildPage = .skills(b.title == "Strength" ? "exercise" : "mobility") } label: {
-                    VStack(spacing: 0) {
-                        Rule(theme: theme)
-                        HStack {
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(b.title).studio(16, 500, tracking: -0.5)
-                                HStack(spacing: 10) {
-                                    Text(b.level).studio(16, 500, tracking: -0.5)
-                                    if let f = b.fill {
-                                        ZStack(alignment: .leading) {
-                                            Capsule().fill(theme.ink.opacity(0.2)).frame(width: 120, height: 7)
-                                            Capsule().fill(theme.ink).frame(width: 120 * f, height: 7)
-                                        }
-                                    }
-                                }
-                            }
-                            Spacer()
-                            RowChevron(theme: theme).padding(.trailing, 2)
-                        }
-                        .foregroundStyle(theme.ink).frame(height: 80)
-                    }
-                    .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.studio)
-                    .accessibilityLabel("\(b.title), \(b.level). Open")
-                }
-                // Daily practice is Plan's Skills tab; Injuries opens the check (or Log a niggle when none).
-                ChevronRow(theme: theme, title: "Daily practice", sub: "A few minutes a day", subOpacity: 0.85) {
-                    app.buildPage = nil; app.planTab = 1
-                }
-                ChevronRow(theme: theme, title: "Injuries", sub: active == 0 ? EmptyText.injuries : "\(active) active", subOpacity: 0.85) {
-                    app.trainSheet = active == 0 ? .injuryLog : .injuryCheck
-                }
-            }
-            .padding(.horizontal, gutter).padding(.top, 65)
-        }
-    }
 }
 
 // MARK: - Plan the week

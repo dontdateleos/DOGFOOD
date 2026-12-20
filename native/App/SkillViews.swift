@@ -27,7 +27,7 @@ struct SkillPageView: View {
         let b = SkillBoard(category: category, day: app.day, records: app.records, content: app.content, draft: draft)
         ZStack {
             BigPage(theme: theme, band: Tab.build.band, title: category == "exercise" ? "Strength" : "Mobility", topInset: topInset,
-                    back: { app.buildPage = app.skillFromPlan ? nil : .body; app.skillFromPlan = false }) {
+                    back: { if !app.skillFromPlan { app.planTab = 1 }; app.buildPage = nil; app.skillFromPlan = false }) {
                 VStack(alignment: .leading, spacing: 0) {
                     if category == "mobility" {
                         HStack(spacing: 14) {
