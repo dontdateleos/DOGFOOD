@@ -74,8 +74,11 @@ struct TrackView: View {
                         Rectangle().fill(on ? col : .clear).frame(height: 2).padding(.top, 4)
                     }
                     .fixedSize()
+                    .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
                 }
                 .buttonStyle(.studio)
+                .accessibilityLabel(c)
+                .accessibilityAddTraits(on ? [.isSelected] : [])
             }
         }
         .padding(.leading, gutter).padding(.top, 14)
@@ -85,7 +88,16 @@ struct TrackView: View {
         let h = s.hero(pick)
         let shown = s.shown(pick)
         return VStack(alignment: .leading, spacing: 0) {
+            // VoiceOver: "Charge, 72" as one; swipe up or down for the next measure (the drag's job).
             Text(h.kicker.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).heroIntro(0)
+                .accessibilityLabel(h.kicker + ", " + h.figure + (h.unit.map { " " + $0 } ?? ""))
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityAdjustableAction { dir in
+                    let all = s.withData
+                    guard let i = all.firstIndex(of: shown) else { return }
+                    let j = dir == .increment ? min(all.count - 1, i + 1) : max(0, i - 1)
+                    pick = all[j]; app.markFresh()
+                }
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 CountUp(text: h.figure, ms: Motion.trackCountUpMs) { Text($0).studio(h.large ? 97 : 106, 200, tracking: h.large ? -6.5 : -6).fixedSize() }
                 if let u = h.unit { Text(u).studio(24, 400) }
@@ -93,6 +105,7 @@ struct TrackView: View {
             .frame(height: 80)
             .foregroundStyle(theme.mode == .black ? theme.accent(.track) : theme.ink)
             .padding(.leading, -5).padding(.top, 10).heroIntro(1)
+            .accessibilityHidden(true)
             Text(h.caption).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).fixedSize(horizontal: false, vertical: true).padding(.top, 12).heroIntro(2)
             if h.dots > 1 {
                 HStack(spacing: 7) {
@@ -101,9 +114,12 @@ struct TrackView: View {
                     }
                 }
                 .frame(maxWidth: .infinity).padding(.top, 15)
+                .accessibilityHidden(true)
             }
             Text(h.label.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 27).heroIntro(3)
             bars(h.bars, theme).padding(.top, 15.5)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Self.chartSummary(h.label, Array(h.bars.suffix(28))))
         }
         .padding(.horizontal, gutter).padding(.top, 54)
         .contentShape(Rectangle())
@@ -117,6 +133,13 @@ struct TrackView: View {
             let j = g.translation.width < 0 ? min(all.count - 1, i + 1) : max(0, i - 1)
             pick = all[j]; app.markFresh()
         })
+    }
+
+    /// A chart as VoiceOver says it: "Last 28 days, 28 readings, low 41, high 88, latest 72."
+    static func chartSummary(_ label: String, _ v: [Double]) -> String {
+        guard let lo = v.min(), let hi = v.max(), let last = v.last else { return label + ", no readings yet" }
+        func n(_ x: Double) -> String { JS.str((x * 10).rounded() / 10) }
+        return "\(label), \(v.count) readings, low \(n(lo)), high \(n(hi)), latest \(n(last))"
     }
 
     /// The last 28 readings: from 0 (or the lowest, if below), the last in the band's colour.
@@ -167,6 +190,7 @@ struct TrackView: View {
                 Rule(theme: theme)
                 HStack(spacing: 0) {
                     TrackIcon(name: r.icon).foregroundStyle(theme.ink.opacity(0.75)).frame(width: 24, height: 24).padding(.leading, 2).frame(width: 40, alignment: .leading)
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(r.title.uppercased()).studio(11, 500, tracking: 0.99)
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -197,6 +221,9 @@ struct TrackView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.studio)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(r.title + ", " + r.value + (r.unit.map { " " + $0 } ?? "") + (r.delta.map { ", " + $0.text } ?? ""))
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
 
@@ -241,20 +268,28 @@ struct TrackHistoryView: View {
                 }
             }
             .frame(height: 90, alignment: .bottom).padding(.top, 10)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Sessions each week, last 12 weeks")
             HStack(alignment: .top, spacing: 0) {
                 stat("\(h.workouts)", "Sessions", theme).frame(width: 107, alignment: .leading)
                 stat(h.totalTime, "Total time", theme).frame(width: 107, alignment: .leading)
                 stat("\(h.prs.count)", "PRs set" + (h.prs.isEmpty ? "" : " \u{203A}"), theme)
                     .contentShape(Rectangle())
                     .onTapGesture { if !h.prs.isEmpty { app.pushTrack("prs") } }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(h.prs.count) PRs set")
+                    .accessibilityAddTraits(h.prs.isEmpty ? [] : .isButton)
             }
             .padding(.top, 34)
             if !h.recent.isEmpty {
                 HStack {
                     Text("RECENT SESSIONS").studio(11, 500, tracking: 1.1)
                     Spacer()
-                    Button { app.pushTrack("all") } label: { Text("SEE ALL \u{203A}").studio(12.5, 500, tracking: 1.25) }
-                        .buttonStyle(.studio)
+                    Button { app.pushTrack("all") } label: {
+                        Text("SEE ALL \u{203A}").studio(12.5, 500, tracking: 1.25)
+                            .padding(.vertical, 14).contentShape(Rectangle()).padding(.vertical, -14)
+                    }
+                        .buttonStyle(.studio).accessibilityLabel("See all sessions")
                 }
                 .foregroundStyle(theme.ink).padding(.top, 34)
                 VStack(spacing: 0) {
@@ -279,6 +314,8 @@ struct TrackHistoryView: View {
             Text(label.uppercased()).studio(10, 500, tracking: 1.0)
         }
         .foregroundStyle(theme.ink)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(v + " " + label.replacingOccurrences(of: " \u{203A}", with: "").lowercased())
     }
     private func row(_ t: String, _ sub: String?, _ theme: Theme) -> some View {
         VStack(spacing: 0) {
@@ -290,10 +327,12 @@ struct TrackHistoryView: View {
                 Spacer()
                 ChevronRight().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14)
             }
-            .foregroundStyle(theme.ink).frame(height: sub == nil ? 49 : 60)
+            .foregroundStyle(theme.ink).lineBox(sub == nil ? 49 : 60)
             Rule(theme: theme)
         }
         .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(t + (sub.map { ", " + $0 } ?? ""))
     }
 }
 
