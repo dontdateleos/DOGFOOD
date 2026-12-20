@@ -1,3 +1,4 @@
+import UIKit
 import Foundation
 import Security
 import CryptoKit
@@ -30,7 +31,14 @@ final class SyncClient {
     var cloudConfigured: Bool { base != nil && key != nil }
     private var base: URL? { (Bundle.main.object(forInfoDictionaryKey: "PMSyncURL") as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) } }
     private var key: String? { (Bundle.main.object(forInfoDictionaryKey: "PMSyncKey") as? String).flatMap { $0.isEmpty ? nil : $0 } }
-    var session: Session? { Keychain.read("cloud-session").flatMap { try? JSONDecoder().decode(Session.self, from: $0) } }
+    /// The newest session this run has seen. The Keychain can refuse a write (the phone locked
+    /// during a background wake); the session the server just gave is still the one to use, because
+    /// the refresh token before it no longer works.
+    private var latest: Session?
+    var session: Session? {
+        if let latest { return latest }
+        return Keychain.read("cloud-session").flatMap { try? JSONDecoder().decode(Session.self, from: $0) }
+    }
 
     private func keep(_ j: [String: Any], email: String?) -> Session? {
         guard let at = j["access_token"] as? String, let rt = j["refresh_token"] as? String else { return nil }
@@ -38,6 +46,8 @@ final class SyncClient {
         let exp = (j["expires_at"] as? Double) ?? Date().timeIntervalSince1970 + ((j["expires_in"] as? Double) ?? 3600)
         let s = Session(access_token: at, refresh_token: rt, expires_at: exp, user_id: (user?["id"] as? String) ?? session?.user_id,
                         email: (user?["email"] as? String) ?? email ?? session?.email)
+        latest = s
+        // If the Keychain refuses (locked), `latest` stands for this run all the same.
         Keychain.write("cloud-session", (try? JSONEncoder().encode(s)) ?? Data())
         return s
     }
@@ -74,6 +84,7 @@ final class SyncClient {
         catch { return (error as? SyncError)?.text ?? error.localizedDescription }
     }
     func signOut() {
+        latest = nil
         Keychain.delete("cloud-session"); Keychain.delete("backup-key"); Keychain.delete("backup-key-old")
         var b = backup; b.forgetAccount(); backup = b
     }
@@ -140,8 +151,14 @@ final class SyncClient {
         guard let s = session else { throw SyncError.message("Signed out") }
         if s.expires_at > Date().timeIntervalSince1970 + 60 { return s }
         if let running = refreshing { return try await running.value }
+        // A refresh token works once. Spent while the app is going to sleep, the answer can be lost
+        // with the new one in it, and the next try with the old token is refused: signed out. So
+        // only refresh while the app is open, and ask iOS for the time to finish.
+        guard UIApplication.shared.applicationState == .active else { throw SyncError.offline }
         let token = s.refresh_token
         let t = Task<Session, Error> { @MainActor in
+            let bg = UIApplication.shared.beginBackgroundTask(withName: "session-refresh")
+            defer { if bg != .invalid { UIApplication.shared.endBackgroundTask(bg) } }
             do {
                 guard let n = self.keep(try await self.auth("token?grant_type=refresh_token", ["refresh_token": token]), email: nil) else {
                     throw SyncError.message("Could not refresh the session")
@@ -340,10 +357,15 @@ enum Keychain {
         var out: CFTypeRef?
         return SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess ? out as? Data : nil
     }
-    static func write(_ k: String, _ v: Data) {
-        delete(k)
-        var q = q(k); q[kSecValueData as String] = v; q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(q as CFDictionary, nil)
+    /// Updates in place (a failed write never leaves nothing behind); true when it was kept.
+    @discardableResult
+    static func write(_ k: String, _ v: Data) -> Bool {
+        let attrs: [String: Any] = [kSecValueData as String: v, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        let up = SecItemUpdate(q(k) as CFDictionary, attrs as CFDictionary)
+        if up == errSecSuccess { return true }
+        guard up == errSecItemNotFound else { return false }
+        var add = q(k); add.merge(attrs) { $1 }
+        return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
     }
     static func delete(_ k: String) { SecItemDelete(q(k) as CFDictionary) }
 }

@@ -368,17 +368,47 @@ struct TrainView: View {
         })
     }
 
-    /// The coach sent a plan or changes (Settings › Coach): Review opens the Coach page, Not now
-    /// hides the card until something new comes.
+    /// The coach sent a plan or changes: answered here, no trip to Settings. A plan: Accept puts it
+    /// in (with Undo), Not now hides the card. A change: Accept or Turn down, one card per change.
+    /// "See it all" opens Settings › Coach for the whole plan.
     @ViewBuilder private func coachCard(_ theme: Theme) -> some View {
         if let c = coachCardWords {
-            promptCard(kicker: "Coach", title: c.title, lines: [c.line], primary: "Review", secondary: "Not now", theme, onPrimary: {
-                app.settingsPath = ["coach"]
-                app.settingsOpen = true
-            }, onSecondary: { app.coachSnooze() })
+            let plan = app.coach.planCardShown ? app.coach.pendingPlan : nil
+            let change = plan == nil ? app.coach.pendingChanges.first.map(coachBuilt) : nil
+            VStack(alignment: .leading, spacing: 0) {
+                if let plan {
+                    promptCard(kicker: "Coach", title: c.title, lines: [c.line] + Array(PersonalSync.summary(plan, today: app.day.today).prefix(3)),
+                               primary: "Accept", secondary: "Not now", theme,
+                               onPrimary: { app.coachAcceptPlan() }, onSecondary: { app.coachSnooze() })
+                } else if let change, change.bad == nil {
+                    promptCard(kicker: "Coach", title: change.title, lines: ([change.note] + Array(change.lines.prefix(3))).filter { !$0.isEmpty },
+                               primary: "Accept", secondary: "Turn down", theme,
+                               onPrimary: { coachAnswer(accept: true) }, onSecondary: { coachAnswer(accept: false) })
+                } else {
+                    promptCard(kicker: "Coach", title: c.title, lines: [c.line], primary: "Review", secondary: "Not now", theme,
+                               onPrimary: { openCoach() }, onSecondary: { app.coachSnooze() })
+                }
+                if plan != nil || (change != nil && change?.bad == nil) {
+                    Button { openCoach() } label: { LinkLabel("See it all").foregroundStyle(theme.ink) }
+                        .buttonStyle(.studio).padding(.top, 12)
+                }
+            }
             .padding(.horizontal, gutter)
             .padding(.top, 30)
         }
+    }
+    private func openCoach() {
+        app.settingsPath = ["coach"]
+        app.settingsOpen = true
+    }
+    private func coachBuilt(_ row: JSONObject) -> CoachChange.Change {
+        CoachChange.build(row, records: app.records, today: app.day.today, nowMs: (Date().timeIntervalSince1970 * 1000).rounded())
+    }
+    /// Built again at the tap, so the writes carry the time of the tap.
+    private func coachAnswer(accept: Bool) {
+        guard let row = app.coach.pendingChanges.first else { return }
+        let c = coachBuilt(row)
+        Task { await app.coachAnswer(c, accept: accept) }
     }
     private var coachCardWords: (title: String, line: String)? {
         if app.coachCardHidden && !app.coach.planCardShown { return nil }
