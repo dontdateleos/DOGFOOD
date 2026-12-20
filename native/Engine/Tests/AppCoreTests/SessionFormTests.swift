@@ -27,7 +27,7 @@ final class SessionFormTests: XCTestCase {
         XCTAssertTrue(r.save(nowMs: Self.now).isError)
         r.pick("tempo"); r.distance = "5"; r.minutes = "27.5"; r.notes = "windy"
         XCTAssertEqual(r.pace, "5:30/km")
-        XCTAssertEqual(r.barLine(clock: "0:00"), "0:00 \u{00B7} 5 km \u{00B7} 27.5 min")
+        XCTAssertEqual(r.barLine(clock: "0:00"), "0:00 \u{00B7} 5 km \u{00B7} 27:30")
         let s = r.save(nowMs: Self.now)
         XCTAssertEqual(s.toast, "Saved & logged")
         XCTAssertTrue(s.logged)

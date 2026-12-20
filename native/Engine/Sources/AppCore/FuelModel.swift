@@ -181,11 +181,13 @@ public struct FuelScreen {
     public func targetsSub(hydration: Bool) -> String {
         hydration ? toFixed(targets.water / 1000, 1) + " L a day" : "\(groupedNumber(targets.cal)) cal \u{00B7} \(JS.str(targets.protein)) g protein"
     }
-    /// Water target's line: what training adds and why ("2.3 L + 0.9 L for your 95 min run at 24°").
+    /// Water target's line: what training adds and why ("2.3 L + 0.9 L for your 95 min run at 24 °C").
     public var waterSub: String {
         guard targets.waterExtra > 0, !targets.waterWhy.isEmpty else { return targetsSub(hydration: true) }
         let base = targets.water - targets.waterExtra
-        return toFixed(base / 1000, 1) + " L + " + toFixed(targets.waterExtra / 1000, 1) + " L for " + (targets.waterWhy.hasPrefix("planned") ? "today\u{2019}s " + targets.waterWhy.dropFirst(8) : "your " + targets.waterWhy)
+        let why: String = (targets.waterWhy.hasPrefix("planned") ? "today\u{2019}s " + targets.waterWhy.dropFirst(8) : "your " + targets.waterWhy)
+        // "at 24°" says its unit: "at 24 °C".
+        return toFixed(base / 1000, 1) + " L + " + toFixed(targets.waterExtra / 1000, 1) + " L for " + why.replacingOccurrences(of: "\u{00B0}", with: " \u{00B0}C")
     }
     /// The day's training and what it asks for: "Long run day", carbs (and per kg) and protein per kg.
     public var planRow: Row? {

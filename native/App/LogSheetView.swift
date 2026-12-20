@@ -263,7 +263,7 @@ struct LogSheetView: View {
                 app.stretchSeed = nil
                 #if DEBUG
                 // -PMScreen logrun / logstretch: the run typed in, the first stretch done.
-                if app.formDemo, var r = runLog { r.pick("tempo"); r.distance = "5"; r.minutes = "27.5"; runLog = r }
+                if app.formDemo, var r = runLog { r.pick("tempo"); r.distance = "5"; r.minutes = "27:30"; runLog = r }
                 if app.formDemo, var st = stretchLog { flow.act("done", &st, nowMs: nowMs); stretchLog = st }
                 app.formDemo = false
                 #endif
@@ -417,7 +417,7 @@ struct LogSheetView: View {
         ("Raise", "Get warm and get blood moving: the jog, or the opening kilometre of an easy run."),
         ("Move", "Take the joints you are about to load through their range, and wake the muscles that hold them."),
         ("Prime", "The last step before the work: short fast strides before a hard run, lighter warm-up sets before a lift. Most people skip it."),
-        ("\u{00D7}8\u{2013}10", "Reps. 30s is a hold. /side means that each way, not in total."),
+        ("\u{00D7} 8\u{2013}10", "Reps. 30 s is a hold. / side means that each way, not in total."),
     ]
     static let cooldownGlossary: [(String, String)] = [
         ("Roll", "Foam roller or ball, slow, pausing where it is sore. Takes the edge off before you move."),
@@ -499,17 +499,15 @@ struct LogSheetView: View {
                     if done { Circle().fill(theme.ink); TickMark().stroke(theme.paper, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14) }
                 }
                 .frame(width: 26, height: 26)
-                if d.flagged, let dose = d.dose {
-                    (Text(d.text).font(Inter.font(17, 500)).foregroundColor(theme.ink)
-                     + Text("  " + dose).font(Inter.font(13, 500)).tracking(0.52).foregroundColor(theme.dim))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    HStack(alignment: .top, spacing: 8) {
-                        Text(d.text).studio(17, 500).lineSpacing(0.65).foregroundStyle(theme.ink)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        if let dose = d.dose { Text(dose).studio(13, 500, tracking: 0.52).foregroundStyle(theme.dim).padding(.top, -2).fixedSize() }
+                // The name, then its dose on its own quieter line (one place for every row).
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(app.units.dose(d.text)).studio(17, 500).lineSpacing(0.65).foregroundStyle(theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let dose = d.dose {
+                        Text(app.units.dose(dose)).studio(13, 500, tracking: 0.52).foregroundStyle(theme.dim)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if let figure {
                     FigureView(id: figure, small: true, offset: Double(index % 3) * 0.4, theme: theme)
                         .frame(width: 52, height: 52)
@@ -597,14 +595,14 @@ struct LogSheetView: View {
             if let res = LiftSummary(s, lift: li) {
                 HStack(spacing: 6) {
                     Text("\u{2713}").studio(13, 500).accessibilityHidden(true)
-                    Text(res.line).studio(13, 500).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(app.units.dose(res.line)).studio(13, 500).lineLimit(2).minimumScaleFactor(0.8)
                 }
                 .foregroundStyle(theme.ink)
                 .padding(.top, 10)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Done, " + res.line)
             }
-            Text(l.aim).studio(12, 500, tracking: 0.36).foregroundStyle(theme.ink).opacity(0.6).lineLimit(1).padding(.top, hero != nil ? 19.3 : 17.3)
+            Text(app.units.dose(l.aim)).studio(12, 500, tracking: 0.36).foregroundStyle(theme.ink).opacity(0.6).fixedSize(horizontal: false, vertical: true).padding(.top, hero != nil ? 19.3 : 17.3)
             // Last time's sets ("Last time 97.5 kg × 5, 5, 5"); the aim line above has today's change.
             if let lt = l.lastTimeLine {
                 Text(lt).studio(12, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
@@ -754,6 +752,13 @@ struct LogSheetView: View {
         f(&s); sheet = s; writeDraft(s)
     }
 
+    /// "drop set", "to failure", or nil for a normal set.
+    static func typeWord(_ t: String?) -> String? {
+        if t == "d" { return "drop set" }
+        if t == "f" { return "to failure" }
+        return nil
+    }
+
     private func setRow(_ li: Int, _ si: Int, _ l: LogSheet.Lift, _ x: LogSheet.SetRow, _ theme: Theme) -> some View {
         HStack(spacing: 0) {
             let wi = sheet?.workIndex(lift: li)[safe: si] ?? si
@@ -770,9 +775,11 @@ struct LogSheetView: View {
             .accessibilityHint("Normal, warm-up, drop set or failure")
             VStack(alignment: .leading, spacing: 3.1) {
                 if x.warm { Text("warm-up").studio(14, 500, tracking: 0.14).foregroundStyle(theme.ink) } else {
-                    if let r = l.range { Text(r).studio(14, 500, tracking: 0.14).foregroundStyle(theme.ink) }
-                    if let last = l.lastTime(max(0, wi)) {
-                        Text(last).studio(11, 500).foregroundStyle(theme.dim).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    if let r = l.range { Text(Dose.tidy(r)).studio(14, 500, tracking: 0.14).foregroundStyle(theme.ink) }
+                    // A drop set or a set to failure says so under its D or F (last time's sets are
+                    // in the line over the rows, so a row no longer repeats them).
+                    if let w = Self.typeWord(x.type) {
+                        Text(w).studio(11, 500).foregroundStyle(theme.dim)
                     }
                 }
             }
@@ -938,7 +945,7 @@ struct LogSheetView: View {
         .accessibilityLabel("Finish, \(s.doneSets) of \(s.totalSets) sets done")
     }
     private func finishWords(_ s: LogSheet) -> String {
-        let n: String = "\(s.doneSets) of \(s.totalSets)"
+        let n: String = "\(s.doneSets) OF \(s.totalSets)"
         let lead: String = isEditing ? "SAVE CHANGES" : "FINISH"
         return lead + " \u{00B7} " + n
     }

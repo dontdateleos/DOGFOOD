@@ -70,7 +70,7 @@ final class FuelPlanTests: XCTestCase {
         let f = FuelScreen(day: Self.day(9), records: bag("""
         {\(base), "entry:2026-06-17": {"date": "2026-06-17", "appleRuns": [{"start": "x", "durationMin": 100, "tempC": 27.6}]}}
         """), content: Self.content)
-        XCTAssertEqual(f.waterSub, "2.1 L + 1.4 L for your 100 min run at 28\u{00B0}")
+        XCTAssertEqual(f.waterSub, "2.1 L + 1.4 L for your 100 min run at 28 \u{00B0}C")
         // A ride a watch recorded counts too; a walk does not.
         let ride = Pillars(day: Self.day(9), records: bag("""
         {"bodymetrics:2026-06-01": {"date": "2026-06-01", "weight": 70},
@@ -152,7 +152,7 @@ final class FuelPlanTests: XCTestCase {
         XCTAssertEqual(f.nudge?.t, "Session done")
         XCTAssertEqual(f.rows(hydration: false).first { $0.key == "fromhealth" }?.sub, "310 cal \u{00B7} 22 g protein \u{00B7} +250 logged here")
         print("demo:", f.rows(hydration: false).map(\.sub), f.rows(hydration: true).map(\.sub), f.waterTitle)
-        XCTAssertTrue(f.waterSub.hasSuffix("for your 95 min run at 25\u{00B0}"))
+        XCTAssertTrue(f.waterSub.hasSuffix("for your 95 min run at 25 \u{00B0}C"))
         XCTAssertEqual(MealSheet(day: RecoverFuelTests.day, records: b).usualNow.map(\.n), ["Flat white", "Oats"])
     }
 

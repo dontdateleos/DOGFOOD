@@ -109,7 +109,7 @@ struct BuildView: View {
                 Button { app.planTab = 1 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("NEXT UP").kicker().opacity(0.62)
+                            Text("NEXT UP").kicker().opacity(theme.labelOpacity)
                             Text(n).studio(14, 500).lineLimit(2)
                         }
                         Spacer(minLength: 8)
@@ -135,11 +135,11 @@ struct BuildView: View {
         let bg: Color = t.dark ? theme.ink : tileFill(theme)
         return Button { openTile(t.key) } label: {
             VStack(alignment: .leading, spacing: 0) {
-                Text(t.label.uppercased()).kicker().opacity(0.62)
+                Text(t.label.uppercased()).kicker().opacity(theme.labelOpacity)
                 Spacer(minLength: 6)
                 Text(t.value).studio(38, 200, tracking: -1).lineLimit(1).minimumScaleFactor(0.6)
                 Spacer(minLength: 6)
-                Text(t.sub).studio(12, 500).opacity(0.78).lineLimit(1).minimumScaleFactor(0.8)
+                Text(app.units.dose(t.sub)).studio(12, 500).opacity(0.78).lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(fg)
             .padding(14)
@@ -177,7 +177,7 @@ struct BuildView: View {
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(t.title.uppercased()).studio(11, 500, tracking: 1.0)
-                                Text(t.sub).studio(13, 500).opacity(0.85).lineLimit(2)
+                                Text(app.units.dose(t.sub)).studio(13, 500).opacity(0.85).lineLimit(2)
                             }
                             Spacer(minLength: 8)
                             OutlinePill(title: t.value, theme: theme) { app.planAssessing = true }
@@ -200,7 +200,7 @@ struct BuildView: View {
     private func skillCard(_ k: PlanBoard.Skill, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Rule(theme: theme)
-            Text(k.category == "exercise" ? "STRENGTH" : "MOBILITY").micro().opacity(0.62).padding(.top, 14)
+            Text(k.category == "exercise" ? "STRENGTH" : "MOBILITY").micro().opacity(theme.labelOpacity).padding(.top, 14)
             HStack(alignment: .firstTextBaseline) {
                 Text(k.label).studio(24, 300, tracking: -0.5).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 8)
@@ -208,7 +208,7 @@ struct BuildView: View {
             }
             .padding(.top, 4)
             meter(k.fill, theme).padding(.top, 10)
-            Text(k.next).studio(13, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 9)
+            Text(app.units.dose(k.next)).studio(13, 500).opacity(0.85).fixedSize(horizontal: false, vertical: true).padding(.top, 9)
             if let f = k.forecast { Text(f + ".").studio(13, 500).opacity(0.85).padding(.top, 3) }
             PillButton(title: "Practise", theme: theme, size: .compact) { practise(k) }.padding(.top, 12)
         }
@@ -224,7 +224,7 @@ struct BuildView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Rule(theme: theme)
                 HStack {
-                    Text("INJURIES").kicker().opacity(0.62)
+                    Text("INJURIES").kicker().opacity(theme.labelOpacity)
                     Spacer()
                     Button { app.trainSheet = .injuryLog } label: {
                         Text("+ LOG").kicker()
@@ -258,7 +258,7 @@ struct BuildView: View {
             Button { app.pushTrack("metric:weight") } label: {
                 VStack(alignment: .leading, spacing: 0) {
                     Rule(theme: theme)
-                    Text("WEIGHT").kicker().opacity(0.62).padding(.top, 14)
+                    Text("WEIGHT").kicker().opacity(theme.labelOpacity).padding(.top, 14)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(w?.value ?? "\u{2014}").studio(40, 200, tracking: -1)
                         Text(w?.sub ?? "").studio(13, 500).opacity(0.78)
@@ -1401,7 +1401,7 @@ struct RunStartPanel: View {
             ForEach(opts.indices, id: \.self) { i in
                 let sel = on == opts[i].v
                 Button { pick(opts[i].v) } label: {
-                    Text(app.units.text(opts[i].label).uppercased()).kicker().multilineTextAlignment(.center)
+                    Text(app.units.dose(opts[i].label).uppercased()).kicker().multilineTextAlignment(.center)
                         .foregroundStyle(sel ? theme.paper : theme.ink).padding(.horizontal, 20)
                         .frame(maxWidth: .infinity).frame(height: 48)
                         .background(Capsule().fill(sel ? theme.ink : .clear))

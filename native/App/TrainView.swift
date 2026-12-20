@@ -217,7 +217,7 @@ struct TrainView: View {
                         Image(systemName: "bolt.fill").font(.system(size: 18)).frame(width: 22).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(a.title).studio(16, 500)
-                            Text(a.sub).studio(13, 500).fixedSize(horizontal: false, vertical: true)
+                            Text(Dose.tidy(a.sub)).studio(13, 500).fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 8)
                         // The row's action, said as one.
@@ -256,7 +256,7 @@ struct TrainView: View {
                 Image(systemName: icon).font(.system(size: 18)).frame(width: 26)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(r.title).studio(16, 500)
-                    Text(r.sub).studio(13, 500)
+                    Text(Dose.tidy(r.sub)).studio(13, 500)
                 }
                 Spacer()
                 if !r.meta.isEmpty {
@@ -321,7 +321,7 @@ struct TrainView: View {
             Text(kicker.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).opacity(0.6).padding(.top, 16)
             Text(title).studio(30, 300, tracking: -1.2).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
             ForEach(Array(lines.enumerated()), id: \.offset) { _, l in
-                Text(l).studio(17, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+                Text(Dose.tidy(l)).studio(17, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
             }
             HStack(spacing: 10) {
                 PillButton(title: primary, theme: theme, size: .compact, action: onPrimary)
@@ -703,8 +703,8 @@ struct TrainView: View {
             Text(r.name).studio(20, 500).lineSpacing(0.8).foregroundStyle(theme.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 0) {
-                Text(r.dose).studio(16, 500).foregroundStyle(theme.ink)
-                if let sub = r.sub { Text(sub).studio(12, 500).foregroundStyle(theme.ink.opacity(0.65)).padding(.top, 0.6) }
+                Text(app.units.dose(r.dose)).studio(16, 500).foregroundStyle(theme.ink)
+                if let sub = r.sub { Text(app.units.dose(sub)).studio(12, 500).foregroundStyle(theme.ink.opacity(0.65)).padding(.top, 0.6) }
             }
             .padding(.top, 3)
             .fixedSize()

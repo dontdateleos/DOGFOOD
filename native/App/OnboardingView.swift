@@ -42,14 +42,14 @@ struct OnboardingPanel: View {
                     Button { o.pick(a.value, today: app.day.today) } label: {
                         HStack(spacing: 7) {
                             Image(systemName: "arrow.right").font(.system(size: 22, weight: .medium)).accessibilityHidden(true)
-                            Text(app.units.text(a.label)).studio(27, 500, tracking: -0.4)
+                            Text(app.units.dose(a.label)).studio(27, 300, tracking: -0.4)
                         }
                         .foregroundStyle(theme.ink).opacity(o.picked[o.step] == nil || on ? 1 : 0.45)
                         .lineBox(33.5)
                         .padding(.vertical, 6).contentShape(Rectangle()).padding(.vertical, -6)
                     }
                     .buttonStyle(.studio)
-                    .accessibilityLabel(app.units.text(a.label))
+                    .accessibilityLabel(app.units.dose(a.label))
                     .accessibilityAddTraits(on ? [.isSelected] : [])
                 }
             }

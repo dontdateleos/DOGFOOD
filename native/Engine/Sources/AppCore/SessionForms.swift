@@ -147,9 +147,10 @@ public struct RunLog {
         return units.text(s)
     }
 
-    /// The bar under the form: "0:00 · 5 km · 27.5 min" (the box's own number, in your unit).
+    /// The bar under the form: "0:00 · 5 km · 27:30" (the distance in your unit, the time as m:ss).
     public func barLine(clock: String) -> String {
-        clock + " \u{00B7} " + (distance.isEmpty ? "\u{2013} \(units.d)" : "\(distance) \(units.d)") + " \u{00B7} " + (minutes.isEmpty ? "\u{2013} min" : "\(minutes) min")
+        let time: String = mins.map { Dose.clock(minutes: $0) } ?? "\u{2013} min"
+        return clock + " \u{00B7} " + (distance.isEmpty ? "\u{2013} \(units.d)" : "\(distance) \(units.d)") + " \u{00B7} " + time
     }
 
     /// Save run.
