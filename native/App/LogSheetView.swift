@@ -335,29 +335,13 @@ struct LogSheetView: View {
         let list: [(AppModel.LogStage, String)] = [(.warmup, s.warmup.map { _ in "Warm-up" + (isPrepDone("warmup") ? " ✓" : "") }), (.lifts, "Lifts"),
                                                     (.cooldown, s.cooldown.map { _ in "Cooldown" + (isPrepDone("cooldown") ? " ✓" : "") })]
             .compactMap { st, t in t.map { (st, $0) } }
-        return ZStack(alignment: .bottomLeading) {
+        let labels: [String] = list.map { $0.1 }
+        let selected: Int = list.firstIndex { $0.0 == app.logStage } ?? 0
+        return VStack(alignment: .leading, spacing: 0) {
+            UnderlineTabs(theme: theme, tab: .train, labels: labels, selected: selected) { i in app.logStage = list[i].0 }
+                .padding(.top, 8)
             Rule(theme: theme)
-            HStack(alignment: .top, spacing: 22) {
-                ForEach(list, id: \.0) { st, t in
-                    Button { app.logStage = st } label: {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(t.uppercased()).kicker().foregroundStyle(st == app.logStage ? theme.ink : theme.dim)
-                                .padding(.top, 8)
-                            Spacer(minLength: 0)
-                            Rectangle().fill(st == app.logStage ? theme.ink : .clear).frame(height: 2)
-                        }
-                        .fixedSize(horizontal: true, vertical: false)
-                        .frame(height: 34)
-                        .padding(.vertical, 5).contentShape(Rectangle()).padding(.vertical, -5)
-                    }
-                    .buttonStyle(.studio)
-                    .accessibilityLabel(t.replacingOccurrences(of: " ✓", with: ", done"))
-                    .accessibilityAddTraits(st == app.logStage ? [.isSelected] : [])
-                }
-            }
-            .padding(.bottom, 1)
         }
-        .frame(height: 35)
         .padding(.horizontal, gutter)
     }
 

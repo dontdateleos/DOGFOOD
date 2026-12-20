@@ -240,12 +240,15 @@ private struct MetricDetailPage: View {
     let metric: TrackScreen.Metric
     @State private var period: MetricDetail.Period = .daily
 
-    private var periodIndex: Int { period == .daily ? 0 : 1 }
+    /// Today · Week: Week shows the weekly view.
+    private var weekly: Binding<Bool> {
+        Binding(get: { period == .weekly }, set: { w in pickPeriod(w) })
+    }
 
-    private func pickPeriod(_ i: Int) {
-        let p: MetricDetail.Period = i == 0 ? .daily : .weekly
+    private func pickPeriod(_ week: Bool) {
+        let p: MetricDetail.Period = week ? .weekly : .daily
         guard p != period else { return }
-        Haptics.play(.tick); period = p; app.markFresh()
+        Haptics.play(.tick); period = p
     }
 
     var body: some View {
@@ -253,7 +256,7 @@ private struct MetricDetailPage: View {
         let d = app.model("metric:\(metric.rawValue):\(period)") { [metric, period] inp in MetricDetail(day: inp.day, records: inp.records, content: inp.content, metric: metric, period: period) }
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: d.title, sub: nil, size: 54)
-            UnderlineTabs(theme: theme, tab: .track, labels: ["Daily", "Weekly"], selected: periodIndex) { i in pickPeriod(i) }
+            DaySeg(theme: theme, tab: .track, week: weekly)
                 .padding(.horizontal, gutter).padding(.top, 14)
             VStack(alignment: .leading, spacing: 0) {
                 if let big = d.big {
