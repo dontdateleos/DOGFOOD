@@ -444,10 +444,7 @@ final class AppModel {
         let file: BackupFile
         do { file = try BackupFile(contentsOf: url) } catch { return "That file is not a backup" }
         let before = records
-        do {
-            try StoreExporter(context: container.mainContext).backupFile().data().write(to: Self.restoreUndoURL, options: .atomic)
-        } catch { return "Could not keep a copy of this phone's data, so nothing was restored" }
-        canUndoRestore = true
+        guard keepUndoCopy() else { return "Could not keep a copy of this phone's data, so nothing was restored" }
         do {
             let r = try StoreImporter(context: container.mainContext).importBackup(file, source: "file")
             reload()
@@ -455,6 +452,14 @@ final class AppModel {
             afterReplace()
             return "Restored \(r.imported) item\(r.imported == 1 ? "" : "s")"
         } catch { container.mainContext.rollback(); reload(); return "That file could not be restored" }
+    }
+
+    /// Everything here as the undo copy (Restore, Replace this phone with my account). false: no copy.
+    func keepUndoCopy() -> Bool {
+        do { try StoreExporter(context: container.mainContext).backupFile().data().write(to: Self.restoreUndoURL, options: .atomic) }
+        catch { return false }
+        canUndoRestore = true
+        return true
     }
 
     /// The undo copy the last restore kept (Application Support, this phone only).

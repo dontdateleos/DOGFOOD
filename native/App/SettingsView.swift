@@ -652,7 +652,7 @@ struct SettingsView: View {
     private func backUpNow() {
         guard !app.backupBusy else { show("Already backing up"); return }
         Task {
-            let ok = await app.backupRun()
+            let ok = await app.backupRun(force: true)
             if ok { show("Backed up") }
             else if app.cloudAsk != nil { return }
             else if app.backupOffline { show("Offline. Will try again later.") }

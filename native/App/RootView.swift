@@ -196,7 +196,7 @@ struct RootView: View {
             Button("Not now", role: .cancel) { Task { await app.answerCloudAsk(nil) } }
         } message: {
             let a = app.cloudAsk
-            Text("Both this phone and your account already have data. This phone: \(a?.phone ?? 0) days and sessions. Your account: \(a?.account ?? 0) days and sessions. Settings \u{2192} Backup can export a file first.")
+            Text("Both this phone and your account already have data. This phone: \(a?.phone ?? 0) days and sessions. Your account: \(a?.account ?? 0) days and sessions. Replace this phone keeps a copy of this phone first, so it can be undone.")
         }
     }
 }
