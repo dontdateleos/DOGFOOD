@@ -61,6 +61,13 @@ public struct MealSheet {
     public static let foods: [(name: String, cal: Double, p: Double)] = [
         ("Chicken 150 g", 250, 46), ("Whey shake", 130, 25), ("Eggs \u{00D7}3", 210, 18),
         ("Greek yoghurt", 150, 15), ("Tuna tin", 120, 26), ("Rice cup", 200, 4)]
+    /// What is wrong with the calories typed (nil: 1 to 5000, fine).
+    public static func caloriesProblem(_ typed: String) -> String? {
+        guard let v = Int(typed.trimmingCharacters(in: .whitespaces)) else { return "Add the calories." }
+        if v < 1 { return "Calories need to be 1 or more." }
+        if v > 5000 { return "Calories need to be 5,000 or less." }
+        return nil
+    }
     /// A food's name at a portion: Chicken 150 g at x1.5 is Chicken 225 g.
     public static func foodName(_ n: String, _ m: Double) -> String {
         if m == 1 { return n }
@@ -392,6 +399,17 @@ public struct MorningCheckIn {
     public static let unwell = [("0", "Fine"), ("1", "Unwell")]
     public static let tags = [("tagStress", "Stress"), ("tagTravel", "Travel"), ("tagCaffeine", "Late caffeine")]
     /// "7 h 30": hours as people say them.
+    /// Hours as the check-in's field shows them: "7:30" (a number pad with punctuation can type it).
+    public static func hmField(_ h: Double) -> String { let m = Int(JS.round(h * 60)); return "\(m / 60):" + String(format: "%02d", m % 60) }
+    /// What was typed in the hours field, as hours: "7:30", "7 h 30", "7h", "7.5" or "7,5". nil: none of those.
+    public static func hoursValue(_ s: String) -> String? {
+        let t = s.trimmingCharacters(in: .whitespaces)
+        if let r = t.range(of: #"^(\d+)\s*(h|:)\s*(\d+)?"#, options: .regularExpression) {
+            let parts = t[r].split(whereSeparator: { !$0.isNumber }).compactMap { Double($0) }
+            return JS.str((parts.first ?? 0) + (parts.count > 1 ? parts[1] / 60 : 0))
+        }
+        return Double(t.replacingOccurrences(of: ",", with: ".")).map(JS.str)
+    }
     public static func hm(_ h: Double) -> String { let m = Int(JS.round(h * 60)); return "\(m / 60) h" + (m % 60 != 0 ? " " + String(format: "%02d", m % 60) : "") }
 
     /// setMorningContext: one field of today's entry (wakeClock as text, the rest as numbers; nil deletes).

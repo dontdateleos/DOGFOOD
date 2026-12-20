@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import UIKit
 import Observation
 import AppCore
 import StoreCore
@@ -24,6 +25,10 @@ final class HealthReader {
     }
     var busy = false
     var message: String? = nil
+    /// The last read could not reach Health's data (the phone was locked), or found nothing: the
+    /// next time the app comes to the front reads at once.
+    var lastFailed = false
+    var lastEmpty = false
     /// What Health said about weight at the last read (the old app's settings:healthWeightSeen), device state.
     var weightSeen: JSONObject? = {
         guard let s = UserDefaults.standard.string(forKey: "pm.healthWeightSeen") else { return nil }
@@ -55,23 +60,32 @@ final class HealthReader {
     func sync(_ app: AppModel, days: Int = 14) async -> String? {
         // Never into sample data: Clear would take real nights away with it.
         guard available, connected, !busy, !SampleData.isOn(app.records) else { return nil }
+        // Locked: Health's data is encrypted and every query would come back empty. Not a read;
+        // the next one (coming back to the app) tries again.
+        guard UIApplication.shared.isProtectedDataAvailable else { lastFailed = true; return nil }
         busy = true; defer { busy = false }
+        let reader = Reader()
         let raw = await withCheckedContinuation { (c: CheckedContinuation<[[String: Any]], Never>) in
-            Reader().readDays(days) { c.resume(returning: $0) }
+            reader.readDays(days) { c.resume(returning: $0) }
         }
+        if reader.failed { lastFailed = true; return nil }
+        lastFailed = false
         let list = raw.map(Self.json)
         let r = HealthMerge.merge(days: list, records: app.records, day: app.day)
         var writes = r.writes
         // VO2 max, once a day: what a watch wrote for the last year, kept as it came.
         if HealthMerge.vo2Due(app.records, day: app.day) {
+            let vo2 = Reader()
             let samples = await withCheckedContinuation { (c: CheckedContinuation<[[String: Any]], Never>) in
-                Reader().readVO2(365) { c.resume(returning: $0) }
+                vo2.readVO2(365) { c.resume(returning: $0) }
             }
-            writes.append((key: "health:vo2", value: HealthMerge.vo2Record(samples.map(Self.json), day: app.day)))
+            if !vo2.failed { writes.append((key: "health:vo2", value: HealthMerge.vo2Record(samples.map(Self.json), day: app.day))) }
         }
         if let seen = r.weightSeen { weightSeen = seen }
         if !writes.isEmpty { app.write(writes, quiet: true) }
         lastSync = Date().timeIntervalSince1970 * 1000
+        // Nothing at all for the days asked: read again on coming back, as after a failed read.
+        lastEmpty = raw.isEmpty
         // Heart rate for sessions logged here, from whatever was on the wrist.
         await HealthWriter.shared.fillSessionHR(app)
         return r.freshRun
@@ -103,6 +117,14 @@ final class HealthReader {
 private final class Reader: @unchecked Sendable {
     let store = HKHealthStore()
     private let lock = NSLock()
+    private var _failed = false
+    /// A query could not read Health (the phone was locked, so Health's data was encrypted): what
+    /// came back is not "no data" and must not count as a read.
+    var failed: Bool { lock.lock(); defer { lock.unlock() }; return _failed }
+    func note(_ error: Error?) {
+        guard let e = error as? HKError, e.code == .errorDatabaseInaccessible else { return }
+        lock.lock(); _failed = true; lock.unlock()
+    }
 
     var readTypes: Set<HKObjectType> {
         var types = Set<HKObjectType>()
@@ -254,7 +276,8 @@ private final class Reader: @unchecked Sendable {
         let fmt = DateFormatter()
         fmt.locale = Locale(identifier: "en_US_POSIX")
         fmt.dateFormat = "yyyy-MM-dd"
-        let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, _ in
+        let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, error in
+            self.note(error)
             done((samples as? [HKQuantitySample] ?? []).map { s in
                 ["date": fmt.string(from: s.startDate), "value": s.quantity.doubleValue(for: unit), "source": s.sourceRevision.source.name]
             })
@@ -270,7 +293,8 @@ private final class Reader: @unchecked Sendable {
         group.enter()
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
         let query = HKStatisticsQuery(quantityType: type, quantitySamplePredicate: predicate,
-                                      options: .discreteAverage) { _, stats, _ in
+                                      options: .discreteAverage) { _, stats, error in
+            self.note(error)
             done(stats?.averageQuantity()?.doubleValue(for: unit))
             group.leave()
         }
@@ -286,7 +310,8 @@ private final class Reader: @unchecked Sendable {
         group.enter()
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
         let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
-        let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 1, sortDescriptors: [sort]) { _, samples, _ in
+        let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: 1, sortDescriptors: [sort]) { _, samples, error in
+            self.note(error)
             let q = (samples?.first as? HKQuantitySample)?.quantity.doubleValue(for: unit)
             done(q)
             group.leave()
@@ -303,7 +328,8 @@ private final class Reader: @unchecked Sendable {
             HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate), notMine])
         // cumulativeSum merges overlapping sources (iPhone + Watch steps) the way the Health app does.
         let query = HKStatisticsQuery(quantityType: type, quantitySamplePredicate: predicate,
-                                      options: .cumulativeSum) { _, stats, _ in
+                                      options: .cumulativeSum) { _, stats, error in
+            self.note(error)
             done(stats?.sumQuantity()?.doubleValue(for: unit))
             group.leave()
         }
@@ -327,7 +353,8 @@ private final class Reader: @unchecked Sendable {
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
         let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
         let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit,
-                                  sortDescriptors: [sort]) { _, samples, _ in
+                                  sortDescriptors: [sort]) { _, samples, error in
+            self.note(error)
             var bySource: [String: [HKCategorySample]] = [:]
             var names: [String: String] = [:]
             for case let s as HKCategorySample in samples ?? [] {
@@ -391,7 +418,8 @@ private final class Reader: @unchecked Sendable {
         let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
         let unit = HKUnit.count().unitDivided(by: HKUnit.minute())
         let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit,
-                                  sortDescriptors: [sort]) { _, samples, _ in
+                                  sortDescriptors: [sort]) { _, samples, error in
+            self.note(error)
             let points: [(Date, Double)] = (samples ?? []).compactMap { s in
                 guard let q = s as? HKQuantitySample else { return nil }
                 return (q.startDate, q.quantity.doubleValue(for: unit))
@@ -446,7 +474,8 @@ private final class Reader: @unchecked Sendable {
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate), notMine])
         let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
-        let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, _ in
+        let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, error in
+            self.note(error)
             var out: [Double] = []
             for s in samples ?? [] {
                 let ms = (s.startDate.timeIntervalSince1970 / 60).rounded(.down) * 60_000
@@ -486,7 +515,8 @@ private final class Reader: @unchecked Sendable {
             HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate), notMine])
         let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
         let query = HKSampleQuery(sampleType: HKObjectType.workoutType(), predicate: predicate,
-                                  limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, _ in
+                                  limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, error in
+            self.note(error)
             var kept: [Other] = []
             let bpm = HKUnit.count().unitDivided(by: HKUnit.minute())
             for case let w as HKWorkout in samples ?? [] where w.workoutActivityType != .running && w.duration >= 300 {
@@ -524,7 +554,8 @@ private final class Reader: @unchecked Sendable {
             HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate), notMine])
         let sort = NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)
         let query = HKSampleQuery(sampleType: HKObjectType.workoutType(), predicate: predicate,
-                                  limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, _ in
+                                  limit: HKObjectQueryNoLimit, sortDescriptors: [sort]) { _, samples, error in
+            self.note(error)
             var all: [Run] = []
             for case let w as HKWorkout in samples ?? [] where w.workoutActivityType == .running {
                 var km: Double? = nil

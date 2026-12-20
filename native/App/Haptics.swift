@@ -1,4 +1,5 @@
 import UIKit
+import AudioToolbox
 import AppCore
 
 /* HAPTICS: the current app's five feels on the Taptic Engine, as its Capacitor plugin
@@ -27,5 +28,15 @@ enum Haptics {
         case .warning: notice.notificationOccurred(.warning)
         case .error: notice.notificationOccurred(.error)
         }
+    }
+}
+
+/// The end of a rest, in the app: the success feel (when haptics are on) and a short chime (the
+/// ring/silent switch silences it).
+@MainActor
+enum RestAlert {
+    static func play() {
+        Haptics.play(.success)
+        AudioServicesPlaySystemSound(1007)
     }
 }

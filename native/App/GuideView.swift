@@ -28,6 +28,7 @@ struct GuideView: View {
             .foregroundStyle(theme.ink)
         }
         .scrollIndicators(.hidden)
+        .scrollDismissesKeyboard(.interactively)
         .background(theme.paper.ignoresSafeArea())
     }
 

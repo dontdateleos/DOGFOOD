@@ -18,11 +18,13 @@ struct PillarTop: View {
         ZStack(alignment: .topLeading) {
             UnderlineTabs(theme: theme, tab: tab, labels: chips, selected: chip) { i in chip = i; app.markFresh() }
                 .padding(.leading, gutter).padding(.top, 14)
-            DaySeg(theme: theme, tab: tab, week: $week).padding(.leading, 258).padding(.top, 10)
+            // The pill at the right gutter (258 from the left at 390), on every width.
+            DaySeg(theme: theme, tab: tab, week: $week).padding(.trailing, gutter).padding(.top, 10)
+                .frame(maxWidth: .infinity, alignment: .topTrailing)
         }
-        // Laid out to the point (the pill sits at 258): stays at the default text size.
+        // Laid out to the point: stays at the default text size.
         .dynamicTypeSize(.large)
-        .frame(width: 390, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 }
 

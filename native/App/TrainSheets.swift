@@ -53,7 +53,7 @@ struct StudioSheetFrame<Content: View>: View {
             .background(theme.paper)
             .padding(.top, gap)
         }
-        .ignoresSafeArea(edges: [.top, .bottom])
+        .ignoresSafeArea(.container, edges: [.top, .bottom])
     }
 }
 
@@ -141,6 +141,7 @@ struct PickListSheet: View {
                 }
             }
             .frame(maxHeight: 420)
+            .scrollDismissesKeyboard(.interactively)
         }
     }
 }
@@ -184,19 +185,16 @@ struct InjuryCheckSheet: View {
     var body: some View {
         let theme = app.theme
         StudioSheetFrame(title: "Injury check", titleSize: 30, close: close) {
-            ForEach(Array(items.enumerated()), id: \.offset) { i, it in
-                Text(it.question.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).padding(.top, i == 0 ? 16 : 26)
-                ScaleChips(theme: theme, values: Array(0...10), picked: picks.indices.contains(i) ? picks[i] : nil, marked: it.last, spoken: it.part) { v in
-                    if picks.indices.contains(i) { picks[i] = v }
+            // The items scroll (three injuries or large text run past the screen); the button stays under them.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(items.enumerated()), id: \.offset) { i, it in item(i, it, theme) }
                 }
-                .padding(.top, 12)
-                Text(it.hint).studio(11, 500).foregroundStyle(theme.ink).padding(.top, 8)
-                FlowChips(chips: it.chips.map(\.label), on: Set(flags.indices.contains(i) ? it.chips.filter { flags[i].contains($0.key) }.map(\.label) : []), theme: theme) { label in
-                    guard flags.indices.contains(i), let c = it.chips.first(where: { $0.label == label }) else { return }
-                    if let k = flags[i].firstIndex(of: c.key) { flags[i].remove(at: k) } else { flags[i].append(c.key) }
-                }
-                .padding(.top, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 8)
             }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
             PillButton(title: TrainMore.injuryButton(items, picks: picks.isEmpty ? items.map(\.last) : picks), theme: theme, size: .wide) {
                 let r = TrainMore.saveInjuryCheck(items, picks: picks, flags: flags, records: app.records, day: app.day)
                 app.write(r.writes)
@@ -209,6 +207,25 @@ struct InjuryCheckSheet: View {
             picks = items.map(\.last)
             flags = items.map { $0.chips.filter(\.on).map(\.key) }
         }
+    }
+
+    @ViewBuilder private func item(_ i: Int, _ it: TrainMore.InjuryItem, _ theme: Theme) -> some View {
+        Text(it.question.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).padding(.top, i == 0 ? 16 : 26)
+        ScaleChips(theme: theme, values: Array(0...10), picked: picks.indices.contains(i) ? picks[i] : nil, marked: it.last, spoken: it.part) { v in
+            if picks.indices.contains(i) { picks[i] = v }
+        }
+        .padding(.top, 12)
+        Text(it.hint).studio(11, 500).foregroundStyle(theme.ink).padding(.top, 8)
+        FlowChips(chips: it.chips.map(\.label), on: onLabels(i, it), theme: theme) { label in
+            guard flags.indices.contains(i), let c = it.chips.first(where: { $0.label == label }) else { return }
+            if let k = flags[i].firstIndex(of: c.key) { flags[i].remove(at: k) } else { flags[i].append(c.key) }
+        }
+        .padding(.top, 12)
+    }
+
+    private func onLabels(_ i: Int, _ it: TrainMore.InjuryItem) -> Set<String> {
+        guard flags.indices.contains(i) else { return [] }
+        return Set(it.chips.filter { flags[i].contains($0.key) }.map(\.label))
     }
 }
 
@@ -445,7 +462,7 @@ struct DayOptionsSheet: View {
     private func place(_ type: String) {
         guard let slot = addSlot else { return }
         app.write(LogSheet.withMirrors([TrainMore.placeBlock(date: date, slot: slot, type: type)], records: app.records))
-        app.showToast("\(type) scheduled")
+        app.showToast(TrainMore.scheduledToast(type))
         Haptics.play(.tick)
         close()
         // placeBlock then openBlockEditor(date, slot, block): the sheet on the session just placed,
@@ -572,6 +589,7 @@ struct InjuryLogSheet: View {
                 }
             }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
             // Log it, pinned at the foot.
             PillButton(title: "Log it", theme: theme, size: .wide, action: add)
                 .padding(.top, 12)
@@ -660,14 +678,17 @@ struct InjuryPlanSheet: View {
                 .scrollBounceBehavior(.basedOnSize)
                 PillButton(title: offer.button, theme: theme, size: .wide) { finish(offer.swaps > 0 ? "apply" : "ok") }
                     .padding(.top, 26)
-                Button { finish("no") } label: {
-                    Text("Not now".uppercased()).studio(10, 500).foregroundStyle(theme.ink)
-                        .frame(maxWidth: .infinity).frame(height: 42)
-                        .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
+                    // Alone (no swaps), it keeps the space under it that Not now would have had.
+                    .padding(.bottom, offer.swaps > 0 ? 0 : 22)
+                if offer.swaps > 0 {
+                    Button { finish("no") } label: {
+                        Text("Not now".uppercased()).studio(10, 500).foregroundStyle(theme.ink)
+                            .frame(maxWidth: .infinity).frame(height: 42)
+                            .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
+                    }
+                    .buttonStyle(.studioPill)
+                    .padding(.top, 16).padding(.bottom, 22)
                 }
-                .buttonStyle(.studioPill)
-                .padding(.top, 16).padding(.bottom, 22)
-                .opacity(offer.swaps > 0 ? 1 : 0).frame(height: offer.swaps > 0 ? nil : 0)
             }
             .padding(.horizontal, gutter)
             .background(alignment: .top) {

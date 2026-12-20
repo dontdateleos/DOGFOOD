@@ -219,3 +219,41 @@ struct ChipButton: View {
             .accessibilityAddTraits(on ? [.isSelected] : [])
     }
 }
+
+// MARK: - Keyboard
+
+/// Puts the keyboard away (the number and decimal pads have no return key).
+@MainActor func hideKeyboard() {
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+}
+
+/// A Done button over every keyboard in this window, so a number pad can always be put away.
+/// Once per window root (RootView, and each full-screen cover): more than one draws it twice.
+struct KeyboardDone: ViewModifier {
+    @Environment(AppModel.self) private var app
+    func body(content: Content) -> some View {
+        content.toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button { hideKeyboard() } label: { Text("Done").font(Inter.font(16, 600)) }
+                    .tint(app.theme.ink)
+            }
+        }
+    }
+}
+
+extension View {
+    /// See KeyboardDone.
+    func keyboardDone() -> some View { modifier(KeyboardDone()) }
+}
+
+/// True while the keyboard is up: a sheet's scrim puts the keyboard away first, rather than closing
+/// the sheet and dropping what was typed.
+struct KeyboardUp: ViewModifier {
+    @Binding var up: Bool
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in up = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in up = false }
+    }
+}

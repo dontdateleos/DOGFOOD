@@ -80,7 +80,7 @@ struct TrainView: View {
             }
         }
         .task(id: "\(stackKey)|\(peek)") { await buildStack() }
-        .fullScreenCover(isPresented: $retesting) { MobilityAssessmentView { retesting = false }.environment(app) }
+        .fullScreenCover(isPresented: $retesting) { MobilityAssessmentView { retesting = false }.keyboardDone().environment(app) }
         .task {
             #if DEBUG
             // -PMScreen trainrows: the card on top of the stack near the top of the screen.
@@ -153,7 +153,7 @@ struct TrainView: View {
         .animation(Motion.collapse.animation, value: show)
     }
 
-    /// The strip past the end of Today: a tap or a drag either way opens the log sheet.
+    /// The strip past the end of Today: a tap or a pull up opens the log sheet.
     @ViewBuilder private func logStrip(_ theme: Theme) -> some View {
         if let strip = TrainMore.strip(app.today) {
             // On the left, clear of the floating button on the same line (.log-strip-word).
@@ -161,7 +161,9 @@ struct TrainView: View {
                 .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading).contentShape(Rectangle())
                 .onTapGesture { app.openLogAnySlot() }
                 .accessibilityLabel(strip).accessibilityAddTraits(.isButton)
-                .gesture(DragGesture(minimumDistance: 10).onEnded { g in if abs(g.translation.height) > 46 { Haptics.play(.thud); app.openLogAnySlot() } })
+                // Alongside the scroll (never instead of it): a pull up past the end opens the log; a
+                // drag down from here just scrolls back up.
+                .simultaneousGesture(DragGesture(minimumDistance: 10).onEnded { g in if g.translation.height < -46 { Haptics.play(.thud); app.openLogAnySlot() } })
                 .padding(.horizontal, gutter).padding(.top, 40)
         }
     }
@@ -423,8 +425,9 @@ struct TrainView: View {
         // On the full pink of the first run in Black the band colour would vanish: ink there.
         DaySeg(theme: theme, tab: .train, week: Binding(get: { app.trainWeek }, set: { app.trainWeek = $0 }),
                edge: theme.mode == .black && firstRun ? theme.ink : nil)
-            .padding(.leading, 258)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // At the right gutter, as on the other tabs (258 from the left at 390).
+            .padding(.trailing, gutter)
+            .frame(maxWidth: .infinity, alignment: .trailing)
     }
 
     private func hero(_ s: TrainScreen, _ theme: Theme) -> some View {

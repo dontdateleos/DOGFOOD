@@ -99,6 +99,8 @@ struct RootView: View {
                 }
                 TabBar(theme: theme, tab: app.tab) { pick($0) }.launchIn(.nav)
                     .opacity(app.barCovered ? 0 : 1).allowsHitTesting(!app.barCovered)
+                    // The bar stays at the bottom, under the keyboard, while the sheets above rise.
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
                 if let s = app.sheet {
                     SheetScrim { app.sheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
                     SheetHost(sheet: s).transition(.sheet(reduce: reduce)).zIndex(2)
@@ -138,7 +140,7 @@ struct RootView: View {
                 if let t = app.toast {
                     ToastPill(text: t, theme: theme, speak: false) {
                         if let u = app.toastUndo {
-                            Button { u(); app.toast = nil; app.toastUndo = nil } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
+                            Button { app.toast = nil; app.toastUndo = nil; u() } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
                                 .buttonStyle(.studio)
                         }
                     }
@@ -147,7 +149,8 @@ struct RootView: View {
                     .zIndex(3)
                 }
             }
-            .ignoresSafeArea(edges: .bottom)
+            // The bottom edge, not the keyboard: a sheet's Save stays above the keyboard.
+            .ignoresSafeArea(.container, edges: .bottom)
         }
         // The log sheet: up on the sheet spring (440 ms, a touch past the line), down quickly, over
         // the whole frame (the tab bar too) with the safe areas a full-screen page has.
@@ -163,6 +166,8 @@ struct RootView: View {
         // settings:disclaimer, "1" when understood). Under the curtain, so it waits for the logo.
         .overlay { if app.askDisclaimer && app.records["settings:disclaimer"] == nil { DisclaimerCard() } }
         .overlay { LaunchCurtain() }
+        // Done over every keyboard (the number pads have no return key).
+        .keyboardDone()
         #if DEBUG
         .overlay { if TabDemo.on { TabDemoMark(on: demoMark) } }
         .task { await runTabDemo() }
@@ -191,7 +196,7 @@ struct RootView: View {
             Button("Not now", role: .cancel) { Task { await app.answerCloudAsk(nil) } }
         } message: {
             let a = app.cloudAsk
-            Text("Both this phone and your account already have data. This phone: \(a?.phone ?? 0) days and sessions. Your account: \(a?.account ?? 0) days and sessions. Settings \u{2192} Backup can export a file first.")
+            Text("Both this phone and your account already have data. This phone: \(a?.phone ?? 0) days and sessions. Your account: \(a?.account ?? 0) days and sessions. Replace this phone keeps a copy of this phone first, so it can be undone.")
         }
     }
 }
@@ -441,8 +446,20 @@ struct TabHeader: View {
                 .accessibilityLabel(dateLine).accessibilityHidden(dateLine.isEmpty)
             // Sample data on: "Sample data · Clear" under the date, on every tab.
             if app.sampleOn { SampleBadge(words: words).offset(x: 80, y: 33) }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        // The tab's name and settings are measured from the right edge (62 and 9 pt in at 390),
+        // so they sit at the edge on every width.
+        .overlay(alignment: .topTrailing) { trailing(words) }
+        // The header is laid out to the point, so it stays at the default text size (VoiceOver reads it).
+        .dynamicTypeSize(.large)
+        .frame(height: 58, alignment: .topLeading)
+    }
+
+    private func trailing(_ words: Color) -> some View {
+        ZStack(alignment: .topTrailing) {
             Text(tab.mark.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(words)
-                .frame(width: 228, alignment: .trailing).offset(x: 100, y: 12.5)
+                .frame(width: 228, alignment: .trailing).padding(.trailing, 62).offset(y: 12.5)
                 .accessibilityLabel(tab.label).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier(tab.mark.uppercased())   // the tap check finds the page by "03 — RECOVER"
             Button { app.settingsPath = []; app.settingsOpen = true } label: {
@@ -454,11 +471,8 @@ struct TabHeader: View {
             }
             .buttonStyle(.studio)
             .accessibilityLabel("Settings")
-            .offset(x: 337, y: 1)
+            .padding(.trailing, 9).offset(y: 1)
         }
-        // The header is laid out to the point, so it stays at the default text size (VoiceOver reads it).
-        .dynamicTypeSize(.large)
-        .frame(width: 390, height: 58, alignment: .topLeading)
     }
 }
 

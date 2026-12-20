@@ -13,13 +13,22 @@ struct LogSheetView: View {
     /// MOTION 13: when Log set was last tapped (its pill closes into a tick).
     @State private var morphAt: Date? = nil
     @State private var sheet: LogSheet?
-    @State private var openedAt = Date()
     /// A set's kg or reps on the wheel (kg by the plate jump); the change fills the later sets.
     @State private var wheel: WheelRequest? = nil
-    @State private var rest: RestTimer?
-    @State private var restClosed = false
-    /// A rest length picked from the presets (restPicked): every set's rest uses it from then on.
-    @State private var restPicked: Double? = nil
+    /// The rest, its countdown folded to the bar, and a picked length: AppModel's, so they outlive
+    /// the sheet (closed and reopened, a running rest is still there, as on the Live Activity).
+    private var rest: RestTimer? {
+        get { app.logRest }
+        nonmutating set { app.logRest = newValue }
+    }
+    private var restClosed: Bool {
+        get { app.logRestClosed }
+        nonmutating set { app.logRestClosed = newValue }
+    }
+    private var restPicked: Double? {
+        get { app.logRestPicked }
+        nonmutating set { app.logRestPicked = newValue }
+    }
     /// The card after a lift's last set; it goes by itself or on a tap.
     @State private var summary: LiftSummary? = nil
     /// Superset: after a set of one half, the sheet jumps to the other half (__s2pickByName), and the
@@ -46,6 +55,9 @@ struct LogSheetView: View {
     /// A run's form and a stretch session's (LogFormsView.swift), with the guided card's state.
     @State private var runLog: RunLog? = nil
     @State private var stretchLog: StretchLog? = nil
+    /// The typed draft waiting to be written (draftSoon), and whether the minutes were typed.
+    @State private var draftTask: Task<Void, Never>? = nil
+    @State private var draftMinutes: Bool? = nil
     @State private var flow = StretchFlow(auto: UserDefaults.standard.string(forKey: "flow:auto") != "off")
 
     var body: some View {
@@ -81,6 +93,7 @@ struct LogSheetView: View {
                         }
                     }
                     .scrollIndicators(.hidden)
+                    .scrollDismissesKeyboard(.interactively)
                     .ignoresSafeArea(edges: .top)
                     .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.train), height: geo.safeAreaInsets.top).ignoresSafeArea(edges: .top) }
                     .onChange(of: jump?.lift) { _, li in
@@ -105,12 +118,12 @@ struct LogSheetView: View {
                     #endif
                     }
                     if let r = runLog {
-                        TimelineView(.periodic(from: openedAt, by: 1)) { _ in
+                        TimelineView(.periodic(from: .now, by: 1)) { _ in
                             FormBar(theme: theme, title: "Run", line: r.barLine(clock: elapsed()), button: "Save run") { saveForm(r.save(nowMs: nowMs)) }
                         }
                         .padding(.bottom, 22).padding(.horizontal, gutter)
                     } else if let st = stretchLog {
-                        TimelineView(.periodic(from: openedAt, by: 1)) { _ in
+                        TimelineView(.periodic(from: .now, by: 1)) { _ in
                             if let b = st.bar(clock: elapsed()) {
                                 FormBar(theme: theme, title: b.title, line: b.line, button: "Save") { flow.mode = .idle; saveForm(st.save(nowMs: nowMs)) }
                             }
@@ -120,9 +133,9 @@ struct LogSheetView: View {
                     else if app.logStage == .lifts, s.totalSets > 0 { finishBar(s, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
                 }
             }
-            .ignoresSafeArea(edges: .bottom)
+            .ignoresSafeArea(.container, edges: .bottom)
             .overlay {
-                if let r = rest, !restClosed {
+                if let r = rest, !restClosed, !isEditing {
                     TimelineView(.periodic(from: .now, by: 0.25)) { _ in
                         RestView(theme: theme, timer: r, nowMs: nowMs, next: sheet?.restNext,
                                  close: { restClosed = true },
@@ -166,7 +179,7 @@ struct LogSheetView: View {
                         } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
                         .buttonStyle(.studio)
                     }
-                    .padding(.bottom, 100)
+                    .padding(.bottom, secondPillBottom)
                     .task { try? await Task.sleep(for: .seconds(AppModel.undoSeconds)); removed = nil }
                 } else if let r = removedStretch {
                     ToastPill(text: "\(r.row.displayName) removed", theme: theme) {
@@ -176,7 +189,7 @@ struct LogSheetView: View {
                         } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
                         .buttonStyle(.studio)
                     }
-                    .padding(.bottom, 100)
+                    .padding(.bottom, secondPillBottom)
                     .id(r.at)
                     .task { try? await Task.sleep(for: .seconds(AppModel.undoSeconds)); removedStretch = nil }
                 }
@@ -187,7 +200,7 @@ struct LogSheetView: View {
                         SheetScrim { pick = nil }.transition(.scrim(reduce: reduce))
                         pickSheet(p, s).transition(.sheet(reduce: reduce))
                     }
-                    .ignoresSafeArea(edges: .bottom)
+                    .ignoresSafeArea(.container, edges: .bottom)
                 }
             }
             .overlay(alignment: .bottom) {
@@ -197,7 +210,7 @@ struct LogSheetView: View {
                         SheetScrim { howTo = nil }.transition(.scrim(reduce: reduce))
                         HowToSheet(name: n) { howTo = nil }.transition(.sheet(reduce: reduce))
                     }
-                    .ignoresSafeArea(edges: .bottom)
+                    .ignoresSafeArea(.container, edges: .bottom)
                 }
             }
             .overlay {
@@ -214,30 +227,31 @@ struct LogSheetView: View {
             if !Task.isCancelled { withAnimation(Motion.liftSummaryIn.animation) { summary = nil } }
         }
         .onChange(of: rest?.endsAtMs) { _, ends in LiveSession.push(restEndsMs: ends, charge: NativeBridge.lastCharge) }
-        .task(id: rest?.endsAtMs) {
-            // The rest ends on its own when the time is up.
-            guard let r = rest else { return }
-            let ms = r.leftMs(nowMs)
-            if ms > 0 { try? await Task.sleep(for: .milliseconds(Int(ms))) }
-            if !Task.isCancelled, rest == r { rest = nil; restClosed = false }
-        }
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
         // The form's draft, as the web's input events write it (saveLogDraftSoon).
+        // Typing writes the draft 400 ms after the last key, not on every key (each write is a fetch,
+        // a save and a widget refresh); closing the sheet writes what is pending.
         .onChange(of: runLog?.minutes) { old, _ in
-            if old != nil, let r = runLog { app.write(r.draftRecords(nowMs: nowMs, records: app.records, minutesTyped: true)) }
+            if old != nil, runLog != nil { draftSoon(minutesTyped: true) }
         }
         .onChange(of: runLog.map { [$0.distance, $0.runType, $0.notes] }) { old, _ in
-            if old != nil, let r = runLog { app.write(r.draftRecords(nowMs: nowMs, records: app.records, minutesTyped: false)) }
+            if old != nil, runLog != nil { draftSoon(minutesTyped: false) }
         }
         .onChange(of: stretchLog.map { $0.rows.map { "\($0.name)|\($0.area)|\($0.sets)|\($0.value)" } }) { old, new in
             // A typed change to a row (not a tick, an added or a removed row).
-            if let old, let new, old.count == new.count, old != new, let st = stretchLog { app.write(st.draftRecords()) }
+            if let old, let new, old.count == new.count, old != new, stretchLog != nil { draftSoon(minutesTyped: false) }
         }
-        .onDisappear { dropEditDraft(); app.logDate = nil; app.logType = nil; app.logSlot = nil; app.logEditKey = nil }
+        .onDisappear {
+            flushDraft()
+            dropEditDraft()
+            // Not when the sheet is already open again (a fast close and reopen): that one's target stays.
+            if !app.logOpen { app.logDate = nil; app.logType = nil; app.logSlot = nil; app.logEditKey = nil }
+        }
         .onAppear {
             if sheet == nil {
                 let t = app.logToday
-                sheet = makeSheet(); openedAt = app.clock.now; drillFigs = Self.figures(sheet!)
+                sheet = makeSheet(); drillFigs = Self.figures(sheet!)
+                if let k = clockKey, app.logOpenedAt[k] == nil { app.logOpenedAt[k] = app.clock.now }
                 // The session actually opened stays put, so a rebuild (a drill ticked) keeps it. (An
                 // empty card's Start is not pinned: that sheet is the card's kind, whatever the slot holds.)
                 if t.block != nil { app.logSlot = t.slot }
@@ -298,7 +312,7 @@ struct LogSheetView: View {
             } else {
             HStack(spacing: 9) {
                 BreathingDot(color: theme.ink).accessibilityHidden(true)
-                TimelineView(.periodic(from: openedAt, by: 1)) { _ in
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
                     Text(elapsed()).studio(14, 500, tracking: 0.56).foregroundStyle(theme.dim)
                 }
                 // Another day's session says which day (the old app's date row).
@@ -334,6 +348,7 @@ struct LogSheetView: View {
     /// goToLogSession(date, slot): the sheet built again for the other session on the day. The
     /// draft is already written on every change, so nothing typed is lost.
     private func switchSlot(_ slot: String) {
+        flushDraft()
         if app.logDate == nil { app.logDate = app.day.today }
         app.logEditKey = nil
         app.logSlot = slot
@@ -343,6 +358,7 @@ struct LogSheetView: View {
         let t = app.logToday
         let st = makeSheet()
         sheet = st; drillFigs = Self.figures(st)
+        if let k = clockKey, app.logOpenedAt[k] == nil { app.logOpenedAt[k] = app.clock.now }
         runLog = t.sessionType == "run" ? RunLog(t) : nil
         stretchLog = t.sessionType == "mobility" ? StretchLog(t) : nil
         if t.sessionType == "strength", app.logStage != .lifts { app.logStage = .lifts }
@@ -363,8 +379,18 @@ struct LogSheetView: View {
         return "Editing \u{00B7} " + ProgramMore.dateWords(d, today: app.day.today)
     }
 
+    /// The open session's key for its clock ("date|slot").
+    private var clockKey: String? { sheet.map { "\($0.today.day.today)|\($0.today.slot)" } }
+    /// When the session's clock started: logging:<date>.at once a set is in (what the save keeps),
+    /// else when its sheet was first opened. Both outlive the sheet, so reopening it keeps the time.
+    private var sessionStart: Date {
+        if let s = sheet, let at = app.records.object("logging:\(s.today.day.today)")?.number("at") {
+            return Date(timeIntervalSince1970: at / 1000)
+        }
+        return clockKey.flatMap { app.logOpenedAt[$0] } ?? app.clock.now
+    }
     private func elapsed() -> String {
-        let secs = max(0, Int(app.clock.now.timeIntervalSince(openedAt)))
+        let secs = max(0, Int(app.clock.now.timeIntervalSince(sessionStart)))
         return "\(secs / 60):" + String(format: "%02d", secs % 60)
     }
 
@@ -827,7 +853,10 @@ struct LogSheetView: View {
             } else {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(s.lifts[n.lift].name) \u{00B7} set \(n.set + 1)").studio(17, 500).lineLimit(1).truncationMode(.tail)
-                    Text("\(elapsed()) \u{00B7} \(s.doneSets) of \(s.totalSets) sets").studio(11, 500, tracking: 0.66).opacity(0.65)
+                    // Its own clock, so it moves every second (not only when something else redraws).
+                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                        Text(barClockLine(s)).studio(11, 500, tracking: 0.66).opacity(0.65)
+                    }
                 }
                 .foregroundStyle(theme.paper)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -845,6 +874,11 @@ struct LogSheetView: View {
         .frame(height: 64)
         .background(Capsule().fill(theme.ink))
     }
+
+    /// The lift or stretch Undo pill sits above the set one (or a note) when both are up.
+    private var secondPillBottom: CGFloat { undoSet != nil || note != nil ? 156 : 100 }
+
+    private func barClockLine(_ s: LogSheet) -> String { "\(elapsed()) \u{00B7} \(s.doneSets) of \(s.totalSets) sets" }
 
     /// Resting: the countdown (it opens the full rest timer) and +30s, beside Log set.
     private func restInBar(_ r: RestTimer, _ s: LogSheet, _ n: (lift: Int, set: Int), _ theme: Theme) -> some View {
@@ -1024,6 +1058,26 @@ struct LogSheetView: View {
         if v == was { return }
         change { $0.setValue(lift: li, set: si, field: field, v) }
     }
+    /// A typed change: the form's draft goes 400 ms after the last one.
+    private func draftSoon(minutesTyped: Bool) {
+        draftMinutes = (draftMinutes ?? false) || minutesTyped
+        draftTask?.cancel()
+        draftTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            flushDraft()
+        }
+    }
+    /// The pending form draft, written now.
+    private func flushDraft() {
+        guard let typed = draftMinutes else { return }
+        draftTask?.cancel(); draftTask = nil; draftMinutes = nil
+        if let r = runLog { app.write(r.draftRecords(nowMs: nowMs, records: app.records, minutesTyped: typed)) }
+        else if let st = stretchLog { app.write(st.draftRecords()) }
+    }
+    /// Saved: nothing pending is written after the save.
+    private func dropPendingDraft() { draftTask?.cancel(); draftTask = nil; draftMinutes = nil }
+
     /// The draft as it stands; logging:<date> only the first time (it is when the session started).
     private func writeDraft(_ s: LogSheet) {
         let started = app.records["logging:\(s.today.day.today)"] != nil
@@ -1033,10 +1087,12 @@ struct LogSheetView: View {
     /// sheet goes, and a logged session gets the Session done page.
     private func saveForm(_ r: FormSave) {
         if r.isError { note = r.toast; Haptics.play(.warning); return }
+        dropPendingDraft()
         let editing: Bool = isEditing
         app.write(r.writes)
         app.logOpen = false
         if editing { app.showToast(r.toast); return }
+        endSessionClock()
         LiveSession.end()
         app.showToast(r.toast)
         if r.logged {
@@ -1047,6 +1103,12 @@ struct LogSheetView: View {
         }
     }
 
+    /// Saved: the rest, its alert and the session's clock go with the sheet.
+    private func endSessionClock() {
+        rest = nil; restPicked = nil
+        app.logOpenedAt = [:]
+    }
+
     private func save() {
         guard let s = sheet else { return }
         let sr = app.readings.sr
@@ -1055,6 +1117,7 @@ struct LogSheetView: View {
         app.logOpen = false
         // A correction: back to the session's page, which reads the record again.
         if editing { app.showToast("Session updated"); return }
+        endSessionClock()
         LiveSession.end()
         app.showSessionDone()
         // CELEBRATE: the last planned session of the week, once a week.
@@ -1108,12 +1171,13 @@ struct LiftSummaryView: View {
                 ForEach(Array(s.bars.enumerated()), id: \.offset) { _, b in
                     VStack(spacing: 4) {
                         GeometryReader { g in
+                            let top: Double = s.top > 0 ? s.top : 1
                             ZStack(alignment: .bottom) {
-                                Rectangle().fill(theme.ink).frame(width: 34, height: max(g.size.height * 0.03, g.size.height * b.value / s.top))
+                                Rectangle().fill(theme.ink).frame(width: 34, height: max(g.size.height * 0.03, g.size.height * b.value / top))
                                     .scaleEffect(x: 1, y: grown ? 1 : 0, anchor: .bottom)
                                 if let l = b.last {
                                     DashLine().stroke(theme.dim, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).frame(width: 50, height: 1)
-                                        .offset(y: -g.size.height * l / s.top)
+                                        .offset(y: -g.size.height * l / top)
                                 }
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)

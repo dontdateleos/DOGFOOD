@@ -35,14 +35,14 @@ struct BuildView: View {
             if !w.isEmpty { app.write(w, quiet: true) }
         }
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .program }, set: { if !$0 { app.buildPage = nil } })) {
-            ProgramView().environment(app)
+            ProgramView().keyboardDone().environment(app)
         }
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .goals }, set: { if !$0 { app.buildPage = nil } })) {
-            GoalsView().environment(app)
+            GoalsView().keyboardDone().environment(app)
         }
         // The weight sheet covers the tab bar, as the old app's planWeightSheet does.
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .weight }, set: { if !$0 { app.buildPage = nil } })) {
-            WeightSheetView().environment(app)
+            WeightSheetView().keyboardDone().environment(app)
         }
         // The guide covers the tab bar, as the old app's #s3guide does.
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .guide }, set: { if !$0 { app.buildPage = nil } })) {
@@ -91,7 +91,7 @@ struct BuildView: View {
             if let g = mainGoal, let f = g.finish { app.celebrateFinish(f, title: g.title) }
         }
         .fullScreenCover(isPresented: Binding(get: { app.planAssessing }, set: { app.planAssessing = $0 })) {
-            MobilityAssessmentView { app.planAssessing = false }.environment(app)
+            MobilityAssessmentView { app.planAssessing = false }.keyboardDone().environment(app)
         }
     }
 
@@ -764,6 +764,8 @@ struct ProgramView: View {
     @State private var toast: String? = nil
     /// The last Rebalance / Top up / Clear, to put back (offerWeekUndo), and what it was.
     @State private var undo: (label: String, entries: [(key: String, value: JSONValue?)])? = nil
+    /// Clear everything, asked first.
+    @State private var confirmClear = false
 
     var body: some View {
         let theme = app.theme
@@ -872,6 +874,13 @@ struct ProgramView: View {
             .padding(.horizontal, gutter)
         }
         .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
+        .confirmationDialog("Clear the whole plan?", isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("Clear everything", role: .destructive) {
+                run(ProgramMore.clearAll(day: app.day, records: app.records, content: app.content), "clear")
+            }
+        } message: { Text("Every planned session goes. You can undo it straight after.") }
+        // Leaving with an Undo still offered: it goes with you, in the app's toast.
+        .onDisappear { handUndo() }
         .onAppear {
             if p == nil {
                 var s = ProgramSetup(day: app.day, records: app.records, content: app.content)
@@ -934,15 +943,24 @@ struct ProgramView: View {
                     run(ProgramMore.topUp(day: app.day, records: app.records, content: app.content), "top up")
                 }
             }
-            outline("Clear everything", theme) {
-                run(ProgramMore.clearAll(day: app.day, records: app.records, content: app.content), "clear")
-            }
+            outline("Clear everything", theme) { confirmClear = true }
             if let u = undo {
                 outline("Undo \(u.label)", theme) {
                     app.write(u.entries); undo = nil; show("Plan restored")
                 }
             }
         }
+    }
+
+    /// The page closing with an Undo pending: the app's toast offers it for its few seconds.
+    private func handUndo() {
+        guard let u = undo else { return }
+        undo = nil
+        let entries = u.entries
+        app.showToast(u.label == "clear" ? "Plan cleared" : "Plan changed (\(u.label))", undo: { [app] in
+            app.write(entries)
+            app.showToast("Plan restored")
+        })
     }
 
     private func run(_ o: ProgramMore.Outcome, _ label: String) {
@@ -1226,10 +1244,9 @@ struct GoalsView: View {
                     .padding(.top, 6)
                 }
                 if fields.contains("date") {
-                    textRow("Race day", "yyyy-mm-dd", draft(g, "date", g.targetDate ?? "")) { v in
-                        drafts["\(g.id)date"] = v; update(g.id, list) { $0.targetDate = v.isEmpty ? nil : v }
-                    }
-                    .padding(.top, 6)
+                    // A date picker, so the day can't be typed wrong (stored as yyyy-mm-dd, as before).
+                    dateRow("Race day", g.targetDate) { v in update(g.id, list) { $0.targetDate = v } }
+                        .padding(.top, 6)
                 }
                 if fields.contains("power") {
                     Button { update(g.id, list) { $0.power.toggle() } } label: {
@@ -1273,6 +1290,36 @@ struct GoalsView: View {
             // The running starting point shows only while the goal open here is the running one.
             if g.type == "running" { RunStartPanel(far: $runFar, often: $runOften).padding(.top, 34) }
         }
+    }
+
+    private static func ymdFormatter() -> DateFormatter {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX"); f.calendar = Calendar(identifier: .gregorian)
+        f.timeZone = .current; f.dateFormat = "yyyy-MM-dd"
+        return f
+    }
+    /// Race day: Pick a date (eight weeks out to start), then the system's date picker and Clear.
+    private func dateRow(_ label: String, _ ymd: String?, _ set: @escaping (String?) -> Void) -> some View {
+        let f = Self.ymdFormatter()
+        let picked: Date? = ymd.flatMap { f.date(from: $0) }
+        return HStack(spacing: 0) {
+            Text(label).studio(11.5, 500).frame(width: 122, alignment: .leading)
+            if let d = picked {
+                DatePicker("", selection: Binding(get: { d }, set: { set(f.string(from: $0)) }), displayedComponents: .date)
+                    .labelsHidden().tint(app.theme.ink)
+                Spacer(minLength: 8)
+                Button { set(nil) } label: { LinkLabel("Clear").foregroundStyle(app.theme.ink) }
+                    .buttonStyle(.studio)
+            } else {
+                Button { set(f.string(from: Date().addingTimeInterval(56 * 86_400))) } label: {
+                    LinkLabel("Pick a date").foregroundStyle(app.theme.ink)
+                }
+                .buttonStyle(.studio)
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(minHeight: 39)
+        .foregroundStyle(app.theme.ink)
     }
 
     private func textRow(_ label: String, _ placeholder: String, _ v: String, decimal: Bool = false, _ set: @escaping (String) -> Void) -> some View {

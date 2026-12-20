@@ -20,6 +20,7 @@ struct LiftSwapView: View {
             .padding(.horizontal, 22).padding(.top, 28).padding(.bottom, 40)
             .foregroundStyle(theme.ink)
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(theme.paper.ignoresSafeArea())
         .presentationDetents([.large])
     }

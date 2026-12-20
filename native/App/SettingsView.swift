@@ -15,8 +15,6 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var app
     let topInset: CGFloat
     @State private var toast: String? = nil
-    @State private var exporting = false
-    @State private var exportDoc: BackupDocument? = nil
     @State private var importing = false
     @State private var confirmFresh = false
     @State private var email = ""
@@ -32,10 +30,17 @@ struct SettingsView: View {
     /// Not now on Start new backup: the question folds to a link until asked again.
     @State private var lockNotNow = false
     @State private var confirmDelete = false
+    /// Sign out asks first: it removes this phone's backup key (the password makes it again).
+    @State private var confirmSignOut = false
     /// A backup file picked for Restore, waiting for the confirmation.
     @State private var restoreURL: URL? = nil
     /// Legal's open folds ("Terms", "Privacy policy") and the notes opened past "Read more".
     @State private var folds: Set<String> = []
+    /// A restore or a sign-in under way: a spinner, and the buttons wait.
+    @State private var restoring = false
+    /// Whether notifications are allowed (the Notifications page's note), read when it opens.
+    @State private var notifStatus: (granted: Bool, denied: Bool)? = nil
+    @State private var signingIn = false
 
     var body: some View {
         let theme = app.theme
@@ -61,9 +66,7 @@ struct SettingsView: View {
         // An opened section slides 44 pt in from the side it opens to (340 ms).
         .sectionSlide(depth: app.settingsPath.count)
         .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
-        .fileExporter(isPresented: $exporting, document: exportDoc, contentType: .json, defaultFilename: "uptempo-backup-\(app.day.today).json") { r in
-            if case .success = r { app.lastExportMs = app.day.nowMs; show("Exported") }
-        }
+        .overlay { if restoring { BusyOverlay(text: "Restoring\u{2026}", theme: theme) } }
         // A backup file to restore.
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .plainText]) { r in
             importing = false
@@ -71,12 +74,19 @@ struct SettingsView: View {
             restoreURL = url
         }
         .confirmationDialog(RestoreUndo.title, isPresented: Binding(get: { restoreURL != nil }, set: { if !$0 { restoreURL = nil } }), titleVisibility: .visible) {
-            Button("Restore") { if let u = restoreURL { restoreURL = nil; show(app.importBackup(u)) } }
+            Button("Restore") { if let u = restoreURL { restoreURL = nil; restore(u) } }
             Button("Cancel", role: .cancel) { restoreURL = nil }
         } message: { Text(RestoreUndo.message) }
         .confirmationDialog("Start fresh?", isPresented: $confirmFresh, titleVisibility: .visible) {
             Button("Erase everything", role: .destructive) { app.startFresh(); app.settingsPath = []; show("Started fresh") }
         } message: { Text("This deletes everything on this phone for good. Export a backup first.") }
+        .confirmationDialog("Sign out?", isPresented: $confirmSignOut, titleVisibility: .visible) {
+            Button("Sign out", role: .destructive) {
+                SyncClient.shared.signOut(); app.backupMessage = ""; app.backupOffline = false; app.backupLocked = false
+                accountMsg = ""; changingPassword = false
+                show("Signed out. Your data stays on this phone.")
+            }
+        } message: { Text("Backup stops until you sign in again with your password. Nothing on this phone is deleted.") }
         .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete account", role: .destructive) {
                 Task {
@@ -143,7 +153,10 @@ struct SettingsView: View {
     }
 
     private func notifications(_ s: SettingsScreen, _ theme: Theme) -> some View {
-        page("Notifications", theme) {
+        let r = app.records
+        let bedOn = ReminderTimes.bedtimeOn(r)
+        let recapOn = ReminderTimes.weekRecapOn(r)
+        return page("Notifications", theme) {
             VStack(alignment: .leading, spacing: 0) {
                 Rule(theme: theme)
                 toggle("Session reminders", "07:00 on days with a session.", s.workoutReminders, theme) {
@@ -151,9 +164,9 @@ struct SettingsView: View {
                     // only if they are allowed; on, the next week's 7:00 nudges are scheduled (ReminderTimes.workouts).
                     let want = !s.workoutReminders
                     Task {
-                        let on = want ? await Reminders.shared.permission(ask: true).granted : false
-                        app.write([("settings:workoutReminders", .string(on ? "1" : "0"))])
-                        show(on ? "Session reminders on" : "Session reminders off")
+                        let p = await askIf(want)
+                        app.write([("settings:workoutReminders", .string(p.granted ? "1" : "0"))])
+                        show(p.granted ? "Session reminders on" : p.denied ? Self.deniedLine : "Session reminders off")
                         NativeBridge.refresh(app, now: true)
                     }
                 }
@@ -163,14 +176,75 @@ struct SettingsView: View {
                     // stays on either way, and goes out once they are allowed (LowChargeMorning).
                     let want = !s.lowChargeMornings
                     Task {
-                        if want { _ = await Reminders.shared.permission(ask: true) }
+                        let p = await askIf(want)
                         app.write([(LowChargeMorning.key, .string(want ? "1" : "0"))])
                         if !want { Reminders.shared.cancel(LowChargeMorning.id) }
-                        show(want ? "Low Charge mornings on" : "Low Charge mornings off")
+                        show(!want ? "Low Charge mornings off" : p.denied ? Self.deniedLine : "Low Charge mornings on")
+                    }
+                }
+                Rule(theme: theme).padding(.top, 22)
+                toggle("Bedtime reminder", "Half an hour before bedtime, before a hard day.", bedOn, theme) {
+                    let want = !bedOn
+                    Task {
+                        let p = await askIf(want)
+                        let on = want && p.granted
+                        let o = JSONObject([("on", .bool(on)), ("at", .number((Date().timeIntervalSince1970 * 1000).rounded()))])
+                        app.write([(key: ReminderTimes.bedtimeKey, value: .object(o))])
+                        if !on { Reminders.shared.cancel("bedtime") }
+                        show(on ? "Bedtime reminder on" : p.denied ? Self.deniedLine : "Bedtime reminder off")
+                        NativeBridge.refresh(app, now: true)
+                    }
+                }
+                Rule(theme: theme).padding(.top, 22)
+                toggle("Sunday recap", "Sunday 19:00, your week in review.", recapOn, theme) {
+                    let want = !recapOn
+                    Task {
+                        let p = await askIf(want)
+                        app.write([("settings:weekRecap", .string(want ? "on" : "off"))])
+                        if want { Reminders.shared.scheduleWeekRecap(app.records) } else { Reminders.shared.cancel("weekRecap") }
+                        show(!want ? "Sunday recap off" : p.denied ? Self.deniedLine : "Sunday recap on")
+                    }
+                }
+                notificationsNote(theme).padding(.top, 26)
+            }
+            .padding(.horizontal, gutter).padding(.top, 98)
+            .task { notifStatus = await Reminders.shared.permission(ask: false) }
+        }
+    }
+
+    static let deniedLine = "Notifications are off for Uptempo. Turn them on in the iPhone\u{2019}s Settings."
+
+    /// Asks only when a switch is being turned on.
+    private func askIf(_ want: Bool) async -> (granted: Bool, denied: Bool) {
+        guard want else { return (false, false) }
+        return await askNotifications()
+    }
+
+    /// Asks for notifications (once; after that iOS answers for itself) and keeps the answer for the note.
+    private func askNotifications() async -> (granted: Bool, denied: Bool) {
+        let p = await Reminders.shared.permission(ask: true)
+        let now = await Reminders.shared.permission(ask: false)
+        notifStatus = now
+        return (p.granted, now.denied)
+    }
+
+    /// Under the switches: why nothing arrives, with the way to fix it (Low Charge mornings is on
+    /// from the start, but nothing goes out before notifications are allowed).
+    @ViewBuilder private func notificationsNote(_ theme: Theme) -> some View {
+        if let st = notifStatus, !st.granted {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(st.denied ? Self.deniedLine : "Reminders need notifications.")
+                    .studio(13, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
+                if st.denied {
+                    small("Open iPhone Settings", theme) {
+                        if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) }
+                    }
+                } else {
+                    small("Allow notifications", theme) {
+                        Task { _ = await askNotifications(); NativeBridge.refresh(app, now: true) }
                     }
                 }
             }
-            .padding(.horizontal, gutter).padding(.top, 98)
         }
     }
 
@@ -321,7 +395,7 @@ struct SettingsView: View {
                 formRow("Year born", theme) {
                     TextField("", text: $bmYear, prompt: Text("optional").foregroundColor(theme.ink.opacity(0.35)))
                         .keyboardType(.numberPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)
-                        .onChange(of: bmYear) { if let y = Int(bmYear), y > 1900, String(y) != r.string("settings:birthYear") { app.write([("settings:birthYear", .string(String(y)))]) } }
+                        .onChange(of: bmYear) { birthYearTyped(r, today: today) }
                 }
                 .padding(.top, 4)
                 formRow("Strength\nstandard", theme) {
@@ -355,6 +429,19 @@ struct SettingsView: View {
                 bmYear = r.string("settings:birthYear") ?? ""
             }
         }
+    }
+
+    /// Year born: a plausible year (1900 to ten years ago) is kept; cleared, the stored one goes.
+    private func birthYearTyped(_ r: RecordBag, today: String) {
+        let t = bmYear.trimmingCharacters(in: .whitespaces)
+        let stored = r.string("settings:birthYear")
+        if t.isEmpty {
+            if stored != nil { app.write([("settings:birthYear", nil)]) }
+            return
+        }
+        let now = Int(today.prefix(4)) ?? 2026
+        guard let y = Int(t), y >= 1900, y <= now - 10, String(y) != stored else { return }
+        app.write([("settings:birthYear", .string(String(y)))])
     }
 
     private func healthPage(_ theme: Theme) -> some View {
@@ -394,7 +481,7 @@ struct SettingsView: View {
                         Text("Health is not letting Uptempo save workouts. Turn on Workouts and Active Energy in the Health app \u{2192} your profile \u{2192} Apps \u{2192} Uptempo.").studio(13.5, 400)
                     }
                     PillButton(title: h.busy ? "Reading\u{2026}" : "Read Apple Health now", theme: theme, size: .compact) {
-                        Task { let say = await h.sync(app, days: 14); show(say ?? "Read Apple Health") }
+                        readHealthNow(h)
                     }
                     }
                 } else {
@@ -408,6 +495,18 @@ struct SettingsView: View {
             }
             .foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, gutter).padding(.top, 84)
+        }
+    }
+
+    /// Read Apple Health now: says what happened (not "Read" for a read that was already going or
+    /// could not reach Health).
+    private func readHealthNow(_ h: HealthReader) {
+        guard !h.busy else { show("Already reading Apple Health"); return }
+        Task {
+            let say = await h.sync(app, days: 14)
+            if let say { show(say) }
+            else if h.lastFailed { show("Could not read Apple Health. Unlock your phone and try again.") }
+            else { show("Read Apple Health") }
         }
     }
 
@@ -435,13 +534,13 @@ struct SettingsView: View {
                 if let s = c.session {
                     line("Signed in", s.email ?? "", theme)
                     line("Last backed up", app.backupBusy ? "Syncing\u{2026}" : (c.backup.at.map { Date(timeIntervalSince1970: $0 / 1000).formatted(.dateTime.day().month(.abbreviated).hour().minute()) } ?? "not yet"), theme)
-                    if !app.backupMessage.isEmpty { Text(app.backupMessage).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
+                    if !app.backupMessage.isEmpty {
+                        // Offline is a quiet note (the session is kept and the next pass tries again).
+                        Text(app.backupMessage).studio(13, 500).foregroundStyle(app.backupOffline ? theme.dim : theme.bad).padding(.top, 8)
+                    }
                     HStack(spacing: 8) {
-                        small("Back up now", theme) { Task { await app.backupRun(); show(app.backupMessage.isEmpty ? "Backed up" : "Could not back up") } }
-                        small("Sign out", theme) {
-                            c.signOut(); app.backupMessage = ""; app.backupLocked = false; accountMsg = ""; changingPassword = false
-                            show("Signed out. Your data stays on this phone.")
-                        }
+                        small("Back up now", theme) { backUpNow() }
+                        small("Sign out", theme) { confirmSignOut = true }
                         // Hidden while account backup is off: the account holds the old app's
                         // backup, the only copy of the data off this phone (AUDIT should-fix 1).
                         if AppModel.backupOn { small("Delete account", theme) { confirmDelete = true } }
@@ -476,7 +575,7 @@ struct SettingsView: View {
                     if c.backupKey != nil && !app.backupLocked {
                         if changingPassword {
                             accountField("Current password", $password, secure: true, theme).padding(.top, 16)
-                            accountField("New password (8+ characters)", $newPassword, secure: true, theme).padding(.top, 6)
+                            accountField("New password (8+ characters)", $newPassword, secure: true, theme, kind: .newPassword).padding(.top, 6)
                             if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
                             HStack(spacing: 8) {
                                 small("Save new password", theme) {
@@ -515,12 +614,15 @@ struct SettingsView: View {
                     accountField("Password (8+ characters)", $password, secure: true, theme).padding(.top, 6)
                     if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
                     HStack(spacing: 0) {
-                        PillButton(title: "Sign in", theme: theme) { Task { await accountSignIn(create: false) } }
+                        PillButton(title: signingIn ? "Signing in\u{2026}" : "Sign in", theme: theme) { Task { await accountSignIn(create: false) } }
+                            .disabled(signingIn)
+                        if signingIn { ProgressView().tint(theme.ink).padding(.leading, 12) }
                         Spacer()
                         Button { Task { await accountSignIn(create: true) } } label: {
                             LinkLabel("Create account").foregroundStyle(theme.ink)
                         }
                         .buttonStyle(.studio).padding(.trailing, 27)
+                        .disabled(signingIn)
                     }
                     .padding(.top, 20)
                     Button { Task { await forgotPassword() } } label: {
@@ -534,11 +636,36 @@ struct SettingsView: View {
         }
     }
 
-    private func accountField(_ ph: String, _ t: Binding<String>, secure: Bool, _ theme: Theme) -> some View {
+    /// Restore: the spinner is drawn first (the import runs on the main thread), then the file goes in.
+    private func restore(_ u: URL) {
+        guard !restoring else { return }
+        restoring = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(80))
+            let say = app.importBackup(u)
+            restoring = false
+            show(say)
+        }
+    }
+
+    /// Back up now: says "Backed up" only for a pass that ran; one already going is left to finish.
+    private func backUpNow() {
+        guard !app.backupBusy else { show("Already backing up"); return }
+        Task {
+            let ok = await app.backupRun(force: true)
+            if ok { show("Backed up") }
+            else if app.cloudAsk != nil { return }
+            else if app.backupOffline { show("Offline. Will try again later.") }
+            else { show(app.backupMessage.isEmpty ? "Could not back up" : app.backupMessage) }
+        }
+    }
+
+    private func accountField(_ ph: String, _ t: Binding<String>, secure: Bool, _ theme: Theme, kind: UITextContentType = .password) -> some View {
         VStack(spacing: 0) {
             Group {
-                if secure { SecureField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.45))) }
-                else { TextField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.45))).keyboardType(.emailAddress).textInputAutocapitalization(.never).textContentType(.emailAddress) }
+                // The content type lets Passwords fill the sign-in and suggest a strong new password.
+                if secure { SecureField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.45))).textContentType(kind) }
+                else { TextField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.45))).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.username) }
             }
             .font(Inter.font(15, 500)).foregroundStyle(theme.ink).padding(.leading, 10).frame(height: 42)
             Rule(theme: theme)
@@ -546,9 +673,13 @@ struct SettingsView: View {
     }
 
     private func accountSignIn(create: Bool) async {
+        guard !signingIn else { return }
         let e = email.trimmingCharacters(in: .whitespaces)
         guard !e.isEmpty, password.count >= 8 else { accountMsg = "Enter your email and a password of 8+ characters"; return }
-        if let m = await SyncClient.shared.signIn(email: e, password: password, create: create) { accountMsg = m; return }
+        signingIn = true
+        let m = await SyncClient.shared.signIn(email: e, password: password, create: create)
+        signingIn = false
+        if let m { accountMsg = m; return }
         password = ""; accountMsg = ""; app.backupLocked = false; lockNotNow = false; show("Signed in")
         await app.backupRun()
     }
@@ -643,9 +774,15 @@ struct SettingsView: View {
             switch id {
             case "datagoes": return ("Where your data goes", SettingsScreen.dataGoes.map { (String?.none, $0) })
             case "legal": return ("Legal", legal())
-            case "version": return ("Version", [(nil, "Uptempo \u{03B2} \(app.version)"), (nil, "The Swift app, built beside the current one.")])
+            case "version": return ("Version", [(nil, "\(appName) \(app.version)")])
             default: return (id, [])
             }
+    }
+
+    /// The name on the Home Screen ("Uptempo", or "Uptempo β" for the side-by-side build).
+    private var appName: String {
+        let i = Bundle.main.infoDictionary
+        return (i?["CFBundleDisplayName"] as? String) ?? (i?["CFBundleName"] as? String) ?? "Uptempo"
     }
 
     private func line(_ a: String, _ b: String, _ theme: Theme) -> some View {
@@ -661,11 +798,21 @@ struct SettingsView: View {
 
 }
 
-/// The backup as a file for the share sheet / Files.
-struct BackupDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.json] }
-    var data: Data
-    init(data: Data) { self.data = data }
-    init(configuration: ReadConfiguration) throws { data = configuration.file.regularFileContents ?? Data() }
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }
+/// A spinner over the page while something that takes a moment runs.
+struct BusyOverlay: View {
+    let text: String
+    let theme: Theme
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.25).ignoresSafeArea()
+            VStack(spacing: 12) {
+                ProgressView().tint(theme.ink)
+                Text(text).studio(13, 500).foregroundStyle(theme.ink)
+            }
+            .padding(.horizontal, 26).padding(.vertical, 20)
+            .background(RoundedRectangle(cornerRadius: 16).fill(theme.paper))
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.updatesFrequently)
+    }
 }

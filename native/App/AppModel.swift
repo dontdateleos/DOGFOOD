@@ -55,6 +55,8 @@ final class AppModel {
     /// both this phone and the account have days (days and sessions on each side).
     var backupBusy = false
     var backupMessage = ""
+    /// The last pass could not reach the server: backupMessage is a quiet note, not an error.
+    var backupOffline = false
     var cloudAsk: (phone: Int, account: Int)? = nil
     /// The account's backup is sealed with a password this phone has no key for (reset by email):
     /// Account & backup offers Start new backup. Passes wait until it is answered.
@@ -401,14 +403,18 @@ final class AppModel {
     /// The time an Undo pill on a sheet stays (4 s, 10 s under VoiceOver).
     static var undoSeconds: Double { UIAccessibility.isVoiceOverRunning ? 10 : 4 }
 
+    /// Counts toasts, so the timer of an earlier one (even with the same words) never clears a later one.
+    @ObservationIgnored private var toastSerial = 0
     func showToast(_ t: String, undo: (() -> Void)? = nil, long: Bool = false) {
         toast = t; toastUndo = undo
+        toastSerial += 1
+        let mine = toastSerial
         // VoiceOver says it, and an Undo stays twice as long while VoiceOver is on.
         AccessibilityNotification.Announcement(t).post()
         let ms: Double = Self.toastMs(undo: undo != nil, long: long)
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: UInt64(ms * 1_000_000))
-            if toast == t { toast = nil; toastUndo = nil }
+            if toastSerial == mine { toast = nil; toastUndo = nil }
         }
     }
 
@@ -438,16 +444,22 @@ final class AppModel {
         let file: BackupFile
         do { file = try BackupFile(contentsOf: url) } catch { return "That file is not a backup" }
         let before = records
-        do {
-            try StoreExporter(context: container.mainContext).backupFile().data().write(to: Self.restoreUndoURL, options: .atomic)
-        } catch { return "Could not keep a copy of this phone's data, so nothing was restored" }
-        canUndoRestore = true
+        guard keepUndoCopy() else { return "Could not keep a copy of this phone's data, so nothing was restored" }
         do {
             let r = try StoreImporter(context: container.mainContext).importBackup(file, source: "file")
             reload()
             noteBackup(Array(Set(before.keys).union(records.keys)), before: before)
+            afterReplace()
             return "Restored \(r.imported) item\(r.imported == 1 ? "" : "s")"
         } catch { container.mainContext.rollback(); reload(); return "That file could not be restored" }
+    }
+
+    /// Everything here as the undo copy (Restore, Replace this phone with my account). false: no copy.
+    func keepUndoCopy() -> Bool {
+        do { try StoreExporter(context: container.mainContext).backupFile().data().write(to: Self.restoreUndoURL, options: .atomic) }
+        catch { return false }
+        canUndoRestore = true
+        return true
     }
 
     /// The undo copy the last restore kept (Application Support, this phone only).
@@ -491,6 +503,19 @@ final class AppModel {
         // And the coach's bookkeeping (signed out, nothing more is sent).
         coachTask?.cancel(); coachKeys = nil; coachMessage = ""
         saveCoach(PersonalSync.State())
+        afterReplace()
+    }
+
+    /// Everything on the phone replaced (Restore, Start fresh): a session in progress, its rest and
+    /// the reminders built from the old data go; the widget and the reminders are worked out again.
+    func afterReplace() {
+        logOpen = false
+        logRest = nil
+        logOpenedAt = [:]
+        LiveSession.end()
+        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+        NativeBridge.refresh(self, now: true)
+        Reminders.shared.scheduleWeekRecap(records)
     }
 
     func reload() {
@@ -742,6 +767,41 @@ final class AppModel {
         if d == day.today { t.charge = chargeNow; t.readiness = srNow }
         return t
     }
+    /// The log sheet's rest, kept here rather than in the sheet so closing and reopening the sheet
+    /// keeps a running rest (as the Live Activity does). Setting it schedules the rest-end alert:
+    /// a haptic and a sound in the app, a notification when the app is in the background; a new
+    /// rest, Stop or Skip cancels the last one.
+    var logRest: RestTimer? = nil {
+        didSet { if logRest != oldValue { restChanged() } }
+    }
+    /// The full countdown folded to the log bar.
+    var logRestClosed = false
+    /// A rest length picked from the presets: every set's rest uses it from then on.
+    var logRestPicked: Double? = nil
+    /// When each session's sheet was first opened ("date|slot"): its clock before the first set.
+    /// From the first set on, the clock runs from logging:<date>.at, the start the save keeps.
+    var logOpenedAt: [String: Date] = [:]
+    @ObservationIgnored private var restEndTask: Task<Void, Never>? = nil
+    static let restNoteId = "restEnd"
+
+    private func restChanged() {
+        restEndTask?.cancel(); restEndTask = nil
+        Reminders.shared.cancel(Self.restNoteId)
+        guard let r = logRest else { logRestClosed = false; return }
+        let nowMs = Date().timeIntervalSince1970 * 1000
+        // In the background, the notification; in the app it is not shown (Reminders.willPresent).
+        Task { await Reminders.shared.schedule(id: Self.restNoteId, title: "Rest is up", body: "Time for your next set.", atMs: r.endsAtMs, link: "session") }
+        let left = max(0, r.leftMs(nowMs))
+        restEndTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(Int(left)))
+            guard let self, !Task.isCancelled, self.logRest == r else { return }
+            let late = Date().timeIntervalSince1970 * 1000 - r.endsAtMs
+            // Only on time and in the app: back from the background later, the notification has said it.
+            if late < 2000 && UIApplication.shared.applicationState == .active { RestAlert.play() }
+            self.logRest = nil
+        }
+    }
+
     /// The card's Start: the log sheet from the warm-up, on the card's session.
     func openLog() { logDate = nil; logType = nil; logSlot = nil; logEditKey = nil; logStage = firstLogStage(); logOpen = true }
     /// Where the log opens: the lifts once the warm-up is marked done, a set is ticked, or there is no
@@ -820,7 +880,14 @@ final class AppModel {
                 }
             } else if let r = byKey[key] { ctx.delete(r) }
         }
-        try? ctx.save()
+        do { try ctx.save() }
+        catch {
+            // Not saved: what is on screen goes back to what the store holds, and it says so.
+            ctx.rollback()
+            Self.log.error("store save failed: \(error.localizedDescription, privacy: .public)")
+            showToast("Could not save that change. Try again.")
+            return
+        }
         // The records as the store now holds them: the keys written read back, the rest as they were
         // (what reload() would give, without parsing every record again).
         let after = (try? ctx.fetch(FetchDescriptor<StoredRecord>(predicate: #Predicate<StoredRecord> { keys.contains($0.key) }))) ?? []

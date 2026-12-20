@@ -117,7 +117,8 @@ struct TrackView: View {
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { heroFrame = $0; if !peek { app.ownSwipe = $0 } }
         .onChange(of: peek) { app.ownSwipe = peek ? nil : heroFrame }
         .onDisappear { if !peek { app.ownSwipe = nil } }
-        .gesture(DragGesture(minimumDistance: 30).onEnded { g in
+        // Alongside the page's scroll, so a vertical scroll that starts on the hero still scrolls.
+        .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { g in
             let all = s.withData
             guard let i = all.firstIndex(of: shown), abs(g.translation.width) > abs(g.translation.height) else { return }
             let j = g.translation.width < 0 ? min(all.count - 1, i + 1) : max(0, i - 1)

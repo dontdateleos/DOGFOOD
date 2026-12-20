@@ -31,23 +31,34 @@ extension AppModel {
         }
     }
 
-    /// run(): one pass. What went wrong, if anything, is left in backupMessage.
-    func backupRun() async {
+    /// run(): one pass. What went wrong, if anything, is left in backupMessage. true only when
+    /// a pass ran to the end (false when one was already going, it asked first, or it failed),
+    /// so Back up now never says "Backed up" for a pass that did not happen.
+    /// `force`: Back up now, which asks the first-link question again after Not now.
+    @discardableResult
+    func backupRun(force: Bool = false) async -> Bool {
         let c = SyncClient.shared
         // Off in test builds until the side-by-side test (PLAN step 5): the account is shared with
         // the current app, so nothing is pulled or pushed unless Info.plist's PMBackupOn is true.
         guard Self.backupOn else {
-            backupMessage = "Account backup is off in this test build"; return
+            backupMessage = "Account backup is off in this test build"; return false
         }
         // Sample data on: nothing made up goes to the account (CloudBackup.paused).
-        guard !CloudBackup.paused(records) else { backupMessage = "Backup waits while sample data is on"; return }
-        guard let s = c.session, let uid = s.user_id, !backupBusy, cloudAsk == nil, !backupLocked else { return }
+        guard !CloudBackup.paused(records) else { backupMessage = "Backup waits while sample data is on"; return false }
+        guard let s = c.session, let uid = s.user_id, !backupBusy, cloudAsk == nil, !backupLocked else { return false }
         // Encrypted backup needs the key, made from the password at sign in.
-        guard c.backupKey != nil else { backupMessage = "Enter your password to keep backing up"; return }
-        if c.backup.uid != uid { await firstLink(uid); return }
+        guard c.backupKey != nil else { backupMessage = "Enter your password to keep backing up"; return false }
+        if c.backup.uid != uid {
+            // Not now on the first-link question: not asked again at every launch, only from Back up now.
+            if !force && UserDefaults.standard.string(forKey: Self.notNowKey) == uid {
+                backupMessage = "Not linked yet. Tap Back up now to choose."
+                return false
+            }
+            return await firstLink(uid)
+        }
         // A phone that backed up before encryption sends everything again, sealed.
         if c.backup.sealed != true { var st = c.backup; st.resealAll(records, nowMs: nowMs); c.backup = st }
-        backupBusy = true; backupMessage = ""
+        backupBusy = true; backupMessage = ""; backupOffline = false
         defer { backupBusy = false }
         do {
             let rows = try await c.fetchRemote(since: c.backup.pulledAt)
@@ -57,11 +68,13 @@ extension AppModel {
             if !w.isEmpty { write(w, fromAccount: true) }
             try await push(uid)
             if !w.isEmpty { showToast("Synced \(w.count) change\(w.count == 1 ? "" : "s") from your other device") }
-        } catch { backupFailed(error) }
+            return true
+        } catch { backupFailed(error); return false }
     }
 
     /// What went wrong, in backupMessage; a backup no key here opens offers Start new backup.
     private func backupFailed(_ error: Error) {
+        backupOffline = (error as? SyncError)?.isOffline == true
         if let e = error as? BackupSeal.OpenError {
             backupMessage = e.localizedDescription
             if e == .otherPassword { backupLocked = true }
@@ -105,28 +118,53 @@ extension AppModel {
     }
 
     /// The first time on this phone: links straight away unless both sides have days, then asks.
-    private func firstLink(_ uid: String) async {
-        backupBusy = true; backupMessage = ""
+    /// true when it linked.
+    private func firstLink(_ uid: String) async -> Bool {
+        backupBusy = true; backupMessage = ""; backupOffline = false
         do {
             let remote = try await SyncClient.shared.fetchRemote(since: nil)
             if let ask = CloudBackup.needsAsking(remote: remote, records: records) {
                 backupBusy = false
                 cloudAsk = ask
-                return
+                return false
             }
             backupBusy = false
             try await link(.merge, uid: uid, remote: remote)
+            return true
         } catch {
             backupBusy = false
             backupFailed(error)
+            return false
         }
     }
+
+    /// Not now on the first-link question, for this account (device state).
+    static let notNowKey = "pm.cloudAskNotNow"
 
     /// The answer to the first-link question; nil is Not now.
     func answerCloudAsk(_ mode: CloudBackup.LinkMode?) async {
         cloudAsk = nil
-        guard let mode, !CloudBackup.paused(records), let uid = SyncClient.shared.session?.user_id else { return }
-        do { try await link(mode, uid: uid, remote: nil) }
+        let uid = SyncClient.shared.session?.user_id
+        guard let mode else {
+            if let uid { UserDefaults.standard.set(uid, forKey: Self.notNowKey) }
+            backupMessage = "Not linked yet. Tap Back up now to choose."
+            return
+        }
+        UserDefaults.standard.removeObject(forKey: Self.notNowKey)
+        guard !CloudBackup.paused(records), let uid else { return }
+        // Replace this phone: a copy of what is here first (the restore's undo copy), so it can be put back.
+        if mode == .account {
+            guard keepUndoCopy() else { backupMessage = "Could not keep a copy of this phone's data, so nothing was replaced"; return }
+        }
+        do {
+            try await link(mode, uid: uid, remote: nil)
+            if mode == .account {
+                showToast("This phone now has your account\u{2019}s data", undo: { [weak self] in
+                    guard let self else { return }
+                    self.showToast(self.undoRestore())
+                }, long: true)
+            }
+        }
         catch { backupFailed(error) }
     }
 

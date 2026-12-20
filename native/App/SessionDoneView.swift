@@ -15,13 +15,16 @@ struct SessionDoneView: View {
     let done: SessionDone
     let topInset: CGFloat
     @State private var start = Date()
+    /// The intro is over (title hop, count-up, rows, the shake): the page stops redrawing every
+    /// frame and only the candy in the banner keeps falling, on its own clock.
+    @State private var introDone = false
     private let ink = Color(hex: 0x111111)
     private let light = Color(hex: 0xF3F1EC)
 
     var body: some View {
         let tone = Tab.train.band
-        TimelineView(.animation(minimumInterval: nil, paused: reduce || MotionShots.still)) { ctx in
-            let ms = MotionShots.still || reduce ? 1e9 : ctx.date.timeIntervalSince(start) * 1000
+        TimelineView(.animation(minimumInterval: nil, paused: reduce || MotionShots.still || introDone)) { ctx in
+            let ms = pageMs(ctx.date)
             ZStack(alignment: .bottom) {
                 tone.ignoresSafeArea()
                 // .st-celeb: the lines swell out again behind the page (seed 5, #111 at 30%), unless they are off.
@@ -42,6 +45,18 @@ struct SessionDoneView: View {
             }
         }
         .onAppear { start = Date(); Haptics.play(.success) }
+        .task {
+            try? await Task.sleep(for: .seconds(Self.introSeconds))
+            introDone = true
+        }
+    }
+
+    /// Longer than every part of the intro (the rows rise to about 1.5 s, the hop ends at 2.05 s).
+    static let introSeconds = 4.0
+    /// The page's clock: the end state once the intro is over (or with Reduce Motion, or a still).
+    private func pageMs(_ now: Date) -> Double {
+        if MotionShots.still || reduce || introDone { return 1e9 }
+        return now.timeIntervalSince(start) * 1000
     }
 
     // MARK: the banner: candy falling behind the headline
@@ -50,8 +65,11 @@ struct SessionDoneView: View {
         let h = 206 + topInset
         let hop = reduce ? (dy: 0.0, sx: 1.0, sy: 1.0) : Motion.doneHopFrame((ms - Motion.doneHop.delayMs) / Motion.doneHop.ms)
         return ZStack(alignment: .topLeading) {
-            BannerCandy(seconds: MotionShots.still || reduce ? Motion.doneBannerHoldS : ms / 1000, still: reduce)
-                .frame(height: h).clipped()
+            // Its own clock: the candy keeps falling after the page has stopped redrawing.
+            TimelineView(.animation(minimumInterval: nil, paused: reduce || MotionShots.still)) { c in
+                BannerCandy(seconds: candySeconds(c.date), still: reduce)
+            }
+            .frame(height: h).clipped()
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(done.headline.split(separator: "\n").enumerated()), id: \.offset) { _, l in
                     Text(String(l)).studio(64, 300, tracking: -3.84).fixedSize().frame(height: 60.8)
@@ -63,6 +81,11 @@ struct SessionDoneView: View {
                 .padding(.leading, gutter).padding(.top, 56 + topInset)
         }
         .frame(maxWidth: .infinity, minHeight: h, maxHeight: h, alignment: .topLeading)
+    }
+
+    private func candySeconds(_ now: Date) -> Double {
+        if MotionShots.still || reduce { return Motion.doneBannerHoldS }
+        return now.timeIntervalSince(start)
     }
 
     // MARK: figures, rows, what today moved, the week

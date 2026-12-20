@@ -503,7 +503,8 @@ private struct LiftPageView: View {
 
     var body: some View {
         let theme = app.theme
-        let l = LiftPage(day: app.day, records: app.records, key: key, name: name)
+        // Through the model cache, as the other pages: not built again on every redraw.
+        let l = app.model("liftpage:\(key)|\(name)") { [key, name] inp in LiftPage(day: inp.day, records: inp.records, key: key, name: name) }
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: l.title, sub: l.big == nil ? EmptyText.lift : nil)
             VStack(alignment: .leading, spacing: 0) { page(l, theme) }.padding(.horizontal, gutter).rise(0)
@@ -626,7 +627,8 @@ private struct LiftsPageView: View {
 
     var body: some View {
         let theme = app.theme
-        let idx = LiftIndex(records: app.records, content: app.content)
+        // Built once per change to the records, not on every key typed in the search.
+        let idx = app.model("liftindex") { inp in LiftIndex(records: inp.records, content: inp.content) }
         let rows = query.trimmingCharacters(in: .whitespaces).isEmpty ? Array(idx.rows.prefix(LiftIndex.max)) : idx.search(query)
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: "Lifts", sub: nil)
@@ -663,7 +665,7 @@ private struct BlocksPageView: View {
 
     var body: some View {
         let theme = app.theme
-        let b = BlockHistory(day: app.day, records: app.records, content: app.content)
+        let b = app.model("blockhistory") { inp in BlockHistory(day: inp.day, records: inp.records, content: inp.content) }
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: "Blocks", sub: nil)
             VStack(alignment: .leading, spacing: 0) {

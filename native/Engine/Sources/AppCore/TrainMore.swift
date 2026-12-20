@@ -662,6 +662,11 @@ public enum TrainMore {
         return ProgramMore.outcome(records, p, r.message, error: !r.ok)
     }
     /// placeBlock: "Add a session" puts an empty block of the picked type in the slot.
+    /// The toast after placing a session: its kind in words ("Run scheduled"), not the stored key.
+    public static func scheduledToast(_ type: String) -> String {
+        let name = ["strength": "Strength", "run": "Run", "mobility": "Mobility"][type] ?? type.capitalized
+        return name + " scheduled"
+    }
     public static func placeBlock(date: String, slot: String, type: String) -> RecordWrite {
         var details = JSONObject()
         switch type {

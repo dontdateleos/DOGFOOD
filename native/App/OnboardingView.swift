@@ -18,7 +18,13 @@ struct OnboardingPanel: View {
                 Text(o.progress.uppercased()).studio(13, 500).foregroundStyle(theme.ink)
                 Spacer()
                 if o.step != .goal {
-                    Button { o.back() } label: { Text("\u{2039} BACK").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).accessibilityLabel("Back") }.buttonStyle(.studio)
+                    // A 44 pt target round the small word.
+                    Button { o.back() } label: {
+                        Text("\u{2039} BACK").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).accessibilityLabel("Back")
+                            .padding(.vertical, 14).padding(.horizontal, 12).contentShape(Rectangle())
+                            .padding(.vertical, -14).padding(.horizontal, -12)
+                    }
+                    .buttonStyle(.studio)
                 }
             }
             if o.step == .done { done(theme) } else { question(theme) }

@@ -52,10 +52,12 @@ final class SyncClient {
         r.setValue(key, forHTTPHeaderField: "apikey"); r.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let bearer { r.setValue("Bearer " + bearer, forHTTPHeaderField: "Authorization") }
         r.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (data, resp) = try await URLSession.shared.data(for: r)
+        let (data, resp) = try await Self.send(r)
         let j = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
-        guard (resp as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false else {
-            throw SyncError.message((j["msg"] ?? j["error_description"] ?? j["message"]) as? String ?? "Sign-in failed (\((resp as? HTTPURLResponse)?.statusCode ?? 0))")
+        let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(code) else {
+            let said = (j["msg"] ?? j["error_description"] ?? j["message"]) as? String
+            throw SyncError.status(code, said ?? "Sign-in failed (\(code))")
         }
         return j
     }
@@ -68,7 +70,8 @@ final class SyncClient {
             guard let s = keep(j, email: email) else { return "Account created. Confirm it from the email, then sign in." }
             if let uid = s.user_id { Keychain.write("backup-key", Seal.key(password: password, uid: uid)) }
             return nil
-        } catch { return (error as? SyncError)?.text ?? error.localizedDescription }
+        } catch SyncError.offline { return "No connection. Try again when you're online." }
+        catch { return (error as? SyncError)?.text ?? error.localizedDescription }
     }
     func signOut() {
         Keychain.delete("cloud-session"); Keychain.delete("backup-key"); Keychain.delete("backup-key-old")
@@ -126,12 +129,39 @@ final class SyncClient {
         signOut()
     }
 
+    /// The one refresh in flight: backup and coach can both ask at launch, and a refresh token
+    /// works once, so the second caller waits for the first instead of spending it again.
+    private var refreshing: Task<Session, Error>?
+
+    /// A session whose access token is good for another minute. Signs out only when the server
+    /// turns the refresh token down (400/401); no signal, a timeout or a server error keep the
+    /// session and throw SyncError.offline (or the status), so the next pass tries again.
     private func fresh() async throws -> Session {
         guard let s = session else { throw SyncError.message("Signed out") }
         if s.expires_at > Date().timeIntervalSince1970 + 60 { return s }
-        do { if let n = keep(try await auth("token?grant_type=refresh_token", ["refresh_token": s.refresh_token]), email: nil) { return n } }
-        catch { signOut() }
-        throw SyncError.message("Signed out")
+        if let running = refreshing { return try await running.value }
+        let token = s.refresh_token
+        let t = Task<Session, Error> { @MainActor in
+            do {
+                guard let n = self.keep(try await self.auth("token?grant_type=refresh_token", ["refresh_token": token]), email: nil) else {
+                    throw SyncError.message("Could not refresh the session")
+                }
+                return n
+            } catch SyncError.status(let code, _) where code == 400 || code == 401 {
+                // Only sign out if the session is still the one this refresh was for.
+                if self.session?.refresh_token == token { self.signOut() }
+                throw SyncError.message("Signed out. Sign in again to keep backing up.")
+            }
+        }
+        refreshing = t
+        defer { refreshing = nil }
+        return try await t.value
+    }
+
+    /// One request; a failure to reach the server becomes SyncError.offline.
+    private static func send(_ r: URLRequest) async throws -> (Data, URLResponse) {
+        do { return try await URLSession.shared.data(for: r) }
+        catch is URLError { throw SyncError.offline }
     }
 
     private func rest(_ path: String, method: String = "GET", body: Data? = nil, prefer: String? = nil) async throws -> Data {
@@ -142,9 +172,9 @@ final class SyncClient {
         r.setValue(key, forHTTPHeaderField: "apikey"); r.setValue("Bearer " + s.access_token, forHTTPHeaderField: "Authorization")
         r.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let prefer { r.setValue(prefer, forHTTPHeaderField: "Prefer") }
-        let (data, resp) = try await URLSession.shared.data(for: r)
+        let (data, resp) = try await Self.send(r)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(code) else { throw SyncError.message("Cloud \(code) " + String(decoding: data.prefix(160), as: UTF8.self)) }
+        guard (200..<300).contains(code) else { throw SyncError.status(code, "Cloud \(code) " + String(decoding: data.prefix(160), as: UTF8.self)) }
         return data
     }
 
@@ -285,7 +315,18 @@ enum Seal {
 
 enum SyncError: LocalizedError {
     case message(String)
-    var text: String { if case .message(let s) = self { return s }; return "" }
+    /// The server answered with this status (and said this).
+    case status(Int, String)
+    /// The server could not be reached (no signal, a timeout). The session is kept.
+    case offline
+    var text: String {
+        switch self {
+        case .message(let s): return s
+        case .status(_, let s): return s
+        case .offline: return "Offline. Trying again when you're back online."
+        }
+    }
+    var isOffline: Bool { if case .offline = self { return true }; return false }
     var errorDescription: String? { text }
 }
 

@@ -54,6 +54,7 @@ struct BottomSheet<Content: View>: View {
             .padding(.top, 16).padding(.horizontal, 18)
             if tall {
                 ScrollView { content().padding(.horizontal, 18).padding(.bottom, 40) }.scrollIndicators(.hidden)
+                    .scrollDismissesKeyboard(.interactively)
             } else {
                 content().padding(.horizontal, 18).padding(.bottom, bottom)
             }
@@ -319,7 +320,7 @@ struct MealSheetView: View {
     }
     private func save(_ m: MealSheet, _ day: String) {
         guard let v = Int(cal.trimmingCharacters(in: .whitespaces)), v >= 1, v <= 5000 else {
-            msg = Int(cal.trimmingCharacters(in: .whitespaces)) == nil ? "Add the calories." : "Calories need to be 1 or more."; return
+            msg = MealSheet.caloriesProblem(cal); return
         }
         func opt(_ s: String) -> Double? { Int(s.trimmingCharacters(in: .whitespaces)).flatMap { $0 >= 0 ? Double($0) : nil } }
         let n = name.trimmingCharacters(in: .whitespaces)
@@ -642,7 +643,7 @@ struct CheckInView: View {
                 .buttonStyle(.studio).padding(.top, 10)
             } else {
                 HStack(spacing: 10) {
-                    nightField($hours, "7 h 30", "hours", "durationHrs", .decimalPad, theme)
+                    nightField($hours, "7:30", "hours", "durationHrs", .numbersAndPunctuation, theme)
                     nightField($wake, "06:45", "woke", "wakeClock", .numbersAndPunctuation, theme)
                     nightField($rhr, "52", "rhr", "restingHR", .numberPad, theme)
                 }
@@ -666,19 +667,10 @@ struct CheckInView: View {
     }
     private func prefill(_ m: MorningCheckIn) {
         let e = m.entry
-        if editNight, let h = e?.number("durationHrs") { hours = MorningCheckIn.hm(h) } else if let h = m.usualHours { hours = MorningCheckIn.hm(h) }
+        if editNight, let h = e?.number("durationHrs") { hours = MorningCheckIn.hmField(h) } else if let h = m.usualHours { hours = MorningCheckIn.hmField(h) }
         if editNight, let w = e?.string("wakeClock") { wake = w } else if let w = m.usualWake { wake = w }
         if editNight, let r = e?.number("restingHR") { rhr = JS.str(r) }
         touched = []
-    }
-    /// "7 h 30" or "7.5" as hours.
-    private func hoursValue(_ s: String) -> String? {
-        let t = s.trimmingCharacters(in: .whitespaces)
-        if let r = t.range(of: #"^(\d+)\s*h\s*(\d+)?"#, options: .regularExpression) {
-            let parts = t[r].split(whereSeparator: { !$0.isNumber }).compactMap { Double($0) }
-            return JS.str((parts.first ?? 0) + (parts.count > 1 ? parts[1] / 60 : 0))
-        }
-        return Double(t).map(JS.str)
     }
     /// The day count's pop: .7, then 1.06 at 55 % (the Studio clamp of 1.25), then rest.
     private func streakPop(_ k: Double) -> Double {
@@ -705,7 +697,7 @@ struct CheckInView: View {
         var fields: [(String, String?)] = []
         if m.askNight && (manual || editNight) {
             let guessed = !touched.contains("durationHrs") && !editNight
-            if let h = hoursValue(hours) { fields.append(("durationHrs", h)); fields.append(("sleepEst", guessed ? "1" : nil)) }
+            if let h = MorningCheckIn.hoursValue(hours) { fields.append(("durationHrs", h)); fields.append(("sleepEst", guessed ? "1" : nil)) }
             if !wake.isEmpty { fields.append(("wakeClock", wake)) }
             if let r = Double(rhr) { fields.append(("restingHR", JS.str(r))) }
         }
