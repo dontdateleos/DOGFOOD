@@ -30,6 +30,8 @@ struct LogSheetView: View {
     /// The lift whose ⋯ menu is open; the set row swiped open to Delete; How-to over the sheet;
     /// the last deleted set, for Undo; a short line (Next time, Paired …).
     @State private var moreOpen: Int? = nil
+    /// "What the stages mean" under the warm-up or cooldown, open.
+    @State private var glossaryOpen = false
     @State private var openRow: (lift: Int, set: Int)? = nil
     @State private var rowDrag: CGFloat = 0
     @State private var howTo: String? = nil
@@ -360,6 +362,34 @@ struct LogSheetView: View {
 
     // MARK: warm-up and cooldown
 
+    /// The stages' glossary (the old app's details.glossary): a term in capitals, then its line.
+    static let warmupGlossary: [(String, String)] = [
+        ("Raise", "Get warm and get blood moving: the jog, or the opening kilometre of an easy run."),
+        ("Move", "Take the joints you are about to load through their range, and wake the muscles that hold them."),
+        ("Prime", "The last step before the work: short fast strides before a hard run, lighter warm-up sets before a lift. Most people skip it."),
+        ("\u{00D7}8\u{2013}10", "Reps. 30s is a hold. /side means that each way, not in total."),
+    ]
+    static let cooldownGlossary: [(String, String)] = [
+        ("Roll", "Foam roller or ball, slow, pausing where it is sore. Takes the edge off before you move."),
+        ("Move", "Move through the full range slowly, without holding. It wakes up the joints you\u{2019}re about to use."),
+        ("Hold", "Hold the stretch for the time shown. This is what builds flexibility, so it comes last."),
+        ("PNF", "In the stretch: push against your hand or a band for six seconds, let go, sink deeper. Three or four rounds, on one area only."),
+    ]
+
+    private func glossary(_ list: String, _ theme: Theme) -> some View {
+        let items = list == "cooldown" ? Self.cooldownGlossary : Self.warmupGlossary
+        return VStack(alignment: .leading, spacing: 10) {
+            ForEach(items.indices, id: \.self) { i in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(items[i].0.uppercased()).studio(11, 500, tracking: 1.32)
+                    Text(items[i].1).studio(13, 400).fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .foregroundStyle(theme.ink).padding(.top, 4).padding(.bottom, 4)
+    }
+
     private func prep(_ st: LogSheet.Stage, _ theme: Theme, list: String) -> some View {
         let big = st.big
         let ticks = st.ticks
@@ -382,11 +412,11 @@ struct LogSheetView: View {
                     drillRow(d, theme, list: list, figure: drillFigs[d.key], index: i)
                 }
             }
-            HStack(spacing: 6) {
-                Text("\u{25B8}").font(Inter.font(10, 500)).accessibilityHidden(true)
-                Text("What the stages mean".uppercased()).studio(12, 500, tracking: 0.96)
+            DisclosureRow(theme: theme, title: "What the stages mean", open: glossaryOpen) {
+                withAnimation(Motion.collapse.animation) { glossaryOpen.toggle() }
             }
-            .foregroundStyle(theme.ink).padding(.top, 17)
+            .padding(.top, 6)
+            if glossaryOpen { glossary(list, theme) }
             PillButton(title: isPrepDone(list) ? "\(st.name) done ✓" : "Mark \(st.name.lowercased()) done", theme: theme, size: .wide) { markPrepDone(list) }
                 .padding(.top, 22)
         }

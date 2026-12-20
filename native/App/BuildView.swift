@@ -843,10 +843,8 @@ struct ProgramView: View {
                 .accessibilityLabel("Two sessions on one day is fine")
                 .accessibilityAddTraits(setup.multiSessionOk ? [.isSelected] : [])
                 .padding(.leading, 22).padding(.top, 43)
-                Button { withAnimation(Motion.collapse.animation) { more.toggle() } } label: {
-                    Text("MORE OPTIONS " + (more ? "\u{25B4}" : "\u{25BE}")).studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.studio).padding(.top, 57)
+                DisclosureRow(theme: theme, title: "More options", open: more) { withAnimation(Motion.collapse.animation) { more.toggle() } }
+                    .padding(.top, 42)
                 if more {
                     VStack(alignment: .leading, spacing: 16) {
                         ForEach(ProgramSetup.options, id: \.key) { o in
@@ -896,10 +894,8 @@ struct ProgramView: View {
                 .padding(.horizontal, 18)
                 PillButton(title: "Generate", theme: theme, size: .wide) { generate(setup) }
                     .padding(.top, 35)
-                Button { withAnimation(Motion.collapse.animation) { moreWeeks.toggle() } } label: {
-                    Text("MORE " + (moreWeeks ? "\u{25B4}" : "\u{25BE}")).studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink).frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.studio).padding(.top, 30)
+                DisclosureRow(theme: theme, title: "More", open: moreWeeks) { withAnimation(Motion.collapse.animation) { moreWeeks.toggle() } }
+                    .padding(.top, 16)
                 if moreWeeks {
                     weeksAndDaysOff(setup, theme).padding(.top, 28)
                     moreActions(theme).padding(.top, 10).id("more-end")

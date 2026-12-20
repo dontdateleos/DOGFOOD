@@ -213,17 +213,9 @@ struct GuideView: View {
         let key = "fold:" + t
         let on = open.contains(key)
         return VStack(alignment: .leading, spacing: 0) {
-            Button { if on { open.remove(key) } else { open.insert(key) } } label: {
-                HStack {
-                    Text(t).studio(16, 500, tracking: -0.3)
-                    Spacer()
-                    ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 16, height: 16)
-                        .rotationEffect(.degrees(on ? 90 : 0))
-                }
-                .padding(.horizontal, 18).frame(height: 52).contentShape(Rectangle())
-            }
-            .buttonStyle(.studio)
-            .padding(.top, 14)
+            DisclosureRow(theme: theme, title: t, open: on) { if on { open.remove(key) } else { open.insert(key) } }
+                .padding(.horizontal, 18).frame(minHeight: 52)
+                .padding(.top, 14)
             if on { c() }
         }
     }

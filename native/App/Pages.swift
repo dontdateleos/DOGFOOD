@@ -191,3 +191,27 @@ struct Toast: View {
         ToastPill(text: text, theme: theme, error: error).id(text).padding(.bottom, 90)
     }
 }
+
+/// A fold: the label in small capitals and a chevron that turns down when it is open.
+struct DisclosureRow: View {
+    let theme: Theme
+    let title: String
+    let open: Bool
+    let action: () -> Void
+    private var angle: Double { open ? 90 : 0 }
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Text(title.uppercased()).studio(11, 500, tracking: 1.0).multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                    .frame(width: 18, height: 18).rotationEffect(.degrees(angle))
+            }
+            .foregroundStyle(theme.ink).frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .accessibilityLabel(title)
+        .accessibilityValue(open ? "Open" : "Closed")
+    }
+}

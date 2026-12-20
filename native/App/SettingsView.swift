@@ -337,15 +337,10 @@ struct SettingsView: View {
                 if connected {
                     // As the old app's #deviceDetails: the icon row is the normal view; what was last
                     // read and the buttons sit behind "Connection details & troubleshooting".
-                    Button { withAnimation(Motion.collapse.animation) { healthDetails.toggle() } } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: "triangle.fill").font(.system(size: 7)).opacity(0.65).rotationEffect(.degrees(healthDetails ? 180 : 90))
-                            Text("Connection details & troubleshooting").studio(13, 500)
-                        }
-                        .foregroundStyle(theme.ink).contentShape(Rectangle())
+                    DisclosureRow(theme: theme, title: "Connection details & troubleshooting", open: healthDetails) {
+                        withAnimation(Motion.collapse.animation) { healthDetails.toggle() }
                     }
-                    .buttonStyle(.studio).padding(.top, 24)
-                    .accessibilityAddTraits(healthDetails ? .isSelected : [])
+                    .padding(.top, 10)
                     if healthDetails {
                     Text("Apple Health \u{00B7} connected" + (last.map { " \u{00B7} last read \($0)" } ?? "")).studio(13.5, 500)
                     Text("Read every time you open the app. To change what Uptempo can see, go to the Health app \u{2192} your profile \u{2192} Apps \u{2192} Uptempo.").studio(13.5, 400)
@@ -583,19 +578,11 @@ struct SettingsView: View {
             ForEach(parts.indices, id: \.self) { k in
                 let name = parts[k].0, paras = parts[k].1
                 let open = folds.contains(name)
-                Button {
+                DisclosureRow(theme: theme, title: name, open: open) {
                     Haptics.play(.tick)
                     withAnimation(Motion.collapse.animation) { if open { folds.remove(name) } else { folds.insert(name) } }
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "arrowtriangle.right.fill").font(.system(size: 9)).rotationEffect(.degrees(open ? 90 : 0))
-                        Text(name).studio(16, 500)
-                        Spacer()
-                    }
-                    .foregroundStyle(theme.ink).frame(height: 32).contentShape(Rectangle())
                 }
-                .buttonStyle(.studio).padding(.top, 18)
-                .accessibilityAddTraits(open ? .isSelected : [])
+                .padding(.top, 12)
                 if open {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 6) {
