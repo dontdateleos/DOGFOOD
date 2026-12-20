@@ -42,3 +42,15 @@ final class DoseTests: XCTestCase {
         XCTAssertEqual(LogSheet.restBarLine(name: "Medicine Ball Rotational Throw", set: 1), "NEXT \u{00B7} MEDICINE BALL ROTATIONAL THROW \u{00B7} SET 2")
     }
 }
+
+final class DevicesAboutTests: XCTestCase {
+    func testDevicesSaysNameStatusAndLastRead() {
+        XCTAssertEqual(DevicesPage.status(connected: true, lastRead: "Wed 06:02"), "Connected \u{00B7} last read Wed 06:02")
+        XCTAssertEqual(DevicesPage.status(connected: true, lastRead: nil), "Connected \u{00B7} not read yet")
+        XCTAssertEqual(DevicesPage.status(connected: false, lastRead: "Wed 06:02"), "Not connected")
+        XCTAssertTrue(DevicesPage.reads.hasPrefix("Reads sleep"))
+    }
+    func testAboutShowsVersionAndBuild() {
+        XCTAssertEqual(SettingsScreen.versionLine(short: "2026.11.30", build: "412"), "2026.11.30 \u{00B7} build 412")
+    }
+}

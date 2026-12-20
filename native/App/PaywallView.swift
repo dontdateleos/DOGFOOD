@@ -417,7 +417,7 @@ struct SubscriptionPage: View {
                     Text(n).studio(13, 400).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
                 }
             }
-            .padding(.horizontal, gutter).padding(.top, 101)
+            .padding(.horizontal, gutter).padding(.top, 48)
         }
         .fullScreenCover(isPresented: $paywall) {
             PaywallView(mode: .sheet, close: { paywall = false })

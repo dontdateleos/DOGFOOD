@@ -418,6 +418,12 @@ final class AppModel {
         }
     }
 
+    /// About's line: "2026.11.30 · build 412".
+    var versionLine: String {
+        let i = Bundle.main.infoDictionary
+        return SettingsScreen.versionLine(short: i?["CFBundleShortVersionString"] as? String ?? "0", build: i?["CFBundleVersion"] as? String ?? "0")
+    }
+
     /// CFBundleShortVersionString (build).
     var version: String {
         let i = Bundle.main.infoDictionary

@@ -158,3 +158,21 @@ public enum BodyMetrics {
                                                            ("weight", w.map { .number($0) } ?? .null), ("bodyFat", bf.map { .number($0) } ?? .null)])))
     }
 }
+
+/// Settings › Devices: the device's name, whether it is connected and when it was last read, and
+/// what the app reads from it.
+public enum DevicesPage {
+    public static let name = "Apple Health"
+    /// "Connected · last read Wed 06:02", "Connected · not read yet", "Not connected".
+    public static func status(connected: Bool, lastRead: String?) -> String {
+        guard connected else { return "Not connected" }
+        return "Connected \u{00B7} " + (lastRead.map { "last read " + $0 } ?? "not read yet")
+    }
+    /// What Uptempo reads (HealthReader.readTypes), in words.
+    public static let reads = "Reads sleep, heart rate, breathing rate, steps, workouts and runs, weight and body fat, VO\u{2082} max and food."
+}
+
+extension SettingsScreen {
+    /// About › Version: "2026.11.30 · build 412".
+    public static func versionLine(short: String, build: String) -> String { short + " \u{00B7} build " + build }
+}

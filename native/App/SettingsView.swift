@@ -142,16 +142,23 @@ struct SettingsView: View {
                 // The old app's .group-head: 12 pt capitals spaced 1.44, the line under in 15 pt at 78 %;
                 // 73 pt tall, 53 without a line under.
                 ForEach(s.rows(id).filter { !Self.inlined.contains($0.id) }) { r in
-                    let hasSub = !(r.sub ?? "").isEmpty
-                    ChevronRow(theme: theme, title: r.title, sub: r.sub, height: hasSub ? 73 : 53, subSize: 15, subOpacity: 0.78,
+                    let sub: String? = rowSub(r)
+                    let hasSub: Bool = !(sub ?? "").isEmpty
+                    ChevronRow(theme: theme, title: r.title, sub: sub, height: hasSub ? 73 : 53, subSize: 15, subOpacity: 0.78,
                                lift: hasSub ? 0 : 2.5, titleSize: 12, titleTracking: 1.44, gap: 5) { open(r.id) }
                 }
                 // The common choices sit on the page itself (Units on Display, How hard to push on Devices).
                 if id == "display" { unitsInline(s, theme).padding(.top, 34) }
                 if id == "devices" { pushInline(s, theme).padding(.top, 34) }
             }
-            .padding(.horizontal, gutter).padding(.top, id == "devices" ? 56 : 85)
+            .padding(.horizontal, gutter).padding(.top, 48)
         }
+    }
+
+    /// A row's line: About › Version shows the version and build.
+    private func rowSub(_ r: SettingsScreen.Row) -> String? {
+        if r.id == "version" { return app.versionLine }
+        return r.sub
     }
 
     private func notifications(_ s: SettingsScreen, _ theme: Theme) -> some View {
@@ -209,7 +216,7 @@ struct SettingsView: View {
                 }
                 notificationsNote(theme).padding(.top, 26)
             }
-            .padding(.horizontal, gutter).padding(.top, 98)
+            .padding(.horizontal, gutter).padding(.top, 48)
             .task { notifStatus = await Reminders.shared.permission(ask: false) }
         }
     }
@@ -274,7 +281,7 @@ struct SettingsView: View {
                     }
                 }
                 .padding(.top, 16)
-                Text(SettingsScreen.lastExport(app.lastExportMs, nowMs: app.day.nowMs)).studio(13, 400).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 30)
+                Text(sentenceCase(SettingsScreen.lastExport(app.lastExportMs, nowMs: app.day.nowMs))).studio(13, 400).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 30)
                 ChevronRow(theme: theme, title: "Restore", sub: "Choose a backup file", height: 73, subSize: 13.5, subOpacity: 0.8) { importing = true }
                     .padding(.top, 4)
                 if app.canUndoRestore {
@@ -282,19 +289,18 @@ struct SettingsView: View {
                         show(app.undoRestore())
                     }
                 }
-                ChevronRow(theme: theme, title: "Account & backup", sub: SyncClient.shared.session?.email.map { "Signed in as " + $0 } ?? "Optional \u{00B7} not signed in", height: 73, subSize: 13.5, subOpacity: 0.8) { open("account") }
+                ChevronRow(theme: theme, title: "Account", sub: SyncClient.shared.session?.email.map { "Signed in as " + $0 } ?? "Optional \u{00B7} not signed in", height: 73, subSize: 13.5, subOpacity: 0.8) { open("account") }
                 ChevronRow(theme: theme, title: "Report a problem", sub: "Copy diagnostics \u{00B7} nothing is sent", height: 73, subSize: 13.5, subOpacity: 0.8) {
                     UIPasteboard.general.string = s.diagnostics(version: app.version, day: app.day); show("Diagnostics copied")
                 }
                 Rule(theme: theme)
-                HStack(spacing: 10) {
-                    Button { confirmFresh = true } label: { LinkLabel("Start fresh\u{2026}").foregroundStyle(theme.bad) }
-                        .buttonStyle(.studio)
-                    Text(s.counts).studio(13.5, 400).foregroundStyle(theme.ink.opacity(0.7)).fixedSize()
-                }
-                .padding(.top, 14)
+                // What Start fresh would delete, on its own line, then the button in the red: never cut short.
+                Text(s.counts).studio(13.5, 400).foregroundStyle(theme.ink.opacity(0.7))
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+                Button { confirmFresh = true } label: { LinkLabel("Start fresh").foregroundStyle(theme.bad) }
+                    .buttonStyle(.studio).padding(.top, 12)
             }
-            .padding(.horizontal, gutter).padding(.top, 101)
+            .padding(.horizontal, gutter).padding(.top, 48)
         }
     }
 
@@ -309,7 +315,7 @@ struct SettingsView: View {
                     pickRow(u.1, s.units.d == u.0, theme) { setUnits(w: s.units.w, d: u.0) }
                 }
             }
-            .padding(.horizontal, gutter).padding(.top, 98)
+            .padding(.horizontal, gutter).padding(.top, 48)
         }
     }
     /// Rows whose choices are on their page, not a page of their own (the pages stay for links).
@@ -353,7 +359,7 @@ struct SettingsView: View {
                 Rule(theme: theme)
                 ForEach(opts, id: \.0) { o in pickRow(o.1, now == o.0, theme) { set(o.0) } }
             }
-            .padding(.horizontal, gutter).padding(.top, 98)
+            .padding(.horizontal, gutter).padding(.top, 48)
         }
     }
 
@@ -423,7 +429,7 @@ struct SettingsView: View {
                 }
                 .padding(.top, 18)
             }
-            .padding(.horizontal, gutter).padding(.top, 100)
+            .padding(.horizontal, gutter).padding(.top, 48)
             .onAppear {
                 let l = BodyMetrics.latest(r, asOf: today)
                 bmHeight = l?.number("height").map(JS.str) ?? ""
@@ -448,13 +454,25 @@ struct SettingsView: View {
 
     private func healthPage(_ theme: Theme) -> some View {
         let h = HealthReader.shared
-        let last = h.lastSync.map { Date(timeIntervalSince1970: $0 / 1000).formatted(.dateTime.weekday(.abbreviated).hour().minute()) }
+        // The screenshot reads as a phone that read Health this morning (made-up time).
+        let lastMs: Double? = h.lastSync ?? (Self.healthShot ? app.day.nowMs - 88 * 60_000 : nil)
+        let last = lastMs.map { Date(timeIntervalSince1970: $0 / 1000).formatted(.dateTime.weekday(.abbreviated).hour().minute()) }
         let connected = h.connected || Self.healthShot
         return page("Devices", theme) {
             VStack(alignment: .leading, spacing: 12) {
                 Rule(theme: theme).padding(.bottom, 10)
-                Image(systemName: "apple.logo").font(.system(size: 24)).foregroundStyle(theme.ink).padding(.leading, 15)
-                    .overlay(alignment: .topTrailing) { Circle().fill(connected ? Color(hex: 0x2F9A62) : theme.line).frame(width: 7, height: 7).offset(x: 6, y: -4) }
+                // The device: its name, whether it is connected and when it was last read, then what is read.
+                HStack(alignment: .center, spacing: 16) {
+                    Image(systemName: "apple.logo").font(.system(size: 24)).foregroundStyle(theme.ink).frame(width: 30)
+                        .overlay(alignment: .topTrailing) { Circle().fill(connected ? Color(hex: 0x2F9A62) : theme.line).frame(width: 7, height: 7).offset(x: 4, y: -4) }
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(DevicesPage.name).studio(17, 500)
+                        Text(DevicesPage.status(connected: connected, lastRead: last)).studio(13.5, 500).foregroundStyle(theme.dim)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                if connected { Text(DevicesPage.reads).studio(13.5, 400) }
                 if connected {
                     // As the old app's #deviceDetails: the icon row is the normal view; what was last
                     // read and the buttons sit behind "Connection details & troubleshooting".
@@ -463,7 +481,6 @@ struct SettingsView: View {
                     }
                     .padding(.top, 10)
                     if healthDetails {
-                    Text("Apple Health \u{00B7} connected" + (last.map { " \u{00B7} last read \($0)" } ?? "")).studio(13.5, 500)
                     Text("Read every time you open the app. To change what Uptempo can see, go to the Health app \u{2192} your profile \u{2192} Apps \u{2192} Uptempo.").studio(13.5, 400)
                     if let src = healthSources() { Text(src).studio(13.5, 400) }
                     if let scale = HealthMerge.scaleNote(app.records, seen: h.weightSeen, day: app.day) { Text(scale).studio(13.5, 400) }
@@ -487,7 +504,6 @@ struct SettingsView: View {
                     }
                     }
                 } else {
-                    Text("Apple Health").studio(13.5, 500)
                     Text("Let Uptempo read your sleep, heart rate, breathing rate, steps and runs from Apple Health, including what your watch, ring and other apps put there. It fills days you have not logged yourself, and saves the workouts you log here to Health so they count toward your rings.").studio(13.5, 400)
                     PillButton(title: "Connect Apple Health", theme: theme, size: .compact) {
                         Task { await h.connect(); if h.connected { await h.sync(app, days: 30) } }
@@ -496,7 +512,7 @@ struct SettingsView: View {
                 if let m = h.message { Text(m).studio(12, 400).foregroundStyle(theme.dim) }
             }
             .foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, gutter).padding(.top, 84)
+            .padding(.horizontal, gutter).padding(.top, 48)
         }
     }
 
@@ -634,7 +650,7 @@ struct SettingsView: View {
                     Text("The app works fully without one. Your backup is encrypted with your password; if you forget it, the backup can\u{2019}t be read.").studio(11, 500).foregroundStyle(theme.ink.opacity(0.8)).padding(.top, 8)
                 }
             }
-            .padding(.horizontal, gutter).padding(.top, 83)
+            .padding(.horizontal, gutter).padding(.top, 48)
         }
     }
 

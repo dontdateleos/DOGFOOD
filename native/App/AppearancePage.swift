@@ -40,7 +40,7 @@ struct AppearancePage: View {
                 .buttonStyle(.studio).padding(.top, 19)
                 .accessibilityAddTraits(s.haptics ? .isSelected : [])
             }
-            .padding(.horizontal, gutter).padding(.top, 98)
+            .padding(.horizontal, gutter).padding(.top, 48)
         }
     }
 

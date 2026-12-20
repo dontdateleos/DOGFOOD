@@ -32,7 +32,7 @@ struct CoachPage: View {
                 }
             }
             .foregroundStyle(theme.ink)
-            .padding(.horizontal, gutter).padding(.top, 83)
+            .padding(.horizontal, gutter).padding(.top, 48)
         }
         .task { await app.coachRun(force: true) }
         .confirmationDialog("Revoke this key?", isPresented: revokeShown, titleVisibility: .visible) {

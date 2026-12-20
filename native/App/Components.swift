@@ -278,3 +278,6 @@ struct BottomScrim: View {
             .accessibilityHidden(true)
     }
 }
+
+/// A line with its first letter in capitals ("never exported" → "Never exported").
+func sentenceCase(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
