@@ -51,12 +51,12 @@ struct BottomSheet<Content: View>: View {
                 Spacer()
                 CloseButton(theme: theme) { app.sheet = nil }
             }
-            .padding(.top, 16).padding(.horizontal, 18)
+            .padding(.top, 16).padding(.horizontal, gutter)
             if tall {
-                ScrollView { content().padding(.horizontal, 18).padding(.bottom, 40) }.scrollIndicators(.hidden)
+                ScrollView { content().padding(.horizontal, gutter).padding(.bottom, 40) }.scrollIndicators(.hidden)
                     .scrollDismissesKeyboard(.interactively)
             } else {
-                content().padding(.horizontal, 18).padding(.bottom, bottom)
+                content().padding(.horizontal, gutter).padding(.bottom, bottom)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: tall ? 704.5 : nil, alignment: .top)
@@ -107,7 +107,7 @@ struct WaterSheetView: View {
             Text(WaterSheet.say(water)).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 11)
             HStack(spacing: 8) {
                 ForEach(WaterSheet.picks, id: \.self) { a in
-                    QuickChip(label: Self.label(a), theme: theme) {
+                    QuickChip(label: Self.label(a), theme: theme, fill: true) {
                         let r = WaterSheet.add(a, records: app.records, today: app.day.today)
                         app.write([r.write])
                     }
@@ -163,7 +163,7 @@ struct MealSheetView: View {
                         chip(f.n, f.chip, filled: false, theme) { quick(m, [f], "Meal added.") }
                     }
                     if !m.yesterday.isEmpty {
-                        chip("Same as yesterday", m.yesterdayLine, filled: true, theme) {
+                        chip("Same as yesterday", m.yesterdayLine, filled: false, theme) {
                             quick(m, m.yesterday, m.yesterday.count > 1 ? "Yesterday\u{2019}s meals added." : "Meal added.")
                         }
                     }
@@ -225,7 +225,7 @@ struct MealSheetView: View {
     }
 
     private func label(_ t: String, _ theme: Theme) -> some View {
-        Text(t.uppercased()).studio(11, 500, tracking: 0.4).foregroundStyle(theme.ink.opacity(0.62))
+        Text(t.uppercased()).kicker().foregroundStyle(theme.dim)
     }
     private func chip(_ t: String, _ sub: String, filled: Bool, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
@@ -252,8 +252,8 @@ struct MealSheetView: View {
     }
     private func field(_ title: String, _ placeholder: String, _ text: Binding<String>, _ kb: UIKeyboardType, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).studio(13, 500).foregroundStyle(theme.ink)
-            TextField("", text: text, prompt: Text(placeholder).foregroundColor(theme.ink.opacity(0.32)))
+            Text(title.uppercased()).kicker().foregroundStyle(theme.dim)
+            TextField("", text: text, prompt: Text(placeholder).foregroundColor(theme.ink.opacity(0.45)))
                 .font(Inter.font(17, 400)).foregroundStyle(theme.ink).keyboardType(kb)
                 .padding(.horizontal, 14).frame(height: 45)
             Rectangle().fill(theme.line).frame(height: 1)

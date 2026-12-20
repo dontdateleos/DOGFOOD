@@ -150,7 +150,7 @@ public struct MealSheet {
     public func healthLine(_ d: String) -> String? {
         guard let h = rec(d).object("health"), let cal = h.number("cal"), cal > 0 else { return nil }
         let rule = (h["times"]?.array?.isEmpty ?? true) ? " The larger counts."
-            : " A meal logged here counts on top unless Health has food within 90 min of it."
+            : " Meals logged here add to that, unless Health has food within 90 min of one."
         return "Apple Health: \(groupedNumber(cal)) cal" + ((h.number("p") ?? 0) > 0 ? ", \(JS.str(JS.round(h.number("p")!))) g protein" : "") + "." + rule
     }
     /// The seven days a meal can go on: Today, Yesterday, then "Monday 15 Jun".

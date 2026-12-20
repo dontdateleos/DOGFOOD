@@ -84,7 +84,7 @@ struct LogSheetView: View {
                             case .lifts: lifts(s, theme)
                             }
                             }
-                            Spacer(minLength: 140)
+                            Spacer(minLength: 170)
                         }
                         .padding(.top, geo.safeAreaInsets.top)
                         .background(alignment: .top) {
@@ -117,6 +117,8 @@ struct LogSheetView: View {
                     }
                     #endif
                     }
+                    // The paper behind the bar, so rows scrolling under it never show round it.
+                    if hasBar(s) { BottomScrim(theme: theme, height: 150) }
                     if let r = runLog {
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
                             FormBar(theme: theme, title: "Run", line: r.barLine(clock: elapsed()), button: "Save run") { saveForm(r.save(nowMs: nowMs)) }
@@ -853,10 +855,12 @@ struct LogSheetView: View {
                 restInBar(r, s, n, theme)
             } else {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(s.lifts[n.lift].name) \u{00B7} set \(n.set + 1)").studio(17, 500).lineLimit(1).truncationMode(.tail)
+                    // The whole name: two lines, then a touch smaller, never "…".
+                    Text(s.lifts[n.lift].name).studio(17, 500).lineLimit(2).minimumScaleFactor(0.75)
+                        .fixedSize(horizontal: false, vertical: true)
                     // Its own clock, so it moves every second (not only when something else redraws).
                     TimelineView(.periodic(from: .now, by: 1)) { _ in
-                        Text(barClockLine(s)).studio(11, 500, tracking: 0.66).opacity(0.65)
+                        Text(barClockLine(s, set: n.set)).studio(11, 500, tracking: 0.66).opacity(0.65).lineLimit(1).minimumScaleFactor(0.8)
                     }
                 }
                 .foregroundStyle(theme.paper)
@@ -871,15 +875,21 @@ struct LogSheetView: View {
             .buttonStyle(.studio)
             .accessibilityLabel("Log set \(n.set + 1) of \(s.lifts[n.lift].name)")
         }
-        .padding(.leading, 20).padding(.trailing, 10)
-        .frame(height: 64)
-        .background(Capsule().fill(theme.ink))
+        .padding(.leading, 20).padding(.trailing, 10).padding(.vertical, 8)
+        .frame(minHeight: 64)
+        .background(RoundedRectangle(cornerRadius: 32, style: .continuous).fill(theme.ink))
+    }
+
+    /// Whether a bar floats at the bottom (the run's, the stretch session's, Log set or Finish).
+    private func hasBar(_ s: LogSheet) -> Bool {
+        if runLog != nil || stretchLog != nil { return true }
+        return app.logStage == .lifts && (barSet(s) != nil || s.totalSets > 0)
     }
 
     /// The lift or stretch Undo pill sits above the set one (or a note) when both are up.
     private var secondPillBottom: CGFloat { undoSet != nil || note != nil ? 156 : 100 }
 
-    private func barClockLine(_ s: LogSheet) -> String { "\(elapsed()) \u{00B7} \(s.doneSets) of \(s.totalSets) sets" }
+    private func barClockLine(_ s: LogSheet, set: Int) -> String { LogSheet.barLine(set: set, clock: elapsed(), done: s.doneSets, total: s.totalSets) }
 
     /// Resting: the countdown (it opens the full rest timer) and +30s, beside Log set.
     private func restInBar(_ r: RestTimer, _ s: LogSheet, _ n: (lift: Int, set: Int), _ theme: Theme) -> some View {
@@ -891,7 +901,8 @@ struct LogSheetView: View {
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
                             Text(r.clock(nowMs)).studio(22, 300).monospacedDigit()
                         }
-                        Text(restBarLine(s, n)).studio(10, 500, tracking: 0.8).opacity(0.65).lineLimit(1)
+                        Text(restBarLine(s, n)).studio(10, 500, tracking: 0.8).opacity(0.65).lineLimit(2).minimumScaleFactor(0.8)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .foregroundStyle(theme.paper)
@@ -912,8 +923,7 @@ struct LogSheetView: View {
         }
     }
     private func restBarLine(_ s: LogSheet, _ n: (lift: Int, set: Int)) -> String {
-        let name: String = s.lifts[n.lift].name
-        return "NEXT \u{00B7} SET \(n.set + 1) " + name.uppercased()
+        LogSheet.restBarLine(name: s.lifts[n.lift].name, set: n.set)
     }
 
     /// Every set done: the bar finishes the session (Save).

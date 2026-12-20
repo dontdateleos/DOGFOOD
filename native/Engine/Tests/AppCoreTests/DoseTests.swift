@@ -1,0 +1,44 @@
+import XCTest
+@testable import AppCore
+
+/* Dose: one style for sets × reps, ranges, units and durations. Made-up strings only. */
+final class DoseTests: XCTestCase {
+    func testTidiesTheContentsShorthand() {
+        XCTAssertEqual(Dose.tidy("4×5"), "4 \u{00D7} 5")
+        XCTAssertEqual(Dose.tidy("2x60s"), "2 \u{00D7} 60 s")
+        XCTAssertEqual(Dose.tidy("2-3x30-45s"), "2\u{2013}3 \u{00D7} 30\u{2013}45 s")
+        XCTAssertEqual(Dose.tidy("35kg×5, 50kg×3"), "35 kg \u{00D7} 5, 50 kg \u{00D7} 3")
+        XCTAssertEqual(Dose.tidy("×8-10"), "\u{00D7} 8\u{2013}10")
+        XCTAssertEqual(Dose.tidy("8-10/side"), "8\u{2013}10 / side")
+        XCTAssertEqual(Dose.tidy("5cm"), "5 cm")
+        XCTAssertEqual(Dose.tidy("2KM"), "2 km")
+        XCTAssertEqual(Dose.tidy("stop 4-5 reps short"), "stop 4\u{2013}5 reps short")
+        XCTAssertEqual(Dose.tidy("2-3 min ankle work + 2x20-30s hold"), "2\u{2013}3 min ankle work + 2 \u{00D7} 20\u{2013}30 s hold")
+    }
+
+    func testLeavesTidyAndOrdinaryWordsAlone() {
+        for s in ["5 \u{00D7} 3\u{2013}6", "105 kg \u{00D7} 5", "7.2 km", "Box jump", "box 3 times", "front-to-back", "3-rep max", "06:02\u{2013}07:00", ""] {
+            XCTAssertEqual(Dose.tidy(s), s, s)
+        }
+        XCTAssertEqual(Dose.tidy(Dose.tidy("2-3x30-45s")), Dose.tidy("2-3x30-45s"))
+    }
+
+    func testNumbersRangesAndClock() {
+        XCTAssertEqual(Dose.sets(4, "5"), "4 \u{00D7} 5")
+        XCTAssertEqual(Dose.sets(3, "8-10"), "3 \u{00D7} 8\u{2013}10")
+        XCTAssertEqual(Dose.range(8, 10), "8\u{2013}10")
+        XCTAssertEqual(Dose.range(5, 5), "5")
+        XCTAssertEqual(Dose.clock(minutes: 27.5), "27:30")
+        XCTAssertEqual(Dose.clock(minutes: 65), "1:05:00")
+    }
+
+    func testDoseGoesThroughUnits() {
+        XCTAssertEqual(Units.metric.dose("35kg×5"), "35 kg \u{00D7} 5")
+        XCTAssertEqual(Units(lb: true, mi: true).dose("Ramp up: 35 kg×5"), "Ramp up: 77.2 lb \u{00D7} 5")
+    }
+
+    func testLogBarLinesKeepTheWholeName() {
+        XCTAssertEqual(LogSheet.barLine(set: 1, clock: "12:04", done: 3, total: 13), "Set 2 \u{00B7} 12:04 \u{00B7} 3 of 13 sets")
+        XCTAssertEqual(LogSheet.restBarLine(name: "Medicine Ball Rotational Throw", set: 1), "NEXT \u{00B7} MEDICINE BALL ROTATIONAL THROW \u{00B7} SET 2")
+    }
+}

@@ -258,3 +258,23 @@ struct KeyboardUp: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in up = false }
     }
 }
+
+/// The paper behind a floating bottom bar or pill: clear at the top, solid from `solid` down, so
+/// rows that scroll under the bar never show round it. Takes no taps; scroll views that have one
+/// also keep a bottom inset at least this tall, so their last row can scroll clear.
+struct BottomScrim: View {
+    let theme: Theme
+    var height: CGFloat = 130
+    /// Where the fade ends and the paper is solid, from the top (0…1).
+    var solid: CGFloat = 0.4
+    var body: some View {
+        LinearGradient(stops: [.init(color: theme.paper.opacity(0), location: 0),
+                               .init(color: theme.paper, location: solid),
+                               .init(color: theme.paper, location: 1)],
+                       startPoint: .top, endPoint: .bottom)
+            .frame(height: height)
+            .frame(maxWidth: .infinity)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}

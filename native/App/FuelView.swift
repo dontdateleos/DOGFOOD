@@ -212,12 +212,16 @@ struct FuelView: View {
 struct QuickChip: View {
     let label: String
     let theme: Theme
+    /// Shares the row equally with the others (Add water's four), the words shrinking before "…".
+    var fill = false
     let action: () -> Void
+    private var maxW: CGFloat? { fill ? .infinity : nil }
+    private var pad: CGFloat { fill ? 6 : 16 }
     var body: some View {
         Button(action: action) {
-            Text(label).studio(13, 500).lineLimit(1)
+            Text(label).studio(13, 500).lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(theme.ink)
-                .padding(.horizontal, 16).frame(height: 42)
+                .padding(.horizontal, pad).frame(maxWidth: maxW).frame(height: 42)
                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.6), lineWidth: 1))
                 .contentShape(Capsule())
         }
