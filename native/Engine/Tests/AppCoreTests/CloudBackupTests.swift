@@ -90,14 +90,15 @@ final class CloudBackupTests: XCTestCase {
         XCTAssertNil(CloudBackup.needsAsking(remote: [], records: mine))
         XCTAssertNil(CloudBackup.needsAsking(remote: remote, records: RecordBag([(key: "settings:units", value: raw("kg"))])))
 
-        // Keep both: the account's rows come in, this phone's keys are marked to go up.
+        // Keep both: the account's new rows come in, this phone's keys are marked to go up. A key on
+        // both sides keeps the phone's value (neither side has a stamp to prove the account newer).
         var st = CloudBackup.State()
         let m = CloudBackup.link(.merge, remote: remote, records: mine, state: &st, uid: "u-1", nowMs: 9_000)
-        XCTAssertEqual(m.writes.map(\.key), ["entry:2026-06-10", "settings:units"])
+        XCTAssertEqual(m.writes.map(\.key), ["entry:2026-06-10"])
         XCTAssertFalse(m.clearAccount)
         XCTAssertEqual(st.uid, "u-1"); XCTAssertEqual(st.pulledAt, "c"); XCTAssertEqual(st.pushedAt, 0)
         XCTAssertEqual(st.ts["entry:2026-06-15"], .init(9_000, false))
-        XCTAssertEqual(st.ts["settings:units"], .init(1_000, false))
+        XCTAssertEqual(st.ts["settings:units"], .init(9_000, false))
         XCTAssertNil(st.ts["studio:mode"])
 
         // Replace this phone with the account: this phone's keys go, the account's come in.
@@ -218,5 +219,26 @@ final class CloudBackupTests: XCTestCase {
         XCTAssertEqual(PasswordChange.problem(current: "oldpass12", new: "newpass12", rekeying: true, hasKey: true), "Back up once before changing your password again")
         XCTAssertNil(PasswordChange.problem(current: "oldpass12", new: "newpass12", rekeying: false, hasKey: true))
     }
-}
 
+    // m10: a first link with Keep both never lets an older account copy or a delete marker win.
+    func testFirstLinkKeepBothKeepsThePhonesEdits() {
+        let mine = RecordBag([(key: "entry:2026-06-15", value: obj(#"{"date":"2026-06-15","sleep":7}"#)),
+                              (key: "training:2026-06-15:1", value: obj(#"{"date":"2026-06-15","type":"run","timestamp":1781500000000}"#)),
+                              (key: "training:2026-06-14:1", value: obj(#"{"date":"2026-06-14","type":"run","timestamp":1781400000000}"#))])
+        let remote = [
+            CloudBackup.Row(k: "entry:2026-06-15", v: nil, deleted: true, updatedAt: CloudBackup.iso(1_000), syncedAt: "a"),
+            CloudBackup.Row(k: "training:2026-06-15:1", v: #"{"date":"2026-06-15","type":"run","timestamp":1781500000000,"old":1}"#, deleted: false,
+                            updatedAt: CloudBackup.iso(1_781_000_000_000), syncedAt: "b"),
+            CloudBackup.Row(k: "training:2026-06-14:1", v: #"{"date":"2026-06-14","type":"run","timestamp":1781400000000,"newer":1}"#, deleted: false,
+                            updatedAt: CloudBackup.iso(1_781_450_000_000), syncedAt: "c"),
+        ]
+        var st = CloudBackup.State()
+        let m = CloudBackup.link(.merge, remote: remote, records: mine, state: &st, uid: "u-1", nowMs: 1_782_000_000_000)
+        // The live entry is not deleted; the older account run does not replace the phone's; the
+        // account's run edited after the phone's own time does.
+        XCTAssertEqual(m.writes.map(\.key), ["training:2026-06-14:1"])
+        XCTAssertEqual(st.ts["entry:2026-06-15"], .init(1_782_000_000_000, false))
+        XCTAssertEqual(st.ts["training:2026-06-15:1"], .init(1_782_000_000_000, false))
+        XCTAssertEqual(st.ts["training:2026-06-14:1"], .init(1_781_450_000_000, false))
+    }
+}
