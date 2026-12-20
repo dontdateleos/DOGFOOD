@@ -92,4 +92,43 @@ final class FewerTapsTests: XCTestCase {
         // No weekplan is written by a save.
         XCTAssertFalse(d.contains { $0.key.hasPrefix("weekplan:") })
     }
+
+    // Item 8: Progress' Edit opens the log sheet on the session, and its save replaces that record.
+    func testPastSessionEditsInPlace() throws {
+        var recs = TrainTests.records
+        let key = "training:2026-06-04:s13"
+        // No plan kept for that day: the page's own form edits it.
+        XCTAssertNil(WorkoutPage.logTarget(records: recs, key: key))
+        // A made-up plan for the slot holding both logged lifts, and a made-up duration and heart rate.
+        func ex(_ n: String) -> JSONValue { .object(JSONObject([("name", .string(n)), ("sets", .number(3)), ("repLow", .number(5)), ("repHigh", .number(8))])) }
+        recs.set("weekplan:2026-06-04:am", .object(JSONObject([("type", .string("strength")),
+            ("details", .object(JSONObject([("workoutTag", .string("legs")), ("exercises", .array([ex("Back Squat"), ex("Romanian Deadlift")]))])))])))
+        var old = try XCTUnwrap(recs.object(key))
+        old["durationMin"] = .number(52); old["avgHR"] = .number(131)
+        recs.set(key, .object(old))
+        let t = try XCTUnwrap(WorkoutPage.logTarget(records: recs, key: key))
+        XCTAssertEqual(t.date, "2026-06-04"); XCTAssertEqual(t.slot, "am"); XCTAssertEqual(t.type, "strength")
+        let day = AppDay(today: t.date, nowMs: TrainTests.day.nowMs, timeZone: TrainTests.day.timeZone)
+        let today = Today(day: day, records: recs, content: TrainTests.content, sessionType: t.type, slot: t.slot)
+        XCTAssertEqual(today.loggedKey, key)
+        var sheet = LogSheet(today)
+        XCTAssertEqual(sheet.lifts.map(\.name), ["Back Squat", "Romanian Deadlift"])
+        XCTAssertEqual(sheet.lifts[0].sets.map(\.weight), [105, 105, 105, 105])
+        sheet.setValue(lift: 0, set: 0, field: "kg", 107.5)
+        let writes = sheet.saveRecords(nowMs: TrainTests.day.nowMs)
+        XCTAssertEqual(writes.filter { $0.key.hasPrefix("training:") }.map(\.key), [key])
+        let saved = try XCTUnwrap(writes.first { $0.key == key }?.value?.object)
+        XCTAssertEqual(saved.number("timestamp"), 1780522200000)
+        XCTAssertEqual(saved.number("durationMin"), 52)
+        XCTAssertEqual(saved.number("avgHR"), 131)
+        XCTAssertEqual(saved.objects("exercises")?.first?.number("weight"), 107.5)
+        // A lift logged that the plan does not hold, a run, or another kind planned in the slot: nil.
+        var other = recs
+        other.set("weekplan:2026-06-04:am", .object(JSONObject([("type", .string("strength")), ("details", .object(JSONObject([("exercises", .array([ex("Back Squat")]))])))])))
+        XCTAssertNil(WorkoutPage.logTarget(records: other, key: key))
+        other.set("weekplan:2026-06-04:am", .object(JSONObject([("type", .string("run"))])))
+        XCTAssertNil(WorkoutPage.logTarget(records: other, key: key))
+        XCTAssertNil(WorkoutPage.logTarget(records: recs, key: "training:2026-06-14:1781386200000"))
+        XCTAssertNil(WorkoutPage.logTarget(records: recs, key: "weekplan:2026-06-19:am"))
+    }
 }

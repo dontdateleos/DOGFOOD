@@ -759,6 +759,12 @@ final class AppModel {
         logStage = firstLogStage()
         logOpen = true
     }
+    /// A logged session corrected in place (Progress' Edit): its day, slot and kind, on the lifts.
+    func openLog(date: String, slot: String, type: String) {
+        logDate = date; logSlot = slot; logType = type
+        logStage = type == "strength" ? .lifts : firstLogStage()
+        logOpen = true
+    }
     func openLog(date: String, type: String) { logDate = date; logType = type; logSlot = nil; logStage = firstLogStage(); logOpen = true }
     /// Edit or add a session on a day: Build's plan for the week.
     func openBuildDay(_ date: String) { tab = .build; buildPage = .program }
