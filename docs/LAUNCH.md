@@ -26,6 +26,21 @@
 3. **Confirm "independent developer in Australia"** is how you want to be described, and whether you will trade as a business name.
 4. **Lawyer review** once a month goes well (around 100 subscribers): ask for a one-off review of the privacy policy and the medical-advice wording rather than a rewrite.
 
+## Security and privacy (2026-12-20)
+
+- Account backup is encrypted on the phone (AES-GCM, key from the password by PBKDF2, kept in the
+  Keychain). The server holds sealed values; record names (keys such as `entry:2026-12-19`) and the
+  email stay readable. A forgotten password means the backup can't be read.
+- Privacy policy (in the app and `docs/privacy.html`), the Health permission text and the privacy
+  manifest now describe Account & backup, the encryption, Supabase (may be outside Australia), the
+  Health writes and the Low Charge note. App Privacy answers: `docs/app-store-review.md`.
+- `Sync/supabase-4.sql` drops personal sync's tables and its public token functions. Run it once in
+  the Supabase SQL editor.
+- Still yours: in the Supabase dashboard, turn on email confirmation and leaked-password
+  protection, check the auth rate limits, and note the project's region for the policy; a trademark
+  search for "Uptempo"; whether to publish as yourself or a company; a lawyer's look before paid
+  launch.
+
 ## Subscriptions: not built yet
 
 There is no purchase code in the app. A paywall without working purchases would be misleading, so none was added. To build it:

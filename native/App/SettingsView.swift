@@ -402,6 +402,22 @@ struct SettingsView: View {
                         if AppModel.backupOn { small("Delete account", theme) { confirmDelete = true } }
                     }
                     .padding(.top, 14)
+                    // Signed in before backup encryption: the password once more makes the key.
+                    if c.backupKey == nil {
+                        Text("Your backup is now encrypted with your password. Enter it once to keep backing up.")
+                            .studio(13, 500).foregroundStyle(theme.ink.opacity(0.8)).padding(.top, 16)
+                        accountField("Password", $password, secure: true, theme).padding(.top, 8)
+                        if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(Color(hex: 0xC0392B)).padding(.top, 8) }
+                        small("Unlock backup", theme) {
+                            Task {
+                                if let m = await c.unlock(password: password) { accountMsg = m; return }
+                                password = ""; accountMsg = ""
+                                await app.backupRun()
+                                show(app.backupMessage.isEmpty ? "Backup encrypted" : "Could not back up")
+                            }
+                        }
+                        .padding(.top, 10)
+                    }
                 } else {
                     accountField("Email", $email, secure: false, theme)
                     accountField("Password (8+ characters)", $password, secure: true, theme).padding(.top, 6)
@@ -415,7 +431,7 @@ struct SettingsView: View {
                         .buttonStyle(.studio).padding(.trailing, 27)
                     }
                     .padding(.top, 20)
-                    Text("The app works fully without one.").studio(11, 500).foregroundStyle(theme.ink.opacity(0.8)).padding(.top, 8)
+                    Text("The app works fully without one. Your backup is encrypted with your password; if you forget it, the backup can\u{2019}t be read.").studio(11, 500).foregroundStyle(theme.ink.opacity(0.8)).padding(.top, 8)
                 }
             }
             .padding(.horizontal, gutter).padding(.top, 83)

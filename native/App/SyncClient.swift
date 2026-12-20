@@ -1,5 +1,7 @@
 import Foundation
 import Security
+import CryptoKit
+import CommonCrypto
 import AppCore
 import StoreCore
 
@@ -9,7 +11,9 @@ import StoreCore
    the account says it is not set up and stays off. Nothing is hard-coded here.
 
    The account backs up every record key by key (user_data), as the old app's cloud backup does:
-   CloudBackup in AppCore keeps the books, CloudBackupRun runs the passes. Personal sync (a coach
+   CloudBackup in AppCore keeps the books, CloudBackupRun runs the passes. Every value is encrypted
+   on this phone before it goes up (BackupSeal: AES-GCM, with a key made from the password at sign
+   in and kept in the Keychain as "backup-key"), so the server holds only sealed bytes. Personal sync (a coach
    plan in, a summary out, through the account or a Files folder) was cut (CUTS.md). */
 @MainActor
 final class SyncClient {
@@ -55,11 +59,21 @@ final class SyncClient {
         guard !email.isEmpty, password.count >= 8 else { return "Enter your email and a password of 8+ characters" }
         do {
             let j = try await auth(create ? "signup" : "token?grant_type=password", ["email": email, "password": password])
-            if keep(j, email: email) == nil { return "Account created. Confirm it from the email, then sign in." }
+            guard let s = keep(j, email: email) else { return "Account created. Confirm it from the email, then sign in." }
+            if let uid = s.user_id { Keychain.write("backup-key", Seal.key(password: password, uid: uid)) }
             return nil
         } catch { return (error as? SyncError)?.text ?? error.localizedDescription }
     }
-    func signOut() { Keychain.delete("cloud-session"); var b = backup; b.forgetAccount(); backup = b }
+    func signOut() { Keychain.delete("cloud-session"); Keychain.delete("backup-key"); var b = backup; b.forgetAccount(); backup = b }
+
+    /// The backup's encryption key (nil: signed in before encryption, or signed out).
+    var backupKey: Data? { Keychain.read("backup-key") }
+
+    /// Signed in from before encryption: the password once more makes the key. nil when it worked.
+    func unlock(password: String) async -> String? {
+        guard let e = session?.email else { return "Sign out, then sign in again" }
+        return await signIn(email: e, password: password, create: false)
+    }
 
     /// Account & backup's Delete account: the account and every backup of it on the server
     /// (rpc delete_my_account), then signed out. The data on this phone is not touched.
@@ -118,11 +132,16 @@ final class SyncClient {
             rows += got.compactMap(CloudBackup.Row.init)
             if got.count < 1000 { break }
         }
-        return rows
+        guard rows.contains(where: { $0.v.map(BackupSeal.isSealed) ?? false }) else { return rows }
+        guard let key = backupKey else { throw SyncError.message("Enter your password to keep backing up") }
+        do { return try BackupSeal.openRows(rows) { k, v in try Seal.open(v, key: key, row: k) } }
+        catch { throw SyncError.message("This backup was locked with another password. Sign out, then sign in again.") }
     }
 
     /// Upserts rows, 200 at a time.
     func pushRows(_ rows: [JSONObject]) async throws {
+        guard let key = backupKey else { throw SyncError.message("Enter your password to keep backing up") }
+        let rows = try BackupSeal.sealRows(rows) { k, v in try Seal.seal(v, key: key, row: k) }
         var i = 0
         while i < rows.count {
             let body = Data(JSONWriter.compact(.array(rows[i..<min(i + 200, rows.count)].map { .object($0) })).utf8)
@@ -136,6 +155,29 @@ final class SyncClient {
         _ = try await rest("/rest/v1/user_data?user_id=eq." + (uid.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? uid), method: "DELETE", prefer: "return=minimal")
     }
 
+}
+
+/// The backup's cryptography (the format is AppCore's BackupSeal).
+enum Seal {
+    /// PBKDF2-SHA256 of the password, salted per account: 32 bytes.
+    static func key(password: String, uid: String) -> Data {
+        var out = [UInt8](repeating: 0, count: 32)
+        let salt = BackupSeal.salt(uid: uid)
+        _ = CCKeyDerivationPBKDF(CCPBKDFAlgorithm(kCCPBKDF2), password, password.utf8.count, salt, salt.count,
+                                 CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256), BackupSeal.rounds, &out, out.count)
+        return Data(out)
+    }
+    /// AES-GCM with the row's key as associated data, so a sealed value can't be moved to another row.
+    static func seal(_ v: String, key: Data, row: String) throws -> String {
+        let box = try AES.GCM.seal(Data(v.utf8), using: SymmetricKey(data: key), authenticating: Data(row.utf8))
+        guard let c = box.combined else { throw SyncError.message("Could not encrypt the backup") }
+        return BackupSeal.prefix + c.base64EncodedString()
+    }
+    static func open(_ v: String, key: Data, row: String) throws -> String {
+        guard let d = Data(base64Encoded: String(v.dropFirst(BackupSeal.prefix.count))) else { throw SyncError.message("Unreadable backup row") }
+        let plain = try AES.GCM.open(try AES.GCM.SealedBox(combined: d), using: SymmetricKey(data: key), authenticating: Data(row.utf8))
+        return String(decoding: plain, as: UTF8.self)
+    }
 }
 
 enum SyncError: LocalizedError {

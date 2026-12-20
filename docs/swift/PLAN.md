@@ -593,3 +593,13 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   not deload, Log a niggle, block, `100 kg × 5`, `7 h 45`, `Bed by 22:40`, sentence case), and the
   app's strings follow it; old stored lines ("Readiness low") go through `Words.stored`. The Engine's
   own strings still match spec/ and keep the old words.
+- 2026-12-20: **Security and privacy for launch** (the owner: do what can be done now). Account backup is
+  encrypted on the phone: each value is sealed with AES-GCM (the row's key as associated data) under
+  a key made from the password at sign in (PBKDF2-SHA256, 310,000 rounds, salted by account), kept in
+  the Keychain as `backup-key` (AppCore `BackupSeal` is the format; CryptoKit in `SyncClient.Seal`).
+  Plain rows from before still read; a phone that backed up before sends everything again, sealed
+  (`State.sealed`, `resealAll`); one signed in before is asked for the password once in Account &
+  backup (Unlock backup). Privacy policy (app and `docs/privacy.html`, effective 20 December 2026),
+  the Health read string and the privacy manifest (email, health, fitness, other user content; linked,
+  app functionality) now match Account & backup. `Sync/supabase-4.sql` drops personal sync's tables
+  and token functions (run by the owner). 385 tests.

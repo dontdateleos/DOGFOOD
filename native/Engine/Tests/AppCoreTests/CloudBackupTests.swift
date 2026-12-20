@@ -115,4 +115,34 @@ final class CloudBackupTests: XCTestCase {
         XCTAssertNil(st3.pulledAt)
         XCTAssertEqual(st3.dirtyRows(mine, uid: "u-1", nowMs: 9_500).map { $0.string("k")! }, ["entry:2026-06-15", "settings:units"])
     }
+
+    /// Encryption's format: live values sealed with the row's key, deletes left bare, plain rows from
+    /// before encryption still read, and an old phone's next pass sends everything again.
+    func testSealedRows() {
+        let rec = RecordBag([(key: "entry:2026-06-15", value: obj(#"{"date":"2026-06-15","sleep":7}"#)),
+                             (key: "settings:units", value: raw("kg"))])
+        var st = CloudBackup.State()
+        st.note(["entry:2026-06-15"], before: RecordBag([]), after: rec, nowMs: 1_000)
+        st.pushedAt = 5_000
+        XCTAssertTrue(st.dirtyRows(rec, uid: "u-1", nowMs: 6_000).isEmpty)
+        st.resealAll(rec, nowMs: 6_000)
+        XCTAssertEqual(st.sealed, true)
+        let rows = st.dirtyRows(rec, uid: "u-1", nowMs: 6_000)
+        XCTAssertEqual(rows.map { $0.string("k")! }, ["entry:2026-06-15", "settings:units"])
+        XCTAssertEqual(rows[0].string("updated_at"), CloudBackup.iso(1_000))      // edit time kept
+        let fake: (String, String) -> String = { k, v in BackupSeal.prefix + k + "|" + String(v.reversed()) }
+        let sealed = BackupSeal.sealRows(rows + [JSONObject([("k", .string("x:1")), ("v", .null), ("deleted", .bool(true))])], fake)
+        XCTAssertTrue(sealed[0].string("v")!.hasPrefix("enc1:entry:2026-06-15|"))
+        XCTAssertFalse(sealed[0].string("v")!.contains("sleep"))
+        XCTAssertNil(sealed[2].string("v"))
+        XCTAssertEqual(BackupSeal.sealRows(sealed, fake), sealed)              // never sealed twice
+        let pulled = [CloudBackup.Row(k: "entry:2026-06-15", v: sealed[0].string("v"), deleted: false, updatedAt: ""),
+                      CloudBackup.Row(k: "settings:units", v: "kg", deleted: false, updatedAt: "")]
+        let opened = BackupSeal.openRows(pulled) { k, v in String(v.dropFirst(BackupSeal.prefix.count + k.count + 1).reversed()) }
+        XCTAssertEqual(opened[0].v, rows[0].string("v"))
+        XCTAssertEqual(opened[1].v, "kg")
+        st.forgetAccount(); XCTAssertNil(st.sealed)
+        XCTAssertNotEqual(BackupSeal.salt(uid: "a"), BackupSeal.salt(uid: "b"))
+    }
 }
+

@@ -40,7 +40,11 @@ extension AppModel {
             backupMessage = "Account backup is off in this test build"; return
         }
         guard let s = c.session, let uid = s.user_id, !backupBusy, cloudAsk == nil else { return }
+        // Encrypted backup needs the key, made from the password at sign in.
+        guard c.backupKey != nil else { backupMessage = "Enter your password to keep backing up"; return }
         if c.backup.uid != uid { await firstLink(uid); return }
+        // A phone that backed up before encryption sends everything again, sealed.
+        if c.backup.sealed != true { var st = c.backup; st.resealAll(records, nowMs: nowMs); c.backup = st }
         backupBusy = true; backupMessage = ""
         defer { backupBusy = false }
         do {

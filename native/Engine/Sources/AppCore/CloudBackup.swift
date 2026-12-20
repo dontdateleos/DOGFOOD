@@ -60,10 +60,21 @@ public enum CloudBackup {
         public var pushedAt: Double?
         /// When the last pass finished (ms): "Last backed up".
         public var at: Double?
+        /// True once every key has gone up encrypted (BackupSeal). nil on phones that backed up
+        /// before encryption: the next pass sends everything again, sealed.
+        public var sealed: Bool?
         public init() {}
 
+        /// resealAll: every backed-up key goes up again on the next push (now encrypted). The
+        /// edit times are kept, so newer edits elsewhere still win.
+        public mutating func resealAll(_ records: RecordBag, nowMs: Double) {
+            for k in records.keys where CloudBackup.synced(k) && ts[k] == nil { ts[k] = Stamp(nowMs, false) }
+            pushedAt = 0
+            sealed = true
+        }
+
         /// Signing out forgets the account, keeps the change list.
-        public mutating func forgetAccount() { uid = nil; pulledAt = nil; pushedAt = nil; at = nil }
+        public mutating func forgetAccount() { uid = nil; pulledAt = nil; pushedAt = nil; at = nil; sealed = nil }
 
         /// Notes the keys whose stored string changed between two sets of records (setItem and
         /// removeItem, when the value is not the same).
@@ -192,5 +203,33 @@ public enum CloudBackup {
             ms -= (z.hasPrefix("+") ? 1 : -1) * mins * 60000
         }
         return ms
+    }
+}
+
+/* Backup encryption. Each row's value is sealed on the phone (AES-GCM, the row's key bound in as
+   associated data) with a key made from the account password (PBKDF2), before it goes up; the
+   server keeps only "enc1:" and the sealed bytes. The key lives in this phone's Keychain. Rows
+   written before encryption are plain and still read; the next pass sends them again sealed.
+   The cryptography itself is CryptoKit in the app (SyncClient); this is the format. */
+public enum BackupSeal {
+    public static let prefix = "enc1:"
+    public static func isSealed(_ v: String) -> Bool { v.hasPrefix(prefix) }
+    /// The PBKDF2 salt: per account, so the same password gives different keys on two accounts.
+    public static func salt(uid: String) -> [UInt8] { Array("uptempo-backup-v1:\(uid)".utf8) }
+    public static let rounds: UInt32 = 310_000
+
+    /// Rows with each live value passed through `seal` (deleted rows carry no value).
+    public static func sealRows(_ rows: [JSONObject], _ seal: (String, String) throws -> String) rethrows -> [JSONObject] {
+        try rows.map { r in
+            guard let k = r.string("k"), let v = r.string("v"), !isSealed(v) else { return r }
+            var o = r; o["v"] = .string(try seal(k, v)); return o
+        }
+    }
+    /// Pulled rows with sealed values opened; plain ones (from before encryption) as they are.
+    public static func openRows(_ rows: [CloudBackup.Row], _ open: (String, String) throws -> String) rethrows -> [CloudBackup.Row] {
+        try rows.map { r in
+            guard let v = r.v, isSealed(v) else { return r }
+            var o = r; o.v = try open(r.k, v); return o
+        }
     }
 }
