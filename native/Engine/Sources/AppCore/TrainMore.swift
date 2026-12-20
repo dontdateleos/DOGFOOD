@@ -30,7 +30,7 @@ public enum TrainMore {
     }
 
     /// The change made to today, said as a row: the deload week first, then a lever accepted from
-    /// a card ("-1 rep", From an accepted recommendation today · Back to as planned).
+    /// a card ("-1 rep", You accepted this today; the row undoes it).
     public static func alertRow(_ t: Today) -> Row? {
         guard let b = t.block, ["strength", "run"].contains(b.string("type") ?? "") else { return nil }
         // A change the app made itself comes first, with its own Undo.
@@ -39,7 +39,7 @@ public enum TrainMore {
             return Row(title: "~50% volume", sub: "Easy week \u{00B7} stop 4-5 reps short of failure", meta: "")
         }
         guard let text = leverText(t.records, today: t.day.today) else { return nil }
-        return Row(title: text, sub: "From an accepted recommendation today \u{00B7} Back to as planned", meta: "")
+        return Row(title: text, sub: "You accepted this today", meta: "")
     }
     /// The lever accepted from a card today (todayAdjustment), said short: "−1 rep" (a true minus), "+5% weight".
     public static func leverText(_ records: RecordBag, today: String) -> String? {
@@ -245,6 +245,35 @@ public enum TrainMore {
     static func inUnits(_ fresh: [AutoAdjust.Fresh], _ t: Today) -> [AutoAdjust.Fresh] {
         let u = Units(t.records)
         return fresh.map { f in var f = f; f.notice = u.text(f.notice); return f }
+    }
+
+    /// A card's buttons: "Check in" / "Not now" on the injury check, "Yes, I was ill" / "No" after a
+    /// break, else "Accept" / "Dismiss".
+    public static func cardButtons(_ type: String) -> (yes: String, no: String) {
+        switch type {
+        case "injury_check": return ("Check in", "Not now")
+        case "return_break": return ("Yes, I was ill", "No")
+        default: return ("Accept", "Dismiss")
+        }
+    }
+
+    /// "left knee" → "Left knee".
+    static func sentenceStart(_ s: String) -> String { s.prefix(1).uppercased() + s.dropFirst() }
+
+    /// The lines a card shows. The injury check's (kept as the old app wrote them, for parity) are
+    /// said short: "Left knee: 4/10, 30 days ago." then "Same today? One tap."
+    public static func shownLines(_ c: Card) -> [String] {
+        guard c.type == "injury_check" else { return c.signals }
+        let re = try? NSRegularExpression(pattern: #"^(.+): last rated (\S+) out of 10(?:,)? (yesterday|\d+ days ago)\.$"#)
+        var out: [String] = []
+        for s in c.signals {
+            if s.hasPrefix("Check opens on that number") { out.append("Same today? One tap."); continue }
+            let ns = s as NSString
+            if let m = re?.firstMatch(in: s, range: NSRange(location: 0, length: ns.length)) {
+                out.append(sentenceStart(ns.substring(with: m.range(at: 1))) + ": " + ns.substring(with: m.range(at: 2)) + "/10, " + ns.substring(with: m.range(at: 3)) + ".")
+            } else { out.append(s) }
+        }
+        return out
     }
 
     static func stack(_ t: Today) -> (cards: [Card], auto: AutoAdjust.Result?) {
@@ -483,7 +512,7 @@ public enum TrainMore {
     public struct InjuryItem: Equatable {
         public var id: String, part: String, last: Int, chips: [Chip]
         public var question: String { "How is the \(part.lowercased()) today?" }
-        public var hint: String { "Outlined is your last rating, \(last). 0 means gone." }
+        public var hint: String { "Starts on your last rating, \(last). 0 means gone." }
     }
     static let redFlagChips: [(k: String, label: String, say: String, re: [String]?)] = [
         ("pop", "Popped, then swelled", "A pop with swelling", nil),

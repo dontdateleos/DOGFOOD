@@ -56,7 +56,7 @@ final class RecoverFuelTests: XCTestCase {
         XCTAssertEqual(h.title, "Charge"); XCTAssertEqual(h.figure, "12 / 100"); XCTAssertEqual(h.button, "See why")
         XCTAssertEqual(h.band, Band.Mark(k: "low", label: "Low"))
         XCTAssertEqual(s.gauge, RecoverScreen.Gauge(value: 12, on: 6, normal: "Your normal ~50", normalAt: 50))
-        XCTAssertEqual(s.insight(.charge), "Go light today.")
+        XCTAssertEqual(s.insight(.charge), "An easy session or rest.")
         XCTAssertEqual(s.rows(.charge), [
             .init(key: "sleep", icon: "moon", title: "Sleep", sub: "7 h last night", value: "80"),
             .init(key: "rhr", icon: "heart", title: "Resting heart rate", sub: "This morning", value: "53 bpm"),

@@ -219,7 +219,9 @@ struct TrainView: View {
                             Text(a.title).studio(16, 500)
                             Text(a.sub).studio(13, 500).fixedSize(horizontal: false, vertical: true)
                         }
-                        Spacer(minLength: 0)
+                        Spacer(minLength: 8)
+                        // The row's action, said as one.
+                        LinkLabel("Undo")
                     }
                     .foregroundStyle(theme.ink)
                     .padding(.vertical, 6).frame(minHeight: 44)
@@ -276,7 +278,7 @@ struct TrainView: View {
         VStack(alignment: .leading, spacing: 0) {
             Rule(theme: theme)
             Text(Words.stored(c.title)).studio(30, 300, tracking: -1.2).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 18)
-            ForEach(Array(c.signals.enumerated()), id: \.offset) { _, sg in
+            ForEach(Array(TrainMore.shownLines(c).enumerated()), id: \.offset) { _, sg in
                 Text(Self.bolded(sg)).studio(17, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
             }
             if c.profileLink {
@@ -291,9 +293,9 @@ struct TrainView: View {
                     // A report is not a recommendation: Done closes it and keeps nothing.
                     PillButton(title: "Done", theme: theme, size: .compact) { withAnimation(Motion.sheetOut.animation) { _ = doneReviews.insert(c.title) } }
                 } else {
-                PillButton(title: c.type == "return_break" ? "Yes, I was ill" : "Accept", theme: theme, size: .compact) { decide(c, accepted: true) }
+                PillButton(title: Self.yesWord(c.type), theme: theme, size: .compact) { decide(c, accepted: true) }
                 Button { decide(c, accepted: false) } label: {
-                    Text(c.type == "return_break" ? "NO" : "DISMISS").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
+                    Text(Self.noWord(c.type).uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
                         .padding(.horizontal, 22).frame(height: 38)
                         .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).contentShape(Capsule())
                 }
@@ -303,6 +305,10 @@ struct TrainView: View {
             .padding(.top, 16)
         }
     }
+
+    /// A card's two buttons say what they do: the injury check opens the check; a break asks if you were ill.
+    static func yesWord(_ type: String) -> String { TrainMore.cardButtons(type).yes }
+    static func noWord(_ type: String) -> String { TrainMore.cardButtons(type).no }
 
     // MARK: the watch card and the test-due card (AppCore TrainPrompts)
 

@@ -215,12 +215,13 @@ struct InjuryCheckSheet: View {
             if picks.indices.contains(i) { picks[i] = v }
         }
         .padding(.top, 12)
-        Text(it.hint).studio(11, 500).foregroundStyle(theme.ink).padding(.top, 8)
+        Text(it.hint).studio(12, 500).foregroundStyle(theme.dim).padding(.top, 8)
+        Text("ANY OF THESE?").kicker().foregroundStyle(theme.dim).padding(.top, 20)
         FlowChips(chips: it.chips.map(\.label), on: onLabels(i, it), theme: theme) { label in
             guard flags.indices.contains(i), let c = it.chips.first(where: { $0.label == label }) else { return }
             if let k = flags[i].firstIndex(of: c.key) { flags[i].remove(at: k) } else { flags[i].append(c.key) }
         }
-        .padding(.top, 12)
+        .padding(.top, 10)
     }
 
     private func onLabels(_ i: Int, _ it: TrainMore.InjuryItem) -> Set<String> {

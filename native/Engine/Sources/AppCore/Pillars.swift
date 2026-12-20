@@ -496,7 +496,7 @@ public enum Band {
     static let say: [String: [String: (String, String, String)]] = [
         "charge": ["strong": ("Ready to push", "You are well recovered.", "good"), "good": ("Good to go", "A bit above your normal.", "good"),
                    "normal": ("On track", "A normal day for you.", ""), "below": ("Ease into it", "Keep it controlled.", "warn"),
-                   "low": ("Back off today", "Go light today.", "low")],
+                   "low": ("Back off today", "An easy session or rest.", "low")],
         "sleep": ["strong": ("Well rested", "A full night.", "good"), "good": ("Rested", "A decent night.", "good"),
                   "normal": ("A bit short", "A little under a full night.", ""), "below": ("Short night", "One short night costs little.", "warn"),
                   "low": ("Very short night", "Keep today easy if it feels heavy.", "low")],

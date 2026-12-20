@@ -170,7 +170,7 @@ struct SkillSheet: View {
                     HStack(spacing: 14) {
                         Text(sheet.title).studio(30, 300, tracking: -1.5).lineLimit(1).minimumScaleFactor(0.7)
                         if !sheet.tier.isEmpty {
-                            Text(sheet.tier).studio(30, 500, tracking: -1.5).padding(.horizontal, 10).lineBox(42)
+                            Text(sheet.tier).studio(30, 300, tracking: -1.5).padding(.horizontal, 10).lineBox(42)
                                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
                         }
                         Spacer(minLength: 8)
@@ -222,7 +222,10 @@ struct SkillSheet: View {
                 }
             }
             .padding(.top, 26)
-            note(sheet.note, theme).padding(.top, 9)
+            // "Tick the hardest level you can do" and "1 of 2 skills active": two facts, two lines.
+            ForEach(Array(sheet.note.components(separatedBy: " \u{00B7} ").enumerated()), id: \.offset) { i, line in
+                note(line, theme).padding(.top, i == 0 ? 9 : 4)
+            }
             if let a = sheet.aside { note(a, theme).padding(.top, 8) }
             if let d = sheet.deloadNote { note(d, theme).padding(.top, 8) }
             if let p = sheet.progress { progress(p, theme).padding(.top, 16) }
@@ -236,8 +239,13 @@ struct SkillSheet: View {
                 .frame(width: 30, height: 30)
                 .background(Circle().fill(current ? theme.ink : Color.clear))
                 .frame(width: 34)
-            (Text(r.text) + Text(r.target.map { " " + $0 } ?? "")).studio(16, 500, tracking: -0.64)
-                .fixedSize(horizontal: false, vertical: true)
+            // The level's name, then its dose on a quieter line of its own.
+            VStack(alignment: .leading, spacing: 2) {
+                Text(r.text).studio(16, 500, tracking: -0.64).fixedSize(horizontal: false, vertical: true)
+                if let t = r.target, !t.isEmpty {
+                    Text(app.units.dose(t)).studio(13, 400).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true)
+                }
+            }
             Spacer(minLength: 0)
         }
         .foregroundStyle(theme.ink).padding(.vertical, 4).frame(minHeight: 46)

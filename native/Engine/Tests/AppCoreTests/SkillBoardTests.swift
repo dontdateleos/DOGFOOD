@@ -29,7 +29,7 @@ final class SkillBoardTests: XCTestCase {
             "4 Deep squat, heels down 2x60s", "5 Active deep squat, loaded 2-3x20-30s",
         ])
         XCTAssertEqual(s.note, "Tick the hardest level you can do \u{00B7} 1 of 2 skills active")
-        XCTAssertEqual(s.aside, "your assessment: ankles 3/5")
+        XCTAssertEqual(s.aside, "Your assessment: ankles 3/5")
         XCTAssertNil(s.deloadNote)
         let p = s.progress!
         XCTAssertEqual(p.shown, "L3/5"); XCTAssertEqual(p.fill, 0.6)
@@ -37,7 +37,7 @@ final class SkillBoardTests: XCTestCase {
         XCTAssertEqual(p.note, "0 of ~5 min/week \u{2014} under the useful dose")
         XCTAssertNil(p.subBar); XCTAssertNil(p.advance)
         let pike = b.sheet("pike")!
-        XCTAssertEqual(pike.aside, "your assessment: hamstrings 2/5")
+        XCTAssertEqual(pike.aside, "Your assessment: hamstrings 2/5")
         XCTAssertEqual(pike.activeLabel, "Work on Pike Fold"); XCTAssertNil(pike.progress)
         XCTAssertEqual(pike.rungs[1].text + " " + (pike.rungs[1].target ?? ""), "Standing toe touch 2x8-10 active straight-leg raises, or 2x20-30s seated pike compression")
     }

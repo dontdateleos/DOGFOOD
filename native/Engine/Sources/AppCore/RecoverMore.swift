@@ -153,7 +153,7 @@ extension RecoverScreen {
                 if !l.isEmpty { lines.append(l) }
             }
         }
-        if let l = TrainMore.leverText(records, today: today) { lines.append(l + " from a card you accepted") }
+        if let l = TrainMore.leverText(records, today: today) { lines.append(l + ", accepted today") }
         let low = ["low", "below"].contains(band?.k ?? "")
         guard low || !lines.isEmpty else { return nil }
         if blocks.isEmpty {
@@ -196,10 +196,12 @@ extension RecoverScreen {
         for (o, sev) in hurt.prefix(3) {
             let raw = (o.string("part") ?? "").trimmingCharacters(in: .whitespaces)
             let part = raw.isEmpty ? "Injury" : raw.prefix(1).uppercased() + raw.dropFirst()
-            let checked = o.string("confirmedOn") == day.today
-            let since = o.string("date").map { Day.between($0, day.today) } ?? 0
-            let sub = (checked ? "Checked today" : "How is it today? Tap to rate") + (since > 0 ? " \u{00B7} \(since) day\(since == 1 ? "" : "s")" : "")
-            out.append(BodyRow(key: "injury:\(o.string("id") ?? part)", title: part, sub: sub, value: "\(Int(JS.round(sev)))/10", link: .injuryCheck))
+            // The rating you last gave and when, as the Train card and the check itself say it (the
+            // decayed estimate only orders the rows).
+            let rated = (o.string("confirmedOn") ?? o.string("date")).map { Day.between($0, day.today) } ?? 0
+            let sub = rated <= 0 ? "Rated today" : "Rated " + (rated == 1 ? "yesterday" : "\(rated) days ago") + " \u{00B7} tap to check"
+            let last = Int(JS.round(o.number("initialSeverity") ?? sev))
+            out.append(BodyRow(key: "injury:\(o.string("id") ?? part)", title: part, sub: sub, value: "\(last)/10", link: .injuryCheck))
         }
         if hurt.count > 3 { out[out.count - 1].sub += " \u{00B7} \(hurt.count - 3) more" }
         out.append(hurt.isEmpty

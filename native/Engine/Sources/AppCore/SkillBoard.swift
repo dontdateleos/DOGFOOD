@@ -258,7 +258,7 @@ public struct SkillBoard {
         if rated.isEmpty { return "not assessed yet" }
         let parts = rated.map { "\($0) \(JS.str(scores.number($0)!))/5" }.joined(separator: ", ")
         let topped = rated.allSatisfy { scores.number($0)! >= 5 }
-        return "your assessment: \(parts)\(topped ? " \u{2014} already at the top of what the test measures" : "")"
+        return "Your assessment: \(parts)\(topped ? " \u{2014} already at the top of what the test measures" : "")"
     }
 
     /// sameMovementNote: two active strength skills of one movement pattern.

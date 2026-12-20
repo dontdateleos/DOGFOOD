@@ -54,3 +54,12 @@ final class DevicesAboutTests: XCTestCase {
         XCTAssertEqual(SettingsScreen.versionLine(short: "2026.11.30", build: "412"), "2026.11.30 \u{00B7} build 412")
     }
 }
+
+final class CardWordsTests: XCTestCase {
+    func testCardButtonsSayWhatTheyDo() {
+        XCTAssertEqual(TrainMore.cardButtons("injury_check").yes, "Check in")
+        XCTAssertEqual(TrainMore.cardButtons("injury_check").no, "Not now")
+        XCTAssertEqual(TrainMore.cardButtons("return_break").yes, "Yes, I was ill")
+        XCTAssertEqual(TrainMore.cardButtons("deload").no, "Dismiss")
+    }
+}

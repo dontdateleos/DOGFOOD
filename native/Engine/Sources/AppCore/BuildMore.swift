@@ -27,7 +27,7 @@ public struct BlockWeek: Equatable {
     public let title: String
     public let average: Int?
     public let averageTone: Tone?
-    /// "average from 3 workouts", "Still to come" or "No scored workouts yet".
+    /// "average score, 3 sessions", "Still to come" or "Fills in as you log sessions".
     public let summary: String
     /// "2 of 3 planned done".
     public let kept: String?
@@ -78,7 +78,7 @@ public struct BlockWeek: Equatable {
         title = "Week \(w)" + (dl ? " \u{00B7} easy week" : "")
         average = avg
         averageTone = avg.map(Self.tone)
-        summary = avg != nil ? "average from \(scores.count) session\(scores.count == 1 ? "" : "s")" : (first > today ? "Still to come" : "Fills in as you log sessions")
+        summary = avg != nil ? "average score, \(scores.count) session\(scores.count == 1 ? "" : "s")" : (first > today ? "Still to come" : "Fills in as you log sessions")
         self.kept = planned > 0 ? "\(kept) of \(planned) planned done" : nil
         self.rows = rows
     }

@@ -20,9 +20,9 @@ final class RecoverMoreTests: XCTestCase {
         XCTAssertEqual(s.help?.driver, "fitFatigue")
         XCTAssertEqual(s.help?.title, "An easy day")
         XCTAssertEqual(s.help?.link, .train)
-        XCTAssertEqual(s.session, .init(title: "Full body", lines: ["Charge low", "\u{2212}1 rep from a card you accepted", "Weights down 3.8% for today\u{2019}s Charge"]))
+        XCTAssertEqual(s.session, .init(title: "Full body", lines: ["Charge low", "\u{2212}1 rep, accepted today", "Weights down 3.8% for today\u{2019}s Charge"]))
         XCTAssertEqual(s.body.map(\.title), ["Left knee", "Log an injury", "Mobility routine"])
-        XCTAssertEqual(s.body.map(\.value), ["3/10", "", ""])
+        XCTAssertEqual(s.body.map(\.value), ["4/10", "", ""])
         XCTAssertEqual(s.body.map(\.link), [.injuryCheck, .injuryLog, .mobility])
         XCTAssertEqual(s.body[2].sub, "Gentle range of motion for the left knee")
     }
@@ -102,8 +102,8 @@ final class RecoverMoreTests: XCTestCase {
             ("weekplan:2026-06-17:pm", #"{"type":"mobility"}"#)])
         let b = RecoverScreen.body(records: r, day: Self.day, muscleFatigue: false)
         XCTAssertEqual(b.map(\.title), ["Lower back", "Log an injury", "Mobility"])
-        XCTAssertEqual(b[0].sub, "Checked today \u{00B7} 7 days")
-        XCTAssertEqual(b[0].value, "5/10")
+        XCTAssertEqual(b[0].sub, "Rated today")
+        XCTAssertEqual(b[0].value, "6/10")
         XCTAssertEqual(b[2], .init(key: "mobility", title: "Mobility", sub: "Planned today", value: "", link: .mobility))
         // Nothing planned: a routine for the injured area.
         let noPlan = RecordBag(r.keys(prefix: "injury:").map { (key: $0, value: r[$0]!) })

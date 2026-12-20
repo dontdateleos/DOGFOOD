@@ -625,11 +625,12 @@ struct BlockWeekSheet: View {
                                         TypeIcon(type: bt.kind == "strength" ? "kettlebell" : bt.kind).frame(width: 16, height: 16)
                                         Text(bt.text).studio(13, 500)
                                         Spacer(minLength: 6)
-                                        if let sc = bt.score { score(sc, 11, theme).frame(height: 19) }
+                                        if let sc = bt.score { score(sc, 11, theme, label: true).frame(height: 19) }
                                     }
                                     .opacity(bt.state == "missed" ? 0.55 : 1)
                                 }
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         Spacer(minLength: 0)
                     }
@@ -643,8 +644,9 @@ struct BlockWeekSheet: View {
         .ignoresSafeArea(edges: .bottom)
     }
 
-    private func score(_ v: Int, _ size: CGFloat, _ theme: Theme) -> some View {
-        Text("\(v)").studio(size, 500).foregroundStyle(theme.ink).padding(.horizontal, size > 12 ? 10 : 7)
+    /// A session's score in a pill; on a day's row it says what it is ("Score 41").
+    private func score(_ v: Int, _ size: CGFloat, _ theme: Theme, label: Bool = false) -> some View {
+        Text(label ? "Score \(v)" : "\(v)").studio(size, 500).foregroundStyle(theme.ink).padding(.horizontal, size > 12 ? 10 : 7)
             .frame(maxHeight: .infinity)
             .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
     }

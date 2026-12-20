@@ -23,7 +23,7 @@ final class BuildMoreTests: XCTestCase {
         let w1 = week("2026-06-01", 1)
         XCTAssertEqual(w1.title, "Week 1")
         XCTAssertEqual(w1.average, 41); XCTAssertEqual(w1.averageTone, .ok)
-        XCTAssertEqual(w1.summary, "average from 1 session")
+        XCTAssertEqual(w1.summary, "average score, 1 session")
         XCTAssertNil(w1.kept)
         XCTAssertEqual(flat(w1), "1 Mon | Rest | 2 Tue | Rest | 3 Wed | Rest | 4 Thu | Lift | 5 Fri | Rest | 6 Sat | Lift | 7 Sun | Run 41")
         let w2 = week("2026-06-08", 2)
