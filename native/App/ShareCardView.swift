@@ -82,7 +82,7 @@ struct ShareCardPreview: View {
     var body: some View {
         VStack(spacing: 0) {
             if let d = ShareCardArt.png(card, black: app.theme.mode == .black), let ui = UIImage(data: d) {
-                Image(uiImage: ui).resizable().aspectRatio(contentMode: .fit).frame(width: 390)
+                Image(uiImage: ui).resizable().aspectRatio(contentMode: .fit).frame(maxWidth: 390)
             }
             Spacer(minLength: 0)
         }

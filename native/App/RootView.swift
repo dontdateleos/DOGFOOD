@@ -446,8 +446,20 @@ struct TabHeader: View {
                 .accessibilityLabel(dateLine).accessibilityHidden(dateLine.isEmpty)
             // Sample data on: "Sample data · Clear" under the date, on every tab.
             if app.sampleOn { SampleBadge(words: words).offset(x: 80, y: 33) }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        // The tab's name and settings are measured from the right edge (62 and 9 pt in at 390),
+        // so they sit at the edge on every width.
+        .overlay(alignment: .topTrailing) { trailing(words) }
+        // The header is laid out to the point, so it stays at the default text size (VoiceOver reads it).
+        .dynamicTypeSize(.large)
+        .frame(height: 58, alignment: .topLeading)
+    }
+
+    private func trailing(_ words: Color) -> some View {
+        ZStack(alignment: .topTrailing) {
             Text(tab.mark.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(words)
-                .frame(width: 228, alignment: .trailing).offset(x: 100, y: 12.5)
+                .frame(width: 228, alignment: .trailing).padding(.trailing, 62).offset(y: 12.5)
                 .accessibilityLabel(tab.label).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier(tab.mark.uppercased())   // the tap check finds the page by "03 — RECOVER"
             Button { app.settingsPath = []; app.settingsOpen = true } label: {
@@ -459,11 +471,8 @@ struct TabHeader: View {
             }
             .buttonStyle(.studio)
             .accessibilityLabel("Settings")
-            .offset(x: 337, y: 1)
+            .padding(.trailing, 9).offset(y: 1)
         }
-        // The header is laid out to the point, so it stays at the default text size (VoiceOver reads it).
-        .dynamicTypeSize(.large)
-        .frame(width: 390, height: 58, alignment: .topLeading)
     }
 }
 

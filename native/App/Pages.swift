@@ -30,11 +30,7 @@ struct BigPage<Content: View>: View {
           ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    ZStack(alignment: .topLeading) {
-                        RoundIconButton(kind: .back, theme: theme, action: back).offset(x: 14, y: 12)
-                        LogoMark().fill(theme.ink).frame(width: 46, height: 28).offset(x: 324, y: 9).accessibilityHidden(true)
-                    }
-                    .frame(width: 390, height: 58, alignment: .topLeading)
+                    BigPageTop(theme: theme, back: back)
                     BigPageTitle(theme: theme, title: title, subtitle: subtitle)
                     content()
                     Spacer(minLength: 28)
@@ -68,7 +64,7 @@ struct BigPageTitle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title).studio(size, 300, tracking: -size * 0.04).foregroundStyle(theme.ink).lineLimit(2).minimumScaleFactor(0.7)
-                .lineSpacing(-size * 0.2).frame(width: 340, alignment: .leading).accessibilityAddTraits(.isHeader)
+                .lineSpacing(-size * 0.2).frame(maxWidth: 340, alignment: .leading).accessibilityAddTraits(.isHeader)
                 .padding(.leading, gutter - 1).padding(.top, 3)
             if let s = subtitle {
                 Text(s.uppercased()).studio(11, 500, tracking: 1.0).lineSpacing(2).foregroundStyle(theme.ink)
@@ -83,11 +79,16 @@ struct BigPageTop: View {
     let theme: Theme
     let back: () -> Void
     var body: some View {
+        // The mark 20 pt in from the right edge, whatever the phone's width (390 at the reference).
         ZStack(alignment: .topLeading) {
             RoundIconButton(kind: .back, theme: theme, action: back).offset(x: 14, y: 12)
-            LogoMark().fill(theme.ink).frame(width: 46, height: 28).offset(x: 324, y: 9).accessibilityHidden(true)
+            LogoMark().fill(theme.ink).frame(width: 46, height: 28)
+                .padding(.top, 9).padding(.trailing, 20)
+                .frame(maxWidth: .infinity, alignment: .topTrailing)
+                .accessibilityHidden(true)
         }
-        .frame(width: 390, height: 58, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(height: 58, alignment: .topLeading)
     }
 }
 

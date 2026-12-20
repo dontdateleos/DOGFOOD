@@ -423,8 +423,9 @@ struct TrainView: View {
         // On the full pink of the first run in Black the band colour would vanish: ink there.
         DaySeg(theme: theme, tab: .train, week: Binding(get: { app.trainWeek }, set: { app.trainWeek = $0 }),
                edge: theme.mode == .black && firstRun ? theme.ink : nil)
-            .padding(.leading, 258)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // At the right gutter, as on the other tabs (258 from the left at 390).
+            .padding(.trailing, gutter)
+            .frame(maxWidth: .infinity, alignment: .trailing)
     }
 
     private func hero(_ s: TrainScreen, _ theme: Theme) -> some View {

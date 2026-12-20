@@ -195,6 +195,11 @@ struct RecoverView: View {
 
     /// Fifty ticks, every fifth tall, ink up to the charge; 0, your normal and 100 under them.
     private func gauge(_ g: RecoverScreen.Gauge, on: Int, _ theme: Theme) -> some View {
+        // 340 pt at the reference width; narrower phones (375) get the room there is.
+        GeometryReader { geo in gaugeBody(g, on: on, width: min(340, geo.size.width), theme) }
+            .frame(height: 39.4)
+    }
+    private func gaugeBody(_ g: RecoverScreen.Gauge, on: Int, width: CGFloat, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .bottom, spacing: 0) {
                 ForEach(0..<50, id: \.self) { i in
@@ -202,15 +207,15 @@ struct RecoverView: View {
                     Rectangle().fill(theme.ink).frame(width: 4.8, height: (i + 1) % 5 == 0 ? 22 : 13).opacity(i < on ? 1 : 0.22)
                 }
             }
-            .frame(width: 340, height: 22)
+            .frame(width: width, height: 22)
             ZStack(alignment: .topLeading) {
                 Text("0").offset(x: 0)
                 if let n = g.normal {
-                    Text(n.uppercased()).fixedSize().frame(width: 200).offset(x: 340 * g.normalAt / 100 - 100)
+                    Text(n.uppercased()).fixedSize().frame(width: 200).offset(x: width * g.normalAt / 100 - 100)
                 }
-                Text("100").frame(width: 340, alignment: .trailing)
+                Text("100").frame(width: width, alignment: .trailing)
             }
-            .font(Inter.font(9.5, 500)).frame(width: 340, height: 11.4, alignment: .topLeading).foregroundStyle(theme.ink)
+            .font(Inter.font(9.5, 500)).frame(width: width, height: 11.4, alignment: .topLeading).foregroundStyle(theme.ink)
         }
     }
 }
