@@ -153,7 +153,7 @@ struct TrainView: View {
         .animation(Motion.collapse.animation, value: show)
     }
 
-    /// The strip past the end of Today: a tap or a drag either way opens the log sheet.
+    /// The strip past the end of Today: a tap or a pull up opens the log sheet.
     @ViewBuilder private func logStrip(_ theme: Theme) -> some View {
         if let strip = TrainMore.strip(app.today) {
             // On the left, clear of the floating button on the same line (.log-strip-word).
@@ -161,7 +161,9 @@ struct TrainView: View {
                 .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading).contentShape(Rectangle())
                 .onTapGesture { app.openLogAnySlot() }
                 .accessibilityLabel(strip).accessibilityAddTraits(.isButton)
-                .gesture(DragGesture(minimumDistance: 10).onEnded { g in if abs(g.translation.height) > 46 { Haptics.play(.thud); app.openLogAnySlot() } })
+                // Alongside the scroll (never instead of it): a pull up past the end opens the log; a
+                // drag down from here just scrolls back up.
+                .simultaneousGesture(DragGesture(minimumDistance: 10).onEnded { g in if g.translation.height < -46 { Haptics.play(.thud); app.openLogAnySlot() } })
                 .padding(.horizontal, gutter).padding(.top, 40)
         }
     }

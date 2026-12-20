@@ -676,14 +676,17 @@ struct InjuryPlanSheet: View {
                 .scrollBounceBehavior(.basedOnSize)
                 PillButton(title: offer.button, theme: theme, size: .wide) { finish(offer.swaps > 0 ? "apply" : "ok") }
                     .padding(.top, 26)
-                Button { finish("no") } label: {
-                    Text("Not now".uppercased()).studio(10, 500).foregroundStyle(theme.ink)
-                        .frame(maxWidth: .infinity).frame(height: 42)
-                        .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
+                    // Alone (no swaps), it keeps the space under it that Not now would have had.
+                    .padding(.bottom, offer.swaps > 0 ? 0 : 22)
+                if offer.swaps > 0 {
+                    Button { finish("no") } label: {
+                        Text("Not now".uppercased()).studio(10, 500).foregroundStyle(theme.ink)
+                            .frame(maxWidth: .infinity).frame(height: 42)
+                            .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
+                    }
+                    .buttonStyle(.studioPill)
+                    .padding(.top, 16).padding(.bottom, 22)
                 }
-                .buttonStyle(.studioPill)
-                .padding(.top, 16).padding(.bottom, 22)
-                .opacity(offer.swaps > 0 ? 1 : 0).frame(height: offer.swaps > 0 ? nil : 0)
             }
             .padding(.horizontal, gutter)
             .background(alignment: .top) {
