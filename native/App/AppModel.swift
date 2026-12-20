@@ -452,6 +452,7 @@ final class AppModel {
             let r = try StoreImporter(context: container.mainContext).importBackup(file, source: "file")
             reload()
             noteBackup(Array(Set(before.keys).union(records.keys)), before: before)
+            afterReplace()
             return "Restored \(r.imported) item\(r.imported == 1 ? "" : "s")"
         } catch { container.mainContext.rollback(); reload(); return "That file could not be restored" }
     }
@@ -497,6 +498,19 @@ final class AppModel {
         // And the coach's bookkeeping (signed out, nothing more is sent).
         coachTask?.cancel(); coachKeys = nil; coachMessage = ""
         saveCoach(PersonalSync.State())
+        afterReplace()
+    }
+
+    /// Everything on the phone replaced (Restore, Start fresh): a session in progress, its rest and
+    /// the reminders built from the old data go; the widget and the reminders are worked out again.
+    func afterReplace() {
+        logOpen = false
+        logRest = nil
+        logOpenedAt = [:]
+        LiveSession.end()
+        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+        NativeBridge.refresh(self, now: true)
+        Reminders.shared.scheduleWeekRecap(records)
     }
 
     func reload() {
@@ -861,7 +875,14 @@ final class AppModel {
                 }
             } else if let r = byKey[key] { ctx.delete(r) }
         }
-        try? ctx.save()
+        do { try ctx.save() }
+        catch {
+            // Not saved: what is on screen goes back to what the store holds, and it says so.
+            ctx.rollback()
+            Self.log.error("store save failed: \(error.localizedDescription, privacy: .public)")
+            showToast("Could not save that change. Try again.")
+            return
+        }
         // The records as the store now holds them: the keys written read back, the rest as they were
         // (what reload() would give, without parsing every record again).
         let after = (try? ctx.fetch(FetchDescriptor<StoredRecord>(predicate: #Predicate<StoredRecord> { keys.contains($0.key) }))) ?? []

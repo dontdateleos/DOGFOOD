@@ -36,6 +36,9 @@ struct SettingsView: View {
     @State private var restoreURL: URL? = nil
     /// Legal's open folds ("Terms", "Privacy policy") and the notes opened past "Read more".
     @State private var folds: Set<String> = []
+    /// A restore or a sign-in under way: a spinner, and the buttons wait.
+    @State private var restoring = false
+    @State private var signingIn = false
 
     var body: some View {
         let theme = app.theme
@@ -61,6 +64,7 @@ struct SettingsView: View {
         // An opened section slides 44 pt in from the side it opens to (340 ms).
         .sectionSlide(depth: app.settingsPath.count)
         .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
+        .overlay { if restoring { BusyOverlay(text: "Restoring\u{2026}", theme: theme) } }
         .fileExporter(isPresented: $exporting, document: exportDoc, contentType: .json, defaultFilename: "dogfood-backup-\(app.day.today).json") { r in
             if case .success = r { app.lastExportMs = app.day.nowMs; show("Exported") }
         }
@@ -71,7 +75,7 @@ struct SettingsView: View {
             restoreURL = url
         }
         .confirmationDialog(RestoreUndo.title, isPresented: Binding(get: { restoreURL != nil }, set: { if !$0 { restoreURL = nil } }), titleVisibility: .visible) {
-            Button("Restore") { if let u = restoreURL { restoreURL = nil; show(app.importBackup(u)) } }
+            Button("Restore") { if let u = restoreURL { restoreURL = nil; restore(u) } }
             Button("Cancel", role: .cancel) { restoreURL = nil }
         } message: { Text(RestoreUndo.message) }
         .confirmationDialog("Start fresh?", isPresented: $confirmFresh, titleVisibility: .visible) {
@@ -562,6 +566,18 @@ struct SettingsView: View {
         }
     }
 
+    /// Restore: the spinner is drawn first (the import runs on the main thread), then the file goes in.
+    private func restore(_ u: URL) {
+        guard !restoring else { return }
+        restoring = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(80))
+            let say = app.importBackup(u)
+            restoring = false
+            show(say)
+        }
+    }
+
     /// Back up now: says "Backed up" only for a pass that ran; one already going is left to finish.
     private func backUpNow() {
         guard !app.backupBusy else { show("Already backing up"); return }
@@ -707,4 +723,23 @@ struct BackupDocument: FileDocument {
     init(data: Data) { self.data = data }
     init(configuration: ReadConfiguration) throws { data = configuration.file.regularFileContents ?? Data() }
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }
+}
+
+/// A spinner over the page while something that takes a moment runs.
+struct BusyOverlay: View {
+    let text: String
+    let theme: Theme
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.25).ignoresSafeArea()
+            VStack(spacing: 12) {
+                ProgressView().tint(theme.ink)
+                Text(text).studio(13, 500).foregroundStyle(theme.ink)
+            }
+            .padding(.horizontal, 26).padding(.vertical, 20)
+            .background(RoundedRectangle(cornerRadius: 16).fill(theme.paper))
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.updatesFrequently)
+    }
 }
