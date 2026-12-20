@@ -103,7 +103,7 @@ final class TrackPagesTests: XCTestCase {
     func testWorkoutEdit() {
         let key = WorkoutPage(records: Self.records, date: "2026-06-15", timestamp: nil)!.key
         var e = WorkoutEdit(records: Self.records, key: key)!
-        XCTAssertEqual(e.title, "Edit lower")
+        XCTAssertEqual(e.title, "Edit Lower")
         XCTAssertEqual(e.lifts.map { [$0.name, $0.sets, $0.reps, $0.kg] }, [["Back Squat", "4", "5", "105"], ["Farmer Carry", "3", "1", "32,32,30"]])
         e.lifts[0].reps = "6,5,5,4"; e.lifts[0].kg = "100"; e.notes = "Heavy"
         guard case .success(let v) = e.save(content: Self.content), let o = v.object else { return XCTFail() }

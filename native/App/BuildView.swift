@@ -837,7 +837,7 @@ struct ProgramView: View {
                 Button { edit { $0.multiSessionOk.toggle() } } label: {
                     HStack(spacing: 20) {
                         TickCircle(on: setup.multiSessionOk, theme: theme)
-                        Text("TWO SESSIONS ON ONE DAY IS FINE").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
+                        Text("Two sessions on one day is fine").studio(13, 500).foregroundStyle(theme.ink)
                     }
                 }
                 .buttonStyle(.studio)

@@ -143,7 +143,7 @@ struct SettingsView: View {
         page("Notifications", theme) {
             VStack(alignment: .leading, spacing: 0) {
                 Rule(theme: theme)
-                toggle("Session reminders", "7:00 on days with a session.", s.workoutReminders, theme) {
+                toggle("Session reminders", "07:00 on days with a session.", s.workoutReminders, theme) {
                     // As the web's toggle: turning it on asks for notifications, and it stays on
                     // only if they are allowed; on, the next week's 7:00 nudges are scheduled (ReminderTimes.workouts).
                     let want = !s.workoutReminders
@@ -174,7 +174,7 @@ struct SettingsView: View {
     private func toggle(_ title: String, _ note: String, _ on: Bool, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: tap) {
-                HStack(spacing: 18) { TickCircle(on: on, theme: theme); Text(title).studio(14, 500).foregroundStyle(theme.ink) }
+                HStack(spacing: 18) { TickCircle(on: on, theme: theme); Text(title).studio(13, 500).foregroundStyle(theme.ink) }
             }
             .buttonStyle(.studio).accessibilityAddTraits(on ? [.isSelected] : []).padding(.top, 14)
             Text(note).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 26)

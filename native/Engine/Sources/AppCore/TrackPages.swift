@@ -557,7 +557,7 @@ public struct WorkoutEdit: Equatable {
         }
     }
 
-    public var title: String { "Edit " + WorkoutPage.title(original).lowercased() }
+    public var title: String { "Edit " + WorkoutPage.title(original) }
 
     /// SET_LIST_SEP: commas, spaces, slashes and dashes.
     static func parts(_ raw: String) -> [Double] {
