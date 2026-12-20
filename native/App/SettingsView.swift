@@ -167,7 +167,7 @@ struct SettingsView: View {
             Button(action: tap) {
                 HStack(spacing: 18) { TickCircle(on: on, theme: theme); Text(title).studio(14, 500).foregroundStyle(theme.ink) }
             }
-            .buttonStyle(.studio).padding(.top, 14)
+            .buttonStyle(.studio).accessibilityAddTraits(on ? [.isSelected] : []).padding(.top, 14)
             Text(note).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 26)
         }
     }
@@ -250,6 +250,7 @@ struct SettingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.studio)
+        .accessibilityAddTraits(on ? [.isSelected] : [])
     }
 
     // MARK: Body metrics, Apple Health, Account & backup

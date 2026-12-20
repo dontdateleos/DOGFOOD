@@ -63,6 +63,7 @@ struct BuildView: View {
                         HStack(spacing: 12) {
                             RoundedRectangle(cornerRadius: 2.5).fill(theme.paper).frame(width: 12.5, height: 12.5)
                                 .overlay(Rectangle().fill(theme.ink).frame(width: 5, height: 1.6).offset(y: -1.5))
+                                .accessibilityHidden(true)
                             Text("Body guide").studio(14, 500).foregroundStyle(theme.paper)
                         }
                         .padding(.leading, 16).padding(.trailing, 14).frame(height: 40)
@@ -121,7 +122,11 @@ struct BuildView: View {
             Text(title.uppercased()).studio(11, 500, tracking: 1.32)
             Spacer(minLength: 8)
             if let link, let action {
-                Button(action: action) { Text(link.uppercased() + " \u{203A}").studio(11, 500, tracking: 1.1) }.buttonStyle(.studio)
+                Button(action: action) {
+                    Text(link.uppercased() + " \u{203A}").studio(11, 500, tracking: 1.1)
+                        .padding(.vertical, 14).padding(.horizontal, 6).contentShape(Rectangle()).padding(.vertical, -14).padding(.horizontal, -6)
+                }
+                .buttonStyle(.studio).accessibilityLabel("\(link) \(title.lowercased())")
             }
         }
         .foregroundStyle(theme.ink).padding(.top, 44).padding(.bottom, 13)
@@ -386,7 +391,7 @@ struct BuildView: View {
                                 Text(t.sub).studio(13, 500).opacity(0.85).lineLimit(2)
                             }
                             Spacer(minLength: 8)
-                            Text(t.value.uppercased()).studio(12, 500, tracking: 1.2).padding(.horizontal, 12).frame(height: 34)
+                            Text(t.value.uppercased()).studio(12, 500, tracking: 1.2).padding(.horizontal, 12).lineBox(34)
                                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.3), lineWidth: 1))
                         }
                         .foregroundStyle(theme.ink).padding(.vertical, 12)
@@ -634,6 +639,7 @@ struct WeightSheetView: View {
                             kg = toFixed(JS.round((base + d) * 10) / 10, 1)
                         } label: {
                             Text((d > 0 ? "+" : "\u{2212}") + String(format: "%.1f", abs(d))).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                                .accessibilityLabel((d > 0 ? "Add " : "Take off ") + String(format: "%.1f", abs(d)) + " kilograms")
                                 .frame(maxWidth: .infinity).frame(height: 44)
                                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
                                 .contentShape(Capsule())
@@ -761,8 +767,11 @@ struct ProgramView: View {
                                 TickCircle(on: setup.days.contains(d), theme: theme)
                                 Text(d.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
                             }
+                            .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
                         }
                         .buttonStyle(.studio)
+                        .accessibilityLabel(d)
+                        .accessibilityAddTraits(setup.days.contains(d) ? [.isSelected] : [])
                     }
                 }
                 .padding(.leading, 6).padding(.top, 30)
@@ -781,7 +790,10 @@ struct ProgramView: View {
                         Text("TWO SESSIONS ON ONE DAY IS FINE").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
                     }
                 }
-                .buttonStyle(.studio).padding(.leading, 22).padding(.top, 43)
+                .buttonStyle(.studio)
+                .accessibilityLabel("Two sessions on one day is fine")
+                .accessibilityAddTraits(setup.multiSessionOk ? [.isSelected] : [])
+                .padding(.leading, 22).padding(.top, 43)
                 Button { withAnimation(Motion.collapse.animation) { more.toggle() } } label: {
                     Text("MORE OPTIONS " + (more ? "\u{25B4}" : "\u{25BE}")).studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink).frame(maxWidth: .infinity)
                 }
@@ -796,6 +808,7 @@ struct ProgramView: View {
                                 }
                             }
                             .buttonStyle(.studio)
+                            .accessibilityAddTraits(setup.flags[o.key] ?? o.def ? [.isSelected] : [])
                         }
                     }
                     .padding(.leading, 22).padding(.top, 20)
@@ -828,6 +841,8 @@ struct ProgramView: View {
                         .foregroundStyle(theme.ink).frame(height: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.studio)
+                    .accessibilityLabel("Deload, about 50% volume")
+                    .accessibilityAddTraits(setup.deload ? [.isSelected] : [])
                 }
                 .padding(.horizontal, 18)
                 PillButton(title: "Generate", theme: theme, height: 48, tracking: 1.65, fullWidth: true) { generate(setup) }
@@ -877,7 +892,7 @@ struct ProgramView: View {
                             Text(offPick.map { ProgramMore.dateWords(AppDay.dayString($0, app.day.timeZone), today: app.day.today) } ?? "dd/mm/yyyy")
                                 .studio(16, 400).foregroundStyle(theme.ink.opacity(offPick == nil ? 0.75 : 1))
                             Spacer()
-                            Image(systemName: "calendar").font(.system(size: 13, weight: .medium)).foregroundStyle(theme.ink)
+                            Image(systemName: "calendar").font(.system(size: 13, weight: .medium)).foregroundStyle(theme.ink).accessibilityHidden(true)
                         }
                         .padding(.horizontal, 10).frame(height: 34)
                         Rectangle().fill(theme.ink.opacity(0.45)).frame(height: 1)
@@ -1015,7 +1030,7 @@ struct ProgramView: View {
             HStack {
                 Text(text).studio(16, 400).foregroundStyle(theme.ink)
                 Spacer()
-                Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.ink)
+                Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.ink).accessibilityHidden(true)
             }
             .padding(.horizontal, 12).frame(height: 33)
             Rectangle().fill(theme.ink.opacity(0.45)).frame(height: 1)
@@ -1077,7 +1092,7 @@ struct GoalsView: View {
                         Button {
                             let l = Goals.adding(list); goals = l; if let last = l.last { open(last.id) }
                         } label: {
-                            Text("+ add goal").studio(12, 500).foregroundStyle(theme.ink).frame(maxWidth: .infinity).frame(height: 48)
+                            Text("+ add goal").studio(12, 500).foregroundStyle(theme.ink).frame(maxWidth: .infinity).lineBox(48)
                                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
                         }
                         .buttonStyle(.studio).padding(.top, 8)
@@ -1143,6 +1158,7 @@ struct GoalsView: View {
                     .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).contentShape(Capsule())
             }
             .buttonStyle(.studio)
+            .accessibilityLabel("Back to all goals")
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 0) {
                     Text("Type").studio(11.5, 500).frame(width: 122, alignment: .leading)
@@ -1152,7 +1168,7 @@ struct GoalsView: View {
                         HStack {
                             Text(Goals.types.first { $0.key == g.type }?.label ?? g.type).studio(16, 500).lineLimit(1).minimumScaleFactor(0.7)
                             Spacer(minLength: 4)
-                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
+                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).accessibilityHidden(true)
                         }
                         .foregroundStyle(theme.ink).padding(.horizontal, 14).frame(height: 27)
                         .background(RoundedRectangle(cornerRadius: 14).fill(theme.mode == .black ? Color.white.opacity(0.06) : Color.white))
@@ -1187,7 +1203,9 @@ struct GoalsView: View {
                         }
                         .foregroundStyle(theme.ink).contentShape(Rectangle())
                     }
-                    .buttonStyle(.studioTick).padding(.top, 28)
+                    .buttonStyle(.studioTick)
+                    .accessibilityAddTraits(g.power ? [.isSelected] : [])
+                    .padding(.top, 28)
                 }
                 Text("How much does this one matter?").studio(16, 500).foregroundStyle(theme.ink).padding(.top, 32)
                 VStack(spacing: 8) {

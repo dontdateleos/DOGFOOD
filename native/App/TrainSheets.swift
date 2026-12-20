@@ -311,7 +311,7 @@ struct DayOptionsSheet: View {
             .padding(.vertical, 10)
             if let n = o.note {
                 HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "bolt").font(.system(size: 18, weight: .semibold))
+                    Image(systemName: "bolt").font(.system(size: 18, weight: .semibold)).accessibilityHidden(true)
                     Text(n).studio(16, 400).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(theme.ink)
@@ -324,16 +324,16 @@ struct DayOptionsSheet: View {
                     ForEach(o.rows, id: \.key) { r in
                         Button { tapRow(r, o) } label: {
                             HStack(spacing: 16) {
-                                Image(systemName: Self.icon[r.key] ?? "circle").font(.system(size: 18, weight: .semibold)).frame(width: 26)
+                                Image(systemName: Self.icon[r.key] ?? "circle").font(.system(size: 18, weight: .semibold)).frame(width: 26).accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(spacing: 8) {
                                         Text(r.title).studio(17, 500)
-                                        if let t = r.tag { Text(t).studio(12, 500).padding(.horizontal, 10).frame(height: 24).overlay(Capsule().strokeBorder(theme.ink.opacity(0.5), lineWidth: 1)) }
+                                        if let t = r.tag { Text(t).studio(12, 500).padding(.horizontal, 10).lineBox(24).overlay(Capsule().strokeBorder(theme.ink.opacity(0.5), lineWidth: 1)) }
                                     }
                                     Text(r.sub).studio(14, 400).foregroundStyle(theme.dim)
                                 }
                                 Spacer()
-                                Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold))
+                                Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).accessibilityHidden(true)
                             }
                             .foregroundStyle(theme.ink)
                             .frame(minHeight: 64).contentShape(Rectangle())
@@ -377,7 +377,7 @@ struct DayOptionsSheet: View {
                         VStack(spacing: 2) {
                             Text(c.wd).studio(11, 500, tracking: 0.66)
                             Text(c.dn).studio(18, 400)
-                            Text(c.marks.map { $0 == "\u{00D7}" ? $0 : WeekGlyphText.mark($0) }.joined()).studio(11, 500).frame(height: 14)
+                            Text(c.marks.map { $0 == "\u{00D7}" ? $0 : WeekGlyphText.mark($0) }.joined()).studio(11, 500).lineBox(14)
                         }
                         .foregroundStyle(c.isSelf ? theme.paper : theme.ink)
                         .frame(maxWidth: .infinity).frame(height: 70)

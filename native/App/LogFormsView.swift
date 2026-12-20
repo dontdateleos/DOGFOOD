@@ -244,6 +244,7 @@ struct StretchLogPanel: View {
                 Spacer(minLength: 8)
                 Button { log.removeRow(i) } label: {
                     Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.ink).frame(width: 32, height: 32)
+                        .padding(6).contentShape(Rectangle()).padding(-6)
                 }
                 .buttonStyle(.studio)
                 .accessibilityLabel("Remove \(r.displayName)")
@@ -265,7 +266,7 @@ struct StretchLogPanel: View {
                     Button { areaFor = i } label: {
                         HStack(spacing: 8) {
                             Text((log.areaLabel(r.area) ?? "area").uppercased()).studio(11, 500, tracking: 1.1).foregroundStyle(theme.dim)
-                            Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.ink)
+                            Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.ink).accessibilityHidden(true)
                         }
                     }
                     .buttonStyle(.studio)

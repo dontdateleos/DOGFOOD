@@ -29,6 +29,8 @@ struct PacemadeApp: App {
                 if app.storeError != nil { StoreErrorView().environment(app) } else { RootView().environment(app) }
                 #endif
             }
+            // The phone's text size, capped where layouts still hold (Theme.swift, RootType).
+            .modifier(RootType(forced: app.largeTextDemo))
             .onAppear { Reminders.shared.app = app }
             // dogfood://today, session, review, recover (the widget and the Live Activity).
             .onOpenURL { NativeBridge.open($0, app: app) }

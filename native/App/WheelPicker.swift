@@ -25,7 +25,7 @@ struct WheelPickerSheet: View {
         let theme = app.theme, w = request.wheel
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(w.title).studio(30, 300, tracking: -1.5).foregroundStyle(theme.ink)
+                Text(w.title).studio(30, 300, tracking: -1.5).foregroundStyle(theme.ink).accessibilityAddTraits(.isHeader)
                 Spacer()
                 CloseButton(theme: theme, size: 42) { dismiss() }
             }
@@ -69,6 +69,15 @@ struct WheelPickerSheet: View {
                 .allowsHitTesting(false)
             }
             .frame(height: rowH * 5)
+            // VoiceOver: the wheel is one adjustable control (swipe up or down to change it).
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(w.title)
+            .accessibilityValue(sel.map { w.label($0) + (w.unit.isEmpty ? "" : " " + w.unit) } ?? "")
+            .accessibilityAdjustableAction { dir in
+                let i = sel ?? w.start(request.field)
+                touched = true
+                sel = dir == .increment ? min(w.count - 1, i + 1) : max(0, i - 1)
+            }
             .padding(.horizontal, gutter).padding(.top, 36)
             Spacer(minLength: 0)
         }
@@ -83,13 +92,6 @@ struct WheelPickerSheet: View {
         .onAppear { sel = w.start(request.field) }
         .onChange(of: sel) { _, _ in if touched { Haptics.play(.tick) } }
         .onDisappear { if let i = sel { request.commit(w.fieldText(i)) } }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(w.title)
-        .accessibilityAdjustableAction { dir in
-            let i = sel ?? w.start(request.field)
-            touched = true
-            sel = dir == .increment ? min(w.count - 1, i + 1) : max(0, i - 1)
-        }
     }
 }
 

@@ -98,6 +98,7 @@ struct FuelView: View {
                     }
                 }
                 .frame(width: 42 * 2 * 104 / 120, height: 42 * 2 * 104 / 120).frame(width: 104, height: 104)
+                .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 10) {
                     ForEach(m.parts, id: \.key) { p in
                         HStack(alignment: .top, spacing: 8) {
@@ -114,21 +115,26 @@ struct FuelView: View {
             .padding(.top, 10)
         }
         .foregroundStyle(theme.ink)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Macros. " + m.note + ". " + m.parts.map { "\($0.name) \($0.pct)%, \($0.grams)" }.joined(separator: ". "))
     }
 
     /// The label, the big number with the target beside it, the bar and what is left.
     private func figure(label: String, big: String, of: String?, fraction: Double, sub: String?, theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(label.uppercased()).studio(11, 500, tracking: 1.32).frame(height: 11).heroIntro(2)
+            Text(label.uppercased()).studio(11, 500, tracking: 1.32).lineBox(11).heroIntro(2)
             HStack(alignment: .lastTextBaseline, spacing: 8) {
                 CountUp(text: big) { Text($0).studio(74.1, 300, tracking: -5.56).frame(height: 66.69) }
                 if let of { Text(of).studio(27.3, 300, tracking: -1.09).opacity(0.55) }
             }
             .padding(.leading, -3).padding(.top, 8).heroIntro(3)
             bar(fraction, theme).padding(.top, 16)
-            if let sub { Text(sub).studio(12, 400).opacity(0.55).frame(height: 12).padding(.top, 7) }
+            if let sub { Text(sub).studio(12, 400).opacity(0.55).lineBox(12).padding(.top, 7) }
         }
         .foregroundStyle(theme.ink)
+        // "Calories, 1,840 of 2,600. 760 left": the final figure, not the count-up's.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label), \(big)" + (of.map { " of " + Self.spoken($0) } ?? "") + (sub.map { ". " + $0 } ?? ""))
     }
 
     private func macroBar(_ name: String, _ got: String, _ target: String, _ f: Double, _ theme: Theme) -> some View {
@@ -142,6 +148,8 @@ struct FuelView: View {
             bar(f, theme).padding(.top, 8)
         }
         .foregroundStyle(theme.ink)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name), \(got) of \(Self.spoken(target))")
     }
 
     /* ONE TAP, beside the big button: the meals you usually have about now and yesterday's again
@@ -173,6 +181,11 @@ struct FuelView: View {
             }, at: 0)
         }
         return Array(out.prefix(2))
+    }
+
+    /// "/ 2,600" or " / 140 g" as VoiceOver should say it after "of": "2,600", "140 g".
+    static func spoken(_ target: String) -> String {
+        target.replacingOccurrences(of: "/", with: "").trimmingCharacters(in: .whitespaces)
     }
 
     /// A hairline with the part done drawn over it, 3 pt thick.

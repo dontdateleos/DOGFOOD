@@ -238,11 +238,19 @@ extension PrimitiveButtonStyle where Self == StudioPress {
 // MARK: sheets
 
 /// The dim behind a sheet: in over 240 ms, out over 180 ms; a 6 pt blur.
+/// With Reduce Transparency the blur goes and the dim is a plain, darker one.
 struct SheetScrim: View {
     let close: () -> Void
+    @Environment(\.accessibilityReduceTransparency) private var solid
     var body: some View {
-        Rectangle().fill(.ultraThinMaterial).overlay(Color(red: 12 / 255, green: 13 / 255, blue: 11 / 255).opacity(Motion.scrimOpacity))
-            .ignoresSafeArea().onTapGesture(perform: close)
+        let dim = Color(red: 12 / 255, green: 13 / 255, blue: 11 / 255)
+        Group {
+            if solid { Rectangle().fill(dim.opacity(max(Motion.scrimOpacity, 0.7))) }
+            else { Rectangle().fill(.ultraThinMaterial).overlay(dim.opacity(Motion.scrimOpacity)) }
+        }
+        .ignoresSafeArea().onTapGesture(perform: close)
+        .accessibilityElement().accessibilityLabel("Close").accessibilityAddTraits(.isButton)
+        .accessibilityAction { close() }
     }
 }
 

@@ -129,6 +129,7 @@ struct PageHeader: View {
                 let s = size == 46 && title.count > 12 ? 40 : size
                 Text(title).studio(s, 500, tracking: -s * 0.05).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
                     .frame(height: s * 0.98, alignment: .leading).padding(.trailing, 20).offset(x: 20, y: 78)
+                    .dynamicTypeSize(...DynamicTypeSize.large)
                     .accessibilityAddTraits(.isHeader)
             }
             .frame(maxWidth: .infinity, minHeight: 150, maxHeight: 150, alignment: .topLeading)
@@ -163,6 +164,7 @@ private struct OutlinePill: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.studioPill)
+        .accessibilityLabel(title)
     }
 }
 
@@ -253,7 +255,8 @@ private struct MetricDetailPage: View {
                         Haptics.play(.tick); period = p; app.markFresh()
                     } label: {
                         Text(p == .daily ? "Daily" : "Weekly").studio(12, 500).foregroundStyle(theme.ink)
-                            .frame(height: 19)
+                            .lineBox(19)
+                            .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
                             .overlay(alignment: .bottom) { Rectangle().fill(on ? theme.ink : .clear).frame(height: 2).offset(y: 2) }
                     }
                     .buttonStyle(.studio)
@@ -269,6 +272,7 @@ private struct MetricDetailPage: View {
                         if let u = d.unit { Text(u).studio(24, 400) }
                     }
                     .foregroundStyle(theme.mode == .black ? theme.accent(.track) : theme.ink).frame(height: 81).padding(.leading, -4)
+                    .accessibilityElement(children: .ignore).accessibilityLabel(big + (d.unit.map { " " + $0 } ?? ""))
                     HStack(spacing: 12) {
                         if let dl = d.delta {
                             Text(dl.text).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
@@ -359,6 +363,8 @@ private struct TrendChartView: View {
             }
             .frame(width: c.width, height: TrendChart.height, alignment: .topLeading)
         }
+        // Labels placed to the point: the chart keeps the default text size.
+        .dynamicTypeSize(.large)
     }
 
     /// About how wide an 11 pt label sets (Inter's figures and lower case), to anchor it as the SVG does.
@@ -671,10 +677,14 @@ private struct LiftPageView: View {
                     }
                 }
                 .foregroundStyle(theme.ink).frame(height: 81).padding(.top, 16).padding(.leading, -3)
-                Text("EST. MAX").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).padding(.top, 12)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Estimated max, \(big) kilograms" + (l.chip.map { ", " + $0.text } ?? ""))
+                Text("EST. MAX").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).padding(.top, 12).accessibilityHidden(true)
                 if let line = l.line { Text(line).studio(14, 500).foregroundStyle(theme.ink).padding(.top, 6).padding(.leading, 6) }
                 if let c = l.chart {
                     PageChartView(chart: c, theme: theme)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Estimated max over time" + (l.line.map { ". " + $0 } ?? ""))
                         .padding(.top, 10).padding(.horizontal, 8).padding(.bottom, 6)
                         .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
                         .padding(.top, 10)
@@ -690,15 +700,16 @@ private struct LiftPageView: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
                 HStack(spacing: 8) {
                     if let t = r.tag {
-                        Text(t.uppercased()).studio(10, 500, tracking: 0.9).padding(.horizontal, 6).frame(height: 18)
+                        Text(t.uppercased()).studio(10, 500, tracking: 0.9).padding(.horizontal, 6).lineBox(18)
                             .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
                     }
                     Text(r.left).studio(16, 500)
                     Spacer(minLength: 8)
                     Text(r.right).studio(14, 500)
                 }
-                .foregroundStyle(theme.ink).frame(height: 37)
+                .foregroundStyle(theme.ink).lineBox(37)
                 .overlay(alignment: .bottom) { if i < rows.count - 1 { Rectangle().fill(theme.line).frame(height: 1) } }
+                .accessibilityElement(children: .combine)
             }
         }
         .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
@@ -753,6 +764,7 @@ private struct PageChartView: View {
             }
         }
         .aspectRatio(PageChart.width / PageChart.height, contentMode: .fit)
+        .dynamicTypeSize(.large)
     }
 }
 

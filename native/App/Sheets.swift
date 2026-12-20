@@ -76,6 +76,7 @@ struct CloseButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.studio)
+        .accessibilityLabel("Close")
     }
 }
 
@@ -254,8 +255,11 @@ struct MealSheetView: View {
         Button(action: tap) {
             Text(t).studio(18, 500).foregroundStyle(theme.ink).frame(width: 36, height: 36)
                 .overlay(Circle().strokeBorder(theme.line, lineWidth: 1))
+                // 44 pt to tap round the 36 pt circle.
+                .padding(4).contentShape(Rectangle()).padding(-4)
         }
         .buttonStyle(.studio)
+        .accessibilityLabel(t == "+" ? "More servings" : "Fewer servings")
     }
     private func field(_ title: String, _ placeholder: String, _ text: Binding<String>, _ kb: UIKeyboardType, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -281,10 +285,13 @@ struct MealSheetView: View {
                     .background(StarShape().fill(m.isFav(x) ? theme.ink : .clear)).frame(width: 18, height: 18).frame(width: 46, height: 46)
             }
             .buttonStyle(.studio)
+            .accessibilityLabel(m.isFav(x) ? "Remove \(x.n) from favourites" : "Add \(x.n) to favourites")
+            .accessibilityAddTraits(m.isFav(x) ? [.isSelected] : [])
             Button { remove(m, day, i) } label: {
                 CrossMark().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round)).frame(width: 11, height: 11).frame(width: 46, height: 46)
             }
             .buttonStyle(.studio)
+            .accessibilityLabel("Remove \(x.n)")
         }
         .padding(.leading, 13).padding(.trailing, 2).frame(height: 56)
         .background(RoundedRectangle(cornerRadius: 14).fill(theme.mode == .white ? Color.white : theme.ink.opacity(0.06)))
@@ -428,11 +435,13 @@ struct ChargeWhyView: View {
             .offset(y: 8)
         }
         .padding(4.5)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Charge, " + (w.value.map(JS.str) ?? "not yet") + (w.band.map { ", " + $0.label } ?? ""))
     }
 
     private func column(_ title: String, _ ds: [ChargeWhy.Driver], _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title.uppercased()).studio(10, 500, tracking: 0.3).foregroundStyle(theme.ink).frame(height: 18)
+            Text(title.uppercased()).studio(10, 500, tracking: 0.3).foregroundStyle(theme.ink).lineBox(18)
             if ds.isEmpty {
                 Text("Nothing much").studio(13, 500).foregroundStyle(theme.ink).padding(.top, 5)
             } else {
@@ -445,6 +454,7 @@ struct ChargeWhyView: View {
                             Text(ChargeWhy.points(d.pts)).studio(13, 500)
                         }
                         .foregroundStyle(theme.ink).padding(.vertical, 6)
+                        .accessibilityElement(children: .combine)
                     }
                 }
             }
@@ -562,8 +572,9 @@ struct CheckInView: View {
                             let on = m.tagOn(f)
                             Button {
                                 app.write([MorningCheckIn.set([(f, on ? nil : "1")], records: app.records, today: app.day.today)]); nightChanged = true
-                            } label: { pill(t, on: on, height: 33, size: 13, theme) }
+                            } label: { pill(t, on: on, height: 33, size: 13, theme).padding(.vertical, 6).contentShape(Rectangle()).padding(.vertical, -6) }
                             .buttonStyle(.studio)
+                            .accessibilityAddTraits(on ? [.isSelected] : [])
                         }
                     }
                     .padding(.top, 5)
@@ -571,7 +582,7 @@ struct CheckInView: View {
                         Text("DONE").studio(11.5, 500, tracking: 2.3).foregroundStyle(theme.paper)
                             .frame(maxWidth: .infinity).frame(height: 40).background(Capsule().fill(theme.ink))
                     }
-                    .buttonStyle(.studio).padding(.top, 22)
+                    .buttonStyle(.studio).accessibilityLabel("Done").padding(.top, 22)
                     Spacer(minLength: 60)
                 }
                 .padding(.horizontal, 22)
@@ -595,6 +606,8 @@ struct CheckInView: View {
                     if let b = s.band { SheetBandPill(mark: b, filled: false).foregroundStyle(theme.ink) }
                 }
                 .padding(.top, 8)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Charge, \(JS.str(c))" + (s.band.map { ", " + $0.label } ?? ""))
                 if let say = s.say { Text(say).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 12) }
             }
             HStack(alignment: .top, spacing: 0) {
@@ -613,9 +626,12 @@ struct CheckInView: View {
             Text(label.uppercased()).studio(10, 500, tracking: 1.5)
         }
         .foregroundStyle(theme.ink)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label + ", " + v + (unit.map { " " + $0 } ?? ""))
     }
     private func q(_ t: String, _ theme: Theme) -> some View {
         Text(t.uppercased()).studio(10.5, 500, tracking: 1.4).foregroundStyle(theme.ink)
+            .accessibilityLabel(t).accessibilityAddTraits(.isHeader)
     }
     private func pill(_ t: String, on: Bool, height: CGFloat, size: CGFloat, _ theme: Theme) -> some View {
         Text(t).studio(size, 500).foregroundStyle(on ? theme.paper : theme.ink)
@@ -631,8 +647,9 @@ struct CheckInView: View {
                     tapped[f] = v
                     app.write([MorningCheckIn.set([(f, v)], records: app.records, today: app.day.today)])
                     if f == "unwell" { nightChanged = true }
-                } label: { pill(t, on: cur == v, height: 35, size: 14, theme) }
+                } label: { pill(t, on: cur == v, height: 35, size: 14, theme).padding(.vertical, 5).contentShape(Rectangle()).padding(.vertical, -5) }
                 .buttonStyle(.studio)
+                .accessibilityAddTraits(cur == v ? [.isSelected] : [])
             }
         }
     }

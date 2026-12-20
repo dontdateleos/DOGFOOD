@@ -38,6 +38,7 @@ struct RecoverView: View {
                                     }
                                     .padding(.vertical, 10)
                                     .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
+                                    .accessibilityElement(children: .combine)
                                 }
                                 if let t = r.tip { Text(t).studio(14, 400).foregroundStyle(theme.ink).padding(.top, 10).fixedSize(horizontal: false, vertical: true) }
                             }
@@ -88,13 +89,19 @@ struct RecoverView: View {
     private func hero(_ s: RecoverScreen, _ c: RecoverScreen.Chip, _ theme: Theme) -> some View {
         let h = s.hero(c, health: HealthReader.shared.connected)
         return VStack(alignment: .leading, spacing: 0) {
-            Text(h.title.uppercased()).studio(11, 500, tracking: 0.99).frame(height: 10.45).foregroundStyle(theme.ink).heroIntro(0)
+            // VoiceOver: "Charge, 72, Good" as one, the final figure (not the count-up's).
+            Text(h.title.uppercased()).studio(11, 500, tracking: 0.99).lineBox(10.45).foregroundStyle(theme.ink).heroIntro(0)
+                .accessibilityLabel([h.title, h.figure, h.band?.label].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
+                .accessibilityAddTraits(.isHeader)
             CountUp(text: h.figure) { Text($0).studio(80, 300, tracking: -6).fixedSize().frame(height: 72) }
                 .foregroundStyle(theme.mode == .black ? theme.accent(.recover) : theme.ink)
                 .padding(.leading, -4).padding(.top, 3.95).heroIntro(1)
+                .accessibilityHidden(true)
             if c == .charge, let g = s.gauge {
                 // The ticks fill with the count-up.
                 FreshTimeline(ms: Motion.gaugeMs) { k in gauge(g, on: Motion.gaugeTicks(g.on, atMs: k * Motion.gaugeMs), theme) }.padding(.top, 22)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Charge gauge, \(Int(g.value.rounded())) of 100" + (g.normal.map { ", " + $0 } ?? ""))
                 InsightLine(text: s.insight(c, health: HealthReader.shared.connected), mark: h.band, theme: theme).frame(minHeight: 23.2).padding(.top, 24).heroIntro(2)
             } else {
                 InsightLine(text: s.insight(c, health: HealthReader.shared.connected), mark: h.band, theme: theme).frame(minHeight: 23.2).padding(.top, 24).heroIntro(2)
@@ -150,6 +157,7 @@ struct RecoverView: View {
                 PillButton(title: b, theme: theme, height: 38, padding: 22, action: action).padding(.top, 16)
             }
         }
+        .accessibilityElement(children: .contain)
     }
 
     /// An injury (how bad now, out of 10), Log an injury, or a mobility routine: a tap does it.
@@ -166,7 +174,7 @@ struct RecoverView: View {
                     if !b.value.isEmpty { Text(b.value).studio(15, 500).opacity(0.75) }
                     ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14)
                 }
-                .foregroundStyle(theme.ink).frame(height: 58)
+                .foregroundStyle(theme.ink).lineBox(58)
             }
             .contentShape(Rectangle())
         }

@@ -192,12 +192,14 @@ struct SessionDoneView: View {
                     .contentShape(Capsule())
             }
             .buttonStyle(.studioPill)
+            .accessibilityLabel("Share")
             Button { app.closeSessionDone() } label: {
                 Text("DONE").studio(12, 500, tracking: 1.68).foregroundStyle(light)
                     .frame(maxWidth: .infinity).frame(height: 52)
                     .background(Capsule().fill(ink))
             }
             .buttonStyle(.studioPill)
+            .accessibilityLabel("Done")
         }
     }
 }

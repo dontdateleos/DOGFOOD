@@ -38,13 +38,15 @@ struct SkillPageView: View {
                     Rule(theme: theme)
                     Button { withAnimation(Motion.collapse.animation) { legend.toggle() } } label: {
                         HStack(spacing: 10) {
-                            Image(systemName: "arrowtriangle.right.fill").font(.system(size: 8)).rotationEffect(.degrees(legend ? 90 : 0))
+                            Image(systemName: "arrowtriangle.right.fill").font(.system(size: 8)).rotationEffect(.degrees(legend ? 90 : 0)).accessibilityHidden(true)
                             Text("Where do these progressions come from?").studio(13, 500)
                             Spacer(minLength: 0)
                         }
                         .foregroundStyle(theme.ink).frame(height: 58).contentShape(Rectangle())
                     }
                     .buttonStyle(.studioTick)
+                    .accessibilityLabel("Where do these progressions come from?")
+                    .accessibilityValue(legend ? "open" : "closed")
                     if legend {
                         Text(SkillBoard.legend[category] ?? "").studio(12, 500).lineSpacing(5).foregroundStyle(theme.dim)
                             .padding(.bottom, 14).transition(.opacity)
@@ -161,11 +163,12 @@ struct SkillSheet: View {
             ZStack(alignment: .bottom) {
                 // The scrim (#skillSheet::before): rgba(12,13,11,.35) over the page, which is blurred 6 pt.
                 Color(red: 12 / 255, green: 13 / 255, blue: 11 / 255).opacity(0.35).ignoresSafeArea().onTapGesture(perform: close)
+                    .accessibilityElement().accessibilityLabel("Close").accessibilityAddTraits(.isButton).accessibilityAction { close() }
                 VStack(spacing: 0) {
                     HStack(spacing: 14) {
                         Text(sheet.title).studio(30, 300, tracking: -1.5).lineLimit(1).minimumScaleFactor(0.7)
                         if !sheet.tier.isEmpty {
-                            Text(sheet.tier).studio(30, 500, tracking: -1.5).padding(.horizontal, 10).frame(height: 42)
+                            Text(sheet.tier).studio(30, 500, tracking: -1.5).padding(.horizontal, 10).lineBox(42)
                                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
                         }
                         Spacer(minLength: 8)

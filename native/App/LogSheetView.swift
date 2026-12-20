@@ -254,9 +254,12 @@ struct LogSheetView: View {
             HStack(alignment: .top) {
                 Button { app.logOpen = false } label: {
                     BackChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
-                        .frame(width: 20, height: 20).frame(width: 38, height: 38).contentShape(Rectangle())
+                        .frame(width: 20, height: 20).frame(width: 38, height: 38)
+                        // 44 pt to tap round the 38 pt mark.
+                        .padding(3).contentShape(Rectangle()).padding(-3)
                 }
                 .buttonStyle(.studio)
+                .accessibilityLabel("Back")
                 .padding(.leading, 16).padding(.top, 14)
                 Spacer()
                 // #pickInjury: the sheet goes down (the session stays on the bar, its draft kept), then Log an injury comes up.
@@ -268,6 +271,7 @@ struct LogSheetView: View {
                     }
                 } label: {
                     Text("Log a niggle".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                        .accessibilityLabel("Log a niggle")
                         .padding(.top, 22).padding(.trailing, gutter).padding(.leading, 12).padding(.bottom, 10)
                         .contentShape(Rectangle())
                 }
@@ -275,8 +279,9 @@ struct LogSheetView: View {
             }
             .frame(height: 54, alignment: .top)
             Text(s.title).studio(46, 300, tracking: -0.92).foregroundStyle(theme.ink).padding(.leading, gutter)
+                .accessibilityAddTraits(.isHeader)
             HStack(spacing: 9) {
-                BreathingDot(color: theme.ink)
+                BreathingDot(color: theme.ink).accessibilityHidden(true)
                 TimelineView(.periodic(from: openedAt, by: 1)) { _ in
                     Text(elapsed()).studio(14, 500, tracking: 0.56).foregroundStyle(theme.dim)
                 }
@@ -347,8 +352,11 @@ struct LogSheetView: View {
                         }
                         .fixedSize(horizontal: true, vertical: false)
                         .frame(height: 34)
+                        .padding(.vertical, 5).contentShape(Rectangle()).padding(.vertical, -5)
                     }
                     .buttonStyle(.studio)
+                    .accessibilityLabel(t.replacingOccurrences(of: " ✓", with: ", done"))
+                    .accessibilityAddTraits(st == app.logStage ? [.isSelected] : [])
                 }
             }
             .padding(.bottom, 1)
@@ -369,7 +377,8 @@ struct LogSheetView: View {
                 Text(big.unit).studio(20, 400, tracking: -0.2).foregroundStyle(theme.ink)
             }
             .padding(.leading, -4).padding(.top, -4.3)
-            TickLine(theme: theme, tall: ticks.map(\.tall), on: ticks.map(\.on)).padding(.top, 4)
+            .accessibilityElement(children: .ignore).accessibilityLabel("\(big.value) \(big.unit)")
+            TickLine(theme: theme, tall: ticks.map(\.tall), on: ticks.map(\.on)).padding(.top, 4).accessibilityHidden(true)
             Text(st.line.uppercased()).studio11dim(theme).padding(.top, 8)
             // The rows, under a heading each time the stage changes (Move, Prime, …).
             ForEach(Array(groups(st.drills).enumerated()), id: \.offset) { gi, g in
@@ -381,7 +390,7 @@ struct LogSheetView: View {
                 }
             }
             HStack(spacing: 6) {
-                Text("\u{25B8}").font(Inter.font(10, 500))
+                Text("\u{25B8}").font(Inter.font(10, 500)).accessibilityHidden(true)
                 Text("What the stages mean".uppercased()).studio(12, 500, tracking: 0.96)
             }
             .foregroundStyle(theme.ink).padding(.top, 17)
@@ -433,12 +442,17 @@ struct LogSheetView: View {
                     FigureView(id: figure, small: true, offset: Double(index % 3) * 0.4, theme: theme)
                         .frame(width: 52, height: 52)
                         .background(RoundedRectangle(cornerRadius: 12).fill(figureWell.opacity(0.08)))
+                        .accessibilityHidden(true)
                 }
             }
             .padding(.vertical, 14)
             .contentShape(Rectangle())
         }
         .buttonStyle(.studio)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(d.text + (d.dose.map { ", " + $0 } ?? ""))
+        .accessibilityValue(done ? "done" : "not done")
+        .accessibilityAddTraits(done ? [.isButton, .isSelected] : [.isButton])
         .popWhen(done)
     }
 
@@ -458,6 +472,7 @@ struct LogSheetView: View {
             }
             .frame(height: 16, alignment: .bottom)
             .padding(.top, 16)
+            .accessibilityHidden(true)
             Text(s.progressLine.uppercased()).studio(10.5, 500, tracking: 1.05).foregroundStyle(theme.ink).lineLimit(1).padding(.top, 9)
             ForEach(Array(s.lifts.enumerated()), id: \.offset) { li, l in
                 liftCard(li, l, s, theme).id("lift-\(li)").padding(.top, li == 0 ? 30.3 : 24)
@@ -468,7 +483,7 @@ struct LogSheetView: View {
                     HStack {
                         Text("Add a lift").studio(17, 500)
                         Spacer()
-                        Image(systemName: "plus").font(.system(size: 15, weight: .semibold))
+                        Image(systemName: "plus").font(.system(size: 15, weight: .semibold)).accessibilityHidden(true)
                     }
                     .foregroundStyle(theme.ink).frame(minHeight: 56).contentShape(Rectangle())
                 }
@@ -487,6 +502,7 @@ struct LogSheetView: View {
         VStack(alignment: .leading, spacing: 0) {
             Rule(theme: theme)
             Text(l.name).studio(30, 400, tracking: -0.45).foregroundStyle(theme.ink).padding(.top, 23.4)
+                .accessibilityAddTraits(.isHeader)
             // The lift being logged shows its figure, moving (lf-hero: 168 high, a faint well).
             let hero = s.next?.lift == li ? Figures.bundled.flatMap { LogSheet.liftFigure(l.name, $0) } : nil
             if let hero {
@@ -494,6 +510,7 @@ struct LogSheetView: View {
                     .frame(maxWidth: .infinity).frame(height: 168)
                     .background(RoundedRectangle(cornerRadius: 18).fill(figureWell.opacity(0.07)))
                     .clipShape(RoundedRectangle(cornerRadius: 18))
+                    .accessibilityHidden(true)
                     .id("lf-hero")
                     .padding(.top, 16)
             }
@@ -525,6 +542,8 @@ struct LogSheetView: View {
                                 .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
                         }
                         .buttonStyle(.studio)
+                        .accessibilityLabel(r == 3 ? "3 or more in reserve" : "\(r) in reserve")
+                        .accessibilityAddTraits(on ? [.isSelected] : [])
                     }
                 }
                 .padding(.top, 12)
@@ -539,7 +558,7 @@ struct LogSheetView: View {
                         Button {
                             guard let nk else { return }
                             app.write([(nk.key, nk.value)]); note = "Next time: \(fmt(nk.kg)) kg"
-                        } label: { Text("Yes").studio(13, 500).frame(height: 38).contentShape(Rectangle()) }
+                        } label: { Text("Yes").studio(13, 500).lineBox(38).contentShape(Rectangle()) }
                         .buttonStyle(.studio)
                     }
                 }
@@ -559,8 +578,10 @@ struct LogSheetView: View {
             HStack(spacing: 18) {
                 Button { change { $0.addSet(lift: li) } } label: {
                     Text("+ ADD SET").studio(12, 500, tracking: 1.2).foregroundStyle(theme.dim).padding(.vertical, 10)
+                        .padding(.vertical, 7).contentShape(Rectangle()).padding(.vertical, -7)
                 }
                 .buttonStyle(.studio)
+                .accessibilityLabel("Add set to \(l.name)")
                 Button { withAnimation(Motion.collapse.animation) { moreOpen = moreOpen == li ? nil : li } } label: {
                     Text("\u{22EF}").studio(20, 500).foregroundStyle(theme.dim).frame(minWidth: 44, minHeight: 40)
                 }
@@ -606,6 +627,7 @@ struct LogSheetView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.studio)
+        .accessibilityLabel(t)
     }
 
     /// Swap lift, Add a lift and Edit tags, as list sheets over the log sheet.
@@ -647,7 +669,8 @@ struct LogSheetView: View {
                 .frame(width: 42, height: 44, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.studio)
-            .accessibilityLabel("Set \(si + 1) type")
+            .accessibilityLabel("Set \(si + 1), type \(x.badge(wi))")
+            .accessibilityHint("Normal, warm-up, drop set or failure")
             VStack(alignment: .leading, spacing: 3.1) {
                 if x.warm { Text("warm-up").studio(14, 500, tracking: 0.14).foregroundStyle(theme.ink) } else {
                     if let r = l.range { Text(r).studio(14, 500, tracking: 0.14).foregroundStyle(theme.ink) }
@@ -657,9 +680,9 @@ struct LogSheetView: View {
                 }
             }
             .frame(width: 83, alignment: .leading)
-            box(fmt(x.weight), theme) { startEdit(li, si, "kg", x.weight) }
+            box(fmt(x.weight), theme, spoken: "Set \(si + 1) weight", unit: "kilograms") { startEdit(li, si, "kg", x.weight) }
             Spacer().frame(width: 14)
-            box(fmt(x.reps), theme) { startEdit(li, si, "reps", x.reps) }
+            box(fmt(x.reps), theme, spoken: "Set \(si + 1) reps", unit: "reps") { startEdit(li, si, "reps", x.reps) }
             Spacer(minLength: 0)
             Button { toggleSet(li, si) } label: {
                 ZStack {
@@ -672,8 +695,14 @@ struct LogSheetView: View {
                 }
                 .frame(width: 40, height: 40)
                 .popWhen(x.done)
+                .padding(2).contentShape(Rectangle()).padding(-2)
             }
             .buttonStyle(.studio)
+            .accessibilityLabel("Set \(si + 1) of \(l.name)" + (x.weight.map { ", \(fmt($0)) kilograms" } ?? "") + (x.reps.map { " for \(fmt($0)) reps" } ?? ""))
+            .accessibilityValue(x.done ? "done" : "not done")
+            .accessibilityAddTraits(x.done ? [.isSelected] : [])
+            // The swipe to delete, for VoiceOver.
+            .accessibilityAction(named: "Delete set") { deleteSet(li, si) }
         }
         .frame(height: 68)
         // Swipe a row left to show Delete; keep going (past 150 pt) and it goes, with Undo. Right puts it back.
@@ -704,13 +733,16 @@ struct LogSheetView: View {
         undoSet = (li, si, gone)
     }
 
-    private func box(_ text: String, _ theme: Theme, tap: @escaping () -> Void) -> some View {
+    private func box(_ text: String, _ theme: Theme, spoken: String, unit: String, tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             Text(text).studio(20, 400, tracking: -0.2).foregroundStyle(theme.dim)
                 .frame(width: 78, height: 44)
                 .background(RoundedRectangle(cornerRadius: 10).fill(theme.field))
         }
         .buttonStyle(.studio)
+        .accessibilityLabel(spoken)
+        .accessibilityValue(text == "\u{2013}" ? "empty" : "\(text) \(unit)")
+        .accessibilityHint("Double tap to type")
     }
 
     private func logBar(_ s: LogSheet, _ n: (lift: Int, set: Int), _ theme: Theme) -> some View {
@@ -728,6 +760,7 @@ struct LogSheetView: View {
                 LogSetPill(theme: theme, morphAt: morphAt)
             }
             .buttonStyle(.studio)
+            .accessibilityLabel("Log set \(n.set + 1) of \(s.lifts[n.lift].name)")
         }
         .padding(.leading, 20).padding(.trailing, 10)
         .frame(height: 64)
@@ -776,8 +809,12 @@ struct LogSheetView: View {
                 Button {
                     if running { rest = nil; restClosed = false }
                     else { rest = RestTimer(seconds: chosen, nowMs: nowMs); restClosed = false }
-                } label: { Text(running ? "STOP" : "REST").studio(12, 500, tracking: 1.44).foregroundStyle(theme.ink) }
+                } label: {
+                    Text(running ? "STOP" : "REST").studio(12, 500, tracking: 1.44).foregroundStyle(theme.ink)
+                        .padding(14).contentShape(Rectangle()).padding(-14)
+                }
                 .buttonStyle(.studio)
+                .accessibilityLabel(running ? "Stop rest" : "Start rest")
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     Text(rest.map { $0.clock(nowMs) } ?? RestTimer.clockText(chosen * 1000)).studio(28, 300).monospacedDigit().foregroundStyle(theme.ink)
                 }
@@ -789,8 +826,11 @@ struct LogSheetView: View {
                     } label: {
                         Text(Int(sec) % 60 == 0 ? "\(Int(sec) / 60)M" : "\(Int(sec))S").studio(12, 500, tracking: 0.72)
                             .foregroundStyle(sec == chosen ? theme.ink : theme.dim).padding(.vertical, 7)
+                            .padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
                     }
                     .buttonStyle(.studio)
+                    .accessibilityLabel(Int(sec) % 60 == 0 ? "\(Int(sec) / 60) minute rest" : "\(Int(sec)) second rest")
+                    .accessibilityAddTraits(sec == chosen ? [.isSelected] : [])
                 }
             }
             .padding(.top, 14)
@@ -964,6 +1004,7 @@ struct LiftSummaryView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { done() }
+        .accessibilityAction(named: "Close") { done() }
         .onAppear {
             withAnimation(.linear(duration: Motion.liftSummaryAutoMs / 1000)) { shrink = true }
             // lfgrow: the bars grow from the baseline (600 ms).

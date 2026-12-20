@@ -119,5 +119,6 @@ struct PillButton: View {
                 .background(Capsule().fill(theme.ink))
         }
         .buttonStyle(.studioPill)
+        .accessibilityLabel(title)
     }
 }
