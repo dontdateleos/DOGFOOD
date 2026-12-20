@@ -790,3 +790,4 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-20: polish. The kg wheel goes finer (1.25, 0.5 or 0.25) when a logged weight is off the plate steps, so opening it never moves the weight. The widget line ends at the usual bedtime (`bedAt`: median bedClock of the last 14 nights, else wake + 16 h), labelled with its time.
 - 2026-12-20: build 2.0 (1289) uploaded to TestFlight: the 13 fewer-taps changes, widget D, kg wheel and bedtime polish.
 - 2026-12-20: sample mode no longer sends made-up Charge to the widget: the snapshot is `{day, sample: true}` and the widget says "Sample data is on. Turn it off in Uptempo."
+- 2026-12-20: the E in the UPTEMPO wordmark redrawn plain (straight spine; Unbounded's notched one read as a flaw). One path, `PLAIN_E` in tools/uptempo-word.py, written into tools/art/uptempo-word.json, CurtainArt.swift and the web curtain; launch images rebuilt with tools/build-launch.mjs.

@@ -25,6 +25,7 @@ OUT = os.path.join(ROOT, 'tools/art/uptempo-word.json')
 SWIFT = os.path.join(ROOT, 'native/App/CurtainArt.swift')
 
 WORD = 'UPTEMPO'
+PLAIN_E = 'M417.4 369.8H530.4V399.6H454.4V416.7H525.6V442.9H454.4V460H531.1V489.8H417.4Z'
 SIZE = 160.0
 BASELINE = 489.8
 X = [0.0, 143.02, 276.12, 410.35, 540.43, 742.8, 876.4]
@@ -52,6 +53,9 @@ def main():
         pen = Rounded(gs)
         gs[cmap[ord(ch)]].draw(TransformPen(pen, (k, 0, 0, -k, x, BASELINE)))
         letters.append(pen.getCommands())
+    # The E drawn plain (2026-12-20): Unbounded's notched spine read as a flaw at small sizes. Same
+    # bars and width, a straight spine as thick as the other stems.
+    letters[3] = PLAIN_E
     out = {'w': LOCKUP['w'], 'h': LOCKUP['h'], 'mark': MARK, 'size': SIZE, 'baseline': BASELINE, 'letters': letters}
     with open(OUT, 'w') as fh:
         json.dump(out, fh, separators=(',', ':'))
