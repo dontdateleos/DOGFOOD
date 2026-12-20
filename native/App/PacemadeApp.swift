@@ -15,6 +15,8 @@ struct PacemadeApp: App {
         // Apple Health's observers from launch, not only on coming to the front, so a wake in the
         // background for new sleep is heard (HealthWriter.watchChanges).
         HealthWriter.shared.watchChanges(a)
+        // Uptempo Plus: the products, the entitlement and Transaction.updates from launch (PlusStore.swift).
+        PlusStore.shared.start()
     }
     var body: some Scene {
         WindowGroup {
