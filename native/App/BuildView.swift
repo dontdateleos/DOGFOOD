@@ -1140,6 +1140,9 @@ struct GoalsView: View {
     @State private var editing: UUID? = nil
     /// What is typed in a field, as typed, until the goal is left (the number is kept as well).
     @State private var drafts: [String: String] = [:]
+    /// The running starting point's answers, saved with the goals (nil: as saved).
+    @State private var runFar: Double?? = nil
+    @State private var runOften: Double?? = nil
 
     var body: some View {
         let theme = app.theme
@@ -1171,17 +1174,7 @@ struct GoalsView: View {
                     }
                 }
                 PillButton(title: "Save goals", theme: theme, size: .wide) {
-                    // saveGoalsFromForm: the goals with the skill goals standing today, first targets
-                    // for goals without one, timelines, then the days ahead planned again.
-                    let r = GoalSave.save(list, day: app.day, records: app.records, content: app.content)
-                    if r.refused { Haptics.play(.error); app.showToast(r.toasts.first ?? ""); return }
-                    app.write(r.writes)
-                    app.showToast(r.toasts[0])
-                    if r.toasts.count > 1 {
-                        let t = r.toasts[1]
-                        Task { @MainActor in try? await Task.sleep(for: .milliseconds(900)); app.showToast(t, long: true) }
-                    }
-                    app.buildPage = nil
+                    if saveAll(list, goalsToo: true) { app.buildPage = nil }
                 }
                 .padding(.top, editing == nil ? 14 : 40)
             }
@@ -1204,9 +1197,42 @@ struct GoalsView: View {
 
     private func open(_ id: UUID?) { editing = id; drafts = [:] }
 
-    /// The header's back: from a goal's form to the list, from the list off the page.
+    /// The header's back: from a goal's form to the list, from the list off the page, saving what
+    /// changed first (a refused save says why and stays).
     private func back() {
-        if editing != nil { withAnimation(Motion.sectionSlide.animation) { open(nil) } } else { app.buildPage = nil }
+        if editing != nil { withAnimation(Motion.sectionSlide.animation) { open(nil) }; return }
+        let list = goals ?? Goals.board(day: app.day, records: app.records)
+        if saveAll(list, goalsToo: goals != nil) { app.buildPage = nil }
+    }
+
+    /// saveGoalsFromForm, with the running starting point when it was changed: the starting point
+    /// first, then the goals with the skill goals standing today, first targets for goals without
+    /// one, timelines, and the days ahead planned again. False when either is refused.
+    private func saveAll(_ list: [Goals.Goal], goalsToo: Bool) -> Bool {
+        var said: [String] = []
+        if runFar != nil || runOften != nil {
+            let saved = RunStart.picked(app.records)
+            let far: Double? = runFar ?? saved.far
+            let often: Double? = runOften ?? saved.often
+            let rs = RunStart.save(far: far, often: often, today: app.day.today)
+            if rs.writes.isEmpty { Haptics.play(.error); app.showToast(rs.result); return false }
+            app.write(rs.writes)
+            runFar = nil; runOften = nil
+            said.append("Running starting point saved")
+        }
+        if goalsToo {
+            let r = GoalSave.save(list, day: app.day, records: app.records, content: app.content)
+            if r.refused { Haptics.play(.error); app.showToast(r.toasts.first ?? ""); return false }
+            app.write(r.writes)
+            goals = nil
+            said = r.toasts
+        }
+        if let first = said.first { app.showToast(first) }
+        if said.count > 1 {
+            let t = said[1]
+            Task { @MainActor in try? await Task.sleep(for: .milliseconds(900)); app.showToast(t, long: true) }
+        }
+        return true
     }
 
     /// A goal's row: "Main · Strength".
@@ -1305,15 +1331,17 @@ struct GoalsView: View {
                 }
                 .padding(.top, 14)
                 if list.count > 1 {
-                    // One tap: nothing is kept until Save goals, so leaving without saving brings it back.
+                    // One tap, with Undo (Back saves the list as it stands).
                     OutlinePill(title: "Remove this goal", theme: theme) {
+                        let before = list
                         goals = Goals.removing(list, g.id); open(nil)
+                        app.showToast("Goal removed", undo: { goals = before })
                     }
                     .padding(.top, 25)
                 }
             }
             // The running starting point shows only while the goal open here is the running one.
-            if g.type == "running" { RunStartPanel().padding(.top, 34) }
+            if g.type == "running" { RunStartPanel(far: $runFar, often: $runOften).padding(.top, 34) }
         }
     }
 
@@ -1331,12 +1359,11 @@ struct GoalsView: View {
 }
 
 /// The Goal editor's "Running starting point" (the old app's #runStartPanel): two asked questions
-/// as stacked pills, a save, and the line saying which rung the plan starts on.
+/// as stacked pills; Save goals (or Back) saves them with the goals.
 struct RunStartPanel: View {
     @Environment(AppModel.self) private var app
-    @State private var far: Double?? = nil
-    @State private var often: Double?? = nil
-    @State private var result = ""
+    @Binding var far: Double??
+    @Binding var often: Double??
 
     var body: some View {
         let theme = app.theme
@@ -1356,19 +1383,7 @@ struct RunStartPanel: View {
                 question("How far could you run today?").padding(.top, 5)
                 options(RunStart.far, f, theme) { far = .some($0) }.padding(.top, 23)
                 question("And how often have you been running?").padding(.top, 38)
-                options(RunStart.often, o, theme) { often = .some($0) }.padding(.top, 22)
-                PillButton(title: "Save running starting point", theme: theme, size: .wide) {
-                    let s = RunStart.save(far: f, often: o, today: app.day.today)
-                    result = s.result
-                    if s.writes.isEmpty { Haptics.play(.error); return }
-                    app.write(s.writes)
-                    app.showToast("Running starting point saved")
-                }
-                .padding(.top, 8).id("runstart-end")
-                if !result.isEmpty {
-                    Text(result).studio(13, 500).foregroundStyle(theme.ink).padding(.top, 12)
-                        .transition(.opacity)
-                }
+                options(RunStart.often, o, theme) { often = .some($0) }.padding(.top, 22).id("runstart-end")
             }
         }
     }
