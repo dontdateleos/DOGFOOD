@@ -121,7 +121,7 @@ struct PageHeader: View {
             ZStack(alignment: .topLeading) {
                 RoundIconButton(kind: .back, theme: theme) { app.popTrack() }.offset(x: 14, y: 12)
                 let s = size == 46 && title.count > 12 ? 40 : size
-                Text(title).studio(s, 500, tracking: -s * 0.05).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
+                Text(title).studio(s, 300, tracking: -s * 0.05).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
                     .frame(height: s * 0.98, alignment: .leading).padding(.trailing, 20).offset(x: 20, y: 78)
                     .dynamicTypeSize(...DynamicTypeSize.large)
                     .accessibilityAddTraits(.isHeader)

@@ -18,8 +18,8 @@ struct WeekReviewView: View {
                 ZStack(alignment: .topLeading) {
                     RoundIconButton(kind: .back, theme: theme) { close() }.offset(x: 14, y: 12)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("Week in").studio(46, 500, tracking: -2.3).frame(height: 45)
-                        Text("review").studio(46, 500, tracking: -2.3).frame(height: 45)
+                        Text("Week in").studio(46, 300, tracking: -2.3).frame(height: 45)
+                        Text("review").studio(46, 300, tracking: -2.3).frame(height: 45)
                     }
                     .foregroundStyle(theme.ink).offset(x: 20, y: 64)
                 }
