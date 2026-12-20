@@ -219,7 +219,7 @@ extension RootView {
     /// (Settings and its pages, Plan's Goal, Block and Levels pages, Progress's lists and charts)
     /// has a back button instead; sheets and the log sheet go over it.
     var showsTabBar: Bool {
-        !app.barCovered && !app.settingsOpen && app.buildPage == nil && app.trackPage == nil
+        !app.barCovered && !app.settingsOpen && app.buildPage == nil && app.trackPage == nil && Onboarding.isSetUp(app.records)
     }
 
     private func index(_ t: Tab) -> Int { Tab.allCases.firstIndex(of: t) ?? 0 }
@@ -448,6 +448,8 @@ struct TabHeader: View {
     /// On the full-strength band (the first run in Black): the date and tab number in dark ink, as
     /// the old app's setup screen has them; the mark stays light.
     var onBand = false
+    /// The settings button; hidden while setting up (onboarding), so the first run stays on its questions.
+    var settings = true
     var body: some View {
         let words = onBand ? Color(hex: 0x111111) : theme.ink
         ZStack(alignment: .topLeading) {
@@ -472,6 +474,7 @@ struct TabHeader: View {
                 .frame(width: 228, alignment: .trailing).padding(.trailing, 62).offset(y: 12.5)
                 .accessibilityLabel(tab.label).accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier(tab.mark.uppercased())   // the tap check finds the page by "03 — RECOVER"
+            if settings {
             Button { app.settingsPath = []; app.settingsOpen = true } label: {
                 Circle().fill(theme.gear).frame(width: 34, height: 34)
                     // A gear, so it reads apart from Change today's plan's sliders.
@@ -482,6 +485,7 @@ struct TabHeader: View {
             .buttonStyle(.studio)
             .accessibilityLabel("Settings")
             .padding(.trailing, 9).offset(y: 1)
+            }
         }
     }
 }

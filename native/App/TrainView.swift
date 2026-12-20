@@ -33,8 +33,9 @@ struct TrainView: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                TabHeader(theme: theme, tab: .train, dateLine: s.dateLine, onBand: firstRun && theme.mode == .black)
-                segment(theme).padding(.top, 10).rise(0)
+                // Set-up first: no settings, no Today / Week and no tab bar until it is done (RootView).
+                TabHeader(theme: theme, tab: .train, dateLine: s.dateLine, settings: !firstRun)
+                if !firstRun { segment(theme).padding(.top, 10).rise(0) }
                 if !Onboarding.isSetUp(app.records) {
                     OnboardingPanel()
                 } else if app.trainWeek {
@@ -75,8 +76,8 @@ struct TrainView: View {
             // The page's place in the scroll, on every change (scrollTo included), for the sticky bar.
             .onGeometryChange(for: CGFloat.self) { -$0.frame(in: .named("trainScroll")).minY } action: { sc.y = $0 }
             .background(alignment: .top) {
-                // First run keeps the band at full strength in Black too, as the old app's setup screen does.
-                BandBackground(color: firstRun ? Tab.train.band : theme.band(.train), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
+                // The darkened band in Black on set-up too, as on every other Black screen.
+                BandBackground(color: theme.band(.train), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
             }
         }
         .task(id: "\(stackKey)|\(peek)") { await buildStack() }
@@ -95,7 +96,7 @@ struct TrainView: View {
         .onPreferenceChange(HeroButtonKey.self) { sc.heroY = $0 }
         .scrollIndicators(.hidden).contourScroll()
         .background(theme.paper)
-        .overlay(alignment: .bottom) { if firstRun { Colophon(theme: theme).padding(.bottom, 81) } }
+        .overlay(alignment: .bottom) { if firstRun { Colophon(theme: theme).padding(.bottom, 40) } }
         .overlay(alignment: .top) { if !firstRun { ScrollGated(sc: sc) { stickyBar(theme, scrolled: $0.y) } } }
         .overlay(alignment: .bottom) { if !firstRun && !app.trainWeek { ScrollGated(sc: sc) { fabLayer(theme, heroButtonY: $0.heroY) } } }
     }
@@ -107,7 +108,7 @@ struct TrainView: View {
         if scrolled > 90 {
             HStack { Text("Train").studio(17, 500).foregroundStyle(theme.ink); Spacer() }
                 .padding(.horizontal, gutter).padding(.top, topInset).frame(height: topInset + 44, alignment: .bottom).padding(.bottom, 0)
-                .background((theme.mode == .black ? theme.paper : theme.band(.train)).ignoresSafeArea(edges: .top))  // the web keeps the bar black in Black
+                .background(theme.band(.train).ignoresSafeArea(edges: .top))  // the darkened band in Black, as the page band
                 .overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.12)).frame(height: 1) }
                 .ignoresSafeArea(edges: .top)
                 .transition(.opacity)
