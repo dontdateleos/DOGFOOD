@@ -25,7 +25,7 @@ struct SheetHost: View {
             case .meal: BottomSheet(title: "Log a meal", theme: theme, tall: true) { MealSheetView(toast: $toast) }
             case .why: ChargeWhyView()
             case .checkin(let edit): CheckInView(editNight: edit)
-            case .howTo(let name): HowToSheet(name: name) { app.sheet = nil }
+            case .howTo(let name): HowToSheet(name: name, swappable: true) { app.sheet = nil }
             }
         }
         // Paper under the panel, so the spring's overshoot never lifts it clear of the bottom edge.
