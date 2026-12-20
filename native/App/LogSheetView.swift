@@ -1172,11 +1172,11 @@ struct LiftSummaryView: View {
                     VStack(spacing: 4) {
                         GeometryReader { g in
                             ZStack(alignment: .bottom) {
-                                Rectangle().fill(theme.ink).frame(width: 34, height: max(g.size.height * 0.03, g.size.height * b.value / s.top))
+                                Rectangle().fill(theme.ink).frame(width: 34, height: max(g.size.height * 0.03, g.size.height * b.value / (s.top > 0 ? s.top : 1)))
                                     .scaleEffect(x: 1, y: grown ? 1 : 0, anchor: .bottom)
                                 if let l = b.last {
                                     DashLine().stroke(theme.dim, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).frame(width: 50, height: 1)
-                                        .offset(y: -g.size.height * l / s.top)
+                                        .offset(y: -g.size.height * l / (s.top > 0 ? s.top : 1))
                                 }
                             }
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
