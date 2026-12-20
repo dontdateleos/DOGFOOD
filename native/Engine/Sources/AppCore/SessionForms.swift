@@ -103,6 +103,11 @@ public struct RunLog {
 
     /// The chip tapped: picked, or unpicked when it was already.
     public mutating func pick(_ k: String) { runType = runType == k ? "" : k }
+    /// The sheet's title follows the chip picked ("Tempo run"); nil keeps the day's own title.
+    public var title: String? {
+        guard !runType.isEmpty else { return nil }
+        return Today.title(JSONObject([("type", .string("run")), ("details", .object(JSONObject([("runType", .string(runType))])))]), sessionType: "run")
+    }
 
     /// formatPace without its unit, runSecText, runRepsMain and runPlanText: the planned shape of
     /// a hard run as one line ("1.5 km easy · 6 × 90 s @ 4:30, 90 s jog · 1 km easy").

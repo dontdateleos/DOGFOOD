@@ -151,8 +151,10 @@ public struct BlockPage: Equatable {
         if let f = note.first { note = f.uppercased() + note.dropFirst() }
         focus = note.isEmpty ? "Follows the plan for this block." : note
         let first = Day.shift(Day.weekStart(day.today), -(pos.weekInBlock - 1) * 7)
+        // This week made easy by hand (weekmeta deload) reads Easy too, as Train's test card says.
+        let easyNow = records.object("weekmeta:\(Day.weekStart(day.today))")?.bool("deload") == true || pos.isDeload
         weeks = (1...max(1, pos.length)).map { w in
-            let dl = w == pos.length && Double(pos.length) > p.K["BLOCK_CHAIN_MAX_WEEKS"].number
+            let dl = (w == pos.length && Double(pos.length) > p.K["BLOCK_CHAIN_MAX_WEEKS"].number) || (w == pos.weekInBlock && easyNow)
             let past = w < pos.weekInBlock
             return Week(label: (past ? "\u{2713} " : "") + "W\(w)", start: Day.shift(first, (w - 1) * 7), done: past,
                         now: w == pos.weekInBlock, easy: dl, small: dl ? "Easy" : nil)

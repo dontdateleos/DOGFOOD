@@ -101,7 +101,7 @@ final class TrainMoreTests: XCTestCase {
         XCTAssertEqual(o.now.map(\.title), ["Full body"])
         XCTAssertEqual(o.note, "Charge is 12, low for a lifting session. Keep the main lifts and drop the rest, or move it to a fresher day.")
         XCTAssertEqual(o.rows.map(\.title), ["Trim it", "Move", "Swap", "Edit", "Skip"])
-        XCTAssertEqual(o.rows.map(\.sub), ["Main lifts only, same weights", "Another day this week", "For a better session", "Change or add a session", "Clear it or take the day off"])
+        XCTAssertEqual(o.rows.map(\.sub), ["Main lifts only, same weights", "Another day this week", "For a different session", "Change or add a session", "Clear it or take the day off"])
         XCTAssertEqual(o.rows[3].subs.map(\.label), ["Edit Full body", "Add a second session"])
         XCTAssertEqual(o.rows[4].subs.map(\.label), ["Skip today", "Not training this day"])
         XCTAssertEqual(o.strip.map(\.wd), ["Wed", "Thu", "Fri", "Sat", "Sun"])

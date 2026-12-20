@@ -305,7 +305,7 @@ struct LogSheetView: View {
                 .buttonStyle(.studio)
             }
             .frame(height: 54, alignment: .top)
-            Text(s.title).studio(46, 300, tracking: -0.92).foregroundStyle(theme.ink).padding(.leading, gutter)
+            Text(headTitle(s)).studio(46, 300, tracking: -0.92).foregroundStyle(theme.ink).padding(.leading, gutter)
                 .accessibilityAddTraits(.isHeader)
             if isEditing {
                 // A saved session corrected: no clock, the day it was.
@@ -887,6 +887,11 @@ struct LogSheetView: View {
         .background(RoundedRectangle(cornerRadius: 32, style: .continuous).fill(theme.ink))
     }
 
+    /// The run form's picked kind names the sheet ("Tempo run"); otherwise the session's title.
+    private func headTitle(_ s: LogSheet) -> String {
+        if let r = runLog, let t = r.title { return t }
+        return s.title
+    }
     /// Whether a bar floats at the bottom (the run's, the stretch session's, Log set or Finish).
     private func hasBar(_ s: LogSheet) -> Bool {
         if runLog != nil || stretchLog != nil { return true }

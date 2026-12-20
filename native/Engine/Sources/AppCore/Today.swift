@@ -123,7 +123,12 @@ public struct Today {
     public var injuryFlags: [(movement: String, flag: Warmup.InjuryFlag)] { Warmup.injuryMovementFlags(activeInjuries) }
 
     /// sessionTitle: what the day is called ("Full body", "Tempo run", "Mobility").
-    public var title: String { Self.title(block, sessionType: sessionType) }
+    /// A saved session being corrected with no plan kept for it reads as History names it ("Lower"),
+    /// not the bare kind ("Strength").
+    public var title: String {
+        if block == nil, let k = editKey, let sn = records.object(k) { return WorkoutPage.title(sn) }
+        return Self.title(block, sessionType: sessionType)
+    }
     public static func title(_ block: JSONObject?, sessionType: String) -> String {
         guard let b = block else { return ["strength": "Strength", "run": "Running", "mobility": "Mobility"][sessionType] ?? "Session" }
         let d = b.object("details") ?? JSONObject()

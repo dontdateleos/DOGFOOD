@@ -1,5 +1,7 @@
 import XCTest
 @testable import AppCore
+import Engine
+import StoreCore
 
 /* Dose: one style for sets × reps, ranges, units and durations. Made-up strings only. */
 final class DoseTests: XCTestCase {
@@ -69,5 +71,11 @@ final class LiftCaptionTests: XCTestCase {
         XCTAssertEqual(LiftPage.caption(chip: true, since: "vs 8 weeks ago"), "Est. max \u{00B7} change vs 8 weeks ago")
         XCTAssertEqual(LiftPage.caption(chip: true, since: nil), "Est. max")
         XCTAssertEqual(LiftPage.caption(chip: false, since: "vs 8 weeks ago"), "Est. max")
+    }
+}
+
+final class TitleFollowsTests: XCTestCase {
+    func testRunTitleFollowsChip() {
+        XCTAssertEqual(Today.title(JSONObject([("type", .string("run")), ("details", .object(JSONObject([("runType", .string("tempo"))])))]), sessionType: "run"), "Tempo run")
     }
 }

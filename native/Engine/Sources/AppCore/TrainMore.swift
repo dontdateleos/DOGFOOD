@@ -661,7 +661,7 @@ public enum TrainMore {
             let sport = blocks.contains { $0.block.object("details")?.string("sport") != nil || $0.block.string("type") == "sport" }
             var swap: [DayOptions.Sub] = runFirst ? [.init(label: "Lift first, run after", act: .liftFirst)] : []
             swap.append(.init(label: sport ? "Rained off? Swap for the best session" : "The best session", act: .best))
-            rows.append(.init(key: "swap", title: "Swap", sub: "For a better session", tag: nil, subs: swap))
+            rows.append(.init(key: "swap", title: "Swap", sub: "For a different session", tag: nil, subs: swap))
         }
         var edit: [DayOptions.Sub] = blocks.map { .init(label: "Edit \(titleOf($0.block))", act: .edit, slot: $0.slot) }
         if !locked && !off && blocks.count < 2 {

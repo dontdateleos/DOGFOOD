@@ -416,7 +416,7 @@ struct SettingsView: View {
                     }
                 }
                 .padding(.top, 4)
-                Text("Used to size a goal you leave blank.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
+                Text("Sets a starting target when a goal has no number.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
                 formRow("Body fat %", theme) {
                     TextField("", text: $bmFat, prompt: Text("optional").foregroundColor(theme.ink.opacity(0.35)))
                         .keyboardType(.decimalPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)
@@ -647,7 +647,7 @@ struct SettingsView: View {
                         LinkLabel("Forgot password?").foregroundStyle(theme.ink)
                     }
                     .buttonStyle(.studio).padding(.top, 14)
-                    Text("The app works fully without one. Your backup is encrypted with your password; if you forget it, the backup can\u{2019}t be read.").studio(11, 500).foregroundStyle(theme.ink.opacity(0.8)).padding(.top, 8)
+                    Text("You don\u{2019}t need an account to use the app. Your backup is encrypted with your password; if you forget it, the backup can\u{2019}t be read.").studio(11, 500).foregroundStyle(theme.ink.opacity(0.8)).padding(.top, 8)
                 }
             }
             .padding(.horizontal, gutter).padding(.top, 48)

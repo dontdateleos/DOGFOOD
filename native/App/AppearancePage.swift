@@ -15,7 +15,7 @@ struct AppearancePage: View {
         BigPage(theme: theme, band: settingsBand, title: "Appearance", topInset: topInset, back: back) {
             VStack(alignment: .leading, spacing: 0) {
                 Rule(theme: theme)
-                select("Theme", [("white", "White"), ("black", "Studio Black")], s.theme, theme) { v in
+                select("Theme", [("white", "White"), ("black", "Studio Black")], theme.mode.rawValue, theme) { v in
                     app.themeOverride = nil; app.write([("studio:mode", .string(v))])
                 }
                 note("White or black pages. Colours stay the same.", theme)
