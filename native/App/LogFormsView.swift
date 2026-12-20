@@ -76,22 +76,18 @@ struct RunLogPanel: View {
                 (Text("Plan ").font(Inter.font(14, 600)) + Text(p).font(Inter.font(14, 400)))
                     .foregroundStyle(theme.ink).padding(.top, 22)
             }
-            // The type as chips in one scrolling row.
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(RunLog.types, id: \.key) { k, label in
-                        let on = log.runType == k
-                        Button { log.pick(k) } label: {
-                            ChipLabel(label: label, on: on, theme: theme)
-                        }
-                        .buttonStyle(.studio)
-                        .accessibilityAddTraits(on ? .isSelected : [])
+            // The type as chips, wrapping onto a second row.
+            TrainChipLayout(spacing: 8) {
+                ForEach(RunLog.types, id: \.key) { k, label in
+                    let on = log.runType == k
+                    Button { log.pick(k) } label: {
+                        ChipLabel(label: label, on: on, theme: theme)
                     }
+                    .buttonStyle(.studio)
+                    .accessibilityLabel(label)
+                    .accessibilityAddTraits(on ? [.isSelected] : [])
                 }
-                .padding(.horizontal, gutter)
             }
-            .scrollIndicators(.hidden)
-            .padding(.horizontal, -gutter)
             .padding(.top, 28)
             // The pace, the big figure, over the distance and time it is worked out from.
             if let p = log.pace {
@@ -130,6 +126,8 @@ struct StretchLogPanel: View {
     @Binding var log: StretchLog
     @Binding var flow: StretchFlow
     let nowMs: () -> Double
+    /// A row taken out, for the sheet's Undo.
+    var onRemove: ((StretchLog.Row, Int) -> Void)? = nil
     /// The wheel open on a row's sets or its hold / reps (wireWheelField).
     @State private var wheel: WheelRequest? = nil
     @State private var areaFor: Int? = nil
@@ -238,9 +236,13 @@ struct StretchLogPanel: View {
                         .font(Inter.font(22, 300)).foregroundStyle(theme.ink)
                 }
                 Spacer(minLength: 8)
-                Button { log.removeRow(i) } label: {
-                    Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.ink).frame(width: 32, height: 32)
-                        .padding(6).contentShape(Rectangle()).padding(-6)
+                Button {
+                    let gone = log.rows[safe: i]
+                    log.removeRow(i)
+                    if let gone { onRemove?(gone, i) }
+                } label: {
+                    Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(theme.ink).frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.studio)
                 .accessibilityLabel("Remove \(r.displayName)")

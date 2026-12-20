@@ -1,5 +1,6 @@
 import SwiftUI
 import AppCore
+import StoreCore
 
 /* Track's pages in the old app's detail-page look (#s2page, #s2detail): Track's colour fading in
    from the top, an outlined back button, a big title, a small line under it, hairline rows.
@@ -425,7 +426,6 @@ private struct WorkoutPageView: View {
     @Environment(AppModel.self) private var app
     let date: String
     let timestamp: String?
-    @State private var arming = false
 
     var body: some View {
         let theme = app.theme
@@ -476,14 +476,9 @@ private struct WorkoutPageView: View {
                 }
                 HStack(spacing: 10) {
                     PillButton(title: "Edit", theme: theme) { app.pushTrack("edit:\(w.date):\(w.timestamp)") }
-                    OutlinePill(title: arming ? "Tap again to delete" : "Delete", theme: theme, armed: arming) { delete(w) }
+                    OutlinePill(title: "Delete", theme: theme, armed: false) { delete(w) }
                 }
                 .padding(.horizontal, gutter).padding(.top, 28).rise(3)
-            }
-            .task(id: arming) {
-                guard arming else { return }
-                try? await Task.sleep(for: .seconds(4))
-                arming = false
             }
         } else {
             PageHeader(title: "Session", sub: nil)
@@ -491,12 +486,12 @@ private struct WorkoutPageView: View {
         }
     }
 
-    /// confirmInPlace, tap mode: the first tap arms it for 4 s, the second deletes.
+    /// Delete goes at once; Undo on the toast writes the record back.
     private func delete(_ w: WorkoutPage) {
-        guard arming else { Haptics.play(.warning); withAnimation(.easeOut(duration: 0.15)) { arming = true }; return }
-        arming = false
-        app.write([(key: w.key, value: nil)])
-        app.showToast("Session deleted")
+        let key: String = w.key
+        let old: JSONValue? = app.records[key]
+        app.write([(key: key, value: nil)])
+        app.showToast("Session deleted", undo: { [app] in app.write([(key: key, value: old)]) })
         app.popTrack()
     }
 }

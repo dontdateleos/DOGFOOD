@@ -41,6 +41,8 @@ struct LogSheetView: View {
     @State private var typeMenu: (lift: Int, set: Int)? = nil
     @State private var pick: LogPick? = nil
     @State private var removed: (lift: LogSheet.Lift, at: Int)? = nil
+    /// A stretch row taken out, for Undo.
+    @State private var removedStretch: (row: StretchLog.Row, at: Int)? = nil
     /// A run's form and a stretch session's (LogFormsView.swift), with the guided card's state.
     @State private var runLog: RunLog? = nil
     @State private var stretchLog: StretchLog? = nil
@@ -60,7 +62,7 @@ struct LogSheetView: View {
                                 Rule(theme: theme).padding(.horizontal, gutter).padding(.top, 22)
                                 RunLogPanel(theme: theme, log: b)
                             } else if stretchLog != nil, let b = Binding($stretchLog) {
-                                StretchLogPanel(theme: theme, log: b, flow: $flow, nowMs: { nowMs })
+                                StretchLogPanel(theme: theme, log: b, flow: $flow, nowMs: { nowMs }, onRemove: { r, i in removedStretch = (r, i) })
                             } else {
                             stages(s, theme).padding(.top, 19)
                             switch app.logStage {
@@ -165,6 +167,17 @@ struct LogSheetView: View {
                     }
                     .padding(.bottom, 100)
                     .task { try? await Task.sleep(for: .seconds(AppModel.undoSeconds)); removed = nil }
+                } else if let r = removedStretch {
+                    ToastPill(text: "\(r.row.displayName) removed", theme: theme) {
+                        Button {
+                            if var st = stretchLog { st.rows.insert(r.row, at: min(r.at, st.rows.count)); stretchLog = st }
+                            removedStretch = nil
+                        } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
+                        .buttonStyle(.studio)
+                    }
+                    .padding(.bottom, 100)
+                    .id(r.at)
+                    .task { try? await Task.sleep(for: .seconds(AppModel.undoSeconds)); removedStretch = nil }
                 }
             }
             .overlay(alignment: .bottom) {
