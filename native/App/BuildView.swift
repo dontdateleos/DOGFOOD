@@ -912,7 +912,13 @@ struct ProgramView: View {
         }
         .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
         .onAppear {
-            if p == nil { p = ProgramSetup(day: app.day, records: app.records, content: app.content) }
+            if p == nil {
+                var s = ProgramSetup(day: app.day, records: app.records, content: app.content)
+                if let sp = UserDefaults.standard.string(forKey: "program:split") { s.split = sp }
+                let wk: Int = UserDefaults.standard.integer(forKey: "program:weeks")
+                if wk > 0 { s.weeks = wk }
+                p = s
+            }
             if app.programMore { more = true }
         }
     }
@@ -1024,9 +1030,15 @@ struct ProgramView: View {
         .buttonStyle(.studio)
     }
 
+    /// Every change saves at once (the setup record and the deload box); the split and the weeks
+    /// to generate stay on the phone. Back loses nothing.
     private func edit(_ f: (inout ProgramSetup) -> Void) {
         var s = p ?? ProgramSetup(day: app.day, records: app.records, content: app.content)
         f(&s); p = s
+        let w = s.saveWrites(day: app.day, records: app.records)
+        if !w.isEmpty { app.write(w) }
+        UserDefaults.standard.set(s.split, forKey: "program:split")
+        UserDefaults.standard.set(s.weeks, forKey: "program:weeks")
     }
 
     private func generate(_ s: ProgramSetup) {

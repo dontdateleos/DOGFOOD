@@ -241,6 +241,18 @@ public struct ProgramSetup: Equatable {
         return .object(o)
     }
 
+    /// The setup saved as it is changed, without planning: settings:trainingSetup and this week's
+    /// deload box (weekmeta), only what differs from the records. Generate then only replans.
+    public func saveWrites(day: AppDay, records: RecordBag) -> [(key: String, value: JSONValue?)] {
+        var w: [(key: String, value: JSONValue?)] = []
+        let rec = setupRecord(records)
+        if records["settings:trainingSetup"] != rec { w.append(("settings:trainingSetup", rec)) }
+        let wk = "weekmeta:\(Day.weekStart(day.today))"
+        var meta = records.object(wk) ?? JSONObject()
+        if (meta.bool("deload") ?? false) != deload { meta.setBool("deload", deload); w.append((wk, .object(meta))) }
+        return w
+    }
+
     public struct Generated {
         public var writes: [(key: String, value: JSONValue?)]
         /// The toast ("1 week planned"), or why nothing was placed.

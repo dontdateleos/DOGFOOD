@@ -69,4 +69,27 @@ final class FewerTapsTests: XCTestCase {
         l.lifts[0].sets[0].weight = 180
         XCTAssertEqual(l.kgWheel(lift: 0).max, 360)
     }
+
+    // Item 6: Plan the week saves the setup as it changes; Generate only replans.
+    func testProgramSetupSavesAsItChanges() {
+        var recs = BuildTrackTests.records
+        let day = BuildTrackTests.day
+        var p = ProgramSetup(day: day, records: recs, content: BuildTrackTests.content)
+        for w in p.saveWrites(day: day, records: recs) { recs.set(w.key, w.value) }
+        XCTAssertTrue(p.saveWrites(day: day, records: recs).isEmpty)
+        p.days = ["Mon", "Tue", "Fri"]
+        p.sessionLength = "30"
+        let w = p.saveWrites(day: day, records: recs)
+        XCTAssertEqual(w.map(\.key), ["settings:trainingSetup"])
+        XCTAssertEqual(w[0].value?.object?.strings("availableDays"), ["Mon", "Tue", "Fri"])
+        XCTAssertEqual(w[0].value?.object?.string("sessionLength"), "30")
+        for x in w { recs.set(x.key, x.value) }
+        XCTAssertEqual(ProgramSetup(day: day, records: recs, content: BuildTrackTests.content).days, ["Mon", "Tue", "Fri"])
+        p.deload.toggle()
+        let d = p.saveWrites(day: day, records: recs)
+        XCTAssertEqual(d.map(\.key), ["weekmeta:2026-06-15"])
+        XCTAssertEqual(d[0].value?.object?.bool("deload"), p.deload)
+        // No weekplan is written by a save.
+        XCTAssertFalse(d.contains { $0.key.hasPrefix("weekplan:") })
+    }
 }
