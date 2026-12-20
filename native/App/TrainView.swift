@@ -445,9 +445,18 @@ struct TrainView: View {
             if let c = s.caption {
                 Text(c).studio(13, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 7.8).heroIntro(2)
             }
-            PillButton(title: s.button, theme: theme) {
-                if let n = TrainMore.bothTakenNote(app.today) { app.showToast(n) }
-                app.openLog()
+            HStack(spacing: 10) {
+                PillButton(title: s.button, theme: theme) {
+                    if let n = TrainMore.bothTakenNote(app.today) { app.showToast(n) }
+                    app.openLog()
+                }
+                // A planned lift not yet started logs as planned in one tap (the floating button's hold does the same).
+                if TrainMore.holdArmed(app.today) {
+                    OutlinePill(title: "Log as planned", theme: theme) {
+                        Haptics.play(.thud)
+                        logAsPlanned()
+                    }
+                }
             }
                 .background(GeometryReader { g in Color.clear.preference(key: HeroButtonKey.self, value: g.frame(in: .global).maxY) })
                 .padding(.top, 48.3).heroIntro(3)
