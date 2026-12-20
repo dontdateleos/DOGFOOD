@@ -13,13 +13,22 @@ struct LogSheetView: View {
     /// MOTION 13: when Log set was last tapped (its pill closes into a tick).
     @State private var morphAt: Date? = nil
     @State private var sheet: LogSheet?
-    @State private var openedAt = Date()
     /// A set's kg or reps on the wheel (kg by the plate jump); the change fills the later sets.
     @State private var wheel: WheelRequest? = nil
-    @State private var rest: RestTimer?
-    @State private var restClosed = false
-    /// A rest length picked from the presets (restPicked): every set's rest uses it from then on.
-    @State private var restPicked: Double? = nil
+    /// The rest, its countdown folded to the bar, and a picked length: AppModel's, so they outlive
+    /// the sheet (closed and reopened, a running rest is still there, as on the Live Activity).
+    private var rest: RestTimer? {
+        get { app.logRest }
+        nonmutating set { app.logRest = newValue }
+    }
+    private var restClosed: Bool {
+        get { app.logRestClosed }
+        nonmutating set { app.logRestClosed = newValue }
+    }
+    private var restPicked: Double? {
+        get { app.logRestPicked }
+        nonmutating set { app.logRestPicked = newValue }
+    }
     /// The card after a lift's last set; it goes by itself or on a tap.
     @State private var summary: LiftSummary? = nil
     /// Superset: after a set of one half, the sheet jumps to the other half (__s2pickByName), and the
@@ -105,12 +114,12 @@ struct LogSheetView: View {
                     #endif
                     }
                     if let r = runLog {
-                        TimelineView(.periodic(from: openedAt, by: 1)) { _ in
+                        TimelineView(.periodic(from: .now, by: 1)) { _ in
                             FormBar(theme: theme, title: "Run", line: r.barLine(clock: elapsed()), button: "Save run") { saveForm(r.save(nowMs: nowMs)) }
                         }
                         .padding(.bottom, 22).padding(.horizontal, gutter)
                     } else if let st = stretchLog {
-                        TimelineView(.periodic(from: openedAt, by: 1)) { _ in
+                        TimelineView(.periodic(from: .now, by: 1)) { _ in
                             if let b = st.bar(clock: elapsed()) {
                                 FormBar(theme: theme, title: b.title, line: b.line, button: "Save") { flow.mode = .idle; saveForm(st.save(nowMs: nowMs)) }
                             }
@@ -122,7 +131,7 @@ struct LogSheetView: View {
             }
             .ignoresSafeArea(.container, edges: .bottom)
             .overlay {
-                if let r = rest, !restClosed {
+                if let r = rest, !restClosed, !isEditing {
                     TimelineView(.periodic(from: .now, by: 0.25)) { _ in
                         RestView(theme: theme, timer: r, nowMs: nowMs, next: sheet?.restNext,
                                  close: { restClosed = true },
@@ -214,13 +223,6 @@ struct LogSheetView: View {
             if !Task.isCancelled { withAnimation(Motion.liftSummaryIn.animation) { summary = nil } }
         }
         .onChange(of: rest?.endsAtMs) { _, ends in LiveSession.push(restEndsMs: ends, charge: NativeBridge.lastCharge) }
-        .task(id: rest?.endsAtMs) {
-            // The rest ends on its own when the time is up.
-            guard let r = rest else { return }
-            let ms = r.leftMs(nowMs)
-            if ms > 0 { try? await Task.sleep(for: .milliseconds(Int(ms))) }
-            if !Task.isCancelled, rest == r { rest = nil; restClosed = false }
-        }
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
         // The form's draft, as the web's input events write it (saveLogDraftSoon).
         .onChange(of: runLog?.minutes) { old, _ in
@@ -237,7 +239,8 @@ struct LogSheetView: View {
         .onAppear {
             if sheet == nil {
                 let t = app.logToday
-                sheet = makeSheet(); openedAt = app.clock.now; drillFigs = Self.figures(sheet!)
+                sheet = makeSheet(); drillFigs = Self.figures(sheet!)
+                if let k = clockKey, app.logOpenedAt[k] == nil { app.logOpenedAt[k] = app.clock.now }
                 // The session actually opened stays put, so a rebuild (a drill ticked) keeps it. (An
                 // empty card's Start is not pinned: that sheet is the card's kind, whatever the slot holds.)
                 if t.block != nil { app.logSlot = t.slot }
@@ -298,7 +301,7 @@ struct LogSheetView: View {
             } else {
             HStack(spacing: 9) {
                 BreathingDot(color: theme.ink).accessibilityHidden(true)
-                TimelineView(.periodic(from: openedAt, by: 1)) { _ in
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
                     Text(elapsed()).studio(14, 500, tracking: 0.56).foregroundStyle(theme.dim)
                 }
                 // Another day's session says which day (the old app's date row).
@@ -343,6 +346,7 @@ struct LogSheetView: View {
         let t = app.logToday
         let st = makeSheet()
         sheet = st; drillFigs = Self.figures(st)
+        if let k = clockKey, app.logOpenedAt[k] == nil { app.logOpenedAt[k] = app.clock.now }
         runLog = t.sessionType == "run" ? RunLog(t) : nil
         stretchLog = t.sessionType == "mobility" ? StretchLog(t) : nil
         if t.sessionType == "strength", app.logStage != .lifts { app.logStage = .lifts }
@@ -363,8 +367,18 @@ struct LogSheetView: View {
         return "Editing \u{00B7} " + ProgramMore.dateWords(d, today: app.day.today)
     }
 
+    /// The open session's key for its clock ("date|slot").
+    private var clockKey: String? { sheet.map { "\($0.today.day.today)|\($0.today.slot)" } }
+    /// When the session's clock started: logging:<date>.at once a set is in (what the save keeps),
+    /// else when its sheet was first opened. Both outlive the sheet, so reopening it keeps the time.
+    private var sessionStart: Date {
+        if let s = sheet, let at = app.records.object("logging:\(s.today.day.today)")?.number("at") {
+            return Date(timeIntervalSince1970: at / 1000)
+        }
+        return clockKey.flatMap { app.logOpenedAt[$0] } ?? app.clock.now
+    }
     private func elapsed() -> String {
-        let secs = max(0, Int(app.clock.now.timeIntervalSince(openedAt)))
+        let secs = max(0, Int(app.clock.now.timeIntervalSince(sessionStart)))
         return "\(secs / 60):" + String(format: "%02d", secs % 60)
     }
 
@@ -827,7 +841,10 @@ struct LogSheetView: View {
             } else {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(s.lifts[n.lift].name) \u{00B7} set \(n.set + 1)").studio(17, 500).lineLimit(1).truncationMode(.tail)
-                    Text("\(elapsed()) \u{00B7} \(s.doneSets) of \(s.totalSets) sets").studio(11, 500, tracking: 0.66).opacity(0.65)
+                    // Its own clock, so it moves every second (not only when something else redraws).
+                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                        Text(barClockLine(s)).studio(11, 500, tracking: 0.66).opacity(0.65)
+                    }
                 }
                 .foregroundStyle(theme.paper)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -845,6 +862,8 @@ struct LogSheetView: View {
         .frame(height: 64)
         .background(Capsule().fill(theme.ink))
     }
+
+    private func barClockLine(_ s: LogSheet) -> String { "\(elapsed()) \u{00B7} \(s.doneSets) of \(s.totalSets) sets" }
 
     /// Resting: the countdown (it opens the full rest timer) and +30s, beside Log set.
     private func restInBar(_ r: RestTimer, _ s: LogSheet, _ n: (lift: Int, set: Int), _ theme: Theme) -> some View {
@@ -1037,6 +1056,7 @@ struct LogSheetView: View {
         app.write(r.writes)
         app.logOpen = false
         if editing { app.showToast(r.toast); return }
+        endSessionClock()
         LiveSession.end()
         app.showToast(r.toast)
         if r.logged {
@@ -1047,6 +1067,12 @@ struct LogSheetView: View {
         }
     }
 
+    /// Saved: the rest, its alert and the session's clock go with the sheet.
+    private func endSessionClock() {
+        rest = nil; restPicked = nil
+        app.logOpenedAt = [:]
+    }
+
     private func save() {
         guard let s = sheet else { return }
         let sr = app.readings.sr
@@ -1055,6 +1081,7 @@ struct LogSheetView: View {
         app.logOpen = false
         // A correction: back to the session's page, which reads the record again.
         if editing { app.showToast("Session updated"); return }
+        endSessionClock()
         LiveSession.end()
         app.showSessionDone()
         // CELEBRATE: the last planned session of the week, once a week.

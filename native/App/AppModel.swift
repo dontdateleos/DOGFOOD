@@ -744,6 +744,41 @@ final class AppModel {
         if d == day.today { t.charge = chargeNow; t.readiness = srNow }
         return t
     }
+    /// The log sheet's rest, kept here rather than in the sheet so closing and reopening the sheet
+    /// keeps a running rest (as the Live Activity does). Setting it schedules the rest-end alert:
+    /// a haptic and a sound in the app, a notification when the app is in the background; a new
+    /// rest, Stop or Skip cancels the last one.
+    var logRest: RestTimer? = nil {
+        didSet { if logRest != oldValue { restChanged() } }
+    }
+    /// The full countdown folded to the log bar.
+    var logRestClosed = false
+    /// A rest length picked from the presets: every set's rest uses it from then on.
+    var logRestPicked: Double? = nil
+    /// When each session's sheet was first opened ("date|slot"): its clock before the first set.
+    /// From the first set on, the clock runs from logging:<date>.at, the start the save keeps.
+    var logOpenedAt: [String: Date] = [:]
+    @ObservationIgnored private var restEndTask: Task<Void, Never>? = nil
+    static let restNoteId = "restEnd"
+
+    private func restChanged() {
+        restEndTask?.cancel(); restEndTask = nil
+        Reminders.shared.cancel(Self.restNoteId)
+        guard let r = logRest else { logRestClosed = false; return }
+        let nowMs = Date().timeIntervalSince1970 * 1000
+        // In the background, the notification; in the app it is not shown (Reminders.willPresent).
+        Task { await Reminders.shared.schedule(id: Self.restNoteId, title: "Rest is up", body: "Time for your next set.", atMs: r.endsAtMs, link: "session") }
+        let left = max(0, r.leftMs(nowMs))
+        restEndTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(Int(left)))
+            guard let self, !Task.isCancelled, self.logRest == r else { return }
+            let late = Date().timeIntervalSince1970 * 1000 - r.endsAtMs
+            // Only on time and in the app: back from the background later, the notification has said it.
+            if late < 2000 && UIApplication.shared.applicationState == .active { RestAlert.play() }
+            self.logRest = nil
+        }
+    }
+
     /// The card's Start: the log sheet from the warm-up, on the card's session.
     func openLog() { logDate = nil; logType = nil; logSlot = nil; logEditKey = nil; logStage = firstLogStage(); logOpen = true }
     /// Where the log opens: the lifts once the warm-up is marked done, a set is ticked, or there is no

@@ -25,6 +25,14 @@ private struct RestClock: View {
     }
 }
 
+/// dogfood://session: the app opens today's session (NativeBridge.open).
+private let sessionURL = URL(string: "dogfood://session")
+
+private func restLabel(_ ends: Date?) -> String {
+    if let end = ends, end > Date() { return "REST" }
+    return "NEXT SET"
+}
+
 struct SessionLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: SessionActivityAttributes.self) { context in
@@ -44,8 +52,8 @@ struct SessionLiveActivity: Widget {
                         RestClock(ends: context.state.restEnds)
                             .font(.system(size: 38, weight: .light))
                             .foregroundColor(lime)
-                        Text("REST").font(.system(size: 10, weight: .medium)).kerning(1.6).foregroundColor(dimInk)
-                            .accessibilityLabel("rest")
+                        // "REST" beside a running countdown; once it is up, "NEXT SET" beside Go.
+                        Text(restLabel(context.state.restEnds)).font(.system(size: 10, weight: .medium)).kerning(1.6).foregroundColor(dimInk)
                         Spacer(minLength: 0)
                     }
                     Rectangle().fill(lime.opacity(0.3)).frame(height: 0.5)
@@ -62,6 +70,8 @@ struct SessionLiveActivity: Widget {
             .padding(16)
             .activityBackgroundTint(ground)
             .activitySystemActionForegroundColor(.white)
+            // A tap opens the session in the app.
+            .widgetURL(sessionURL)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -94,6 +104,7 @@ struct SessionLiveActivity: Widget {
                 Image(systemName: "dumbbell.fill").foregroundColor(lime)
             }
             .keylineTint(lime)
+            .widgetURL(sessionURL)
         }
     }
 }

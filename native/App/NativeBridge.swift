@@ -153,7 +153,8 @@ enum NativeBridge {
             if link == .session {
                 Task { @MainActor in
                     try? await Task.sleep(for: .milliseconds(450))
-                    app.logOpen = true
+                    // Through openLog, so the day, slot and stage are the session's (not a stale sheet's).
+                    if !app.logOpen { app.openLogAnySlot() }
                 }
             }
         }
