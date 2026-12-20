@@ -110,18 +110,46 @@ struct DaySeg: View {
     }
 }
 
-/// The band pill (Low, On target, Settling in …) as the line under a figure starts with it.
+/// The band pill (Low, On target, Settling in …): white words on the band's colour, 21 pt tall.
+/// `dot` puts a white dot before the word; `outline` draws it in the band's colour on the paper.
 struct BandPill: View {
     let mark: Band.Mark
     let theme: Theme
+    var dot = false
+    var outline = false
+
+    /// The one colour table for the bands.
+    static func color(_ k: String) -> Color? {
+        switch k {
+        case "strong": return Color(hex: 0x0F8F68)
+        case "good": return Color(hex: 0x5AA97F)
+        case "normal": return Color(hex: 0x8B8B8B)
+        case "below": return Color(hex: 0xD4851A)
+        case "low": return Color(hex: 0xE5322D)
+        default: return nil
+        }
+    }
+
+    private var tone: Color? { Self.color(mark.k) }
+    private var words: Color {
+        guard let t = tone else { return theme.ink }
+        return outline ? t : Color.white
+    }
+    private var fill: Color { outline ? Color.clear : (tone ?? Color.clear) }
+    private var edge: Color {
+        guard let t = tone else { return theme.ink }
+        return outline ? t : Color.clear
+    }
+
     var body: some View {
-        let fill: Color? = ["strong": Color(hex: 0x0F8F68), "good": Color(hex: 0x5AA97F), "normal": Color(hex: 0x8B8B8B),
-                            "below": Color(hex: 0xD4851A), "low": Color(hex: 0xE5322D)][mark.k]
-        Text(mark.label).studio(11, 500)
-            .foregroundStyle(fill == nil ? theme.ink : .white)
-            .padding(.horizontal, 12).frame(height: 21)
-            .background(Capsule().fill(fill ?? .clear))
-            .overlay(Capsule().strokeBorder(fill == nil ? theme.ink : .clear, lineWidth: 1))
+        HStack(spacing: 6) {
+            if dot { Circle().fill(words).frame(width: 6, height: 6) }
+            Text(mark.label).studio(11, 500)
+        }
+        .foregroundStyle(words)
+        .padding(.horizontal, 12).frame(height: 21)
+        .background(Capsule().fill(fill))
+        .overlay(Capsule().strokeBorder(edge, lineWidth: 1))
     }
 }
 

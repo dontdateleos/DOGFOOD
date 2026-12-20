@@ -421,7 +421,7 @@ struct ChargeWhyView: View {
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 4) {
                 Text(w.value.map(JS.str) ?? "\u{2013}").studio(56, 500, tracking: -1).foregroundStyle(theme.ink)
-                if let b = w.band { SheetBandPill(mark: b, filled: true) }
+                if let b = w.band { BandPill(mark: b, theme: theme, dot: true) }
             }
             .offset(y: 8)
         }
@@ -451,32 +451,6 @@ struct ChargeWhyView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// The band's pill: a dot and the word, white on the band's colour (or outlined in its colour).
-struct SheetBandPill: View {
-    let mark: Band.Mark
-    var filled = true
-    static func color(_ k: String) -> Color {
-        switch k {
-        case "strong": return Color(hex: 0x0F8F68)
-        case "good": return Color(hex: 0x2F9A62)
-        case "below": return Color(hex: 0xC2780E)
-        case "low": return Color(hex: 0xE5342A)
-        default: return Color(hex: 0x6B6B6B)
-        }
-    }
-    var body: some View {
-        let c = Self.color(mark.k)
-        HStack(spacing: 6) {
-            if filled { Circle().fill(Color.white).frame(width: 6, height: 6) }
-            Text(filled ? mark.label : mark.label.uppercased()).studio(filled ? 11 : 12, 500, tracking: filled ? 0 : 1.2)
-        }
-        .foregroundStyle(filled ? Color.white : (mark.k == "low" ? Color(hex: 0xC43D3D) : c))
-        .padding(.horizontal, filled ? 10 : 11).frame(height: filled ? 19 : 25)
-        .background(Capsule().fill(filled ? c : .clear))
-        .overlay(filled ? nil : Capsule().strokeBorder(Color.primary.opacity(0.9), lineWidth: 1))
     }
 }
 
@@ -594,7 +568,7 @@ struct CheckInView: View {
             if let c = s.charge {
                 HStack(alignment: .lastTextBaseline, spacing: 12) {
                     Text(JS.str(c)).studio(76, 400, tracking: -1).foregroundStyle(theme.ink).frame(height: 70)
-                    if let b = s.band { SheetBandPill(mark: b, filled: false).foregroundStyle(theme.ink) }
+                    if let b = s.band { BandPill(mark: b, theme: theme, outline: true) }
                 }
                 .padding(.top, 8)
                 .accessibilityElement(children: .ignore)
