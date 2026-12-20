@@ -875,3 +875,4 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   injury rating unified on the last rating everywhere, confusing strings rewritten (Check in / Not now,
   Log an injury, Up next). Weight hero matches the weigh-in; editing a session compares with the one
   before it (tested). 512 tests.
+- 2026-12-20: Contour lines drift slowly (10 pt across, 14 pt down, 70 s loop) as an animated offset of the drawn layer; off with Reduce Motion, subtle lines and shots.
