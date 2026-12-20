@@ -129,7 +129,7 @@ struct SkillPageView: View {
                     (Text(l.tier) + Text(l.done > 0 ? " \u{00B7} L\(l.done)" : "")).studio(13, 400).foregroundStyle(theme.dim)
                         .frame(width: 70, alignment: .trailing)
                 }
-                .foregroundStyle(theme.ink).frame(height: 44)
+                .foregroundStyle(theme.ink).frame(minHeight: 44)
                 Rule(theme: theme)
             }
             .contentShape(Rectangle())
@@ -199,13 +199,16 @@ struct SkillSheet: View {
             }
             .buttonStyle(.studioTick).padding(.top, 44)
             .accessibilityAddTraits(sheet.active ? .isSelected : [])
+            // The level you are on: the last rung done, its number in an ink circle.
+            let current: Int? = sheet.rungs.lastIndex { $0.done && !$0.gate }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(sheet.rungs.indices, id: \.self) { i in
                     let r = sheet.rungs[i]
                     if r.gate { rung(r, theme) }
                     else {
-                        Button { Haptics.play(.tick); tick(i) } label: { rung(r, theme).contentShape(Rectangle()) }
+                        Button { Haptics.play(.tick); tick(i) } label: { rung(r, theme, current: current == i).contentShape(Rectangle()) }
                             .buttonStyle(.studioTick)
+                            .accessibilityAddTraits(current == i ? [.isSelected] : [])
                     }
                 }
             }
@@ -217,16 +220,20 @@ struct SkillSheet: View {
         }
     }
 
-    private func rung(_ r: SkillBoard.Rung, _ theme: Theme) -> some View {
+    private func rung(_ r: SkillBoard.Rung, _ theme: Theme, current: Bool = false) -> some View {
         HStack(alignment: .center, spacing: 14) {
-            Text(r.num).studio(16, 500, tracking: -0.64).frame(width: 34)
+            Text(r.num).studio(16, 500, tracking: -0.64)
+                .foregroundStyle(current ? theme.paper : theme.ink)
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(current ? theme.ink : Color.clear))
+                .frame(width: 34)
             (Text(r.text) + Text(r.target.map { " " + $0 } ?? "")).studio(16, 500, tracking: -0.64)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .foregroundStyle(theme.ink).padding(.vertical, 4).frame(minHeight: 46)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(r.done ? "done" : "")
+        .accessibilityValue(current ? "current level" : (r.done ? "done" : ""))
     }
 
     /// .score-note: a 2 pt rule, 11 pt in, 13 pt text on 19.5 pt lines.

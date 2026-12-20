@@ -75,7 +75,7 @@ struct MobilityAssessmentView: View {
                     Text(l.at.uppercased()).studio(12, 500).lineLimit(1).truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .foregroundStyle(theme.ink).frame(height: 44)
+                .foregroundStyle(theme.ink).frame(minHeight: 44)
                 Rule(theme: theme)
             }
             .contentShape(Rectangle())
@@ -90,19 +90,25 @@ struct MobilityAssessmentView: View {
         let texts = ["None of these yet"] + (m.tests[l.domain] ?? [])
         return VStack(alignment: .leading, spacing: 0) {
             ForEach(texts.indices, id: \.self) { lvl in
+                let chosen = d.scores[l.domain] == lvl
                 Button {
                     Haptics.play(.tick)
                     withAnimation(Motion.collapse.animation) { draft = m.rate(d, lvl) }
                 } label: {
                     HStack(alignment: .center, spacing: 14) {
-                        Text("\(lvl)").studio(16, 500, tracking: -0.64).frame(width: 34)
+                        // The chosen rung's number sits in an ink circle.
+                        Text("\(lvl)").studio(16, 500, tracking: -0.64)
+                            .foregroundStyle(chosen ? theme.paper : theme.ink)
+                            .frame(width: 30, height: 30)
+                            .background(Circle().fill(chosen ? theme.ink : Color.clear))
+                            .frame(width: 34)
                         Text(texts[lvl]).studio(16, 500, tracking: -0.64).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
                     .foregroundStyle(theme.ink).padding(.vertical, 4).frame(minHeight: 46).contentShape(Rectangle())
                 }
                 .buttonStyle(.studioTick)
-                .accessibilityValue(d.scores[l.domain].map { $0 >= lvl && lvl > 0 || $0 == lvl } ?? false ? "ticked" : "")
+                .accessibilityAddTraits(chosen ? [.isSelected] : [])
             }
         }
         .padding(.vertical, 8)
@@ -165,7 +171,12 @@ struct MobilityAssessmentView: View {
                 if pressing { withAnimation(.linear(duration: 1.6)) { fill = 1 } } else if armed { withAnimation(.easeOut(duration: 0.2)) { fill = 0 } }
             }
             .accessibilityAddTraits(.isButton)
-            .accessibilityHint(armed ? "Hold to save the jump" : "")
+            .accessibilityHint(armed ? "Hold to save the jump, or use the Confirm action" : "")
+            .accessibilityAction(named: "Confirm") {
+                guard armed else { save(m, d); return }
+                Haptics.play(.thud); armed = false; fill = 0
+                commit(m, d)
+            }
     }
 
     private func save(_ m: MobilityAssessment, _ d: MobilityAssessment.Draft) {
@@ -175,7 +186,7 @@ struct MobilityAssessmentView: View {
             armed = true; fill = 0
             let at = Date(); armedAt = at
             Task { @MainActor in
-                try? await Task.sleep(for: .seconds(4))
+                try? await Task.sleep(for: .seconds(AppModel.undoSeconds))
                 // Armed and then left alone: it stands down and says what is still ticked.
                 if armed && armedAt == at && fill == 0 { armed = false; result = MobilityAssessment.notSavedText(named) }
             }
