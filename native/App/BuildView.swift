@@ -697,13 +697,8 @@ struct WeightSheetView: View {
                     }
                 }
                 .padding(.top, 16)
-                Button { save(v) } label: {
-                    Text(((v ?? 0) > 0 ? "Save \(toFixed(v!, 1)) kg" : "Log weight").uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
-                        .frame(maxWidth: .infinity).frame(height: 44)
-                        .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.studio).padding(.top, 16)
+                PillButton(title: saveTitle(v), theme: theme, size: .wide) { save(v) }
+                    .padding(.top, 16)
             }
             .padding(.horizontal, gutter)
         }
@@ -718,6 +713,12 @@ struct WeightSheetView: View {
         Text(t).studio(13, 500).foregroundStyle(theme.ink).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
             .padding(.leading, 11)
             .overlay(alignment: .leading) { Rectangle().fill(theme.ink.opacity(0.34)).frame(width: 2) }
+    }
+
+    /// "Save 81.4 kg", or "Log weight" before a number is in.
+    private func saveTitle(_ v: Double?) -> String {
+        guard let w = v, w > 0 else { return "Log weight" }
+        return "Save " + toFixed(w, 1) + " kg"
     }
 
     private func save(_ v: Double?) {
@@ -1096,6 +1097,8 @@ struct GoalsView: View {
     @State private var editing: UUID? = nil
     /// What is typed in a field, as typed, until the goal is left (the number is kept as well).
     @State private var drafts: [String: String] = [:]
+    /// Remove this goal, tapped once: the next tap removes it.
+    @State private var removeArmed = false
 
     var body: some View {
         let theme = app.theme
@@ -1158,7 +1161,7 @@ struct GoalsView: View {
         #endif
     }
 
-    private func open(_ id: UUID?) { editing = id; drafts = [:] }
+    private func open(_ id: UUID?) { editing = id; drafts = [:]; removeArmed = false }
 
     /// A goal's row: "Main · Strength".
     private func goalTitle(_ g: Goals.Goal) -> String { g.roleLabel + " \u{00B7} " + Goals.short(g.type) }
@@ -1263,12 +1266,11 @@ struct GoalsView: View {
                 }
                 .padding(.top, 14)
                 if list.count > 1 {
-                    Button { goals = Goals.removing(list, g.id); open(nil) } label: {
-                        Text("REMOVE THIS GOAL").studio(12, 500, tracking: 1.6).foregroundStyle(theme.ink)
-                            .frame(maxWidth: .infinity).frame(height: 48)
-                            .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).contentShape(Capsule())
+                    // Two taps: the first arms it, the second removes the goal.
+                    OutlinePill(title: removeArmed ? "Tap again to remove" : "Remove this goal", theme: theme, armed: removeArmed) {
+                        if removeArmed { goals = Goals.removing(list, g.id); open(nil) } else { removeArmed = true }
                     }
-                    .buttonStyle(.studio).padding(.top, 25)
+                    .padding(.top, 25)
                 }
             }
             .padding(.horizontal, 22)
@@ -1322,18 +1324,14 @@ struct RunStartPanel: View {
                 options(RunStart.far, f, theme) { far = .some($0) }.padding(.top, 23)
                 question("And how often have you been running?").padding(.top, 38)
                 options(RunStart.often, o, theme) { often = .some($0) }.padding(.top, 22)
-                Button {
+                PillButton(title: "Save running starting point", theme: theme, size: .wide) {
                     let s = RunStart.save(far: f, often: o, today: app.day.today)
                     result = s.result
                     if s.writes.isEmpty { Haptics.play(.error); return }
                     app.write(s.writes)
                     app.showToast("Running starting point saved")
-                } label: {
-                    Text("SAVE RUNNING STARTING POINT").studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
-                        .frame(maxWidth: .infinity).frame(height: 48)
-                        .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1)).contentShape(Capsule())
                 }
-                .buttonStyle(.studio).padding(.top, 8).id("runstart-end")
+                .padding(.top, 8).id("runstart-end")
                 if !result.isEmpty {
                     Text(result).studio(13, 500).foregroundStyle(theme.ink).padding(.top, 12)
                         .transition(.opacity)
