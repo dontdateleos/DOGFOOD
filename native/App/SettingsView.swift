@@ -36,6 +36,8 @@ struct SettingsView: View {
     @State private var folds: Set<String> = []
     /// A restore or a sign-in under way: a spinner, and the buttons wait.
     @State private var restoring = false
+    /// Whether notifications are allowed (the Notifications page's note), read when it opens.
+    @State private var notifStatus: (granted: Bool, denied: Bool)? = nil
     @State private var signingIn = false
 
     var body: some View {
@@ -142,7 +144,10 @@ struct SettingsView: View {
     }
 
     private func notifications(_ s: SettingsScreen, _ theme: Theme) -> some View {
-        page("Notifications", theme) {
+        let r = app.records
+        let bedOn = ReminderTimes.bedtimeOn(r)
+        let recapOn = ReminderTimes.weekRecapOn(r)
+        return page("Notifications", theme) {
             VStack(alignment: .leading, spacing: 0) {
                 Rule(theme: theme)
                 toggle("Session reminders", "07:00 on days with a session.", s.workoutReminders, theme) {
@@ -150,9 +155,9 @@ struct SettingsView: View {
                     // only if they are allowed; on, the next week's 7:00 nudges are scheduled (ReminderTimes.workouts).
                     let want = !s.workoutReminders
                     Task {
-                        let on = want ? await Reminders.shared.permission(ask: true).granted : false
-                        app.write([("settings:workoutReminders", .string(on ? "1" : "0"))])
-                        show(on ? "Session reminders on" : "Session reminders off")
+                        let p = await askIf(want)
+                        app.write([("settings:workoutReminders", .string(p.granted ? "1" : "0"))])
+                        show(p.granted ? "Session reminders on" : p.denied ? Self.deniedLine : "Session reminders off")
                         NativeBridge.refresh(app, now: true)
                     }
                 }
@@ -162,14 +167,75 @@ struct SettingsView: View {
                     // stays on either way, and goes out once they are allowed (LowChargeMorning).
                     let want = !s.lowChargeMornings
                     Task {
-                        if want { _ = await Reminders.shared.permission(ask: true) }
+                        let p = await askIf(want)
                         app.write([(LowChargeMorning.key, .string(want ? "1" : "0"))])
                         if !want { Reminders.shared.cancel(LowChargeMorning.id) }
-                        show(want ? "Low Charge mornings on" : "Low Charge mornings off")
+                        show(!want ? "Low Charge mornings off" : p.denied ? Self.deniedLine : "Low Charge mornings on")
+                    }
+                }
+                Rule(theme: theme).padding(.top, 22)
+                toggle("Bedtime reminder", "Half an hour before bedtime, before a hard day.", bedOn, theme) {
+                    let want = !bedOn
+                    Task {
+                        let p = await askIf(want)
+                        let on = want && p.granted
+                        let o = JSONObject([("on", .bool(on)), ("at", .number((Date().timeIntervalSince1970 * 1000).rounded()))])
+                        app.write([(key: ReminderTimes.bedtimeKey, value: .object(o))])
+                        if !on { Reminders.shared.cancel("bedtime") }
+                        show(on ? "Bedtime reminder on" : p.denied ? Self.deniedLine : "Bedtime reminder off")
+                        NativeBridge.refresh(app, now: true)
+                    }
+                }
+                Rule(theme: theme).padding(.top, 22)
+                toggle("Sunday recap", "Sunday 19:00, your week in review.", recapOn, theme) {
+                    let want = !recapOn
+                    Task {
+                        let p = await askIf(want)
+                        app.write([("settings:weekRecap", .string(want ? "on" : "off"))])
+                        if want { Reminders.shared.scheduleWeekRecap(app.records) } else { Reminders.shared.cancel("weekRecap") }
+                        show(!want ? "Sunday recap off" : p.denied ? Self.deniedLine : "Sunday recap on")
+                    }
+                }
+                notificationsNote(theme).padding(.top, 26)
+            }
+            .padding(.horizontal, gutter).padding(.top, 98)
+            .task { notifStatus = await Reminders.shared.permission(ask: false) }
+        }
+    }
+
+    static let deniedLine = "Notifications are off for Uptempo. Turn them on in the iPhone\u{2019}s Settings."
+
+    /// Asks only when a switch is being turned on.
+    private func askIf(_ want: Bool) async -> (granted: Bool, denied: Bool) {
+        guard want else { return (false, false) }
+        return await askNotifications()
+    }
+
+    /// Asks for notifications (once; after that iOS answers for itself) and keeps the answer for the note.
+    private func askNotifications() async -> (granted: Bool, denied: Bool) {
+        let p = await Reminders.shared.permission(ask: true)
+        let now = await Reminders.shared.permission(ask: false)
+        notifStatus = now
+        return (p.granted, now.denied)
+    }
+
+    /// Under the switches: why nothing arrives, with the way to fix it (Low Charge mornings is on
+    /// from the start, but nothing goes out before notifications are allowed).
+    @ViewBuilder private func notificationsNote(_ theme: Theme) -> some View {
+        if let st = notifStatus, !st.granted {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(st.denied ? Self.deniedLine : "Reminders need notifications.")
+                    .studio(13, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
+                if st.denied {
+                    small("Open iPhone Settings", theme) {
+                        if let u = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(u) }
+                    }
+                } else {
+                    small("Allow notifications", theme) {
+                        Task { _ = await askNotifications(); NativeBridge.refresh(app, now: true) }
                     }
                 }
             }
-            .padding(.horizontal, gutter).padding(.top, 98)
         }
     }
 

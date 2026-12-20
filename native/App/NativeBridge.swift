@@ -206,7 +206,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
 
     /// scheduleWeekRecap: Sunday 19:00, opening the week; off with settings:weekRecap = "off".
     func scheduleWeekRecap(_ records: RecordBag) {
-        guard ReminderTimes.weekRecapOn(records) else { return }
+        guard ReminderTimes.weekRecapOn(records) else { cancel("weekRecap"); return }
         let at = ReminderTimes.weekRecap(nowMs: Date().timeIntervalSince1970 * 1000, timeZone: .current)
         Task {
             cancel("weekRecap")
@@ -225,7 +225,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     /// scheduleBedtimeReminder: once switched on, half an hour before tonight's bedtime before a
     /// hard day, replacing the last; cancelled on a night with no hard session tomorrow.
     func scheduleBedtime(_ a: BedtimeAdvice?, records: RecordBag, day: AppDay) async {
-        guard ReminderTimes.bedtimeOn(records) else { return }
+        guard ReminderTimes.bedtimeOn(records) else { cancel("bedtime"); return }
         cancel("bedtime")
         guard let a else { return }
         let at = ReminderTimes.bedtime(a, day: day)
