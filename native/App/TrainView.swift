@@ -53,7 +53,8 @@ struct TrainView: View {
                                 // A lift's row opens How to (li[data-howto]).
                                 Button { app.sheet = .howTo(r.name) } label: { row(r, theme).contentShape(Rectangle()) }
                                     .buttonStyle(.studio)
-                                    .accessibilityLabel("How to do \(r.name)")
+                                    .accessibilityLabel("\(r.name), \(r.dose)" + (r.sub.map { ", " + $0 } ?? ""))
+                                    .accessibilityHint("Opens how to do it")
                             }
                         }
                         .padding(.top, 3.5)
@@ -135,7 +136,11 @@ struct TrainView: View {
                         logAsPlanned()
                     }, onPressingChanged: { holding = armed && $0 })
                     .accessibilityLabel(TrainMore.fabWord(t))
+                    .accessibilityAddTraits(.isButton)
                     .accessibilityHint(armed ? "Hold to log as planned" : "")
+                    .accessibilityActions {
+                        if armed { Button("Log as planned") { Haptics.play(.thud); logAsPlanned() } }
+                    }
                     .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
         }
@@ -150,6 +155,7 @@ struct TrainView: View {
             Text(strip.uppercased()).studio(12, 500).foregroundStyle(theme.ink)
                 .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading).contentShape(Rectangle())
                 .onTapGesture { app.openLogAnySlot() }
+                .accessibilityLabel(strip).accessibilityAddTraits(.isButton)
                 .gesture(DragGesture(minimumDistance: 10).onEnded { g in if abs(g.translation.height) > 46 { Haptics.play(.thud); app.openLogAnySlot() } })
                 .padding(.horizontal, gutter).padding(.top, 40)
         }
@@ -188,7 +194,7 @@ struct TrainView: View {
                 } label: {
                     // .s2-alert: a pale pink (#FFF0F6) in White, a faint lift with a top rule in Black.
                     HStack(spacing: 14) {
-                        Image(systemName: "bolt.fill").font(.system(size: 18)).frame(width: 22)
+                        Image(systemName: "bolt.fill").font(.system(size: 18)).frame(width: 22).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(a.title).studio(16, 500)
                             Text(a.sub).studio(13, 500).fixedSize(horizontal: false, vertical: true)
@@ -209,12 +215,12 @@ struct TrainView: View {
             Rule(theme: theme)
             Button { app.trainSheet = .dayOptions(app.day.today) } label: {
                 HStack(spacing: 22) {
-                    Image(systemName: "slider.horizontal.3").font(.system(size: 18, weight: .semibold)).frame(width: 26)
+                    Image(systemName: "slider.horizontal.3").font(.system(size: 18, weight: .semibold)).frame(width: 26).accessibilityHidden(true)
                     Text("Change today\u{2019}s plan").studio(16, 500)
                     Spacer()
                     ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 16, height: 16)
                 }
-                .foregroundStyle(theme.ink).frame(height: 60).contentShape(Rectangle())
+                .foregroundStyle(theme.ink).lineBox(60).contentShape(Rectangle())
             }
             .buttonStyle(.studio)
         }
@@ -238,9 +244,12 @@ struct TrainView: View {
                 }
                 ForwardChevron().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 16, height: 16)
             }
-            .foregroundStyle(theme.ink).frame(height: 60).contentShape(Rectangle())
+            .foregroundStyle(theme.ink).lineBox(60).contentShape(Rectangle())
         }
         .buttonStyle(.studio)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([r.title, r.sub, r.meta].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityAddTraits(.isButton)
     }
 
     /// The recommendation card (renderRecCard, Studio): a rule, the title big, its reasons, Accept and Dismiss.
@@ -399,13 +408,15 @@ struct TrainView: View {
             Text(s.label.uppercased()).studio(10, 500, tracking: 0.9).foregroundStyle(theme.ink).heroIntro(0)
             Text(s.title).studio(58, 300, tracking: -1.74).foregroundStyle(theme.title(.train))
                 .lineLimit(2).padding(.leading, -2).padding(.top, 2.9).heroIntro(1)
+                .accessibilityAddTraits(.isHeader)
             if let big = s.bigMinutes {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     CountUp(text: big) { Text($0).studio(117, 200, tracking: -7.02) }
                     Text("min").studio(22, 400, tracking: -0.22)
                 }
                 .foregroundStyle(theme.ink).padding(.leading, -4)
-                if let l = s.line { TickLine(theme: theme, tall: l.tall, on: Array(repeating: false, count: l.tall.count), left: l.left, right: l.right).padding(.top, 16) }
+                .accessibilityElement(children: .ignore).accessibilityLabel("\(big) minutes")
+                if let l = s.line { TickLine(theme: theme, tall: l.tall, on: Array(repeating: false, count: l.tall.count), left: l.left, right: l.right).padding(.top, 16).accessibilityHidden(true) }
             }
             if let c = s.caption {
                 Text(c).studio(13, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 7.8).heroIntro(2)
@@ -480,6 +491,7 @@ struct TrainView: View {
                         Text("sets").studio(22, 400, tracking: -0.22).foregroundStyle(theme.mode == .black ? theme.accent(.train) : theme.ink)
                     }
                     .frame(height: 106).padding(.leading, -6).padding(.top, 8)
+                    .accessibilityElement(children: .ignore).accessibilityLabel("\(w.sets) sets this week")
                     Text(w.insight).studio(14, 500).opacity(0.88).padding(.top, 13)
                     // The training streak (moved from Recover).
                     Text(w.streak).studio(14, 500).opacity(0.88).padding(.top, 6)
@@ -493,6 +505,8 @@ struct TrainView: View {
                         }
                     }
                     .frame(height: H, alignment: .bottom).padding(.top, 11)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Sets, last 14 days: " + w.bars.map(String.init).joined(separator: ", ") + ". Today is the last.")
                 }
             }
             .foregroundStyle(theme.ink)
@@ -529,6 +543,11 @@ struct TrainView: View {
                     .contentShape(Rectangle())
                     .background(RoundedRectangle(cornerRadius: 10).fill(theme.ink.opacity(dragDay == d.date ? 0.08 : 0)))
                     .onTapGesture { app.trainSheet = .dayOptions(d.date) }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Self.spokenDay(d))
+                    .accessibilityAddTraits(d.today ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityHint("Change this day")
+                    .accessibilityAction { app.trainSheet = .dayOptions(d.date) }
                     // Hold a day and drag it onto another: the two trade (moveDayPlan).
                     .draggable(d.date) { Text(d.name).studio(12, 500).padding(10).background(Capsule().fill(theme.paper)) }
                     .dropDestination(for: String.self) { items, _ in
@@ -581,9 +600,26 @@ struct TrainView: View {
                     .foregroundStyle(theme.ink).padding(.vertical, 14).contentShape(Rectangle())
                 }
                 .buttonStyle(.studio)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Weekly focus, \(w.focusTitle), \(w.done) of \(w.planned) done")
+                .accessibilityAddTraits(.isButton)
             }
             .padding(.horizontal, gutter).padding(.top, 40)
         }
+    }
+
+    /// A day on the week strip as VoiceOver says it: "Tue, today, strength planned, score 82".
+    static func spokenDay(_ d: TrainWeek.Day) -> String {
+        var parts = [d.name.capitalized]
+        if d.today { parts.append("today") }
+        let kinds = d.kinds.joined(separator: " and ")
+        switch d.state {
+        case .done: parts.append(kinds.isEmpty ? "done" : kinds + ", done")
+        case .rest: parts.append(kinds.isEmpty ? "rest" : kinds + " planned")
+        case .now, .plan: parts.append(kinds.isEmpty ? "rest" : kinds + " planned")
+        }
+        if let sc = d.score { parts.append("score \(sc)") }
+        return parts.joined(separator: ", ")
     }
 
     private func typePills(_ s: TrainScreen, _ theme: Theme) -> some View {

@@ -107,6 +107,7 @@ struct InsightLine: View {
                 .fixedSize(horizontal: false, vertical: true).padding(.vertical, 1.35)
         }
         .frame(maxWidth: 318, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 
