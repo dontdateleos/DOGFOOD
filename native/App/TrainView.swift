@@ -34,7 +34,7 @@ struct TrainView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 TabHeader(theme: theme, tab: .train, dateLine: s.dateLine, onBand: firstRun && theme.mode == .black)
-                segment(theme).padding(.top, 10).rise(0)
+                segment(theme).padding(.top, 6).rise(0)
                 if !Onboarding.isSetUp(app.records) {
                     OnboardingPanel()
                 } else if app.trainWeek {
@@ -412,12 +412,12 @@ struct TrainView: View {
         "\(app.recordsVersion)|\(app.day.today)|\(app.srNow?.shown ?? -1)|\(app.chargeNow ?? -1)|\(app.trainType ?? "")"
     }
 
-    /// Today / Week: the same hairline pill as the other tabs, in the same place.
+    /// Today / Week: the same switch as the other tabs, in the same place.
     private func segment(_ theme: Theme) -> some View {
         // On the full pink of the first run in Black the band colour would vanish: ink there.
         DaySeg(theme: theme, tab: .train, week: Binding(get: { app.trainWeek }, set: { app.trainWeek = $0 }),
                edge: theme.mode == .black && firstRun ? theme.ink : nil)
-            .padding(.leading, 258)
+            .padding(.leading, 256)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 

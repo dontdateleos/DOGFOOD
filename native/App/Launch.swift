@@ -11,7 +11,7 @@ import AppCore
                                    open on this screen (onboarding: Train, launched without -PMSample
                                    and with -PMInMemory, so the store is empty and the first run shows)
                                    launch: the launch curtain held on one frame (the launch image's picture)
-                                   planmid, planlow: Plan's goal page, or its skills page;
+                                   planmid, planlow: Plan's Skills tab, or its Body tab;
                                    watchmatch, testdue: Train's watch card and test-due card (made-up records);
                                    lasttime: the log sheet's lifts with last time on each set;
                                    metricweight: Progress › Weight with the body trend

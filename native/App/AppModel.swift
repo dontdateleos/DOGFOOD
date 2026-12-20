@@ -28,6 +28,8 @@ final class AppModel {
     var settingsPath: [String] = []
     /// The Build page open, if any.
     var buildPage: BuildPage? = nil
+    /// Plan's tab: 0 Overview, 1 Skills, 2 Body.
+    var planTab = 0
     /// A skill page opened from Plan's Skills (back goes to Plan, not Body), and the ladder to open on it.
     var skillFromPlan = false
     var skillOpen: String? = nil
@@ -232,9 +234,9 @@ final class AppModel {
             case "history": tab = .track; trackView = "history"
             case "muscles": tab = .track; trackView = "muscles"
             case "bodyguide": tab = .build; buildPage = .guide
-            // Plan's goal page and its skills page (the goal and skills tiles opened).
-            case "planmid": tab = .build; buildPage = .goal
-            case "planlow": tab = .build; buildPage = .skillList
+            // Plan's Skills tab and its Body tab.
+            case "planmid": tab = .build; planTab = 1
+            case "planlow": tab = .build; planTab = 2
             // Plan with the sample's main goal reached (Back Squat 120 at 122.5): the finish line,
             // with the rain held at 900 ms over it.
             case "goalreached":

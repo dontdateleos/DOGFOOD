@@ -738,3 +738,8 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   mobility test; muscles and recent bests stay on Progress only. planmid/planlow shots now show those two
   pages. Account creation failing for the second tester: Supabase "Confirm email" is on and the built-in
   mailer only sends to team members; the owner turns it off (or adds SMTP) in the dashboard.
+- 2026-12-20: Plan in three tabs (owner's pick after the skills mock-ups): Overview (Goal, This week, Block,
+  Weight tiles, Next up, Edit goals, Program), Skills (a card per ladder with Practise, the mobility test,
+  add a skill), Body (injuries with Log, the weight's line, body guide, levels, measurements). One switch
+  (`Segments`) for Plan's tabs and every Today · Week (Train, Fuel, Recover). planmid / planlow shots show the
+  Skills and Body tabs.

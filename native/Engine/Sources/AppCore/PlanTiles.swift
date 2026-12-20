@@ -2,10 +2,12 @@ import Foundation
 import Engine
 import StoreCore
 
-/* Plan as six tiles (the owner picked design C, 2026-12-20): Goal, This week, Block, Skills, Body,
-   Weight. Each is one big number with a short line under it, and opens the page behind it. The
-   goal tile is the dark one. Muscles and recent bests are on Progress, so Plan no longer repeats
-   them. */
+/* Plan in three tabs (the owner picked it, 2026-12-20): Overview, Skills, Body. Overview is four
+   tiles (Goal, This week, Block, Weight), each one big number with a short line under it that opens
+   the page behind it, the goal tile the dark one, and a Next up line (a test that is due, the first
+   skill). Skills is PlanBoard's ladders and tests; Body the open injuries (as Recover lists them),
+   the weight's recent weigh-ins, the body guide and measurements. Muscles and recent bests are on
+   Progress, so Plan does not repeat them. `tiles` keeps all six for anything that wants them. */
 public struct PlanTiles {
     public enum Key: String, CaseIterable { case goal, week, block, skills, body, weight }
     public struct Tile: Equatable {
@@ -20,6 +22,14 @@ public struct PlanTiles {
     }
 
     public let tiles: [Tile]
+    /// Overview's four: Goal, This week, Block, Weight.
+    public var overview: [Tile] { tiles.filter { [.goal, .week, .block, .weight].contains($0.key) } }
+    /// "Mobility test due · Pull-up L2/6": what to look at on Skills, or nil.
+    public let nextUp: String?
+    /// The open injuries, worst first, as Recover's Body lists them (title, how bad now, a line).
+    public let injuries: [RecoverScreen.BodyRow]
+    /// Weigh-ins of the last 60 days, oldest first (the Body tab's line).
+    public let weights: [Double]
 
     public init(screen s: BuildScreen, records: RecordBag) {
         let b = s.board
@@ -80,6 +90,14 @@ public struct PlanTiles {
             out.append(Tile(key: .weight, label: "Weight", value: "\u{2014}", sub: "Log a weigh-in", dark: false))
         }
         tiles = out
+
+        let due = retest.map { "\($0.title) due" }
+        let first = b.skills.first.map { "\($0.label) \($0.level)" }
+        let next = [due, first].compactMap { $0 }
+        nextUp = next.isEmpty ? nil : next.joined(separator: " \u{00B7} ")
+        injuries = RecoverScreen.body(records: records, day: s.day, muscleFatigue: false).filter { $0.key.hasPrefix("injury:") }
+        let from = Day.shift(t, -60)
+        weights = line.points.filter { $0.date >= from && $0.date <= t }.map(\.weight)
     }
 
     /// Sessions logged this week (Monday on) and the sessions planned in it (not rest).
