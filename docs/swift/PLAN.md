@@ -847,3 +847,4 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   -PMInMemory, so screenshots and UI tests run as before; Release has no bypass); shot `paywall`
   is now the locked paywall over Train with made-up A$ prices. docs/LAUNCH.md, app-store-review.md
   and appstore/listing.md say the app requires a subscription after the trial. 488 tests.
+- 2026-12-20: product ids renamed before they exist in App Store Connect: `com.touringgroup.dogfood.monthly` and `com.touringgroup.dogfood.annual` (the earlier `.plus.` ids are not used).

@@ -85,8 +85,8 @@ public struct SubPlan {
 /// product id can't be changed or reused once created, and nobody sees it.
 public enum SubProducts {
     public static let group = "Uptempo"
-    public static let monthly = "com.touringgroup.dogfood.plus.monthly"
-    public static let annual = "com.touringgroup.dogfood.plus.annual"
+    public static let monthly = "com.touringgroup.dogfood.monthly"
+    public static let annual = "com.touringgroup.dogfood.annual"
     public static let all = [annual, monthly]
 }
 

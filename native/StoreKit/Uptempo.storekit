@@ -56,7 +56,7 @@
               "locale" : "en_AU"
             }
           ],
-          "productID" : "com.touringgroup.dogfood.plus.monthly",
+          "productID" : "com.touringgroup.dogfood.monthly",
           "recurringSubscriptionPeriod" : "P1M",
           "referenceName" : "Uptempo Monthly",
           "subscriptionGroupID" : "21600001",
@@ -96,7 +96,7 @@
               "locale" : "en_AU"
             }
           ],
-          "productID" : "com.touringgroup.dogfood.plus.annual",
+          "productID" : "com.touringgroup.dogfood.annual",
           "recurringSubscriptionPeriod" : "P1Y",
           "referenceName" : "Uptempo Annual",
           "subscriptionGroupID" : "21600001",
