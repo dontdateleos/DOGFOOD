@@ -403,14 +403,18 @@ final class AppModel {
     /// The time an Undo pill on a sheet stays (4 s, 10 s under VoiceOver).
     static var undoSeconds: Double { UIAccessibility.isVoiceOverRunning ? 10 : 4 }
 
+    /// Counts toasts, so the timer of an earlier one (even with the same words) never clears a later one.
+    @ObservationIgnored private var toastSerial = 0
     func showToast(_ t: String, undo: (() -> Void)? = nil, long: Bool = false) {
         toast = t; toastUndo = undo
+        toastSerial += 1
+        let mine = toastSerial
         // VoiceOver says it, and an Undo stays twice as long while VoiceOver is on.
         AccessibilityNotification.Announcement(t).post()
         let ms: Double = Self.toastMs(undo: undo != nil, long: long)
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: UInt64(ms * 1_000_000))
-            if toast == t { toast = nil; toastUndo = nil }
+            if toastSerial == mine { toast = nil; toastUndo = nil }
         }
     }
 

@@ -764,6 +764,8 @@ struct ProgramView: View {
     @State private var toast: String? = nil
     /// The last Rebalance / Top up / Clear, to put back (offerWeekUndo), and what it was.
     @State private var undo: (label: String, entries: [(key: String, value: JSONValue?)])? = nil
+    /// Clear everything, asked first.
+    @State private var confirmClear = false
 
     var body: some View {
         let theme = app.theme
@@ -872,6 +874,13 @@ struct ProgramView: View {
             .padding(.horizontal, gutter)
         }
         .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
+        .confirmationDialog("Clear the whole plan?", isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("Clear everything", role: .destructive) {
+                run(ProgramMore.clearAll(day: app.day, records: app.records, content: app.content), "clear")
+            }
+        } message: { Text("Every planned session goes. You can undo it straight after.") }
+        // Leaving with an Undo still offered: it goes with you, in the app's toast.
+        .onDisappear { handUndo() }
         .onAppear {
             if p == nil {
                 var s = ProgramSetup(day: app.day, records: app.records, content: app.content)
@@ -934,15 +943,24 @@ struct ProgramView: View {
                     run(ProgramMore.topUp(day: app.day, records: app.records, content: app.content), "top up")
                 }
             }
-            outline("Clear everything", theme) {
-                run(ProgramMore.clearAll(day: app.day, records: app.records, content: app.content), "clear")
-            }
+            outline("Clear everything", theme) { confirmClear = true }
             if let u = undo {
                 outline("Undo \(u.label)", theme) {
                     app.write(u.entries); undo = nil; show("Plan restored")
                 }
             }
         }
+    }
+
+    /// The page closing with an Undo pending: the app's toast offers it for its few seconds.
+    private func handUndo() {
+        guard let u = undo else { return }
+        undo = nil
+        let entries = u.entries
+        app.showToast(u.label == "clear" ? "Plan cleared" : "Plan changed (\(u.label))", undo: { [app] in
+            app.write(entries)
+            app.showToast("Plan restored")
+        })
     }
 
     private func run(_ o: ProgramMore.Outcome, _ label: String) {
