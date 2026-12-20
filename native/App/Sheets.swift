@@ -54,6 +54,7 @@ struct BottomSheet<Content: View>: View {
             .padding(.top, 16).padding(.horizontal, 18)
             if tall {
                 ScrollView { content().padding(.horizontal, 18).padding(.bottom, 40) }.scrollIndicators(.hidden)
+                    .scrollDismissesKeyboard(.interactively)
             } else {
                 content().padding(.horizontal, 18).padding(.bottom, bottom)
             }
@@ -319,7 +320,7 @@ struct MealSheetView: View {
     }
     private func save(_ m: MealSheet, _ day: String) {
         guard let v = Int(cal.trimmingCharacters(in: .whitespaces)), v >= 1, v <= 5000 else {
-            msg = Int(cal.trimmingCharacters(in: .whitespaces)) == nil ? "Add the calories." : "Calories need to be 1 or more."; return
+            msg = MealSheet.caloriesProblem(cal); return
         }
         func opt(_ s: String) -> Double? { Int(s.trimmingCharacters(in: .whitespaces)).flatMap { $0 >= 0 ? Double($0) : nil } }
         let n = name.trimmingCharacters(in: .whitespaces)

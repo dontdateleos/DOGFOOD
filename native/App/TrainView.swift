@@ -80,7 +80,7 @@ struct TrainView: View {
             }
         }
         .task(id: "\(stackKey)|\(peek)") { await buildStack() }
-        .fullScreenCover(isPresented: $retesting) { MobilityAssessmentView { retesting = false }.environment(app) }
+        .fullScreenCover(isPresented: $retesting) { MobilityAssessmentView { retesting = false }.keyboardDone().environment(app) }
         .task {
             #if DEBUG
             // -PMScreen trainrows: the card on top of the stack near the top of the screen.

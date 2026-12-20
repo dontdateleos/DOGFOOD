@@ -53,7 +53,7 @@ struct StudioSheetFrame<Content: View>: View {
             .background(theme.paper)
             .padding(.top, gap)
         }
-        .ignoresSafeArea(edges: [.top, .bottom])
+        .ignoresSafeArea(.container, edges: [.top, .bottom])
     }
 }
 

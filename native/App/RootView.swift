@@ -99,6 +99,8 @@ struct RootView: View {
                 }
                 TabBar(theme: theme, tab: app.tab) { pick($0) }.launchIn(.nav)
                     .opacity(app.barCovered ? 0 : 1).allowsHitTesting(!app.barCovered)
+                    // The bar stays at the bottom, under the keyboard, while the sheets above rise.
+                    .ignoresSafeArea(.keyboard, edges: .bottom)
                 if let s = app.sheet {
                     SheetScrim { app.sheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
                     SheetHost(sheet: s).transition(.sheet(reduce: reduce)).zIndex(2)
@@ -147,7 +149,8 @@ struct RootView: View {
                     .zIndex(3)
                 }
             }
-            .ignoresSafeArea(edges: .bottom)
+            // The bottom edge, not the keyboard: a sheet's Save stays above the keyboard.
+            .ignoresSafeArea(.container, edges: .bottom)
         }
         // The log sheet: up on the sheet spring (440 ms, a touch past the line), down quickly, over
         // the whole frame (the tab bar too) with the safe areas a full-screen page has.
@@ -163,6 +166,8 @@ struct RootView: View {
         // settings:disclaimer, "1" when understood). Under the curtain, so it waits for the logo.
         .overlay { if app.askDisclaimer && app.records["settings:disclaimer"] == nil { DisclaimerCard() } }
         .overlay { LaunchCurtain() }
+        // Done over every keyboard (the number pads have no return key).
+        .keyboardDone()
         #if DEBUG
         .overlay { if TabDemo.on { TabDemoMark(on: demoMark) } }
         .task { await runTabDemo() }

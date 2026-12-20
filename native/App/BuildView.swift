@@ -35,14 +35,14 @@ struct BuildView: View {
             if !w.isEmpty { app.write(w, quiet: true) }
         }
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .program }, set: { if !$0 { app.buildPage = nil } })) {
-            ProgramView().environment(app)
+            ProgramView().keyboardDone().environment(app)
         }
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .goals }, set: { if !$0 { app.buildPage = nil } })) {
-            GoalsView().environment(app)
+            GoalsView().keyboardDone().environment(app)
         }
         // The weight sheet covers the tab bar, as the old app's planWeightSheet does.
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .weight }, set: { if !$0 { app.buildPage = nil } })) {
-            WeightSheetView().environment(app)
+            WeightSheetView().keyboardDone().environment(app)
         }
         // The guide covers the tab bar, as the old app's #s3guide does.
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .guide }, set: { if !$0 { app.buildPage = nil } })) {
@@ -91,7 +91,7 @@ struct BuildView: View {
             if let g = mainGoal, let f = g.finish { app.celebrateFinish(f, title: g.title) }
         }
         .fullScreenCover(isPresented: Binding(get: { app.planAssessing }, set: { app.planAssessing = $0 })) {
-            MobilityAssessmentView { app.planAssessing = false }.environment(app)
+            MobilityAssessmentView { app.planAssessing = false }.keyboardDone().environment(app)
         }
     }
 

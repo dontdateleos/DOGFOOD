@@ -242,15 +242,21 @@ extension PrimitiveButtonStyle where Self == StudioPress {
 struct SheetScrim: View {
     let close: () -> Void
     @Environment(\.accessibilityReduceTransparency) private var solid
+    /// With the keyboard up, a tap puts it away and keeps the sheet (and what was typed).
+    @State private var keyboardUp = false
     var body: some View {
         let dim = Color(red: 12 / 255, green: 13 / 255, blue: 11 / 255)
         Group {
             if solid { Rectangle().fill(dim.opacity(max(Motion.scrimOpacity, 0.7))) }
             else { Rectangle().fill(.ultraThinMaterial).overlay(dim.opacity(Motion.scrimOpacity)) }
         }
-        .ignoresSafeArea().onTapGesture(perform: close)
+        .ignoresSafeArea().onTapGesture(perform: tap)
+        .modifier(KeyboardUp(up: $keyboardUp))
         .accessibilityElement().accessibilityLabel("Close").accessibilityAddTraits(.isButton)
         .accessibilityAction { close() }
+    }
+    private func tap() {
+        if keyboardUp { hideKeyboard() } else { close() }
     }
 }
 

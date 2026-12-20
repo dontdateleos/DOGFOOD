@@ -120,7 +120,7 @@ struct LogSheetView: View {
                     else if app.logStage == .lifts, s.totalSets > 0 { finishBar(s, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
                 }
             }
-            .ignoresSafeArea(edges: .bottom)
+            .ignoresSafeArea(.container, edges: .bottom)
             .overlay {
                 if let r = rest, !restClosed {
                     TimelineView(.periodic(from: .now, by: 0.25)) { _ in
@@ -187,7 +187,7 @@ struct LogSheetView: View {
                         SheetScrim { pick = nil }.transition(.scrim(reduce: reduce))
                         pickSheet(p, s).transition(.sheet(reduce: reduce))
                     }
-                    .ignoresSafeArea(edges: .bottom)
+                    .ignoresSafeArea(.container, edges: .bottom)
                 }
             }
             .overlay(alignment: .bottom) {
@@ -197,7 +197,7 @@ struct LogSheetView: View {
                         SheetScrim { howTo = nil }.transition(.scrim(reduce: reduce))
                         HowToSheet(name: n) { howTo = nil }.transition(.sheet(reduce: reduce))
                     }
-                    .ignoresSafeArea(edges: .bottom)
+                    .ignoresSafeArea(.container, edges: .bottom)
                 }
             }
             .overlay {

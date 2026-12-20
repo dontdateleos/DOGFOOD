@@ -48,6 +48,7 @@ struct BigPage<Content: View>: View {
             }
             .overlay(alignment: .top) { StatusBarStrip(color: theme.bandOf(band), height: topInset) }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
             .onAppear {
                 guard let id = scrollTo else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { proxy.scrollTo(id, anchor: .bottom) }
@@ -128,6 +129,7 @@ struct SheetPage<Content: View>: View {
                 StatusBarStrip(color: theme.bandOf(band), height: geo.safeAreaInsets.top).offset(y: -geo.safeAreaInsets.top)
             }
             .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
             .onAppear {
                 guard let id = scrollTo else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { proxy.scrollTo(id, anchor: .bottom) }
