@@ -271,7 +271,7 @@ public struct WeightGuidance: Equatable {
             : "A fast change either way costs speed and power, so this block holds."
         func kgWeek(_ v: Double) -> String { (v > 0 ? "+" : v < 0 ? "\u{2212}" : "") + fw(abs(v)) }
         lines = [("Now", latest.map { "\(fw($0)) \(u.w)" } ?? "\u{2014}"),
-                 ("Last 3 weeks", per.map { "\(kgWeek($0)) \(u.w)/wk" } ?? "not enough weigh-ins"),
+                 ("Last 3 weeks", per.map { "\(kgWeek($0)) \(u.w)/wk" } ?? "Too few weigh-ins"),
                  ("This block wants", bandText.isEmpty ? "\u{2014}" : bandText)]
         let r5 = all.suffix(5).reversed()
         recent = r5.isEmpty ? nil : r5.map { "\(Self.shortDate($0.date)) \(fw($0.weight))" }.joined(separator: " \u{00B7} ")

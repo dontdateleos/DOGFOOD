@@ -20,6 +20,22 @@ final class EditInPlaceTests: XCTestCase {
     }
     static func trainingKeys(_ w: [RecordWrite]) -> [String] { w.map(\.key).filter { $0.hasPrefix("training:") } }
 
+    // Editing a saved session: "Last time" and "vs last" read the session before it, never itself.
+    func testEditComparesWithSessionBefore() throws {
+        let recs = TrainTests.records
+        let t = try Self.today(recs, key: Self.liftKey)
+        let sheet = LogSheet(t)
+        let earlier = recs.keys(prefix: "training:").filter { $0 != Self.liftKey }.compactMap { recs.object($0) }
+            .filter { $0.string("type") == "strength" && ($0.string("date") ?? "") < "2026-06-15" }
+            .filter { ($0.objects("exercises") ?? []).contains { $0.string("name") == "Back Squat" } }
+        let h = LogSheet.history("Back Squat", t)
+        if earlier.isEmpty { XCTAssertNil(h) } else { XCTAssertNotNil(h) }
+        // Without the edited record the history is the same: it was never in it.
+        var other = recs; other.set(Self.liftKey, nil)
+        XCTAssertEqual(LogSheet.history("Back Squat", Today(day: t.day, records: other, content: Self.content, sessionType: "strength"))?.weight, h?.weight)
+        XCTAssertEqual(sheet.lifts[0].lastWeight, h?.weight ?? [])
+    }
+
     // A lift session with no plan: every logged lift on the sheet, ticked as saved.
     func testLiftSeedsFromSessionWithoutPlan() throws {
         let recs = TrainTests.records

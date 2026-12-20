@@ -197,7 +197,8 @@ public struct MetricDetail {
         // headline(): the latest figure and this week against last.
         let v = track.series[k] ?? []
         if let last = v.last {
-            big = TrackFmt.r1(last) + (k == .charge ? " " + m.unit : "")
+            // Weight reads as the weigh-in form does (Units.round1 / toFixed), so one screen never shows 65.5 and 65.6.
+            big = k == .weight ? (u.lb ? Units.round1(last) : exactFixed(last, 1)) : TrackFmt.r1(last) + (k == .charge ? " " + m.unit : "")
             unit = k == .charge ? nil : m.unit
             var d: TrackScreen.Delta? = nil
             if let dd = TrackScreen.weekDelta(v), abs(dd) >= 0.05 {

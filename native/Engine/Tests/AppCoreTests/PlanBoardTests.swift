@@ -106,6 +106,9 @@ final class PlanBoardTests: XCTestCase {
         XCTAssertEqual(MetricDetail.trendLine(t, weighIns: 6), "+0.4% a week \u{00B7} drifting up from your goal to hold")
         let d = MetricDetail(day: Self.day, records: Self.records, content: Self.content, metric: .weight, period: .daily)
         XCTAssertNotNil(d.trend)
+        // The hero and the weigh-in form's Now read the same figure.
+        let g = WeightGuidance(day: Self.day, records: Self.records, content: Self.content)
+        if let big = d.big { XCTAssertEqual(g.lines.first?.1, big + " kg") }
         XCTAssertNil(MetricDetail(day: Self.day, records: Self.records, content: Self.content, metric: .charge, period: .daily).trend)
     }
 }

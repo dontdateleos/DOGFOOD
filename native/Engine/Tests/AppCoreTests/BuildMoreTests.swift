@@ -52,7 +52,7 @@ extension BuildMoreTests {
         XCTAssertEqual(g.band, "steady to +0.2 kg a week")
         XCTAssertEqual(g.big, "65.5 kg")
         XCTAssertEqual(g.small, "Weigh in a few times a week to see if eating matches the strength block.")
-        XCTAssertEqual(g.lines.map { "\($0.0)=\($0.1)" }, ["Now=65.5 kg", "Last 3 weeks=not enough weigh-ins", "This block wants=steady to +0.2 kg a week"])
+        XCTAssertEqual(g.lines.map { "\($0.0)=\($0.1)" }, ["Now=65.5 kg", "Last 3 weeks=Too few weigh-ins", "This block wants=steady to +0.2 kg a week"])
         XCTAssertEqual(g.why, "Strength holds up either way; steady or slowly up keeps the lifts climbing.")
         XCTAssertEqual(g.recent, "14 Jun 65.5 \u{00B7} 18 May 65.9 \u{00B7} 19 Mar 66.4")
         XCTAssertEqual(g.start, "65.5")
