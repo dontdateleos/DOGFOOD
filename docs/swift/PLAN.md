@@ -864,3 +864,14 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   onboarding weight and run answers, goal distance field, how-to cues. Run form minutes are typed now
   (numbersAndPunctuation, "min or mm:ss"). Restore of a sample-mode file shows the engine's own reason.
   Fuel shows the safe-floor warning under the calorie target when your own target is below it. 501 tests.
+- 2026-12-20: **pre-release visual audit fixed** (not shipped). Bottom bars get a paper scrim and room to
+  scroll clear; Resume and other floating pills sit inside the 22 pt gutter; no "…" on any control (two-line
+  bar titles, Start fresh on its own line, equal water chips, assessment hints on their own line). Onboarding
+  hides the gear, Today/Week and the tab bar; the tab bar shows only on the five tab roots, labels on the
+  gutter. Settings use the Plan band, detail pages take the tab they came from (Charge always Recover),
+  one pushed-page header (SheetPage = BigPage top). Devices page finished, About shows version and build.
+  One dose format (AppCore Dose: sets × reps, en-dash ranges, spaced units, m:ss), one caps label, thin
+  weights, destructive actions in red, bare numbers labelled (Sleep score 80, Score 41, est. max since…),
+  injury rating unified on the last rating everywhere, confusing strings rewritten (Check in / Not now,
+  Log an injury, Up next). Weight hero matches the weigh-in; editing a session compares with the one
+  before it (tested). 512 tests.
