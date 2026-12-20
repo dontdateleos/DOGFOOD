@@ -440,6 +440,7 @@ struct TabHeader: View {
             Text(tab.mark.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(words)
                 .frame(width: 228, alignment: .trailing).offset(x: 100, y: 12.5)
                 .accessibilityLabel(tab.label).accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(tab.mark.uppercased())   // the tap check finds the page by "03 — RECOVER"
             Button { app.settingsPath = []; app.settingsOpen = true } label: {
                 Circle().fill(theme.gear).frame(width: 34, height: 34)
                     .overlay(SlidersIcon().fill(Color.white).frame(width: 23, height: 23))
