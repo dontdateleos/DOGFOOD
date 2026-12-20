@@ -42,6 +42,7 @@ struct TrainView: View {
                 } else {
                 hero(s, theme).rise(1)
                 typePills(s, theme).padding(.top, 40).rise(2)
+                coachCard(theme)
                 bedtimeNote(theme)
                 if let h = s.heading {
                     VStack(alignment: .leading, spacing: 0) {
@@ -341,6 +342,23 @@ struct TrainView: View {
             app.write([d.later()])
             app.showToast("Back next block", undo: { app.write(before) })
         })
+    }
+
+    /// The coach sent a plan or changes (Settings › Coach): Review opens the Coach page, Not now
+    /// hides the card until something new comes.
+    @ViewBuilder private func coachCard(_ theme: Theme) -> some View {
+        if let c = coachCardWords {
+            promptCard(kicker: "Coach", title: c.title, lines: [c.line], primary: "Review", secondary: "Not now", theme, onPrimary: {
+                app.settingsPath = ["coach"]
+                app.settingsOpen = true
+            }, onSecondary: { app.coachSnooze() })
+            .padding(.horizontal, gutter)
+            .padding(.top, 30)
+        }
+    }
+    private var coachCardWords: (title: String, line: String)? {
+        if app.coachCardHidden && !app.coach.planCardShown { return nil }
+        return CoachSync.card(app.coach)
     }
 
     /// logRecDecision: the answer kept for today, with Undo; accepting the injury check opens it.

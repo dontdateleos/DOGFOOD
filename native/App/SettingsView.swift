@@ -8,8 +8,9 @@ import StoreCore
 /* Settings: the old app's Studio settings (the gear), minus cut features (CUTS.md). The list,
    then a page per row: Devices & recovery, Display, Notifications, Backup & data (Export all
    data through the share sheet, Restore from a file, Account & backup, Report a problem, Start
-   fresh), About. Words from AppCore's SettingsScreen. Personal sync, the score readouts and the
-   Smart rest switch here were cut or moved (CUTS.md); Smart rest is in the rest timer. */
+   fresh), Coach (CoachPage.swift: personal sync with an outside coach, back 2026-12-20), About.
+   Words from AppCore's SettingsScreen. The score readouts and the Smart rest switch here were cut
+   or moved (CUTS.md); Smart rest is in the rest timer. */
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
     let topInset: CGFloat
@@ -47,6 +48,7 @@ struct SettingsView: View {
             case "notifications": notifications(s, theme)
             case "backup": backup(s, theme)
             case "appearance": AppearancePage(topInset: topInset, back: close)
+            case "coach": CoachPage(topInset: topInset, back: close)
             case "units": units(s, theme)
             case "bodymetrics": bodyMetrics(theme)
             case "health": healthPage(theme)

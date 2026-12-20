@@ -1,0 +1,306 @@
+import Foundation
+import Engine
+import StoreCore
+
+/* Settings › Coach: the coach key, the summary sent to it, and what it sends back (a plan, or a
+   change proposal), as the old app's DOGFOOD SYNC did them (index.html: makeKey, loadTokens,
+   revoke, buildChange, queueExport). Pure: the app's SyncClient makes the requests.
+
+   Server side (Sync/supabase.sql, supabase-2.sql): a key is made by create_agent_token(p_scope,
+   p_label) with the account signed in; only its hash is stored, so the raw key is shown once.
+   Scope "read" reads the summary and sends plans; "write" sends plans only. */
+public enum CoachKey {
+    public enum Scope: String, CaseIterable, Equatable {
+        case read, write
+        /// The choice on the Coach page.
+        public var choice: String { self == .read ? "Read my data and send plans" : "Send plans only" }
+        /// The label stored with the key (the old app's).
+        public var label: String { self == .read ? "coach (plans + data)" : "coach (plans)" }
+        /// A key's row on the page.
+        public var title: String { self == .read ? "Reads your summary, sends plans" : "Sends plans only" }
+    }
+
+    public struct Key: Equatable, Identifiable {
+        public var id: String
+        public var scope: Scope
+        public var label: String?
+        public var createdAt: String?
+        public var lastUsedAt: String?
+        public var revoked: Bool
+        public init?(_ o: JSONObject) {
+            guard let id = o.string("id"), !id.isEmpty else { return nil }
+            self.id = id
+            scope = o.string("scope") == "read" ? .read : .write
+            label = o.string("label"); createdAt = o.string("created_at"); lastUsedAt = o.string("last_used_at")
+            revoked = o.bool("revoked") ?? false
+        }
+    }
+
+    /// The rows the agent_tokens table gives (newest first), revoked ones left out.
+    public static func keys(_ v: JSONValue?) -> [Key] {
+        (v?.array ?? []).compactMap { $0.object.flatMap(Key.init) }.filter { !$0.revoked }
+    }
+    /// A key that can read the summary: only then is the summary sent.
+    public static func hasRead(_ keys: [Key]) -> Bool { keys.contains { $0.scope == .read && !$0.revoked } }
+
+    /// "Made 3 Dec · used today" (or "never used").
+    public static func sub(_ k: Key, day: AppDay) -> String {
+        let made = k.createdAt.flatMap { stamp($0) }.map { "Made " + dayWord($0, day: day) } ?? "Made"
+        let used = k.lastUsedAt.flatMap { stamp($0) }.map { "used " + dayWord($0, day: day) } ?? "never used"
+        return made + " \u{00B7} " + used
+    }
+
+    /// The raw key as the RPC answers it (a JSON string), or nil.
+    public static func raw(_ v: JSONValue?) -> String? {
+        guard let s = v?.string, s.hasPrefix("dfk_") else { return nil }
+        return s
+    }
+
+    /// What Copy puts on the clipboard: the key and how to call with it (the old app's makeKey text).
+    public static func instructions(raw: String, scope: Scope, url: String, apiKey: String) -> String {
+        let base = url.hasSuffix("/") ? String(url.dropLast()) : url
+        var t = "UPTEMPO coach access\nKey: \(raw)\n"
+        t += "Every call: POST, headers apikey: \(apiKey) and Content-Type: application/json\n"
+        t += "Send a plan: \(base)/rest/v1/rpc/submit_plan  body {\"p_token\":\"\(raw)\",\"p_plan\":<plan JSON, schema_version 1>}\n"
+        t += "Read the plan on file: \(base)/rest/v1/rpc/read_plan  body {\"p_token\":\"\(raw)\"}\n"
+        if scope == .read { t += "Read my summary: \(base)/rest/v1/rpc/read_export  body {\"p_token\":\"\(raw)\"}\n" }
+        t += "Propose a change: \(base)/rest/v1/rpc/submit_change  body {\"p_token\":\"\(raw)\",\"p_type\":\"fuel_targets|fuel_log|body_metrics|training_setup|injury_add\",\"p_payload\":{...},\"p_note\":\"why\"}\n"
+        t += "See what happened to changes: \(base)/rest/v1/rpc/read_proposals  body {\"p_token\":\"\(raw)\"}\n"
+        t += "Plans and changes are proposals: the app asks me before anything is applied."
+        return t
+    }
+
+    // MARK: words
+
+    public static let signedOut = "Sign in to Account & backup first"
+    public static let intro = "Give an outside coach a key so it can send you plans, and read a summary of your training if you let it."
+    public static let shownOnce = "Shown once. Copy it now."
+    public static func pasteLine(_ scope: Scope) -> String {
+        scope == .read ? "Paste this into your coach. Anyone with it can read your summary."
+                       : "Paste this into your coach. Anyone with it can send you plans."
+    }
+    /// Said plainly on the page: the summary isn't encrypted, unlike the backup.
+    public static let notEncrypted = "With a read key, a summary of the last 90 days (sessions, Charge, sleep, weight, meals, targets and injuries) is sent to your account unencrypted, so your coach can read it. Your backup stays encrypted. Revoke the key to stop sending."
+    public static let mainSub = "Coach key \u{00B7} plans from your coach"
+
+    static func stamp(_ s: String) -> Date? {
+        // Postgres gives 6 decimals ("2026-12-20T03:05:28.123456+00:00"); the formatter wants none.
+        let t = s.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression)
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        if let d = f.date(from: t) { return d }
+        f.formatOptions = [.withFullDate]
+        return f.date(from: String(t.prefix(10)))
+    }
+    static func dayWord(_ d: Date, day: AppDay) -> String {
+        let s = AppDay.dayString(d, day.timeZone)
+        if s == day.today { return "today" }
+        if s == Day.shift(day.today, -1) { return "yesterday" }
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = day.timeZone
+        let c = cal.dateComponents([.day, .month], from: d)
+        let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sept", "Oct", "Nov", "Dec"]
+        return "\(c.day!) \(months[c.month! - 1])"
+    }
+}
+
+/* When the summary goes and what never goes. */
+public enum CoachSync {
+    /// Seconds after the last change before the summary is sent (not on every keystroke).
+    public static let exportDelay = 10.0
+    /// The shortest gap between automatic checks for a plan (app open, coming back), in ms.
+    public static let checkGapMs = 60_000.0
+
+    /// The records the summary is made from (the old app's storage wrapper's list).
+    static let exportKeys = ["training:", "fuel:", "bodymetrics:", "entry:", "goals:", "injury:", "settings:trainingSetup",
+                             "settings:fuelTarget", "settings:sports", "settings:blockConfig", "settings:blockTypeOverride"]
+    /// Whether a write changes what the summary says.
+    public static func touchesExport(_ keys: [String]) -> Bool {
+        keys.contains { k in exportKeys.contains { k.hasPrefix($0) } }
+    }
+
+    /// The sample-data demo (settings:sampleMode) is on: nothing is sent to the coach.
+    public static func sampleMode(_ records: RecordBag) -> Bool {
+        guard let v = records["settings:sampleMode"], v != .null else { return false }
+        return v.lenientBool ?? true
+    }
+
+    /// The summary to send, or nil when none may go: signed out, no read key, the sample demo on.
+    public static func export(signedIn: Bool, readKey: Bool, state: PersonalSync.State, day: AppDay, records: RecordBag,
+                              content: EngineContent, nowISO: String) -> JSONValue? {
+        guard signedIn, readKey, !sampleMode(records) else { return nil }
+        return PersonalSync.buildExport(state: state, day: day, records: records, content: content, nowISO: nowISO)
+    }
+
+    /// The summary without its time: two summaries with the same print say the same thing.
+    public static func fingerprint(_ v: JSONValue) -> String {
+        guard var o = v.object else { return JSONWriter.compact(v) }
+        o["exported_at"] = nil
+        return JSONWriter.compact(.object(o))
+    }
+    /// Sent only when it says something new (or `force`, from Send now).
+    public static func needsSend(_ v: JSONValue, state: PersonalSync.State, force: Bool = false) -> Bool {
+        force || fingerprint(v) != state.lastExportPrint
+    }
+
+    /// The wait after a change: each change moves the send to `exportDelay` after it.
+    public struct Debounce: Equatable {
+        public private(set) var dueAt: Double?
+        public init() {}
+        public mutating func note(nowMs: Double) { dueAt = nowMs + CoachSync.exportDelay * 1000 }
+        public func due(nowMs: Double) -> Bool { dueAt.map { nowMs >= $0 } ?? false }
+        public mutating func sent() { dueAt = nil }
+    }
+
+    /// Train's card: "Plan from your coach" with what the coach said, or the changes waiting.
+    public static func card(_ st: PersonalSync.State) -> (title: String, line: String)? {
+        let n = st.pendingChanges.count
+        if st.planCardShown, let p = st.pendingPlan {
+            let said = p.string("change_note").flatMap { $0.isEmpty ? nil : $0 } ?? p.string("title").flatMap { $0.isEmpty ? nil : $0 } ?? "A new plan is waiting"
+            return ("Plan from your coach", n > 0 ? said + " \u{00B7} and \(n) change\(n == 1 ? "" : "s")" : said)
+        }
+        if n > 0 {
+            let names = st.pendingChanges.map { CoachChange.labels[$0.string("type") ?? ""] ?? "Change" }
+            return ("\(n) change\(n == 1 ? "" : "s") from your coach", names.joined(separator: ", "))
+        }
+        return nil
+    }
+
+    /// "Last summary sent today, 7:30 AM", or not yet.
+    public static func lastSent(_ st: PersonalSync.State, day: AppDay) -> String {
+        guard let at = st.lastExportAt else { return "not yet" }
+        return CoachKey.dayWord(Date(timeIntervalSince1970: at / 1000), day: day) + ", " + day.clock(at)
+    }
+}
+
+/* The coach's change proposals (submit_change, the proposals table): nutrition targets, a day's
+   meals, bodyweight, training setup, a new injury. Each is turned into the exact writes it would
+   make and lines a person can read; nothing is written until Accept (the old app's buildChange). */
+public enum CoachChange {
+    public static let labels = ["fuel_targets": "Nutrition targets", "fuel_log": "Nutrition log", "body_metrics": "Bodyweight",
+                                "training_setup": "Training setup", "injury_add": "New injury"]
+    static let setupKeys: [String: String] = ["sessionLength": "str", "multiSessionOk": "bool", "bodyweightAll": "bool", "bodyweightMobility": "bool",
+                                              "useSupersets": "bool", "useDropSets": "bool", "finishers": "bool", "runnerLift": "bool", "growth": "bool",
+                                              "availableDays": "days"]
+    static let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+    public struct Change {
+        public var id: String
+        public var type: String
+        public var title: String
+        public var note: String
+        public var lines: [String]
+        public var writes: [RecordWrite]
+        /// Why it can't be applied (nil: it can).
+        public var bad: String?
+    }
+
+    static func okDate(_ d: String?) -> Bool { d?.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil }
+    static func num(_ v: JSONValue?) -> Double? { v?.lenientNumber.flatMap { $0.isFinite ? $0 : nil } }
+    static func show(_ v: JSONValue?) -> String { v.map { $0 == .null ? "\u{2014}" : JSONWriter.compact($0) } ?? "\u{2014}" }
+
+    public static func build(_ p: JSONObject, records: RecordBag, today: String, nowMs: Double) -> Change {
+        let pl = p.object("payload") ?? JSONObject()
+        let type = p.string("type") ?? ""
+        var L: [String] = [], W: [RecordWrite] = [], bad: String? = nil
+        switch type {
+        case "fuel_targets":
+            let cur = records.object("settings:fuelTarget") ?? JSONObject()
+            var nx = cur
+            let fields: [(String, String, String, String, Double, Double)] = [("calories", "cal", "Calories", "kcal", 500, 8000),
+                                                                             ("protein_g", "protein", "Protein", "g", 20, 500),
+                                                                             ("water_l", "waterL", "Water", "L", 0.5, 10)]
+            for f in fields {
+                guard let v = num(pl[f.0]) else { continue }
+                if v < f.4 || v > f.5 { bad = "\(f.2) must be between \(JS.str(f.4)) and \(JS.str(f.5))"; continue }
+                nx[f.1] = .number(v)
+                L.append("\(f.2): \(cur.number(f.1).map { JS.str($0) } ?? "auto") \u{2192} \(JS.str(v)) \(f.3)")
+            }
+            if L.isEmpty && bad == nil { bad = "No targets in this change" }
+            if bad == nil { W.append(("settings:fuelTarget", .object(nx))) }
+        case "fuel_log":
+            let date = pl.string("date")
+            guard okDate(date), let date else { bad = "Needs a date"; break }
+            var rec = records.object("fuel:\(date)") ?? JSONObject([("meals", .array([])), ("water", .number(0)), ("energy", .null)])
+            var meals = rec.objects("meals") ?? []
+            if pl.string("mode") == "replace" {
+                for m in meals { L.append("\u{2212} \(m.string("n") ?? "meal") \u{2014} \(JS.str(m.number("cal") ?? 0)) kcal") }
+                meals = []
+            }
+            for m in (pl.objects("meals") ?? []).prefix(20) {
+                guard let c = num(m["calories"]), c >= 0, c <= 5000 else { bad = "A meal needs calories between 0 and 5000"; continue }
+                let pr = num(m["protein_g"])
+                let name = String((m.string("name") ?? "Meal").prefix(60))
+                meals.append(JSONObject([("n", .string(name)), ("cal", .number(JS.round(c))), ("p", pr.map { .number(JS.round($0)) } ?? .null), ("t", .number(nowMs))]))
+                L.append("+ \(name) \u{2014} \(JS.str(JS.round(c))) kcal" + (pr.map { ", \(JS.str(JS.round($0))) g protein" } ?? ""))
+            }
+            if let wm = num(pl["water_ml"]) {
+                if wm < 0 || wm > 10000 { bad = "Water must be 0\u{2013}10000 ml" }
+                else { L.append("Water: \(JS.str(rec.number("water") ?? 0)) \u{2192} \(JS.str(JS.round(wm))) ml"); rec["water"] = .number(JS.round(wm)) }
+            }
+            rec["meals"] = .array(meals.map { .object($0) })
+            if L.isEmpty && bad == nil { bad = "Nothing to log" }
+            if bad == nil { W.append(("fuel:\(date)", .object(rec))) }
+        case "body_metrics":
+            let date = pl.string("date")
+            guard okDate(date), let date, let kg = num(pl["weight_kg"]), kg >= 30, kg <= 300 else { bad = "Needs a date and a weight between 30 and 300 kg"; break }
+            var bm = records.object("bodymetrics:\(date)") ?? JSONObject([("date", .string(date))])
+            L.append("Bodyweight \(date): \(bm.number("weight").map { JS.str($0) } ?? "\u{2014}") \u{2192} \(JS.str(kg)) kg")
+            bm["weight"] = .number(kg)
+            W.append(("bodymetrics:\(date)", .object(bm)))
+        case "training_setup":
+            let cs = records.object("settings:trainingSetup") ?? JSONObject()
+            var ns = cs
+            for m in pl {
+                let k = m.key, v = m.value
+                guard let t = setupKeys[k] else { bad = "\"\(k)\" can not be changed this way"; continue }
+                var nv = v
+                if t == "bool" {
+                    guard case .bool = v else { bad = "\(k) must be true or false"; continue }
+                } else if t == "str" {
+                    let s = v.lenientString ?? ""
+                    guard ["15", "20", "30", "45", "60", "75", "90"].contains(s) else { bad = "sessionLength must be 15, 20, 30, 45, 60, 75 or 90"; continue }
+                    nv = .string(s)
+                } else {
+                    let days = v.array?.compactMap(\.string) ?? []
+                    guard let a = v.array, !a.isEmpty, days.count == a.count, days.allSatisfy({ weekdays.contains($0) }) else {
+                        bad = "availableDays must be a list like [\"Mon\",\"Wed\"]"; continue
+                    }
+                }
+                ns[k] = nv
+                L.append("\(k): \(show(cs[k])) \u{2192} \(JSONWriter.compact(nv))")
+            }
+            if L.isEmpty && bad == nil { bad = "No settings in this change" }
+            if bad == nil { W.append(("settings:trainingSetup", .object(ns))) }
+        case "injury_add":
+            let part = String((pl.string("part") ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+            let ty = ["general", "tendinopathy", "sprain_strain"].contains(pl.string("injury_type") ?? "") ? pl.string("injury_type")! : "general"
+            guard !part.isEmpty, let sev = num(pl["severity"]), sev >= 1, sev <= 10 else { bad = "Needs a body part and severity 1\u{2013}10"; break }
+            let date = okDate(pl.string("date")) ? pl.string("date")! : today
+            let id = JS.str(nowMs)
+            let mv = pl.string("movement") ?? "", ir = pl.string("irritability") ?? ""
+            let inj = JSONObject([("id", .string(id)), ("part", .string(part)), ("type", .string(ty)), ("date", .string(date)),
+                                  ("initialSeverity", .number(sev)),
+                                  ("movement", .string(["squat", "hinge", "push", "pull", "isolation"].contains(mv) ? mv : "")),
+                                  ("irritability", .string(["low", "moderate", "high"].contains(ir) ? ir : "")),
+                                  ("halfLife", .number(InjuryLog.halfLife[ty] ?? 14)), ("notes", .string(String((pl.string("notes") ?? "").prefix(200)))),
+                                  ("resolved", .bool(false))])
+            L.append("+ \(part) (\(ty.replacingOccurrences(of: "_", with: " "))), severity \(JS.str(sev)), from \(date)")
+            W.append(("injury:\(id)", .object(inj)))
+        default:
+            bad = "Unknown change type"
+        }
+        return Change(id: p.string("id") ?? "", type: type, title: labels[type] ?? type, note: p.string("note") ?? "", lines: L, writes: W, bad: bad)
+    }
+}
+
+/// The summary worked out off the main thread (Readings over the whole history is not free).
+public struct CoachExportJob: @unchecked Sendable {
+    let state: PersonalSync.State, day: AppDay, records: RecordBag, content: EngineContent, nowISO: String
+    public init(state: PersonalSync.State, day: AppDay, records: RecordBag, content: EngineContent, nowISO: String) {
+        self.state = state; self.day = day; self.records = records; self.content = content; self.nowISO = nowISO
+    }
+    /// nil when the sample demo is on (the caller has checked the account and the read key).
+    public func run() -> JSONValue? {
+        CoachSync.export(signedIn: true, readKey: true, state: state, day: day, records: records, content: content, nowISO: nowISO)
+    }
+}

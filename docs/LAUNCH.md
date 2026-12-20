@@ -34,7 +34,7 @@
 - Privacy policy (in the app and `docs/privacy.html`), the Health permission text and the privacy
   manifest now describe Account & backup, the encryption, Supabase (may be outside Australia), the
   Health writes and the Low Charge note. App Privacy answers: `docs/app-store-review.md`.
-- Personal sync (the coach key) is coming back, so its server tables and token functions stay.
+- Personal sync (the coach key) is back, in Settings › Coach, so its server tables and token functions stay.
 - Still yours: in the Supabase dashboard, turn on email confirmation and leaked-password
   protection, check the auth rate limits, and note the project's region for the policy; a trademark
   search for "Uptempo"; whether to publish as yourself or a company; a lawyer's look before paid

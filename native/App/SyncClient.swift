@@ -13,8 +13,13 @@ import StoreCore
    The account backs up every record key by key (user_data), as the old app's cloud backup does:
    CloudBackup in AppCore keeps the books, CloudBackupRun runs the passes. Every value is encrypted
    on this phone before it goes up (BackupSeal: AES-GCM, with a key made from the password at sign
-   in and kept in the Keychain as "backup-key"), so the server holds only sealed bytes. Personal sync (a coach
-   plan in, a summary out, through the account or a Files folder) was cut (CUTS.md). */
+   in and kept in the Keychain as "backup-key"), so the server holds only sealed bytes.
+
+   The same account carries personal sync with an outside coach (Settings › Coach, CoachRun.swift):
+   coach keys (agent_tokens, made and revoked by RPC), the coach's latest plan (plans), its change
+   proposals (proposals) and the summary the coach reads (exports, one row, NOT encrypted so the
+   coach can read it). AppCore's PersonalSync and Coach do the checking and the words. The Files
+   folder way of the old app stays cut (CUTS.md). */
 @MainActor
 final class SyncClient {
     static let shared = SyncClient()
@@ -187,6 +192,65 @@ final class SyncClient {
             _ = try await rest("/rest/v1/user_data?on_conflict=user_id,k", method: "POST", body: body, prefer: "resolution=merge-duplicates,return=minimal")
             i += 200
         }
+    }
+
+    // MARK: coach (personal sync)
+
+    /// Personal sync's bookkeeping (PersonalSync.State), device state in UserDefaults.
+    var coachState: PersonalSync.State {
+        get { UserDefaults.standard.data(forKey: "pm.sync.state").flatMap { try? JSONDecoder().decode(PersonalSync.State.self, from: $0) } ?? .init() }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: "pm.sync.state") }
+    }
+    /// The project's address and public key, for the coach's instructions.
+    var projectURL: String? { base?.absoluteString }
+    var publicKey: String? { key }
+
+    private func parse(_ d: Data) -> JSONValue? { try? JSONParser.parse(bytes: Array(d)) }
+    private func body(_ o: JSONObject) -> Data { Data(JSONWriter.compact(.object(o)).utf8) }
+
+    /// The newest plan the coach sent (its text), or nil.
+    func readPlan() async throws -> String? {
+        let rows = parse(try await rest("/rest/v1/plans?select=plan&order=received_at.desc&limit=1"))?.array ?? []
+        guard let p = rows.first?.object?["plan"], p.object != nil else { return nil }
+        return JSONWriter.compact(p)
+    }
+
+    /// The summary, upserted as this account's one exports row (plain JSON: the coach reads it).
+    func writeExport(_ v: JSONValue) async throws {
+        guard let uid = session?.user_id else { throw SyncError.message("Signed out") }
+        let row = JSONObject([("user_id", .string(uid)), ("exported_at", .string(ISO8601DateFormatter().string(from: Date()))), ("data", v)])
+        _ = try await rest("/rest/v1/exports?on_conflict=user_id", method: "POST", body: body(row), prefer: "resolution=merge-duplicates,return=minimal")
+    }
+
+    /// This account's coach keys, newest first (revoked ones left out).
+    func coachKeys() async throws -> [CoachKey.Key] {
+        CoachKey.keys(parse(try await rest("/rest/v1/agent_tokens?select=id,scope,label,created_at,last_used_at,revoked&order=created_at.desc&limit=10")))
+    }
+
+    /// A new key: the raw key, which the server never stores (only its hash).
+    func makeKey(_ scope: CoachKey.Scope) async throws -> String {
+        let b = JSONObject([("p_scope", .string(scope.rawValue)), ("p_label", .string(scope.label))])
+        guard let raw = CoachKey.raw(parse(try await rest("/rest/v1/rpc/create_agent_token", method: "POST", body: body(b)))) else {
+            throw SyncError.message("Could not make a key")
+        }
+        return raw
+    }
+
+    func revokeKey(_ id: String) async throws {
+        _ = try await rest("/rest/v1/rpc/revoke_agent_token", method: "POST", body: body(JSONObject([("p_id", .string(id))])))
+    }
+
+    /// The coach's change proposals still waiting, oldest first.
+    func pendingChanges() async throws -> [JSONObject] {
+        parse(try await rest("/rest/v1/proposals?select=id,type,note,payload,created_at&status=eq.pending&order=created_at.asc&limit=20"))?
+            .array?.compactMap(\.object) ?? []
+    }
+
+    /// A change proposal answered: the coach sees it accepted or turned down (read_proposals).
+    func decideChange(_ id: String, accepted: Bool) async throws {
+        let b = JSONObject([("status", .string(accepted ? "accepted" : "rejected")), ("decided_at", .string(ISO8601DateFormatter().string(from: Date())))])
+        let q = id.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-"))) ?? id
+        _ = try await rest("/rest/v1/proposals?id=eq." + q, method: "PATCH", body: body(b), prefer: "return=minimal")
     }
 
     /// Every row of this account (Replace my account with this phone).

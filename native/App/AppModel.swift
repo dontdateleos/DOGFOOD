@@ -56,6 +56,20 @@ final class AppModel {
     /// Account & backup offers Start new backup. Passes wait until it is answered.
     var backupLocked = false
     @ObservationIgnored var backupTask: Task<Void, Never>? = nil
+    /// Settings › Coach (CoachRun.swift): personal sync's bookkeeping (saved through saveCoach),
+    /// the account's coach keys (nil until read), a check running, what went wrong last.
+    var coach = PersonalSync.State()
+    var coachKeys: [CoachKey.Key]? = nil
+    var coachBusy = false
+    var coachMessage = ""
+    /// Not now on Train's card when it shows only the coach's changes (until the next launch).
+    var coachCardHidden = false
+    @ObservationIgnored var coachSending = false
+    @ObservationIgnored var coachTask: Task<Void, Never>? = nil
+    @ObservationIgnored var coachDebounce = CoachSync.Debounce()
+    @ObservationIgnored var coachLastCheck = 0.0
+    /// CI's sample and in-memory runs never talk to the coach.
+    @ObservationIgnored var coachOff = false
 
     // MARK: motion (MotionKit.swift, docs/swift/MOTION.md)
 
@@ -146,6 +160,8 @@ final class AppModel {
         }
         #endif
         Self.dropCutDeviceState()
+        coachOff = launch.sample || launch.inMemory
+        coach = SyncClient.shared.coachState
         registerTabs()
         reload()
         startClock()
@@ -228,6 +244,7 @@ final class AppModel {
             case "bodymetrics": tab = .build; settingsOpen = true; settingsPath = ["devices", "bodymetrics"]
             case "health": tab = .build; settingsOpen = true; settingsPath = ["devices", "health"]
             case "account": tab = .build; settingsOpen = true; settingsPath = ["backup", "account"]
+            case "coach": tab = .build; settingsOpen = true; settingsPath = ["coach"]
             // The celebration rain on Train, seeded by the fixed clock as the web's is, held at
             // 600 ms (confetti) and 1,300 ms (confettilate).
             case "confetti", "confettilate":
@@ -248,13 +265,14 @@ final class AppModel {
     }
 
     /// Device state of features that were cut (CUTS.md, December trims), cleared once: personal
-    /// sync's switch, bookkeeping and Files folder, a meditation timer's run and its bell, the
-    /// score readouts' samples. Records are not touched, and neither is the account's session
-    /// (the Keychain's cloud-session, which account backup uses).
+    /// sync's Files folder, a meditation timer's run and its bell, the score readouts' samples.
+    /// Records are not touched, and neither is the account's session (the Keychain's
+    /// cloud-session, which account backup uses). Personal sync's bookkeeping (pm.sync.state)
+    /// is kept: personal sync came back (Settings › Coach, 2026-12-20).
     private static func dropCutDeviceState() {
         let d = UserDefaults.standard
         guard !d.bool(forKey: "pm.cutTrim1") else { return }
-        for k in ["pm.sync.state", "pm.sync.folder", "pm.mindRun"] { d.removeObject(forKey: k) }
+        for k in ["pm.sync.folder", "pm.mindRun"] { d.removeObject(forKey: k) }
         for k in d.dictionaryRepresentation().keys where k.hasPrefix("pm.scoreLog.") { d.removeObject(forKey: k) }
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["mind"])
         d.set(true, forKey: "pm.cutTrim1")
@@ -447,6 +465,9 @@ final class AppModel {
         // Device state that belonged to the old data (Health's last read, the last export).
         let d = UserDefaults.standard
         for k in ["pm.healthLastSync", "pm.healthWeightSeen", "pm.lastExport"] { d.removeObject(forKey: k) }
+        // And the coach's bookkeeping (signed out, nothing more is sent).
+        coachTask?.cancel(); coachKeys = nil; coachMessage = ""
+        saveCoach(PersonalSync.State())
     }
 
     func reload() {
@@ -756,6 +777,8 @@ final class AppModel {
         records = bag
         recordsChanged(byUser: !quiet && !fromAccount)
         if !fromAccount { noteBackup(changes.map(\.key), before: before) }
+        // The coach's summary, ten seconds after the last change it shows (CoachRun.swift).
+        noteCoach(changes.map(\.key))
         // Saved sessions to Apple Health; the widget and tonight's reminder from the new records.
         HealthWriter.shared.noteWrites(changes, app: self)
         NativeBridge.refresh(self)
