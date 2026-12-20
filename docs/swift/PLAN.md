@@ -651,3 +651,7 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-20: The log sheet starts a lift Train marks "lighter for injury" at that lighter weight (it
   started at last time's, as the old app did). Accessibility labels split for the compiler; the tab
   heading keeps "03 — RECOVER" as its identifier for the tap check.
+- 2026-12-20: TestFlight 2.0 (1284) the nine suggestions, (1285) encrypted backup, (1286) passwords,
+  Low Charge in the background (the profile carried the background-delivery entitlement), Before you
+  start, accessibility, the last-time and injury-weight fixes. Personal sync and the coach key are
+  coming back on the owner's word (they use an outside coach with a key).
