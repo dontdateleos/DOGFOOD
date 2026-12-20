@@ -263,7 +263,7 @@ struct SkillSheet: View {
             if let s = p.subNote { note(s, theme).padding(.top, 4) }
             if let a = p.advance {
                 Button { advance() } label: {
-                    Text("ADVANCE TO \(a.uppercased())").studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink).multilineTextAlignment(.center)
+                    Text("ADVANCE TO \(a.uppercased())").kicker().foregroundStyle(theme.ink).multilineTextAlignment(.center)
                         .padding(.horizontal, 16).frame(maxWidth: .infinity).frame(minHeight: 48)
                         .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1)).contentShape(Capsule())
                 }

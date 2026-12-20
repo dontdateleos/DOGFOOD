@@ -24,7 +24,7 @@ struct FormBar: View {
             .foregroundStyle(theme.paper)
             .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: action) {
-                Text(button.uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                Text(button.uppercased()).kicker().foregroundStyle(theme.ink)
                     .padding(.horizontal, 22).frame(height: 44)
                     .background(Capsule().fill(theme.paper))
                     .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
@@ -82,7 +82,7 @@ struct RunLogPanel: View {
                     ForEach(RunLog.types, id: \.key) { k, label in
                         let on = log.runType == k
                         Button { log.pick(k) } label: {
-                            Text(label.uppercased()).studio(12, 500, tracking: 1.08)
+                            Text(label.uppercased()).kicker()
                                 .foregroundStyle(on ? theme.paper : theme.ink)
                                 .padding(.horizontal, 17).frame(height: 40)
                                 .background(Capsule().fill(on ? theme.ink : Color.clear))
@@ -149,7 +149,7 @@ struct StretchLogPanel: View {
                 row(i, r)
             }
             Button { log.addRow() } label: {
-                Text("Add a stretch".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                Text("Add a stretch".uppercased()).kicker().foregroundStyle(theme.ink)
                     .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.studio)
@@ -196,7 +196,7 @@ struct StretchLogPanel: View {
                 HStack(spacing: 0) {
                     ForEach(c.buttons.filter { !$0.main }, id: \.act) { b in
                         Button { act(b.act) } label: {
-                            Text(b.title.uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                            Text(b.title.uppercased()).kicker().foregroundStyle(theme.ink)
                                 .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
                         }
                         .buttonStyle(.studio)

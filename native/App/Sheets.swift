@@ -208,7 +208,7 @@ struct MealSheetView: View {
                 .buttonStyle(.studio).padding(.top, 13)
             }
             Button { save(m, day) } label: {
-                Text((editIdx != nil ? "Save changes" : "Save meal").uppercased()).studio(12, 500, tracking: 1.8)
+                Text((editIdx != nil ? "Save changes" : "Save meal").uppercased()).kicker()
                     .foregroundStyle(theme.paper).frame(maxWidth: .infinity).frame(height: 54)
                     .background(Capsule().fill(theme.ink))
             }

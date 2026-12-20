@@ -397,7 +397,7 @@ private struct DriversPanel: View {
     }
 
     private func label(_ t: String) -> some View {
-        Text(t.uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink).opacity(0.75).padding(.top, 24).padding(.bottom, 8)
+        Text(t.uppercased()).kicker().foregroundStyle(theme.ink).opacity(0.75).padding(.top, 24).padding(.bottom, 8)
     }
 
     private func row(_ d: MetricDetail.Driver) -> some View {
@@ -444,7 +444,7 @@ private struct WorkoutPageView: View {
                     ForEach(Array(w.stats.enumerated()), id: \.offset) { i, s in
                         VStack(spacing: 7) {
                             Text(s.value).studio(34, 500, tracking: -1.7).lineLimit(1).minimumScaleFactor(0.6)
-                            Text(s.label.uppercased()).studio(10, 500, tracking: 0.9)
+                            Text(s.label.uppercased()).micro()
                         }
                         .foregroundStyle(theme.ink)
                         .frame(maxWidth: .infinity).padding(.vertical, 10)
@@ -546,7 +546,7 @@ private struct WorkoutEditView: View {
     }
 
     private func colHead(_ t: String, _ w: CGFloat?, _ theme: Theme) -> some View {
-        Text(t.uppercased()).studio(10, 500, tracking: 0.9).foregroundStyle(theme.ink).opacity(0.6)
+        Text(t.uppercased()).micro().foregroundStyle(theme.ink).opacity(0.6)
             .frame(width: w, alignment: .leading).frame(maxWidth: w == nil ? .infinity : nil, alignment: .leading)
     }
 
@@ -691,7 +691,7 @@ private struct LiftPageView: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
                 HStack(spacing: 8) {
                     if let t = r.tag {
-                        Text(t.uppercased()).studio(10, 500, tracking: 0.9).padding(.horizontal, 6).lineBox(18)
+                        Text(t.uppercased()).micro().padding(.horizontal, 6).lineBox(18)
                             .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
                     }
                     Text(r.left).studio(16, 500)

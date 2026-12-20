@@ -265,7 +265,7 @@ struct LogSheetView: View {
                         app.trainSheet = .injuryLog
                     }
                 } label: {
-                    Text("Log a niggle".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                    Text("Log a niggle".uppercased()).kicker().foregroundStyle(theme.ink)
                         .accessibilityLabel("Log a niggle")
                         .padding(.top, 22).padding(.trailing, gutter).padding(.leading, 12).padding(.bottom, 10)
                         .contentShape(Rectangle())
@@ -294,7 +294,7 @@ struct LogSheetView: View {
                     ForEach(names.indices, id: \.self) { i in
                         let n = names[i]
                         Button { if n.slot != s.today.slot { switchSlot(n.slot) } } label: {
-                            Text(n.label.uppercased()).studio(12, 500, tracking: 1.08)
+                            Text(n.label.uppercased()).kicker()
                                 .foregroundStyle(n.slot == s.today.slot ? theme.ink : theme.dim)
                                 .lineLimit(1).padding(.vertical, 8).contentShape(Rectangle())
                         }
@@ -340,7 +340,7 @@ struct LogSheetView: View {
                 ForEach(list, id: \.0) { st, t in
                     Button { app.logStage = st } label: {
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(t.uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(st == app.logStage ? theme.ink : theme.dim)
+                            Text(t.uppercased()).kicker().foregroundStyle(st == app.logStage ? theme.ink : theme.dim)
                                 .padding(.top, 8)
                             Spacer(minLength: 0)
                             Rectangle().fill(st == app.logStage ? theme.ink : .clear).frame(height: 2)
@@ -985,7 +985,7 @@ struct LiftSummaryView: View {
                     let (v, k) = figs[i]
                     VStack(alignment: .leading, spacing: 4) {
                         Text(v).studio(30, 200, tracking: -1.2)
-                        Text(k.uppercased()).studio(10, 500, tracking: 0.9).foregroundStyle(theme.dim)
+                        Text(k.uppercased()).micro().foregroundStyle(theme.dim)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -1060,7 +1060,7 @@ struct LogSetPill: View {
             let f = ms < Motion.logMorph.ms ? Motion.logMorphFrame(ms / Motion.logMorph.ms) : (closed: 0, tickOpacity: 0, pillOpacity: 1)
             let W: CGFloat = 100, H: CGFloat = 44
             ZStack(alignment: .trailing) {
-                Text("Log set".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                Text("Log set".uppercased()).kicker().foregroundStyle(theme.ink)
                     .frame(width: W, height: H)
                     .background(Capsule().fill(theme.paper))
                     .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))

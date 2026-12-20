@@ -40,7 +40,7 @@ struct WeekReviewView: View {
                                         Spacer(minLength: 0)
                                         Text(b.weight).monospacedDigit().studio(17, 400, tracking: -0.17)
                                     }
-                                    Text(b.kind.uppercased()).studio(10, 500, tracking: 0.9).foregroundStyle(theme.ink)
+                                    Text(b.kind.uppercased()).micro().foregroundStyle(theme.ink)
                                 }
                                 .foregroundStyle(theme.ink)
                                 .padding(.vertical, 12)
@@ -124,7 +124,7 @@ struct WeekReviewView: View {
                         if !t[i].unit.isEmpty { Text(t[i].unit).studio(13, 400).foregroundStyle(theme.ink) }
                     }
                     .frame(height: 40)
-                    Text(t[i].label.uppercased()).studio(10, 500, tracking: 0.9).padding(.top, 7)
+                    Text(t[i].label.uppercased()).micro().padding(.top, 7)
                 }
                 .foregroundStyle(theme.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -137,7 +137,7 @@ struct WeekReviewView: View {
 
     private func section<C: View>(_ label: String, _ theme: Theme, @ViewBuilder _ c: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(label.uppercased()).studio(10, 500, tracking: 0.9).foregroundStyle(theme.ink)
+            Text(label.uppercased()).micro().foregroundStyle(theme.ink)
             c()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -153,7 +153,7 @@ struct WeekReviewView: View {
                 close()
                 if m.plansNext { app.switchTab(.build); app.buildPage = .program }
             } label: {
-                Text(m.plansNext ? "PLAN NEXT WEEK" : "DONE").studio(12, 500, tracking: 1.08).foregroundStyle(theme.paper)
+                Text(m.plansNext ? "PLAN NEXT WEEK" : "DONE").kicker().foregroundStyle(theme.paper)
                     .frame(maxWidth: .infinity).frame(height: 54)
                     .background(Capsule().fill(theme.ink))
             }
@@ -161,7 +161,7 @@ struct WeekReviewView: View {
             if m.sessions > 0 {
                 // The card as a picture (stShareCard), through the share sheet.
                 ShareLink(item: ShareCardItem(card: .week(m), black: theme.mode == .black), preview: SharePreview("Week of \(m.range.components(separatedBy: " to ").first ?? "")")) {
-                    Text("SHARE THIS WEEK").studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                    Text("SHARE THIS WEEK").kicker().foregroundStyle(theme.ink)
                         .frame(maxWidth: .infinity).frame(height: 46)
                         .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
                         .contentShape(Capsule())

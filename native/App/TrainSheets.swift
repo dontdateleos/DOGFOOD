@@ -502,7 +502,7 @@ struct InjuryLogSheet: View {
                         ForEach(InjuryLog.areas, id: \.self) { a in
                             let on = form.part.trimmingCharacters(in: .whitespaces) == a
                             Button { form.part = a } label: {
-                                Text(a.uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(on ? theme.paper : theme.dim)
+                                Text(a.uppercased()).kicker().foregroundStyle(on ? theme.paper : theme.dim)
                                     .padding(.horizontal, 12).frame(height: 32)
                                     .background(Capsule().fill(on ? theme.ink : .clear))
                                     .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
@@ -545,7 +545,7 @@ struct InjuryLogSheet: View {
                     }
                     .padding(.top, 34)
                     Button(action: add) {
-                        Text("Log it".uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                        Text("Log it".uppercased()).kicker().foregroundStyle(theme.ink)
                             .frame(maxWidth: .infinity).frame(height: 44)
                             .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
                     }
@@ -567,7 +567,7 @@ struct InjuryLogSheet: View {
             ForEach(list, id: \.v) { a in
                 let on = sel.wrappedValue == a.v
                 Button { sel.wrappedValue = a.v } label: {
-                    Text(a.label.uppercased()).studio(12, 500, tracking: 1.08).foregroundStyle(on ? theme.paper : theme.ink)
+                    Text(a.label.uppercased()).kicker().foregroundStyle(on ? theme.paper : theme.ink)
                         .padding(.horizontal, 19).frame(height: 44)
                         .background(Capsule().fill(on ? theme.ink : .clear))
                         .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))

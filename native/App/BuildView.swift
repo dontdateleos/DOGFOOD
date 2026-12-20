@@ -121,7 +121,7 @@ struct BuildView: View {
                 Button { app.planTab = 1 } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("NEXT UP").studio(10.5, 500, tracking: 1.3).opacity(0.62)
+                            Text("NEXT UP").kicker().opacity(0.62)
                             Text(n).studio(14, 500).lineLimit(2)
                         }
                         Spacer(minLength: 8)
@@ -147,7 +147,7 @@ struct BuildView: View {
         let bg: Color = t.dark ? theme.ink : tileFill(theme)
         return Button { openTile(t.key) } label: {
             VStack(alignment: .leading, spacing: 0) {
-                Text(t.label.uppercased()).studio(10.5, 500, tracking: 1.3).opacity(0.62)
+                Text(t.label.uppercased()).kicker().opacity(0.62)
                 Spacer(minLength: 6)
                 Text(t.value).studio(38, 200, tracking: -1).lineLimit(1).minimumScaleFactor(0.6)
                 Spacer(minLength: 6)
@@ -211,7 +211,7 @@ struct BuildView: View {
 
     private func skillCard(_ k: PlanBoard.Skill, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(k.category == "exercise" ? "STRENGTH" : "MOBILITY").studio(10.5, 500, tracking: 1.3).opacity(0.62)
+            Text(k.category == "exercise" ? "STRENGTH" : "MOBILITY").kicker().opacity(0.62)
             HStack(alignment: .firstTextBaseline) {
                 Text(k.label).studio(24, 300, tracking: -0.5).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 8)
@@ -235,10 +235,10 @@ struct BuildView: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text("INJURIES").studio(10.5, 500, tracking: 1.3).opacity(0.62)
+                    Text("INJURIES").kicker().opacity(0.62)
                     Spacer()
                     Button { app.trainSheet = .injuryLog } label: {
-                        Text("+ LOG").studio(10.5, 500, tracking: 1.3)
+                        Text("+ LOG").kicker()
                             .padding(.vertical, 14).padding(.horizontal, 8).contentShape(Rectangle()).padding(.vertical, -14).padding(.horizontal, -8)
                     }
                     .buttonStyle(.studio).accessibilityLabel("Log an injury")
@@ -268,7 +268,7 @@ struct BuildView: View {
             let w = pt.tiles.first { $0.key == .weight }
             Button { app.buildPage = .weight } label: {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("WEIGHT").studio(10.5, 500, tracking: 1.3).opacity(0.62)
+                    Text("WEIGHT").kicker().opacity(0.62)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text(w?.value ?? "\u{2014}").studio(40, 200, tracking: -1)
                         Text(w?.sub ?? "").studio(13, 500).opacity(0.78)
@@ -554,7 +554,7 @@ struct BlockPageView: View {
                         } label: {
                             VStack(spacing: 1) {
                                 Text(w.label).studio(15, 500)
-                                if let sm = w.small { Text(sm.uppercased()).studio(8.5, 500, tracking: 0.85) }
+                                if let sm = w.small { Text(sm.uppercased()).micro() }
                             }
                             .foregroundStyle(w.now ? theme.paper : theme.ink)
                             .frame(maxWidth: .infinity).frame(height: 40)
@@ -687,7 +687,7 @@ struct WeightSheetView: View {
                             let base = (v ?? 0) > 0 ? v! : 75
                             kg = toFixed(JS.round((base + d) * 10) / 10, 1)
                         } label: {
-                            Text((d > 0 ? "+" : "\u{2212}") + String(format: "%.1f", abs(d))).studio(12, 500, tracking: 1.08).foregroundStyle(theme.ink)
+                            Text((d > 0 ? "+" : "\u{2212}") + String(format: "%.1f", abs(d))).kicker().foregroundStyle(theme.ink)
                                 .accessibilityLabel((d > 0 ? "Add " : "Take off ") + String(format: "%.1f", abs(d)) + " kilograms")
                                 .frame(maxWidth: .infinity).frame(height: 44)
                                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
@@ -954,7 +954,7 @@ struct ProgramView: View {
                     offPick = nil
                     show("\(ProgramMore.dateWords(ds, today: app.day.today)) marked unavailable")
                 } label: {
-                    Text("ADD").studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink)
+                    Text("ADD").kicker().foregroundStyle(theme.ink)
                         .frame(width: 72, height: 48).overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).contentShape(Capsule())
                 }
                 .buttonStyle(.studio)
@@ -1015,7 +1015,7 @@ struct ProgramView: View {
 
     private func outline(_ title: String, _ theme: Theme, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title.uppercased()).studio(11.5, 500, tracking: 1.6).multilineTextAlignment(.center).foregroundStyle(theme.ink)
+            Text(title.uppercased()).kicker().multilineTextAlignment(.center).foregroundStyle(theme.ink)
                 .padding(.horizontal, 12).frame(maxWidth: .infinity).frame(height: 48)
                 .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1))
                 .contentShape(Capsule())
@@ -1362,7 +1362,7 @@ struct RunStartPanel: View {
             ForEach(opts.indices, id: \.self) { i in
                 let sel = on == opts[i].v
                 Button { pick(opts[i].v) } label: {
-                    Text(opts[i].label.uppercased()).studio(12, 500, tracking: 1.08).multilineTextAlignment(.center)
+                    Text(opts[i].label.uppercased()).kicker().multilineTextAlignment(.center)
                         .foregroundStyle(sel ? theme.paper : theme.ink).padding(.horizontal, 20)
                         .frame(maxWidth: .infinity).frame(height: 48)
                         .background(Capsule().fill(sel ? theme.ink : .clear))

@@ -100,6 +100,11 @@ struct LineBox: ViewModifier {
 }
 
 extension View {
+    /// The small capitals over a section or on a quiet button: 11 pt, 500, spaced 1.32.
+    func kicker() -> some View { self.font(Inter.font(11, 500)).tracking(1.32) }
+    /// The smallest capitals (a label under a figure, a chip's second line): 10 pt, 500, spaced 1.0.
+    func micro() -> some View { self.font(Inter.font(10, 500)).tracking(1.0) }
+
     /// `.frame(height:)` that gives way when the phone's text is bigger than the default (LineBox).
     func lineBox(_ height: CGFloat, alignment: Alignment = .center) -> some View { modifier(LineBox(height: height, alignment: alignment)) }
 }

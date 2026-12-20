@@ -139,7 +139,7 @@ struct MobilityAssessmentView: View {
     /// Save, or once armed by a jump, "Hold to confirm": held for 1.6 s it saves; left 4 s it stands down.
     private func saveButton(_ m: MobilityAssessment, _ d: MobilityAssessment.Draft, _ theme: Theme) -> some View {
         let label = armed ? "Hold to confirm" : "Save assessment"
-        return Text(label.uppercased()).studio(12, 500, tracking: 1.08)
+        return Text(label.uppercased()).kicker()
             .foregroundStyle(armed ? theme.paper : theme.ink)
             .frame(maxWidth: .infinity).frame(height: 44)
             .background {

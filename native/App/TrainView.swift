@@ -423,7 +423,7 @@ struct TrainView: View {
 
     private func hero(_ s: TrainScreen, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(s.label.uppercased()).studio(10, 500, tracking: 0.9).foregroundStyle(theme.ink).heroIntro(0)
+            Text(s.label.uppercased()).micro().foregroundStyle(theme.ink).heroIntro(0)
             Text(s.title).studio(58, 300, tracking: -1.74).foregroundStyle(theme.title(.train))
                 .lineLimit(2).padding(.leading, -2).padding(.top, 2.9).heroIntro(1)
                 .accessibilityAddTraits(.isHeader)
@@ -476,7 +476,7 @@ struct TrainView: View {
                             Button {
                                 Task { app.showToast(await Reminders.shared.turnOnBedtime(app).replacingOccurrences(of: "Reminder set,", with: "Reminder set for \(at),")) }
                             } label: {
-                                Text("Remind me at \(at)".uppercased()).studio(11.5, 500, tracking: 1.6).foregroundStyle(theme.ink)
+                                Text("Remind me at \(at)".uppercased()).kicker().foregroundStyle(theme.ink)
                                     .padding(.horizontal, 18).frame(height: 40)
                                     .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1))
                                     .contentShape(Capsule())
