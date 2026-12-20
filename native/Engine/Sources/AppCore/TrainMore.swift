@@ -41,11 +41,11 @@ public enum TrainMore {
         guard let text = leverText(t.records, today: t.day.today) else { return nil }
         return Row(title: text, sub: "From an accepted recommendation today \u{00B7} Back to as planned", meta: "")
     }
-    /// The lever accepted from a card today (todayAdjustment), said short: "-1 rep", "+5% weight".
+    /// The lever accepted from a card today (todayAdjustment), said short: "−1 rep" (a true minus), "+5% weight".
     public static func leverText(_ records: RecordBag, today: String) -> String? {
         guard let a = records.object("todayAdjustment:\(today)"), let lever = a.string("lever"), let d = a.number("delta") else { return nil }
-        let sign = d > 0 ? "+" : ""
-        let ds = JS.str(d)
+        let sign = d > 0 ? "+" : d < 0 ? "\u{2212}" : ""
+        let ds = JS.str(abs(d))
         switch lever {
         case "reps": return "\(sign)\(ds) rep\(abs(d) == 1 ? "" : "s")"
         case "sets": return "\(sign)\(ds) set\(abs(d) == 1 ? "" : "s")"

@@ -21,7 +21,7 @@ final class TrainMoreTests: XCTestCase {
         let t = Self.today, l = LogSheet(t)
         XCTAssertEqual(TrainMore.warmupRow(t, l), .init(title: "Warm-up", sub: "5 moves", meta: "~6 min"))
         XCTAssertEqual(TrainMore.cooldownRow(t, l), .init(title: "Cooldown", sub: "5 moves", meta: "~9 min"))
-        XCTAssertEqual(TrainMore.alertRow(t), .init(title: "-1 rep", sub: "From an accepted recommendation today \u{00B7} Back to as planned", meta: ""))
+        XCTAssertEqual(TrainMore.alertRow(t), .init(title: "\u{2212}1 rep", sub: "From an accepted recommendation today \u{00B7} Back to as planned", meta: ""))
         XCTAssertEqual(TrainMore.fabWord(t), "Resume")
         XCTAssertFalse(TrainMore.holdArmed(t))
         XCTAssertEqual(TrainMore.strip(t), "Swipe down to resume logging")

@@ -28,12 +28,12 @@ final class TrainPromptsTests: XCTestCase {
         let r = bag(withWatch)
         let c = WatchMatch.card(day: Self.day, records: r)
         XCTAssertEqual(c?.kicker, "From your Apple Watch")
-        XCTAssertEqual(c?.line, "Strength \u{00B7} 58 min \u{00B7} 06:02\u{2013}07:00 \u{00B7} 412 kcal \u{00B7} avg 118 bpm")
+        XCTAssertEqual(c?.line, "Strength \u{00B7} 58 min \u{00B7} 06:02\u{2013}07:00 \u{00B7} 412 cal \u{00B7} avg 118 bpm")
         let title = Today.title(r.object("weekplan:2026-06-17:am"), sessionType: "strength")
         XCTAssertEqual(c?.body, "Matched to today\u{2019}s \(title). Check the weights, then save.")
         XCTAssertEqual(c?.slot, "am")
         XCTAssertEqual(c?.title, "Strength \u{00B7} 58 min")
-        XCTAssertEqual(c?.detail, "06:02\u{2013}07:00 \u{00B7} 412 kcal \u{00B7} avg 118 bpm")
+        XCTAssertEqual(c?.detail, "06:02\u{2013}07:00 \u{00B7} 412 cal \u{00B7} avg 118 bpm")
     }
 
     func testWatchCardOnlyForAnOpenLiftDay() {

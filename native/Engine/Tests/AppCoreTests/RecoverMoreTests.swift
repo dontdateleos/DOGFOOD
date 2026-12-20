@@ -20,7 +20,7 @@ final class RecoverMoreTests: XCTestCase {
         XCTAssertEqual(s.help?.driver, "fitFatigue")
         XCTAssertEqual(s.help?.title, "An easy day")
         XCTAssertEqual(s.help?.link, .train)
-        XCTAssertEqual(s.session, .init(title: "Full body", lines: ["Charge low", "-1 rep from a card you accepted", "Weights down 3.8% for today\u{2019}s Charge"]))
+        XCTAssertEqual(s.session, .init(title: "Full body", lines: ["Charge low", "\u{2212}1 rep from a card you accepted", "Weights down 3.8% for today\u{2019}s Charge"]))
         XCTAssertEqual(s.body.map(\.title), ["Left knee", "Log a niggle", "Mobility routine"])
         XCTAssertEqual(s.body.map(\.value), ["3/10", "", ""])
         XCTAssertEqual(s.body.map(\.link), [.injuryCheck, .injuryLog, .mobility])

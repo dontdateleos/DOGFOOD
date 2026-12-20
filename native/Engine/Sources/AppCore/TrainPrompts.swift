@@ -29,9 +29,9 @@ public struct WatchMatch: Equatable {
     public var slot: String
     /// "From your Apple Watch"
     public var kicker: String
-    /// "Strength · 58 min · 07:02–08:00 · 412 kcal · avg 118 bpm"
+    /// "Strength · 58 min · 07:02–08:00 · 412 cal · avg 118 bpm"
     public var line: String
-    /// The card's big line ("Strength · 58 min") and the rest ("07:02–08:00 · 412 kcal · avg 118 bpm").
+    /// The card's big line ("Strength · 58 min") and the rest ("07:02–08:00 · 412 cal · avg 118 bpm").
     public var title: String { line.components(separatedBy: " \u{00B7} ").prefix(2).joined(separator: " \u{00B7} ") }
     public var detail: String { line.components(separatedBy: " \u{00B7} ").dropFirst(2).joined(separator: " \u{00B7} ") }
     /// "Matched to today's Lower body. Check the weights, then save."
@@ -74,7 +74,7 @@ public struct WatchMatch: Equatable {
         return s.localizedCaseInsensitiveContains("watch") ? "From your Apple Watch" : "From \(s)"
     }
 
-    /// "Strength · 58 min · 07:02–08:00 · 412 kcal · avg 118 bpm"
+    /// "Strength · 58 min · 07:02–08:00 · 412 cal · avg 118 bpm"
     static func line(_ w: JSONObject, _ tz: TimeZone) -> String {
         var parts = ["Strength"]
         if let m = w.number("durationMin") { parts.append("\(JS.str(JS.round(m))) min") }
@@ -82,7 +82,7 @@ public struct WatchMatch: Equatable {
             let e = msOf(w.string("end")) ?? w.number("durationMin").map { s + $0 * 60000 }
             parts.append(hhmm(s, tz) + (e.map { "\u{2013}" + hhmm($0, tz) } ?? ""))
         }
-        if let k = w.number("kcal"), k > 0 { parts.append("\(JS.str(JS.round(k))) kcal") }
+        if let k = w.number("kcal"), k > 0 { parts.append("\(JS.str(JS.round(k))) cal") }
         if let h = w.number("avgHR"), h > 0 { parts.append("avg \(JS.str(JS.round(h))) bpm") }
         return parts.joined(separator: " \u{00B7} ")
     }
