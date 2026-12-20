@@ -186,15 +186,8 @@ struct InjuryCheckSheet: View {
         StudioSheetFrame(title: "Injury check", titleSize: 30, close: close) {
             ForEach(Array(items.enumerated()), id: \.offset) { i, it in
                 Text(it.question.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink).padding(.top, i == 0 ? 16 : 26)
-                HStack(spacing: 5) {
-                    ForEach(0...10, id: \.self) { v in
-                        let on = picks.indices.contains(i) && picks[i] == v
-                        Button { if picks.indices.contains(i) { picks[i] = v } } label: {
-                            ChipLabel(label: "\(v)", on: on, theme: theme, fill: true, pad: 0, marked: v == it.last)
-                        }
-                        .buttonStyle(.studio)
-                        .accessibilityLabel("\(it.part), \(v)")
-                    }
+                ScaleChips(theme: theme, values: Array(0...10), picked: picks.indices.contains(i) ? picks[i] : nil, marked: it.last, spoken: it.part) { v in
+                    if picks.indices.contains(i) { picks[i] = v }
                 }
                 .padding(.top, 12)
                 Text(it.hint).studio(11, 500).foregroundStyle(theme.ink).padding(.top, 8)
@@ -216,6 +209,49 @@ struct InjuryCheckSheet: View {
             picks = items.map(\.last)
             flags = items.map { $0.chips.filter(\.on).map(\.key) }
         }
+    }
+}
+
+/// A 0–10 (or 1–10) scale as chips in two rows, 44 pt tall to the finger; `marked` outlines last
+/// time's answer, and VoiceOver says so.
+struct ScaleChips: View {
+    let theme: Theme
+    let values: [Int]
+    let picked: Int?
+    var marked: Int? = nil
+    /// What VoiceOver says before the number ("Left knee, 4").
+    let spoken: String
+    let pick: (Int) -> Void
+    private var perRow: Int { (values.count + 1) / 2 }
+    var body: some View {
+        VStack(spacing: 2) {
+            row(Array(values.prefix(perRow)))
+            row(Array(values.dropFirst(perRow)))
+        }
+    }
+    private func row(_ vs: [Int]) -> some View {
+        HStack(spacing: 6) {
+            ForEach(vs, id: \.self) { v in chip(v) }
+            // A short second row keeps the first row's chip widths.
+            ForEach(0..<max(0, perRow - vs.count), id: \.self) { _ in
+                Color.clear.frame(maxWidth: .infinity).frame(height: 1).accessibilityHidden(true)
+            }
+        }
+    }
+    private func chip(_ v: Int) -> some View {
+        let on: Bool = picked == v
+        let last: Bool = marked == v
+        return Button { pick(v) } label: {
+            ChipLabel(label: "\(v)", on: on, theme: theme, fill: true, pad: 0, marked: last)
+                .padding(.vertical, 4).contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .accessibilityLabel(words(v, last))
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+    }
+    private func words(_ v: Int, _ last: Bool) -> String {
+        let base: String = spoken + ", " + String(v)
+        return last ? base + ", last time" : base
     }
 }
 
@@ -499,6 +535,8 @@ struct InjuryLogSheet: View {
                                 ChipLabel(label: a, on: on, theme: theme, pad: 12)
                             }
                             .buttonStyle(.studio)
+                            .accessibilityLabel(a)
+                            .accessibilityAddTraits(on ? [.isSelected] : [])
                         }
                     }
                     .padding(.leading, 22).padding(.top, 18)
@@ -508,15 +546,11 @@ struct InjuryLogSheet: View {
                         .labelsHidden().datePickerStyle(.compact).tint(theme.ink).environment(\.locale, Locale(identifier: "en_AU"))
                         .padding(.leading, 22).padding(.top, 18)
                     ask("How bad is it, one to ten?", theme)
-                    Button { wheel = WheelRequest(wheel: Wheel(title: "How bad is it", min: 1, max: 10, step: 1, unit: "/10"), field: form.severity) { t in form.severity = t } } label: {
-                        Text(form.severity.isEmpty ? " " : form.severity).studio(26, 500).foregroundStyle(theme.ink)
-                            .frame(width: 112, height: 43, alignment: .leading)
-                            .overlay(alignment: .bottom) { Rule(theme: theme) }
+                    // The same chips as Injury check, one to ten.
+                    ScaleChips(theme: theme, values: Array(1...10), picked: Int(form.severity), spoken: "How bad") { v in
+                        form.severity = String(v)
                     }
-                    .buttonStyle(.studio)
                     .padding(.leading, 22).padding(.top, 18)
-                    .accessibilityLabel("How bad is it, one to ten")
-                    .accessibilityValue(form.severity.isEmpty ? "not set" : form.severity)
                     ask("What kind of injury is it?", theme)
                     answers(InjuryLog.types, $form.type, theme)
                     ask("Which movement hurts?", theme)
@@ -534,17 +568,13 @@ struct InjuryLogSheet: View {
                         }
                         Text("Flares easily? Each line moves down one.").studio(13, 500).foregroundStyle(theme.dim)
                     }
-                    .padding(.top, 34)
-                    Button(action: add) {
-                        Text("Log it".uppercased()).kicker().foregroundStyle(theme.ink)
-                            .frame(maxWidth: .infinity).frame(height: 44)
-                            .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
-                    }
-                    .buttonStyle(.studioPill)
-                    .padding(.top, 18).padding(.bottom, 40)
+                    .padding(.top, 34).padding(.bottom, 24)
                 }
             }
             .scrollIndicators(.hidden)
+            // Log it, pinned at the foot.
+            PillButton(title: "Log it", theme: theme, size: .wide, action: add)
+                .padding(.top, 12)
         }
         .onAppear { if form.date.isEmpty { form.date = app.day.today } }
         .wheelPicker($wheel)

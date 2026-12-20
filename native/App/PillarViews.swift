@@ -150,15 +150,28 @@ struct InsightLine: View {
     }
 }
 
-/// A row: the title in capitals, a line under it, a value at the right; a hairline above.
+/// A row: the title in capitals, a line under it, a value at the right; a hairline above. With no
+/// action it is a plain row (not a button).
 struct PillarRow: View {
     let theme: Theme
     let title: String
     let sub: String
     let value: String?
-    var action: () -> Void = {}
+    var action: (() -> Void)? = nil
     var body: some View {
-        Button(action: action) {
+        if let action {
+            Button(action: action) { face }
+                .buttonStyle(.studio)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(voice(title, sub, value))
+                .accessibilityAddTraits(.isButton)
+        } else {
+            face
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(voice(title, sub, value))
+        }
+    }
+    private var face: some View {
             VStack(spacing: 0) {
                 Rule(theme: theme)
                 HStack(alignment: .top, spacing: 8) {
@@ -176,11 +189,6 @@ struct PillarRow: View {
                 .lineBox(55, alignment: .top)
             }
             .contentShape(Rectangle())
-        }
-        .buttonStyle(.studio)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(voice(title, sub, value))
-        .accessibilityAddTraits(.isButton)
     }
 }
 

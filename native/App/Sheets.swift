@@ -302,8 +302,12 @@ struct MealSheetView: View {
         Task { try? await Task.sleep(nanoseconds: 2_400_000_000); if toast == t { toast = nil } }
     }
     private func quick(_ m: MealSheet, _ add: [MealSheet.Meal], _ say: String) {
-        app.write([m.quick(add, on: dayPick ?? app.day.today, nowMs: Date().timeIntervalSince1970 * 1000)])
-        app.sheet = nil; app.showToast(say)
+        let w: RecordWrite = m.quick(add, on: dayPick ?? app.day.today, nowMs: Date().timeIntervalSince1970 * 1000)
+        // Undo puts the day's meals back as they were.
+        let old: JSONValue? = app.records[w.key]
+        app.write([w])
+        app.sheet = nil
+        app.showToast(say, undo: { [app] in app.write([(key: w.key, value: old)]) })
     }
     private func remove(_ m: MealSheet, _ day: String, _ i: Int) {
         guard let old = m.stored(at: i, on: day) else { return }

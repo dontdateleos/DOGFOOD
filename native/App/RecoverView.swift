@@ -48,10 +48,9 @@ struct RecoverView: View {
                         hero(s, c, theme).rise(1)
                         VStack(spacing: 0) {
                             ForEach(s.rows(c, health: HealthReader.shared.connected), id: \.key) { r in
-                                PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value) {
-                                    // Tomorrow's Charge and sleep timing lead to Sleep's chip.
-                                    if r.key == "tomorrow" { chip = 1; app.markFresh() }
-                                }
+                                // Tomorrow's Charge and sleep timing (and Sleep, from Charge) lead to Sleep's chip;
+                                // the other rows only say something.
+                                PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value, action: rowAction(r.key, c))
                             }
                         }
                         .padding(.horizontal, gutter).padding(.top, 44).rise(2)
@@ -213,5 +212,13 @@ struct RecoverView: View {
             }
             .font(Inter.font(9.5, 500)).frame(width: 340, height: 11.4, alignment: .topLeading).foregroundStyle(theme.ink)
         }
+    }
+}
+
+extension RecoverView {
+    func rowAction(_ key: String, _ c: RecoverScreen.Chip) -> (() -> Void)? {
+        let toSleep: Bool = key == "tomorrow" || (key == "sleep" && c == .charge)
+        guard toSleep else { return nil }
+        return { chip = 1; app.markFresh() }
     }
 }

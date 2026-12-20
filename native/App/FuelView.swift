@@ -52,16 +52,7 @@ struct FuelView: View {
                     }
                     VStack(spacing: 0) {
                         ForEach(s.rows(hydration: hydra, more: more, health: HealthReader.shared.connected), id: \.key) { r in
-                            PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value) {
-                                switch r.key {
-                                case "more": withAnimation(Motion.collapse.animation) { more.toggle() }
-                                case "meal", "fromhealth": app.sheet = .meal
-                                case "plan": withAnimation(Motion.collapse.animation) { more = true }
-                                case "water": app.sheet = .water
-                                case "health": app.settingsPath = ["devices", "health"]; app.settingsOpen = true
-                                default: break
-                                }
-                            }
+                            PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value, action: rowAction(r.key))
                         }
                     }
                     .padding(.horizontal, gutter).padding(.top, 20).rise(4)
@@ -225,5 +216,19 @@ struct QuickChip: View {
                 .contentShape(Capsule())
         }
         .buttonStyle(.studioPill)
+    }
+}
+
+extension FuelView {
+    /// What a row opens; nil for the rows that only say something (scores, targets).
+    func rowAction(_ key: String) -> (() -> Void)? {
+        switch key {
+        case "more": return { withAnimation(Motion.collapse.animation) { more.toggle() } }
+        case "meal", "fromhealth": return { app.sheet = .meal }
+        case "plan": return { withAnimation(Motion.collapse.animation) { more = true } }
+        case "water": return { app.sheet = .water }
+        case "health": return { app.settingsPath = ["devices", "health"]; app.settingsOpen = true }
+        default: return nil
+        }
     }
 }
