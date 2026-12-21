@@ -881,3 +881,6 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   "Uptempo" is taken), subtitle "Strength, running & recovery", new keywords (`docs/appstore/listing.md`).
   TestFlight: external group "Public" with build 1291, sent to beta review; public link
   https://testflight.apple.com/join/wvbfK3vS (works once the build is approved).
+  Also filled in for version 2.0 (nothing submitted): promotional text, description, the three URLs,
+  reviewer notes and contact, category Health & Fitness. Still open there: age rating, App Privacy
+  answers, content rights, screenshots, copyright, choosing the build, subscriptions and the Paid Apps agreement.

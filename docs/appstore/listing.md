@@ -59,7 +59,7 @@ Uptempo gives general training information. It is not medical advice. Check with
 Uptempo subscription: A$14.99/month with a 7-day free trial, or A$119.99/year with a 14-day free trial. Auto-renews; manage or cancel in App Store settings.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Privacy Policy: https://dontdateleos.github.io/dogfood/privacy.html
+Privacy Policy: https://dontdateleos.github.io/DOTA/uptempo-privacy.html
 ```
 2,635 characters. The Terms of Use line is Apple's standard licence agreement (EULA), which App Review
 asks to see linked in the description of an app with auto-renewing subscriptions.
@@ -118,12 +118,11 @@ Your training history comes across from the previous version.
 
 ## URLs
 
-- Support URL: `https://github.com/dontdateleos/dogfood/issues` for now. OWNER: App Review wants real
-  contact details; put the support email (the `[support email]` placeholder in docs/privacy.html and
-  AppCore SettingsModel.swift `supportEmail`) on a page and use that, or at least add it to the policy.
-- Privacy Policy URL: `https://dontdateleos.github.io/dogfood/privacy.html` (load it in a browser before submitting;
-  GitHub Pages must serve `docs/` from main)
-- Marketing URL: none
+Set in App Store Connect on 2026-12-21, all on the Thinkswim site:
+
+- Support URL: `https://dontdateleos.github.io/DOTA/uptempo-support.html`
+- Privacy Policy URL: `https://dontdateleos.github.io/DOTA/uptempo-privacy.html`
+- Marketing URL: `https://dontdateleos.github.io/DOTA/uptempo.html`
 
 ## Notes for App Review
 
