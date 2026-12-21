@@ -115,6 +115,8 @@ final class AppModel {
     var cardioMachine: String? = nil
     /// Train's own sheets (day options, injury check), over the tab bar.
     var trainSheet: TrainSheet? = nil
+    /// Quick log's note, kept while the app is open so closing the sheet loses nothing.
+    var quickNote = ""
     /// Screenshots: Train scrolled to the rows under the session; the log sheet's first ⋯ open.
     var trainScrollDemo = false
     var logMenuDemo = false
@@ -184,6 +186,7 @@ final class AppModel {
             case "dayopts": trainSheet = .dayOptions(launch.clock.day.today)
             case "injurycheck": trainSheet = .injuryCheck
             case "injurylog": trainSheet = .injuryLog
+            case "quicklog": quickNote = QuickLog.demo; trainSheet = .quickLog
             case "logother": logDate = Day.shift(launch.clock.day.today, 2); logType = "run"; logOpen = true; logStage = .lifts
             case "logmenu": logOpen = true; logStage = .lifts; logMenuDemo = true
             case "logrun": trainType = "run"; logOpen = true; formDemo = true

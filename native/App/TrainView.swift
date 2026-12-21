@@ -497,7 +497,7 @@ struct TrainView: View {
             if let c = s.caption {
                 Text(c).studio(13, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 7.8).heroIntro(2)
             }
-            HStack(spacing: 10) {
+            TrainChipLayout(spacing: 10) {
                 PillButton(title: s.button, theme: theme) {
                     if let n = TrainMore.bothTakenNote(app.today) { app.showToast(n) }
                     app.openLog()
@@ -508,6 +508,10 @@ struct TrainView: View {
                         Haptics.play(.thud)
                         logAsPlanned()
                     }
+                }
+                // Lifts written down, not ticked off one by one.
+                if s.sessionType == "strength" {
+                    OutlinePill(title: "Quick log", theme: theme) { app.trainSheet = .quickLog }
                 }
             }
                 .background(GeometryReader { g in Color.clear.preference(key: HeroButtonKey.self, value: g.frame(in: .global).maxY) })

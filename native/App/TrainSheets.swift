@@ -513,7 +513,7 @@ enum WeekGlyphText {
     static func mark(_ kind: String) -> String { ["strength": "\u{25A0}", "run": "\u{25B2}", "mobility": "\u{25CF}"][kind] ?? "\u{25CB}" }
 }
 
-enum TrainSheet: Equatable { case dayOptions(String), injuryCheck, injuryLog, injuryPlan(InjuryLog.Offer) }
+enum TrainSheet: Equatable { case dayOptions(String), injuryCheck, injuryLog, injuryPlan(InjuryLog.Offer), quickLog }
 
 struct TrainSheetHost: View {
     @Environment(AppModel.self) private var app
@@ -524,6 +524,7 @@ struct TrainSheetHost: View {
         case .injuryCheck: InjuryCheckSheet(items: TrainMore.injuryItems(app.records)) { app.trainSheet = nil }
         case .injuryLog: InjuryLogSheet { app.trainSheet = nil }
         case .injuryPlan(let o): InjuryPlanSheet(offer: o) { app.trainSheet = nil }
+        case .quickLog: QuickLogSheet { app.trainSheet = nil }
         }
     }
 }
