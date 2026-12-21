@@ -6,6 +6,10 @@ import XCTest
    runs generateMultiWeekProgram(2, "auto") at the frozen clock, and must give back the same
    weeks and write the same weekplan blocks as the app did. */
 final class PlanTests: XCTestCase {
+    // These compare with what the old app recorded, so they run on its warm-up and cool-down times.
+    override func setUp() { TimeEstimate.webTimes = true }
+    override func tearDown() { TimeEstimate.webTimes = false }
+
     static let golden: Plan.V = try! Plan.V.parse(data: Data(contentsOf: Spec.root.appendingPathComponent("spec/golden-plan.json")))
     static let constants: Plan.V = try! Plan.V.parse(data: Data(contentsOf: Spec.root.appendingPathComponent("spec/constants.json")))["constants"]
     static let libraries: Plan.V = try! Plan.V.parse(data: Data(contentsOf: Spec.root.appendingPathComponent("spec/libraries.json")))["libraries"]

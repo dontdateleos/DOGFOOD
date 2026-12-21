@@ -2,6 +2,10 @@ import XCTest
 @testable import Engine
 
 final class TimeTests: XCTestCase {
+    // These compare with what the old app recorded, so they run on its warm-up and cool-down times.
+    override func setUp() { TimeEstimate.webTimes = true }
+    override func tearDown() { TimeEstimate.webTimes = false }
+
     let g = Spec.json("golden-time.json")
 
     func testSessionEstimates() {

@@ -2,6 +2,10 @@ import XCTest
 @testable import Engine
 
 final class WarmupTests: XCTestCase {
+    // These compare with what the old app recorded, so they run on its warm-up and cool-down times.
+    override func setUp() { TimeEstimate.webTimes = true }
+    override func tearDown() { TimeEstimate.webTimes = false }
+
     static let libs = Spec.json("libraries.json")["libraries"] as! [String: Any]
 
     /// The drill content, from spec/libraries.json. The warm-up rotates through the library's

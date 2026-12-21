@@ -6,6 +6,10 @@ import XCTest
    plan cases never do (injuries, sports, conditioning, splits, races, power blocks...). Each case runs
    generateMultiWeekProgram(call.numWeeks, "auto") and must match the weeks and weekplan blocks. */
 final class PlanBranchesTests: XCTestCase {
+    // These compare with what the old app recorded, so they run on its warm-up and cool-down times.
+    override func setUp() { TimeEstimate.webTimes = true }
+    override func tearDown() { TimeEstimate.webTimes = false }
+
     static let golden: Plan.V = try! Plan.V.parse(data: Data(contentsOf: Spec.root.appendingPathComponent("spec/golden-planBranches.json")))
 
     /// Cases the port does not reach yet: skipped, not failed, so the package stays green.

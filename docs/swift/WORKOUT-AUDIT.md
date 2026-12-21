@@ -73,3 +73,9 @@ picked, then trimmed to fit the time: a 60-minute day holds about five lifts. Pa
 at 60 minutes (as the app already does at 45 and under) would make room.
 
 The old app's rules stay behind `Planner.webRules`, for the tests that compare with `spec/`.
+
+## Warm-up and cool-down (2026-12-21)
+
+General warm-up 2 min at 30 and under, 4 min above; cool-down 3 min counted above 30, outside the
+session length at 30 and under. Lifts a day: 3.2 → 4.0 at 30 min, 4.9 → 5.3 at 60, 7.9 → 8.2 at
+90; no session over its length. Weeks (45 min+) with no rear-delt work: 33 → 25 of 64.

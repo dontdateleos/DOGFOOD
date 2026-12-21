@@ -9,6 +9,10 @@ import StoreCore
    is what the current app shows on that page (docs/swift/screens/web/train-*.png, log-*.png,
    loglifts-*.png). */
 final class TrainTests: XCTestCase {
+    // These compare with what the old app recorded, so they run on its warm-up and cool-down times.
+    override func setUp() { TimeEstimate.webTimes = true }
+    override func tearDown() { TimeEstimate.webTimes = false }
+
     static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../..").standardized
     static let content = try! EngineContent(librariesJSON: Data(contentsOf: root.appendingPathComponent("spec/libraries.json")))
     static let records = RecordBag(file: try! BackupFile(contentsOf: root.appendingPathComponent("spec/backup-sample.json")))

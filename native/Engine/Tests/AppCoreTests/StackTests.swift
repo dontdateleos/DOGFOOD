@@ -8,6 +8,10 @@ import StoreCore
    made-up variants of the sample. Each fixture is the old app's queue and the records it wrote,
    made by the web probe on the same variant (never by hand). */
 final class StackTests: XCTestCase {
+    // These compare with what the old app recorded, so they run on its warm-up and cool-down times.
+    override func setUp() { TimeEstimate.webTimes = true }
+    override func tearDown() { TimeEstimate.webTimes = false }
+
     struct Fixture { var queue: [JSONObject]; var writes: [String: JSONValue?] }
     static func fixture(_ name: String) -> Fixture {
         let url = TrainTests.root.appendingPathComponent("native/Engine/Fixtures/\(name).json")

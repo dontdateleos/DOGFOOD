@@ -8,6 +8,10 @@ import StoreCore
    (2026-06-17 07:30 Brisbane). Expected values are what the current app shows or writes there
    (each day option run through the old app's own functions on the same sample). */
 final class TrainMoreTests: XCTestCase {
+    // These compare with what the old app recorded, so they run on its warm-up and cool-down times.
+    override func setUp() { TimeEstimate.webTimes = true }
+    override func tearDown() { TimeEstimate.webTimes = false }
+
     static let root = TrainTests.root
     static let content = try! EngineContent(librariesJSON: Data(contentsOf: root.appendingPathComponent("spec/libraries.json")),
                                             constantsJSON: Data(contentsOf: root.appendingPathComponent("spec/constants.json")))

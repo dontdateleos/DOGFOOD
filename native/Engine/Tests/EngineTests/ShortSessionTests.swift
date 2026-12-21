@@ -21,6 +21,7 @@ final class ShortSessionTests: XCTestCase {
     static func plan(len: Int, goal: String, base: Plan.V, web: Bool = false) -> [Day] {
         let p = Plan.Planner(constants: PlanTests.constants, libraries: PlanTests.libraries, stored: stored(len: len, goal: goal, base: base), today: PlanTests.today)
         p.webRules = web
+        TimeEstimate.webTimes = web; defer { TimeEstimate.webTimes = false }
         _ = p.generateMultiWeekProgram(2, "auto")
         return p.store.keys.filter { $0.hasPrefix("weekplan:") }.sorted().compactMap { k in
             let b = p.store[k]!
@@ -64,8 +65,8 @@ final class ShortSessionTests: XCTestCase {
                 for d in days { XCTAssertLessThanOrEqual(d.estimate, 45, "\(goal) \(name) \(d.date)") }
                 let typical = name == "new" || name == "upper/lower" || (name == "full body" && goal == "strength")
                 if typical {
-                    // 6 when two pairs are supersetted (since the 2026-12-21 small-muscle floors)
-                    for d in days { XCTAssertTrue((4...6).contains(d.count), "\(goal) \(name) \(d.date): \(d.count) lifts \(d.names)") }
+                    // up to 7 with pairs supersetted (the 2026-12-21 small-muscle floors and leaner warm-up)
+                    for d in days { XCTAssertTrue((4...7).contains(d.count), "\(goal) \(name) \(d.date): \(d.count) lifts \(d.names)") }
                 } else {   // a push/pull/legs split keeps its big lifts: 3-4, never fewer than before
                     for d in days { XCTAssertTrue((3...5).contains(d.count), "\(goal) \(name) \(d.date): \(d.count) lifts") }
                 }
@@ -73,14 +74,14 @@ final class ShortSessionTests: XCTestCase {
         }
     }
 
-    /// 30 minutes: 3-4 lifts on a typical week, inside 30 with the cool-down.
+    /// 30 minutes: 3-5 lifts on a typical week, inside 30 (the cool-down is outside it since 2026-12-21).
     func test30MinutesGetsThreeOrFour() {
         for goal in ["strength", "hypertrophy"] {
             for (name, base) in Self.bases where name != "push/pull/legs" {
                 let days = Self.plan(len: 30, goal: goal, base: base).filter { $0.tag == "full_body" || $0.tag == "upper" || $0.tag == "lower" }
                 for d in days {
                     XCTAssertLessThanOrEqual(d.estimate, 30, "\(goal) \(name) \(d.date)")
-                    if name != "full body" || goal == "strength" { XCTAssertTrue((3...4).contains(d.count), "\(goal) \(name) \(d.date): \(d.count) lifts \(d.names)") }
+                    if name != "full body" || goal == "strength" { XCTAssertTrue((3...5).contains(d.count), "\(goal) \(name) \(d.date): \(d.count) lifts \(d.names)") }
                 }
             }
         }

@@ -159,6 +159,10 @@ final class BuildTrackTests: XCTestCase {
 /* Track › History and Muscles on the sample: the numbers the current app shows there
    (docs/swift/screens/web/history-*, muscles-*). */
 final class TrackMoreTests: XCTestCase {
+    // These compare with what the old app recorded, so they run on its warm-up and cool-down times.
+    override func setUp() { TimeEstimate.webTimes = true }
+    override func tearDown() { TimeEstimate.webTimes = false }
+
     func testHistory() {
         let h = TrackHistory(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
         XCTAssertEqual(h.bars.map(\.height), [5, 5, 5, 100, 100, 100, 100, 100, 100, 100, 67, 33])
