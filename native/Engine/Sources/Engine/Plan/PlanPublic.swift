@@ -16,7 +16,7 @@ extension Plan.Planner {
     public func position(_ date: String) -> Position {
         let p = getBlockPosition(date)
         return Position(weekInBlock: p.weekInBlock, length: p.length, blocksCompleted: p.blocksCompleted, start: p.start,
-                        isDeload: isDeloadPosition(p.weekInBlock, p.length))
+                        isDeload: isDeloadPosition(p.weekInBlock, p))
     }
 
     /// The goal list of the goals record standing on `date` (getCurrentGoals).

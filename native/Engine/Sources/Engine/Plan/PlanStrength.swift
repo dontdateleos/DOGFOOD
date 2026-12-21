@@ -746,7 +746,12 @@ extension Plan.Planner {
         }
         var usedMovements: [String: [String]] = [:]
         let flags = injuryMovementFlags()
-        let placedDates: [String] = emptyDates.count > dayTags.count
+        // Whole-body days are spread over the days open, first to last (2026-12-21): the old app
+        // could put three back to back in a part week.
+        let spreadWhole = !webRules && dayTags.count > 1 && emptyDates.count > dayTags.count && dayTags.allSatisfy { $0 == "full_body" }
+        let placedDates: [String] = spreadWhole
+            ? dayTags.indices.map { emptyDates[Int((Double($0) * Double(emptyDates.count - 1) / Double(dayTags.count - 1)).rounded())] }
+            : emptyDates.count > dayTags.count
             ? dayTags.indices.map { emptyDates[Int((Double($0) * Double(emptyDates.count) / Double(dayTags.count)).rounded(.down))] }
             : Array(emptyDates.prefix(dayTags.count))
         let weekRotationIndex = placedDates.isEmpty ? 0 : rotationIndexFor(placedDates[0])
@@ -1128,9 +1133,24 @@ extension Plan.Planner {
         }
 
         let BTv = bt
+        var weekPush = 0.0, weekPull = 0.0   // sets so far this week, by the lift's main muscle
         for st in dayStates {
             var exercises = st.exercises
             let tag = st.tag, date = st.date, i = st.i, plannedFocus = st.plannedFocus
+            // Two lifts a muscle a day at most, on every split (2026-12-21): a third gives its place
+            // to another muscle.
+            if !webRules {
+                var seen: [String: [Int]] = [:]
+                var k = 0
+                while k < exercises.count {
+                    let e = exercises[k], area = e["area"].or("").text
+                    if area.isEmpty || e["skippedForInjury"].truthy || e["isPowerLead"].truthy || e["sportPrehab"].truthy { k += 1; continue }
+                    if (seen[area] ?? []).count < 2 || e["isMainLift"].truthy || e["plannedPattern"].truthy || e["isSkillWork"].truthy || e["goalNamed"].truthy {
+                        seen[area, default: []].append(k); k += 1; continue
+                    }
+                    exercises.remove(at: k)
+                }
+            }
             var pi = exercises.count - 1
             while pi >= 0 {
                 if exercises[pi]["sportPrehab"].truthy && pi != exercises.count - 1 { exercises.append(exercises.remove(at: pi)) }
@@ -1206,15 +1226,24 @@ extension Plan.Planner {
             // A short day takes back what the cuts overshot: the last lifts cut first, each paired
             // up if that is what makes it fit (the Swift app's own rule, the owner's request 2026-12-20).
             var readded = Set<Int>()
-            if shortDay {
-                for t in trimmedEx.indices.reversed() {
+            // Longer days take back what fits too (2026-12-21), as single lifts: a cut can leave
+            // five minutes or more unused.
+            if shortDay || !webRules {
+                var backOrder = Array(trimmedEx.indices.reversed())
+                if !webRules {   // a muscle with nothing yet this week comes back first
+                    st.exercises = exercises
+                    let bare = backOrder.filter { trimmedEx[$0]["area"].truthy && weekSetsOf(trimmedEx[$0]["area"].text) == 0 }
+                    backOrder = bare + backOrder.filter { !bare.contains($0) }
+                }
+                for t in backOrder {
                     var cand = trimmedEx[t]; cand.remove("supersetGroup"); cand.remove("supersetSlot")
+                    if !webRules && cand["area"].truthy && exercises.filter({ $0["area"] == cand["area"] }).count >= 2 { continue }
                     var trial = exercises + [cand]
                     var e = strengthMinutes(trial, plannedFocus, personalSets, sessionLength)
-                    if let v = e, v > sessionLength, applySupersets(&trial, anyAccessories: true) > 0 { e = strengthMinutes(trial, plannedFocus, personalSets, sessionLength) }
+                    if shortDay, let v = e, v > sessionLength, applySupersets(&trial, anyAccessories: true) > 0 { e = strengthMinutes(trial, plannedFocus, personalSets, sessionLength) }
                     if let v = e, v <= sessionLength { exercises = trial; readded.insert(t) }
                 }
-                supersetPairs = Set(exercises.compactMap { $0["supersetGroup"].str }).count
+                if shortDay { supersetPairs = Set(exercises.compactMap { $0["supersetGroup"].str }).count }
             }
             let cutNames = trimmed.prefix(firstTrimmed).enumerated().filter { i, _ in !readded.contains(i) }.map { $0.element }
             let trimNote = cutNames.isEmpty ? "" : " — trimmed \(cutNames.joined(separator: ", ")) to fit your \(JS.str(sessionLength))min session length\(finisher != nil ? " with its finisher" : "")"
@@ -1233,6 +1262,33 @@ extension Plan.Planner {
                     exercises.remove(at: k)
                 }
                 k -= 1
+            }
+            // Pulling keeps up with pressing over the week (2026-12-21): while chest and shoulder sets
+            // lead back sets, a pull on this day gains a set, taken from a press accessory when the
+            // time is full.
+            func setsIn(_ areas: Set<String>, _ list: [PV]) -> Double {
+                list.reduce(0) { $0 + (!$1["skippedForInjury"].truthy && !$1["isPowerLead"].truthy && areas.contains($1["area"].or("").text) ? $1["sets"].n0 : 0) }
+            }
+            let pushAreas: Set<String> = ["chest", "shoulders"], pullAreas: Set<String> = ["thoracic", "rear_delts"]
+            if !webRules {
+                var turns = 0
+                while turns < 4 && weekPush + setsIn(pushAreas, exercises) > weekPull + setsIn(pullAreas, exercises) {
+                    turns += 1
+                    guard let to = exercises.indices.first(where: { pullAreas.contains(exercises[$0]["area"].or("").text) && !exercises[$0]["skippedForInjury"].truthy
+                        && !exercises[$0]["sets"].isNullish && exercises[$0]["sets"].number < 5 }) else { break }
+                    var trial = exercises
+                    trial[to]["sets"] = PV(trial[to]["sets"].number + 1)
+                    if let m = strengthMinutes(trial, plannedFocus, personalSets, sessionLength), m <= sessionLength { exercises = trial; continue }
+                    func spare(_ j: Int, _ press: Bool) -> Bool {
+                        let e = exercises[j], a = e["area"].or("").text
+                        return !e["isMainLift"].truthy && !e["skippedForInjury"].truthy && !e["sets"].isNullish && e["sets"].number >= 3
+                            && (press ? pushAreas.contains(a) : !pullAreas.contains(a))
+                    }
+                    // a press accessory gives the set up first, else the day's last other accessory
+                    guard let from = exercises.indices.last(where: { spare($0, true) }) ?? exercises.indices.last(where: { spare($0, false) }) else { break }
+                    trial[from]["sets"] = PV(trial[from]["sets"].number - 1)
+                    if let m = strengthMinutes(trial, plannedFocus, personalSets, sessionLength), m <= sessionLength { exercises = trial } else { break }
+                }
             }
             let deloadApplied = blockPhase == "deload"
             if deloadApplied {
@@ -1256,6 +1312,7 @@ extension Plan.Planner {
             }
             for e in exercises { if e["area"].truthy { weekAreaCoverage.insert(e["area"].text) }; if e["secondaryArea"].truthy { weekAreaCoverage.insert(e["secondaryArea"].text) } }
             st.exercises = exercises
+            weekPush += setsIn(pushAreas, exercises); weekPull += setsIn(pullAreas, exercises)
             let ordered = orderSessionExercises(applyExerciseSwaps(exercises))
             let notes = "Auto-generated — adjust weights/reps freely, this is a starting structure" + (volumeWaveNote.map { " — " + $0 } ?? "") + st.focusNote + trimNote
             sset("weekplan:\(date):am", ["type": "strength", "details": [

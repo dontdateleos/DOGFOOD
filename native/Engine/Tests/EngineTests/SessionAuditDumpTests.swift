@@ -10,7 +10,7 @@ final class SessionAuditDumpTests: XCTestCase {
         var out = ""
         for len in [20, 30, 45, 60, 75, 90] {
             for goal in ["strength", "hypertrophy"] {
-                for (name, base) in ShortSessionTests.bases {
+                for (name, base) in ShortSessionTests.bases + [("six days", ShortSessionTests.sixDays)] {
                     let p = Plan.Planner(constants: PlanTests.constants, libraries: PlanTests.libraries,
                                          stored: ShortSessionTests.stored(len: len, goal: goal, base: base), today: PlanTests.today)
                     _ = p.generateMultiWeekProgram(2, "auto")

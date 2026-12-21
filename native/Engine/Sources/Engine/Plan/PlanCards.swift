@@ -231,7 +231,7 @@ extension Plan.Planner {
             out.append("Nothing missed.")
         }
         let pos = getBlockPosition(dates[0])
-        let title = isDeloadPosition(pos.weekInBlock, pos.length)
+        let title = isDeloadPosition(pos.weekInBlock, pos)
             ? "Deload week closed \u{00B7} block \(pos.blocksCompleted + 1)"
             : "Week \(pos.weekInBlock) of \(pos.length) closed \u{00B7} block \(pos.blocksCompleted + 1)"
         return Review(title: title, signals: out)
@@ -241,7 +241,7 @@ extension Plan.Planner {
     func blockReviewCard() -> Review? {
         if Day.weekdayMon0(today) != 6 { return nil }
         let pos = getBlockPosition(today)
-        if !isDeloadPosition(pos.weekInBlock, pos.length) { return nil }
+        if !isDeloadPosition(pos.weekInBlock, pos) { return nil }
         let weeks = (-(pos.length - 1)...0).map { weekDatesForOffset($0) }
         let inBlock = Set(weeks.flatMap { $0 })
         let all = allSessions()
@@ -297,7 +297,7 @@ extension Plan.Planner {
         if age < 0 || Double(age) < cn("MOBILITY_RETEST_FLOOR_DAYS") { return nil }
         var reasons: [String] = []
         let pos = getBlockPosition(today)
-        if Day.weekdayMon0(today) == 6 && isDeloadPosition(pos.weekInBlock, pos.length) {
+        if Day.weekdayMon0(today) == 6 && isDeloadPosition(pos.weekInBlock, pos) {
             reasons.append("Last day of a deload \u{2014} rested, and on the \(pos.length)-week rhythm the block already runs.")
         }
         let moved = (currentGoals(today)?["skillGoals"].arr ?? []).filter { sg in
@@ -327,7 +327,7 @@ extension Plan.Planner {
         let early = pos.started && getBlockConfig().early[pos.start].truthy
         guard pos.started && !early else { return (false, nil, pos.start) }
         let n = pos.weekInBlock + 1
-        if n == pos.length && isDeloadPosition(pos.length, pos.length) { return (true, nil, pos.start) }
+        if n == pos.length && isDeloadPosition(pos.length, pos) { return (true, nil, pos.start) }
         if Double(n) >= cn("BLOCK_LENGTH_MIN") && n < pos.length { return (false, n, pos.start) }
         return (false, nil, pos.start)
     }

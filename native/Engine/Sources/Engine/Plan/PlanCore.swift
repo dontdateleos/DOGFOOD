@@ -243,14 +243,32 @@ extension Plan.Planner {
         return (cfg, spans, rest)
     }
     func cn_str(_ name: String) -> String { c(name).str ?? "" }
-    struct BlockPos { var length: Int; var started: Bool; var blocksCompleted: Int; var weekInBlock: Int; var prevLength: Int?; var auto: Bool; var start: String }
+    struct BlockPos { var length: Int; var started: Bool; var blocksCompleted: Int; var weekInBlock: Int; var prevLength: Int?; var auto: Bool; var start: String; var chainDeload = false }
     func getBlockPosition(_ date: String?) -> BlockPos {
         let t = blockTimeline(date)
         let cur = t.spans.last!
         return BlockPos(length: cur.weeks, started: t.cfg.started, blocksCompleted: t.spans.count - 1, weekInBlock: t.rest + 1,
-                        prevLength: t.spans.count > 1 ? t.spans[t.spans.count - 2].weeks : nil, auto: t.cfg.auto, start: cur.start)
+                        prevLength: t.spans.count > 1 ? t.spans[t.spans.count - 2].weeks : nil, auto: t.cfg.auto, start: cur.start,
+                        chainDeload: chainDeloadDue(t.spans))
     }
     func isDeloadPosition(_ w: Int, _ len: Int) -> Bool { w == len && Double(len) > cn("BLOCK_CHAIN_MAX_WEEKS") }
+    /// The same for a block in its place on the timeline. Short blocks (3 weeks and under) chain
+    /// without a lighter week in the old app; since 2026-12-21 a short block ends on a deload once
+    /// five or more weeks have gone by without one (so two 3-week blocks: a deload in week 6).
+    func isDeloadPosition(_ w: Int, _ pos: BlockPos) -> Bool {
+        if isDeloadPosition(w, pos.length) { return true }
+        return !webRules && w == pos.length && pos.chainDeload
+    }
+    func chainDeloadDue(_ spans: [Span]) -> Bool {
+        var since = 0, due = false
+        for sp in spans {
+            if Double(sp.weeks) > cn("BLOCK_CHAIN_MAX_WEEKS") { since = 0; due = false; continue }
+            since += sp.weeks
+            due = since >= 5
+            if due { since = 0 }
+        }
+        return due
+    }
     func volumeWaveNote(_ w: Int, _ deload: Bool, _ len: Int) -> String? {
         if deload { return nil }
         if w == 1 { return "Week 1 of \(len) — baseline planned volume for this block." }

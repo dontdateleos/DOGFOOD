@@ -652,7 +652,7 @@ extension Plan.Planner {
             let focus = cycle[(dayIdx + weekIdx) % cycle.count]
             var priorityAreas: [String] = []
             let pos = getBlockPosition(placedDates[0])
-            if !isDeloadPosition(pos.weekInBlock, pos.length) {
+            if !isDeloadPosition(pos.weekInBlock, pos) {
                 let blockNo = Int((Double(weekIdx - (pos.weekInBlock - 1)) / Double(max(1, pos.length))).rounded(.down))
                 var doms: [String] = []; for n in needed where !doms.contains(n["domain"].text) { doms.append(n["domain"].text) }
                 if !doms.isEmpty {

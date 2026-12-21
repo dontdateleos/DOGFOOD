@@ -55,6 +55,9 @@ public enum TimeEstimate {
     nonisolated(unsafe) public static var webTimes = false
     public static let leanWarmupMin: (short: Double, full: Double) = (2, 4)
     public static let leanCooldownCountedMin = 3.0
+    /// Rests (2026-12-21): 3 min on heavy compounds at every length (was 4 above 45 min) and 60 s on
+    /// isolation lifts (was 75), so a 60-minute day holds a sixth lift.
+    public static let leanIsolationRestSec = 60.0
     /// The cool-down minutes counted inside a lifting session's length.
     public static func cooldownCountedMin(_ sessionLength: Double?) -> Double {
         if webTimes { return isShort(sessionLength) ? cooldownBudgetMin(sessionLength) : 0 }   // at 60 and up it sat inside the warm-up allowance
@@ -130,15 +133,15 @@ public enum TimeEstimate {
                 let needsHeavy = (focus == "power" || focus == "strength") && isCompound
                 let short = sessionLength != nil && sessionLength! <= shortSessionMaxMin
                 var rest: Double
-                if needsHeavy { rest = short ? min(restSecondsHeavy, shortSessionHeavyRestSec) : shortLen ? shortHeavyRestSec45 : restSecondsHeavy }
-                else { rest = category == "isolation" ? restSecondsIsolation : restSecondsHypertrophyCompound }
+                if needsHeavy { rest = short ? min(restSecondsHeavy, shortSessionHeavyRestSec) : shortLen || !webTimes ? shortHeavyRestSec45 : restSecondsHeavy }
+                else { rest = category == "isolation" ? (webTimes ? restSecondsIsolation : leanIsolationRestSec) : restSecondsHypertrophyCompound }
                 if short && !needsHeavy { rest = min(rest, category == "isolation" ? shortSessionIsolationRestSec : shortSessionCompoundRestSec) }
                 let effRest = ex.supersetGroup ? rest * supersetSharedRestFactor : rest
                 total += sets * (workSec + effRest)
                 if ex.dropSet { total += dropsetExtraSeconds }
                 if ex.restPause { total += restpauseExtraSeconds }
                 if isCompound {
-                    total += (shortLen && compoundsSoFar > 0 ? shortLaterRampUpMin : perCompoundExerciseRampUpMin) * 60
+                    total += ((shortLen || !webTimes) && compoundsSoFar > 0 ? shortLaterRampUpMin : perCompoundExerciseRampUpMin) * 60   // later lifts find the muscles warm
                     compoundsSoFar += 1
                 }
                 let eq = lib?.equipment ?? []

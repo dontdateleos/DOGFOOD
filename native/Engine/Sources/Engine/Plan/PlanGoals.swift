@@ -27,7 +27,7 @@ extension Plan.Planner {
             let dates = weekDatesForOffset(w)
             let pos = getBlockPosition(dates[0])
             let weekNum = pos.weekInBlock
-            let isDeload = isDeloadPosition(weekNum, pos.length)
+            let isDeload = isDeloadPosition(weekNum, pos)
             if isDeload {
                 sset("weekmeta:\(dates[0])", ["deload": true, "auto": true])
             } else if let m = sget("weekmeta:\(dates[0])") {
@@ -50,7 +50,7 @@ extension Plan.Planner {
         var blockPhase = blockPhaseIn
         if blockPhase == nil {   // a deload week comes in as null and resolves to 'deload' here
             let pos = getBlockPosition(week[0])
-            let dl = isDeloadPosition(pos.weekInBlock, pos.length)
+            let dl = isDeloadPosition(pos.weekInBlock, pos)
             blockPhase = dl ? "deload" : blockPhaseFor(pos.weekInBlock, dl, pos.length)
             if dl { sset("weekmeta:\(week[0])", ["deload": true, "auto": true]) }
         }

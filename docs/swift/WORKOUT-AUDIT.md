@@ -79,3 +79,23 @@ The old app's rules stay behind `Planner.webRules`, for the tests that compare w
 General warm-up 2 min at 30 and under, 4 min above; cool-down 3 min counted above 30, outside the
 session length at 30 and under. Lifts a day: 3.2 → 4.0 at 30 min, 4.9 → 5.3 at 60, 7.9 → 8.2 at
 90; no session over its length. Weeks (45 min+) with no rear-delt work: 33 → 25 of 64.
+
+## Second pass (2026-12-21)
+
+After an outside critique of a six-day push/pull/legs week. The four made-up histories, before → after:
+
+| | Before | After |
+|---|---|---|
+| Push : pull sets at 30 min | 170 : 134 | 162 : 158 |
+| Push : pull sets at 60 min | 199 : 173 | 186 : 194 |
+| Lifts a day at 60 min | 5.3 | 5.6 |
+| Weeks with no calf work at 60 min | 6 of 16 | 3 of 16 |
+| Whole-body days back to back | 4 pairs | 2 (part weeks with four days for three lifts) |
+| Sessions over their length | 0 | 0 |
+
+A made-up six-day lifter (new in the dump): days with three lifts for one muscle 13 → 0.
+Short blocks: two 3-week blocks now end on a deload in week 6.
+
+Open: abs at 3 × 60 min (12 of 16 weeks without), and in the six-day week some pull days hold one
+back lift and end near 42 minutes because the week's back volume is already met; the old rules
+gave the same days.
