@@ -40,7 +40,7 @@
               "subscriptionPeriod" : "P1M"
             }
           ],
-          "displayPrice" : "14.99",
+          "displayPrice" : "10.00",
           "familyShareable" : false,
           "groupNumber" : 2,
           "internalID" : "6740000001",
@@ -80,7 +80,7 @@
               "subscriptionPeriod" : "P1M"
             }
           ],
-          "displayPrice" : "119.99",
+          "displayPrice" : "80.00",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "6740000003",
