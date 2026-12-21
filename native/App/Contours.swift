@@ -109,8 +109,8 @@ struct ContourLayer: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var start: Date? = nil
     @State private var breathe = false
-    /// The slow drift (as the site's patterns): the drawn layer slides 10 pt across and 14 pt down and
-    /// back over 70 s. Only the finished layer moves (an offset the render server animates), so the
+    /// The slow drift (as the site's patterns): the drawn layer slides 26 pt across and 40 pt down and
+    /// back over 80 s. Only the finished layer moves (an offset the render server animates), so the
     /// lines are not traced or redrawn for it.
     @State private var drift = false
 
@@ -128,8 +128,10 @@ struct ContourLayer: View {
                     lines(k: k, w: geo.size.width, ms: .infinity)
                 }
             }
-            .offset(x: drift ? -10 : 0, y: drift ? 14 : 0)
-            .animation(animated && drift ? .easeInOut(duration: 35).repeatForever(autoreverses: true) : .default, value: drift)
+            // Grown a touch so the edges never show as it slides.
+            .scaleEffect(animated ? 1.07 : 1)
+            .offset(x: animated ? (drift ? -13 : 13) : 0, y: animated ? (drift ? 20 : -20) : 0)
+            .animation(animated && drift ? .easeInOut(duration: 40).repeatForever(autoreverses: true) : nil, value: drift)
         }
         .opacity(opacity ?? (animated && breathe ? 0.17 : ContourRules.opacity(mode)))
         .animation(animated && breathe ? .easeInOut(duration: 5.5).repeatForever(autoreverses: true).delay(1.8) : nil, value: breathe)
