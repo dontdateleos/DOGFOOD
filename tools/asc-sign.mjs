@@ -12,8 +12,9 @@
 //  - Certificates are shared by every app on the team, and Apple allows only two distribution
 //    certificates. A build waiting for App Review is checked against the certificate that signed
 //    it, and fails (ITMS-90035) if that certificate has been revoked. So a certificate that signed
-//    a build in review FOR ANY APP ON THE TEAM is never revoked here, and nothing is revoked at
-//    all while there is still room for this run's.
+//    a build in review FOR ANY APP ON THE TEAM is never revoked here, nothing is revoked at all
+//    while there is still room for this run's, and only certificates this app made are ever
+//    revoked: another app's are left alone.
 //  - The app id is registered here if it is missing, with the HealthKit capability the app's
 //    entitlements need; a profile made without it would fail to sign the app.
 import { createPrivateKey, sign } from "node:crypto";
@@ -134,12 +135,21 @@ async function make() {
 
 /* Room for this run's certificate, without touching any certificate a build in review needs.
    A build's signer is the newest certificate made before it was uploaded (certificates last a
-   year, so one was made a year before it expires). */
+   year, so one was made a year before it expires).
+   Only this app's own certificates may go: the ones its "Dogfood ... TestFlight" profiles were
+   signed with, and that no other app's profile uses. The team's other apps (Print Run) make and
+   revoke their own, so a certificate of theirs is never touched here, even one that looks spare:
+   revoking Print Run's certificate on 21 Dec 2026 broke a build it had in App Review. */
 const madeAt = c => new Date(c.attributes.expirationDate).getTime() - 365 * 864e5;
+const OWN_PROFILE = /^Dogfood (Widget )?TestFlight /;
 async function makeRoom() {
   const certs = ((await api("GET", "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=50")).data || []).sort((a, b) => madeAt(b) - madeAt(a));
   if (certs.length < CERT_LIMIT) { console.log(`${certs.length} distribution certificate(s) on the team; room for one more, nothing revoked`); }
   else {
+    const all = (await api("GET", "/v1/profiles?include=certificates&limit=200")).data || [];
+    const uses = p => (p.relationships?.certificates?.data || []).map(c => c.id);
+    const ours = new Set(all.filter(p => OWN_PROFILE.test(p.attributes.name)).flatMap(uses));
+    const theirs = new Set(all.filter(p => !OWN_PROFILE.test(p.attributes.name)).flatMap(uses));
     const keep = new Set();
     try {
       const apps = (await api("GET", "/v1/apps?limit=200")).data || [];
@@ -154,14 +164,15 @@ async function makeRoom() {
             console.log(`keeping a certificate that signed a build still in review (${v.attributes.appStoreState})`); } } }
     } catch (e) {
       throw new Error(`Couldn't check which certificates builds in review need (${e.message.slice(0, 160)}), so none were revoked. Run it again in a minute.`); }
-    const spare = certs.filter(c => !keep.has(c.id)).reverse();   // oldest first
+    const spare = certs.filter(c => ours.has(c.id) && !theirs.has(c.id) && !keep.has(c.id)).reverse();   // oldest first
+    console.log(`${certs.length} distribution certificates on the team, ${certs.filter(c => ours.has(c.id)).length} of them this app's; the others are left alone`);
     let over = certs.length - (CERT_LIMIT - 1);
     for (const c of spare) {
       if (over <= 0) break;
       await api("DELETE", `/v1/certificates/${c.id}`);
-      console.log(`revoked an old certificate no build in review needs (${c.attributes.displayName || c.id}, expiring ${c.attributes.expirationDate.slice(0, 10)})`);
+      console.log(`revoked an old certificate of this app's that no build in review needs (${c.attributes.displayName || c.id}, expiring ${c.attributes.expirationDate.slice(0, 10)})`);
       over--; }
-    if (over > 0) throw new Error("Every distribution certificate on the team signed a build that's in App Review, so there's no room for this run's. Run it again once one of those reviews is finished."); }
+    if (over > 0) throw new Error("There's no room for this run's certificate: the team's other apps hold the rest, and they're never revoked from here. Wait for their reviews to finish, or ask in the Print Run chat to free one."); }
   /* this app's profiles from earlier runs whose certificate has gone are no use to anyone */
   const profs = (await api("GET", "/v1/profiles?filter[profileType]=IOS_APP_STORE&limit=100")).data || [];
   for (const p of profs.filter(p => /^Dogfood (Widget )?TestFlight /.test(p.attributes.name) && p.attributes.profileState !== "ACTIVE"))
