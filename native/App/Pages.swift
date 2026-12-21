@@ -24,6 +24,8 @@ struct BigPage<Content: View>: View {
     let back: () -> Void
     /// A view id to scroll to (its bottom on screen) when the page opens (screenshots).
     var scrollTo: String? = nil
+    /// A swipe to the right goes back, as the round button does.
+    var swipeBack = true
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -54,6 +56,7 @@ struct BigPage<Content: View>: View {
           }
         }
         .background(theme.paper)
+        .swipeBack(swipeBack ? back : nil)
     }
 }
 
@@ -104,6 +107,8 @@ struct SheetPage<Content: View>: View {
     let back: () -> Void
     /// A view id to scroll to (its bottom on screen) when the page opens (screenshots).
     var scrollTo: String? = nil
+    /// A swipe to the right goes back, as the round button does.
+    var swipeBack = true
     @ViewBuilder let content: () -> Content
 
     var body: some View {
@@ -136,6 +141,7 @@ struct SheetPage<Content: View>: View {
           }
         }
         .background(theme.paper.ignoresSafeArea())
+        .swipeBack(swipeBack ? back : nil)
     }
 }
 
@@ -265,4 +271,22 @@ struct StatusBarStrip: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
+}
+
+/// A pushed page goes back on a swipe to the right (the owner's request, 2026-12-21: "you can't
+/// swipe out of the boxes"): clearly sideways, 80 pt or a flick, the same as the round button.
+private struct SwipeBack: ViewModifier {
+    let back: (() -> Void)?
+    func body(content: Content) -> some View {
+        content.simultaneousGesture(DragGesture(minimumDistance: 24).onEnded { g in
+            guard let back else { return }
+            let dx = g.translation.width, dy = abs(g.translation.height)
+            guard dx > 0, dy < dx * 0.5, dx > 80 || g.predictedEndTranslation.width > 220 else { return }
+            Haptics.play(.tick)
+            back()
+        })
+    }
+}
+extension View {
+    func swipeBack(_ back: (() -> Void)?) -> some View { modifier(SwipeBack(back: back)) }
 }

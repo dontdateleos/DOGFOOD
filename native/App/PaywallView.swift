@@ -54,7 +54,7 @@ struct PaywallView: View {
             if mode == .locked {
                 LockedPage(theme: theme) { content(theme) }
             } else {
-                SheetPage(theme: theme, band: settingsBand, title: Paywall.title, back: close) { content(theme) }
+                SheetPage(theme: theme, band: settingsBand, title: Paywall.title, back: close, swipeBack: false) { content(theme) }
             }
         }
         .task { await loadIfNeeded() }

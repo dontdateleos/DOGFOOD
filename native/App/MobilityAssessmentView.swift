@@ -26,7 +26,7 @@ struct MobilityAssessmentView: View {
         let theme = app.theme
         let m = MobilityAssessment(day: app.day, records: app.records, content: app.content)
         let d = draft ?? m.draft
-        SheetPage(theme: theme, band: Tab.build.band, title: "Mobility assessment", back: { back(m) }) {
+        SheetPage(theme: theme, band: Tab.build.band, title: "Mobility assessment", back: { back(m) }, swipeBack: false) {
             VStack(alignment: .leading, spacing: 0) {
                 note(MobilityAssessment.note, theme).padding(.top, 16).padding(.bottom, 12)
                 Rule(theme: theme)

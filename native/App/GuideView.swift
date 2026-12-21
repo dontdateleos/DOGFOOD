@@ -38,6 +38,7 @@ struct GuideView: View {
             .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.build), height: top).ignoresSafeArea(edges: .top) }
         }
         .background(theme.paper.ignoresSafeArea())
+        .swipeBack { if area != nil { area = nil } else { app.buildPage = nil } }
     }
 
     /// The rows' dividers: the same weight in both themes.
