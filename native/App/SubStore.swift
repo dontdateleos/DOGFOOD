@@ -56,10 +56,8 @@ final class SubStore {
     var access: Access {
         if lockedShot { return .locked }
         if unlocked { return .subscribed(SubStatus(active: true)) }
-        // TestFlight with no plans to sell yet (the subscriptions not set up in App Store Connect):
-        // testers get in rather than meet a paywall that can't load. Once the plans load, the
-        // paywall works in TestFlight as it will in the App Store.
-        if Self.testFlight, loadFailed, !isSubscribed { return .subscribed(SubStatus(active: true)) }
+        // TestFlight is never paywalled: testers always get in. The App Store build is paid.
+        if Self.testFlight { return .subscribed(SubStatus(active: true)) }
         return AccessGate.decide(answer, saved: saved, waited: tick.timeIntervalSince(startedAt), now: tick)
     }
 
