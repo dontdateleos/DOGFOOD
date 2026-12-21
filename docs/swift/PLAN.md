@@ -881,3 +881,4 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-20: Log set row fits narrow phones and large text: the range column and number boxes shrink first, the tick keeps its size.
 - 2026-12-20: Pull to refresh on every tab (Train, Plan, Progress added): Apple Health, the coach and the backup, with an "Up to date" toast since the spinner can sit under the band.
 - 2026-12-20: TestFlight 2.0 (1290) and 2.0 (1291) uploaded.
+- 2026-12-21: TestFlight installs open the app when the subscription plans can't load (none set up in App Store Connect yet); once they load the paywall works as in the App Store.
