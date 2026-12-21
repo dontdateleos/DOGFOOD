@@ -209,7 +209,7 @@ final class FigureStageTests: XCTestCase {
 final class LaunchMotionTests: XCTestCase {
     func testTheBeatQuickens() {
         XCTAssertEqual((0...4).map(LaunchMotion.beatMs), [140, 380, 560, 695, 795])
-        XCTAssertEqual(LaunchMotion.exitMs, 795)
+        XCTAssertEqual(LaunchMotion.exitMs, 1055)
         // One beat per line of the mark, each gap shorter than the one before, by about a quarter.
         XCTAssertEqual(LaunchMotion.lineCount, UptempoMark.lineCount)
         let g = LaunchMotion.beatGapsMs
@@ -220,32 +220,22 @@ final class LaunchMotionTests: XCTestCase {
         XCTAssertEqual(LaunchMotion.beatIntensity.last, 1)
     }
 
-    func testOneRedraw() {
-        // Whole before its beat and from the next beat on.
-        XCTAssertNil(LaunchMotion.gap(line: 0, atMs: 140))
-        XCTAssertNil(LaunchMotion.gap(line: 0, atMs: 380))
-        XCTAssertNil(LaunchMotion.gap(line: 1, atMs: 300))
-        // The inner ring halfway through its redraw: the gap's front at 71 %, its back at 29 %.
-        let mid = try! XCTUnwrap(LaunchMotion.gap(line: 0, atMs: 260))
-        XCTAssertEqual(mid.to, 0.71, accuracy: 1e-9); XCTAssertEqual(mid.from, 0.29, accuracy: 1e-9)
-        // It opens at the start and closes at the end, never longer than 42 % of the line.
-        var last = (from: -1.0, to: -1.0)
-        for ms in stride(from: 141.0, to: 380, by: 1) {
-            let g = try! XCTUnwrap(LaunchMotion.gap(line: 0, atMs: ms))
-            XCTAssertLessThanOrEqual(g.to - g.from, LaunchMotion.gapLength + 1e-9)
-            XCTAssertGreaterThanOrEqual(g.from, last.from); XCTAssertGreaterThanOrEqual(g.to, last.to)
-            XCTAssertTrue(g.from >= 0 && g.to <= 1 && g.from < g.to)
-            last = g
+    func testEachLineDrawsIn() {
+        // Nothing before its beat, whole 300 ms after, growing all the way.
+        XCTAssertEqual(LaunchMotion.drawn(line: 0, atMs: 140), 0)
+        XCTAssertEqual(LaunchMotion.drawn(line: 0, atMs: 440), 1)
+        XCTAssertEqual(LaunchMotion.drawn(line: 1, atMs: 300), 0)
+        var last = -1.0
+        for ms in stride(from: 140.0, through: 440, by: 1) {
+            let d = LaunchMotion.drawn(line: 0, atMs: ms)
+            XCTAssertGreaterThanOrEqual(d, last); XCTAssertTrue(d >= 0 && d <= 1)
+            last = d
         }
-        XCTAssertEqual(try XCTUnwrap(LaunchMotion.gap(line: 0, atMs: 142)).from, 0)
-        XCTAssertEqual(try XCTUnwrap(LaunchMotion.gap(line: 0, atMs: 379)).to, 1)
-        // One line at a time: no two lines have a gap at once.
-        for ms in stride(from: 0.0, through: 900, by: 5) {
-            XCTAssertLessThanOrEqual((0..<4).filter { LaunchMotion.gap(line: $0, atMs: ms) != nil }.count, 1)
-        }
-        // The top arc's redraw is the shortest and ends on the exit.
-        XCTAssertNotNil(LaunchMotion.gap(line: 3, atMs: 745))
-        XCTAssertNil(LaunchMotion.gap(line: 3, atMs: LaunchMotion.exitMs))
+        // The strokes overlap: the middle ring starts before the inner one is whole.
+        XCTAssertGreaterThan(LaunchMotion.drawn(line: 1, atMs: 400), 0)
+        XCTAssertLessThan(LaunchMotion.drawn(line: 0, atMs: 400), 1)
+        // Every line is whole before the exit.
+        XCTAssertTrue((0..<4).allSatisfy { LaunchMotion.drawn(line: $0, atMs: LaunchMotion.exitMs - 60) == 1 })
     }
 
     func testTheExitAndTheWipe() {
@@ -265,15 +255,15 @@ final class LaunchMotionTests: XCTestCase {
         XCTAssertEqual(LaunchMotion.wipeEdge(atMs: 70, screenW: 390, screenH: 844), -40)
         XCTAssertEqual(LaunchMotion.wipeEdge(atMs: 470, screenW: 390, screenH: 844) - LaunchMotion.wipeBand, far + 40, accuracy: 1e-9)
         XCTAssertEqual(LaunchMotion.exitTotalMs, 480)
-        // About 1.3 s in all.
-        XCTAssertEqual(LaunchMotion.exitMs + LaunchMotion.exitTotalMs, 1275)
+        // About 1.5 s in all.
+        XCTAssertEqual(LaunchMotion.exitMs + LaunchMotion.exitTotalMs, 1535)
     }
 
     func testTheClockOnTime() {
         var c = CurtainClock()
         var stages: [Int] = []
         for f in 0...200 { c.tick(nowMs: 5000 + Double(f) * 1000 / 60); stages.append(c.stage) }
-        XCTAssertEqual(c.exitAt, 795)
+        XCTAssertEqual(c.exitAt, 1055)
         XCTAssertTrue(c.done)
         XCTAssertEqual(Array(Set(stages)).sorted(), Array(0...LaunchMotion.doneStage))
         XCTAssertEqual([LaunchMotion.exitStage, LaunchMotion.inStage, LaunchMotion.doneStage], [5, 6, 7])
@@ -298,12 +288,12 @@ final class LaunchMotionTests: XCTestCase {
             i += 1
             now += (c.ms > 600 && c.ms < 2000 && i % 4 == 0) ? 40 : 16
             c.tick(nowMs: now)
-            if c.ms > 1000 && c.exitAt == nil { XCTAssertGreaterThan(c.holdMs, 0) }
+            if c.ms > 1100 && c.exitAt == nil { XCTAssertGreaterThan(c.holdMs, 0) }
         }
         // It left at the end of a pulsing cycle, after 2000.
         let e = try! XCTUnwrap(c.exitAt)
         XCTAssertGreaterThan(e, 2000)
-        XCTAssertEqual((e - 795).truncatingRemainder(dividingBy: 720), 0, accuracy: 1e-9)
+        XCTAssertEqual((e - 1055).truncatingRemainder(dividingBy: 720), 0, accuracy: 1e-9)
         // At a cycle's end every line is at rest; they pulse in turn, inner first.
         for line in 0..<4 {
             XCTAssertEqual(LaunchMotion.breath(line: line, holdMs: 720), 0, accuracy: 1e-9)
@@ -320,18 +310,18 @@ final class LaunchMotionTests: XCTestCase {
         c.tick(nowMs: now)
         // Every frame late: never "ready".
         while !c.done && c.ms < 10000 { now += 45; c.tick(nowMs: now) }
-        XCTAssertEqual(c.exitAt, 795 + 4 * 720)
+        XCTAssertEqual(c.exitAt, 1055 + 4 * 720)
         XCTAssertTrue(c.done)
     }
 
     func testAHeldFrame() {
-        // -PMCurtainMs 450: the middle ring mid-redraw, the exit not yet decided.
+        // -PMCurtainMs 450: the middle ring drawing, the exit not yet decided.
         XCTAssertNil(CurtainClock(fixedAt: 450).exitAt)
         XCTAssertEqual(CurtainClock(fixedAt: 450).stage, 2)
-        XCTAssertNotNil(LaunchMotion.gap(line: 1, atMs: 450))
-        // 0 is the launch image: every line whole.
-        XCTAssertTrue((0..<4).allSatisfy { LaunchMotion.gap(line: $0, atMs: 0) == nil })
-        XCTAssertEqual(CurtainClock(fixedAt: 1000).sinceExit, 205)
+        XCTAssertTrue(LaunchMotion.drawn(line: 1, atMs: 450) > 0 && LaunchMotion.drawn(line: 1, atMs: 450) < 1)
+        // 0 is the launch image: the name alone, no line drawn.
+        XCTAssertTrue((0..<4).allSatisfy { LaunchMotion.drawn(line: $0, atMs: 0) == 0 })
+        XCTAssertEqual(CurtainClock(fixedAt: 1300).sinceExit, 245)
         var c = CurtainClock(fixedAt: 300); c.tick(nowMs: 1); c.tick(nowMs: 99)
         XCTAssertEqual(c.ms, 300)
     }

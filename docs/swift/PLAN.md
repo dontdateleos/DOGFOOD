@@ -883,3 +883,4 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-20: TestFlight 2.0 (1290) and 2.0 (1291) uploaded.
 - 2026-12-21: TestFlight installs are never paywalled (sandbox receipt); the App Store build is paid. Settings › Subscription › Subscribe still opens the paywall there to test buying.
 - 2026-12-21: TestFlight 2.0 (1292) uploaded (no paywall in TestFlight).
+- 2026-12-21: Tab bar words moved up out of the home indicator strip (taps there were lost), the whole bar takes taps (nearest word), and a tab swipe's settle can no longer leave later swipes dead (a timed finish beside the animation's completion). Launch: the Swift launch image is the name alone and the curtain draws the mark in, line by line (300 ms each, overlapping, quickening), then the exit; the hold pulse is gentler.

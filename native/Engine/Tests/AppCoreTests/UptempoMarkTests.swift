@@ -131,7 +131,7 @@ final class UptempoMarkTests: XCTestCase {
         XCTAssertTrue(html.contains("stroke-width=\"${MS}\""))
         let gaps = LaunchMotion.beatGapsMs.map { String(Int($0)) }.joined(separator: ", ")
         XCTAssertTrue(html.contains("const GAPS = [\(gaps)], BEAT = [\(Int(LaunchMotion.firstBeatMs))];"))
-        XCTAssertTrue(html.contains("EXIT = BEAT[4], GAP = \(LaunchMotion.gapLength);"))
+        // (The web curtain still redraws the whole mark; the Swift one draws it in, since 2026.12.21.)
         XCTAssertTrue(html.contains(letters[0]) && html.contains(letters[6]))
         // On an iPhone 14 (390 wide) the lockup is 225.65 pt across.
         XCTAssertEqual(LaunchMotion.lockupWidth(screenW: 390), 390 * 0.56 * 1.0332, accuracy: 1e-9)

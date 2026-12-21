@@ -349,9 +349,19 @@ extension RootView {
         swipeBusy = true; swipeGen += 1
         let gen = swipeGen
         withAnimation(.timingCurve(0.18, 0.8, 0.25, 1, duration: ms / 1000)) { trackX = -CGFloat(i) * pageW } completion: {
-            guard gen == swipeGen else { return }
-            paging = false; trackX = 0; held = nil; leftTab = nil; swipeBusy = false
+            finishSettle(gen)
         }
+        // If SwiftUI never calls the completion (nothing left to animate, or the animation was
+        // taken over), the swipe must not stay busy: that left later swipes doing nothing.
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(Int(ms) + 200))
+            finishSettle(gen)
+        }
+    }
+
+    private func finishSettle(_ gen: Int) {
+        guard gen == swipeGen, swipeBusy else { return }
+        paging = false; trackX = 0; held = nil; leftTab = nil; swipeBusy = false
     }
 
     #if DEBUG
@@ -513,11 +523,15 @@ struct TabBar: View {
                     .padding(.horizontal, gutter - pad)
                     // The dot glides to the open tab (320 ms).
                     Circle().fill(theme.ink).frame(width: 4.5, height: 4.5)
-                        .offset(x: dotX(geo.size.width) - 2.25, y: 28 + 14.5 + 17)
+                        .offset(x: dotX(geo.size.width) - 2.25, y: labelTop + 14.5 + 9)
+                        .allowsHitTesting(false)
                         .animation(reduce ? nil : Motion.navDot.animation, value: tab)
                         .accessibilityHidden(true)
                 }
                 .coordinateSpace(name: "tabbar")
+                // The whole bar takes taps: one between two words goes to the nearer.
+                .contentShape(Rectangle())
+                .onTapGesture(coordinateSpace: .named("tabbar")) { p in pick(nearest(p.x, width: geo.size.width)) }
             }
         }
         // Tab names stay at the default size; holding one shows it large (Large Content Viewer).
@@ -534,7 +548,7 @@ struct TabBar: View {
                     .animation(Motion.navLabel.animation, value: tab)
                     .modifier(NavPop(on: t == tab, tab: tab))
                     .fixedSize()
-                    .padding(.top, 28)
+                    .padding(.top, labelTop)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, pad)
@@ -545,6 +559,20 @@ struct TabBar: View {
         .accessibilityLabel(t.label)
         .accessibilityAddTraits(t == tab ? [.isSelected] : [])
         .accessibilityShowsLargeContentViewer()
+    }
+
+    /// The words sit high in the bar, clear of the home indicator's strip at the bottom of the
+    /// screen, where iOS holds touches back for its own swipe (taps there were being lost).
+    private let labelTop: CGFloat = 12
+
+    /// The tab whose word is nearest across the bar.
+    private func nearest(_ x: CGFloat, width: CGFloat) -> Tab {
+        Tab.allCases.min { a, b in abs(mid(a, width) - x) < abs(mid(b, width) - x) } ?? tab
+    }
+    private func mid(_ t: Tab, _ width: CGFloat) -> CGFloat {
+        if let m = mids[t] { return m }
+        let i = CGFloat(Tab.allCases.firstIndex(of: t) ?? 0)
+        return width / CGFloat(Tab.allCases.count) * (i + 0.5)
     }
 
     /// Under the open label; before the labels are measured, the middle of its fifth of the bar.
