@@ -894,8 +894,8 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-21 (later): a new account's confirmation email now opens the account page (`signup?redirect_to=`
   in SyncClient.signIn), as the reset email already did. It still needs that page live and in Supabase's
   Redirect URLs. Not shipped. The site's Uptempo privacy page now carries the current policy (20 December).
-- 2026-12-21 (prices): subscription set to **A$10.00 a month, A$80.00 a year** (was A$14.99 and A$119.99), trials
+- 2026-12-21 (prices): subscription set to **A$10.00 a month, A$100.00 a year** (was A$14.99 and A$119.99), trials
   unchanged (7 and 14 days); the owner plans to raise it when the AI features arrive. Changed in the StoreKit
   test file, the paywall preview, the in-app terms (section 4), PaywallTests, LAUNCH.md and the store listing
-  notes. Nothing is set in App Store Connect yet: confirm A$10.00 and A$80.00 exist as Australian price points
-  when the products are created (else A$9.99 and A$79.99, and change these files to match). Not shipped.
+  notes. Nothing is set in App Store Connect yet: confirm A$10.00 and A$100.00 exist as Australian price points
+  when the products are created (else A$9.99 and A$99.99, and change these files to match). Not shipped.

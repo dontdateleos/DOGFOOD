@@ -46,11 +46,11 @@ final class PaywallTests: XCTestCase {
         XCTAssertEqual(au.savePercent, 27)
         XCTAssertEqual(au.options[0].badge, "Save 27%")
         XCTAssertEqual(au.options[0].detail, "A$10.83/mo, billed A$129.99/yr")
-        // The launch prices (Australian storefront): 80 against 12 × 10 = 120 → 33.3%.
-        let launch = Paywall(plans: plans(monthly: 10, annual: 80, fmt: aud))
-        XCTAssertEqual(launch.options[0].badge, "Save 33%")
-        XCTAssertEqual(launch.options[0].detail, "A$6.67/mo, billed A$80.00/yr")
-        XCTAssertEqual(launch.priceLine, "14-day free trial, then A$80.00 a year.")
+        // The launch prices (Australian storefront): 100 against 12 × 10 = 120 → 16.7%, rounded down.
+        let launch = Paywall(plans: plans(monthly: 10, annual: 100, fmt: aud))
+        XCTAssertEqual(launch.options[0].badge, "Save 16%")
+        XCTAssertEqual(launch.options[0].detail, "A$8.33/mo, billed A$100.00/yr")
+        XCTAssertEqual(launch.priceLine, "14-day free trial, then A$100.00 a year.")
         // No saving: no badge.
         XCTAssertNil(Paywall(plans: plans(monthly: 5, annual: 60)).savePercent)
         XCTAssertNil(Paywall(plans: plans(monthly: 5, annual: 70)).options[0].badge)
