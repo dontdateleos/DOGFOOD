@@ -882,3 +882,4 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-20: Pull to refresh on every tab (Train, Plan, Progress added): Apple Health, the coach and the backup, with an "Up to date" toast since the spinner can sit under the band.
 - 2026-12-20: TestFlight 2.0 (1290) and 2.0 (1291) uploaded.
 - 2026-12-21: TestFlight installs are never paywalled (sandbox receipt); the App Store build is paid. Settings › Subscription › Subscribe still opens the paywall there to test buying.
+- 2026-12-21: TestFlight 2.0 (1292) uploaded (no paywall in TestFlight).
