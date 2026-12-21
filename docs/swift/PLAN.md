@@ -886,3 +886,8 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   answers, content rights, screenshots, copyright, choosing the build, subscriptions and the Paid Apps agreement.
   Later the same day: age rating answered (came out 9+, health topics), App Privacy answers filled in
   from `docs/app-store-review.md` (four data types; not yet published), copyright "2026 Thinkswim".
+  Supabase (project "Dogfood", region ap-south-1, Mumbai): Confirm email turned on; `Sync/supabase-4.sql`'s
+  delete policy (`exports_delete_own`) was missing and is now created. Still open: leaked-password
+  protection needs the Pro plan; the built-in mailer sends 2 emails an hour until custom SMTP is set;
+  Site URL is still localhost and Redirect URLs is empty, and `docs/account.html` (the page reset and
+  confirmation emails open) is not on main, so it is not live.
