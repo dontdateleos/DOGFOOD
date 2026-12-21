@@ -839,7 +839,7 @@ struct ProgramView: View {
                     // Two a day, the split and the deload box sit here since 2026-12-21: the
                     // planner's own choice is right for most weeks.
                     Button { edit { $0.multiSessionOk.toggle() } } label: {
-                        HStack(spacing: 20) {
+                        HStack(spacing: 14) {
                             TickCircle(on: setup.multiSessionOk, theme: theme)
                             Text("Two sessions on one day is fine").studio(13, 500).foregroundStyle(theme.ink)
                         }
