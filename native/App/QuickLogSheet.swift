@@ -48,7 +48,9 @@ struct QuickLogSheet: View {
                                     typing = false
                                 }
                             }
-                            .labelStyle(.titleAndIcon).buttonBorderShape(.capsule).tint(theme.ink)
+                            .labelStyle(.titleAndIcon).buttonBorderShape(.capsule)
+                            // Its words are white whatever the theme, so never on cream.
+                            .tint(theme.mode == .black ? Color(hex: 0x4A4A4A) : theme.ink)
                         }
                         .padding(.top, 8)
                         note($app.quickNote, theme)

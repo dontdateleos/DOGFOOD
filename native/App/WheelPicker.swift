@@ -57,13 +57,10 @@ struct WheelPickerSheet: View {
                 // The band: two hairlines round the picked row, the unit to its right.
                 VStack(spacing: 0) {
                     Rule(theme: theme)
-                    HStack {
-                        Spacer()
-                        Text(w.unit.uppercased()).kicker().foregroundStyle(theme.ink)
-                            .frame(width: 80, alignment: .leading).padding(.leading, 40)
-                        Spacer()
-                    }
-                    .frame(height: rowH - 2)
+                    // Its left edge 42 pt right of the middle, clear of the widest number ("107.5").
+                    Text(w.unit.uppercased()).kicker().foregroundStyle(theme.ink).lineLimit(1)
+                        .frame(width: 90, alignment: .leading).offset(x: 42 + 45)
+                        .frame(maxWidth: .infinity).frame(height: rowH - 2)
                     Rule(theme: theme)
                 }
                 .padding(.horizontal, 2)
