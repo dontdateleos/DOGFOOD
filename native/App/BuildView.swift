@@ -808,7 +808,7 @@ struct ProgramView: View {
                     Menu {
                         ForEach(ProgramSetup.lengths, id: \.value) { l in Button(l.label) { edit { $0.sessionLength = l.value } } }
                     } label: {
-                        selectBox(ProgramSetup.lengths.first { $0.value == setup.sessionLength }?.label ?? "~\(setup.sessionLength) min", width: 180, theme)
+                        selectBox(ProgramSetup.lengthLabel(setup.sessionLength), width: 180, theme)
                     }
                 }
                 .padding(.top, 36)

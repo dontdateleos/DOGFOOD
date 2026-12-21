@@ -170,8 +170,10 @@ public struct BlockPage: Equatable {
    (generateMultiWeekProgram) and writes the weekplan blocks it placed. */
 public struct ProgramSetup: Equatable {
     public static let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-    public static let lengths: [(value: String, label: String)] = [("15", "~15 min"), ("20", "~20 min"), ("30", "~30 min"), ("45", "~45 min"),
-                                                                    ("60", "~60 min"), ("75", "~75 min"), ("90", "90 min+")]
+    /// Three lengths, each "about" (2026-12-21; before: 15, 20, 30, 45, 60, 75, 90+). A length
+    /// saved before that stays as it is until changed, and shows as "About N min".
+    public static let lengths: [(value: String, label: String)] = [("30", "About 30 min"), ("60", "About 60 min"), ("90", "About 90 min")]
+    public static func lengthLabel(_ v: String) -> String { lengths.first { $0.value == v }?.label ?? "About \(v) min" }
     public static let splits: [(value: String, label: String)] = [("full_body", "Full body"), ("upper_lower", "Upper / Lower"), ("ppl", "Push / Pull / Legs")]
     /// More options: the checkboxes and their setup fields, in the old app's order.
     public static let options: [(key: String, label: String, def: Bool)] = [
@@ -201,7 +203,7 @@ public struct ProgramSetup: Equatable {
     public init(day: AppDay, records: RecordBag, content: EngineContent) {
         let s = records.object("settings:trainingSetup")
         days = s?.strings("availableDays") ?? []
-        sessionLength = s?.string("sessionLength") ?? "45"
+        sessionLength = s?.string("sessionLength") ?? "60"
         multiSessionOk = s?.bool("multiSessionOk") ?? false
         var f: [String: Bool] = [:]
         for o in Self.options {

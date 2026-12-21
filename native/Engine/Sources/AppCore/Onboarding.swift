@@ -31,8 +31,8 @@ public struct Onboarding: Equatable {
                    Answer(label: "Back & posture", value: "back"), Answer(label: "No priority", value: "none")],
         .often: [Answer(label: "Twice a week", value: "2"), Answer(label: "Three times a week", value: "3"), Answer(label: "Four times a week", value: "4"),
                  Answer(label: "Five times a week", value: "5"), Answer(label: "Six times a week", value: "6")],
-        .time: [Answer(label: "20 minutes", value: "20"), Answer(label: "30 minutes", value: "30"), Answer(label: "45 minutes", value: "45"),
-                Answer(label: "An hour", value: "60"), Answer(label: "An hour and a half", value: "90")],
+        .time: [Answer(label: "About 30 minutes", value: "30"), Answer(label: "About an hour", value: "60"),
+                Answer(label: "About an hour and a half", value: "90")],
     ]
     static let labels: [Step: String] = [.goal: "your goal", .runfar: "your running", .muscles: "muscle focus", .often: "training days", .time: "session length"]
 
@@ -96,7 +96,7 @@ public struct Onboarding: Equatable {
             w.append(("settings:priorityMuscles", .array(list.map { .string($0) })))
         }
         w.append(("settings:trainingSetup", .object(JSONObject([
-            ("availableDays", .array(days.map { .string($0) })), ("sessionLength", .string(picked[.time] ?? "45")),
+            ("availableDays", .array(days.map { .string($0) })), ("sessionLength", .string(picked[.time] ?? "60")),
             ("multiSessionOk", .bool(twoSessionOk)), ("bodyweightAll", .bool(false)), ("bodyweightMobility", .bool(false)),
             ("useSupersets", .bool(false)), ("useDropSets", .bool(false))]))))
         let goal = JSONObject([("type", .string(picked[.goal]!)), ("role", .string("main")), ("detail", .string("")), ("targetExercise", .string("")),

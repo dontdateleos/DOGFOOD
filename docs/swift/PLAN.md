@@ -886,3 +886,4 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-21: Tab bar words moved up out of the home indicator strip (taps there were lost), the whole bar takes taps (nearest word), and a tab swipe's settle can no longer leave later swipes dead (a timed finish beside the animation's completion). Launch: the Swift launch image is the name alone and the curtain draws the mark in, line by line (300 ms each, overlapping, quickening), then the exit; the hold pulse is gentler.
 - 2026-12-21: TestFlight 2.0 (1293) uploaded (tab bar taps, swipe fix, drawn-in launch, more drift).
 - 2026-12-21: Workout generation audited across 20–90 min (docs/swift/WORKOUT-AUDIT.md; SessionAuditDumpTests dumps the sessions). Seven findings, none fixed yet.
+- 2026-12-21: Session length is About 30, 60 or 90 min (Plan and the first run); a length saved before stays until changed; the default is 60.
