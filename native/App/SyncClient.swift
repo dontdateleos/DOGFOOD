@@ -76,7 +76,10 @@ final class SyncClient {
     func signIn(email: String, password: String, create: Bool) async -> String? {
         guard !email.isEmpty, password.count >= 8 else { return "Enter your email and a password of 8+ characters" }
         do {
-            let j = try await auth(create ? "signup" : "token?grant_type=password", ["email": email, "password": password])
+            // A new account's confirmation email opens the account page too (it says "Your email is
+            // confirmed"); without redirect_to Supabase sends people to its Site URL instead.
+            let page = Self.accountPage.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? Self.accountPage
+            let j = try await auth(create ? "signup?redirect_to=" + page : "token?grant_type=password", ["email": email, "password": password])
             guard let s = keep(j, email: email) else { return "Account created. Confirm it from the email, then sign in." }
             if let uid = s.user_id { Keychain.write("backup-key", Seal.key(password: password, uid: uid)) }
             return nil

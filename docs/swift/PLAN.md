@@ -891,3 +891,6 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   protection needs the Pro plan; the built-in mailer sends 2 emails an hour until custom SMTP is set;
   Site URL is still localhost and Redirect URLs is empty, and `docs/account.html` (the page reset and
   confirmation emails open) is not on main, so it is not live.
+- 2026-12-21 (later): a new account's confirmation email now opens the account page (`signup?redirect_to=`
+  in SyncClient.signIn), as the reset email already did. It still needs that page live and in Supabase's
+  Redirect URLs. Not shipped. The site's Uptempo privacy page now carries the current policy (20 December).
