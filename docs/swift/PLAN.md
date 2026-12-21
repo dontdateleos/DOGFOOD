@@ -884,3 +884,5 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   Also filled in for version 2.0 (nothing submitted): promotional text, description, the three URLs,
   reviewer notes and contact, category Health & Fitness. Still open there: age rating, App Privacy
   answers, content rights, screenshots, copyright, choosing the build, subscriptions and the Paid Apps agreement.
+  Later the same day: age rating answered (came out 9+, health topics), App Privacy answers filled in
+  from `docs/app-store-review.md` (four data types; not yet published), copyright "2026 Thinkswim".
