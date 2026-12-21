@@ -75,7 +75,7 @@ public struct SessionDone: Equatable {
         var best = false
         for x in today {
             let type = x.string("type") ?? "strength"
-            let kindWord = type == "strength" ? "Lift" : type == "run" ? "Run" : "Mobility"
+            let kindWord = type == "strength" ? "Lift" : type == "run" ? "Run" : type == "cardio" ? CardioKind.of(x.string("machine")).label : "Mobility"
             if (x.number("timestamp") ?? -1) != (main.number("timestamp") ?? -2) {
                 rows.append(Row(kind: .also, small: "Also today \u{00B7} \(kindWord)", text: u.text(Self.line(x))))
             }
@@ -124,6 +124,7 @@ public struct SessionDone: Equatable {
             let km = x.number("distanceKm").flatMap { $0 != 0 ? JS.str($0) : nil } ?? "\u{2014}"
             let m = x.number("durationMin").flatMap { $0 != 0 ? JS.str($0) : nil } ?? "\u{2014}"
             return "\(km) km \u{00B7} \(m) min"
+        case "cardio": return CardioLog.line(x)
         default:
             let n = x["stretches"]?.array?.count ?? 0
             return "\(n) movements \u{00B7} \(JS.str(JS.round((x.number("totalHoldSeconds") ?? 0) / 60))) min held"
@@ -147,6 +148,10 @@ public struct SessionDone: Equatable {
                 let sec = u.paceSeconds(perKm: JS.round(m / km * 60))
                 f.append(Fig(value: "\(Int(sec) / 60):" + String(format: "%02d", Int(sec) % 60), label: u.mi ? "a mile" : "a km", counts: false))
             }
+        case "cardio":
+            f.append(Fig(value: JS.str(JS.round(x.number("durationMin") ?? 0)), label: "min", counts: true))
+            if let l = x.number("level"), l > 0, let w = CardioKind.of(x.string("machine")).level { f.append(Fig(value: JS.str(l), label: w, counts: true)) }
+            if let k = x.number("kcal"), k > 0 { f.append(Fig(value: JS.str(JS.round(k)), label: "kcal", counts: true)) }
         default:
             f.append(Fig(value: String(x["stretches"]?.array?.count ?? 0), label: "Movements", counts: true))
             f.append(Fig(value: JS.str(JS.round((x.number("totalHoldSeconds") ?? 0) / 60)), label: "min held", counts: true))

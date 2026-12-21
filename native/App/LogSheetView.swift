@@ -60,6 +60,8 @@ struct LogSheetView: View {
     /// A run's form and a stretch session's (LogFormsView.swift), with the guided card's state.
     @State private var runLog: RunLog? = nil
     @State private var stretchLog: StretchLog? = nil
+    /// Cardio other than a run.
+    @State private var cardioLog: CardioLog? = nil
     /// The typed draft waiting to be written (draftSoon), and whether the minutes were typed.
     @State private var draftTask: Task<Void, Never>? = nil
     @State private var draftMinutes: Bool? = nil
@@ -78,6 +80,9 @@ struct LogSheetView: View {
                             if runLog != nil, let b = Binding($runLog) {
                                 Rule(theme: theme).padding(.horizontal, gutter).padding(.top, 22)
                                 RunLogPanel(theme: theme, log: b)
+                            } else if cardioLog != nil, let b = Binding($cardioLog) {
+                                Rule(theme: theme).padding(.horizontal, gutter).padding(.top, 22)
+                                CardioLogPanel(theme: theme, log: b)
                             } else if stretchLog != nil, let b = Binding($stretchLog) {
                                 StretchLogPanel(theme: theme, log: b, flow: $flow, nowMs: { nowMs }, onRemove: { r, i in removedStretch = (r, i) })
                             } else {
@@ -129,6 +134,9 @@ struct LogSheetView: View {
                             FormBar(theme: theme, title: "Run", line: r.barLine(clock: elapsed()), button: "Save run") { saveForm(r.save(nowMs: nowMs)) }
                         }
                         .padding(.bottom, 22).padding(.horizontal, gutter)
+                    } else if let c = cardioLog {
+                        FormBar(theme: theme, title: c.kind.label, line: c.barLine(), button: "Save") { saveForm(c.save(nowMs: nowMs)) }
+                            .padding(.bottom, 22).padding(.horizontal, gutter)
                     } else if let st = stretchLog {
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
                             if let b = st.bar(clock: elapsed()) {
@@ -263,6 +271,8 @@ struct LogSheetView: View {
                 // empty card's Start is not pinned: that sheet is the card's kind, whatever the slot holds.)
                 if t.block != nil { app.logSlot = t.slot }
                 if t.sessionType == "run" { runLog = RunLog(t) } else if t.sessionType == "mobility" { stretchLog = StretchLog(t) }
+                if t.sessionType == "cardio" { cardioLog = CardioLog(t, machine: app.cardioMachine) }
+                app.cardioMachine = nil
                 // Practise on a skill: its rung's row at the top.
                 if var st = stretchLog, let seed = app.stretchSeed { st.seed(seed); stretchLog = st }
                 app.stretchSeed = nil
@@ -368,6 +378,7 @@ struct LogSheetView: View {
         if let k = clockKey, app.logOpenedAt[k] == nil { app.logOpenedAt[k] = app.clock.now }
         runLog = t.sessionType == "run" ? RunLog(t) : nil
         stretchLog = t.sessionType == "mobility" ? StretchLog(t) : nil
+        cardioLog = nil
         if t.sessionType == "strength", app.logStage != .lifts { app.logStage = .lifts }
         Haptics.play(.tick)
     }
@@ -484,7 +495,7 @@ struct LogSheetView: View {
         return out
     }
 
-    /// The rows' figures: only when every row of a list has one, as on the web.
+    /// The rows' figures, on every row that has one.
     static func figures(_ s: LogSheet) -> [String: String] {
         guard let t = Figures.bundled else { return [:] }
         var out: [String: String] = [:]
@@ -947,11 +958,12 @@ struct LogSheetView: View {
     /// The run form's picked kind names the sheet ("Tempo run"); otherwise the session's title.
     private func headTitle(_ s: LogSheet) -> String {
         if let r = runLog, let t = r.title { return t }
+        if let c = cardioLog { return c.kind.label }
         return s.title
     }
     /// Whether a bar floats at the bottom (the run's, the stretch session's, Log set or Finish).
     private func hasBar(_ s: LogSheet) -> Bool {
-        if runLog != nil || stretchLog != nil { return true }
+        if runLog != nil || stretchLog != nil || cardioLog != nil { return true }
         return app.logStage == .lifts && (barSet(s) != nil || s.totalSets > 0)
     }
 

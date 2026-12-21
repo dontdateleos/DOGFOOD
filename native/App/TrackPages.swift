@@ -1,5 +1,6 @@
 import SwiftUI
 import AppCore
+import Engine
 import StoreCore
 
 /* Track's pages in the old app's detail-page look (#s2page, #s2detail): Track's colour fading in
@@ -92,6 +93,8 @@ private struct TrackPageBody: View {
             LiftPageView(key: kn[0], name: kn.count > 1 ? kn[1] : "")
         } else if seg == "lifts" {
             LiftsPageView()
+        } else if seg == "cardio" {
+            CardioPageView()
         } else if seg == "blocks" {
             BlocksPageView()
         } else {
@@ -623,6 +626,69 @@ private struct PageChartView: View {
         }
         .aspectRatio(PageChart.width / PageChart.height, contentMode: .fit)
         .dynamicTypeSize(.large)
+    }
+}
+
+// MARK: - Cardio
+
+/// The week's minutes toward the healthy range, eight weeks of them, then running and each machine
+/// with how it is moving.
+private struct CardioPageView: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        let theme = app.theme
+        let p = app.model("cardiopage") { inp in CardioPage(day: inp.day, records: inp.records) }
+        let top = max(Cardio.weekAim, p.weeks.max() ?? 0)
+        VStack(alignment: .leading, spacing: 0) {
+            PageHeader(title: "Cardio", sub: nil)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .lastTextBaseline, spacing: 6) {
+                    Text(JS.str(p.minutes)).studio(97, 200, tracking: -5)
+                    Text("of 150 min").studio(20, 400)
+                }
+                .foregroundStyle(theme.ink).padding(.leading, -4)
+                .accessibilityElement(children: .combine)
+                Text(p.caption).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).padding(.top, 4)
+                SecHead(text: "Last 8 weeks", theme: theme).padding(.top, 34)
+                HStack(alignment: .bottom, spacing: 8) {
+                    ForEach(p.weeks.indices, id: \.self) { i in
+                        Rectangle().fill(i == p.weeks.count - 1 ? Tab.track.band : theme.ink)
+                            .frame(height: max(3, CGFloat(p.weeks[i] / top) * 110)).frame(maxWidth: .infinity)
+                    }
+                }
+                .frame(height: 110, alignment: .bottom)
+                // The healthy minimum, across the bars.
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(theme.ink.opacity(0.45)).frame(height: 1).offset(y: -CGFloat(Cardio.weekAim / top) * 110)
+                }
+                .padding(.top, 14)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Minutes a week, the last eight weeks: " + p.weeks.map { JS.str($0) }.joined(separator: ", "))
+                Text("The line is 150 a week. Hard minutes and runs count double.").studio(12, 400).foregroundStyle(theme.dim).padding(.top, 10)
+                if !p.rows.isEmpty { SecHead(text: "Progress \u{00B7} 8 weeks", theme: theme).padding(.top, 36).padding(.bottom, 13) }
+                ForEach(p.rows, id: \.key) { r in
+                    Rule(theme: theme)
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(r.name).studio(17, 500).foregroundStyle(theme.ink)
+                            Text(r.sub).studio(12, 500).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 6)
+                        if !r.spark.isEmpty { Spark(values: r.spark).stroke(theme.ink.opacity(0.7), lineWidth: 1).frame(width: 48, height: 22).accessibilityHidden(true) }
+                        if let c = r.change {
+                            Text(c).studio(12, 500).foregroundStyle(r.up ? theme.paper : theme.ink)
+                                .padding(.horizontal, 10).frame(height: 25)
+                                .background(Capsule().fill(r.up ? theme.ink : .clear))
+                                .overlay(Capsule().strokeBorder(r.up ? .clear : theme.ink.opacity(0.4), lineWidth: 1))
+                        }
+                    }
+                    .padding(.vertical, 14)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .padding(.horizontal, gutter).rise(0)
+        }
     }
 }
 

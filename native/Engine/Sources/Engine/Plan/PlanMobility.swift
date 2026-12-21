@@ -18,6 +18,9 @@ extension Plan.Planner {
         var bodyweightOnly: Bool = false
         var blocksThisWeek: Int? = nil
         var noEccentric: Bool = false
+        /// A workout's own mobility holds one skill; the skills take turns by day, starting from the week's.
+        var oneSkill: Bool = false
+        var week: Int = 0
     }
 
     var mobilityPrograms: PV { L["PROGRESSION_TREES"]["mobility"] }
@@ -438,9 +441,11 @@ extension Plan.Planner {
             let overhead = cn("MOBILITY_SKILL_TEST_SETS") * cn("MOBILITY_SKILL_TEST_SECONDS") / 2
             return max(2, Int((cn("MOBILITY_WEEKLY_TARGET_SECONDS") / (per + overhead)).rounded(.down)))
         }
+        let alternating = a.oneSkill && mobilityGoals.count > 1
         for sgIdx in mobilityGoals.indices {
             let sg = mobilityGoals[sgIdx]
-            if let b = a.blocksThisWeek, b != 0 {
+            if alternating { if (a.dayIdx + max(0, a.week)) % mobilityGoals.count != sgIdx { continue } }
+            else if let b = a.blocksThisWeek, b != 0 {
                 let need = skillBlockNeed(sg)
                 if need < b && (a.dayIdx + sgIdx) % b >= need { continue }
             }
@@ -575,7 +580,8 @@ extension Plan.Planner {
         func refund(_ st: PV) { let s = romSecondsFor(st); if st["area"].truthy && s != 0 { charge(st["area"].text, -s) } }
         func est() -> Double? { estimateDuration(["type": "mobility", "details": ["stretches": .arr(stretches)]]) }
         var e = est()
-        let protectedCount = goalStretches.count + integrate.count + priorityCount
+        // In a workout your skill keeps its sets first; the ankle and knee drills go before they do.
+        let protectedCount = goalStretches.count + integrate.count + (a.oneSkill && !goalStretches.isEmpty ? 0 : priorityCount)
         while let v = e, v > a.budget, stretches.count > protectedCount {
             let lastDomain = stretches.last!["domain"]
             if !lastDomain.truthy { refund(stretches.last!); stretches.removeLast() }

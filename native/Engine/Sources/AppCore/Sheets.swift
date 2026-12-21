@@ -219,9 +219,9 @@ public struct ChargeWhy {
         "sleep": "Short sleep", "hrvAcute": "Low HRV last night", "sleepDebt": "Sleep debt", "regularity": "Wake time all over", "illnessCh": "Body under strain",
         "fitFatigue": "Training load high", "activity": "Busy day on your feet", "circadian": "Soon after waking", "localFatigue": "Muscles still recovering",
         "nadir": "Heart rate settled late", "bedtime": "Late bedtime", "jetLag": "Jet lag", "hydration": "Low morning weight"]
-    static let partName = ["lift": "Lift", "run": "Run", "day": "Busy day", "long day": "Long day", "low fuel": "Low fuel", "low water": "Low water",
+    static let partName = ["lift": "Lift", "run": "Run", "cardio": "Cardio", "day": "Busy day", "long day": "Long day", "low fuel": "Low fuel", "low water": "Low water",
                            "underfuelled": "Underfuelled", "conditioning": "Conditioning"]
-    static let partIcon = ["lift": "strength", "run": "run", "day": "steps", "long day": "longday"]
+    static let partIcon = ["lift": "strength", "run": "run", "cardio": "run", "day": "steps", "long day": "longday"]
 
     public init(_ r: Readings) {
         let ch = r.charge

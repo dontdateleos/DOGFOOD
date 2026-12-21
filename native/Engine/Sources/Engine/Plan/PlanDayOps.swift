@@ -42,7 +42,8 @@ extension Plan.Planner {
         ["am", "pm"].compactMap { a[$0] }.map { sessionTitle($0) }.joined(separator: " + ")
     }
 
-    func loggedDates() -> Set<String> { Set(allSessions().map { $0["date"].text }) }
+    /// Cardio other than a run fills no day: the day's planned session is still to do.
+    func loggedDates() -> Set<String> { Set(allSessions().filter { $0["type"] != "cardio" }.map { $0["date"].text }) }
     public func dayOff(_ date: String) -> Bool { isDayOff(date) }
     public func deloadWeek(_ date: String) -> Bool { isDeloadWeek(date) }
     func setDayOff(_ date: String, _ on: Bool, nowMs: Double) {
@@ -151,7 +152,7 @@ extension Plan.Planner {
             if ex["area"].truthy { sets[ex["area"].text, default: 0] += n * pri }
             if two { sets[ex["secondaryArea"].text, default: 0] += n * sec }
         }
-        let logged = allSessions()
+        let logged = allSessions().filter { $0["type"] != "cardio" }
         let loggedDates = Set(logged.map { $0["date"].text })
         for sn in logged where sn["type"] == "strength" && wk.contains(sn["date"].text) { sn["exercises"].arr.forEach(addEx) }
         func norm(_ t: String) -> String? {

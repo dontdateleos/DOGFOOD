@@ -89,6 +89,10 @@ final class HealthWriter {
         case "conditioning": return .highIntensityIntervalTraining
         case "walk": return .walking
         case "cycle": return .cycling
+        case "stairs": return .stairClimbing
+        case "row": return .rowing
+        case "elliptical": return .elliptical
+        case "swim": return .swimming
         default: return .mixedCardio
         }
     }

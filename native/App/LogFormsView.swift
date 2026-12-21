@@ -140,6 +140,65 @@ struct RunLogPanel: View {
     }
 }
 
+// MARK: cardio other than a run
+
+/// The machine as chips, the minutes in three parts (filled in as last time), what the machine
+/// was set to, and the calories: worked out until you put in the machine's own.
+struct CardioLogPanel: View {
+    let theme: Theme
+    @Binding var log: CardioLog
+    @State private var wheel: WheelRequest? = nil
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            TrainChipLayout(spacing: 8) {
+                ForEach(CardioKind.all, id: \.key) { k in chip(k.label, log.machine == k.key) { log.pick(k.key) } }
+            }
+            .padding(.top, 28)
+            Text("MINUTES").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).padding(.top, 40)
+            Text(JS.str(JS.round(log.minutes))).studio(96, 200, tracking: -4).foregroundStyle(theme.ink)
+                .padding(.top, 2).padding(.leading, -3)
+                .accessibilityLabel("\(JS.str(JS.round(log.minutes))) minutes")
+            if let l = log.lastLine {
+                Text(l).studio(12, 500, tracking: 0.36).foregroundStyle(theme.dim).padding(.top, 2)
+            }
+            Rule(theme: theme).padding(.top, 14)
+            HStack(alignment: .top, spacing: 32) {
+                field("Warm-up", log.warm, CardioLog.minutesWheel) { $log.wrappedValue.warm = $0 }
+                field("Main", log.main, CardioLog.minutesWheel) { $log.wrappedValue.main = $0 }
+                field("Cooldown", log.cool, CardioLog.minutesWheel) { $log.wrappedValue.cool = $0 }
+            }
+            .padding(.top, 26)
+            HStack(alignment: .top, spacing: 32) {
+                if let l = log.kind.level { field(l, log.level, log.levelWheel) { $log.wrappedValue.level = $0 } }
+                if log.kind.hasDistance { field(log.units.d, log.distance, log.units.distanceWheel) { $log.wrappedValue.distance = $0 } }
+                field("kcal", log.kcalText.isEmpty ? "~" + JS.str(log.kcalGuess) : log.kcalText, CardioLog.kcalWheel, start: JS.str(log.kcal)) { $log.wrappedValue.kcalText = $0 }
+            }
+            .padding(.top, 28)
+            Text("HOW HARD").studio(11, 500, tracking: 1.1).foregroundStyle(theme.dim).padding(.top, 30)
+            TrainChipLayout(spacing: 8) {
+                ForEach(CardioKind.efforts, id: \.key) { k, label in chip(label, log.effort == k) { log.effort = k } }
+            }
+            .padding(.top, 12)
+            TextField("Notes", text: $log.notes)
+                .font(Inter.font(17, 300)).foregroundStyle(theme.ink)
+                .padding(.top, 30).padding(.bottom, 12)
+                .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
+        }
+        .padding(.horizontal, gutter)
+        .wheelPicker($wheel)
+    }
+
+    private func chip(_ label: String, _ on: Bool, _ tap: @escaping () -> Void) -> some View {
+        Button(action: tap) { ChipLabel(label: label, on: on, theme: theme) }
+            .buttonStyle(.studio)
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(on ? [.isSelected] : [])
+    }
+    private func field(_ label: String, _ text: String, _ w: Wheel, start: String? = nil, _ commit: @escaping (String) -> Void) -> some View {
+        WheelField(theme: theme, label: label, text: text, width: 78) { wheel = WheelRequest(wheel: w, field: start ?? text, commit: commit) }
+    }
+}
+
 // MARK: stretching
 
 struct StretchLogPanel: View {

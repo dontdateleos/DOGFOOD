@@ -68,8 +68,22 @@ final class FiguresTests: XCTestCase {
         let s = LogSheet(today)
         XCTAssertEqual(s.warmupFigures(t).count, s.warmup?.drills.count ?? 0)
         XCTAssertEqual(s.cooldownFigures(t).count, s.cooldown?.drills.count ?? 0)
+        // A row with no drawing leaves the others theirs.
+        XCTAssertFalse((s.warmupFigures(t) + s.cooldownFigures(t)).compactMap { $0 }.isEmpty)
         XCTAssertEqual(LogSheet.liftFigure("Back Squat", t), "back_squat")
-        XCTAssertEqual(LogSheet.allOrNone(["a", nil]), [nil, nil])
-        XCTAssertEqual(LogSheet.allOrNone(["a", "b"]), ["a", "b"])
+    }
+
+    /// Rows the web left bare: a ramp-up shows its lift, a near name its own move, the rest nothing.
+    func testWarmupRowWords() {
+        let t = Self.tables
+        for (line, id) in [("Ramp up on Back Squat: bar × 8, 60 × 5 — 3 min", "back_squat"),
+                           ("Ramp up on Deadlift, to your working weight — 3 min", "deadlift"),
+                           ("Standing quad stretch", "d_quad"), ("quads 60-90s each leg", "d_quad"),
+                           ("Squat to a box, hold", "d_deepsq"), ("Wrist prep: rocks, palm lifts, fist rolls", "d_wrist_rock"),
+                           ("Walk-out to plank", "d_inchworm"), ("Hollow hold", "d_hollow")] {
+            XCTAssertEqual(LogSheet.rowFigure(line, t), id, line)
+        }
+        XCTAssertNil(LogSheet.rowFigure("Bear crawl, forward then back", t))
+        XCTAssertNil(LogSheet.rowFigure("Ramp up on the first lift, to your working weight — 3 min", t))
     }
 }

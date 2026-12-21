@@ -56,7 +56,7 @@ public struct TrainScreen: Equatable {
         case .done: caption = "Saved. Nice work."; button = "Edit"
         case .inProgress: caption = "Started at \(resume!). Pick up where you left off."; button = "Resume"
         case .empty: caption = "Nothing planned for today. Log what you do and it counts."
-            button = ["strength": "Log lift", "run": "Log run", "mobility": "Log it"][t.sessionType] ?? "Log it"
+            button = ["strength": "Log lift", "run": "Log run", "cardio": "Log cardio", "mobility": "Log it"][t.sessionType] ?? "Log it"
         case .planned: caption = nil; button = "Start"
         }
         // The planned lifts, with the weight the progression aims for.

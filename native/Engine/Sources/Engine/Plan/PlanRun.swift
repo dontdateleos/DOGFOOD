@@ -411,7 +411,7 @@ extension Plan.Planner {
             a.neededDomains = needed.filter { runDomains.contains($0["domain"].text) }; a.loadedROMCoverage = loadedROM
             a.sessionType = "normal"; a.dayIdx = seq; a.budget = min(sessionLength, cn("MOBILITY_SESSION_TIME_CAP")); a.integrateIndex = seq
             a.domainFilter = runDomains; a.coveredSoFar = covered; a.bodyweightOnly = eq.bodyweightMobility
-            a.blocksThisWeek = toPlace.indices.filter(due).count; a.noEccentric = hard
+            a.blocksThisWeek = toPlace.indices.filter(due).count; a.noEccentric = hard; a.oneSkill = !webRules
             let built = buildMobilitySession(a, ledger: &ledger, goals: &goals)
             for g in goals { if let j = companionGoals.firstIndex(where: { $0["skill"] == g["skill"] }) { companionGoals[j]["_testReady"] = g["_testReady"] } }
             if built.stretches.isEmpty { return }

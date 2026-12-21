@@ -43,6 +43,7 @@ struct TrainView: View {
                 } else {
                 hero(s, theme).rise(1)
                 typePills(s, theme).padding(.top, 40).rise(2)
+                if s.sessionType == "run" || s.sessionType == "cardio" { cardioChips(s, theme).padding(.top, 12) }
                 coachCard(theme)
                 bedtimeNote(theme)
                 if let h = s.heading {
@@ -233,8 +234,8 @@ struct TrainView: View {
                 .buttonStyle(.studio)
                 .accessibilityHint("Back to as planned")
             }
-            if let w = rows[1] { stageRow(w, icon: "bolt.fill", theme) { app.logStage = .warmup; app.logOpen = true } }
-            if let c = rows[2] { stageRow(c, icon: "heart.fill", theme) { app.logStage = .cooldown; app.logOpen = true } }
+            if app.today.sessionType != "cardio", let w = rows[1] { stageRow(w, icon: "bolt.fill", theme) { app.logStage = .warmup; app.logOpen = true } }
+            if app.today.sessionType != "cardio", let c = rows[2] { stageRow(c, icon: "heart.fill", theme) { app.logStage = .cooldown; app.logOpen = true } }
             Rule(theme: theme)
             Button { app.trainSheet = .dayOptions(app.day.today) } label: {
                 HStack(spacing: 22) {
@@ -708,10 +709,10 @@ struct TrainView: View {
 
     private func typePills(_ s: TrainScreen, _ theme: Theme) -> some View {
         HStack(spacing: 6) {
-            ForEach([("strength", "Strength"), ("run", "Run"), ("mobility", "Mobility")], id: \.0) { type, label in
-                let on = type == s.sessionType
+            ForEach([("strength", "Strength"), ("run", "Cardio"), ("mobility", "Mobility")], id: \.0) { type, label in
+                let on = type == (s.sessionType == "cardio" ? "run" : s.sessionType)
                 // todaySessionType: the pills switch what today shows and logs.
-                Button { app.trainType = type; Haptics.play(.tick) } label: {
+                Button { app.trainType = type == "run" ? Cardio.pillType(app.records, today: app.day.today) : type; Haptics.play(.tick) } label: {
                     HStack(spacing: 7) {
                         TypeIcon(type: type).frame(width: 18, height: 18)
                         Text(label).studio(15, 500)
@@ -728,6 +729,32 @@ struct TrainView: View {
             }
         }
         .padding(.leading, gutter)
+    }
+
+    /// Under Cardio: the run first (what the plan trains), then the machines, each opening its
+    /// form filled in as last time.
+    private func cardioChips(_ s: TrainScreen, _ theme: Theme) -> some View {
+        let done = s.sessionType == "cardio" ? Cardio.logged(app.records, on: app.day.today).last?.sn.string("machine") : nil
+        return ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                cardioChip("Run", s.sessionType == "run", theme) { app.trainType = "run"; Haptics.play(.tick) }
+                ForEach(CardioKind.all, id: \.key) { k in
+                    cardioChip(k.label, done == k.key, theme) {
+                        app.trainType = "cardio"; app.cardioMachine = k.key
+                        Haptics.play(.tap)
+                        app.openLog()
+                    }
+                }
+            }
+            .padding(.horizontal, gutter)
+        }
+        .scrollIndicators(.hidden)
+    }
+    private func cardioChip(_ label: String, _ on: Bool, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
+        Button(action: tap) { ChipLabel(label: label, on: on, theme: theme) }
+            .buttonStyle(.studio)
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(on ? [.isSelected] : [])
     }
 
     private func row(_ r: TrainScreen.Row, _ theme: Theme) -> some View {

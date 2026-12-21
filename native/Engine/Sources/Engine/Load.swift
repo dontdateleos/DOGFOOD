@@ -62,6 +62,8 @@ public enum Load {
                 }
             } else if s.type == "run" {
                 cardio[i] += (s.durationMin ?? 0) * (runIntensity[s.runType ?? ""] ?? 1.0)
+            } else if s.type == "cardio" {
+                cardio[i] += (s.durationMin ?? 0) * (s.cardioEffort == "hard" ? 1.6 : 1.0)
             }
         }
         func channel(_ vals: [Double]) -> Channel {

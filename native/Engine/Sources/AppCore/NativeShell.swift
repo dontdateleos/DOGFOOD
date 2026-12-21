@@ -50,7 +50,8 @@ extension JSONValue {
    Apple Health switches it off (settings:healthWrite = "off"). */
 public enum HealthWorkout {
     public static let settingKey = "settings:healthWrite"
-    public static let met: [String: Double] = ["strength": 5, "run": 9.8, "mobility": 2.5, "conditioning": 8, "walk": 3.5, "cycle": 7, "other": 5]
+    public static let met: [String: Double] = ["strength": 5, "run": 9.8, "mobility": 2.5, "conditioning": 8, "walk": 3.5, "cycle": 7, "other": 5,
+                                             "stairs": 9.3, "row": 7.3, "elliptical": 7, "swim": 8]
 
     public struct Workout: Equatable {
         public var id: String
@@ -66,6 +67,7 @@ public enum HealthWorkout {
 
     public static func kind(_ s: JSONObject) -> String {
         let t = (s.string("type") ?? "").lowercased()
+        if t == "cardio" { return CardioKind.of(s.string("machine")).health }
         if t == "strength" { return "strength" }
         if t == "run" { return "run" }
         if t == "mobility" { return "mobility" }
@@ -114,7 +116,8 @@ public enum HealthWorkout {
         let started = s["startedAt"]?.jsNumber ?? .nan
         let start = (started > 0 && started < end && end - started <= dur * 60000 * 1.5 + 600000) ? started : end - dur * 60000
         let w = kg > 30 && kg < 250 ? kg : 75, hrs = (end - start) / 3_600_000
-        let kcal = kind == "run" && km != 0 ? km * w * 0.95 : (met[kind]! - 1) * w * hrs
+        let own = isCardio(s) ? s.number("kcal") ?? 0 : 0
+        let kcal = own > 0 ? own : kind == "run" && km != 0 ? km * w * 0.95 : (met[kind]! - 1) * w * hrs
         return Workout(id: key, kind: kind, startMs: start, endMs: end, kcal: JS.round(kcal), km: km != 0 ? JS.round(km * 100) / 100 : 0)
     }
 
@@ -301,7 +304,7 @@ public enum ReminderTimes {
         for i in 0..<7 {
             let d = Day.shift(day.today, i)
             let blocks = ["am", "pm"].compactMap { records.object("weekplan:\(d):\($0)") }.filter { ($0.string("type") ?? "rest") != "rest" }
-            guard !blocks.isEmpty, records.keys(prefix: "training:\(d):").isEmpty else { continue }
+            guard !blocks.isEmpty, records.keys(prefix: "training:\(d):").allSatisfy({ records.object($0).map(isCardio) ?? false }) else { continue }
             let at = day.midnightMs(d) + Double(workoutHour) * 3_600_000
             guard at > day.nowMs else { continue }
             let names = blocks.map(PlannedWeek.title)

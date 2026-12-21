@@ -42,7 +42,7 @@ public struct ReviewPage: Equatable {
         units = Units(records)
         let inWeek = Set(dates)
         let all = records.keys(prefix: "training:").compactMap { records.object($0) }.filter { ($0.string("date") ?? "") != "" }
-        let wk = all.filter { inWeek.contains($0.string("date")!) && Self.types.contains($0.string("type") ?? "") }
+        let wk = all.filter { inWeek.contains($0.string("date")!) && (Self.types.contains($0.string("type") ?? "") || isCardio($0)) }
         var left: [String: Int] = [:]
         for x in wk { left["\(x.string("date")!):\(x.string("type")!)", default: 0] += 1 }
         for d in dates {

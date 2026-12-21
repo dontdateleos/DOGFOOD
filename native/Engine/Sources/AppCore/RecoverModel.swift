@@ -258,7 +258,7 @@ public struct RecoverScreen {
     public static func trainStreak(_ r: RecordBag, _ day: AppDay) -> (n: Int, thisWeek: Int, need: Int, frozen: Int) {
         let need = 2
         var cnt: [String: Int] = [:]
-        for s in Readings.sessions(r) where (s.type == "strength" || s.type == "run") && !s.date.isEmpty { cnt[Day.weekStart(s.date), default: 0] += 1 }
+        for s in Readings.sessions(r) where (s.type == "strength" || s.type == "run" || s.type == "cardio") && !s.date.isEmpty { cnt[Day.weekStart(s.date), default: 0] += 1 }
         let injuries = r.keys(prefix: "injury:").compactMap { r.object($0) }
         let w = Day.weekStart(day.today), thisWeek = cnt[w] ?? 0
         var n = thisWeek >= need ? 1 : 0, frozen = 0

@@ -149,7 +149,7 @@ public enum GoalSave {
     /// again. Writes are against `records`, which already hold the new goals.
     public static func rebuild(_ records: RecordBag, day: AppDay, content: EngineContent) -> (writes: [(key: String, value: JSONValue?)], cleared: Int, generated: Bool) {
         let today = day.today
-        let logged = Set(records.keys(prefix: "training:").compactMap { records.object($0)?.string("date") })
+        let logged = Set(records.keys(prefix: "training:").compactMap { records.object($0) }.filter { !isCardio($0) }.compactMap { $0.string("date") })
         var recs = records
         var cleared = 0, weeks = 0
         let monday = Day.weekStart(today)

@@ -916,7 +916,8 @@ extension Plan.Planner {
                 usedMovements[other, default: []].append(safeSecondary["name"].text)
             }
             placeGoalLift()
-            placeSkillWork(exerciseGoals, tag, &exercises, &skillPlacementsThisWeek)
+            if webRules { placeSkillWork(exerciseGoals, tag, &exercises, &skillPlacementsThisWeek) }
+            else { placeOneSkill(exerciseGoals, tag, &exercises, &skillPlacementsThisWeek, week: Int(blockPos.weekInBlock), sets: sessionLength <= 30 ? 2 : 3) }
             let compArea = ["lower", "legs"].contains(tag) ? "upper" : ["upper", "push", "pull"].contains(tag) ? "lower"
                 : (movement == "squat" || movement == "hinge") ? "upper" : "lower"
             if includeBulletproofing {
@@ -1331,7 +1332,7 @@ extension Plan.Planner {
                 args.sessionType = "normal"; args.dayIdx = i
                 args.budget = multiSessionOk ? min(sessionLength, cn("MOBILITY_SESSION_TIME_CAP")) : TimeEstimate.cooldownBudgetMin(sessionLength)
                 args.integrateIndex = i; args.domainFilter = compDomains; args.bodyweightOnly = equipment.bodyweightMobility
-                args.blocksThisWeek = placedDates.count
+                args.blocksThisWeek = placedDates.count; args.oneSkill = !webRules; args.week = Int(blockPos.weekInBlock)
                 let built = buildMobilitySession(args, ledger: &ledger, goals: &companionGoals)
                 let base = "Complementary mobility — today's strength focus is \(tag.replacingOccurrences(of: "_", with: " ", options: [], range: tag.range(of: "_"))), so mobility targets \(st.compArea) body"
                 if !built.stretches.isEmpty && !multiSessionOk {
@@ -1453,10 +1454,12 @@ extension Plan.Planner {
 
         if !mobilityGoals.isEmpty, multiSessionOk, let mobDate = placedDates.last {
             let cover = recentLoadedROMCoverage()
-            let stretches = mobilityGoals.flatMap { buildMobilitySkillStretches($0, 0, cover, "maintenance") }
             var existing: [PV] = []
             if let b = sget("weekplan:\(mobDate):pm"), b["type"] == "mobility" { existing = b["details"]["stretches"].arr }
-            sset("weekplan:\(mobDate):pm", ["type": "mobility", "details": ["stretches": .arr(existing + stretches), "notes": "Includes skill goal progressions"]])
+            // One skill a session: none added to a block that has one.
+            let adds = webRules ? mobilityGoals : existing.contains { $0["skill"].truthy } ? [] : [mobilityGoals[max(0, Int(blockPos.weekInBlock)) % mobilityGoals.count]]
+            let stretches = adds.flatMap { buildMobilitySkillStretches($0, 0, cover, "maintenance") }
+            if !stretches.isEmpty { sset("weekplan:\(mobDate):pm", ["type": "mobility", "details": ["stretches": .arr(existing + stretches), "notes": "Includes skill goal progressions"]]) }
         }
         return (placedDates.count, splitLabel(splitType))
     }
@@ -1552,6 +1555,46 @@ extension Plan.Planner {
                                   "prescription": c(x.maintain ? "SKILL_MAINTENANCE_PRESCRIPTION" : "SKILL_WORK_PRESCRIPTION")])
             }
         }
+    }
+
+    /// One skill movement a session, for 3 sets (2 in a 30-minute one): the skill trained least so
+    /// far this week, the first turn passing to the next skill each week. Before a skill's gate its
+    /// prerequisites take turns; past it the skill itself, or a prerequisite kept up on a day the
+    /// skill does not fit and no other skill does.
+    func placeOneSkill(_ exerciseGoals: [PV], _ tag: String, _ exercises: inout [PV], _ placements: inout [String: Int], week: Int, sets: Int) {
+        let trees = L["PROGRESSION_TREES"]["exercise"]
+        struct Pick { var skill: String; var tree: PV; var t: PV; var idx: Double; var prep: Bool; var maintain: Bool; var turn: Int }
+        var picks: [Pick] = []
+        let n = exerciseGoals.count
+        for (i, sg) in exerciseGoals.enumerated() {
+            let skill = sg["skill"].text, tree = trees[skill]
+            if !tree.truthy || (placements[skill] ?? 0) >= 3 { continue }
+            let gate = skillGateLevels(tree)
+            let atGate = sg["levelIndex"].isNullish || sg["levelIndex"].number < gate
+            let turn = (i + max(0, week)) % n
+            let needs = tree["prereq"]["needs"].arr.map { Pick(skill: skill, tree: tree, t: trees[$0["skill"].text], idx: $0["minLevel"].number, prep: true, maintain: !atGate, turn: turn) }
+                .filter { $0.t.truthy }
+            if !atGate { picks.append(Pick(skill: skill, tree: tree, t: tree, idx: sg["levelIndex"].number, prep: false, maintain: false, turn: turn)) }
+            else if needs.isEmpty { picks.append(Pick(skill: skill, tree: tree, t: tree, idx: max(0, gate - 1), prep: false, maintain: false, turn: turn)) }
+            picks += needs
+        }
+        func prepKey(_ p: Pick) -> String { p.skill + ">" + p.t["label"].text }
+        let fitting = picks.filter { movementFitsTag($0.t["movement"].str, tag) }
+        guard let x = fitting.planSorted({ a, b in
+            if a.maintain != b.maintain { return a.maintain ? 1 : -1 }
+            let pa = placements[a.skill] ?? 0, pb = placements[b.skill] ?? 0
+            if pa != pb { return Double(pa - pb) }
+            if a.turn != b.turn { return Double(a.turn - b.turn) }
+            return Double((placements[prepKey(a)] ?? 0) - (placements[prepKey(b)] ?? 0))
+        }).first else { return }
+        if !x.maintain { placements[x.skill, default: 0] += 1 }
+        placements[prepKey(x), default: 0] += 1
+        exercises.append(["name": .str("\(x.t["label"].text): \(x.t["levels"][Int(x.idx)].text)"),
+                          "area": x.t["area"].or(""), "secondaryArea": x.t["secondaryArea"].or(""),
+                          "movement": x.t["movement"], "isSkillWork": true,
+                          "towardSkill": x.prep && !x.maintain ? x.tree["label"] : .null, "maintainingFor": x.maintain ? x.tree["label"] : .null,
+                          "sets": PV(x.maintain ? 1 : sets), "repLow": .null, "repHigh": .null,
+                          "prescription": x.maintain ? c("SKILL_MAINTENANCE_PRESCRIPTION") : .str("\(sets) easy sets, short of failure")])
     }
 
     struct Ranked { var entry: PV; var need: Double; var isInjury: Bool }

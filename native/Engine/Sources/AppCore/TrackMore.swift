@@ -73,6 +73,7 @@ public struct TrackHistory {
         let date = sn.string("date") ?? ""
         let name: String = {
             if ty == "run" { return runLabels[sn.string("runType") ?? ""] ?? "Run" }
+            if ty == "cardio" { return CardioKind.of(sn.string("machine")).label }
             let nm = sn.string("workoutTag").map { $0.replacingOccurrences(of: "_", with: " ") } ?? (ty == "mobility" ? "Mobility" : "Session")
             return nm.prefix(1).uppercased() + nm.dropFirst()
         }()

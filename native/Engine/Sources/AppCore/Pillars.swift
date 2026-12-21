@@ -95,7 +95,7 @@ public struct Pillars {
     // MARK: sessions, the body, the targets
 
     /// A session as the fuel targets read it: logged, or planned from the week's plan.
-    struct FuelSession { var type: String; var distanceKm: Double?; var durationMin: Double?; var runType: String?; var focus: String?; var date: String; var timestamp: Double?; var slot: String? = nil }
+    struct FuelSession { var type: String; var distanceKm: Double?; var durationMin: Double?; var runType: String?; var focus: String?; var date: String; var timestamp: Double?; var slot: String? = nil; var kcal: Double? = nil }
     /// Every logged session, in the app's order.
     /// Every logged session as fuel reads it. Worked out once per Pillars (the day's targets, types
     /// and drains read it for every day of a week).
@@ -116,7 +116,7 @@ public struct Pillars {
             return i < j
         }
         return order.map { i in let (s, o) = pairs[i]
-            return FuelSession(type: s.type, distanceKm: s.distanceKm, durationMin: s.durationMin, runType: s.runType, focus: o.string("focus"), date: s.date, timestamp: s.timestamp, slot: s.slot) }
+            return FuelSession(type: s.type, distanceKm: s.distanceKm, durationMin: s.durationMin, runType: s.runType, focus: o.string("focus"), date: s.date, timestamp: s.timestamp, slot: s.slot, kcal: isCardio(o) ? o.number("kcal") : nil) }
     }
     /// fuelDaySessions: the day's logged sessions, and, from today on, what is planned for the
     /// slots not logged yet (a morning lift logged keeps the evening run's fuel and sweat in the
@@ -148,6 +148,7 @@ public struct Pillars {
         let dur = s.durationMin.flatMap { $0 != 0 ? $0 : nil }
         if s.type == "run" { return (s.distanceKm ?? 0) > 0 ? s.distanceKm! * kg : ((dur ?? 40) / 60) * 8.8 * kg }
         if s.type == "strength" { return ((dur ?? 50) / 60) * 4 * kg }
+        if s.type == "cardio" { return s.kcal ?? ((dur ?? 20) / 60) * 5 * kg }
         return ((dur ?? 20) / 60) * 1.5 * kg
     }
     /// fuelDayType: long, quality, heavy, moderate, rest, or nil.
@@ -253,6 +254,8 @@ public struct Pillars {
         if let g = records.object("settings:bodyGoal")?.string("dir"), ["lose", "maintain", "gain"].contains(g) { t.goal = g }
         let sessions = daySessions(d)
         let runH = sessions.filter { $0.type == "run" }.reduce(0) { $0 + Self.sessionHours($1) }
+        // Other cardio logged here, instead of what a watch recorded (most likely the same session).
+        let cardioH = sessions.filter { $0.type == "cardio" }.reduce(0) { $0 + Self.sessionHours($1) }
         let liftH = sessions.filter { $0.type == "strength" }.reduce(0) { $0 + Self.sessionHours($1) }
         let facts = bodyFacts(d)
         var floor = Self.floorBySex[facts.sex]!
@@ -272,9 +275,9 @@ public struct Pillars {
         t.cal += t.sessionKcal
         // Sweat (see SWEAT): today's runs in the day's warmest weather, lifting, and workouts outside the app.
         let entry = records.object("entry:\(d)")
-        let outside = (entry?.objects("appleWorkouts") ?? []).filter { Self.sweatyKinds.contains($0.string("kind") ?? "") }
+        let outside = (entry?.objects("appleWorkouts") ?? []).filter { cardioH == 0 && Self.sweatyKinds.contains($0.string("kind") ?? "") }
         let warm = ((entry?.objects("appleRuns") ?? []) + outside).compactMap { $0.number("tempC") }.max()
-        let otherH = outside.reduce(0) { $0 + max(0, $1.number("durationMin") ?? 0) } / 60
+        let otherH = cardioH + outside.reduce(0) { $0 + max(0, $1.number("durationMin") ?? 0) } / 60
         let runMl = runH * Self.waterRunMlH * Self.heatFactor(runH > 0 ? warm : nil)
         let extra = runMl + liftH * Self.waterLiftMlH + otherH * Self.waterOtherMlH * Self.heatFactor(warm)
         t.waterBase = t.water
@@ -286,7 +289,7 @@ public struct Pillars {
             var parts: [String] = []
             if runH > 0 { parts.append(mins(runH) + " run" + (warm.map { Self.heatFactor($0) > 1 ? " at \(JS.str(JS.round($0)))\u{00B0}" : "" } ?? "")) }
             if liftH > 0 { parts.append(mins(liftH) + " lift") }
-            if otherH > 0 { parts.append(mins(otherH) + " " + (outside.count == 1 ? Self.kindWord(outside[0].string("kind")) : "workouts")) }
+            if otherH > 0 { parts.append(mins(otherH) + " " + (cardioH > 0 ? "cardio" : outside.count == 1 ? Self.kindWord(outside[0].string("kind")) : "workouts")) }
             t.waterWhy = (done ? "" : "planned ") + parts.joined(separator: ", ")
         }
         if let dt = dayType(d) { t.dayType = dt; t.dayLabel = Self.dayLabels[dt]! }
@@ -436,10 +439,10 @@ public struct Pillars {
         let g = content.guess
         func loadOf(_ s: Session) -> Double {
             s.type == "strength" ? Load.sessionLoad(s, bodyweight: line.points.isEmpty ? nil : line.on(s.date), content.library, guessId: { g($0)?.exerciseId })
-                : s.type == "run" ? ((s.distanceKm ?? 0) != 0 ? s.distanceKm! * 90 : (s.durationMin ?? 0) * 15) : 0
+                : s.type == "run" ? ((s.distanceKm ?? 0) != 0 ? s.distanceKm! * 90 : (s.durationMin ?? 0) * 15) : s.type == "cardio" ? (s.durationMin ?? 0) * 15 : 0
         }
         func within(_ from: String, _ to: String) -> [Double] {
-            sessions.filter { ($0.type == "strength" || $0.type == "run") && $0.date >= from && $0.date <= to }.map(loadOf).filter { $0 > 0 }
+            sessions.filter { ($0.type == "strength" || $0.type == "run" || $0.type == "cardio") && $0.date >= from && $0.date <= to }.map(loadOf).filter { $0 > 0 }
         }
         let t = day.today
         let acute = within(Day.shift(t, -6), t), chronic = within(Day.shift(t, -27), t)

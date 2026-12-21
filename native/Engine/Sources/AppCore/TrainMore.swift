@@ -83,7 +83,7 @@ public enum TrainMore {
     /// The card's Start with nothing of its kind planned and both slots taken: the session goes in
     /// the evening, over what is there, and the web says so first.
     public static func bothTakenNote(_ t: Today) -> String? {
-        guard t.block == nil, ["am", "pm"].allSatisfy({ t.records["weekplan:\(t.day.today):\($0)"] != nil }) else { return nil }
+        guard t.block == nil, t.sessionType != "cardio", ["am", "pm"].allSatisfy({ t.records["weekplan:\(t.day.today):\($0)"] != nil }) else { return nil }
         return "Both sessions today are planned. Saving this replaces the evening one."
     }
 
@@ -625,7 +625,7 @@ public enum TrainMore {
         let title = "\(dayFull[at]) \(parts[2]) \(monthShort[parts[1] - 1])\(date == today ? " \u{00B7} today" : "")"
         let blocks = ["am", "pm"].compactMap { s in records.object("weekplan:\(date):\(s)").map { (slot: s, block: $0) } }
         let off = records["dayoff:\(date)"] != nil
-        let logged = Set(records.keys(prefix: "training:").compactMap { records.object($0)?.string("date") })
+        let logged = Set(records.keys(prefix: "training:").compactMap { records.object($0) }.filter { !isCardio($0) }.compactMap { $0.string("date") })
         let locked = date < today || logged.contains(date)
         func titleOf(_ b: JSONObject) -> String { p.sessionTitle(PlanBridge.value(.object(b))) }
         let now: [DayOptions.Now] = off ? [.init(kind: nil, title: "Not training", slot: nil)]

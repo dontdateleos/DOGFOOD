@@ -20,7 +20,7 @@ public enum LiftSwap {
 
     /// upcomingPlannedLifts: today and the 13 days after, days already trained left out.
     public static func upcoming(day: AppDay, records: RecordBag) -> [Item] {
-        let logged = Set(records.keys(prefix: "training:").compactMap { records.object($0)?.string("date") })
+        let logged = Set(records.keys(prefix: "training:").compactMap { records.object($0) }.filter { !isCardio($0) }.compactMap { $0.string("date") })
         var out: [Item] = []
         for i in 0..<14 {
             let d = Day.shift(day.today, i)

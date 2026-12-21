@@ -244,7 +244,7 @@ public enum PersonalSync {
         var rows = flatten(plan, today: t)
         var days = Set(rows.filter { $0.date >= t }.map(\.date))
         if let prev = previous { for r in flatten(prev, today: t) where r.date >= t { days.insert(r.date) } }
-        let done = Set(days.filter { $0 == t && !records.keys(prefix: "training:\($0)").isEmpty })
+        let done = Set(days.filter { $0 == t && records.keys(prefix: "training:\($0)").contains { records.object($0).map { !isCardio($0) } ?? true } })
         let dates = days.subtracting(done).sorted()
         var writes: [(String, JSONValue?)] = []
         for d in dates { for s in ["am", "pm"] where records["weekplan:\(d):\(s)"] != nil { writes.append(("weekplan:\(d):\(s)", nil)) } }

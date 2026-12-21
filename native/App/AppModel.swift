@@ -111,6 +111,8 @@ final class AppModel {
     @ObservationIgnored var srNow: Readiness.Result?
     /// Train's session-type pills: the type picked today (nil: the plan's).
     var trainType: String? = nil
+    /// The machine picked under Train's Cardio pill, for the log sheet to open on.
+    var cardioMachine: String? = nil
     /// Train's own sheets (day options, injury check), over the tab bar.
     var trainSheet: TrainSheet? = nil
     /// Screenshots: Train scrolled to the rows under the session; the log sheet's first ⋯ open.
@@ -185,6 +187,10 @@ final class AppModel {
             case "logother": logDate = Day.shift(launch.clock.day.today, 2); logType = "run"; logOpen = true; logStage = .lifts
             case "logmenu": logOpen = true; logStage = .lifts; logMenuDemo = true
             case "logrun": trainType = "run"; logOpen = true; formDemo = true
+            // The Cardio pill with its machines, the stair climber's form, and Progress › Cardio (made-up sessions).
+            case "traincardio": trainType = "run"
+            case "logcardio": write(CardioDemo.writes(day: day), quiet: true); trainType = "cardio"; cardioMachine = "stairs"; logOpen = true
+            case "cardio": write(CardioDemo.writes(day: day), quiet: true); tab = .track; trackPage = "cardio"
             case "logstretch": trainType = "mobility"; logOpen = true; formDemo = true
             case "logcooldown": logOpen = true; logStage = .cooldown
             case "rest": logOpen = true; logStage = .lifts; restDemo = true
@@ -830,7 +836,11 @@ final class AppModel {
     }
     /// The floating button and the strip (openLogFromAnywhere): today's session of the card's kind,
     /// else any session today, else a free slot.
-    func openLogAnySlot() { logDate = nil; logType = nil; logSlot = today.fabSlot; logEditKey = nil; logStage = firstLogStage(); logOpen = true }
+    func openLogAnySlot() {
+        // Cardio other than a run has no planned slot: the sheet is its own form.
+        if today.sessionType == "cardio" { openLog(); return }
+        logDate = nil; logType = nil; logSlot = today.fabSlot; logEditKey = nil; logStage = firstLogStage(); logOpen = true
+    }
     /// One day's one slot (the day options' Edit and Add a session).
     func openLog(date: String, slot: String) {
         logDate = date; logSlot = slot; logEditKey = nil

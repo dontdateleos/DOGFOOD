@@ -80,7 +80,8 @@ public enum Charge {
                                hrRefs: (rest: Double, max: Double)? = nil, library L: ExerciseLibrary, guessId: ((String) -> String?)? = nil) -> Result {
         func loadOf(_ s: Session) -> Double {
             s.type == "strength" ? Load.sessionLoad(s, bodyweight: bodyweight(s.date), L, guessId: guessId)
-                : s.type == "run" ? runLoad(durationMin: s.durationMin, distanceKm: s.distanceKm, runType: s.runType, avgHR: s.avgHR, hrRefs: hrRefs) : 0
+                : s.type == "run" ? runLoad(durationMin: s.durationMin, distanceKm: s.distanceKm, runType: s.runType, avgHR: s.avgHR, hrRefs: hrRefs)
+                : s.type == "cardio" ? runLoad(durationMin: s.durationMin, distanceKm: nil, runType: s.cardioEffort == "hard" ? "tempo" : nil, avgHR: s.avgHR, hrRefs: hrRefs) : 0
         }
         var typical: [String: Double] = [:]
         let from = Day.shift(day, -60)
@@ -89,15 +90,17 @@ public enum Charge {
             if past.count >= 3 { typical[t] = JS.median(past) }
         }
         func drain(_ type: String, _ load: Double) -> Double {
+            // Cardio is measured as a run is; with no runs of your own to go by, against half an hour.
+            if type == "cardio" { return JS.round(max(sessionMin, min(sessionMax, sessionTypical * load / (typical["run"] ?? 30) * k))) }
             let raw = typical[type].map { sessionTypical * load / $0 } ?? sessionTypical
             return JS.round(max(sessionMin, min(sessionMax, raw * k)))
         }
         var parts: [Part] = []
-        let today = sessions.filter { $0.date == day && ($0.type == "strength" || $0.type == "run") && (before == nil || ($0.timestamp ?? 0) < before!) }
+        let today = sessions.filter { $0.date == day && ($0.type == "strength" || $0.type == "run" || $0.type == "cardio") && (before == nil || ($0.timestamp ?? 0) < before!) }
             .enumerated().sorted { ($0.element.timestamp ?? 0, $0.offset) < ($1.element.timestamp ?? 0, $1.offset) }.map(\.element)
         for s in today {
             let load = loadOf(s)
-            if load > 0 { parts.append(Part(label: s.type == "run" ? "run" : "lift", pts: drain(s.type, load), at: s.timestamp, size: typical[s.type].map { load / $0 })) }
+            if load > 0 { parts.append(Part(label: s.type == "strength" ? "lift" : s.type, pts: drain(s.type, load), at: s.timestamp, size: typical[s.type].map { load / $0 })) }
         }
         if before == nil, let e = entry, let runs = e.appleRuns, !today.contains(where: { $0.type == "run" }) {
             for r in runs {
@@ -127,7 +130,7 @@ public enum Charge {
         }
         let ref = before ?? nowMs
         for i in parts.indices {
-            guard let at = parts[i].at, at != 0, ["lift", "run", "conditioning"].contains(parts[i].label) else { continue }
+            guard let at = parts[i].at, at != 0, ["lift", "run", "cardio", "conditioning"].contains(parts[i].label) else { continue }
             let h = max(0, (ref - at) / 3_600_000)
             let keep = 1 - (1 - sessionKeep) * min(1, h / sessionEaseH)
             parts[i].full = parts[i].pts

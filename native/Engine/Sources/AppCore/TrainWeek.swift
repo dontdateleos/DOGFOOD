@@ -102,7 +102,7 @@ public struct TrainWeek: Equatable {
         var done = Set<String>()
         for k in records.keys(prefix: "training:") {
             let parts = k.split(separator: ":")
-            if parts.count >= 2, dates.contains(String(parts[1])) { done.insert(String(parts[1])) }
+            if parts.count >= 2, dates.contains(String(parts[1])), !(records.object(k).map(isCardio) ?? false) { done.insert(String(parts[1])) }
         }
         return Celebration.weekAllPlannedDone(planned: planned, done: done, today: t, yesterday: Engine.Day.shift(t, -1)) ? ws : nil
     }

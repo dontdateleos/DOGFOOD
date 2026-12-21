@@ -448,6 +448,7 @@ public struct WorkoutPage: Equatable {
     public static func title(_ sn: JSONObject) -> String {
         let ty = sn.string("type") ?? "strength"
         if ty == "run" { return runLabels[sn.string("runType") ?? ""] ?? "Run" }
+        if ty == "cardio" { return CardioKind.of(sn.string("machine")).label }
         let t = sn.string("workoutTag").map { $0.replacingOccurrences(of: "_", with: " ") } ?? (ty == "mobility" ? "Mobility" : "Session")
         return t.prefix(1).uppercased() + t.dropFirst()
     }
@@ -473,11 +474,16 @@ public struct WorkoutPage: Equatable {
             stats = [Stat(value: (km != 0 ? (u.mi ? u.distanceNumber(km) : JS.str(km)) : "\u{2013}") + " " + u.d, label: "Distance"),
                      Stat(value: mn != 0 ? "\(JS.str(JS.round(mn))) min" : "\u{2013}", label: "Time"),
                      Stat(value: pace.isEmpty ? "\u{2013}" : pace, label: "Pace " + u.perD)]
+        case "cardio":
+            let k = CardioKind.of(sn.string("machine")), lv = sn.number("level") ?? 0, km = sn.number("distanceKm") ?? 0
+            stats = [Stat(value: "\(JS.str(JS.round(sn.number("durationMin") ?? 0))) min", label: "Time"),
+                     lv > 0 && k.level != nil ? Stat(value: JS.str(lv), label: k.level!) : km > 0 ? Stat(value: u.distance(km), label: "Distance") : nil,
+                     Stat(value: JS.str(JS.round(sn.number("kcal") ?? 0)), label: "kcal")].compactMap { $0 }
         default:
             stats = [Stat(value: "\(sn["stretches"]?.array?.count ?? 0)", label: "Movements"),
                      Stat(value: "\(JS.str(JS.round((sn.number("totalHoldSeconds") ?? 0) / 60))) min", label: "Held")]
         }
-        heading = ty == "strength" ? "Lifts \u{00B7} vs last time" : ty == "run" ? "Run" : "Stretches"
+        heading = ty == "strength" ? "Lifts \u{00B7} vs last time" : ty == "run" ? "Run" : ty == "cardio" ? "Session" : "Stretches"
         switch ty {
         case "strength":
             rows = exs.map { e in
@@ -489,6 +495,13 @@ public struct WorkoutPage: Equatable {
             }
         case "run":
             rows = sn.string("plan").flatMap { $0.isEmpty ? nil : [Row(name: "Planned", detail: u.text($0))] } ?? []
+        case "cardio":
+            let w = sn.number("warmMin") ?? 0, c = sn.number("coolMin") ?? 0, km = sn.number("distanceKm") ?? 0
+            let effort = CardioKind.efforts.first { $0.key == sn.string("effort") }?.label
+            rows = [w > 0 ? Row(name: "Warm-up", detail: "\(JS.str(w)) min") : nil,
+                    Row(name: effort ?? "Main", detail: "\(JS.str(max(0, (sn.number("durationMin") ?? 0) - w - c))) min"),
+                    c > 0 ? Row(name: "Cooldown", detail: "\(JS.str(c)) min") : nil,
+                    km > 0 && (sn.number("level") ?? 0) > 0 ? Row(name: "Distance", detail: u.distance(km)) : nil].compactMap { $0 }
         default:
             rows = (sn.objects("stretches") ?? []).map { x in
                 let sets = x.number("sets") ?? 0, hold = x.number("holdSeconds") ?? 0, reps = x.number("reps") ?? 0
@@ -532,7 +545,7 @@ extension WorkoutPage {
     public static func logTarget(records: RecordBag, key: String) -> (date: String, slot: String, type: String)? {
         guard key.hasPrefix("training:"), let sn = records.object(key), let date = sn.string("date"), !date.isEmpty else { return nil }
         let type = sn.string("type") ?? "strength"
-        guard ["strength", "run", "mobility"].contains(type) else { return nil }
+        guard ["strength", "run", "cardio", "mobility"].contains(type) else { return nil }
         let given = sn.string("slot") ?? ""
         return (date, given.isEmpty ? "am" : given, type)
     }

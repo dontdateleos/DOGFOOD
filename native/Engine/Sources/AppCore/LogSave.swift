@@ -382,7 +382,7 @@ extension LogSheet {
         var swapped = false
         if !editing, let planned = d.string("workoutTag"), !planned.isEmpty {
             let horizon = Day.shift(t, 7)
-            let loggedSlots = Set(rec.keys(prefix: "training:").compactMap { rec.object($0) }.map { "\($0.string("date") ?? ""):\($0.string("slot") ?? "am")" })
+            let loggedSlots = Set(rec.keys(prefix: "training:").compactMap { rec.object($0) }.filter { !isCardio($0) }.map { "\($0.string("date") ?? ""):\($0.string("slot") ?? "am")" })
             var upcoming: [(date: String, slot: String, raw: JSONObject, tag: String)] = []
             var dd = Day.shift(t, 1)
             while dd <= horizon {

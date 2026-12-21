@@ -50,7 +50,7 @@ public struct Readings {
         var start = sr.shown
         var wokeWrite: Double? = nil
         let kept = records.object("chargeWoke:\(t)")?.number("v")
-        if sessions.contains(where: { $0.date == t && ($0.type == "strength" || $0.type == "run") }) {
+        if sessions.contains(where: { $0.date == t && ($0.type == "strength" || $0.type == "run" || $0.type == "cardio") }) {
             if let k = kept, k.isFinite { start = k }
         } else if kept != sr.shown { wokeWrite = sr.shown }
         chargeWokeWrite = wokeWrite
@@ -194,7 +194,7 @@ public struct Readings {
     /// No score yet, or one still learning you (maturity under a half).
     public var early: Bool { !sr.available || sr.maturity < 0.5 }
     /// chargeSessionDone: a lift or run has already spent some of today's Charge.
-    public var sessionDone: Bool { charge?.parts.contains { $0.label == "lift" || $0.label == "run" } ?? false }
+    public var sessionDone: Bool { charge?.parts.contains { $0.label == "lift" || $0.label == "run" || $0.label == "cardio" } ?? false }
 }
 
 extension AppDay {

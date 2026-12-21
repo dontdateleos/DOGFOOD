@@ -445,9 +445,9 @@ struct DayOptionsSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("WHAT DID YOU DO?").studio11dim(theme)
             HStack(spacing: 8) {
-                ForEach([("strength", "Lifted"), ("run", "Ran"), ("mobility", "Stretched")], id: \.0) { t in
+                ForEach([("strength", "Lifted"), ("run", "Ran"), ("cardio", "Cardio"), ("mobility", "Stretched")], id: \.0) { t in
                     Button { place(t.0) } label: {
-                        Text(t.1).studio(15, 500).foregroundStyle(theme.ink)
+                        Text(t.1).studio(15, 500).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(theme.ink)
                             .frame(maxWidth: .infinity).frame(height: 48)
                             .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
                             .contentShape(Capsule())
@@ -462,6 +462,8 @@ struct DayOptionsSheet: View {
     /// placeBlock, then the editor: today opens the log sheet on the new session.
     private func place(_ type: String) {
         guard let slot = addSlot else { return }
+        // Cardio other than a run is not planned: its form, on that day.
+        if type == "cardio" { Haptics.play(.tick); close(); app.openLog(date: date, slot: slot, type: "cardio"); return }
         app.write(LogSheet.withMirrors([TrainMore.placeBlock(date: date, slot: slot, type: type)], records: app.records))
         app.showToast(TrainMore.scheduledToast(type))
         Haptics.play(.tick)

@@ -127,10 +127,11 @@ public struct Today {
     /// not the bare kind ("Strength").
     public var title: String {
         if block == nil, let k = editKey, let sn = records.object(k) { return WorkoutPage.title(sn) }
+        if sessionType == "cardio", let s = Cardio.logged(records, on: day.today).last?.sn { return CardioKind.of(s.string("machine")).label }
         return Self.title(block, sessionType: sessionType)
     }
     public static func title(_ block: JSONObject?, sessionType: String) -> String {
-        guard let b = block else { return ["strength": "Strength", "run": "Running", "mobility": "Mobility"][sessionType] ?? "Session" }
+        guard let b = block else { return ["strength": "Strength", "run": "Running", "cardio": "Cardio", "mobility": "Mobility"][sessionType] ?? "Session" }
         let d = b.object("details") ?? JSONObject()
         switch b.string("type") {
         case "strength":
