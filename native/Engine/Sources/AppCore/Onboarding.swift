@@ -25,8 +25,7 @@ public struct Onboarding: Equatable {
     ]
     public static let answers: [Step: [Answer]] = [
         .goal: [Answer(label: "Get stronger", value: "strength"), Answer(label: "Build muscle", value: "hypertrophy"), Answer(label: "Run better", value: "running")],
-        .runfar: [Answer(label: "Not yet", value: "0"), Answer(label: "A few minutes", value: "1"), Answer(label: "About 3 km", value: "3"),
-                  Answer(label: "About 5 km", value: "5"), Answer(label: "10 km or more", value: "10")],
+        .runfar: [Answer(label: "Not yet", value: "0"), Answer(label: "About 5 km", value: "5"), Answer(label: "10 km or more", value: "10")],
         .muscles: [Answer(label: "Arms & shoulders", value: "arms"), Answer(label: "Glutes & legs", value: "glutes"),
                    Answer(label: "Back & posture", value: "back"), Answer(label: "No priority", value: "none")],
         .often: [Answer(label: "Twice a week", value: "2"), Answer(label: "Three times a week", value: "3"), Answer(label: "Four times a week", value: "4"),

@@ -7,8 +7,8 @@ import StoreCore
    web: Pike Fold opened on Mobility, its second rung ticked, Working on ticked, then saved. */
 final class SkillEditTests: XCTestCase {
     // These compare with what the old app recorded, so they run on its warm-up and cool-down times.
-    override func setUp() { TimeEstimate.webTimes = true }
-    override func tearDown() { TimeEstimate.webTimes = false }
+    override func setUp() { TimeEstimate.webTimes = true; PlanBridge.webRules = true }
+    override func tearDown() { TimeEstimate.webTimes = false; PlanBridge.webRules = false }
 
     static let content = RecoverFuelTests.content
     static let records = RecoverFuelTests.records

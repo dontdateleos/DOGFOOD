@@ -130,4 +130,19 @@ final class AuditFixTests: XCTestCase {
         p.webRules = true
         XCTAssertFalse((0..<12).contains { w in let pos = p.getBlockPosition(p.shift("2026-06-15", w * 7)); return p.isDeloadPosition(pos.weekInBlock, pos) })
     }
+
+    /// Drop sets and "grow every muscle" saved on before: the plan is the same as with them off.
+    func testCutFlagsAreNotRead() {
+        func names(_ extra: [String: Plan.V]) -> [String] {
+            var stored = ShortSessionTests.stored(len: 60, goal: "strength", base: ShortSessionTests.bases[0].1)
+            var ts = stored["settings:trainingSetup"]!
+            for (k, v) in extra { ts[k] = v }
+            stored["settings:trainingSetup"] = ts
+            let p = Plan.Planner(constants: PlanTests.constants, libraries: PlanTests.libraries, stored: stored, today: PlanTests.today)
+            _ = p.generateMultiWeekProgram(2, "auto")
+            return p.store.keys.filter { $0.hasPrefix("weekplan:") }.sorted().map { k in
+                k + p.store[k]!["details"]["exercises"].arr.map { "\($0["name"].text)\($0["dropSet"].truthy ? " drop" : "")" }.joined(separator: ",") }
+        }
+        XCTAssertEqual(names(["useDropSets": true, "useSupersets": true, "growth": true, "bodyweightMobility": true, "mobilitySlot": "am"]), names([:]))
+    }
 }

@@ -626,7 +626,7 @@ extension Plan.Planner {
 
     // MARK: standalone days
     func pickMobilitySlot(_ date: String) -> String? {
-        let order = setup()?["mobilitySlot"] == "am" ? ["am", "pm"] : ["pm", "am"]
+        let order = webRules && setup()?["mobilitySlot"] == "am" ? ["am", "pm"] : ["pm", "am"]
         return order.first { !sexists("weekplan:\(date):\($0)") }
     }
     func generateMobilityProgram(_ numSessions: Int, _ dates: [String], _ sessionType: String) -> Int {

@@ -672,7 +672,7 @@ extension Plan.Planner {
             let v = parseIntJS(s["sessionLength"]); sessionLength = v.isNaN || v == 0 ? 45 : v
             multiSessionOk = s["multiSessionOk"].truthy
             finishersPref = s["finishers"] != .bool(false)
-            growthPref = s["growth"].truthy
+            growthPref = webRules && s["growth"].truthy   // the box was cut: spare time goes to untrained muscles anyway
         }
         let bulletproofingCap = sessionLength <= 30 ? 1 : sessionLength <= 45 ? 2 : 99
         var companionGoals: [PV] = includeBulletproofing ? getOrCreateAutoMobilityGoal() : []
@@ -1170,7 +1170,9 @@ extension Plan.Planner {
             // At 45 min and under, accessories pair up on their own before anything is cut (the
             // Swift app's own rule, the owner's request 2026-12-20).
             let shortDay = TimeEstimate.isShort(sessionLength)
-            if te.supersets || shortDay, let pe = preEstimate, pe > sessionLength {
+            // Since the supersets box was cut (2026-12-21) a day of 60 min or under pairs by itself; a
+            // longer day has the room and stays in single lifts.
+            if te.supersets || shortDay || (!webRules && sessionLength <= 60), let pe = preEstimate, pe > sessionLength {
                 supersetPairs = applySupersets(&exercises, anyAccessories: shortDay)
                 preEstimate = strengthMinutes(exercises, plannedFocus, personalSets, sessionLength)
             }

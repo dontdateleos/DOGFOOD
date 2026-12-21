@@ -812,46 +812,11 @@ struct ProgramView: View {
                     }
                 }
                 .padding(.top, 36)
-                Button { edit { $0.multiSessionOk.toggle() } } label: {
-                    HStack(spacing: 20) {
-                        TickCircle(on: setup.multiSessionOk, theme: theme)
-                        Text("Two sessions on one day is fine").studio(13, 500).foregroundStyle(theme.ink)
-                    }
-                }
-                .buttonStyle(.studio)
-                .accessibilityLabel("Two sessions on one day is fine")
-                .accessibilityAddTraits(setup.multiSessionOk ? [.isSelected] : [])
-                .padding(.top, 43)
                 VStack(spacing: 0) {
                     pillRow("Goals", setup.goalsSummary, theme) { app.buildPage = .goals }
                     plainRow("Sport", setup.sportSummary, theme)
                 }
                 .padding(.top, 31)
-                VStack(spacing: 0) {
-                    Rule(theme: theme)
-                    HStack {
-                        Text("SPLIT").kicker().frame(width: 98, alignment: .leading)
-                        Menu {
-                            Button(setup.recommended.isEmpty ? "Auto" : "\(setup.recommended) (auto)") { edit { $0.split = "auto" } }
-                            ForEach(ProgramSetup.splits, id: \.value) { s in Button(s.label) { edit { $0.split = s.value } } }
-                        } label: { selectBox(setup.splitLabel, width: 164, theme) }
-                        Spacer()
-                    }
-                    .foregroundStyle(theme.ink).frame(height: 43)
-                    Rule(theme: theme)
-                    Button { edit { $0.deload.toggle() } } label: {
-                        HStack {
-                            Text("DELOAD").kicker().frame(width: 98, alignment: .leading)
-                            Text("~50% VOLUME").studio(11.5, 500)
-                            Spacer()
-                            TickCircle(on: setup.deload, theme: theme).padding(.trailing, 10)
-                        }
-                        .foregroundStyle(theme.ink).frame(height: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.studio)
-                    .accessibilityLabel("Deload, about 50% volume")
-                    .accessibilityAddTraits(setup.deload ? [.isSelected] : [])
-                }
                 // One More: the planner's options and Weeks, then Rebalance, Top up, Clear.
                 DisclosureRow(theme: theme, title: "More", open: more) { withAnimation(Motion.collapse.animation) { more.toggle() } }
                     .padding(.top, 24)
@@ -869,6 +834,46 @@ struct ProgramView: View {
                         }
                     }
                     .padding(.top, 20)
+                }
+                if more {
+                    // Two a day, the split and the deload box sit here since 2026-12-21: the
+                    // planner's own choice is right for most weeks.
+                    Button { edit { $0.multiSessionOk.toggle() } } label: {
+                        HStack(spacing: 20) {
+                            TickCircle(on: setup.multiSessionOk, theme: theme)
+                            Text("Two sessions on one day is fine").studio(13, 500).foregroundStyle(theme.ink)
+                        }
+                    }
+                    .buttonStyle(.studio)
+                    .accessibilityLabel("Two sessions on one day is fine")
+                    .accessibilityAddTraits(setup.multiSessionOk ? [.isSelected] : [])
+                    .padding(.top, 16)
+                    VStack(spacing: 0) {
+                        Rule(theme: theme)
+                        HStack {
+                            Text("SPLIT").kicker().frame(width: 98, alignment: .leading)
+                            Menu {
+                                Button(setup.recommended.isEmpty ? "Auto" : "\(setup.recommended) (auto)") { edit { $0.split = "auto" } }
+                                ForEach(ProgramSetup.splits, id: \.value) { s in Button(s.label) { edit { $0.split = s.value } } }
+                            } label: { selectBox(setup.splitLabel, width: 164, theme) }
+                            Spacer()
+                        }
+                        .foregroundStyle(theme.ink).frame(height: 43)
+                        Rule(theme: theme)
+                        Button { edit { $0.deload.toggle() } } label: {
+                            HStack {
+                                Text("DELOAD").kicker().frame(width: 98, alignment: .leading)
+                                Text("~50% VOLUME").studio(11.5, 500)
+                                Spacer()
+                                TickCircle(on: setup.deload, theme: theme).padding(.trailing, 10)
+                            }
+                            .foregroundStyle(theme.ink).frame(height: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.studio)
+                        .accessibilityLabel("Deload, about 50% volume")
+                        .accessibilityAddTraits(setup.deload ? [.isSelected] : [])
+                    }
+                    .padding(.top, 22)
                 }
                 if more {
                     weeksAndDaysOff(setup, theme).padding(.top, 28)
@@ -1271,7 +1276,7 @@ struct GoalsView: View {
                 }
                 Text("How much does this one matter?").studio(20, 300).foregroundStyle(theme.ink).padding(.top, 32)
                 VStack(spacing: 8) {
-                    ForEach(Goals.roles, id: \.key) { r in
+                    ForEach(Goals.formRoles, id: \.key) { r in
                         let on = g.role == r.key
                         Button { goals = Goals.setRole(list, g.id, r.key) } label: {
                             Text(r.ask.uppercased()).studio(12, 500, tracking: 1.6).multilineTextAlignment(.center)

@@ -302,10 +302,13 @@ extension Plan.Planner {
     func equipmentPrefs() -> (bodyweightAll: Bool, bodyweightMobility: Bool) {
         guard let s = setup() else { return (false, false) }
         let all = s["bodyweightAll"].truthy
-        return (all, all || s["bodyweightMobility"].truthy)
+        return (all, all || (webRules && s["bodyweightMobility"].truthy))   // the mobility-only box was cut (2026-12-21)
     }
     func timeEfficiencyPrefs() -> (supersets: Bool, dropSets: Bool) {
         guard let s = setup() else { return (false, false) }
+        // Both boxes were cut (2026-12-21): a day over its time pairs accessories by itself, and
+        // drop sets are not planned. A value saved before is not read.
+        if !webRules { return (false, false) }
         return (s["useSupersets"].truthy, s["useDropSets"].truthy)
     }
     // getInjuryMovementFlags and applyInjurySafety live in Injury.swift.

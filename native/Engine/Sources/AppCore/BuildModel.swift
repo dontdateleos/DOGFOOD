@@ -175,17 +175,13 @@ public struct ProgramSetup: Equatable {
     public static let lengths: [(value: String, label: String)] = [("30", "About 30 min"), ("60", "About 60 min"), ("90", "About 90 min")]
     public static func lengthLabel(_ v: String) -> String { lengths.first { $0.value == v }?.label ?? "About \(v) min" }
     public static let splits: [(value: String, label: String)] = [("full_body", "Full body"), ("upper_lower", "Upper / Lower"), ("ppl", "Push / Pull / Legs")]
-    /// More options: the checkboxes and their setup fields, in the old app's order.
+    /// More options: three checkboxes (2026-12-21; the old app had nine). Supersets, the runner's
+    /// short lift and filling spare time are the planner's own call now; drop sets, morning
+    /// mobility and bodyweight-only mobility are gone.
     public static let options: [(key: String, label: String, def: Bool)] = [
-        ("bodyweightAll", "Bodyweight only \u{2014} all training", false),
-        ("bodyweightMobility", "Bodyweight only \u{2014} mobility", false),
+        ("bodyweightAll", "No gym \u{2014} bodyweight only", false),
         ("includeMobility", "Mobility sessions", true),
-        ("mobilityMorning", "Mobility in the morning", false),
-        ("useSupersets", "Supersets when short on time", false),
-        ("useDropSets", "Drop sets when short on time", false),
         ("finishers", "Optional finisher after lift days", true),
-        ("runnerLift", "Short lift for runners", true),
-        ("growth", "Grow every muscle when there is time", false),
     ]
 
     public var days: [String]
@@ -207,11 +203,7 @@ public struct ProgramSetup: Equatable {
         multiSessionOk = s?.bool("multiSessionOk") ?? false
         var f: [String: Bool] = [:]
         for o in Self.options {
-            switch o.key {
-            case "includeMobility": f[o.key] = true
-            case "mobilityMorning": f[o.key] = s?.string("mobilitySlot") == "am"
-            default: f[o.key] = s?.bool(o.key) ?? o.def
-            }
+            f[o.key] = o.key == "includeMobility" ? true : s?.bool(o.key) ?? o.def
         }
         flags = f
         let p = PlanBridge.planner(records, content: content, today: day.today)
@@ -240,8 +232,7 @@ public struct ProgramSetup: Equatable {
         o.setStrings("availableDays", Self.weekdays.filter { days.contains($0) })
         o.setString("sessionLength", sessionLength)
         o.setBool("multiSessionOk", multiSessionOk)
-        for k in ["bodyweightAll", "bodyweightMobility", "useSupersets", "useDropSets", "finishers", "runnerLift", "growth"] { o.setBool(k, flags[k] ?? false) }
-        o.setString("mobilitySlot", flags["mobilityMorning"] == true ? "am" : "pm")
+        for k in ["bodyweightAll", "finishers"] { o.setBool(k, flags[k] ?? false) }
         return .object(o)
     }
 
@@ -366,6 +357,9 @@ public enum Goals {
         ("main", "Main", "The main thing \u{2014} build the week round it"),
         ("also", "Also", "Also training it"),
         ("maintenance", "Keeping", "Just keeping it \u{2014} don\u{2019}t let it compete")]
+    /// What the goal form offers (2026-12-21): the main thing, or just keeping it. A goal that is
+    /// neither (one that was main until another took its place) reads "Also" on the board.
+    public static var formRoles: [(key: String, label: String, ask: String)] { roles.filter { $0.key != "also" } }
     /// The Type select's choices (the old app's form offers these three).
     public static var formTypes: [(key: String, label: String)] { Array(types.prefix(3)) }
     /// GOAL_TYPE_FIELDS: what the form shows for each type (exercise and weight stay hidden in the

@@ -178,9 +178,8 @@ public enum CoachSync {
 public enum CoachChange {
     public static let labels = ["fuel_targets": "Nutrition targets", "fuel_log": "Nutrition log", "body_metrics": "Bodyweight",
                                 "training_setup": "Training setup", "injury_add": "New injury"]
-    static let setupKeys: [String: String] = ["sessionLength": "str", "multiSessionOk": "bool", "bodyweightAll": "bool", "bodyweightMobility": "bool",
-                                              "useSupersets": "bool", "useDropSets": "bool", "finishers": "bool", "runnerLift": "bool", "growth": "bool",
-                                              "availableDays": "days"]
+    static let setupKeys: [String: String] = ["sessionLength": "str", "multiSessionOk": "bool", "bodyweightAll": "bool", "finishers": "bool",
+                                              "availableDays": "days"]   // the options cut on 2026-12-21 are no longer the coach's to set
     static let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
     public struct Change {

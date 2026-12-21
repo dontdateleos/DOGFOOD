@@ -73,7 +73,7 @@ extension Plan.Planner {
         let athlete = getAthleteState(goalList)
         currentExperience = athlete.experience
         var plan = determineHybridPlan(goalList, daysLeft, setup["sessionLength"], athlete.capacityExperience)
-        if plan != nil, plan!["runnerLift"].truthy, setup["runnerLift"] == .bool(false) { plan = plan!.with(["strengthSessions": 0, "runnerLift": false]) }
+        if webRules, plan != nil, plan!["runnerLift"].truthy, setup["runnerLift"] == .bool(false) { plan = plan!.with(["strengthSessions": 0, "runnerLift": false]) }
         let BT = c("BLOCK_TYPES")
         let liftCap: Double? = blockType.flatMap { BT[$0]["maxLiftDays"].truthy ? BT[$0]["maxLiftDays"].number : nil }
         if plan != nil, let cap = liftCap, plan!["strengthSessions"].number > cap { plan = plan!.with(["strengthSessions": PV(cap)]) }
