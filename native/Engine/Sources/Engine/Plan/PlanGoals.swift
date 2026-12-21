@@ -368,7 +368,10 @@ extension Plan.Planner {
 
     func recommendedSplit(_ strengthSessions: Double, _ goalType: String?, _ habit: String?) -> (split: String, why: String) {
         let n = Int(max(0, strengthSessions))
-        let habitMin = habit == "full_body" ? 1 : habit == "upper_lower" ? Int(cn("HABIT_UPPER_LOWER_MIN_DAYS")) : 3
+        // Push/pull/legs is kept as a habit only from 5 lifting days (2026-12-21; the old app: 3).
+        // On 3 or 4 days it trains each muscle about once a week, and a 3-day week can go by with
+        // no leg day at all (docs/swift/WORKOUT-AUDIT.md, finding 1).
+        let habitMin = habit == "full_body" ? 1 : habit == "upper_lower" ? Int(cn("HABIT_UPPER_LOWER_MIN_DAYS")) : webRules ? 3 : 5
         if let h = habit, ["full_body", "upper_lower", "ppl"].contains(h), n >= habitMin, !(h == "ppl" && goalType == "strength") {
             return (h, "it is the split you have been training, and it fits \(n) lifting days")
         }
@@ -433,6 +436,14 @@ extension Plan.Planner {
             seq = seq.map { _ in topFocus }
         } else if blockPhase == "accumulation" && count > 1 && topFocus != "hypertrophy" && !(blockType.map { BT[$0]["powerLead"].truthy } ?? false) {
             seq[seq.count - 1] = "hypertrophy"
+        }
+        // A strength goal keeps heavy days in every block (2026-12-21; audit finding 2): at least
+        // one lifting day in three is planned for strength, whatever the block's own focus, since
+        // heavy loads are what build maximal strength.
+        if !webRules && liftGoals[0]["type"] == "strength" && !liftGoals[0]["isMaintenance"].truthy {
+            let want = Int((Double(seq.count) / 3).rounded(.up))
+            var i = 0
+            while seq.filter({ $0 == "strength" }).count < want && i < seq.count { seq[i] = "strength"; i += 1 }
         }
         return seq
     }

@@ -49,3 +49,27 @@ rest times, warm-ups, real histories.
   (Androulakis-Korakakis 2019).
 - Rest: a small benefit above 60 s, nothing clear above 90 s for size (Singer 2024).
 - Deloads: about a week of reduced volume (Bell 2023, Delphi consensus).
+
+## Fixes (2026-12-21)
+
+Same 300 sessions, before → after:
+
+| Finding | Before | After |
+|---|---|---|
+| 1. Weeks on push/pull/legs with 3–4 days | 66 days | 0 (whole body or upper/lower) |
+| 4. Weeks with no quad sets | 6 of 96 | 0 |
+| 2. Strength goal: days planned heavy | 66 of 150 | 90 of 150, at least one every week |
+| 2. Strength goal: main lifts at 8+ reps | 48 of 202 | 24 of 198 |
+| 3. Whole-body days with Barbell Row | 118 of 126 | 72 of 192 |
+| 3. Whole-body days with a pull-up or pulldown | 14 of 126 | 61 of 192 |
+| 3. Whole-body days with an overhead press | 19 of 126 | 89 of 192 |
+| 5. Days with three lifts for one muscle | 5 | 0 |
+| 6. Weeks (45 min+) with no glute work | 8 of 64 | 1 of 64 |
+| 6. Weeks (45 min+) with no calf work | 24 of 64 | 18 of 64 |
+| 7. One-set lifts on deload days | 49 | 1 |
+
+Still open: finding 6 for calves, abs and rear delts at 60 minutes and under. They are now
+picked, then trimmed to fit the time: a 60-minute day holds about five lifts. Pairing accessories
+at 60 minutes (as the app already does at 45 and under) would make room.
+
+The old app's rules stay behind `Planner.webRules`, for the tests that compare with `spec/`.

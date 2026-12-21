@@ -508,6 +508,8 @@ extension Plan.Planner {
         var maxPicks: Int; var emphasisAreas: [String]; var blockPhase: String?; var bodyweightOnly: Bool
         var weekRotationIndex: Int; var blockProgressionFactor: Double; var growthBlock: Bool
         var flags: PV = [:]
+        /// The day's lifts so far by primary area: a third lift for one area is not picked (audit finding 5).
+        var dayAreaCounts: [String: Int] = [:]
     }
     func selectVolumeGapAccessories(_ a: GapArgs, usedNames: inout Set<String>, directPicksByArea: inout [String: Int]) -> [PV] {
         let VL = c("VOLUME_LANDMARKS")
@@ -543,6 +545,7 @@ extension Plan.Planner {
         var gaps: [Gap] = []
         for area in candidateAreas {
             guard let t = target(area) else { continue }
+            if a.onlyArea == nil && (a.dayAreaCounts[area] ?? 0) >= 2 { continue }
             let current = a.weekSetsByArea[area] ?? 0
             var gap = t - current
             let floorShort = directFloor[area] != nil && (directPicksByArea[area] ?? 0) < directFloor[area]!
@@ -640,10 +643,11 @@ extension Plan.Planner {
         }
         let arm = cn("ARM_FLOOR_DIRECT_SETS")
         if goalType == "hypertrophy" && !isDeload {
-            if liftMinutes >= 160 { return [("biceps", arm), ("triceps", arm), ("side_delts", 6), ("rear_delts", 3), ("glutes", 3)] }
+            // Calves and abs too from 160 lifting minutes a week (2026-12-21; audit finding 6).
+            if liftMinutes >= 160 { return [("biceps", arm), ("triceps", arm), ("side_delts", 6), ("rear_delts", 3), ("glutes", 3)] + (webRules ? [] : [("calves", 3), ("core", 3)]) }
             return [("biceps", 3), ("triceps", 3), ("side_delts", 3)]
         }
-        return liftMinutes >= 160 ? [("biceps", 3), ("triceps", 3), ("side_delts", 3), ("glutes", 3)] : [("biceps", 3), ("triceps", 3)]
+        return liftMinutes >= 160 ? [("biceps", 3), ("triceps", 3), ("side_delts", 3), ("glutes", 3)] + (webRules ? [] : [("rear_delts", 3), ("calves", 3), ("core", 3)]) : [("biceps", 3), ("triceps", 3)]
     }
 
     // MARK: the program
@@ -730,6 +734,9 @@ extension Plan.Planner {
             "push": ["name": "Overhead Press", "area": "shoulders", "secondaryArea": "triceps", "movement": "push"],
             "pull": ["name": "Barbell Row", "area": "thoracic", "secondaryArea": "biceps", "movement": "pull"]]
         let chestRotation = ["Incline Bench Press", "Dumbbell Bench Press", "Machine Chest Press"]
+        // The planned pull turns through a row, a pulldown and a one-arm row across the week
+        // (2026-12-21; the old app repeated Barbell Row: audit finding 3).
+        let pullRotation = ["Barbell Row", "Lat Pulldown", "Dumbbell Row"]
         func alternateLift(_ movement: String, _ cur: PV) -> PV? {
             let key = cur["name"].text.trimmingCharacters(in: .whitespaces).lowercased()
             let vars = L["VARIATION_LIBRARY"][key]
@@ -887,6 +894,15 @@ extension Plan.Planner {
                         let usedP = usedMovements["push"] ?? []
                         if let next = chestRotation.first(where: { !usedP.contains($0) }) { alt = ["name": .str(next), "area": "chest", "secondaryArea": "triceps", "movement": "push"] }
                     }
+                    // A whole-body week's second planned press is overhead (the first stays a bench).
+                    if !webRules && wholeBody && other == "push" && (usedMovements["push"] ?? []).count == 1 && !(usedMovements["push"] ?? []).contains("Overhead Press") {
+                        alt = SECONDARY["push"]
+                    }
+                    if !webRules, other == "pull", let next = pullRotation.first(where: { !(usedMovements["pull"] ?? []).contains($0) }) {
+                        let t = guessTags(next)
+                        alt = ["name": .str(next), "area": t.truthy && t["primary"].truthy ? t["primary"] : "thoracic",
+                               "secondaryArea": t.truthy && t["secondary"].truthy ? t["secondary"] : "biceps", "movement": "pull"]
+                    }
                     if let alt { pick = alt }
                 }
                 guard var safeSecondary = applyInjurySafety(pick, flags) else { continue }
@@ -987,9 +1003,10 @@ extension Plan.Planner {
             for d in dayStates.indices {
                 if picksSoFar[d] >= maxPicksPerDay { continue }
                 let st = dayStates[d]
-                let picks = selectVolumeGapAccessories(gapArgs(tag: st.tag, onlyArea: nil, weekSets: weekSetsByArea, daysRemaining: dayStates.count - d,
-                                                               goalType: goalTypeFor(st), emphasis: emphasisAreas, phase: effectiveBlockPhase),
-                                                       usedNames: &weekUsed, directPicksByArea: &directPicksByArea)
+                var ga = gapArgs(tag: st.tag, onlyArea: nil, weekSets: weekSetsByArea, daysRemaining: dayStates.count - d,
+                                 goalType: goalTypeFor(st), emphasis: emphasisAreas, phase: effectiveBlockPhase)
+                if !webRules { for e in st.exercises where e["area"].truthy && !e["skippedForInjury"].truthy { ga.dayAreaCounts[e["area"].text, default: 0] += 1 } }
+                let picks = selectVolumeGapAccessories(ga, usedNames: &weekUsed, directPicksByArea: &directPicksByArea)
                 if var p = picks.first {
                     assignPrescription(&p, st.plannedFocus, personalSets)
                     st.exercises.append(p)
@@ -1224,7 +1241,8 @@ extension Plan.Planner {
                 let before = idx.map { exercises[$0]["sets"].n0 }
                 let total = before.reduce(0, +)
                 let want = max(idx.isEmpty ? 0 : 1, jsRoundD(total * (1 - cut)))
-                for j in idx { exercises[j]["sets"] = PV(max(1, (exercises[j]["sets"].number * (1 - cut)).rounded(.down))) }
+                // Never down to one set (2026-12-21; audit finding 7): a lift that had two or more keeps two.
+                for j in idx { let b = exercises[j]["sets"].number; exercises[j]["sets"] = PV(max(webRules ? 1 : min(b, 2), (b * (1 - cut)).rounded(.down))) }
                 var now = idx.reduce(0.0) { $0 + exercises[$1]["sets"].number }
                 var g = 0
                 while now < want && g < 50 {

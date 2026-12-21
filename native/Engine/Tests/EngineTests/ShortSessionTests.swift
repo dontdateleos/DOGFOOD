@@ -18,8 +18,9 @@ final class ShortSessionTests: XCTestCase {
         ("push/pull/legs", PlanBranchesTests.golden["cases"].arr.first { $0["name"] == "push/pull/legs habit" }!["stored"]),
     ]
 
-    static func plan(len: Int, goal: String, base: Plan.V) -> [Day] {
+    static func plan(len: Int, goal: String, base: Plan.V, web: Bool = false) -> [Day] {
         let p = Plan.Planner(constants: PlanTests.constants, libraries: PlanTests.libraries, stored: stored(len: len, goal: goal, base: base), today: PlanTests.today)
+        p.webRules = web
         _ = p.generateMultiWeekProgram(2, "auto")
         return p.store.keys.filter { $0.hasPrefix("weekplan:") }.sorted().compactMap { k in
             let b = p.store[k]!
@@ -63,7 +64,8 @@ final class ShortSessionTests: XCTestCase {
                 for d in days { XCTAssertLessThanOrEqual(d.estimate, 45, "\(goal) \(name) \(d.date)") }
                 let typical = name == "new" || name == "upper/lower" || (name == "full body" && goal == "strength")
                 if typical {
-                    for d in days { XCTAssertTrue((4...5).contains(d.count), "\(goal) \(name) \(d.date): \(d.count) lifts \(d.names)") }
+                    // 6 when two pairs are supersetted (since the 2026-12-21 small-muscle floors)
+                    for d in days { XCTAssertTrue((4...6).contains(d.count), "\(goal) \(name) \(d.date): \(d.count) lifts \(d.names)") }
                 } else {   // a push/pull/legs split keeps its big lifts: 3-4, never fewer than before
                     for d in days { XCTAssertTrue((3...5).contains(d.count), "\(goal) \(name) \(d.date): \(d.count) lifts") }
                 }
@@ -107,12 +109,13 @@ final class ShortSessionTests: XCTestCase {
         }
     }
 
-    /// 60 minutes is as before (the old app's planner): the same lifts, day by day, as before
-    /// the change, for every made-up history and goal.
+    /// With the old app's rules on, 60 minutes is as before the short-session change: the same
+    /// lifts, day by day, for every made-up history and goal. (The app itself now plans by the
+    /// audit's fixes: AuditFixTests.)
     func test60MinutesUnchanged() {
         for (goal, name, want) in Self.before60 {
             let base = Self.bases.first { $0.0 == name }!.1
-            let got = Self.plan(len: 60, goal: goal, base: base).map { $0.names.dropLast().map { String($0.split(separator: "[")[0]) }.joined(separator: "+") }
+            let got = Self.plan(len: 60, goal: goal, base: base, web: true).map { $0.names.dropLast().map { String($0.split(separator: "[")[0]) }.joined(separator: "+") }
             XCTAssertEqual(got, want, "\(goal) \(name)")
         }
     }

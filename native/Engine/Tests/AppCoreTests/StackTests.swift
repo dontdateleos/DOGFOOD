@@ -109,6 +109,7 @@ final class StackTests: XCTestCase {
     /// Two more lifting days so the last eight weeks hold steady volume and no lighter week: the
     /// deload is pulled forward to next week, which is planned again as a deload.
     func testAutoDeload() {
+        PlanBridge.webRules = true; defer { PlanBridge.webRules = false }   // the recorded plan is the old app's
         check(Self.today { r in
             for (src, d, id) in [("training:2026-06-04:s13", "2026-06-10", "s98"), ("training:2026-06-06:s11", "2026-06-12", "s99")] {
                 var s = r.object(src)!; s["date"] = .string(d); s["timestamp"] = .number(s.number("timestamp")! + 6 * 864e5)

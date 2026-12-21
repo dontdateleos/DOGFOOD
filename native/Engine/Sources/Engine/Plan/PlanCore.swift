@@ -5,6 +5,10 @@ import Foundation
    and the frozen "today". Functions keep the app's names so each can be read against the JS. */
 extension Plan {
     public final class Planner {
+        /// The old web app's rules, as the spec's golden plans record them. The app leaves this off:
+        /// since 2026-12-21 it plans by the audit's fixes (docs/swift/WORKOUT-AUDIT.md). Tests that
+        /// check the port against spec/ turn it on.
+        public var webRules = false
         public let K: Plan.V                 // constants.json "constants"
         public let L: Plan.V                 // libraries.json "libraries"
         let lib: PV                      // EXERCISE_LIBRARY, in the app's key order

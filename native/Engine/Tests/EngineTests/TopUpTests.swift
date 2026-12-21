@@ -13,6 +13,7 @@ final class TopUpTests: XCTestCase {
         var stored: [String: Plan.V] = [:]
         for k in c["stored"].keys { stored[k] = c["stored"][k] }
         let p = Plan.Planner(constants: PlanTests.constants, libraries: PlanTests.libraries, stored: stored, today: PlanTests.today)
+        p.webRules = true   // spec/ records the old app
         if c["action"] == "topup" {
             let r = p.topUpSmallMuscleWork()
             let got: Plan.V = ["added": .arr(r.added.map { ["date": .str($0.date), "name": .str($0.name)] }), "missed": .arr(r.missed.map { .str($0) })]
