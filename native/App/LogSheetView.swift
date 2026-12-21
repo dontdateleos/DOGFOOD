@@ -96,6 +96,8 @@ struct LogSheetView: View {
                             }
                             Spacer(minLength: 170)
                         }
+                        // Never wider than the screen, whatever a row asks for: the ticks sit at the right edge.
+                        .frame(width: geo.size.width, alignment: .leading)
                         .padding(.top, geo.safeAreaInsets.top)
                         .background(alignment: .top) {
                             BandBackground(color: theme.band(.train), paper: theme.paper,
@@ -119,6 +121,13 @@ struct LogSheetView: View {
                             moreOpen = 0
                             try? await Task.sleep(for: .milliseconds(600))
                             proxy.scrollTo("lf-menu", anchor: .center)
+                            return
+                        }
+                        if app.logWheelDemo {
+                            // -PMScreen logreps: the reps wheel open on the first set.
+                            app.logWheelDemo = false
+                            try? await Task.sleep(for: .milliseconds(600))
+                            startEdit(0, 0, "reps", 12)
                             return
                         }
                         guard FigureSheet.heroShot else { return }
@@ -546,16 +555,18 @@ struct LogSheetView: View {
 
     private func lifts(_ s: LogSheet, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            // One block a set, grouped by lift: ink when done.
-            HStack(alignment: .bottom, spacing: 13) {
-                ForEach(Array(s.lifts.enumerated()), id: \.offset) { _, l in
-                    HStack(alignment: .bottom, spacing: 2) {
-                        ForEach(Array(l.sets.enumerated()), id: \.offset) { _, x in
-                            StickMark(done: x.done, color: theme.ink)
-                        }
+            // One block a set, grouped by lift: ink when done. The marks share the width: a long
+            // session's (26 sets) get thinner rather than pushing the page wider than the screen.
+            let gap: CGFloat = s.lifts.reduce(0) { $0 + $1.sets.count } > 14 ? 5 : 11
+            HStack(alignment: .bottom, spacing: 2) {
+                ForEach(Array(s.lifts.enumerated()), id: \.offset) { li, l in
+                    if li > 0 { Color.clear.frame(width: gap - 2, height: 1) }
+                    ForEach(Array(l.sets.enumerated()), id: \.offset) { _, x in
+                        StickMark(done: x.done, color: theme.ink)
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: 16, alignment: .bottom)
             .padding(.top, 16)
             .accessibilityHidden(true)
@@ -1361,7 +1372,7 @@ struct StickMark: View {
             Rectangle().fill(color).scaleEffect(x: done ? 1 : 0, y: 1, anchor: .leading)
                 .animation(reduce ? nil : Motion.stickFill.animation, value: done)
         }
-        .frame(width: 22, height: done ? 16 : 6)
+        .frame(maxWidth: 22).frame(height: done ? 16 : 6)
         .animation(reduce ? nil : .timingCurve(0.2, 0.7, 0.2, 1, duration: 0.28), value: done)
     }
 }

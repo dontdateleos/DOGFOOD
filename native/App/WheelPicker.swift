@@ -30,6 +30,7 @@ struct WheelPickerSheet: View {
                 CloseButton(theme: theme) { dismiss() }
             }
             .padding(.horizontal, gutter).padding(.top, 22).padding(.bottom, 14)
+            .zIndex(1)
             Rule(theme: theme)
             ZStack {
                 ScrollView(.vertical) {
@@ -69,6 +70,7 @@ struct WheelPickerSheet: View {
                 .allowsHitTesting(false)
             }
             .frame(height: rowH * 5)
+            .clipped()
             // VoiceOver: the wheel is one adjustable control (swipe up or down to change it).
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(w.title)
