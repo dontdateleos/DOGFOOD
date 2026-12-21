@@ -877,3 +877,7 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   before it (tested). 512 tests.
 - 2026-12-20: Contour lines drift slowly (10 pt across, 14 pt down, 70 s loop) as an animated offset of the drawn layer; off with Reduce Motion, subtle lines and shots.
 - 2026-12-20: Sign-outs: the session token is refreshed only while the app is open (inside a background task), the Keychain updates in place, and a session the Keychain refused is kept for the run. Coach plans and changes are accepted on Train's card (Accept / Not now or Turn down, See it all opens Settings › Coach).
+- 2026-12-21: no Swift work. App Store Connect: the app is now "Uptempo: Gym Workout Planner" (plain
+  "Uptempo" is taken), subtitle "Strength, running & recovery", new keywords (`docs/appstore/listing.md`).
+  TestFlight: external group "Public" with build 1291, sent to beta review; public link
+  https://testflight.apple.com/join/wvbfK3vS (works once the build is approved).
