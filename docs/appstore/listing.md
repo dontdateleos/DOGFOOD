@@ -7,17 +7,17 @@ characters as App Store Connect counts them (spaces included). Screenshots are i
 ## App name (30 max)
 
 ```
-Uptempo
+Uptempo: Gym Workout Planner
 ```
-7 characters. The App Store Connect app is still called "Dogfood": rename it here. If "Uptempo" is
-taken on the store, `Uptempo: Train & Recover` (24) is the fallback.
+28 characters. Plain "Uptempo" is taken on the store. Set in App Store Connect on 2026-12-21 (the
+app there was "Pacemade" before). The name under the icon is still Uptempo.
 
 ## Subtitle (30 max)
 
 ```
-Training that reads your sleep
+Strength, running & recovery
 ```
-30 characters.
+28 characters.
 
 ## Promotional text (170 max)
 
@@ -67,10 +67,10 @@ asks to see linked in the description of an app with auto-renewing subscriptions
 ## Keywords (100 max, commas, no spaces)
 
 ```
-lifting,running,gym,workout,log,recovery,strength,program,planner,macros,protein,water,coach,tracker
+lifting,log,tracker,training,program,sleep,run,readiness,macros,protein,coach,5k,marathon,plan,lift
 ```
-100 characters. Words already in the name and subtitle ("training", "sleep") are left out, since
-Apple indexes those anyway.
+99 characters. Words already in the name and subtitle ("gym", "workout", "planner", "strength",
+"running", "recovery") are left out, since Apple counts those anyway.
 
 ## Category
 
