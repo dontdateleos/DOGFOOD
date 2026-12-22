@@ -1,7 +1,7 @@
 // Points the web addresses in App Store Connect at the studio's own domain: the old
 // dontdateleos.github.io/DOTA/ address becomes thinkswim.com.au/ in the support, marketing and
 // privacy policy addresses, the description and the reviewer notes of the version being prepared.
-// Only that address prefix changes; every other word is left as it is. Submits nothing for review.
+// Only that address prefix changes; every other word is left as it is. Submits nothing for review. (Applied 2026-12-23.)
 //   node tools/asc-urls.mjs          change them
 //   node tools/asc-urls.mjs status   only show what would change (and any other old name left)
 // Needs ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8.
