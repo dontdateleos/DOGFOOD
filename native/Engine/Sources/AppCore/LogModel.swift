@@ -80,6 +80,16 @@ public struct LogSheet {
         public var eachSide = false
         /// Today's weight is the lighter one after a break (Suggestion.isReintro).
         public var comeback = false
+        /// Back from a break at the weight from before it, as asked on Train (Welcome back, As planned).
+        public var asBeforeBreak = false
+        /// Where today's weight came from, as the rule that chose it said (WhyLine).
+        public var why: String? = nil
+        /// The line under the lift: the rule's, or that the weight is now your own.
+        public var whyNow: String? {
+            guard why != nil, resultUnit == nil else { return why }
+            let open = openSets.first { !$0.warm }?.weight, now = work.first?.weight
+            return open != nil && now != nil && abs(open! - now!) > 0.001 ? Progression.Why.ownEdit : why
+        }
         /// The sets as the lift opened today, before any change.
         public var openSets: [SetRow] = []
         var openRir: Int? = nil, openExercise = JSONObject()
@@ -233,6 +243,9 @@ public struct LogSheet {
             lift.set(kind)
             lift.best = kind.resultUnit == nil ? nil : s.history.compactMap(\.result).max()
             lift.comeback = s.pg.isReintro
+            lift.asBeforeBreak = s.pg.why == .asBefore
+            // A session already saved is a record, not a plan: no reason to give.
+            lift.why = e.bool("isSkillWork") == true || t.loggedKey != nil ? nil : s.pg.why?.line(units)
             lift.savedMarks = marks
             lift.openSets = marks == nil && draftBoxes != nil ? open : sets
             lift.openRir = rir; lift.openExercise = e

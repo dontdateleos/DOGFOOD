@@ -108,7 +108,7 @@ struct TodayPlan<Machines: View>: View {
                     if p.kind == "strength", !Self.isMore(l) {
                         Button { app.sheet = .howTo(l.name) } label: { row(l) }
                             .buttonStyle(.studio)
-                            .accessibilityLabel(voice(l.name, l.dose)).accessibilityHint("Opens how to do it")
+                            .accessibilityLabel(voice(l.name, l.dose, l.weight, l.why)).accessibilityHint("Opens how to do it")
                     } else { row(l).accessibilityElement(children: .combine) }
                 }
                 if !open || p.kind == "run" { Rule(theme: theme) }
@@ -122,11 +122,26 @@ struct TodayPlan<Machines: View>: View {
     private static func isMore(_ l: TodayCard.Line) -> Bool { l.dose.isEmpty && l.name.hasSuffix(" more") }
 
     private func row(_ l: TodayCard.Line) -> some View {
-        HStack(spacing: 10) {
-            Text(l.name).studio(15, 500).lineLimit(1).truncationMode(.tail)
-            Spacer(minLength: 4)
-            Text(app.units.dose(l.dose)).studio(15, 500).fixedSize()
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 10) {
+                Text(l.name).studio(15, 500).lineLimit(1).truncationMode(.tail)
+                Spacer(minLength: 4)
+                Text(doseWords(l)).studio(15, 500).fixedSize()
+            }
+            // Where today's weight came from (AppCore WhyLine).
+            if let w = l.why {
+                Text("Why: " + w).studio(13, 500).opacity(0.6).lineLimit(2).minimumScaleFactor(0.9)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .frame(minHeight: 44).contentShape(Rectangle())
+        .padding(.vertical, l.why == nil ? 0 : 11)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+    }
+
+    /// "3 × 5 · 85 kg": the sets and reps, then today's weight.
+    private func doseWords(_ l: TodayCard.Line) -> String {
+        let dose: String = app.units.dose(l.dose)
+        guard let w = l.weight else { return dose }
+        return dose.isEmpty ? w : dose + " \u{00B7} " + w
     }
 }

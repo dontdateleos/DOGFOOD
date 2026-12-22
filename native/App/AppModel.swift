@@ -206,7 +206,12 @@ final class AppModel {
         if let s = launch.screen {
             switch s {
             case "log": logOpen = true; logStage = .warmup
-            case "loglifts": logOpen = true; logStage = .lifts
+            // The lift card with its line saying where today's weight came from.
+            case "loglifts", "logwhy": logOpen = true; logStage = .lifts
+            // Train's plan with a why line under each lift (the sample as it is).
+            case "trainwhy": tab = .train
+            // Back after 24 days off: the sample without its last lifting sessions (made-up data).
+            case "welcomeback": tab = .train; write(WelcomeBack.demo(Today(day: day, records: records, content: content, sessionType: "strength")), quiet: true)
             case "trainrows": trainScrollDemo = true
             // The contour lines on (the sample has them off).
             case "trainlines", "tracklines", "buildlines":

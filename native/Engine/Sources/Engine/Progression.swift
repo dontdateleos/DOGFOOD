@@ -100,6 +100,9 @@ public enum Progression {
         public var returnReason: (reason: String, since: String)? = nil
         /// guessTagsFromLibrary, for a lift typed by name. Not ported yet: nil means no guess.
         public var guessId: ((String) -> String?)? = nil
+        /// Back from a break and asked for the weights from before it, for this session (Train's
+        /// Welcome back, "As planned"): no cut for the break; the lift holds its working weight.
+        public var asBeforeBreak = false
         public init(today: String) { self.today = today }
     }
 
@@ -114,6 +117,60 @@ public enum Progression {
         public var fastLane = false
         public var result: Double? = nil
         public var unit: String? = nil
+        /// Where the weight came from, for the line under the lift (AppCore's WhyLine words it).
+        public var why: Why? = nil
+    }
+
+    /// Why today's weight is what it is: one case for each way `suggest` answers, with the numbers
+    /// its line needs (kg as stored). Set where the weight is chosen, never worked out again.
+    public enum Why: Equatable {
+        /// Never logged.
+        case first
+        /// Every set reached the top of the range.
+        case top(reps: Double, by: Double)
+        /// Reps in reserve were well past the aim.
+        case spare(by: Double)
+        /// Far more reps than the range: restated higher.
+        case over(reps: Double, to: Double)
+        /// Too few reps for the range: restated lower.
+        case under(reps: Double, by: Double)
+        /// The jump is too big for this weight: more reps first.
+        case repsFirst(need: Double)
+        /// Same weight, more reps (`toward` the top of the range).
+        case addReps(toward: Double)
+        /// Same weight: reps were left in reserve.
+        case pushReps
+        case nearFailure
+        /// "+kg next time", asked for on the day.
+        case asked(kg: Double)
+        /// A break from all lifting: `was` × `reps` before it.
+        case afterBreak(was: Double, reps: Double?)
+        /// Back from a break at the weight from before it, as asked.
+        case asBefore
+        /// Only this lift was left alone.
+        case unseen(weeks: Double)
+        case newBlock
+        /// On the way back to `old`; `by` nil: holding until reps are logged.
+        case wayBack(old: Double, by: Double?)
+        case backAt(old: Double)
+        case easyWeek
+        case stuck(sessions: Double, reset: Bool)
+        /// Power: judged on speed.
+        case fast(by: Double), slow(by: Double), speedHeld, cleanReps(need: Double)
+        /// Reps the plan filled in say nothing: log them to move.
+        case logReps
+        /// A jump or a throw: the best so far.
+        case beat(best: Double, unit: String), best(last: Double, best: Double, unit: String), record
+        /// Bodyweight: reps toward the top, or every set there.
+        case bodyReps(toward: Double), bodyTop(reps: Double)
+        /// Laid on after the rule (Today.suggestion): today only (a card accepted on Train), lighter
+        /// for an injury, the coach's weight.
+        case today(lower: Bool), injury, coach, test
+    }
+    /// The cut for `off` days without any lifting (0 under three weeks).
+    public static func breakCut(daysOff off: Double) -> Double {
+        off >= reintroVeryLongBreakDays ? reintroVeryLongBreakCut : off >= reintroExtendedBreakDays ? reintroExtendedBreakCut
+            : off >= reintroLongBreakDays ? reintroLongBreakCut : off >= reintroBreakDays ? reintroLoadCut : 0
     }
 
     // MARK: helpers, named as in the app
@@ -247,8 +304,7 @@ public enum Progression {
         let unseen = last?.date.map { Double(Day.between($0, ctx.today)) } ?? 0
         let off = last?.date.map { daysOffLifting(since: $0, ctx) } ?? 0
         let comeback = comebackTarget(all)
-        let breakCut = off >= reintroVeryLongBreakDays ? reintroVeryLongBreakCut : off >= reintroExtendedBreakDays ? reintroExtendedBreakCut
-            : off >= reintroLongBreakDays ? reintroLongBreakCut : off >= reintroBreakDays ? reintroLoadCut : 0
+        let breakCut = Self.breakCut(daysOff: off)
         // A monthly lift alternates: lighter, then back up, so it still climbs.
         let unseenLift = breakCut == 0 && comeback == nil && unseen >= unseenDays
         let cut = unseenLift ? (unseen >= unseenLongDays ? unseenLongCut : unseenCut) : breakCut
@@ -257,6 +313,10 @@ public enum Progression {
             let repHigh = repRange(ex, f, L).repHigh
             let inc = jump(ex, focus: f, weight: last.weight, ctx, L)
             var base = workingWeight(all.prefix(12)) ?? last.w, total = cut
+            // Asked for the weights from before the break: the working weight, held.
+            if ctx.asBeforeBreak && breakCut > 0 {
+                return Suggestion(action: "hold", weight: base, note: "Your \(s(base))kg from before the break, as you asked", noteCaps: true, why: .asBefore)
+            }
             if cut == 0 {
                 // The block's first week stays on the weight you came in with.
                 let weekStart = Day.weekStart(ctx.today)
@@ -271,28 +331,30 @@ public enum Progression {
             if comeback != nil { reduced = min(reduced, last.w) }
             // A lift lighter than one jump would round down to nothing: keep the last weight.
             if base > 0 && reduced <= 0 { reduced = base }
+            let said = all.prefix(12).first { $0.w == base } ?? last
+            let reason: Why = cut == 0 ? .newBlock : unseenLift ? .unseen(weeks: (unseen / 7).rounded(.down)) : .afterBreak(was: base, reps: said.perSet?.max() ?? said.reps)
             let why = unseenLift ? "Not done for \(s((unseen / 7).rounded(.down))) weeks" : "First week back after a break"
             return Suggestion(action: "reintroduce", weight: reduced,
                 note: cut > 0 ? "\(why) — \(s(reduced))kg, ~\(s(repHigh)) reps, \(reintroTargetRir) short of failure"
                               : "First week of the block — your working \(s(reduced))kg, ~\(s(repHigh)) reps, \(reintroTargetRir) short of failure",
-                isReintro: true)
+                isReintro: true, why: reason)
         }
         let unit = resultUnit(ex, L, ctx)
         if let last, last.w > 0 {
-            if ctx.isDeloadWeek { return Suggestion(action: "hold", weight: last.weight, note: "Deload week — same weight, fewer sets, \(s(deload[0]))-\(s(deload[1])) reps short of failure", noteCaps: true, isReintro: comeback != nil) }
+            if ctx.isDeloadWeek { return Suggestion(action: "hold", weight: last.weight, note: "Deload week — same weight, fewer sets, \(s(deload[0]))-\(s(deload[1])) reps short of failure", noteCaps: true, isReintro: comeback != nil, why: .easyWeek) }
             if let nk = ctx.nextKg, nk.kg > 0, nk.date == last.date, nk.date < ctx.today {
-                return Suggestion(action: "add_weight", weight: nk.kg, fromWeight: last.weight, note: "You asked for \(s(nk.kg)) kg after last time")
+                return Suggestion(action: "add_weight", weight: nk.kg, fromWeight: last.weight, note: "You asked for \(s(nk.kg)) kg after last time", why: .asked(kg: nk.kg))
             }
         }
         // Bodyweight work progresses by reps.
         if let last, !(last.w > 0), last.result == nil, unit == nil, ((last.reps ?? 0) != 0 || (last.repsPerSet?.count ?? 0) > 0) {
             let repHigh = repRange(ex, f, L).repHigh
             let minBw = last.perSet?.min() ?? (last.reps ?? 0)
-            if minBw >= repHigh { return Suggestion(action: "progress_variation", weight: nil, note: "Hit \(s(repHigh)) on every set — add load or a harder version", noteCaps: true, bodyweight: true) }
-            return Suggestion(action: "add_reps", weight: nil, note: "Add reps toward \(s(repHigh))", noteCaps: true, bodyweight: true)
+            if minBw >= repHigh { return Suggestion(action: "progress_variation", weight: nil, note: "Hit \(s(repHigh)) on every set — add load or a harder version", noteCaps: true, bodyweight: true, why: .bodyTop(reps: repHigh)) }
+            return Suggestion(action: "add_reps", weight: nil, note: "Add reps toward \(s(repHigh))", noteCaps: true, bodyweight: true, why: .bodyReps(toward: repHigh))
         }
         guard let last, !(last.w == 0 && last.result == nil && unit == nil) else {
-            return Suggestion(action: "baseline", weight: nil, note: nil)
+            return Suggestion(action: "baseline", weight: nil, note: nil, why: .first)
         }
         let repHigh = repRange(ex, f, L).repHigh
         let perSet = last.perSet
@@ -308,14 +370,15 @@ public enum Progression {
            past the old weight. The first session that does not earn a step ends it, and the ordinary
            rules go on from there. */
         if let old = comeback {
-            if last.repsPrefilled { return Suggestion(action: "hold", weight: last.weight, note: "On the way back to \(s(old))kg — log your reps to move up", noteCaps: true, isReintro: true) }
+            if last.repsPrefilled { return Suggestion(action: "hold", weight: last.weight, note: "On the way back to \(s(old))kg — log your reps to move up", noteCaps: true, isReintro: true, why: .wayBack(old: old, by: nil)) }
             let spare = loggedRir.map { $0 >= rirOpenEnded }
             let step = hitTop && spare == true ? comebackStep : (hitTop && spare == nil) || (minReps >= repHigh - 2 && spare == true) ? comebackHalfStep : 0
             if step > 0 {
                 let big = (last.w * (1 + step) / inc + 0.02).rounded(.down) * inc
                 let to = min(old, max(next, ctx.lb ? kg3(big) : big))
                 return Suggestion(action: "add_weight", weight: to, fromWeight: last.weight,
-                                  note: to >= old ? "Back to the \(s(old))kg from before your break" : "\(s(to))kg — on the way back to \(s(old))kg", noteCaps: true, isReintro: to < old)
+                                  note: to >= old ? "Back to the \(s(old))kg from before your break" : "\(s(to))kg — on the way back to \(s(old))kg", noteCaps: true, isReintro: to < old,
+                                  why: to >= old ? .backAt(old: old) : .wayBack(old: old, by: to - last.w))
             }
         }
         let lowDay: (Logged) -> Bool = { $0.morningScore != nil && $0.morningScore! < plateauIgnoreChargeBelow }
@@ -329,19 +392,19 @@ public enum Progression {
             let completed = !minReps.isNaN && minReps >= repLow
             if let unit {
                 let results = history.compactMap { $0.result }.filter { !$0.isNaN && $0 > 0 }
-                guard let best = results.max() else { return Suggestion(action: "baseline", weight: nil, note: "Record your best in \(unit) to start tracking this", noteCaps: true) }
+                guard let best = results.max() else { return Suggestion(action: "baseline", weight: nil, note: "Record your best in \(unit) to start tracking this", noteCaps: true, why: .record) }
                 let lastResult = results[0]
-                if lastResult >= best { return Suggestion(action: "add_result", weight: nil, note: "Beat \(s(best))\(unit) — your best so far", noteCaps: true, result: best, unit: unit) }
-                return Suggestion(action: "hold", weight: nil, note: "\(s(lastResult))\(unit) last time — best is \(s(best))\(unit)", noteCaps: true, result: best, unit: unit)
+                if lastResult >= best { return Suggestion(action: "add_result", weight: nil, note: "Beat \(s(best))\(unit) — your best so far", noteCaps: true, result: best, unit: unit, why: .beat(best: best, unit: unit)) }
+                return Suggestion(action: "hold", weight: nil, note: "\(s(lastResult))\(unit) last time — best is \(s(best))\(unit)", noteCaps: true, result: best, unit: unit, why: .best(last: lastResult, best: best, unit: unit))
             }
             // Reps nobody touched say nothing about speed.
-            if last.repsPrefilled { return Suggestion(action: "hold", weight: last.weight, note: "Repeat — log your reps to move up", noteCaps: true) }
+            if last.repsPrefilled { return Suggestion(action: "hold", weight: last.weight, note: "Repeat — log your reps to move up", noteCaps: true, why: .logReps) }
             if effort?.level == "near_failure" {
-                return Suggestion(action: "reduce", weight: max(inc, addLoad(last.w, -inc)), fromWeight: last.weight, note: "-\(s(inc))kg — reps fell away, too heavy to stay fast", noteCaps: true)
+                return Suggestion(action: "reduce", weight: max(inc, addLoad(last.w, -inc)), fromWeight: last.weight, note: "-\(s(inc))kg — reps fell away, too heavy to stay fast", noteCaps: true, why: .slow(by: last.w - max(inc, addLoad(last.w, -inc))))
             }
-            if effort?.level == "moderate" { return Suggestion(action: "hold", weight: last.weight, note: "Repeat — speed held, but only just", noteCaps: true) }
-            if !completed { return Suggestion(action: "hold", weight: last.weight, note: "Repeat — \(s(repLow)) clean reps a set before adding", noteCaps: true) }
-            return Suggestion(action: "add_weight", weight: next, fromWeight: last.weight, note: "+\(plus)kg — every rep stayed fast", noteCaps: true)
+            if effort?.level == "moderate" { return Suggestion(action: "hold", weight: last.weight, note: "Repeat — speed held, but only just", noteCaps: true, why: .speedHeld) }
+            if !completed { return Suggestion(action: "hold", weight: last.weight, note: "Repeat — \(s(repLow)) clean reps a set before adding", noteCaps: true, why: .cleanReps(need: repLow)) }
+            return Suggestion(action: "add_weight", weight: next, fromWeight: last.weight, note: "+\(plus)kg — every rep stayed fast", noteCaps: true, why: .fast(by: next - last.w))
         }
 
         // The load is wrong for this rep range: restate it from the estimated max.
@@ -355,24 +418,24 @@ public enum Progression {
                 let capped = max(last.w * 0.8, min(last.w * 0.95, want))
                 let step = ctx.lb ? inc : max(inc, last.w >= 40 ? 2.5 : inc)
                 let down = max(step, (capped / step).rounded(.down) * step)
-                if down < last.w { return Suggestion(action: "reduce", weight: down, fromWeight: last.weight, note: "\(s(down))kg \u{2014} \(s(bestReps)) reps was under the \(s(repLowR))-\(s(repHigh)) range", noteCaps: true) }
+                if down < last.w { return Suggestion(action: "reduce", weight: down, fromWeight: last.weight, note: "\(s(down))kg \u{2014} \(s(bestReps)) reps was under the \(s(repLowR))-\(s(repHigh)) range", noteCaps: true, why: .under(reps: bestReps, by: last.w - down)) }
             }
             if minReps >= repHigh + 3 {
                 let want = last.w * (1 + minReps / 30) / (1 + repHigh / 30)
                 let step = ctx.lb ? inc : max(inc, last.w >= 40 ? 2.5 : inc)
                 let up = (min(last.w * 1.10, want) / step).rounded(.down) * step
-                if up >= last.w + 2 * inc { return Suggestion(action: "add_weight", weight: up, fromWeight: last.weight, note: "\(s(up))kg \u{2014} \(s(minReps)) reps a set was well over the \(s(repHigh)) this range tops out at", noteCaps: true) }
+                if up >= last.w + 2 * inc { return Suggestion(action: "add_weight", weight: up, fromWeight: last.weight, note: "\(s(up))kg \u{2014} \(s(minReps)) reps a set was well over the \(s(repHigh)) this range tops out at", noteCaps: true, why: .over(reps: minReps, to: up)) }
             }
         }
         // A big jump on a light weight: once your reps say the new weight can be done for the bottom of the range.
         if hitTop && last.w > 0 && inc > last.w * incrementMaxShareOfLoad {
             let need = min(lightJumpReps, max(repHigh + 1, (30 * (next / last.w * (1 + repRange(ex, f, L).repLow / 30) - 1)).rounded(.up)))
             if minReps < need {
-                return Suggestion(action: "add_reps", weight: last.weight, note: "Next jump (+\(plus)kg) is big at this load — get \(s(need)) reps on every set first", noteCaps: true)
+                return Suggestion(action: "add_reps", weight: last.weight, note: "Next jump (+\(plus)kg) is big at this load — get \(s(need)) reps on every set first", noteCaps: true, why: .repsFirst(need: need))
             }
         }
         if hitTop {
-            return Suggestion(action: "add_weight", weight: next, fromWeight: last.weight, note: "+\(plus)kg — hit \(s(repHigh)) on every set", noteCaps: true)
+            return Suggestion(action: "add_weight", weight: next, fromWeight: last.weight, note: "+\(plus)kg — hit \(s(repHigh)) on every set", noteCaps: true, why: .top(reps: repHigh, by: next - last.w))
         }
         // RIR fast lane: a main lift logged well past its RIR target was too light.
         if let tapped = loggedRir, last.w > 0, !last.repsPrefilled, !last.wasReintroSet {   // a first week back is told to stop 3 short
@@ -386,11 +449,11 @@ public enum Progression {
             let maxReps = perSet?.max() ?? (last.reps ?? 0)
             if let tgt, rir >= min(rirCap, tgt[1] + rirFastLaneMargin), minReps >= repLowF, maxReps <= repHigh, inc <= last.w * incrementMaxShareOfLoad {
                 return Suggestion(action: "add_weight", weight: next, fromWeight: last.weight,
-                                  note: "+\(plus)kg — \(rir >= rirCap ? s(rirOpenEnded) + "+" : s(rir)) reps left last time", noteCaps: true, fastLane: true)
+                                  note: "+\(plus)kg — \(rir >= rirCap ? s(rirOpenEnded) + "+" : s(rir)) reps left last time", noteCaps: true, fastLane: true, why: .spare(by: next - last.w))
             }
         }
         if effort?.level == "submaximal" {
-            return Suggestion(action: "push_reps", weight: last.weight, note: "Reps in reserve — push toward \(s(repHigh))", noteCaps: true)
+            return Suggestion(action: "push_reps", weight: last.weight, note: "Reps in reserve — push toward \(s(repHigh))", noteCaps: true, why: .pushReps)
         }
         if stalled && last.w > 0 {
             let older = Array(all.prefix(12).dropFirst(same.count))
@@ -399,15 +462,15 @@ public enum Progression {
                 return older[(dip + 1)...].contains { $0.w != 0 && $0.w >= last.w }
             }()
             if beenHere {
-                return Suggestion(action: "stalled", weight: last.weight, note: "Stuck here twice — swap the variation", noteCaps: true)
+                return Suggestion(action: "stalled", weight: last.weight, note: "Stuck here twice — swap the variation", noteCaps: true, why: .stuck(sessions: run, reset: false))
             }
             let reset = JS.round(last.w * (1 - stallResetCut) / inc) * inc
             if reset > 0 && reset < last.w {
-                return Suggestion(action: "reset", weight: reset, fromWeight: last.weight, note: "Stalled \(s(run)) sessions — reset to \(s(reset))kg, build back", noteCaps: true)
+                return Suggestion(action: "reset", weight: reset, fromWeight: last.weight, note: "Stalled \(s(run)) sessions — reset to \(s(reset))kg, build back", noteCaps: true, why: .stuck(sessions: run, reset: true))
             }
         }
-        if stalled { return Suggestion(action: "stalled", weight: last.weight, note: "Stalled \(s(run)) sessions — hold or swap variation", noteCaps: true) }
-        if effort?.level == "near_failure" { return Suggestion(action: "hold", weight: last.weight, note: "Near failure last time — repeat", noteCaps: true) }
-        return Suggestion(action: "add_reps", weight: last.weight, note: "Add reps toward \(s(repHigh))", noteCaps: true)
+        if stalled { return Suggestion(action: "stalled", weight: last.weight, note: "Stalled \(s(run)) sessions — hold or swap variation", noteCaps: true, why: .stuck(sessions: run, reset: false)) }
+        if effort?.level == "near_failure" { return Suggestion(action: "hold", weight: last.weight, note: "Near failure last time — repeat", noteCaps: true, why: .nearFailure) }
+        return Suggestion(action: "add_reps", weight: last.weight, note: "Add reps toward \(s(repHigh))", noteCaps: true, why: .addReps(toward: repHigh))
     }
 }

@@ -708,6 +708,10 @@ struct LogSheetView: View {
                 .accessibilityLabel("Done, " + res.line)
             }
             Text(app.units.dose(l.aim)).studio(12, 500, tracking: 0.36).foregroundStyle(theme.ink).opacity(0.6).fixedSize(horizontal: false, vertical: true).padding(.top, hero != nil ? 19.3 : 17.3)
+            // Where today's weight came from (AppCore WhyLine).
+            if let w = l.whyNow {
+                Text("Why: " + w).studio(12, 500).foregroundStyle(theme.ink).opacity(0.6).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
+            }
             // Last time's sets ("Last time 97.5 kg × 5, 5, 5"); the aim line above has today's change.
             if let lt = l.lastTimeLine {
                 Text(lt).studio(12, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
@@ -1505,7 +1509,8 @@ extension LogSheetView {
         let done = !l.sets.isEmpty && l.sets.allSatisfy(\.done)
         let figure = Figures.bundled.flatMap { LogSheet.liftFigure(l.name, $0) }
         // What the figure may take: the card less its words, its sets and its foot.
-        let words: CGFloat = l.name.count > 17 ? 256 : 218
+        let why: String? = done ? nil : l.whyNow
+        let words: CGFloat = (l.name.count > 17 ? 256 : 218) + (why == nil ? 0 : 19)
         let spare: CGFloat = height - words - CGFloat(l.sets.count) * 51
         return VStack(alignment: .leading, spacing: 0) {
             cardTop(li, s, done)
@@ -1527,6 +1532,8 @@ extension LogSheetView {
                     }
                     // Every set in, the aim has done its work and makes room for the questions.
                     if !done { Text(app.units.dose(l.aim)).studio(12, 500, tracking: 0.2).opacity(0.66).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
+                    // Where today's weight came from (AppCore WhyLine).
+                    if let why { Text("Why: " + why).studio(12, 500).opacity(0.66).fixedSize(horizontal: false, vertical: true).padding(.top, 4) }
                     if let lt = l.lastTimeLine { Text(lt).studio(12, 500).fixedSize(horizontal: false, vertical: true).padding(.top, 4) }
                     VStack(spacing: 0) {
                         ForEach(l.sets.indices, id: \.self) { si in
