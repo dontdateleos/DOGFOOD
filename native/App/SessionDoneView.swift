@@ -44,6 +44,7 @@ struct SessionDoneView: View {
                 buttons.padding(.horizontal, gutter).padding(.bottom, 24)
             }
         }
+        .swipeBack { app.closeSessionDone() }
         .onAppear { start = Date(); Haptics.play(.success) }
         #if DEBUG
         // -PMScreen sharebest: the session's share card, as Share draws it.
