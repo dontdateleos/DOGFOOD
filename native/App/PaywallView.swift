@@ -178,6 +178,8 @@ struct PaywallView: View {
 
     private func emptyState(_ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 12) {
+            // Nothing to show yet (loading, or the App Store could not be reached): the app's head, waiting.
+            BlinkHead(theme: theme, size: 56)
             Text(emptyText).studio(14, 400).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
             if loadFailed {
                 PillButton(title: "Try again", theme: theme) { retry() }

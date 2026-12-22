@@ -236,3 +236,39 @@ struct StudioFoot: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+/// Uptempo's own head (the blue one of the studio's three), blinking now and then: where the app is
+/// waiting or has nothing to show yet. Still with Reduce Motion and in screenshot runs.
+struct BlinkHead: View {
+    let theme: Theme
+    var size: CGFloat = 44
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    /// One blink (160 ms) every 2.6 s.
+    static func eyeScale(at seconds: Double) -> Double {
+        let t = seconds.truncatingRemainder(dividingBy: 2.6)
+        let p = min(1, max(0, (t - 2.2) / 0.16))
+        return 1 - 0.92 * sin(.pi * p)
+    }
+
+    var body: some View {
+        Group {
+            if reduce || MotionShots.still {
+                Canvas { gc, s in Self.draw(&gc, s, theme, 1) }
+            } else {
+                TimelineView(.animation(minimumInterval: 1.0 / 30)) { ctx in
+                    let e = Self.eyeScale(at: ctx.date.timeIntervalSinceReferenceDate)
+                    Canvas { gc, s in Self.draw(&gc, s, theme, e) }
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+
+    private static func draw(_ gc: inout GraphicsContext, _ size: CGSize, _ theme: Theme, _ eye: Double) {
+        guard let head = StudioArt.heads.last else { return }
+        var c = gc
+        c.scaleBy(x: size.width / 512, y: size.height / 512)
+        head.draw(&c, eye: theme.paper, eyeScale: eye, overprint: false)
+    }
+}

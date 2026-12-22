@@ -927,3 +927,7 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   Art: `tools/studio-art.py` writes `native/App/StudioArt.swift` from `tools/art/thinkswim.json` and Space Grotesk
   (outlines, the font is not in the app). Settings' foot: `StudioFoot` (crest, Made by Thinkswim, Brisbane · Est.
   2026, version); shot `settingsfoot`. The launch image is unchanged. Swift app only; not shipped.
+- 2026-12-22 (waiting head): the owner asked for the app's own head where it waits or has nothing to show. `BlinkHead`
+  (StudioSplash.swift, the blue head, one blink every 2.6 s, still with Reduce Motion) replaces the spinner in
+  `BusyOverlay` (Restoring…) and beside Sign in, and sits over the paywall's loading / could-not-load text. No wording
+  changed. Not shipped.

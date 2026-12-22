@@ -637,7 +637,7 @@ struct SettingsView: View {
                     HStack(spacing: 0) {
                         PillButton(title: signingIn ? "Signing in\u{2026}" : "Sign in", theme: theme) { Task { await accountSignIn(create: false) } }
                             .disabled(signingIn)
-                        if signingIn { ProgressView().tint(theme.ink).padding(.leading, 12) }
+                        if signingIn { BlinkHead(theme: theme, size: 30).padding(.leading, 12) }
                         Spacer()
                         Button { Task { await accountSignIn(create: true) } } label: {
                             LinkLabel("Create account").foregroundStyle(theme.ink)
@@ -827,7 +827,7 @@ struct BusyOverlay: View {
         ZStack {
             Color.black.opacity(0.25).ignoresSafeArea()
             VStack(spacing: 12) {
-                ProgressView().tint(theme.ink)
+                BlinkHead(theme: theme, size: 48)
                 Text(text).studio(13, 500).foregroundStyle(theme.ink)
             }
             .padding(.horizontal, 26).padding(.vertical, 20)
