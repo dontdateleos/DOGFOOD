@@ -4,7 +4,7 @@ import AppCore
 
 /* The Uptempo subscription with StoreKit 2 (named SubStore: `Store` is the data module). The
    whole app is paid by subscription after a free trial. Started once at launch
-   (PacemadeApp.init): loads the two products, listens to Transaction.updates for the whole run
+   (UptempoApp.init): loads the two products, listens to Transaction.updates for the whole run
    (renewals, refunds, Ask to Buy approvals, offer codes redeemed in the App Store), and reads
    Transaction.currentEntitlements for an active subscription; read again each time the app comes
    to the front. Every transaction is finished once its entitlement is read; an unverified one

@@ -112,7 +112,7 @@ jobs:
           s = open("project.yml").read()
           s, n = re.subn(r"\n[ \t]*# widget:begin\n.*?\n[ \t]*# widget:end", "", s, flags=re.S)
           assert n == 3, n
-          assert "target: PacemadeWidget" not in s and "PacemadeWidget:" not in s and "application-groups" not in s
+          assert "target: UptempoWidget" not in s and "UptempoWidget:" not in s and "application-groups" not in s
           open("project.yml", "w").write(s)
           PY
             echo "building without the widget (App Group not set up yet)"
@@ -140,7 +140,7 @@ jobs:
           # command line it would reach the Engine package's targets too and stop the build.
           python3 - <<'PY'
           import os, re
-          p = "Pacemade.xcodeproj/project.pbxproj"; s = open(p).read()
+          p = "Uptempo.xcodeproj/project.pbxproj"; s = open(p).read()
           def manual(bundle_id, profile):
               global s
               blocks = [m.group(0) for m in re.finditer(r"\t\t[0-9A-F]{24} /\* Release \*/ = \{\n\t\t\tisa = XCBuildConfiguration;.*?\n\t\t\};", s, re.S)
@@ -160,15 +160,15 @@ jobs:
               manual(os.environ["BUNDLE_ID"] + ".widget", os.environ["ASC_WIDGET_PROFILE_NAME"])
           open(p, "w").write(s)
           PY
-          xcodebuild archive -project Pacemade.xcodeproj -scheme Pacemade -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Pacemade.xcarchive" \
+          xcodebuild archive -project Uptempo.xcodeproj -scheme Uptempo -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Uptempo.xcarchive" \
             DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$BUILD" \
             OTHER_CODE_SIGN_FLAGS="--keychain $DOGFOOD_KEYCHAIN" | tail -60
       - name: Check the archive's version and build number before sending it
         run: |
           BUILD=$((1000 + ${{ github.run_number }}))
           n=0
-          for P in "$RUNNER_TEMP"/Pacemade.xcarchive/Products/Applications/*.app/Info.plist "$RUNNER_TEMP"/Pacemade.xcarchive/Products/Applications/*.app/PlugIns/*.appex/Info.plist; do
+          for P in "$RUNNER_TEMP"/Uptempo.xcarchive/Products/Applications/*.app/Info.plist "$RUNNER_TEMP"/Uptempo.xcarchive/Products/Applications/*.app/PlugIns/*.appex/Info.plist; do
             [ -f "$P" ] || continue; n=$((n+1))
             V=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$P"); B=$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$P")
             echo "$P: $V ($B)"
@@ -199,7 +199,7 @@ jobs:
             <key>uploadSymbols</key><true/>
           </dict></plist>
           PLIST
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Pacemade.xcarchive" \
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Uptempo.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
             -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER" | tail -40

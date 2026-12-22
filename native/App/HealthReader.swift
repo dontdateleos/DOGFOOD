@@ -385,7 +385,7 @@ private final class Reader: @unchecked Sendable {
                      _ group: DispatchGroup, _ done: @escaping (Double?) -> Void) {
         guard let type = HKQuantityType.quantityType(forIdentifier: id) else { return }
         group.enter()
-        // What Pacemade wrote itself (a logged workout's calories) is left out: the app counts its own sessions already.
+        // What Uptempo wrote itself (a logged workout's calories) is left out: the app counts its own sessions already.
         let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
             HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate), notMine])
         // cumulativeSum merges overlapping sources (iPhone + Watch steps) the way the Health app does.
@@ -573,7 +573,7 @@ private final class Reader: @unchecked Sendable {
         store.execute(query)
     }
 
-    /* Anything Pacemade saved itself. Every reader skips it, so a session logged here and sent to Health
+    /* Anything Uptempo saved itself. Every reader skips it, so a session logged here and sent to Health
        never comes back as if a watch had recorded it. */
     private var notMine: NSPredicate {
         NSCompoundPredicate(notPredicateWithSubpredicate: HKQuery.predicateForObjects(from: HKSource.default()))

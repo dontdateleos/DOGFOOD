@@ -1,18 +1,17 @@
-# Uptempo, the Swift app. XcodeGen makes Pacemade.xcodeproj from this file, so the project file
+# Uptempo, the Swift app. XcodeGen makes Uptempo.xcodeproj from this file, so the project file
 # is generated, never hand-merged:  cd native && xcodegen generate
 #
 # It REPLACES the current Capacitor app (ios/App) on TestFlight, under the same id,
 # com.touringgroup.dogfood, and on its first launch imports that app's data from WebKit's files
 # (AppModel.init; the old files are only read, so an older build still finds them).
 #
-# The app shows as Uptempo (CFBundleDisplayName). The targets, the scheme, Pacemade.xcodeproj and
-# Pacemade.app keep the name they had when the app was called Pacemade: the workflows build them by
-# that name, and nobody sees it.
+# The targets, the scheme, Uptempo.xcodeproj and Uptempo.app carry the app's name; the bundle id, the
+# app group and the Keychain service keep the old one (changing those would sign everyone out).
 #
 # Two targets:
-#   Pacemade        the app (App/, Shared/, Support/; the icon and launch image are the current
+#   Uptempo        the app (App/, Shared/, Support/; the icon and launch image are the current
 #                   app's, from ../ios/App/App/Assets.xcassets)
-#   PacemadeWidget  the widget extension, com.touringgroup.dogfood.widget: the Charge on the lock
+#   UptempoWidget  the widget extension, com.touringgroup.dogfood.widget: the Charge on the lock
 #                   and home screens, and the session's Live Activity (lock screen and Dynamic
 #                   Island). It reads what the app writes through the App Group
 #                   group.com.touringgroup.dogfood.
@@ -20,7 +19,7 @@
 # deletes them before generating the project when the App Group is not set up on both ids yet
 # (DOGFOOD_WIDGET=0), so the app builds alone, without the group entitlement, as testflight.yml
 # does for the current app.
-name: Pacemade
+name: Uptempo
 options:
   bundleIdPrefix: com.touringgroup
   deploymentTarget:
@@ -39,7 +38,7 @@ settings:
     # The TestFlight workflow sets the build number (1000 + its run number).
     CURRENT_PROJECT_VERSION: "1"
 targets:
-  Pacemade:
+  Uptempo:
     type: application
     platform: iOS
     # Run from Xcode, the simulator sells the Uptempo subscription from this StoreKit file (both products,
@@ -73,17 +72,17 @@ targets:
       - package: Engine
         product: AppCore
       # widget:begin
-      - target: PacemadeWidget
+      - target: UptempoWidget
       # widget:end
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.touringgroup.dogfood
-        PRODUCT_NAME: Pacemade
+        PRODUCT_NAME: Uptempo
         TARGETED_DEVICE_FAMILY: "1"
         ENABLE_PREVIEWS: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
-      path: Pacemade-Info.plist
+      path: Uptempo-Info.plist
       properties:
         CFBundleDisplayName: "Uptempo"
         # XcodeGen writes 1.0 and 1 unless told: take the build settings, so the upload carries
@@ -127,7 +126,7 @@ targets:
         # Account backup (the same account as the old app's): on, on the owner's word (2026-12-19).
         PMBackupOn: true
     entitlements:
-      path: Pacemade.entitlements
+      path: Uptempo.entitlements
       properties:
         com.apple.developer.healthkit: true
         com.apple.developer.healthkit.access: []
@@ -147,22 +146,22 @@ targets:
         script: |
           cp "$SRCROOT/../spec/backup-sample.json" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/backup-sample.json"
   # Real taps on the simulator (XCUITest), run by CI's taps job through the TapCheck scheme only;
-  # the Pacemade scheme and the release builds do not build it.
-  PacemadeUITests:
+  # the Uptempo scheme and the release builds do not build it.
+  UptempoUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
       - path: UITests
     dependencies:
-      - target: Pacemade
+      - target: Uptempo
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.touringgroup.dogfood.uitests
-        TEST_TARGET_NAME: Pacemade
+        TEST_TARGET_NAME: Uptempo
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGNING_ALLOWED: NO
   # widget:begin
-  PacemadeWidget:
+  UptempoWidget:
     type: app-extension
     platform: iOS
     sources:
@@ -173,11 +172,11 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.touringgroup.dogfood.widget
-        PRODUCT_NAME: PacemadeWidget
+        PRODUCT_NAME: UptempoWidget
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
     info:
-      path: PacemadeWidget-Info.plist
+      path: UptempoWidget-Info.plist
       properties:
         CFBundleDisplayName: "Uptempo"
         # XcodeGen writes 1.0 and 1 unless told: take the build settings, so the upload carries
@@ -187,7 +186,7 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     entitlements:
-      path: PacemadeWidget.entitlements
+      path: UptempoWidget.entitlements
       properties:
         com.apple.security.application-groups:
           - group.com.touringgroup.dogfood
@@ -196,9 +195,9 @@ schemes:
   TapCheck:
     build:
       targets:
-        Pacemade: all
-        PacemadeUITests: [test]
+        Uptempo: all
+        UptempoUITests: [test]
     test:
       config: Debug
       targets:
-        - PacemadeUITests
+        - UptempoUITests
