@@ -202,19 +202,20 @@ final class SessionDoneTests: XCTestCase {
     }
 }
 
-/* How to: the cues, the mistake and the library's note, as the current app's lfTipsFor gives them. */
+/* How to: each library lift's own words, the fault as one line and the library's note. */
 final class HowToTests: XCTestCase {
     func testTips() {
         let c = TrainTests.content
         let sq = HowTo(name: "Back Squat", content: c)
         XCTAssertEqual(sq.title, "How to \u{00B7} Back Squat")
-        XCTAssertEqual(sq.cues.first, "Feet about shoulder width, toes slightly out.")
+        XCTAssertEqual(sq.cueTexts.first, "Bar on the upper back. Big breath in and brace before you move.")
+        XCTAssertEqual(sq.cues.map(\.phase), [.setup, .down, .up])
         XCTAssertNil(sq.why)
-        XCTAssertEqual(HowTo(name: "Barbell Row", content: c).bad, "Swinging the body to move the weight.")
+        XCTAssertEqual(HowTo(name: "Barbell Row", content: c).bad, "Standing up with each rep.")
         let mb = HowTo(name: "Medicine Ball Rotational Throw", content: c)
-        XCTAssertEqual(mb.cues.first, "Ribs down, pelvis tucked.")
+        XCTAssertEqual(mb.cueTexts.first, "Stand side on to a wall with the ball at the back hip.")
         XCTAssertTrue(mb.why?.hasPrefix("The only rotational power movement in th") ?? false)
-        XCTAssertEqual(HowTo(name: "90/90 External Rotation", content: c).cues.first, "Light enough to control the whole range.")
+        XCTAssertEqual(HowTo(name: "90/90 External Rotation", content: c).wordsId, "ninety_ninety_external_rotation")
         XCTAssertTrue(HowTo(name: "Goblet Squat", content: c).why?.hasPrefix("Front-loaded squat pattern") ?? false)
     }
 }

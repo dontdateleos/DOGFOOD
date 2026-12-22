@@ -84,7 +84,7 @@ struct HowToSheet: View {
                             .padding(.top, 2).padding(.bottom, 10)
                     }
                     VStack(alignment: .leading, spacing: 10) {
-                        ForEach(t.cues, id: \.self) { c in
+                        ForEach(t.cueTexts, id: \.self) { c in
                             HStack(alignment: .firstTextBaseline, spacing: 10) {
                                 Text("\u{2022}").studio(15, 400)
                                 Text(app.units.text(c)).studio(15, 400).lineSpacing(7.5).fixedSize(horizontal: false, vertical: true)

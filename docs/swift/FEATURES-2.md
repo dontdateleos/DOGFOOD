@@ -111,3 +111,29 @@ answer files still pass.
 
 `-PMScreen` names, on made-up records (`PlanDemo`): `replanpreview`, `lockedday`, `daylengths`,
 `racecountdown`, `afterrace`, `longrun`.
+
+## How to: words per lift
+
+Every lift in the library (254) has its own How-to words, keyed by exercise id, in
+`native/Engine/Sources/AppCore/HowToWords*.swift` (one file per group: legs and jumps, hinges, pushes, pulls,
+core and carries, arms and shoulders, lower leg, feet, hips, neck and running). 249 entries are written for
+the lift itself; five ids are the same lift under a second id and share an entry (`HowToWords.alias`).
+
+- An entry holds: three cues (set-up, first half, return), the most common fault (name, fix, cause, the joint
+  to ring), up to three set-up notes tied to a joint and one set-up line, three "held" lines for the start,
+  middle and end of the move, the breath for each phase with one line, and a look-for per view. A front
+  look-for exists only for squats, hinges, lunges and the standing presses.
+- `HowTo(name:content:)` takes the lift whose library name matches exactly, else the usual name guess. A
+  library lift with no entry, or a name the library does not know, falls back to its movement family
+  (`HowToWords.families`), then to the words any lift takes. `wordsId` says which entry was used.
+- "Down" in `HowTo.Phase` is the first half of the figure's loop, whichever way the lift goes, so each entry
+  also carries `phaseLabels` ("Set up", then Down/Up, Up/Down, Out/Back, Pull/Return or Hold/Finish) and
+  `ends` for the two ends of the track.
+- `HowTo.phase(k:returning:)`: set-up while k is under 0.1, then the first half going out and the return
+  coming back. `HowTo.heldIndex(k:)`: 0 under 0.25, 1 under 0.75, else 2.
+- Breathing: brace and hold only on the heavy strength and power lifts. Holds, carries and control drills
+  breathe steadily and never hold.
+- These words are native only. The web app's nine family tips are the fallback table, reworded to the new
+  shape.
+- Tests: `HowToWordsTests` (every id has words, the shape and length limits, no shared cue sets, front only
+  where it teaches, no breath holding on holds).
