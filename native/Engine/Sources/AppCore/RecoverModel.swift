@@ -95,7 +95,7 @@ public struct RecoverScreen {
             let band = readings.sessionDone ? Band.Mark(k: "early", label: "Session done") : Band.of(charge, early: readings.early, target: false)
             return Hero(title: "Charge", figure: charge.map { "\(JS.str($0)) / 100" } ?? "Not set", button: charge != nil ? "See why" : "Check in", band: band)
         case .sleep:
-            return Hero(title: "Sleep", figure: last > 0 ? hm(last) : "Not logged", button: last > 0 ? "Edit night" : health ? "Check in" : "Connect",
+            return Hero(title: "Sleep", figure: last > 0 ? hm(last) : "Not logged", button: last > 0 ? "Edit night" : "Check in",
                         band: Band.of(pillars.sleep, early: false, target: true))
         }
     }

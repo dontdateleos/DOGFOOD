@@ -621,10 +621,12 @@ struct CheckInView: View {
     @Environment(AppModel.self) private var app
     let editNight: Bool
     @State private var manual = false
-    @State private var hours = ""
-    @State private var wake = ""
+    /// Minutes past midnight; `moved` once one of them was changed.
+    @State private var bed: Int? = nil
+    @State private var wake: Int? = nil
+    @State private var moved = false
     @State private var rhr = ""
-    @State private var touched: Set<String> = []
+    @State private var rhrTyped = false
     @State private var tapped: [String: String] = [:]
     @State private var nightChanged = false
     /// Done counts today first: the day count rolls up and pops, the row swells, then it saves.
@@ -687,7 +689,7 @@ struct CheckInView: View {
                     .padding(.top, 5)
                     Button { done(m) } label: {
                         Text("DONE").studio(11.5, 500, tracking: 2.3).foregroundStyle(theme.paper)
-                            .frame(maxWidth: .infinity).frame(height: 40).background(Capsule().fill(theme.ink))
+                            .frame(maxWidth: .infinity).frame(height: 54).background(Capsule().fill(theme.ink))
                     }
                     .buttonStyle(.studio).accessibilityLabel("Done").padding(.top, 22)
                     Spacer(minLength: 60)
@@ -767,47 +769,69 @@ struct CheckInView: View {
                     .studio(13, 400).foregroundStyle(theme.dim).padding(.top, 8)
                 if !health.connected {
                     PillButton(title: "Connect Apple Health", theme: theme, size: .compact) {
-                        Task { await health.connect(); await health.sync(app) }
+                        Task { await health.connectAndRead(app) }
                     }
                     .padding(.top, 10)
                 }
             }
-            if !(manual || editNight) {
-                Button { manual = true; prefill(m) } label: {
-                    Text("Type it in instead").studio(13, 500).foregroundStyle(theme.ink)
+            if !(manual || editNight || !health.connected) {
+                Button { manual = true } label: {
+                    Text("Put it in yourself").studio(13, 500).foregroundStyle(theme.ink)
                         .padding(.horizontal, 14).frame(height: 34).overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
+                        .padding(.vertical, 5).contentShape(Rectangle()).padding(.vertical, -5)
                 }
                 .buttonStyle(.studio).padding(.top, 10)
             } else {
-                HStack(spacing: 10) {
-                    nightField($hours, "7:30", "hours", "durationHrs", .numbersAndPunctuation, theme)
-                    nightField($wake, "06:45", "woke", "wakeClock", .numbersAndPunctuation, theme)
-                    nightField($rhr, "52", "rhr", "restingHR", .numberPad, theme)
+                let t = m.times, b = bed ?? t.bed, w = wake ?? t.wake
+                VStack(spacing: 0) {
+                    timeRow("Asleep", b, theme) { bed = $0; moved = true }
+                    Rectangle().fill(theme.line).frame(height: 1)
+                    timeRow("Woke", w, theme) { wake = $0; moved = true }
+                    Rectangle().fill(theme.line).frame(height: 1)
+                    HStack {
+                        Text("Resting heart rate").studio(15, 500).foregroundStyle(theme.ink)
+                        Spacer(minLength: 8)
+                        TextField("", text: $rhr, prompt: Text(m.entry?.number("restingHR").map(JS.str) ?? "Optional").foregroundColor(theme.ink.opacity(0.45)))
+                            .font(Inter.font(16, 500)).foregroundStyle(theme.ink).keyboardType(.numberPad).multilineTextAlignment(.trailing).frame(width: 90)
+                            .onChange(of: rhr) { rhrTyped = !rhr.isEmpty }
+                            .accessibilityLabel("Resting heart rate, beats a minute")
+                    }
+                    .frame(minHeight: 50)
                 }
-                .padding(.top, 10)
-                .onAppear { if hours.isEmpty && wake.isEmpty && rhr.isEmpty { prefill(m) } }
-                if m.usualWake == nil && !editNight {
-                    Text("Your wake time sets your sleep rhythm.").studio(12, 400).foregroundStyle(theme.dim).padding(.top, 6)
+                .padding(.top, 8)
+                Group {
+                    // Left alone, an edited night keeps the hours it has (Health takes off the time awake).
+                    if editNight, !moved, let h = m.entry?.number("durationHrs") { Text(MorningCheckIn.hm(h) + " asleep") }
+                    else if let h = MorningCheckIn.hours(bed: b, wake: w) { Text(MorningCheckIn.hm(h) + (moved ? "" : ", your usual night")) }
+                    else { Text("That is under 1 hour or over 16. Check the two times.").foregroundStyle(theme.bad) }
+                }
+                .studio(13, 500).foregroundStyle(theme.ink).padding(.top, 6)
+                if editNight, m.entry?.number("durationHrs") != nil {
+                    Button { removeNight() } label: { LinkLabel("Remove this night").foregroundStyle(theme.ink) }.buttonStyle(.studio).padding(.top, 14)
                 }
             }
         }
     }
-    private func nightField(_ t: Binding<String>, _ ph: String, _ unit: String, _ f: String, _ kb: UIKeyboardType, _ theme: Theme) -> some View {
-        HStack(spacing: 4) {
-            TextField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.32)))
-                .font(Inter.font(16, 500)).foregroundStyle(theme.ink).keyboardType(kb)
-                .onChange(of: t.wrappedValue) { touched.insert(f) }
-            Text(unit).studio(11, 500).foregroundStyle(theme.dim)
+    private func timeRow(_ t: String, _ m: Int, _ theme: Theme, _ set: @escaping (Int) -> Void) -> some View {
+        HStack {
+            Text(t).studio(15, 500).foregroundStyle(theme.ink).accessibilityHidden(true)
+            Spacer(minLength: 8)
+            DatePicker(t, selection: Binding(get: { Self.time(m) }, set: { d in
+                let c = Self.utc.dateComponents([.hour, .minute], from: d); set((c.hour ?? 0) * 60 + (c.minute ?? 0))
+            }), displayedComponents: .hourAndMinute)
+            .labelsHidden().tint(theme.ink).environment(\.timeZone, Self.utc.timeZone).environment(\.calendar, Self.utc)
         }
-        .padding(.horizontal, 10).frame(height: 40)
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(theme.line, lineWidth: 1))
+        .frame(minHeight: 50)
     }
-    private func prefill(_ m: MorningCheckIn) {
-        let e = m.entry
-        if editNight, let h = e?.number("durationHrs") { hours = MorningCheckIn.hmField(h) } else if let h = m.usualHours { hours = MorningCheckIn.hmField(h) }
-        if editNight, let w = e?.string("wakeClock") { wake = w } else if let w = m.usualWake { wake = w }
-        if editNight, let r = e?.number("restingHR") { rhr = JS.str(r) }
-        touched = []
+    /// A clock time with no day and no zone.
+    private static let utc: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }()
+    private static func time(_ m: Int) -> Date { Date(timeIntervalSince1970: Double(m) * 60) }
+
+    private func removeNight() {
+        let key = "entry:\(app.day.today)", old = app.records[key]
+        app.write([MorningCheckIn.set(MorningCheckIn.noNight, records: app.records, today: app.day.today)])
+        app.sheet = nil
+        app.showToast("Night removed.", undo: { [app] in app.write([(key: key, value: old)]) })
     }
     /// The day count's pop: .7, then 1.06 at 55 % (the Studio clamp of 1.25), then rest.
     private func streakPop(_ k: Double) -> Double {
@@ -830,13 +854,12 @@ struct CheckInView: View {
         }
         save(m)
     }
+    private func nightShown(_ m: MorningCheckIn) -> Bool { m.askNight && (manual || editNight || !HealthReader.shared.connected) }
     private func save(_ m: MorningCheckIn) {
         var fields: [(String, String?)] = []
-        if m.askNight && (manual || editNight) {
-            let guessed = !touched.contains("durationHrs") && !editNight
-            if let h = MorningCheckIn.hoursValue(hours) { fields.append(("durationHrs", h)); fields.append(("sleepEst", guessed ? "1" : nil)) }
-            if !wake.isEmpty { fields.append(("wakeClock", wake)) }
-            if let r = Double(rhr) { fields.append(("restingHR", JS.str(r))) }
+        if nightShown(m) {
+            let t = m.times
+            fields = m.night(bed: bed ?? t.bed, wake: wake ?? t.wake, changed: moved, rhr: rhrTyped ? rhr : nil, editing: editNight)
         }
         for f in ["alcohol", "unwell"] { fields.append((f, tapped[f] ?? m.picked(f))) }
         app.write([MorningCheckIn.set(fields, records: app.records, today: app.day.today),
@@ -851,7 +874,15 @@ struct CheckInView: View {
             }
         }
     }
+    /// × keeps what you put in: only what you left alone is dropped.
     private func close() {
+        let m = MorningCheckIn(day: app.day, records: app.records, content: app.content, editNight: editNight)
+        if nightShown(m), moved || rhrTyped {
+            let t = m.times
+            // editing: nothing untouched is written, so no guess is saved by closing.
+            let f = m.night(bed: bed ?? t.bed, wake: wake ?? t.wake, changed: moved, rhr: rhrTyped ? rhr : nil, editing: true)
+            if !f.isEmpty { app.write([MorningCheckIn.set(f, records: app.records, today: app.day.today)]) }
+        }
         app.write([MorningCheckIn.asked(today: app.day.today, nowMs: Date().timeIntervalSince1970 * 1000)])
         app.sheet = nil
     }

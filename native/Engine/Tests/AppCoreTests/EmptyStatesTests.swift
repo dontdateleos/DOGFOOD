@@ -38,7 +38,7 @@ final class EmptyStatesTests: XCTestCase {
     func testRecoverWithNothingLogged() {
         let s = RecoverScreen(day: Self.day, records: RecordBag(), content: RecoverFuelTests.content)
         // Sleep without Apple Health: where it comes from, and Connect.
-        XCTAssertEqual(s.hero(.sleep, health: false).button, "Connect")
+        XCTAssertEqual(s.hero(.sleep, health: false).button, "Check in", "the check-in itself offers Apple Health")
         XCTAssertEqual(s.insight(.sleep, health: false), "From Apple Health each morning. Connect, or check in.")
         XCTAssertEqual(s.hero(.sleep).button, "Check in")
         XCTAssertEqual(s.insight(.charge, health: false), "Charge starts after 3 mornings with sleep. 0 of 3 so far: check back Friday.")

@@ -32,7 +32,9 @@ import AppCore
 struct Launch {
     struct Clock {
         var fixed: Date?
-        var timeZone: TimeZone
+        /// Set by a test or a screenshot; else the phone's, read each time so a flight changes it.
+        var fixedZone: TimeZone? = nil
+        var timeZone: TimeZone { fixedZone ?? .current }
         var now: Date { fixed ?? Date() }
         var day: AppDay { AppDay.current(now, timeZone: timeZone) }
     }
@@ -40,7 +42,7 @@ struct Launch {
     var inMemory = false
     var theme: StudioMode? = nil
     var screen: String? = nil
-    var clock = Clock(fixed: nil, timeZone: .current)
+    var clock = Clock(fixed: nil)
     /// The subscription gate skipped (never in Release).
     var unlocked = false
     /// -PMScreen paywall: the gate shut, for the locked paywall's screenshot.
@@ -53,7 +55,7 @@ struct Launch {
         l.inMemory = d.bool(forKey: "PMInMemory")
         l.theme = d.string(forKey: "PMTheme").flatMap(StudioMode.init(rawValue:))
         l.screen = d.string(forKey: "PMScreen")
-        if let tz = d.string(forKey: "PMTimeZone").flatMap(TimeZone.init(identifier:)) { l.clock.timeZone = tz }
+        if let tz = d.string(forKey: "PMTimeZone").flatMap(TimeZone.init(identifier:)) { l.clock.fixedZone = tz }
         if let s = d.string(forKey: "PMNow") { l.clock.fixed = ISO8601DateFormatter().date(from: s) }
         let shotRun = l.screen != nil || l.sample || l.inMemory
         l.unlocked = d.object(forKey: "PMUnlocked") != nil ? d.bool(forKey: "PMUnlocked") : shotRun

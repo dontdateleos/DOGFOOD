@@ -47,6 +47,13 @@ final class HealthReader {
         } catch { message = error.localizedDescription }
     }
 
+    /// Connect from a tab or the check-in: the first read, and what went wrong if it did.
+    func connectAndRead(_ app: AppModel) async {
+        await connect()
+        if connected { await sync(app, days: 30) }
+        if let m = message { app.showToast(m) }
+    }
+
     /// Bumped when a new type is read or written (the old app's NATIVE_HEALTH_AUTH_V, 8: writes
     /// workouts): a connected phone is asked again once, so the new type is offered.
     static let authVersion = "8"
@@ -56,6 +63,7 @@ final class HealthReader {
     }
 
     /// Reads the last `days` days and merges them in. What to say, if anything.
+    /// 30 on connecting: every average starts from a full month.
     @discardableResult
     func sync(_ app: AppModel, days: Int = 14) async -> String? {
         // Never into sample data: Clear would take real nights away with it.
@@ -369,6 +377,13 @@ private final class Reader: @unchecked Sendable {
                     let span = (max(s.startDate, start), min(s.endDate, end))
                     if span.0 >= span.1 { continue }
                     parts[s.value, default: []].append(span)
+                }
+                // The night's own stretch: a nap after it (or before) is left out of every figure.
+                let zero = start.addingTimeInterval(6 * 3600).timeIntervalSince1970
+                let all = [1, 3, 4, 5].flatMap { v in parts[v] ?? [] }
+                let kept = HealthMerge.night(all.map { ($0.0.timeIntervalSince1970 - zero, $0.1.timeIntervalSince1970 - zero) })
+                if let a = kept.map(\.0).min(), let b = kept.map(\.1).max() {
+                    parts = parts.mapValues { $0.filter { $0.1.timeIntervalSince1970 - zero > a && $0.0.timeIntervalSince1970 - zero < b } }
                 }
                 let asleep = [1, 3, 4, 5].flatMap { v in parts[v] ?? [] }
                 let secs = Reader.unionSeconds(asleep)

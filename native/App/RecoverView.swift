@@ -113,7 +113,7 @@ struct RecoverView: View {
                 case "Check in", "Done today": app.sheet = .checkin(editNight: false)
                 case "Connect":
                     // The Health permission sheet, then a first read.
-                    Task { await HealthReader.shared.connect(); await HealthReader.shared.sync(app) }
+                    Task { await HealthReader.shared.connectAndRead(app) }
                 default: break
                 }
             }

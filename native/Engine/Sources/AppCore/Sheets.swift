@@ -503,13 +503,47 @@ public struct MorningCheckIn {
         }
         return Double(t.replacingOccurrences(of: ",", with: ".")).map(JS.str)
     }
+    /// Minutes past midnight, from "06:45".
+    public static func minutes(_ s: String?) -> Int? {
+        let p = (s ?? "").split(separator: ":").compactMap { Int($0) }
+        guard p.count >= 2, (0..<24).contains(p[0]), (0..<60).contains(p[1]) else { return nil }
+        return p[0] * 60 + p[1]
+    }
+    public static func clock(_ m: Int) -> String { String(format: "%02d:%02d", (m % 1440 + 1440) % 1440 / 60, (m % 60 + 60) % 60) }
+    /// Hours between the two times, over midnight or not; nil when no night is that long or short.
+    public static func hours(bed: Int, wake: Int) -> Double? {
+        let m = ((wake - bed) % 1440 + 1440) % 1440
+        return (60...960).contains(m) ? Double(m) / 60 : nil
+    }
+    /// The times the check-in opens on: what the night holds, else your usual, else 22:30 to 06:30.
+    public var times: (bed: Int, wake: Int) {
+        let own = askNight && !( entry?["durationHrs"] == nil || entry?["durationHrs"] == .null)
+        let wake = (own ? Self.minutes(entry?.string("wakeClock")) : nil) ?? Self.minutes(usualWake) ?? 390
+        if own, let b = Self.minutes(entry?.string("bedClock")) { return (b, wake) }
+        let h = (own ? entry?.number("durationHrs") : nil) ?? usualHours ?? 8
+        return (((wake - Int(JS.round(h * 60))) % 1440 + 1440) % 1440, wake)
+    }
+    /// What the times and the resting heart rate save. `changed`: a time was moved. Untouched, a new
+    /// night is your usual one, marked as a guess; an edited one stays exactly as it was.
+    public func night(bed: Int, wake: Int, changed: Bool, rhr: String?, editing: Bool) -> [(String, String?)] {
+        var out: [(String, String?)] = []
+        if changed, let h = Self.hours(bed: bed, wake: wake) {
+            out = [("durationHrs", JS.str(h)), ("sleepEst", nil), ("bedClock", Self.clock(bed)), ("wakeClock", Self.clock(wake))]
+        } else if !changed, !editing, let h = Self.hours(bed: bed, wake: wake) {
+            out = [("durationHrs", JS.str(h)), ("sleepEst", "1"), ("wakeClock", Self.clock(wake))]
+        }
+        if let r = rhr.flatMap(Double.init), (25...130).contains(r) { out.append(("restingHR", JS.str(r))) }
+        return out
+    }
+    /// Takes a night typed by mistake away.
+    public static let noNight: [(String, String?)] = [("durationHrs", nil), ("sleepEst", nil), ("bedClock", nil), ("wakeClock", nil)]
     public static func hm(_ h: Double) -> String { let m = Int(JS.round(h * 60)); return "\(m / 60) h" + (m % 60 != 0 ? " " + String(format: "%02d", m % 60) : "") }
 
     /// setMorningContext: one field of today's entry (wakeClock as text, the rest as numbers; nil deletes).
     public static func set(_ fields: [(String, String?)], records: RecordBag, today: String) -> RecordWrite {
         var e = records.object("entry:\(today)") ?? JSONObject([("date", .string(today)), ("disagreements", .array([]))])
         for (f, v) in fields {
-            if let v, v != "" { e[f] = f == "wakeClock" ? .string(v) : .number(Double(v) ?? .nan) } else { e[f] = nil }
+            if let v, v != "" { e[f] = f == "wakeClock" || f == "bedClock" ? .string(v) : .number(Double(v) ?? .nan) } else { e[f] = nil }
         }
         e["date"] = .string(today)
         return ("entry:\(today)", .object(e))
