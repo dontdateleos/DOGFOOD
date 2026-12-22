@@ -241,4 +241,144 @@ final class CloudBackupTests: XCTestCase {
         XCTAssertEqual(st.ts["training:2026-06-15:1"], .init(1_782_000_000_000, false))
         XCTAssertEqual(st.ts["training:2026-06-14:1"], .init(1_781_450_000_000, false))
     }
+
+    // A time more than a day ahead is not believed, going up or coming down.
+    func testFutureTimes() {
+        let now = 1_782_000_000_000.0, day = 86_400_000.0
+        let recs = RecordBag([(key: "entry:2026-06-15", value: obj(#"{"date":"2026-06-15","sleep":7}"#)),
+                              (key: "entry:2026-06-16", value: obj(#"{"date":"2026-06-16","sleep":6}"#))])
+        var st = CloudBackup.State()
+        st.ts["entry:2026-06-15"] = .init(now + 400 * day, false)     // a clock set a year ahead
+        st.ts["entry:2026-06-16"] = .init(now + day / 2, false)       // within a day: left alone
+        let rows = st.dirtyRows(recs, uid: "u-1", nowMs: now)
+        XCTAssertEqual(rows.map { $0.string("updated_at") }, [CloudBackup.iso(now), CloudBackup.iso(now + day / 2)])
+        XCTAssertEqual(st.ts["entry:2026-06-15"], .init(now, false))
+
+        // Coming down: a row dated next year counts as dated now, so the next edit here wins.
+        var st2 = CloudBackup.State()
+        st2.ts["entry:2026-06-15"] = .init(now - 5_000, false)
+        let ahead = CloudBackup.Row(k: "entry:2026-06-15", v: #"{"date":"2026-06-15","sleep":1}"#, deleted: false, updatedAt: CloudBackup.iso(now + 400 * day), syncedAt: "a")
+        let w = st2.pull([ahead], records: recs, nowMs: now)
+        XCTAssertEqual(w.map(\.key), ["entry:2026-06-15"])
+        XCTAssertEqual(st2.ts["entry:2026-06-15"], .init(now, false))
+        var later = st2
+        later.note(["entry:2026-06-15"], before: recs, after: RecordBag([(key: "entry:2026-06-15", value: obj(#"{"date":"2026-06-15","sleep":8}"#))]), nowMs: now + 60_000)
+        XCTAssertEqual(later.ts["entry:2026-06-15"], .init(now + 60_000, false))
+        // Pulled again, it loses to that edit.
+        var bag = recs
+        XCTAssertNil(later.apply(ahead, to: &bag, nowMs: now + 30_000))
+        // An edit made here after "now" is not overwritten by the row dated ahead.
+        var st3 = CloudBackup.State()
+        st3.ts["entry:2026-06-15"] = .init(now, false)
+        XCTAssertTrue(st3.pull([ahead], records: recs, nowMs: now).isEmpty)
+        // Less than a day ahead (two clocks a little apart) is taken as it is.
+        var st4 = CloudBackup.State()
+        let soon = CloudBackup.Row(k: "entry:2026-06-15", v: "x", deleted: false, updatedAt: CloudBackup.iso(now + day / 2))
+        _ = st4.pull([soon], records: recs, nowMs: now)
+        XCTAssertEqual(st4.ts["entry:2026-06-15"], .init(now + day / 2, false))
+    }
+
+    func testMassDeleteRule() {
+        XCTAssertFalse(CloudBackup.massDelete(25, of: 1_000))
+        XCTAssertTrue(CloudBackup.massDelete(26, of: 1_000))
+        XCTAssertTrue(CloudBackup.massDelete(26, of: 100_000))
+        XCTAssertFalse(CloudBackup.massDelete(9, of: 12))          // a few deletes in a small store pass
+        XCTAssertTrue(CloudBackup.massDelete(10, of: 49))
+        XCTAssertFalse(CloudBackup.massDelete(10, of: 50))         // exactly a fifth passes
+        XCTAssertFalse(CloudBackup.massDelete(0, of: 0))
+        XCTAssertEqual(CloudBackup.heldWords(1), "Your account has deleted 1 record that is still on this phone. Nothing was removed here. Tap Back up now to remove them.")
+        XCTAssertTrue(CloudBackup.heldWords(40).hasPrefix("Your account has deleted 40 records that are still on this phone."))
+    }
+
+    private func days(_ n: Int) -> [String] { (1...n).map { String(format: "entry:2026-%02d-%02d", 1 + ($0 - 1) / 28, 1 + ($0 - 1) % 28) } }
+
+    // Too many deletes in one pull are not made: they wait, everything else goes on.
+    func testMassDeleteWaits() {
+        let keys = days(60)
+        let recs = RecordBag(keys.map { (key: $0, value: obj(#"{"sleep":7}"#)) })
+        let now = 1_782_000_000_000.0
+        var rows = keys.prefix(30).enumerated().map { CloudBackup.Row(k: $0.element, v: nil, deleted: true, updatedAt: CloudBackup.iso(now - 1_000), syncedAt: String(format: "s%03d", $0.offset)) }
+        rows.append(CloudBackup.Row(k: keys[59], v: #"{"sleep":5}"#, deleted: false, updatedAt: CloudBackup.iso(now - 1_000), syncedAt: "s900"))
+        var st = CloudBackup.State()
+        st.uid = "u-1"; st.pushedAt = now - 10_000
+        st.ts[keys[0]] = .init(now - 5_000, false)                 // edited here, before the account's delete
+        let w = st.pull(rows, records: recs, nowMs: now, guardDeletes: true)
+        XCTAssertEqual(w.map(\.key), [keys[59]])                    // the edit from the other phone still lands
+        XCTAssertNotNil(w[0].value)
+        XCTAssertEqual(st.heldCount, 30)
+        XCTAssertEqual(st.pulledAt, "s900")
+        XCTAssertEqual(st.ts[keys[0]], .init(now - 5_000, false))  // no stamp moved for a delete not made
+        // The copy here does not go back up over the account's delete while it waits.
+        XCTAssertFalse(st.dirtyRows(recs, uid: "u-1", nowMs: now).contains { $0.string("k") == keys[0] })
+
+        // Still waiting on the next pass, with nothing new pulled.
+        var again = st
+        XCTAssertTrue(again.pull([], records: w.reduce(into: recs) { $0.set($1.key, $1.value) }, nowMs: now + 1, guardDeletes: true).isEmpty)
+        XCTAssertEqual(again.heldCount, 30)
+
+        // An edit here after the delete takes that key off the list, and it goes up.
+        var edited = st
+        var bag = recs; bag.set(keys[1], obj(#"{"sleep":9}"#))
+        edited.note([keys[1]], before: recs, after: bag, nowMs: now + 5_000)
+        XCTAssertTrue(edited.dirtyRows(bag, uid: "u-1", nowMs: now + 6_000).contains { $0.string("k") == keys[1] && $0["deleted"] == .bool(false) })
+        _ = edited.pull([], records: bag, nowMs: now + 6_000, guardDeletes: true)
+        XCTAssertEqual(edited.heldCount, 29)
+        XCTAssertNil(edited.held?[keys[1]])
+
+        // Written again on the account: off the list.
+        var back = st
+        _ = back.pull([CloudBackup.Row(k: keys[2], v: #"{"sleep":7}"#, deleted: false, updatedAt: CloudBackup.iso(now + 100), syncedAt: "s950")],
+                      records: recs, nowMs: now + 200, guardDeletes: true)
+        XCTAssertEqual(back.heldCount, 29)
+
+        // Back up now, after a copy was kept: the deletes are made.
+        var go = st
+        let d = go.pull([], records: recs, nowMs: now + 10, guardDeletes: true, confirmed: true)
+        XCTAssertEqual(d.count, 30)
+        XCTAssertTrue(d.allSatisfy { $0.value == nil })
+        XCTAssertEqual(Set(d.map(\.key)), Set(keys.prefix(30)))
+        XCTAssertNil(go.held)
+        XCTAssertEqual(go.ts[keys[5]], .init(now - 1_000, true))
+
+        // The list survives being saved, and signing out forgets it.
+        let saved = try! JSONDecoder().decode(CloudBackup.State.self, from: JSONEncoder().encode(st))
+        XCTAssertEqual(saved, st)
+        XCTAssertNil(try! JSONDecoder().decode(CloudBackup.State.self, from: Data(#"{"ts":{}}"#.utf8)).held)   // a file from before
+        var out = st; out.forgetAccount()
+        XCTAssertNil(out.held)
+    }
+
+    // A few deletes go through as before, guarded or not.
+    func testFewDeletesStillApply() {
+        let keys = days(200)
+        let recs = RecordBag(keys.map { (key: $0, value: obj(#"{"sleep":7}"#)) })
+        let rows = keys.prefix(25).map { CloudBackup.Row(k: $0, v: nil, deleted: true, updatedAt: CloudBackup.iso(9_000), syncedAt: "s") }
+        var st = CloudBackup.State()
+        let w = st.pull(rows, records: recs, nowMs: 10_000, guardDeletes: true)
+        XCTAssertEqual(w.count, 25)
+        XCTAssertNil(st.held)
+        // Deletes of records this phone does not have, or older than its edits, are not counted.
+        var st2 = CloudBackup.State()
+        for k in keys.prefix(20) { st2.ts[k] = .init(9_500, false) }
+        let many = keys.prefix(40).map { CloudBackup.Row(k: $0, v: nil, deleted: true, updatedAt: CloudBackup.iso(9_000), syncedAt: "s") }
+        let w2 = st2.pull(many, records: recs, nowMs: 10_000, guardDeletes: true)
+        XCTAssertEqual(w2.count, 20)
+        XCTAssertNil(st2.held)
+        // Small waiting lists that add up are held together.
+        var st3 = CloudBackup.State()
+        st3.held = Dictionary(uniqueKeysWithValues: keys.prefix(20).map { ($0, 9_000.0) })
+        let more = keys[20..<30].map { CloudBackup.Row(k: $0, v: nil, deleted: true, updatedAt: CloudBackup.iso(9_000), syncedAt: "s") }
+        XCTAssertTrue(st3.pull(more, records: recs, nowMs: 10_000, guardDeletes: true).isEmpty)
+        XCTAssertEqual(st3.heldCount, 30)
+    }
+
+    // The account is shared with the old app, which writes plain rows: a plain row is still read
+    // after this phone's backup is sealed.
+    func testPlainRowsStillReadAfterSealing() throws {
+        var st = CloudBackup.State()
+        st.sealed = true
+        let rows = [CloudBackup.Row(k: "entry:2026-06-16", v: #"{"sleep":8}"#, deleted: false, updatedAt: CloudBackup.iso(6_000), syncedAt: "s")]
+        let opened = try BackupSeal.openRows(rows, keys: ["k1"], fakeOpen)
+        XCTAssertEqual(st.pull(opened, records: RecordBag([]), nowMs: 7_000, guardDeletes: true).map(\.key), ["entry:2026-06-16"])
+    }
 }
