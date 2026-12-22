@@ -120,7 +120,8 @@ struct SettingsView: View {
     static let sampleSub = "Clear, and start your own"
 
     private func mainPage(_ theme: Theme) -> some View {
-        page("Settings", subtitle: "Your setup,\nyour way.", theme) {
+        BigPage(theme: theme, band: settingsBand, title: "Settings", subtitle: "Your setup,\nyour way.", topInset: topInset, back: close,
+                scrollTo: StudioIntro.footShot ? "studio-foot" : nil) {
             VStack(spacing: 0) {
                 // Sample data on: the first row clears it (back to an empty first run).
                 if app.sampleOn {
@@ -131,6 +132,8 @@ struct SettingsView: View {
                 }
                 // The subscription: its status, Manage, Restore purchases, Redeem code (PaywallView.swift).
                 ChevronRow(theme: theme, title: "Subscription", sub: SubscriptionPage.line(SubStore.shared, timeZone: app.day.timeZone), height: 64, subWeight: 500, lift: 4) { open("subscription") }
+                // The foot: the studio's crest, who made the app, the version (StudioSplash.swift).
+                StudioFoot(theme: theme, version: app.version).padding(.top, 56).padding(.bottom, 8).id("studio-foot")
             }
             .padding(.horizontal, gutter).padding(.top, 65)
         }

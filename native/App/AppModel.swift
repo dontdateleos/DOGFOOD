@@ -188,7 +188,7 @@ final class AppModel {
             case "logstretch": trainType = "mobility"; logOpen = true; formDemo = true
             case "logcooldown": logOpen = true; logStage = .cooldown
             case "rest": logOpen = true; logStage = .lifts; restDemo = true
-            case "settings": tab = .build; settingsOpen = true
+            case "settings", "settingsfoot": tab = .build; settingsOpen = true
             // The locked paywall over Train, as after the trial (SubStore shuts the gate for it; made-up prices).
             case "paywall": tab = .train
             case "backup": tab = .build; settingsOpen = true; settingsPath = ["backup"]

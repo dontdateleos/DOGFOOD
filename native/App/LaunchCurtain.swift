@@ -11,8 +11,12 @@ import AppCore
    as it opens, AppModel.launchToken ticks and the band, the contour lines, the first screen's rows
    and the tab bar rise in. If the app is slow to draw, the lines pulse in turn until it is ready.
    A touch skips it. Reduce Motion: the picture cross-fades to the app. Only at a cold start (the
-   curtain lives once, in RootView). */
+   curtain lives once, in RootView, inside LaunchSequence). While `hold` is set (the studio intro is
+   playing over it, StudioSplash.swift) it stands on its first frame, the launch image's picture, and
+   its clock starts when it is let go. */
 struct LaunchCurtain: View {
+    /// Held on the first frame (the studio intro is over it).
+    var hold = false
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduce
     @State private var clock = ClockBox()
@@ -22,8 +26,14 @@ struct LaunchCurtain: View {
     @State private var played = 0
     @State private var tick = UIImpactFeedbackGenerator(style: .light)
 
+    init(hold: Bool = false) { self.hold = hold }
+
     var body: some View {
-        if MotionShots.launchStill {
+        if hold {
+            // Under the studio intro: the launch image's picture, still. Touches go to the intro.
+            Canvas { gc, size in Self.draw(&gc, size, CurtainClock(fixedAt: 0)) }.ignoresSafeArea().accessibilityHidden(true)
+                .allowsHitTesting(false).statusBarHidden(true)
+        } else if MotionShots.launchStill {
             // For the screenshots: one frame, held (-PMCurtainMs, 0 by default: the launch image).
             let c = CurtainClock(fixedAt: MotionShots.curtainMs)
             // No clock over the ink, as at a real launch (dark text would vanish on it in White).
