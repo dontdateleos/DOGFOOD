@@ -33,47 +33,7 @@ struct TrainView: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                // Set-up first: no settings, no Today / Week and no tab bar until it is done (RootView).
-                if firstRun {
-                    TabHeader(theme: on, tab: .train, settings: false, height: 58) {
-                        LogoMark().fill(on.ink).frame(width: 29, height: 24).offset(x: -2, y: -5).accessibilityHidden(true)
-                    }
-                    OnboardingPanel()
-                } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        TabHeader(theme: on, tab: .train) { dateWords(s.dateLine, on) }
-                        if app.trainWeek { weekHero(app.trainWeekModel, on).rise(1) } else { hero(s, on).rise(1) }
-                    }
-                    .tabTop(theme, .train, inset: topInset)
-                    if app.trainWeek { weekView(app.trainWeekModel, theme) } else {
-                if textSize.isAccessibilitySize { typePills(s, theme).padding(.top, BandMetrics.gap).rise(2) }
-                else { TodayPlan(plans: app.todayCards, type: s.sessionType, theme: theme, open: rowsFollow) { cardioChips(s, theme) }.padding(.top, BandMetrics.gap - 6).rise(2) }
-                if textSize.isAccessibilitySize, s.sessionType == "run" || s.sessionType == "cardio" { cardioChips(s, theme).padding(.horizontal, gutter).padding(.top, 12) }
-                coachCard(theme)
-                bedtimeNote(theme)
-                if let h = s.heading, textSize.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Rule(theme: theme)
-                        Text(h.uppercased()).studio(12, 500, tracking: 1.2).foregroundStyle(theme.ink).padding(.top, 14)
-                        VStack(spacing: 0) {
-                            ForEach(Array(s.rows.enumerated()), id: \.offset) { i, r in
-                                if i > 0 { Rule(theme: theme) }
-                                // A lift's row opens How to (li[data-howto]).
-                                Button { app.sheet = .howTo(r.name) } label: { row(r, theme).contentShape(Rectangle()) }
-                                    .buttonStyle(.studio)
-                                    .accessibilityLabel("\(r.name), \(r.dose)" + (r.sub.map { ", " + $0 } ?? "") + (r.why.map { ", " + $0 } ?? ""))
-                                    .accessibilityHint("Opens how to do it")
-                            }
-                        }
-                        .padding(.top, 3.5)
-                    }
-                    .padding(.horizontal, gutter)
-                    .padding(.top, 14)
-                    .rise(3)
-                }
-                trainRows(theme).rise(4)
-                    }
-                }
+                pageTop(s, theme, on)
                 Spacer(minLength: footRoom)
             }
             .padding(.top, topInset)
@@ -105,6 +65,59 @@ struct TrainView: View {
         // The very first screen, over the questions until Get started (OnboardingView.swift).
         .overlay { if firstRun && !app.firstRunStarted { FirstScreen() } }
         .onChange(of: firstRun) { if !firstRun { app.firstRunEnded() } }
+    }
+
+    /// The page above its foot room: set-up, or the band and Today or Week under it.
+    @ViewBuilder private func pageTop(_ s: TrainScreen, _ theme: Theme, _ on: Theme) -> some View {
+                // Set-up first: no settings, no Today / Week and no tab bar until it is done (RootView).
+                if firstRun {
+                    TabHeader(theme: on, tab: .train, settings: false, height: 58) {
+                        LogoMark().fill(on.ink).frame(width: 29, height: 24).offset(x: -2, y: -5).accessibilityHidden(true)
+                    }
+                    OnboardingPanel()
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        TabHeader(theme: on, tab: .train) { dateWords(s.dateLine, on) }
+                        if app.trainWeek { weekHero(app.trainWeekModel, on).rise(1) } else { hero(s, on).rise(1) }
+                    }
+                    .tabTop(theme, .train, inset: topInset)
+                    if app.trainWeek { weekView(app.trainWeekModel, theme) } else { todayPage(s, theme) }
+                }
+    }
+
+    /// Today: the plan, the coach's card, tonight's note and the rows.
+    @ViewBuilder private func todayPage(_ s: TrainScreen, _ theme: Theme) -> some View {
+                if textSize.isAccessibilitySize { typePills(s, theme).padding(.top, BandMetrics.gap).rise(2) }
+                else { TodayPlan(plans: app.todayCards, type: s.sessionType, theme: theme, open: rowsFollow) { cardioChips(s, theme) }.padding(.top, BandMetrics.gap - 6).rise(2) }
+                if textSize.isAccessibilitySize, s.sessionType == "run" || s.sessionType == "cardio" { cardioChips(s, theme).padding(.horizontal, gutter).padding(.top, 12) }
+                coachCard(theme)
+                bedtimeNote(theme)
+                largeRows(s, theme)
+                trainRows(theme).rise(4)
+    }
+
+    /// At the largest text sizes the plan is a list of rows.
+    @ViewBuilder private func largeRows(_ s: TrainScreen, _ theme: Theme) -> some View {
+                if let h = s.heading, textSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Rule(theme: theme)
+                        Text(h.uppercased()).studio(12, 500, tracking: 1.2).foregroundStyle(theme.ink).padding(.top, 14)
+                        VStack(spacing: 0) {
+                            ForEach(Array(s.rows.enumerated()), id: \.offset) { i, r in
+                                if i > 0 { Rule(theme: theme) }
+                                // A lift's row opens How to (li[data-howto]).
+                                Button { app.sheet = .howTo(r.name) } label: { row(r, theme).contentShape(Rectangle()) }
+                                    .buttonStyle(.studio)
+                                    .accessibilityLabel("\(r.name), \(r.dose)" + (r.sub.map { ", " + $0 } ?? "") + (r.why.map { ", " + $0 } ?? ""))
+                                    .accessibilityHint("Opens how to do it")
+                            }
+                        }
+                        .padding(.top, 3.5)
+                    }
+                    .padding(.horizontal, gutter)
+                    .padding(.top, 14)
+                    .rise(3)
+                }
     }
 
     // MARK: the sticky bar, the floating button and the strip
