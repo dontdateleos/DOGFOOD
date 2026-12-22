@@ -348,6 +348,13 @@ extension Figures {
             let r = j.dr * Double.pi / 180, cx2 = sin(r) * 13, cy2 = -cos(r) * 13
             return [path("M" + f(x - cx2) + " " + f(y - cy2) + "L" + f(x + cx2) + " " + f(y + cy2), ink(sm ? 4 : 2.6)),
                     hex(x + cx2 * 1.1, y + cy2 * 1.1, 7.5, "currentColor"), hex(x - cx2 * 1.1, y - cy2 * 1.1, 7.5, "currentColor")]
+        // Seen from the front (FigureForms.swift; the web has no front views): a bar across both
+        // hands with its plates edge on (barB: behind the neck, so the neck hides its middle).
+        case "barF", "barB":
+            let TL = j["TL"]!, TR = j["TR"]!, g = atan2(TR[1] - TL[1], TR[0] - TL[0]) * 180 / Double.pi
+            let plateF: [(String, String)] = [("y", "-13"), ("width", "5"), ("height", "26"), ("rx", "2"), ("fill", card), ("stroke", "currentColor"), ("stroke-width", sm ? "3.2" : "1.2")]
+            return [el("g", [("transform", "translate(" + f((TL[0] + TR[0]) / 2) + " " + f((TL[1] + TR[1]) / 2 - 5) + ") rotate(" + f(g) + ")")],
+                       [path(eq == "barB" ? "M-66 0H-8M8 0H66" : "M-66 0H66", ink(sm ? 4 : 2.2) + round), el("rect", [("x", "-61")] + plateF), el("rect", [("x", "56")] + plateF)])]
         case "slider": return [el("ellipse", [("cx", f(j["A"]![0] + 4)), ("cy", "268"), ("rx", "12"), ("ry", "3.4"), ("fill", "currentColor")])]
         default: return []
         }
@@ -410,12 +417,19 @@ extension Figures.Tables {
     public func svg(_ id: String, _ k: Double, sm: Bool = false, lite: Bool = false, uid: String = "x") -> SVGNode? {
         guard let a = entry(id) else { return nil }
         if !id.hasPrefix("d_") && lib[id] == nil { return nil }
+        return draw(id, a, F.joints(poseAt(a, k), a.ep), k, sm: sm, lite: lite, uid: uid, eq: implement(id, a), viewBox: fit(id, a))
+    }
+    /// The implement an id is drawn with (EQ_OVER gives some lifts another, or none).
+    func implement(_ id: String, _ a: Figures.Arc) -> String? {
+        let eq: String? = eqOver.keys.contains(id) ? eqOver[id]! : a.eq
+        return a.eq == "wall" ? nil : eq
+    }
+    /// The drawing of one set of joints: the web's svg() from the joints on. The other views and
+    /// forms (FigureForms.swift) hand it their own joints, implement and box.
+    func draw(_ id: String, _ a: Figures.Arc, _ joints: Figures.Joints, _ k: Double, sm: Bool, lite: Bool, uid: String, eq: String?, viewBox: String) -> SVGNode {
         let q = sm ? 1.8 : 1, qr = sm ? 2.0 : 1, u = "pm" + uid
-        let pose = poseAt(a, k)
-        var j = F.joints(pose, a.ep)
+        var j = joints
         let z = zonesFor(id, &j), eff = 0.3 + 0.7 * k
-        var eq: String? = eqOver.keys.contains(id) ? eqOver[id]! : a.eq
-        if a.eq == "wall" { eq = nil }
         let big: [(String, String)] = [("x", "-80"), ("y", "-120"), ("width", "480"), ("height", "480")]
         func R(_ p: String) -> SVGNode { SVGNode("rect", big + [("fill", "url(#" + u + p + ")")]) }
         let silJ = F.sil(j)
@@ -463,7 +477,7 @@ extension Figures.Tables {
         kids += back
         kids.append(body)
         kids += F.equip(eq, j, sm, a.cab)
-        return SVGNode("svg", [("viewBox", fit(id, a)), ("preserveAspectRatio", "xMidYMid meet"), ("aria-hidden", "true")], kids)
+        return SVGNode("svg", [("viewBox", viewBox), ("preserveAspectRatio", "xMidYMid meet"), ("aria-hidden", "true")], kids)
     }
 
     /// FNV-1a, 64 bits, of the drawing's text, as tools/figures-dump.mjs hashes the web's.
