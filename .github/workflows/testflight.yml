@@ -189,7 +189,7 @@ jobs:
     # Jobs that hold the Apple key run in the "testflight" environment: add required reviewers to it
     # (repo Settings › Environments) so no run on any branch can use the key without an approval.
     environment: testflight
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
