@@ -73,9 +73,12 @@ extension Array {
 }
 
 enum PlanRX {
-    nonisolated(unsafe) static var cache: [String: NSRegularExpression] = [:]
+    nonisolated(unsafe) private static var cache: [String: NSRegularExpression] = [:]
+    /// Plans are worked out on several threads at once, so the cache is read and written under this.
+    private static let lock = NSLock()
     static func get(_ p: String, _ i: Bool) -> NSRegularExpression {
         let key = (i ? "i:" : "c:") + p
+        lock.lock(); defer { lock.unlock() }
         if let r = cache[key] { return r }
         let r = try! NSRegularExpression(pattern: p, options: i ? [.caseInsensitive] : [])
         cache[key] = r

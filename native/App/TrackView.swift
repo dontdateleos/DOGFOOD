@@ -117,7 +117,7 @@ struct TrackView: View {
     private func chart(_ s: TrackScreen, _ theme: Theme) -> some View {
         let h = s.hero(pick)
         return VStack(alignment: .leading, spacing: 0) {
-            Text(h.label.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.dim).heroIntro(3)
+            Text(h.label.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).heroIntro(3)
             bars(h.bars, theme).padding(.top, 15.5)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Self.chartSummary(h.label, Array(h.bars.suffix(28))))
@@ -281,7 +281,7 @@ struct TrackHistoryView: View {
     var body: some View {
         let theme = app.theme
         VStack(alignment: .leading, spacing: 0) {
-            Text("SESSIONS A WEEK").studio(11, 500, tracking: 1.1).foregroundStyle(theme.dim).padding(.top, BandMetrics.gap)
+            Text("SESSIONS A WEEK").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).padding(.top, BandMetrics.gap)
             HStack(alignment: .bottom, spacing: 4.5) {
                 ForEach(Array(h.bars.enumerated()), id: \.offset) { _, b in
                     Rectangle().fill(b.current ? Tab.track.band : theme.ink)
