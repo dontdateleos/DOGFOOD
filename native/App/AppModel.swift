@@ -336,7 +336,7 @@ final class AppModel {
             case "flightsheet": tab = .recover; write(RecoverDemo.night(records: records, day: day), quiet: true); sheet = .flight
             case "flightplan": tab = .recover; write(RecoverDemo.flight(records: records, day: day), quiet: true)
             case "checkin": tab = .recover; sheet = .checkin(editNight: false)
-            case "howto": tab = .train; sheet = .howTo("Back Squat")
+            case "howto", "howtosetup", "howtofault", "howtofront": tab = .train; sheet = .howTo("Back Squat")
             case "trainweek": tab = .train; trainWeek = true
             case "fuelweek": tab = .fuel
             case "recoverweek": tab = .recover
