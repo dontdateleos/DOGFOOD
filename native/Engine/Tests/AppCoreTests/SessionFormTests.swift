@@ -37,26 +37,32 @@ final class SessionFormTests: XCTestCase {
         XCTAssertTrue(s.writes.contains { $0.key == "logging:2026-06-17" && $0.value == nil })
         r.pick("tempo")
         XCTAssertEqual(r.runType, "")
-        // Distance with no time: the plan only.
+        // Distance with no time: the plan only (the web's own words were longer).
         var r2 = RunLog(t); r2.distance = "5"
-        XCTAssertEqual(r2.save(nowMs: Self.now).toast, "Saved \u{2014} add distance and duration to also log it to history")
+        XCTAssertEqual(r2.save(nowMs: Self.now).toast, "Plan saved. Add the time to log it")
         XCTAssertEqual(r2.save(nowMs: Self.now).writes.map(\.key), ["weekplan:2026-06-17:pm", "planned_session:2026-06-17"])
         XCTAssertEqual(Self.value(s.writes, "sessionSummary:2026-06-17"), Self.value(s.writes, "training:2026-06-17:1781645400000"))
         // The mirror the web rewrites after the plan changes: the same as it stood (the lift is untouched).
         XCTAssertEqual(Self.value(s.writes, "planned_session:2026-06-17"), t.records["planned_session:2026-06-17"]?.description)
     }
 
-    /// The web's draft after typing the run's form: the minutes only (rows empty), then read back.
+    /// The web's draft kept the minutes only, and the rest was lost with the sheet. The whole form
+    /// is kept now, beside those two fields, and a draft from before still reads.
     func testRunDraft() {
         let t = Self.today("run")
         var r = RunLog(t); r.pick("tempo"); r.distance = "5"; r.minutes = "27.5"
         let d = r.draftRecords(nowMs: Self.now, records: t.records, minutesTyped: true)
-        XCTAssertEqual(Self.value(d, "logdraft:2026-06-17:pm"), #"{"rows":[],"runMin":"27.5"}"#)
+        XCTAssertEqual(Self.value(d, "logdraft:2026-06-17:pm"),
+                       #"{"rows":[],"runMin":"27.5","form":{"kind":"run","minutes":"27.5","distance":"5","runType":"tempo","notes":"","at":1781645400000}}"#)
         XCTAssertFalse(d.contains { $0.key == "logging:2026-06-17" })   // the sample's session is already under way
-        var pairs = t.records.keys.map { (key: $0, value: t.records[$0]!) }
-        pairs.append((d[0].key, d[0].value!))
-        let back = RunLog(Today(day: t.day, records: RecordBag(pairs), content: t.content, sessionType: "run"))
-        XCTAssertEqual([back.minutes, back.distance, back.runType], ["27.5", "", ""])
+        func open(_ draft: JSONValue) -> RunLog {
+            var b = t.records; b.set(d[0].key, draft)
+            return RunLog(Today(day: t.day, records: b, content: t.content, sessionType: "run"))
+        }
+        let back = open(d[0].value!)
+        XCTAssertEqual([back.minutes, back.distance, back.runType], ["27.5", "5", "tempo"])
+        let old = open(try! JSONParser.parse(#"{"rows":[],"runMin":"27.5"}"#))
+        XCTAssertEqual([old.minutes, old.distance, old.runType], ["27.5", "", ""])
     }
 
     func testRunPlanText() {
@@ -98,10 +104,13 @@ final class SessionFormTests: XCTestCase {
         XCTAssertEqual(log.bar(clock: "0:00")?.line, "0:00 \u{00B7} 3 of 5 sets")
         let s = log.save(nowMs: Self.now)
         XCTAssertEqual(s.toast, "Session logged")
+        // The old app saved four reps as a four second hold; they are reps here.
         XCTAssertEqual(Self.value(s.writes, "training:2026-06-17:1781645400000"),
-                       #"{"date":"2026-06-17","slot":"pm","type":"mobility","timestamp":1781645400000,"stretches":[{"name":"Easy jog and skipping with arm circles","sets":1,"holdSeconds":4,"area":"","skill":null,"levelIndex":null,"isReadinessTest":false,"perSide":false},{"name":"Leg swings, front-to-back and side-to-side","sets":1,"holdSeconds":10,"area":"hamstrings","skill":null,"levelIndex":null,"isReadinessTest":false,"perSide":false},{"name":"Lateral shuffle and carioca","sets":1,"holdSeconds":4,"area":"hips","skill":null,"levelIndex":null,"isReadinessTest":false,"perSide":false}],"totalHoldSeconds":18}"#)
+                       #"{"date":"2026-06-17","slot":"pm","type":"mobility","timestamp":1781645400000,"stretches":[{"name":"Easy jog and skipping with arm circles","sets":1,"holdSeconds":null,"area":"","skill":null,"levelIndex":null,"isReadinessTest":false,"perSide":false,"reps":4},{"name":"Leg swings, front-to-back and side-to-side","sets":1,"holdSeconds":null,"area":"hamstrings","skill":null,"levelIndex":null,"isReadinessTest":false,"perSide":false,"reps":10},{"name":"Lateral shuffle and carioca","sets":1,"holdSeconds":null,"area":"hips","skill":null,"levelIndex":null,"isReadinessTest":false,"perSide":false,"reps":4}],"totalHoldSeconds":0}"#)
+        // The web put the sets done over the plan's (or two for a row not done) and dropped each side;
+        // the plan keeps what it asked for, its words too.
         XCTAssertEqual(Self.value(s.writes, "weekplan:2026-06-17:pm"),
-                       #"{"type":"mobility","details":{"stretches":[{"name":"Easy jog and skipping with arm circles","area":"","sets":1,"holdSeconds":null,"reps":4,"category":"before match"},{"name":"Leg swings, front-to-back and side-to-side","area":"hamstrings","sets":1,"holdSeconds":null,"reps":10,"category":"before match"},{"name":"Lateral shuffle and carioca","area":"hips","sets":1,"holdSeconds":null,"reps":4,"category":"before match"},{"name":"Walking lunge with rotation","area":"hips","sets":2,"holdSeconds":null,"reps":6,"category":"before match"},{"name":"Band pull-aparts and external rotations","area":"shoulders","sets":2,"holdSeconds":null,"reps":15,"category":"before match"}]}}"#)
+                       #"{"type":"mobility","details":{"stretches":[{"name":"Easy jog and skipping with arm circles","area":"","sets":1,"holdSeconds":null,"reps":4,"category":"before match","doseText":"4 court widths"},{"name":"Leg swings, front-to-back and side-to-side","area":"hamstrings","sets":1,"holdSeconds":null,"reps":10,"category":"before match","doseText":"10 each way, each leg"},{"name":"Lateral shuffle and carioca","area":"hips","sets":1,"holdSeconds":null,"reps":4,"category":"before match","doseText":"2 court widths each way"},{"name":"Walking lunge with rotation","area":"hips","sets":1,"holdSeconds":null,"reps":6,"category":"before match","doseText":"6 each side"},{"name":"Band pull-aparts and external rotations","area":"shoulders","sets":1,"holdSeconds":null,"reps":15,"category":"before match"}]}}"#)
         // The stretch session leaves the day's start marker alone, as the old app's does.
         XCTAssertFalse(s.writes.contains { $0.key == "logging:2026-06-17" })
     }
@@ -112,8 +121,9 @@ final class SessionFormTests: XCTestCase {
         let test = try! JSONParser.parse(#"{"name":"Pike fold","skill":"pike","skillLabel":"Pike","levelIndex":2,"levelCount":6,"sets":1,"holdSeconds":30,"reps":null,"perSide":false,"isReadinessTest":true,"nextLevelLabel":"Pike fold, chest to knees","category":"goal"}"#).object!
         log.rows = [StretchLog.Row(name: "Pike fold", area: "", sets: 1, value: 0, isReps: false, category: "goal", skill: test, ticks: [false])]
         XCTAssertEqual(StretchLog.skillLine(test), "Pike level test \u{2014} next: Pike fold, chest to knees \u{00B7} 1 \u{00D7} 30 s")
+        // The answer ticks the row (the web asked for the tick as well).
         log.setPassed(0, false); log.setPassed(0, true)
-        log.toggleTick(0, 0)
+        XCTAssertEqual(log.rows[0].done, 1)
         let s = log.save(nowMs: Self.now)
         XCTAssertEqual(Self.value(s.writes, "training:2026-06-17:1781645400000"),
                        #"{"date":"2026-06-17","slot":"pm","type":"mobility","timestamp":1781645400000,"stretches":[{"name":"Pike fold","sets":1,"holdSeconds":30,"area":"","skill":"pike","levelIndex":2,"isReadinessTest":true,"reps":null,"perSide":false,"passed":true}],"totalHoldSeconds":30}"#)
@@ -185,7 +195,7 @@ extension SessionFormTests {
         for w in r.save(nowMs: Self.now).writes { bag.set(w.key, w.value) }
         let d = SessionDone(day: Self.day, records: bag, content: Self.content, charge: 12)!
         XCTAssertEqual(d.headline, "Session\ndone")
-        XCTAssertEqual(d.figs.map { "\($0.value) \($0.label)" }, ["5 km", "27.5 min", "5:30 a km"])
+        XCTAssertEqual(d.figs.map { "\($0.value) \($0.label)" }, ["5 km", "27:30 min", "5:30 a km"])
         XCTAssertEqual(d.rows.map(\.text), ["Charge going in 12. Runs get a score after a few more."])
         XCTAssertEqual(d.rows.map(\.small), ["Score"])
         XCTAssertEqual(d.moved.map { [$0.name, $0.sub, $0.delta ?? ""] }, [["Run pace", "5:30 a km \u{00B7} usual 6:11", "41 s faster"]])

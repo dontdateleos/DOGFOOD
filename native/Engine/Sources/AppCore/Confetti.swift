@@ -152,11 +152,6 @@ public enum Celebration {
         if cal < targetCal * 0.9 || cal > targetCal * 1.1 { return false }
         return !(targetProtein > 0 && hasProtein && protein < targetProtein)
     }
-    /// Every planned day of the week has a session on it, and the last of them is today or
-    /// yesterday (said when it happens, not weeks later).
-    public static func weekAllPlannedDone(planned: Set<String>, done: Set<String>, today: String, yesterday: String) -> Bool {
-        !planned.isEmpty && planned.allSatisfy { done.contains($0) } && (done.contains(today) || done.contains(yesterday))
-    }
     /// A goal is celebrated when it goes from seen-not-reached to reached; one already reached the
     /// first time it is seen is noted, not celebrated (goalCelebrationStep).
     public static func goalStep(prev: String?, done: Bool) -> (next: String, celebrate: Bool) {

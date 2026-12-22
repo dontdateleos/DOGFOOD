@@ -11,7 +11,8 @@ public struct Today {
     public let records: RecordBag
     public let content: EngineContent
 
-    /// todaySessionType: the kind of today's first planned block (am, then pm); strength when none.
+    /// The kind of today's first planned block still to do (am, then pm; all done: the first);
+    /// strength when nothing is planned.
     /// With a slot given, the kind of the block in that slot.
     public let sessionType: String
     /// The planned block of that kind and its slot.
@@ -29,6 +30,23 @@ public struct Today {
     public let anyLoggedKey: String?
     /// logging:<today>.at — when today's session was started, if it is under way.
     public let startedAtMs: Double?
+    /// Where this session's draft is kept: its slot's, or its own when it has none (a machine, or a
+    /// run or stretch on a day whose slot holds another kind), so it never writes over another's.
+    public var draftKey: String {
+        let its = "logdraft:\(day.today):\(slot)"
+        if sessionType == "cardio" { return "logdraft:\(day.today):cardio" }
+        return leavesPlan && sessionType != "strength" ? "logdraft:\(day.today):\(sessionType)" : its
+    }
+    /// Its slot is planned with another kind: saving leaves that plan alone.
+    public var leavesPlan: Bool { block == nil && records["weekplan:\(day.today):\(slot)"] != nil }
+    /// When this session was started, if it is under way: a form's own start, else the day's clock
+    /// with a draft in this slot (a lift begun in the morning does not start the evening's run).
+    public var underWayAtMs: Double? {
+        guard let d = records.object(draftKey) else { return nil }
+        if let f = d.object("form") { return f.number("at") }
+        return startedAtMs
+    }
+    public var underWay: Bool { underWayAtMs != nil }
     public let activeInjuries: [(injury: InjuryRecord, currentSeverity: Double)]
     public let liftSessions: [Warmup.LiftSession]
     /// Today's Charge, when the score has one: it sets the warm-up and cool-down ground work's band
@@ -64,13 +82,16 @@ public struct Today {
             self.slot = given
             slotGiven = true
         } else {
-            let type = sessionType ?? blocks.first?.1.string("type") ?? "strength"
+            let toDo = blocks.first { b in Self.findLoggedSession(records, date: t, slot: nil, type: b.1.string("type") ?? "") == nil }
+            let type = sessionType ?? (toDo ?? blocks.first)?.1.string("type") ?? "strength"
             self.sessionType = type
             let hit = blocks.first { $0.1.string("type") == type }
             block = hit?.1
-            // None of that kind planned: the first free slot, as the card's Start opens one (the evening
-            // when both are taken).
-            self.slot = hit?.0 ?? (blocks.contains { $0.0 == "am" } ? "pm" : "am")
+            // None of that kind planned: the slot of the one already logged (a run the watch had), else
+            // the first free slot, as the card's Start opens one (the evening when both are taken).
+            let logged = hit == nil && type != "cardio" ? Self.findLoggedSession(records, date: t, slot: nil, type: type).flatMap { records.object($0) } : nil
+            let its = logged?.string("slot").flatMap { $0.isEmpty ? nil : $0 }
+            self.slot = hit?.0 ?? its ?? (blocks.contains { $0.0 == "am" } ? "pm" : "am")
             slotGiven = false
         }
         editKey = edited?.key
@@ -107,8 +128,6 @@ public struct Today {
     public static func freeSlot(_ records: RecordBag, date: String) -> String {
         ["am", "pm"].first { records["weekplan:\(date):\($0)"] == nil } ?? "am"
     }
-    /// What the floating button and the strip open (openLogFromAnywhere): todaysBlockAnySlot, else a free slot.
-    public var fabSlot: String { Self.anySlot(records, today: day.today, type: sessionType)?.slot ?? Self.freeSlot(records, date: day.today) }
     /// The two sessions on the day, for the log sheet's AM and PM (renderLogSlotNames): each slot's
     /// session name, or its letters when empty.
     public static func slotNames(_ records: RecordBag, date: String) -> [(slot: String, label: String, empty: Bool)] {
@@ -178,7 +197,8 @@ public struct Today {
     /// exHistKey: the name as history and nextkg: keys use it.
     static func histKey(_ name: String) -> String { name.trimmingCharacters(in: .whitespaces).lowercased() }
 
-    /// suggestProgression(ex, focus), then applyInjuryLighter with today's flags.
+    /// suggestProgression(ex, focus), then applyInjuryLighter with today's flags. `injuryLighter`: the
+    /// sets start at `pg.weight` rather than last time's.
     public func suggestion(_ ex: JSONObject, focusKey: String?) -> (pg: Progression.Suggestion, injuryLighter: Bool, history: [Progression.Logged]) {
         let pe = PlannedExercise(exerciseId: ex.string("exerciseId"), name: ex.string("name"), area: ex.string("area"),
                                  repLow: ex.number("repLow"), repHigh: ex.number("repHigh"))
@@ -188,6 +208,11 @@ public struct Today {
         var pg = Progression.suggest(pe, focusKey: focusKey, history: hist, context: ctx, library: content.library)
         var wx = Warmup.Exercise(exerciseId: pe.exerciseId, name: pe.name, area: pe.area, secondaryArea: ex.string("secondaryArea"), movement: ex.string("movement"))
         wx.repLow = pe.repLow; wx.repHigh = pe.repHigh
+        // A weight changed for today only (a card accepted on Train): both Train and the log sheet start there.
+        if let kg = ex.number("todayKg"), kg > 0 {
+            pg.fromWeight = pg.fromWeight ?? pg.weight; pg.weight = kg; pg.action = "hold"
+            return (pg, true, hist)
+        }
         guard Warmup.injuryLighterFor(wx, injuryFlags, library: content.library, guess: content.guess) != nil else { return (pg, false, hist) }
         if let base = pg.fromWeight ?? pg.weight {
             pg.action = "injury_lighter"; pg.weight = Warmup.injuryLighterKg(base); pg.fromWeight = base
@@ -199,7 +224,8 @@ public struct Today {
 
     public func warmupDay() -> Warmup.Day {
         let t = day.today
-        let planned = records.object("planned_session:\(t)")?["exercises"].flatMap { RecordBag.decode($0, as: [Warmup.Exercise].self) } ?? []
+        // A run's list is about the run, whatever lift the day also holds.
+        let planned = sessionType == "run" ? [] : records.object("planned_session:\(t)")?["exercises"].flatMap { RecordBag.decode($0, as: [Warmup.Exercise].self) } ?? []
         let blocks: [Warmup.DayBlock] = ["am", "pm"].compactMap { records.decode("weekplan:\(t):\($0)") }
         let setup = records.object("settings:trainingSetup")
         let len = setup?["sessionLength"].flatMap { $0.lenientString ?? $0.lenientNumber.map(JS.str) }
@@ -236,6 +262,7 @@ public struct Today {
                                                        library: content.library, guess: content.guess)
         }
         if records.string("df_plates") == "home" { d.plateJump = 5 }
+        d.lb = Units(records).lb
         return d
     }
 }

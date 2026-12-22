@@ -79,9 +79,10 @@ public struct Moment: Equatable, Sendable {
     // MARK: New best
 
     /// The session just saved, when it holds a new best (SessionDone.bestLift).
-    public init?(bestIn records: RecordBag, day: AppDay) {
+    public init?(bestIn records: RecordBag, day: AppDay, saved: String? = nil) {
         let all = records.keys(prefix: "training:").compactMap { records.object($0) }
-        guard let x = all.filter({ $0.string("date") == day.today }).max(by: { ($0.number("timestamp") ?? 0) < ($1.number("timestamp") ?? 0) }),
+        let mine = saved.flatMap { records.object($0) }.flatMap { $0.string("date") == day.today ? $0 : nil }
+        guard let x = mine ?? all.filter({ $0.string("date") == day.today }).max(by: { ($0.number("timestamp") ?? 0) < ($1.number("timestamp") ?? 0) }),
               let b = SessionDone.bestLift(x, all: all) else { return nil }
         let u = Units(records)
         kind = .best; label = "New best \u{00B7} \(b.name)"; figure = u.weight(b.weight); button = "Done"

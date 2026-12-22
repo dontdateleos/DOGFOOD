@@ -109,16 +109,10 @@ public struct PlanTiles {
         weights = line.points.filter { $0.date >= from && $0.date <= t }.map { u.shownWeight($0.weight) }
     }
 
-    /// Sessions logged this week (Monday on), and all the week holds: those and what the plan still has.
+    /// Sessions done this week (Monday on), and all the week holds: those and what the plan still has (WeekCount, as Train counts them).
     static func week(records: RecordBag, today: String) -> (done: Int, planned: Int) {
         let ws = Day.weekStart(today)
-        var done = 0, planned = 0
-        for i in 0..<7 {
-            let d = Day.shift(ws, i)
-            let logged = d > today ? [] : records.keys(prefix: "training:\(d):").compactMap { records.object($0) }.filter { !isCardio($0) }
-            done += logged.count
-            planned += logged.count + SessionPlan.left(d, logged: logged, records: records).count
-        }
-        return (done, planned)
+        let w = WeekCount((0..<7).map { Day.shift(ws, $0) }, today: today, records: records)
+        return (w.sessions, w.total)
     }
 }

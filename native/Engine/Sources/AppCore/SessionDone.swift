@@ -44,7 +44,8 @@ public struct SessionDone: Equatable {
 
     /// Nil when nothing was saved today.
     /// `charge`: the Charge going in, for a run with no score yet ("Charge going in 12. …").
-    public init?(day: AppDay, records: RecordBag, content: EngineContent, charge: Double? = nil) {
+    /// `saved`: the key of the session just saved, which the page is about; nil: the last one.
+    public init?(day: AppDay, records: RecordBag, content: EngineContent, charge: Double? = nil, saved: String? = nil) {
         let t = day.today
         let all = records.keys(prefix: "training:").compactMap { records.object($0) }
         var today = all.filter { $0.string("date") == t }
@@ -55,7 +56,8 @@ public struct SessionDone: Equatable {
             return (a.number("timestamp") ?? 0) < (b.number("timestamp") ?? 0)
         }
         let latestTs = today.map { $0.number("timestamp") ?? 0 }.max() ?? 0
-        let main = today.last { ($0.number("timestamp") ?? 0) == latestTs } ?? today[today.count - 1]
+        let mine = saved.flatMap { records.object($0) }.flatMap { $0.string("date") == t ? $0 : nil }
+        let main = mine ?? today.last { ($0.number("timestamp") ?? 0) == latestTs } ?? today[today.count - 1]
         let many = today.count > 1
         let u = Units(records)
 
@@ -80,7 +82,8 @@ public struct SessionDone: Equatable {
                 rows.append(Row(kind: .also, small: "Also today \u{00B7} \(kindWord)", text: u.text(Self.line(x))))
             }
             if let pr = Self.bestLift(x, all: all) {
-                best = true
+                // The headline is this session's own best, not the morning's.
+                if (x.number("timestamp") ?? -1) == (main.number("timestamp") ?? -2) { best = true }
                 rows.append(Row(kind: .best, small: "New best", text: "\(pr.name) \u{00B7} \(u.weight(pr.weight)) \u{00D7} \(JS.str(pr.reps))", tag: "PR"))
             }
             let label = "Score" + (many ? " \u{00B7} \(kindWord)" : "")
@@ -119,15 +122,16 @@ public struct SessionDone: Equatable {
         case "strength":
             let sets = (x.objects("exercises") ?? []).reduce(0.0) { $0 + ($1.number("sets") ?? 0) }
             let d = x.number("durationMin") ?? 0
-            return "\(JS.str(sets)) sets \u{00B7} \(groupedNumber(x.number("totalVolume") ?? 0)) kg moved" + (d != 0 ? " \u{00B7} \(JS.str(d)) min" : "")
+            return "\(JS.str(sets)) sets \u{00B7} \(groupedNumber(x.number("totalVolume") ?? 0)) kg moved" + (d != 0 ? " \u{00B7} \(JS.str(JS.round(d))) min" : "")
         case "run":
-            let km = x.number("distanceKm").flatMap { $0 != 0 ? JS.str($0) : nil } ?? "\u{2014}"
-            let m = x.number("durationMin").flatMap { $0 != 0 ? JS.str($0) : nil } ?? "\u{2014}"
-            return "\(km) km \u{00B7} \(m) min"
+            let km = x.number("distanceKm").flatMap { $0 != 0 ? "\(JS.str(Double(toFixed($0, 2)) ?? $0)) km" : nil }
+            let m = x.number("durationMin").flatMap { $0 != 0 ? "\(JS.str(JS.round($0))) min" : nil }
+            return [km, m].compactMap { $0 }.joined(separator: " \u{00B7} ")
         case "cardio": return CardioLog.line(x)
         default:
             let n = x["stretches"]?.array?.count ?? 0
-            return "\(n) movements \u{00B7} \(JS.str(JS.round((x.number("totalHoldSeconds") ?? 0) / 60))) min held"
+            let held = JS.round((x.number("totalHoldSeconds") ?? 0) / 60)
+            return "\(n) movement\(n == 1 ? "" : "s")" + (held > 0 ? " \u{00B7} \(JS.str(held)) min held" : "")
         }
     }
 
@@ -139,11 +143,15 @@ public struct SessionDone: Equatable {
             let sets = (x.objects("exercises") ?? []).reduce(0.0) { $0 + ($1.number("sets") ?? 0) }
             f.append(Fig(value: JS.str(sets), label: "Sets", counts: true))
             f.append(Fig(value: groupedNumber(u.lb ? JS.round(u.shownWeight(x.number("totalVolume") ?? 0)) : x.number("totalVolume") ?? 0), label: u.text("kg moved"), counts: true))
-            if let m = x.number("durationMin"), m != 0 { f.append(Fig(value: JS.str(m), label: "min", counts: true)) }
+            if let m = x.number("durationMin"), m != 0 { f.append(Fig(value: JS.str(max(1, JS.round(m))), label: "min", counts: true)) }
         case "run":
             let km = x.number("distanceKm"), m = x.number("durationMin")
             if let km { f.append(Fig(value: u.mi ? u.distanceNumber(km) : JS.str(Double(toFixed(km, 2)) ?? km), label: u.d, counts: true)) }
-            if let m, m != 0 { f.append(Fig(value: JS.str(m), label: "min", counts: true)) }
+            // Whole minutes as they are, seconds as a clock ("27:30").
+            if let m, m != 0 {
+                let whole = m == m.rounded()
+                f.append(Fig(value: whole ? JS.str(m) : Dose.clock(minutes: m), label: "min", counts: whole))
+            }
             if let km, let m, km >= 1, m > 0 {
                 let sec = u.paceSeconds(perKm: JS.round(m / km * 60))
                 f.append(Fig(value: "\(Int(sec) / 60):" + String(format: "%02d", Int(sec) % 60), label: u.mi ? "a mile" : "a km", counts: false))
@@ -154,7 +162,8 @@ public struct SessionDone: Equatable {
             if let k = x.number("kcal"), k > 0 { f.append(Fig(value: JS.str(JS.round(k)), label: "kcal", counts: true)) }
         default:
             f.append(Fig(value: String(x["stretches"]?.array?.count ?? 0), label: "Movements", counts: true))
-            f.append(Fig(value: JS.str(JS.round((x.number("totalHoldSeconds") ?? 0) / 60)), label: "min held", counts: true))
+            let held = JS.round((x.number("totalHoldSeconds") ?? 0) / 60)
+            if held > 0 { f.append(Fig(value: JS.str(held), label: "min held", counts: true)) }
         }
         return f
     }
@@ -254,11 +263,9 @@ public struct SessionDone: Equatable {
                 if items.contains(where: { $0.key == k }) { continue }
                 let prev = (before[k] ?? []).filter { $0.date > from }
                 let ref = prev.isEmpty ? nil : prev.map(\.e).max()
-                let g = goals.first { gl in
-                    let gk = key(gl.lift)
-                    let short = gk.replacingOccurrences(of: "^(barbell|back|dumbbell)\\s+", with: "", options: .regularExpression)
-                    return gk == k || k.contains(short)
-                }
+                // The goal's own lift, by name ("Squat" and "Back Squat" are one; a Goblet Squat is not).
+                func plain(_ n: String) -> String { n.replacingOccurrences(of: "^(barbell|back)\\s+", with: "", options: .regularExpression) }
+                let g = goals.first { key($0.lift) == k } ?? goals.first { plain(key($0.lift)) == plain(k) }
                 items.append(Item(key: k, name: nm, e: b, ref: ref, goal: g.map { ($0.label, $0.kg - max(b, ref ?? 0)) }))
             }
         }
@@ -287,7 +294,7 @@ public struct SessionDone: Equatable {
                 return sn.string("type") == "run" && d < t && d >= Day.shift(t, -60) && (sn.number("distanceKm") ?? 0) >= 3 && (sn.number("durationMin") ?? 0) > 0
             }.map { $0.number("durationMin")! / $0.number("distanceKm")! * per }.sorted()
             let u: Double? = usual.count >= 3 ? (usual.count % 2 == 1 ? usual[usual.count / 2] : (usual[usual.count / 2 - 1] + usual[usual.count / 2]) / 2) : nil
-            func pf(_ v: Double) -> String { "\(Int(v)):" + String(format: "%02d", Int(JS.round(v.truncatingRemainder(dividingBy: 1) * 60))) }
+            func pf(_ v: Double) -> String { let s = Int(JS.round(v * 60)); return "\(s / 60):" + String(format: "%02d", s % 60) }
             let diff = u.map { JS.round(($0 - pace) * 60) }
             let delta: String? = diff.map { $0 >= 3 ? "\(JS.str($0)) s faster" : $0 <= -3 ? "\(JS.str(-$0)) s slower" : "usual" }
             out.append(Moved(name: "Run pace", sub: "\(pf(pace)) \(perWord)" + (u.map { " \u{00B7} usual \(pf($0))" } ?? ""), base: 0, ext: 0,

@@ -68,7 +68,7 @@ final class LearningTests: XCTestCase {
         let tw = TrainWeek(day: Self.day, records: recs, content: Self.content)
         XCTAssertEqual(tw.days.map(\.state), [.done, .rest, .now, .rest, .rest, .rest, .rest])
         XCTAssertEqual(tw.days[0].score, 63)
-        XCTAssertEqual(tw.done, 1); XCTAssertEqual(tw.planned, 1)
+        XCTAssertEqual(WeekCount(Self.day.weekDates, today: Self.day.today, records: recs).sessions, 1)
     }
 
 }

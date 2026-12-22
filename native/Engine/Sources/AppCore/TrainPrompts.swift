@@ -374,7 +374,7 @@ public struct TestDue: Equatable {
     }
     static func dayWord(_ d: String, today: String) -> String {
         let n = Day.between(today, d)
-        return n == 0 ? "today" : n == 1 ? "tomorrow" : Day.names[Day.weekdayMon0(d)]
+        return n == 0 ? "today" : n == 1 ? "tomorrow" : (n >= 7 ? "next " : "") + Day.names[Day.weekdayMon0(d)]
     }
 }
 

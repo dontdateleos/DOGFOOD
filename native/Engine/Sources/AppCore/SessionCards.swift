@@ -23,12 +23,11 @@ extension TrainWeek {
         static func list(_ dates: [String], day: AppDay, records: RecordBag, content: EngineContent) -> [Session] {
             let u = Units(records), t = day.today
             let len = records.object("settings:trainingSetup")?.number("sessionLength")
-            let logged = Dictionary(grouping: TrackSessions.all(records).map(\.sn)) { $0.string("date") ?? "" }
+            let week = WeekCount(dates, today: t, records: records)
             var out: [Session] = []
             for (i, d) in dates.enumerated() {
                 let name = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"][i % 7]
-                let done = logged[d] ?? []
-                for sn in done {
+                for sn in week.logged(on: d) {
                     let w = TrackHistory.row(sn), m = TrackHistory.minutes(sn, content).m
                     let n = (sn.objects("exercises") ?? []).count
                     var right = ""
@@ -37,9 +36,12 @@ extension TrainWeek {
                     out.append(Session(date: d, day: name, kind: w.type, title: w.name, left: m > 0 ? "\(JS.str(JS.round(m))) min" : "", right: right,
                                        state: .done, timestamp: w.timestamp, slot: nil))
                 }
-                for (slot, b) in SessionPlan.left(d, logged: done, records: records) {
+                for p in week.watched(on: d) {
+                    out.append(Session(date: d, day: name, kind: p.kind, title: SessionPlan.title(p.block), left: "", right: "", state: .done, timestamp: nil, slot: p.slot))
+                }
+                for p in week.left(on: d) {
+                    let b = p.block, slot = p.slot, kind = p.kind
                     let x = b.object("details") ?? JSONObject()
-                    let kind = SessionPlan.kind(b)
                     var left = "", right = ""
                     if let blk = RecordBag.decode(.object(b), as: Block.self),
                        let m = TimeEstimate.estimate(blk, sessionLength: len, library: content.library), m > 0 { left = "\(JS.str(JS.round(m))) min" }
@@ -54,11 +56,11 @@ extension TrainWeek {
             return out
         }
     }
-    /// How many sessions the week holds, logged and still planned: a day can have two.
+    /// How many sessions the week holds, done and still planned: a day can have two.
     public var sessionsPlanned: Int { max(cards.count, workouts) }
 }
 
-/// What a day's plan still holds.
+/// A planned block's kind and name.
 enum SessionPlan {
     static func kind(_ b: JSONObject) -> String {
         let k = b.string("type") ?? "strength"
@@ -67,18 +69,6 @@ enum SessionPlan {
     static func title(_ b: JSONObject) -> String {
         if let t = b.object("details")?.string("title"), !t.isEmpty { return t }
         return PlannedWeek.title(b)
-    }
-    /// The day's planned blocks less the ones a logged session answers: one of the same kind
-    /// first; a run may be answered on a machine.
-    static func left(_ d: String, logged: [JSONObject], records: RecordBag) -> [(slot: String, block: JSONObject)] {
-        var plan = ["am", "pm"].compactMap { s in records.object("weekplan:\(d):\(s)").map { (slot: s, block: $0) } }
-            .filter { $0.block.string("type") != "rest" }
-        for sn in logged {
-            let k = sn.string("type") ?? "strength"
-            let at = plan.firstIndex { kind($0.block) == k } ?? (k == "cardio" ? plan.firstIndex { kind($0.block) == "run" } : nil)
-            if let at { plan.remove(at: at) }
-        }
-        return plan
     }
 }
 
@@ -94,12 +84,13 @@ public struct BlockRing: Equatable {
 
     public init(starts: [String], day: AppDay, records: RecordBag) {
         let t = day.today, thisWeek = Day.weekStart(t)
-        let logged = Dictionary(grouping: TrackSessions.all(records).map(\.sn)) { $0.string("date") ?? "" }
         func week(_ s: String) -> [(mark: Mark, title: String, date: String)] {
-            (0..<7).flatMap { i -> [(mark: Mark, title: String, date: String)] in
-                let d = Day.shift(s, i), done = logged[d] ?? []
-                return done.map { (Mark.done, TrackHistory.row($0).name, d) }
-                    + SessionPlan.left(d, logged: done, records: records).map { (d < t ? Mark.missed : Mark.ahead, SessionPlan.title($0.block), d) }
+            let dates = (0..<7).map { Day.shift(s, $0) }
+            let w = WeekCount(dates, today: t, records: records)
+            return dates.flatMap { d -> [(mark: Mark, title: String, date: String)] in
+                w.logged(on: d).map { (Mark.done, TrackHistory.row($0).name, d) }
+                    + w.watched(on: d).map { (Mark.done, SessionPlan.title($0.block), d) }
+                    + w.left(on: d).map { (d < t ? Mark.missed : Mark.ahead, SessionPlan.title($0.block), d) }
             }
         }
         let usual = max(week(thisWeek).count, records.object("settings:trainingSetup")?.strings("availableDays")?.count ?? 0)
