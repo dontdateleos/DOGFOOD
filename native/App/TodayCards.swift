@@ -101,11 +101,10 @@ struct TodayCards: View {
             .padding(.top, 12)
             Spacer(minLength: 6)
             HStack {
-                Text(t.left)
+                Text(t.left).studio(15, 500)
                 Spacer()
-                Text(t.right)
+                Text(t.right).studio(15, 500)
             }
-            .studio(15, 500)
             .padding(.bottom, 14)
             Dashes().stroke(c.words.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [3, 3])).frame(height: 1).padding(.horizontal, -16)
             HStack {
