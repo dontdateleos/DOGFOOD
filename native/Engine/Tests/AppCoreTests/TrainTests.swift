@@ -70,6 +70,8 @@ final class TrainTests: XCTestCase {
         XCTAssertEqual(l.lifts[1].sets.count, n + 1)
         XCTAssertEqual(l.roundKg(108.6), 107.5)
         XCTAssertEqual(l.roundKg(5), 20)
+        // Only a barbell has a floor.
+        XCTAssertEqual(l.roundKg(10.5, barbell: false), 10)
         // Felt easy: every set done, 2 or more in reserve → nextkg at the next plate jump.
         l.lifts[0].rir = 2
         let nk = try! XCTUnwrap(l.nextKg(lift: 0, today: "2026-06-17"))
@@ -103,14 +105,15 @@ final class TrainTests: XCTestCase {
         XCTAssertEqual(s.string("type"), "strength"); XCTAssertEqual(s.string("workoutTag"), "full_body")
         XCTAssertEqual(s.number("durationMin"), 30); XCTAssertEqual(s.number("startedAt"), 1_781_643_600_000)
         let ex = s.objects("exercises")!
-        // The lifts not touched go in as the plan reads (repsPrefilled), as the web's Save does.
-        XCTAssertEqual(ex.map { $0.string("name") }, ["Back Squat", "Medicine Ball Rotational Throw", "Barbell Row", "90/90 External Rotation"])
-        XCTAssertEqual(ex.map { $0.bool("repsPrefilled") ?? false }, [false, false, true, true])
+        // The lifts with nothing ticked were not done: left out (the old app saved them as planned).
+        XCTAssertEqual(ex.map { $0.string("name") }, ["Back Squat", "Medicine Ball Rotational Throw"])
+        XCTAssertEqual(ex.map { $0.bool("repsPrefilled") ?? false }, [false, false])
+        XCTAssertEqual(out[0].value?.object?.object("details")?.objects("exercises")?.count, 4)
         XCTAssertEqual(ex[0].number("sets"), 4); XCTAssertEqual(ex[0].number("weight"), 107.5); XCTAssertEqual(ex[0].number("volume"), 2150)
         XCTAssertEqual(ex[0].object("effort")?.number("rir"), 2)
         // Read back through the typed view the Store's screens use.
         let v = try! XCTUnwrap(TrainingView(tr.value!))
-        XCTAssertEqual(v.exercises.count, 4)
+        XCTAssertEqual(v.exercises.count, 2)
         XCTAssertTrue(v.issues().isEmpty, "\(v.issues())")
         // Every set ticked (the web's Finish workout): 2,510 kg moved, as the web saves it. Barbell
         // Row has no history, so it opens at the bare bar (startingLoadFor), 3 × 6 × 20 = 360;

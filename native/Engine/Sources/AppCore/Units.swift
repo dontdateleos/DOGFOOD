@@ -114,13 +114,15 @@ public struct Units: Equatable, Sendable {
     public func jumpKg(_ kgJump: Double) -> Double { lb ? (kgJump >= 5 ? 10 : 5) * Self.kgPerLb : kgJump }
 
     /// "20 kg bar + 25 + 15 + 2.5 each side" for a barbell weight; in lb "45 lb bar + 45 + 25
-    /// each side". `minPlate` is in kg (the smallest plate the jump allows).
+    /// each side". `minPlate` is in kg (the smallest plate the jump allows). Nil when they can't make it.
     public func plates(_ kg: Double, minPlate: Double) -> String? {
         let bar = lb ? 45.0 : 20.0, total = lb ? (shownWeight(kg) * 2).rounded() / 2 : kg
         let set: [Double] = lb ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25]
         let least = lb ? (minPlate >= 2.5 ? 5 : 2.5) : minPlate
         var side = (total - bar) / 2, out: [String] = []
         if side > 0 { for p in set where p >= least { while side >= p - 1e-9 { out.append(JS.str(p)); side -= p } } }
+        // Plates that do not add up to the weight say nothing.
+        if side > 0.001 { return nil }
         return out.isEmpty ? (total > 0 && total <= bar ? "Bar only" : nil) : "\(JS.str(bar)) \(w) bar + " + out.joined(separator: " + ") + " each side"
     }
 

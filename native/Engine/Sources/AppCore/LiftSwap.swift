@@ -18,14 +18,13 @@ public enum LiftSwap {
 
     static func histKey(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
 
-    /// upcomingPlannedLifts: today and the 13 days after, days already trained left out.
+    /// upcomingPlannedLifts: today and the 13 days after, sessions already done left out. (The old app
+    /// left out the whole day: a run saved in the morning took the evening's lifts with it.)
     public static func upcoming(day: AppDay, records: RecordBag) -> [Item] {
-        let logged = Set(records.keys(prefix: "training:").compactMap { records.object($0) }.filter { !isCardio($0) }.compactMap { $0.string("date") })
         var out: [Item] = []
         for i in 0..<14 {
             let d = Day.shift(day.today, i)
-            if logged.contains(d) { continue }
-            for s in ["am", "pm"] {
+            for s in ["am", "pm"] where Today.findLoggedSession(records, date: d, slot: s, type: "strength") == nil {
                 guard let b = records.object("weekplan:\(d):\(s)"), b.string("type") == "strength",
                       let exs = b.object("details")?["exercises"]?.array else { continue }
                 for (k, e) in exs.enumerated() {
@@ -104,6 +103,8 @@ public enum LiftSwap {
         if let m = g?.movement, !m.isEmpty { ex["movement"] = .string(m) }
         if let id = g?.exerciseId, !id.isEmpty { ex["exerciseId"] = .string(id) } else { ex["exerciseId"] = nil }
         ex["weight"] = .null
+        // The old lift's own load, test and wording do not carry over.
+        for f in ["coachKg", "isTest", "prescription"] { ex[f] = nil }
         if let w = ex["weightPerSet"]?.array { ex["weightPerSet"] = .array(w.map { _ in .null }) }
         exs[item.k] = .object(ex)
         d["exercises"] = .array(exs)

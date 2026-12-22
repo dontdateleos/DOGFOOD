@@ -127,27 +127,6 @@ struct RootView: View {
                                                                     removal: AnyTransition.move(edge: .trailing).animation(Motion.sheetOut.animation)))
                         .zIndex(2.6)
                 }
-                // The first-launch import could not read the old app's data: a quiet note until
-                // closed (it is tried again at the next launch).
-                if app.toast == nil, let n = app.importNote {
-                    ToastPill(text: n, theme: theme) {
-                        Button { app.importNote = nil } label: { Text("\u{00D7}").studio(17, 400).foregroundStyle(theme.paper) }
-                            .buttonStyle(.studio).accessibilityLabel("Close")
-                    }
-                    .padding(.bottom, 90)
-                    .zIndex(3)
-                }
-                if let t = app.toast {
-                    ToastPill(text: t, theme: theme, speak: false) {
-                        if let u = app.toastUndo {
-                            Button { app.toast = nil; app.toastUndo = nil; u() } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
-                                .buttonStyle(.studio)
-                        }
-                    }
-                    .id(t)
-                    .padding(.bottom, 90)
-                    .zIndex(3)
-                }
             }
             // The bottom edge, not the keyboard: a sheet's Save stays above the keyboard.
             .ignoresSafeArea(.container, edges: .bottom)
@@ -158,6 +137,14 @@ struct RootView: View {
             ZStack {
                 if app.logOpen { LogSheetView().transition(.sheet(reduce: reduce)) }
             }
+        }
+        // The short messages, over the log sheet too.
+        .overlay {
+            ZStack(alignment: .bottom) {
+                Color.clear.allowsHitTesting(false)
+                toasts(theme)
+            }
+            .ignoresSafeArea(.container, edges: .bottom)
         }
         .celebrationLayer(app)
         // Week in review opening itself on Sunday (WeekReviewAuto.swift).
@@ -217,6 +204,28 @@ struct RootView: View {
 }
 
 extension RootView {
+    @ViewBuilder func toasts(_ theme: Theme) -> some View {
+        // The first-launch import could not read the old app's data: a quiet note until
+        // closed (it is tried again at the next launch).
+        if app.toast == nil, let n = app.importNote {
+            ToastPill(text: n, theme: theme) {
+                Button { app.importNote = nil } label: { Text("\u{00D7}").studio(17, 400).foregroundStyle(theme.paper) }
+                    .buttonStyle(.studio).accessibilityLabel("Close")
+            }
+            .padding(.bottom, 90)
+        }
+        if let t = app.toast {
+            ToastPill(text: t, theme: theme, speak: false) {
+                if let u = app.toastUndo {
+                    Button { app.toast = nil; app.toastUndo = nil; u() } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper).padding(14).contentShape(Rectangle()).padding(-14) }
+                        .buttonStyle(.studio)
+                }
+            }
+            .id(t)
+            .padding(.bottom, 90)
+        }
+    }
+
     @ViewBuilder func tabPage(_ t: Tab, top: CGFloat) -> some View {
         switch t {
         case .train: TrainView(topInset: top)

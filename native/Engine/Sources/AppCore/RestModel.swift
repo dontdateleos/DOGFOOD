@@ -59,7 +59,7 @@ public struct RestTimer: Equatable {
         return base + (rir == 0 ? failureExtra : 0)
     }
 
-    /// "Set 2 of 3 · 60 kg × 5": the next set, as the countdown shows it under Next (__s2next):
+    /// "Set 2 of 3 · 60 kg × 5": a set, as the countdown shows it under Next (__s2next):
     /// weight with its unit × reps, or reps alone for a set with no weight.
     public static func nextLine(set: Int, of: Int, reps: Double?, weight: Double?, units: Units = .metric) -> String {
         let r = reps.map(JS.str) ?? "\u{2013}"
@@ -69,18 +69,32 @@ public struct RestTimer: Equatable {
 }
 
 extension LogSheet {
-    /// The rest after ticking set `set` of lift `lift`: the set's own rest, or the one you picked.
-    public func restSeconds(lift: Int, picked: Double?, warm: Bool = false) -> Double {
+    /// The rest after ticking a set of lift `lift`: the set's own rest, or the one you picked. A set
+    /// marked F was to failure, whatever is answered later.
+    public func restSeconds(lift: Int, picked: Double?, warm: Bool = false, set: Int? = nil) -> Double {
         if let p = picked { return p }
         let l = lifts[lift]
         let smart = today.records.string("settings:smartRest") != "off"
-        return RestTimer.seconds(name: l.name, rir: l.rir, warm: warm, focus: today.details.string("plannedFocus"),
+        let failed = set.map { l.sets.indices.contains($0) && l.sets[$0].type == "f" } ?? false
+        return RestTimer.seconds(name: l.name, rir: failed ? 0 : l.rir, warm: warm, focus: today.details.string("plannedFocus"),
                                  main: l.exercise.bool("isMainLift") ?? false, smartRest: smart, content: today.content)
     }
-    /// The countdown's Next: the lift and set after the ones done.
-    public var restNext: (name: String, line: String)? {
-        guard let n = next else { return nil }
+    /// The countdown's Next: the first set still to do.
+    public var restNext: (name: String, line: String)? { restNext(next) }
+    /// The countdown's Next for a given set (the card in front, or a superset's other half).
+    public func restNext(_ n: (lift: Int, set: Int)?) -> (name: String, line: String)? {
+        guard let n, lifts.indices.contains(n.lift), lifts[n.lift].sets.indices.contains(n.set) else { return nil }
         let l = lifts[n.lift], x = l.sets[n.set]
-        return (l.name, RestTimer.nextLine(set: n.set + 1, of: l.sets.count, reps: x.reps, weight: x.weight, units: units))
+        let parts: [String] = [x.weight.map(l.weightWords), x.reps.map(l.repWords)].compactMap { $0 }
+        if l.resultUnit == nil, !l.isHold, !x.warm {
+            let same = l.sets.indices.filter { !l.sets[$0].warm }
+            return (l.name, RestTimer.nextLine(set: (same.firstIndex(of: n.set) ?? 0) + 1, of: same.count, reps: x.reps, weight: x.weight, units: units))
+        }
+        return (l.name, ([l.setWords(n.set)] + (parts.isEmpty ? [] : [parts.joined(separator: " \u{00D7} ")])).joined(separator: " \u{00B7} "))
+    }
+    /// Smart rest's words beside its switch: what the next rest will be.
+    public static func smartRestWords(on: Bool, picked: Double?) -> String {
+        if let p = picked { return RestTimer.clockText(p * 1000) + " every set, as you picked" }
+        return on ? "Set by the lift" : "\(JS.str(RestTimer.off)) s every set"
     }
 }

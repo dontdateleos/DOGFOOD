@@ -79,7 +79,7 @@ final class SlotTests: XCTestCase {
 
     // MARK: Save on one slot
 
-    func checkSaves(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+    func checkSaves(_ name: String, partly: Bool = false, reps: [String: Double] = [:], kg: [String: Double] = [:], file: StaticString = #filePath, line: UInt = #line) {
         let c = Self.cases(name), r = Self.records(c)
         for s in (c["saves"]?.array ?? []).compactMap(\.object) {
             let want = s.object("writes")!
@@ -89,13 +89,20 @@ final class SlotTests: XCTestCase {
             // The morning score the web recorded with the session (its own readiness model).
             let ms = want.first { $0.key.hasPrefix("training:") }?.value.string
                 .flatMap { try? JSONParser.parse($0).object?.number("morningScore") }
-            checkWrites(LogSheet(t).saveRecords(nowMs: Self.nowMs, morningScore: ms), over: r, want: want, "\(name) \(slot)", file: file, line: line)
+            checkWrites(LogSheet(t).saveRecords(nowMs: Self.nowMs, morningScore: ms), over: r, want: Self.now(want, partly: partly, reps: reps, kg: kg), "\(name) \(slot)", file: file, line: line)
         }
     }
-    func testSaveEvening() { checkSaves("save evening") }
-    func testSaveEveningAgain() { checkSaves("save evening again") }
-    func testSaveMorningAfterEvening() { checkSaves("save morning after evening") }
-    func testSaveEveningMorningRun() { checkSaves("save evening, morning run") }
+    /// The web's writes with the lifts nobody ticked as this app saves them (WebLifting).
+    static func now(_ want: JSONObject, partly: Bool = false, reps: [String: Double] = [:], kg: [String: Double] = [:]) -> JSONObject {
+        var o = want
+        for m in want { if let v = m.value.string.flatMap({ try? JSONParser.parse($0) }) { o[m.key] = .string(WebLifting.now(v, partly: partly, reps: reps, kg: kg).description) } }
+        return o
+    }
+    /// Bench Press: 6 × 77.5 last time, so 7 × 77.5; the old app wrote 5 × 75, eased for a Charge of 12.
+    func testSaveEvening() { checkSaves("save evening", reps: ["Bench Press": 7], kg: ["Bench Press": 77.5]) }
+    func testSaveEveningAgain() { checkSaves("save evening again", partly: true) }
+    func testSaveMorningAfterEvening() { checkSaves("save morning after evening", reps: ["Back Squat": 6]) }
+    func testSaveEveningMorningRun() { checkSaves("save evening, morning run", reps: ["Bench Press": 7], kg: ["Bench Press": 77.5]) }
 
     /// The old code: the card's Today (no slot) took the first lift, so saving "the evening"
     /// overwrote the morning's record. A slot given is the slot saved.
@@ -117,7 +124,7 @@ final class SlotTests: XCTestCase {
         let t = Self.today(r, slot: TrainMore.fabTarget(card)!.slot)
         let want = c.object("writes")!
         let ms = want.first { $0.key.hasPrefix("training:") }?.value.string.flatMap { try? JSONParser.parse($0).object?.number("morningScore") }
-        checkWrites(LogSheet(t).saveRecords(nowMs: Self.nowMs, morningScore: ms), over: r, want: want, "hold to log")
+        checkWrites(LogSheet(t).saveRecords(nowMs: Self.nowMs, morningScore: ms), over: r, want: Self.now(want, reps: ["Back Squat": 6]), "hold to log")
     }
 
     func checkSkip(_ name: String, type: String) {

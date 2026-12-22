@@ -4,7 +4,7 @@ import AppCore
 /* The old app's wheel picker (#wheelPickerSheet): a sheet with the field's name, a column of
    values 44 pt a row with the picked one between two hairlines and the unit beside it, a tick
    per row passed once a finger has moved it, and the value going back into the field when the
-   sheet closes (by the × or by swiping it away). The values are AppCore's Wheel. */
+   sheet closes (by the × or by swiping it away), if it was turned at all. The values are AppCore's Wheel. */
 
 struct WheelRequest: Identifiable {
     let id = UUID()
@@ -83,7 +83,8 @@ struct WheelPickerSheet: View {
         .background(theme.paper)
         .onAppear { sel = w.start(request.field) }
         .onChange(of: sel) { _, _ in if touched { Haptics.play(.tick) } }
-        .onDisappear { if let i = sel { request.commit(w.fieldText(i)) } }
+        // Opened and closed untouched, it changes nothing (an empty box stays empty).
+        .onDisappear { if touched, let i = sel { request.commit(w.fieldText(i)) } }
     }
 }
 

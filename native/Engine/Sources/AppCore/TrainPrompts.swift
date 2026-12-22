@@ -165,7 +165,7 @@ extension LogSheet.Lift {
         guard i >= 0, i < lastReps.count else { return nil }
         let r = JS.str(lastReps[i])
         if let w = lastKgAt(i), w > 0 { return "Last \(units.weightNumber(w)) \u{00D7} \(r)" }
-        return "Last \(r) reps"
+        return "Last \(r) \(repUnit)"
     }
 
     /// The lift's head: "Last time 97.5 kg × 5, 5, 5, 4, 4".
@@ -175,7 +175,7 @@ extension LogSheet.Lift {
         let ws = lastReps.indices.map { lastKgAt($0) ?? 0 }
         let top = ws.max() ?? 0
         var head: String
-        if top <= 0 { head = "Last time \(reps.joined(separator: ", ")) reps" }
+        if top <= 0 { head = "Last time \(reps.joined(separator: ", ")) \(repUnit)" }
         else if Set(ws).count == 1 { head = "Last time \(units.weight(top)) \u{00D7} \(reps.joined(separator: ", "))" }
         else { head = "Last time " + zip(ws, reps).map { "\(units.weightNumber($0)) \u{00D7} \($1)" }.joined(separator: ", ") }
         // The aim line above already says today's change ("↑ +2.5 vs last"), so no second one here.

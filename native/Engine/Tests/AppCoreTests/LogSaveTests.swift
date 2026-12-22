@@ -24,7 +24,8 @@ final class LogSaveTests: XCTestCase {
     }
 
     /// The draft's Back Squat read back (4 × 5 at 107.5), two sets of the throw ticked, then Save:
-    /// the untouched lifts go in as planned (repsPrefilled), the week's block takes the lifts.
+    /// the untouched lifts are left out (the old app saved them as planned: WebLifting), and the
+    /// week's block takes them all.
     func testStrengthSave() {
         let t = TrainMoreTests.today
         var l = LogSheet(t)
@@ -32,12 +33,15 @@ final class LogSaveTests: XCTestCase {
         l.lifts[throwIdx].sets[0].done = true
         l.lifts[throwIdx].sets[1].done = true
         let w = l.saveRecords(nowMs: t.day.nowMs, morningScore: 12)
-        XCTAssertTrue(w.first { $0.key.hasPrefix("training:") }?.value?.description.contains("\"repsPrefilled\":true,\"name\":\"Barbell Row\"") == true)
-        Self.check(w, Self.fixture("web-strength-save"))
+        XCTAssertEqual(w.first { $0.key.hasPrefix("training:") }?.value?.object?.objects("exercises")?.map { $0.string("name") }, ["Back Squat", "Medicine Ball Rotational Throw"])
+        Self.check(w, Self.fixture("web-strength-save").mapValues { $0.map { WebLifting.now($0, partly: true) } })
         // The draft as the web wrote it after those two ticks: every lift, the plan's boxes empty.
         let d = l.draftRecords(nowMs: t.day.nowMs)
         XCTAssertEqual(d.map(\.key), ["logdraft:2026-06-17:am"])
-        XCTAssertEqual(d.last?.value?.description, #"{"rows":[{"name":"Back Squat","sets":"4","reps":"5","weight":"107.5","fail":false,"rir":"2"},{"name":"Medicine Ball Rotational Throw","sets":"2","reps":"1,1","weight":"","fail":false,"rir":""},{"name":"Barbell Row","sets":"","reps":"","weight":"","fail":false,"rir":""},{"name":"90/90 External Rotation","sets":"","reps":"","weight":"","fail":false,"rir":""}],"runMin":""}"#)
+        var asWeb = d.last?.value?.object
+        XCTAssertNotNil(asWeb?.object("sheet"))
+        asWeb?["sheet"] = nil   // the whole sheet, beside the web's rows (LogDraftTests)
+        XCTAssertEqual(asWeb.map { JSONValue.object($0).description }, #"{"rows":[{"name":"Back Squat","sets":"4","reps":"5","weight":"107.5","fail":false,"rir":"2"},{"name":"Medicine Ball Rotational Throw","sets":"2","reps":"1,1","weight":"","fail":false,"rir":""},{"name":"Barbell Row","sets":"","reps":"","weight":"","fail":false,"rir":""},{"name":"90/90 External Rotation","sets":"","reps":"","weight":"","fail":false,"rir":""}],"runMin":""}"#)
     }
 
     /// A logged session reopened and saved again (a corrected weight): the same record, and its
