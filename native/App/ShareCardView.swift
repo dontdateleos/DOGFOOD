@@ -11,7 +11,7 @@ import AppCore
 enum ShareCardArt {
     static let W: CGFloat = 1080, H: CGFloat = 1350
 
-    /// The kind's bright pair (Black swaps the two), the corner in a third colour.
+    /// The kind's colour, white words (black on lime), the corner in another tab's.
     @MainActor static func png(_ c: ShareCard, theme: Theme) -> Data? {
         let tab: Tab = c.kind == "best" ? .train : c.kind == "mobility" ? .recover : c.kind == "run" || c.kind == "cardio" ? .build : .fuel
         let pair = theme.moment(tab)

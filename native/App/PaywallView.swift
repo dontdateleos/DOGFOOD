@@ -54,7 +54,7 @@ struct PaywallView: View {
             if mode == .locked {
                 LockedPage(theme: theme) { content(theme) }
             } else {
-                SheetPage(theme: theme, band: settingsBand, title: Paywall.title, back: close, swipeBack: false) { content(theme) }
+                SheetPage(theme: theme, band: Tab.train.band, title: Paywall.title, back: close, swipeBack: false) { content(theme) }
             }
         }
         .task { await loadIfNeeded() }
@@ -326,10 +326,10 @@ private struct LockedPage<Content: View>: View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(Paywall.title).studio(34, 300, tracking: -1.7).foregroundStyle(theme.on(settingsBand).ink)
+                    Text(Paywall.title).studio(34, 300, tracking: -1.7).foregroundStyle(theme.on(.train).ink)
                         .padding(.leading, gutter + 1).padding(.top, 34)
                         .accessibilityAddTraits(.isHeader)
-                        .bandTop(theme.bandOf(settingsBand), paper: theme.paper, inset: geo.safeAreaInsets.top)
+                        .bandTop(theme.band(.train), paper: theme.paper, inset: geo.safeAreaInsets.top)
                         .padding(.bottom, 24)
                     content()
                     Spacer(minLength: 28)

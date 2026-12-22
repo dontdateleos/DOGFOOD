@@ -57,6 +57,18 @@ final class TapCheckTests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Log set '")).firstMatch.exists, "Resume did not open the session")
     }
 
+    /// Train's week: a day's name opens its options.
+    func testWeekList() throws {
+        let app = launch(["-PMScreen", "trainweek"])
+        let fri = app.buttons["week-fri"].firstMatch
+        XCTAssertTrue(fri.waitForExistence(timeout: 8), "no days on Train's week")
+        shot(app, "week")
+        fri.tap()
+        sleep(1)
+        shot(app, "week-day")
+        XCTAssertFalse(fri.isHittable, "a day's name did not open its options")
+    }
+
     /// The lifts as cards: Log set, a swipe over the sets to the next lift, and a set held to delete it.
     func testLiftCards() throws {
         let app = launch(["-PMScreen", "loglong"])

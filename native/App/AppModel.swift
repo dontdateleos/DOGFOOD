@@ -23,9 +23,7 @@ final class AppModel {
     /// Screenshots of the rest countdown: the log sheet logs the next set as it opens.
     var restDemo = false
     var themeOverride: StudioMode? = nil
-    /// The week's cards on screen: they swipe on their own, so the tab swipe keeps off them.
-    @ObservationIgnored var weekSwipe: CGRect? = nil
-    /// Today's cards on Train, while they can still swipe on.
+    /// Today's plan on Train, while they can still swipe on.
     @ObservationIgnored var todaySwipe: CGRect? = nil
     /// Settings over the open tab, and the page stack inside it.
     var settingsOpen = false

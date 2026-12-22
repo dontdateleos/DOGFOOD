@@ -17,7 +17,6 @@ struct TrainView: View {
     /// not the page (which builds the log sheet and the cards).
     @State private var sc = TrainScrollState()
     @State private var holding = false
-    @State private var dragDay: String? = nil
     /// Week and block reviews closed with Done (the web's queue index: they come back on the next build).
     @State private var doneReviews: Set<String> = []
     @State private var retesting = false
@@ -535,7 +534,7 @@ struct TrainView: View {
 
     /// The week on the band: sessions done of the ones planned, and the streak.
     private func weekHero(_ w: TrainWeek, _ theme: Theme) -> some View {
-        let of = max(w.planned, w.workouts)
+        let of = w.sessionsPlanned
         return BandHero(theme: theme, label: "Sessions \u{00B7} this week", figure: "\(w.workouts)", beside: of > 0 ? "/ \(of)" : nil, week: weekOn, line: w.streak,
                         spoken: "\(w.workouts) of \(of) sessions this week") {
             PillButton(title: "Week in review", theme: theme) { app.reviewOpen = true }
@@ -588,62 +587,7 @@ struct TrainView: View {
 
     private func weekView(_ w: TrainWeek, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if w.cards.isEmpty { weekFigures(w, theme).padding(.top, BandMetrics.gap - 25) } else {
-                WeekCards(week: w, theme: theme).padding(.top, BandMetrics.gap - 8)
-            }
-
-            Text("Tap a day to change it").studio(20, 300, tracking: -0.3).foregroundStyle(theme.ink)
-                .padding(.horizontal, gutter).padding(.top, w.cards.isEmpty ? 58 : 34)
-            HStack(spacing: 0) {
-                ForEach(w.days, id: \.date) { d in
-                    VStack(spacing: 10) {
-                        Text(d.name).studio(10, 500, tracking: 1.0).foregroundStyle(theme.ink.opacity(d.today ? 1 : 0.7))
-                        ZStack {
-                            if d.today { Circle().stroke(theme.ink, lineWidth: 1).frame(width: 30, height: 30) }
-                            switch d.state {
-                            case .done:
-                                TickMark().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14)
-                            case .rest where d.kinds.isEmpty:
-                                Circle().fill(theme.ink.opacity(0.35)).frame(width: 4, height: 4)
-                            default:
-                                HStack(spacing: 2) {
-                                    ForEach(Array(d.kinds.enumerated()), id: \.offset) { _, k in WeekGlyph(kind: k).frame(width: 12, height: 13) }
-                                }
-                                .foregroundStyle(theme.ink)
-                            }
-                        }
-                        .frame(height: 30)
-                        // The day's Performance score, once a session on it is scored (laid over
-                        // the space below, so the strip keeps its height).
-                        .overlay(alignment: .bottom) {
-                            if let sc = d.score { Text("\(sc)").studio(12, 500).foregroundStyle(theme.ink).fixedSize().offset(y: 22) }
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
-                    .background(RoundedRectangle(cornerRadius: 10).fill(theme.ink.opacity(dragDay == d.date ? 0.08 : 0)))
-                    .onTapGesture { app.trainSheet = .dayOptions(d.date) }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Self.spokenDay(d))
-                    .accessibilityAddTraits(d.today ? [.isButton, .isSelected] : [.isButton])
-                    .accessibilityHint("Change this day")
-                    .accessibilityAction { app.trainSheet = .dayOptions(d.date) }
-                    // Hold a day and drag it onto another: the two trade (moveDayPlan).
-                    .draggable(d.date) { Text(d.name).studio(12, 500).padding(10).background(Capsule().fill(theme.paper)) }
-                    .dropDestination(for: String.self) { items, _ in
-                        guard let from = items.first, from != d.date else { return false }
-                        let out = TrainMore.moveDay(from, to: d.date, day: app.day, records: app.records, content: app.content)
-                        if out.isError { if !out.message.isEmpty { app.showToast(out.message) }; return false }
-                        app.write(out.writes)
-                        let undo = out.undo
-                        Haptics.play(.thud)
-                        app.showToast(out.message, undo: { app.write(LogSheet.restoreWeek(undo, records: app.records)) })
-                        return true
-                    } isTargeted: { on in if on { dragDay = d.date } else if dragDay == d.date { dragDay = nil } }
-                }
-            }
-            .padding(.horizontal, gutter).padding(.top, 14)
-
+            WeekList(week: w, theme: theme).padding(.top, BandMetrics.gap - 4)
             VStack(spacing: 0) {
                 Rule(theme: theme)
                 // The week's count opens the week in review (s2-wkstats).
@@ -669,23 +613,23 @@ struct TrainView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(w.focusTitle).studio(14, 500)
                                 HStack(spacing: 4) {
-                                    ForEach(0..<max(w.planned, 1), id: \.self) { q in
-                                        Capsule().fill(theme.ink.opacity(q < w.done ? 1 : 0.2)).frame(height: 4)
+                                    ForEach(0..<max(w.sessionsPlanned, 1), id: \.self) { q in
+                                        Capsule().fill(theme.ink.opacity(q < w.workouts ? 1 : 0.2)).frame(height: 4)
                                     }
                                 }
                             }
-                            Text("\(w.done)/\(w.planned)").studio(14, 500)
+                            Text("\(w.workouts)/\(w.sessionsPlanned)").studio(14, 500)
                         }
                     }
                     .foregroundStyle(theme.ink).padding(.vertical, 14).contentShape(Rectangle())
                 }
                 .buttonStyle(.studio)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Weekly focus, \(w.focusTitle), \(w.done) of \(w.planned) done")
+                .accessibilityLabel("Weekly focus, \(w.focusTitle), \(w.workouts) of \(w.sessionsPlanned) done")
                 .accessibilityAddTraits(.isButton)
             }
             .padding(.horizontal, gutter).padding(.top, 40)
-            if !w.cards.isEmpty { weekFigures(w, theme).padding(.top, 30) }
+            weekFigures(w, theme).padding(.top, 30)
         }
     }
 
@@ -828,36 +772,6 @@ struct TickLine: View {
 extension View {
     func studio11dim(_ theme: Theme) -> some View {
         self.font(Inter.font(11, 500)).tracking(1.32).foregroundStyle(theme.dim)
-    }
-}
-
-/// The week strip's marks: a kettlebell for a lift (and a game), a runner for a run, the arc for mobility.
-struct WeekGlyph: View {
-    let kind: String
-    var body: some View {
-        Canvas { ctx, size in
-            let s = size.width / 12
-            let shade = GraphicsContext.Shading.foreground
-            switch kind {
-            case "run":
-                ctx.fill(Path(ellipseIn: CGRect(x: 6.6 * s, y: 0, width: 2.8 * s, height: 2.8 * s)), with: shade)
-                var p = Path()
-                p.move(to: CGPoint(x: 2 * s, y: 6 * s)); p.addLine(to: CGPoint(x: 4.5 * s, y: 4.2 * s)); p.addLine(to: CGPoint(x: 7.5 * s, y: 4.2 * s))
-                p.addLine(to: CGPoint(x: 9.5 * s, y: 6.5 * s))
-                p.move(to: CGPoint(x: 6.5 * s, y: 4.5 * s)); p.addLine(to: CGPoint(x: 5.5 * s, y: 8 * s)); p.addLine(to: CGPoint(x: 8 * s, y: 9.5 * s)); p.addLine(to: CGPoint(x: 8 * s, y: 12.5 * s))
-                p.move(to: CGPoint(x: 5.5 * s, y: 8 * s)); p.addLine(to: CGPoint(x: 3.2 * s, y: 12.5 * s))
-                ctx.stroke(p, with: shade, style: StrokeStyle(lineWidth: 1.6 * s, lineCap: .round, lineJoin: .round))
-            case "mobility":
-                var p = Path()
-                p.move(to: CGPoint(x: 1.5 * s, y: 12 * s)); p.addLine(to: CGPoint(x: 1.5 * s, y: 3 * s))
-                p.addArc(center: CGPoint(x: 1.5 * s, y: 12 * s), radius: 9 * s, startAngle: .degrees(270), endAngle: .degrees(0), clockwise: false)
-                p.closeSubpath()
-                ctx.fill(p, with: shade)
-            default:
-                ctx.stroke(Path(roundedRect: CGRect(x: 2.2 * s, y: 0.8 * s, width: 7.6 * s, height: 5 * s), cornerRadius: 2 * s), with: shade, lineWidth: 1.6 * s)
-                ctx.fill(Path(ellipseIn: CGRect(x: 1.5 * s, y: 3.6 * s, width: 9 * s, height: 9 * s)), with: shade)
-            }
-        }
     }
 }
 

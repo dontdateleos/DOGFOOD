@@ -145,7 +145,7 @@ struct OutlinePill: View {
     var tint: Color? = nil
     var pad: CGFloat = 22
     let action: () -> Void
-    private var edge: Color { tint ?? theme.pillEdge }
+    private var edge: Color { tint ?? theme.ink }
     private var words: Color { armed ? theme.paper : edge }
     private var fill: Color { armed ? edge : Color.clear }
     var body: some View {

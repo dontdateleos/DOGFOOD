@@ -12,7 +12,7 @@ struct Theme: Equatable {
     var ground: Color? = nil
 
     /// The same theme for what sits on a band.
-    func on(_ band: Color) -> Theme { var t = self; t.ground = band; return t }
+    func on(_ band: Color?) -> Theme { var t = self; t.ground = band; return t }
     func on(_ tab: Tab) -> Theme { on(tab.band) }
 
     // tokens.themes.<mode>.vars
@@ -31,8 +31,6 @@ struct Theme: Equatable {
     /// A main button: the tab's second colour on its band, ink on the paper; its words.
     var pill: Color { tab?.pop ?? ink }
     var pillWords: Color { tab?.onPop ?? paper }
-    /// A quieter button's outline and words. Blue on lime reads badly, so Plan's are black.
-    var pillEdge: Color { darkWords ? ink : tab?.pop ?? ink }
     /// A chart's bars on the paper. In White: ink, the current one in the tab's strongest colour (the
     /// second colours are too light for that page). In Black: the second colour, the current one white.
     func bar(_ tab: Tab, now: Bool = false) -> Color {
@@ -64,10 +62,10 @@ struct Theme: Equatable {
     func card(lead: Bool) -> (ground: Color, words: Color) {
         lead ? (ink, paper) : (mode == .white ? Color.white : Color(hex: 0x1A1A1A), ink)
     }
-    /// The only two-colour screens: the full-screen moments, Session done and the share card: a bright ground with a strong second colour; Black swaps the two.
-    func moment(_ tab: Tab) -> (ground: Color, words: Color) {
-        let strong: Color = tab == .fuel ? Color(hex: 0x36077A) : tab == .recover ? Color(hex: 0x0C1080) : tab == .build ? tab.pop : Color(hex: 0x1E0A86)
-        return mode == .white ? (tab.band, strong) : (strong, tab.band)
+    /// The loud screens (the full-screen moments, Session done, the share card): the poster itself, the
+    /// same in both themes. White words (black on lime); the picture and the main button in the second colour.
+    func moment(_ tab: Tab) -> (ground: Color, words: Color, pop: Color, onPop: Color) {
+        (tab.band, on(tab).ink, tab.pop, tab.onPop)
     }
 }
 

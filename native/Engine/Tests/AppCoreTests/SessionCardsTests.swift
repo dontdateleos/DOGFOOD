@@ -15,7 +15,7 @@ final class SessionCardsTests: XCTestCase {
         XCTAssertEqual(w.cards.map(\.kind), ["strength", "strength", "run", "mobility"])
         XCTAssertEqual(w.cards[0].left, "52 min")
         XCTAssertEqual(w.cards[2].right, "8.5 km")
-        XCTAssertEqual(w.openCard, 1)
+        XCTAssertEqual(w.sessionsPlanned, 4)
         XCTAssertNil(w.cards[1].timestamp)
         XCTAssertEqual(w.cards[1].slot, "am")
     }
@@ -23,7 +23,7 @@ final class SessionCardsTests: XCTestCase {
     func testAnEmptyWeekHasNoCards() {
         let w = TrainWeek(day: Self.day, records: RecordBag([]), content: Self.content)
         XCTAssertEqual(w.cards, [])
-        XCTAssertEqual(w.openCard, 0)
+        XCTAssertEqual(w.sessionsPlanned, 0)
     }
 
     func testAMissedDayAndASessionOffThePlan() throws {

@@ -41,5 +41,7 @@ the chat ends.
   Plan's lime. The bands are the owner's poster colours, the same strength in both themes, and each has that
   poster's second colour (`Tab.pop`) for its buttons; only what is already filled takes it, never empty
   space. Black pills on the paper. Train's plan sits straight on the page, not on a card. Every tab's label, number, line and buttons sit at the same heights: use `BandHero` and `tabTop`
-  (BandTop.swift), never a one-off layout. No icons on the cards. Two colours only on the
-  loud ones (New best, Fuel, Sleep, Session done, share card): `Theme.moment`.
+  (BandTop.swift), never a one-off layout. No icons on the cards. The loud ones (New best, Fuel, Sleep,
+  Session done, share card) are the poster itself: white words, the picture and the main button in the second
+  colour, the same in both themes (`Theme.moment`). Settings has no colour. Outlined buttons on a band are
+  white (black on lime).

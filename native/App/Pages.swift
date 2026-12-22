@@ -6,18 +6,18 @@ import AppCore
    (Plan the week, Goals): an outlined back button, a smaller title, a hairline under the band.
    Plus the rows with a chevron, the round tick, the dashed pill and the toast they share. */
 
-/// Settings' band colour: Plan's lime (settings are part of planning; a sixth colour read as a
-/// sixth tab). One place to change it.
-let settingsBand = Tab.build.band
+/// Settings has no colour: plain paper, so the colours stay the five tabs' own.
+let settingsBand: Color? = nil
 
 extension Theme {
     /// Any band colour as the page shows it: the same in both themes.
-    func bandOf(_ c: Color) -> Color { c }
+    /// None is the paper.
+    func bandOf(_ c: Color?) -> Color { c ?? paper }
 }
 
 struct BigPage<Content: View>: View {
     let theme: Theme
-    let band: Color
+    let band: Color?
     let title: String
     var subtitle: String? = nil
     let topInset: CGFloat
@@ -105,7 +105,7 @@ struct BigPageTop: View {
 /// the big light title), laid out inside the safe area.
 struct SheetPage<Content: View>: View {
     let theme: Theme
-    let band: Color
+    let band: Color?
     let title: String
     let back: () -> Void
     /// A view id to scroll to (its bottom on screen) when the page opens (screenshots).

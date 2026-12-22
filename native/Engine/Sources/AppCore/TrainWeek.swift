@@ -113,7 +113,7 @@ public struct TrainWeek: Equatable {
     /// trainIns.
     public var insight: String {
         if sets == 0 && lastWeek == 0 { return "No sessions yet. Log one and this week adds up." }
-        let of = planned > sessions
+        let planned = sessionsPlanned, of = planned > sessions
         let ns = "\(sessions)" + (of ? " of \(planned)" : "") + " session\((of ? planned : sessions) == 1 ? "" : "s") this week."
         if sets == lastWeek { return "Same as last week so far. " + ns }
         return (sets > lastWeek ? "Up " : "Down ") + "\(abs(sets - lastWeek)) sets on last week so far. " + ns
@@ -121,7 +121,7 @@ public struct TrainWeek: Equatable {
 
     /// The totals line: "1 of 3 sessions · 52 min · 7 sets".
     public var statsLine: String {
-        let of = planned > workouts
+        let planned = sessionsPlanned, of = planned > workouts
         return "\(workouts)" + (of ? " of \(planned)" : "") + " session\((of ? planned : workouts) == 1 ? "" : "s") \u{00B7} \(minutes) min \u{00B7} \(weekSets) sets"
     }
 }

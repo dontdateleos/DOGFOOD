@@ -300,8 +300,8 @@ extension RootView {
     /// The tab the drag is heading for, if there is one that way.
     /// Studio Black with Plan's lime at the very top: the clock has to be black there.
     var limeTop: Bool {
-        guard app.theme.mode == .black, !app.logOpen, app.moment == nil, app.sessionDone == nil, !app.reviewOpen else { return false }
-        return app.settingsOpen || app.tab == .build
+        guard app.theme.mode == .black, !app.logOpen, app.moment == nil, app.sessionDone == nil, !app.reviewOpen, !app.settingsOpen else { return false }
+        return app.tab == .build
     }
 
     var peekTab: Tab? {
@@ -320,7 +320,7 @@ extension RootView {
 
     func dragChanged(dx: Double, dy: Double, start: CGPoint, width W: CGFloat) {
         guard !swipeBusy, !app.settingsOpen, app.sheet == nil, app.trainSheet == nil, !app.logOpen, app.sessionDone == nil, app.moment == nil, !app.reviewOpen, app.trackPage == nil, app.buildPage == nil,
-              !(app.ownSwipe?.contains(start) ?? false), !(app.weekSwipe?.contains(start) ?? false), !(app.todaySwipe?.contains(start) ?? false) else { return }
+              !(app.ownSwipe?.contains(start) ?? false), !(app.todaySwipe?.contains(start) ?? false) else { return }
         if swipeLock == nil { swipeLock = TabSwipe.lock(dx: dx, dy: dy) }
         guard swipeLock == true, !reduce else { return }
         let order = Tab.allCases, at = index(app.tab)

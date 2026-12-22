@@ -2,7 +2,7 @@ import Foundation
 import Engine
 import StoreCore
 
-/* The week as cards (Train › Week) and the block as a ring of numbered sessions (Plan › Block):
+/* The week as sessions (Train › Week) and the block as a ring of numbered sessions (Plan › Block):
    one entry a session, logged ones first on their day, then what the plan still holds. */
 extension TrainWeek {
     public struct Session: Equatable {
@@ -54,10 +54,8 @@ extension TrainWeek {
             return out
         }
     }
-    /// The card the week opens on: today's, else the next one, else the last.
-    public var openCard: Int {
-        cards.firstIndex { $0.state == .now } ?? cards.firstIndex { $0.state == .ahead } ?? max(0, cards.count - 1)
-    }
+    /// How many sessions the week holds, logged and still planned: a day can have two.
+    public var sessionsPlanned: Int { max(cards.count, workouts) }
 }
 
 /// What a day's plan still holds.

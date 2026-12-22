@@ -202,9 +202,9 @@ struct QuickChip: View {
     var body: some View {
         Button(action: action) {
             Text(label).studio(13, 500).lineLimit(1).minimumScaleFactor(0.7)
-                .foregroundStyle(theme.pillEdge)
+                .foregroundStyle(theme.ink)
                 .padding(.horizontal, pad).frame(maxWidth: maxW).frame(height: 42)
-                .overlay(Capsule().strokeBorder(theme.pillEdge.opacity(theme.ground != nil ? 1 : 0.6), lineWidth: 1))
+                .overlay(Capsule().strokeBorder(theme.ink.opacity(theme.ground != nil ? 1 : 0.6), lineWidth: 1))
                 .contentShape(Capsule())
         }
         .buttonStyle(.studioPill)

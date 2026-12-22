@@ -63,9 +63,8 @@ struct MomentView: View {
     let done: SessionDone?
     let topInset: CGFloat
     @State private var risen = false
-    private var pair: (ground: Color, words: Color) { app.theme.moment(tab) }
+    private var pair: (ground: Color, words: Color, pop: Color, onPop: Color) { app.theme.moment(tab) }
     private var ink: Color { pair.words }
-    private var light: Color { pair.ground }
     private var still: Bool { reduce || MotionShots.still }
 
     private var tone: Color { pair.ground }
@@ -107,7 +106,7 @@ struct MomentView: View {
         let room = size.height - topInset - 24 - 290
         let k = max(0.4, min(size.width / MomentArt.size.width, room / tall))
         return MomentPicture(name: name, scale: k, seconds: still ? 0 : moment.kind == .best ? 0.42 : moment.kind == .sleep ? 3.2 : 0,
-                             ink: ink)
+                             ink: pair.pop)
             .offset(y: risen ? 0 : tall * k + 40)
             .frame(width: size.width, height: size.height, alignment: .bottom)
             .clipped()
@@ -144,9 +143,9 @@ struct MomentView: View {
     }
 
     private func pill(_ t: String, solid: Bool) -> some View {
-        Text(t.uppercased()).studio(12, 500, tracking: 1.44).foregroundStyle(solid ? light : ink)
+        Text(t.uppercased()).studio(12, 500, tracking: 1.44).foregroundStyle(solid ? pair.onPop : ink)
             .padding(.horizontal, 26).frame(height: 46)
-            .background { if solid { Capsule().fill(ink) } else { Capsule().strokeBorder(ink, lineWidth: 1) } }
+            .background { if solid { Capsule().fill(pair.pop) } else { Capsule().strokeBorder(ink, lineWidth: 1) } }
             .contentShape(Capsule())
     }
 }

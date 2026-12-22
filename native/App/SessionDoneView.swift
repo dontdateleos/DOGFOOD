@@ -224,9 +224,9 @@ struct SessionDoneView: View {
             .buttonStyle(.studioPill)
             .accessibilityLabel("Share")
             Button { app.closeSessionDone() } label: {
-                Text("DONE").studio(12, 500, tracking: 1.68).foregroundStyle(light)
+                Text("DONE").studio(12, 500, tracking: 1.68).foregroundStyle(Tab.train.onPop)
                     .frame(maxWidth: .infinity).frame(height: 52)
-                    .background(Capsule().fill(ink))
+                    .background(Capsule().fill(Tab.train.pop))
             }
             .buttonStyle(.studioPill)
             .accessibilityLabel("Done")
