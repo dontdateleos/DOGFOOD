@@ -89,7 +89,7 @@ struct BandHero<Actions: View>: View {
                 .frame(height: 11).padding(.top, 31).heroIntro(0)
                 .accessibilityLabel(spoken ?? voice(label, [figure, beside].compactMap { $0 }.joined(separator: " ")))
                 .accessibilityAddTraits(.isHeader)
-            number.frame(height: 78, alignment: .bottomLeading).padding(.top, 7).heroIntro(1)
+            number.frame(height: 78, alignment: .bottomLeading).offset(y: words ? 6 : 8).padding(.top, 7).heroIntro(1)
                 .accessibilityHidden(true)
             HStack(alignment: .center, spacing: 13) {
                 if let m = mark { BandPill(mark: m, theme: theme) }

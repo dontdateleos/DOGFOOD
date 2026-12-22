@@ -12,7 +12,7 @@ private struct WeekCard: View {
     let number: Int
     let theme: Theme
     let lead: Bool
-    static let size = CGSize(width: 250, height: 340)
+    static let size = CGSize(width: 250, height: 316)
 
     private var action: String {
         switch card.state {
@@ -106,7 +106,7 @@ struct WeekCards: View {
             }
           }
         }
-        .frame(height: 340)
+        .frame(height: WeekCard.size.height)
         // Laid out to the point: stays at the default text size (VoiceOver reads it).
         .dynamicTypeSize(.large)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place = $0; if !peek { app.weekSwipe = $0 } }
