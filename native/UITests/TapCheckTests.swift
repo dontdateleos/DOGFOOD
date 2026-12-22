@@ -34,24 +34,22 @@ final class TapCheckTests: XCTestCase {
         XCTAssertFalse(app.buttons["Edit goals"].isHittable && app.staticTexts["04 \u{2014} PLAN"].isHittable, "page button did nothing")
     }
 
-    /// Train's cards: a lift on the session card goes to its own card, and that opens How to.
-    func testLiftCards() throws {
+    /// Train's cards: a swipe brings the next kind without leaving Train, and a tap starts it.
+    func testTodayCards() throws {
         let app = launch(["-PMScreen", "train"])
-        let row = app.buttons["lift-row-3"].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 8), "no session card on Train")
-        row.tap()
+        let lift = app.buttons["today-card-strength"].firstMatch
+        XCTAssertTrue(lift.waitForExistence(timeout: 8), "no Strength card on Train")
+        lift.swipeLeft()
         sleep(1)
-        shot(app, "lift-card")
-        let card = app.buttons["lift-card-3"].firstMatch
-        XCTAssertTrue(card.isHittable, "the lift's card did not come up")
-        // A swipe back on the cards moves the cards, not the tab.
-        card.swipeRight()
+        shot(app, "cards-swiped")
+        XCTAssertTrue(app.staticTexts["01 \u{2014} TRAIN"].isHittable, "a swipe on the cards left Train")
+        XCTAssertTrue(app.buttons["today-card-run"].firstMatch.isHittable, "the swipe did not bring Cardio")
+        app.buttons["today-card-run"].firstMatch.swipeRight()
         sleep(1)
-        XCTAssertTrue(app.staticTexts["01 \u{2014} TRAIN"].exists, "a swipe on the cards left Train")
-        app.buttons["lift-card-2"].firstMatch.tap()
-        sleep(1)
-        shot(app, "lift-howto")
-        XCTAssertTrue(app.buttons["Swap"].firstMatch.waitForExistence(timeout: 3), "the lift's card did not open How to")
+        lift.tap()
+        sleep(2)
+        shot(app, "cards-tapped")
+        XCTAssertFalse(lift.isHittable, "a tap on Strength did not open the session")
     }
 
     /// The same with the curtain skipped by a touch.

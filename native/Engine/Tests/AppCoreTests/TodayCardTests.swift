@@ -1,0 +1,24 @@
+import XCTest
+import StoreCore
+@testable import AppCore
+
+final class TodayCardTests: XCTestCase {
+    private func day(_ type: String) -> Today { Today(day: TrainTests.today.day, records: TrainTests.records, content: TrainTests.today.content, sessionType: type) }
+
+    func testThreeCardsPlannedFirst() {
+        let c = TodayCard.all([day("strength"), day("run"), day("mobility")], first: "strength")
+        XCTAssertEqual(c.map(\.kind), ["strength", "run", "mobility"])
+        XCTAssertEqual(c.map(\.word), ["Strength", "Cardio", "Mobility"])
+        XCTAssertEqual(c[0].title, "Full body")
+        XCTAssertEqual(c[0].status, "In progress"); XCTAssertEqual(c[0].action, "Resume")
+        XCTAssertEqual(c[0].lines.map(\.name), ["Back Squat", "Medicine Ball Rotational Throw", "Barbell Row", "90/90 External Rotation"])
+        XCTAssertEqual(c[0].right, "4 lifts"); XCTAssertTrue(c[0].left.hasSuffix(" min"))
+        // Nothing planned of the kind: still one tap from starting.
+        XCTAssertEqual(c[1].title, "Run"); XCTAssertEqual(c[1].status, "Not planned"); XCTAssertEqual(c[1].action, "Start")
+        XCTAssertEqual(c[2].title, "Stretch"); XCTAssertTrue(c[2].lines.isEmpty)
+    }
+    func testAPlannedRunLeads() {
+        let c = TodayCard.all([day("strength"), day("cardio"), day("mobility")], first: "cardio")
+        XCTAssertEqual(c.map(\.kind), ["run", "strength", "mobility"])
+    }
+}

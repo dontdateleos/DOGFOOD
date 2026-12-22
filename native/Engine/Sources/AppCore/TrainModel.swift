@@ -22,6 +22,8 @@ public struct TrainScreen: Equatable {
     public var title: String
     /// A planned session's minutes, shown big ("45"), with its line of ticks.
     public var bigMinutes: String?
+    /// About how long the planned session takes, whatever its state.
+    public var minutes: String?
     public var line: Line?
     public var caption: String?
     public var button: String
@@ -45,6 +47,7 @@ public struct TrainScreen: Equatable {
             let len = t.records.object("settings:trainingSetup")?.number("sessionLength")
             if let m = TimeEstimate.estimate(blk, sessionLength: len, library: t.content.library) { mins = JS.str(JS.round(m)) }
         }
+        minutes = mins
         if state == .planned, let m = mins {
             bigMinutes = m
             let ex = t.plannedExercises

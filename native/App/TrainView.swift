@@ -49,14 +49,12 @@ struct TrainView: View {
                     }
                     .tabTop(theme, .train, inset: topInset)
                     if app.trainWeek { weekView(app.trainWeekModel, theme) } else {
-                typePills(s, theme).padding(.top, BandMetrics.gap).rise(2)
+                if textSize.isAccessibilitySize { typePills(s, theme).padding(.top, BandMetrics.gap).rise(2) }
+                else { TodayCards(cards: app.todayCards, type: s.sessionType, theme: theme).padding(.top, BandMetrics.gap - 8).rise(2) }
                 if s.sessionType == "run" || s.sessionType == "cardio" { cardioChips(s, theme).padding(.top, 12) }
                 coachCard(theme)
                 bedtimeNote(theme)
-                if let h = s.heading, !textSize.isAccessibilitySize {
-                    LiftCards(heading: h, rows: s.rows, theme: theme).id(s.rows.map(\.name))
-                        .padding(.top, 20).rise(3)
-                } else if let h = s.heading {
+                if let h = s.heading, textSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: 0) {
                         Rule(theme: theme)
                         Text(h.uppercased()).studio(12, 500, tracking: 1.2).foregroundStyle(theme.ink).padding(.top, 14)

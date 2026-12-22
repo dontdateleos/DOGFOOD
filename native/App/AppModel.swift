@@ -26,7 +26,7 @@ final class AppModel {
     /// The week's cards on screen: they swipe on their own, so the tab swipe keeps off them.
     @ObservationIgnored var weekSwipe: CGRect? = nil
     /// Today's cards on Train, while they can still swipe on.
-    @ObservationIgnored var liftSwipe: CGRect? = nil
+    @ObservationIgnored var todaySwipe: CGRect? = nil
     /// Settings over the open tab, and the page stack inside it.
     var settingsOpen = false
     var settingsPath: [String] = []
@@ -126,7 +126,6 @@ final class AppModel {
     var quickNote = ""
     /// Screenshots: Train scrolled to the rows under the session; the log sheet's first ⋯ open.
     var trainScrollDemo = false
-    var trainLiftDemo = false
     var logMenuDemo = false
     var logWheelDemo = false
     /// Screenshots: the whole app at the largest text size it follows (largetext).
@@ -192,7 +191,6 @@ final class AppModel {
             case "log": logOpen = true; logStage = .warmup
             case "loglifts": logOpen = true; logStage = .lifts
             case "trainrows": trainScrollDemo = true
-            case "trainlift": tab = .train; trainLiftDemo = true
             case "dayopts": trainSheet = .dayOptions(launch.clock.day.today)
             case "injurycheck": trainSheet = .injuryCheck
             case "injurylog": trainSheet = .injuryLog
@@ -656,7 +654,7 @@ final class AppModel {
     /// The keys a tab shows (built first in a pass).
     static func tabKeys(_ t: Tab, trainType: String?, trainWeek: Bool, trackView: String) -> [String] {
         switch t {
-        case .train: return trainWeek ? ["trainWeek"] : ["today:\(trainType ?? "")", "trainRows:\(trainType ?? "")"]
+        case .train: return trainWeek ? ["trainWeek"] : ["today:\(trainType ?? "")", "trainRows:\(trainType ?? "")", "today:", "today:strength", "today:run", "today:mobility"]
         case .fuel: return ["fuel"]
         case .recover: return ["recover"]
         case .build: return ["build"]
@@ -773,6 +771,7 @@ final class AppModel {
         models.register("readings") { $0.readings }
         models.register("trainPrompts", build: Self.buildTrainPrompts)
         models.register("today:", build: Self.buildToday(nil))
+        for k in TodayCard.kinds { models.register("today:" + k, build: Self.buildToday(k)) }
         models.register("trainRows:", build: Self.buildTrainRows(nil))
         // The week board reads the day and the readiness inputs, not the minute.
         models.register("trainWeek", clockFree: true, build: Self.buildTrainWeek)
@@ -797,8 +796,12 @@ final class AppModel {
     var trainWeekModel: TrainWeek { model("trainWeek", keep: true, Self.buildTrainWeek) }
     /// Today's session: the records part kept per records version and minute (it reads the whole
     /// history), this morning's Charge and readiness laid on as they stand.
-    var today: Today {
-        let type = trainType
+    var today: Today { today(trainType) }
+    /// Today's card for each kind of session, the planned kind first.
+    var todayCards: [TodayCard] {
+        TodayCard.all([today("strength"), today(Cardio.pillType(records, today: day.today)), today("mobility")], first: today(nil).sessionType)
+    }
+    private func today(_ type: String?) -> Today {
         var t = model("today:\(type ?? "")", keep: true, Self.buildToday(type))
         t.charge = chargeNow; t.readiness = srNow; t.learned = learned; return t
     }
