@@ -160,14 +160,7 @@ struct BuildView: View {
 
     // The tiles under the hero: Goal, This week, Weight, Next up (the block is the hero).
     private func overviewTab(_ pt: PlanTiles, _ b: PlanBoard, _ theme: Theme) -> some View {
-        var t = pt.overview.filter { $0.key != .block }
-        let due = b.tests.contains { ["retest", "due"].contains($0.value.lowercased()) }
-        if let k = b.skills.first {
-            t.append(PlanTiles.Tile(key: .skills, label: "Next up", value: k.level, sub: k.label + (due ? " \u{00B7} test due" : ""), dark: false))
-        } else {
-            t.append(PlanTiles.Tile(key: .skills, label: "Next up", value: due ? "Test" : "Pick", sub: due ? "Mobility test due" : "A skill to work on", dark: false))
-        }
-        let tiles = t
+        let tiles = pt.overview.filter { $0.key != .block } + [pt.nextTile]
         let rows = stride(from: 0, to: tiles.count, by: 2).map { Array(tiles[$0..<min($0 + 2, tiles.count)]) }
         return VStack(alignment: .leading, spacing: 12) {
             ForEach(rows.indices, id: \.self) { i in
