@@ -33,9 +33,13 @@ struct RootView: View {
     /// -PMTabDemo's corner square (TabDemo.swift).
     @State private var demoMark = false
 
-    var body: some View {
+    // In four pieces: whole, it takes the compiler longer than it will wait.
+    var body: some View { asked(started(over(stack))) }
+
+    /// The tabs, their bar and what slides over them.
+    private var stack: some View {
         let theme = app.theme
-        GeometryReader { geo in
+        return GeometryReader { geo in
             ZStack(alignment: .bottom) {
                 theme.paper.ignoresSafeArea()
                 // While a page is dragged the band stays where it is and turns from this tab's colour
@@ -53,26 +57,7 @@ struct RootView: View {
                 // is the open one or beside it in a swipe: a tap then only shows it (no page built),
                 // and it keeps its scroll. The hidden ones glance (tabPeek: no writes, no builds) and
                 // take no taps; Settings goes over them without taking them down.
-                ZStack {
-                    ForEach(livePages, id: \.self) { t in
-                        let open = t == app.tab && !app.settingsOpen
-                        tabPage(t, top: geo.safeAreaInsets.top)
-                            // A glance: its models are looked up, never built, and it writes nothing.
-                            // The page swiped in stays one until it has landed, so what it
-                            // starts as the open tab (writes, goal check) waits for the slide,
-                            // as the web's activateTab runs as the page lands.
-                            .environment(\.tabPeek, !open || leftTab != nil)
-                            .environment(\.tabOpen, open)
-                            .environment(\.tabHidden, !drawn(t))
-                            .opacity(drawn(t) ? 1 : warming == t ? 0.001 : 0)
-                            .offset(x: pageX(t))
-                            .allowsHitTesting(open)
-                            .accessibilityHidden(!open || covered)
-                    }
-                    if app.settingsOpen {
-                        SettingsView(topInset: geo.safeAreaInsets.top)
-                    }
-                }
+                pages(top: geo.safeAreaInsets.top)
                 .ignoresSafeArea(edges: .top)
                 .environment(\.bandOverride, blend)
                 .simultaneousGesture(tabSwipe(width: geo.size.width + 28))
@@ -102,36 +87,16 @@ struct RootView: View {
                     .opacity(showsTabBar ? 1 : 0).allowsHitTesting(showsTabBar).accessibilityHidden(covered)
                     // The bar stays at the bottom, under the keyboard, while the sheets above rise.
                     .ignoresSafeArea(.keyboard, edges: .bottom)
-                if let s = app.sheet {
-                    SheetScrim { app.sheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
-                    SheetHost(sheet: s).transition(.sheet(reduce: reduce)).zIndex(2)
-                }
-                if let ts = app.trainSheet {
-                    SheetScrim { app.trainSheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
-                    TrainSheetHost(sheet: ts).transition(.sheet(reduce: reduce)).zIndex(2)
-                }
-                if let d = app.sessionDone {
-                    SessionDoneView(done: d, topInset: geo.safeAreaInsets.top)
-                        .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .trailing).animation(Motion.doneSlide.animation),
-                                                                    removal: AnyTransition.opacity.animation(Motion.sheetOut.animation)))
-                        .zIndex(2.5)
-                }
-                if app.reviewOpen {
-                    WeekReviewView(topInset: geo.safeAreaInsets.top)
-                        .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .trailing).animation(Motion.doneSlide.animation),
-                                                                    removal: AnyTransition.move(edge: .trailing).animation(Motion.sheetOut.animation)))
-                        .zIndex(2.6)
-                }
-                if let p = app.trackPage {
-                    TrackListPage(page: p, topInset: geo.safeAreaInsets.top)
-                        .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .trailing).animation(Motion.doneSlide.animation),
-                                                                    removal: AnyTransition.move(edge: .trailing).animation(Motion.sheetOut.animation)))
-                        .zIndex(2.6)
-                }
+                covers(top: geo.safeAreaInsets.top)
             }
             // The bottom edge, not the keyboard: a sheet's Save stays above the keyboard.
             .ignoresSafeArea(.container, edges: .bottom)
         }
+    }
+
+    /// The layers over the whole frame, lowest first.
+    private func over(_ v: some View) -> some View {
+        v
         // The log sheet: up on the sheet spring (440 ms, a touch past the line), down quickly, over
         // the whole frame (the tab bar too) with the safe areas a full-screen page has.
         .overlay {
@@ -143,7 +108,7 @@ struct RootView: View {
         .overlay {
             ZStack(alignment: .bottom) {
                 Color.clear.allowsHitTesting(false)
-                toasts(theme)
+                toasts(app.theme)
             }
             .ignoresSafeArea(.container, edges: .bottom)
         }
@@ -174,7 +139,12 @@ struct RootView: View {
         .overlay { if TabDemo.on { TabDemoMark(on: demoMark) } }
         .task { await runTabDemo() }
         #endif
-        .preferredColorScheme(theme.mode == .black ? .dark : .light)
+    }
+
+    /// What the app does as it opens and as the tab changes.
+    private func started(_ v: some View) -> some View {
+        v
+        .preferredColorScheme(app.theme.mode == .black ? .dark : .light)
         .onChange(of: clockWords, initial: true) { StatusBarWords.show(clockWords) }
         .onChange(of: app.tab, initial: true) { kept.insert(app.tab) }
         .task { await warmTabs() }
@@ -191,6 +161,11 @@ struct RootView: View {
             let stale = ProgramMore.purgeStale(day: app.day, records: app.records, content: app.content)
             if !stale.isEmpty { app.write(stale, quiet: true) }
         }
+    }
+
+    /// The two questions that can come up anywhere.
+    private func asked(_ v: some View) -> some View {
+        v
         .confirmationDialog("Clear the sample data?", isPresented: Binding(get: { app.askClear }, set: { app.askClear = $0 }), titleVisibility: .visible) {
             Button("Clear sample data", role: .destructive) { app.clearSample() }
         } message: { Text("Anything you logged on top of it goes too.") }
@@ -208,6 +183,60 @@ struct RootView: View {
 }
 
 extension RootView {
+    /// Every tab's page side by side, and Settings over them.
+    private func pages(top: CGFloat) -> some View {
+        ZStack {
+            ForEach(livePages, id: \.self) { t in
+                let open = t == app.tab && !app.settingsOpen
+                tabPage(t, top: top)
+                    // A glance: its models are looked up, never built, and it writes nothing.
+                    // The page swiped in stays one until it has landed, so what it
+                    // starts as the open tab (writes, goal check) waits for the slide,
+                    // as the web's activateTab runs as the page lands.
+                    .environment(\.tabPeek, !open || leftTab != nil)
+                    .environment(\.tabOpen, open)
+                    .environment(\.tabHidden, !drawn(t))
+                    .opacity(drawn(t) ? 1 : warming == t ? 0.001 : 0)
+                    .offset(x: pageX(t))
+                    .allowsHitTesting(open)
+                    .accessibilityHidden(!open || covered)
+            }
+            if app.settingsOpen {
+                SettingsView(topInset: top)
+            }
+        }
+    }
+
+    /// The sheets and the pages that slide in over the tabs.
+    @ViewBuilder private func covers(top: CGFloat) -> some View {
+        if let s = app.sheet {
+            SheetScrim { app.sheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
+            SheetHost(sheet: s).transition(.sheet(reduce: reduce)).zIndex(2)
+        }
+        if let ts = app.trainSheet {
+            SheetScrim { app.trainSheet = nil }.transition(.scrim(reduce: reduce)).zIndex(1)
+            TrainSheetHost(sheet: ts).transition(.sheet(reduce: reduce)).zIndex(2)
+        }
+        if let d = app.sessionDone {
+            SessionDoneView(done: d, topInset: top)
+                .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .trailing).animation(Motion.doneSlide.animation),
+                                                            removal: AnyTransition.opacity.animation(Motion.sheetOut.animation)))
+                .zIndex(2.5)
+        }
+        if app.reviewOpen {
+            WeekReviewView(topInset: top)
+                .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .trailing).animation(Motion.doneSlide.animation),
+                                                            removal: AnyTransition.move(edge: .trailing).animation(Motion.sheetOut.animation)))
+                .zIndex(2.6)
+        }
+        if let p = app.trackPage {
+            TrackListPage(page: p, topInset: top)
+                .transition(reduce ? AnyTransition.identity : AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .trailing).animation(Motion.doneSlide.animation),
+                                                            removal: AnyTransition.move(edge: .trailing).animation(Motion.sheetOut.animation)))
+                .zIndex(2.6)
+        }
+    }
+
     /// Something lies over the tabs: VoiceOver stays on it.
     var covered: Bool {
         app.sheet != nil || app.trainSheet != nil || app.logOpen || app.sessionDone != nil || app.reviewOpen || app.trackPage != nil || app.settingsOpen
