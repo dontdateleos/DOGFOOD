@@ -1,4 +1,4 @@
-# Pacemade AI coach: build plan
+# Uptempo AI coach: build plan
 
 Status: plan only. Nothing is built. Decision: run first testers on the current app, build after their feedback.
 
