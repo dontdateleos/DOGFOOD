@@ -59,7 +59,7 @@ public struct BuildScreen {
         let split = Words.sentence(p.recommendedSplitLabel())
         if let s = setup {
             let n = s.strings("availableDays")?.count ?? 0
-            let len = s.string("sessionLength").flatMap { $0.isEmpty ? nil : "~\($0) min" }
+            let len = ProgramSetup.lengthWords(s)
             r.append(Row(title: "Program", sub: (["\(n) days", len, split.isEmpty ? nil : split] as [String?]).compactMap { $0 }.joined(separator: " \u{00B7} ")))
         } else {
             r.append(Row(title: "Program", sub: "Days, session length and split"))
@@ -186,6 +186,10 @@ public struct ProgramSetup: Equatable {
 
     public var days: [String]
     public var sessionLength: String
+    /// "Different length each day": off unless switched on. Each chosen day then has its own
+    /// length (`dayLengths`, by weekday); a day without one takes `sessionLength`.
+    public var perDay = false
+    public var dayLengths: [String: String] = [:]
     public var multiSessionOk: Bool
     public var flags: [String: Bool]
     public var split = "auto"
@@ -200,6 +204,8 @@ public struct ProgramSetup: Equatable {
         let s = records.object("settings:trainingSetup")
         days = s?.strings("availableDays") ?? []
         sessionLength = s?.string("sessionLength") ?? "60"
+        perDay = s?.bool("perDayLength") ?? false
+        for d in Self.weekdays { if let v = s?.object("dayLengths")?.string(d), !v.isEmpty { dayLengths[d] = v } }
         multiSessionOk = s?.bool("multiSessionOk") ?? false
         var f: [String: Bool] = [:]
         for o in Self.options {
@@ -221,8 +227,33 @@ public struct ProgramSetup: Equatable {
     /// "4 days · ~60 min" (renderSettingsSummaries).
     public var summary: String {
         let n = days.count
-        return ([n > 0 ? "\(n) day\(n == 1 ? "" : "s")" : "no days set", sessionLength.isEmpty ? nil : "~\(sessionLength) min",
+        return ([n > 0 ? "\(n) day\(n == 1 ? "" : "s")" : "no days set", lengthSummary,
                  flags["bodyweightAll"] == true ? "bodyweight" : nil] as [String?]).compactMap { $0 }.joined(separator: " \u{00B7} ")
+    }
+    /// The length a day's session is planned to: its own when each day has one.
+    public func length(for weekday: String) -> String { perDay ? (dayLengths[weekday] ?? sessionLength) : sessionLength }
+    /// "~60 min", or "30 to 90 min" when the chosen days differ.
+    public var lengthSummary: String? {
+        let all = Self.weekdays.filter { days.contains($0) }.compactMap { Int(length(for: $0)) }
+        if perDay, let lo = all.min(), let hi = all.max(), lo != hi { return "\(lo) to \(hi) min" }
+        if perDay, let one = all.first { return "~\(one) min" }
+        return sessionLength.isEmpty ? nil : "~\(sessionLength) min"
+    }
+    /// The same from the stored setup.
+    public static func lengthWords(_ s: JSONObject) -> String? {
+        let one = s.string("sessionLength") ?? ""
+        if s.bool("perDayLength") == true, !PlanBridge.webRules {
+            let all = (s.strings("availableDays") ?? []).compactMap { Int(s.object("dayLengths")?.string($0) ?? one) }
+            if let lo = all.min(), let hi = all.max() { return lo == hi ? "~\(lo) min" : "\(lo) to \(hi) min" }
+        }
+        return one.isEmpty ? nil : "~\(one) min"
+    }
+    /// The chosen days, each with its length, for the rows shown when each day has its own.
+    public var dayRows: [(day: String, length: String)] { Self.weekdays.filter { days.contains($0) }.map { ($0, length(for: $0)) } }
+    /// Switches "Different length each day": on, every chosen day starts at the one length.
+    public mutating func setPerDay(_ on: Bool) {
+        perDay = on
+        if on { for d in Self.weekdays where days.contains(d) && dayLengths[d] == nil { dayLengths[d] = sessionLength } }
     }
     public var splitLabel: String {
         if split == "auto" { return recommended.isEmpty ? "Auto" : "\(recommended) (auto)" }
@@ -235,6 +266,14 @@ public struct ProgramSetup: Equatable {
         var o = records.object("settings:trainingSetup") ?? JSONObject()
         o.setStrings("availableDays", Self.weekdays.filter { days.contains($0) })
         o.setString("sessionLength", sessionLength)
+        // Each day's own length: written once it has been switched on, and kept when switched off
+        // again so the choices are there next time.
+        if perDay || o["perDayLength"] != nil { o.setBool("perDayLength", perDay) }
+        if perDay {
+            var m = JSONObject()
+            for d in Self.weekdays { if let v = dayLengths[d] ?? (days.contains(d) ? sessionLength : nil) { m.setString(d, v) } }
+            o["dayLengths"] = .object(m)
+        }
         o.setBool("multiSessionOk", multiSessionOk)
         for k in ["bodyweightAll", "finishers"] { o.setBool(k, flags[k] ?? false) }
         // Kept with the setup since 2026-12-22, so every replan uses them; not written while they
@@ -319,6 +358,10 @@ public struct PlannedWeek: Equatable {
     public struct Day: Equatable {
         public var date: String, name: String, sessions: [String]; public var today: Bool
         public var done = false, off = false
+        /// Locked by you (held in Program's This week): a replan, Rebalance and Clear leave it.
+        public var locked = false
+        /// Whether holding it can lock it: something planned, from today on, not done.
+        public var lockable: Bool { !sessions.isEmpty && !done }
         /// "Full body · done", "Day off", "Rest".
         public var words: String {
             if sessions.isEmpty { return done ? "Done" : off ? "Day off" : "Rest" }
@@ -333,8 +376,17 @@ public struct PlannedWeek: Equatable {
             let d = Engine.Day.shift(ws, i)
             let s = ["am", "pm"].compactMap { records.object("weekplan:\(d):\($0)") }.map { PlannedWeek.title($0) }
             let done = count.planned.contains { $0.date == d } ? count.left(on: d).isEmpty : !count.logged(on: d).isEmpty
-            return Day(date: d, name: ProgramSetup.weekdays[i], sessions: s, today: d == day.today, done: done, off: records["dayoff:\(d)"] != nil)
+            let locked = ["am", "pm"].contains { PlanKeep.locked(records.object("weekplan:\(d):\($0)")) }
+            var out = Day(date: d, name: ProgramSetup.weekdays[i], sessions: s, today: d == day.today, done: done, off: records["dayoff:\(d)"] != nil)
+            out.locked = locked && !done && d >= day.today
+            return out
         }
+    }
+    /// The title with a run's distance: "Easy run 6 km" (in kilometres; Units puts it in miles).
+    public static func titleFar(_ b: JSONObject) -> String {
+        let t = title(b)
+        guard b.string("type") == "run", let km = b.object("details")?.number("distanceKm"), km > 0 else { return t }
+        return "\(t) \(JS.str(km)) km"
     }
     /// sessionTitle for a planned block.
     public static func title(_ b: JSONObject) -> String {

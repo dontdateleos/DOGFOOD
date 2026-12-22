@@ -180,6 +180,11 @@ public struct PlanBoard {
     static func raceNote(_ x: Goal, _ g: Goals.Goal, today: String, sessions: [JSONObject], records: RecordBag) -> Goal {
         guard let d = g.targetDate, !d.isEmpty, x.finish == nil else { return x }
         var o = x
+        if d < today, g.type == "running", let res = g.rest["raceResult"]?.object, res.string("date") == d, res.bool("skipped") != true {
+            let t = res.number("minutes").map { " in \(Goals.timeText($0))" } ?? ""
+            o.line = "Run\(t) on \(dateText(d)). Set the next one in Edit goals."
+            return o
+        }
         if d < today {
             o.line = g.type == "running" ? "Race day was \(dateText(d)). Set the next one in Edit goals." : "Its date, \(dateText(d)), has gone. Set the next one in Edit goals."
             return o

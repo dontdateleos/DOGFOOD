@@ -652,7 +652,7 @@ extension Plan.Planner {
         for dayIdx in placedDates.indices {
             let date = placedDates[dayIdx]
             guard let slot = pickMobilitySlot(date) else { continue }
-            let budget = min(sessionLength, cn("MOBILITY_SESSION_TIME_CAP"))
+            let budget = min(lengthOn(date, sessionLength), cn("MOBILITY_SESSION_TIME_CAP"))
             let weekIdx = Int(((utcMs(placedDates[0]) + 2 * 3600e3) / (7 * 864e5)).rounded(.down))   // local noon, UTC+10
             let cycle = c("MOBILITY_FOCUS_CYCLE").strs
             let focus = cycle[(dayIdx + weekIdx) % cycle.count]

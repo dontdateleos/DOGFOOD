@@ -675,7 +675,9 @@ extension Plan.Planner {
             finishersPref = s["finishers"] != .bool(false)
             growthPref = webRules && s["growth"].truthy   // the box was cut: spare time goes to untrained muscles anyway
         }
-        let bulletproofingCap = sessionLength <= 30 ? 1 : sessionLength <= 45 ? 2 : 99
+        // Each day's own length where Program gives one (lengthOn); else the one length for all.
+        let weekLength = sessionLength
+        func lenOn(_ d: String) -> Double { lengthOn(d, weekLength) }
         var companionGoals: [PV] = includeBulletproofing ? getOrCreateAutoMobilityGoal() : []
         for k in companionGoals.indices { companionGoals[k]["_testReady"] = .bool(isTestReady(companionGoals[k])) }
         let companionNeeded = includeBulletproofing ? getMobilityDomainsNeedingWork(companionGoals.map { $0["skill"].text }) : []
@@ -772,6 +774,8 @@ extension Plan.Planner {
 
         for i in placedDates.indices {
             let date = placedDates[i], tag = dayTags[i]
+            let sessionLength = lenOn(date)
+            let bulletproofingCap = sessionLength <= 30 ? 1 : sessionLength <= 45 ? 2 : 99
             var exercises: [PV] = []
             let isFull = tag == "full_body"
             let dayPlan = isFull ? fullBodyDayPlan(sessionsPerWeek, i, topGoalType) : DayPlan(primary: "", secondaries: [])
@@ -1003,12 +1007,13 @@ extension Plan.Planner {
         // The Swift app diverges from the old app here on the owner's request (2026-12-20): more
         // picks a day at 45 min and under (the old app's 8 / 5 / 3 / 2), the time check below
         // trims what does not fit. 60 min and up are as the old app.
-        let maxPicksPerDay = sessionLength >= 75 ? 8 : sessionLength >= 45 ? 5 : sessionLength >= 30 ? 4 : 3
+        func maxPicks(_ len: Double) -> Int { len >= 75 ? 8 : len >= 45 ? 5 : len >= 30 ? 4 : 3 }
+        let picksFor = dayStates.map { maxPicks(lenOn($0.date)) }
         var picksSoFar = dayStates.map { _ in 0 }
-        for _ in 0..<maxPicksPerDay {
+        for _ in 0..<(picksFor.max() ?? maxPicks(sessionLength)) {
             var any = false
             for d in dayStates.indices {
-                if picksSoFar[d] >= maxPicksPerDay { continue }
+                if picksSoFar[d] >= picksFor[d] { continue }
                 let st = dayStates[d]
                 var ga = gapArgs(tag: st.tag, onlyArea: nil, weekSets: weekSetsByArea, daysRemaining: dayStates.count - d,
                                  goalType: goalTypeFor(st), emphasis: emphasisAreas, phase: effectiveBlockPhase)
@@ -1028,7 +1033,7 @@ extension Plan.Planner {
             if !any { break }
         }
 
-        let liftMinutes = Double(dayStates.count) * (sessionLength == 0 ? 60 : sessionLength)
+        let liftMinutes = lengthsByDay ? dayStates.reduce(0.0) { $0 + lenOn($1.date) } : Double(dayStates.count) * (sessionLength == 0 ? 60 : sessionLength)
         let majorFloor = majorWeeklyFloor(topGoalType, effectiveBlockPhase == "deload", liftMinutes)
         let majorFloorDict = Dictionary(uniqueKeysWithValues: majorFloor)
         func weekSetsOf(_ area: String) -> Double {
@@ -1039,6 +1044,7 @@ extension Plan.Planner {
             } }
         }
         func slack(_ st: DayState) -> Double {
+            let sessionLength = lenOn(st.date)
             return sessionLength - (strengthMinutes(st.exercises, st.plannedFocus, personalSets, sessionLength) ?? 0)
         }
         let floorPhase = effectiveBlockPhase == "deload" ? "accumulation" : effectiveBlockPhase
@@ -1139,6 +1145,7 @@ extension Plan.Planner {
         for st in dayStates {
             var exercises = st.exercises
             let tag = st.tag, date = st.date, i = st.i, plannedFocus = st.plannedFocus
+            let sessionLength = lenOn(date)
             // Two lifts a muscle a day at most, on every split (2026-12-21): a third gives its place
             // to another muscle.
             if !webRules {
@@ -1394,6 +1401,7 @@ extension Plan.Planner {
             }
             for fillDate in byOrder {
                 guard var block = blocks[fillDate] ?? sget("weekplan:\(fillDate):am") else { continue }
+                let sessionLength = lenOn(fillDate)
                 var details = block["details"]
                 let fillKeep = details["deloadApplied"].truthy ? (1 - cn("DELOAD_CUT")) : (BTv["setsKeep"].truthy ? BTv["setsKeep"].number : 1)
                 var exs = details["exercises"].arr

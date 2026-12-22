@@ -48,7 +48,7 @@ extension Plan.Planner {
         let gl = goalList()
         guard !gl.isEmpty else { return "" }
         let st = getAthleteState(gl)
-        guard let plan = determineHybridPlan(gl, setup["availableDays"].count, setup["sessionLength"], st.capacityExperience),
+        guard let plan = determineHybridPlan(gl, setup["availableDays"].count, weekLength(setup), st.capacityExperience),
               plan["strengthSessions"].number > 0, !plan["runnerLift"].truthy else { return "" }
         var n = plan["strengthSessions"].number
         if let bt = getBlockTypeFor(today, gl), let cap = c("BLOCK_TYPES")[bt]["maxLiftDays"].num, cap > 0, n > cap { n = cap }

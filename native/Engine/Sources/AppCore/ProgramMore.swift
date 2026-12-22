@@ -85,7 +85,7 @@ public enum ProgramMore {
         let weeks = Int(content.planConstants["PROGRAM_WEEKS_MAX"].n0)
         let start = Day.weekStart(day.today)
         var writes: [(key: String, value: JSONValue?)] = []
-        var cleared = 0, coach = 0
+        var cleared = 0, coach = 0, locked = 0
         for i in 0..<(max(1, weeks) * 7) {
             let d = Day.shift(start, i)
             if d < day.today { continue }
@@ -93,12 +93,14 @@ public enum ProgramMore {
             for s in ["am", "pm"] {
                 guard let b = records["weekplan:\(d):\(s)"] else { continue }
                 if b.object?.object("details")?.string("planSessionId") != nil { kept = true; coach += 1; continue }
+                if PlanKeep.locked(b.object) { kept = true; locked += 1; continue }
                 writes.append(("weekplan:\(d):\(s)", nil)); cleared += 1
             }
             if !kept, records["planned_session:\(d)"] != nil { writes.append(("planned_session:\(d)", nil)) }
         }
         for k in records.keys(prefix: "planSummary:") { writes.append((k, nil)) }
         return Outcome(writes: writes, undo: writes.map { ($0.key, records[$0.key]) },
-                       message: cleared > 0 ? "Cleared \(cleared) session\(cleared == 1 ? "" : "s")" + (coach > 0 ? ". The coach\u{2019}s stay" : "") : coach > 0 ? "Only the coach\u{2019}s sessions are left" : "Nothing to clear", isError: false)
+                       message: cleared > 0 ? "Cleared \(cleared) session\(cleared == 1 ? "" : "s")" + (coach > 0 ? ". The coach\u{2019}s stay" : "") + (locked > 0 ? ". Locked days stay" : "")
+                        : coach > 0 ? "Only the coach\u{2019}s sessions are left" : locked > 0 ? "Only locked days are left" : "Nothing to clear", isError: false)
     }
 }

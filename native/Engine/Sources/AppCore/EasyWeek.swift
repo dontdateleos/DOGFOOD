@@ -57,10 +57,13 @@ public enum EasyWeek {
 /// What a replan leaves alone: a coach's session, and one you moved, swapped or changed yourself.
 public enum PlanKeep {
     public static let mark = "yours"
+    /// A day you locked (Program's This week, held): kept by a replan, Rebalance and Clear.
+    public static let lock = "locked"
     public static func kept(_ b: JSONObject?) -> Bool {
         guard let d = b?.object("details") else { return false }
-        return d.string("planSessionId") != nil || d.bool(mark) == true
+        return d.string("planSessionId") != nil || d.bool(mark) == true || d.bool(lock) == true
     }
+    public static func locked(_ b: JSONObject?) -> Bool { b?.object("details")?.bool(lock) == true }
     /// A block carrying the mark (nil stays nil: a cleared day).
     public static func marked(_ v: JSONValue?) -> JSONValue? {
         guard var b = v?.object, var d = b.object("details") else { return v }

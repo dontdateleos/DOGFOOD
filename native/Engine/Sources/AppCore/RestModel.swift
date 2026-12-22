@@ -66,7 +66,7 @@ extension LogSheet {
         let failed = set.map { l.sets.indices.contains($0) && l.sets[$0].type == "f" } ?? false
         return RestTimer.seconds(name: l.name, rir: failed ? 0 : l.rir, warm: warm, focus: today.details.string("plannedFocus"),
                                  main: l.exercise.bool("isMainLift") ?? false, smartRest: smart,
-                                 sessionLength: today.records.object("settings:trainingSetup")?.number("sessionLength"), content: today.content)
+                                 sessionLength: DayLength.minutes(on: today.day.today, records: today.records), content: today.content)
     }
     /// The countdown's Next: the first set still to do.
     public var restNext: (name: String, line: String)? { restNext(next) }

@@ -40,6 +40,8 @@ struct BuildView: View {
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .goals }, set: { if !$0 { app.buildPage = nil } })) {
             GoalsView().keyboardDone().toastsOver(app).environment(app)
         }
+        // A next target or a skill that asks for another week: the replan is read first.
+        .replanCover(app, host: .plan)
         // The guide covers the tab bar, as the old app's #s3guide does.
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .guide }, set: { if !$0 { app.buildPage = nil } })) {
             GuideView(topInset: 0).environment(app)
@@ -122,25 +124,52 @@ struct BuildView: View {
                 OutlinePill(title: "Log an injury", theme: theme) { app.trainSheet = .injuryLog }
             }
         default:
-            let p = app.model("blockpage", peek: peek) { BlockPage(day: $0.day, records: $0.records, content: $0.content) }
-            let name = s.block.map { $0.name.isEmpty ? "Block" : $0.name + " block" }
-            Group {
-                if let bl = s.block, let name, !p.ring.marks.isEmpty {
-                    BandHero(theme: theme, label: name + " \u{00B7} sessions", figure: "\(p.ring.done)", beside: "/ \(p.ring.marks.count)",
-                             line: "Week \(bl.week) of \(bl.length)." + (p.ring.next.map { " Next: \($0.title), \(Self.dayWord($0.day)) \u{203A}" } ?? ""),
-                             spoken: "\(name), \(p.ring.done) of \(p.ring.marks.count) sessions done") { overviewActions(b, theme) }
-                } else if let bl = s.block, let name {
-                    BandHero(theme: theme, label: name, figure: "W\(bl.week)", beside: "/ \(bl.length)", line: "The sessions show once the week is planned.") { overviewActions(b, theme) }
-                } else {
-                    BandHero(theme: theme, label: "Block", figure: "Not started", words: true, line: "Set a goal and Plan builds the weeks.") { overviewActions(b, theme) }
-                }
+            // A dated race leads: the question the week after it, the countdown before it.
+            let race = planRace
+            if let ask = race.ask {
+                RaceAskHero(ask: ask, theme: theme)
+            } else if let rc = race.countdown {
+                raceHero(rc, b, theme)
+            } else {
+                blockHero(s, theme)
             }
-            // The figure opens the block's page (its ring of sessions); the pills keep their own taps.
-            .contentShape(Rectangle())
-            .onTapGesture { Haptics.play(.tap); app.buildPage = .block }
-            .accessibilityElement(children: .contain)
-            .accessibilityAction(named: "Open the block") { app.buildPage = .block }
         }
+    }
+
+    /// The race, the days to go, the day and the estimate. A tap opens the goal.
+    private func raceHero(_ rc: RaceCountdown, _ b: PlanBoard, _ theme: Theme) -> some View {
+        BandHero(theme: theme, label: rc.name, figure: rc.figure, beside: rc.beside, words: rc.days == 0, line: rc.line,
+                 spoken: rc.days == 0 ? "\(rc.name), today" : "\(rc.name), \(rc.days) \(rc.beside ?? "days") to go") { overviewActions(b, theme) }
+            .contentShape(Rectangle())
+            .onTapGesture { Haptics.play(.tap); app.buildPage = .goal }
+            .accessibilityElement(children: .contain)
+            .accessibilityAction(named: "Open the goal") { app.buildPage = .goal }
+    }
+
+    /// The race and the long run, worked out once for the hero, the chart and the goal's page.
+    private var planRace: PlanRace { app.model("planrace", peek: peek) { PlanRace(day: $0.day, records: $0.records, content: $0.content) } }
+
+    /// The block's sessions as the figure (no race ahead).
+    @ViewBuilder private func blockHero(_ s: BuildScreen, _ theme: Theme) -> some View {
+        let b = s.board
+        let p = app.model("blockpage", peek: peek) { BlockPage(day: $0.day, records: $0.records, content: $0.content) }
+        let name = s.block.map { $0.name.isEmpty ? "Block" : $0.name + " block" }
+        Group {
+            if let bl = s.block, let name, !p.ring.marks.isEmpty {
+                BandHero(theme: theme, label: name + " \u{00B7} sessions", figure: "\(p.ring.done)", beside: "/ \(p.ring.marks.count)",
+                         line: "Week \(bl.week) of \(bl.length)." + (p.ring.next.map { " Next: \($0.title), \(Self.dayWord($0.day)) \u{203A}" } ?? ""),
+                         spoken: "\(name), \(p.ring.done) of \(p.ring.marks.count) sessions done") { overviewActions(b, theme) }
+            } else if let bl = s.block, let name {
+                BandHero(theme: theme, label: name, figure: "W\(bl.week)", beside: "/ \(bl.length)", line: "The sessions show once the week is planned.") { overviewActions(b, theme) }
+            } else {
+                BandHero(theme: theme, label: "Block", figure: "Not started", words: true, line: "Set a goal and Plan builds the weeks.") { overviewActions(b, theme) }
+            }
+        }
+        // The figure opens the block's page (its ring of sessions); the pills keep their own taps.
+        .contentShape(Rectangle())
+        .onTapGesture { Haptics.play(.tap); app.buildPage = .block }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "Open the block") { app.buildPage = .block }
     }
 
     @ViewBuilder private func overviewActions(_ b: PlanBoard, _ theme: Theme) -> some View {
@@ -153,11 +182,18 @@ struct BuildView: View {
     /// "−0.3 in 30 days" as a sentence.
     static func sentence(_ s: String) -> String { (s.prefix(1).uppercased() + s.dropFirst()) + "." }
 
-    // The tiles under the hero: Goal, This week, Weight, Next up (the block is the hero).
+    // The tiles under the hero: Goal, This week, Weight, Next up (the block is the hero). With a
+    // race leading, the weeks to it (or the question after it) come first and the block is a tile.
     private func overviewTab(_ pt: PlanTiles, _ b: PlanBoard, _ theme: Theme) -> some View {
-        let tiles = pt.overview.filter { $0.key != .block } + [pt.nextTile]
+        let race = planRace
+        let tiles = pt.overview.filter { race.leads || $0.key != .block } + [pt.nextTile]
         let rows = stride(from: 0, to: tiles.count, by: 2).map { Array(tiles[$0..<min($0 + 2, tiles.count)]) }
         return VStack(alignment: .leading, spacing: 12) {
+            if let ask = race.ask {
+                RaceAskForm(ask: ask, theme: theme).padding(.bottom, 22)
+            } else if let rc = race.countdown, !rc.weeks.isEmpty {
+                RaceWeeksChart(rc: rc, theme: theme).padding(.bottom, 22)
+            }
             ForEach(rows.indices, id: \.self) { i in
                 HStack(spacing: 12) { ForEach(rows[i], id: \.key) { tile($0, theme) } }
             }
@@ -323,8 +359,11 @@ struct BuildView: View {
     /// The goal tile's page: the main goal as before (figure, bar, trend or finish line), then the others.
     private func goalPage(_ s: BuildScreen, _ theme: Theme) -> some View {
         let b = s.board
-        return BigPage(theme: theme, band: Tab.build.band, title: "Goal", topInset: topInset, back: { app.buildPage = nil }) {
+        let long = planRace.longRun
+        return BigPage(theme: theme, band: Tab.build.band, title: "Goal", topInset: topInset, back: { app.buildPage = nil }, scrollTo: LongRunSection.shotScroll) {
             if let g = b.goals.first { goalHero(g, s, theme, top: 50) } else { noGoal(theme) }
+            // Running on the plan: this week's long run and the most next week's should be.
+            if let long { LongRunSection(lr: long, theme: theme).padding(.horizontal, gutter).id("longrun") }
             goalsSection(b, hasHero: true, theme).padding(.horizontal, gutter)
         }
     }
@@ -787,8 +826,6 @@ struct ProgramView: View {
     @State private var undo: (label: String, entries: [(key: String, value: JSONValue?)])? = nil
     /// Clear everything, asked first.
     @State private var confirmClear = false
-    /// Generate found every day planned already: plan the days ahead again?
-    @State private var askReplan = false
 
     var body: some View {
         let theme = app.theme
@@ -819,12 +856,15 @@ struct ProgramView: View {
                     }
                 }
                 .padding(.top, 30)
-                HStack(spacing: 18) {
-                    Text("SESSION LENGTH").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink)
-                    Menu {
-                        ForEach(ProgramSetup.lengths, id: \.value) { l in Button(l.label) { edit { $0.sessionLength = l.value } } }
-                    } label: {
-                        selectBox(ProgramSetup.lengthLabel(setup.sessionLength), width: 180, theme)
+                // One length for every day, or (ticked) a length for each day you train.
+                SessionLengthRows(setup: setup, theme: theme, edit: { f in edit(f) }) {
+                    HStack(spacing: 18) {
+                        Text("SESSION LENGTH").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink)
+                        Menu {
+                            ForEach(ProgramSetup.lengths, id: \.value) { l in Button(l.label) { edit { $0.sessionLength = l.value } } }
+                        } label: {
+                            selectBox(ProgramSetup.lengthLabel(setup.sessionLength), width: 180, theme)
+                        }
                     }
                 }
                 .padding(.top, 36)
@@ -911,9 +951,8 @@ struct ProgramView: View {
                 run(ProgramMore.clearAll(day: app.day, records: app.records, content: app.content), "clear")
             }
         } message: { Text("Every session from today on goes, except a coach\u{2019}s. You can undo it straight after.") }
-        .confirmationDialog("Your days are already planned. Plan them again?", isPresented: $askReplan, titleVisibility: .visible) {
-            Button("Replan the days ahead") { replan() }
-        } message: { Text("What you have logged, moved or swapped stays, and so do a coach\u{2019}s sessions. You can undo it.") }
+        // Generate on a week already planned: the replan is read first, then taken or left.
+        .replanCover(app, host: .program)
         // Leaving with an Undo still offered: it goes with you, in the app's toast.
         .onDisappear { handUndo() }
         .onAppear {
@@ -1034,13 +1073,27 @@ struct ProgramView: View {
 
     private func generate(_ s: ProgramSetup) {
         let g = s.generate(day: app.day, records: app.records, content: app.content)
-        if g.full { askReplan = true; return }
+        if g.full { previewReplan(s); return }
         put(g, "generate")
     }
 
-    private func replan() {
-        guard let s = p else { return }
-        put(s.replan(day: app.day, records: app.records, content: app.content), "replan")
+    /// Every day is planned already: the days ahead planned again, shown before anything is saved.
+    private func previewReplan(_ s: ProgramSetup) {
+        let r = s.replan(day: app.day, records: app.records, content: app.content)
+        if r.failed || r.writes.isEmpty { show(r.message); return }
+        if !app.offerReplan(r.writes, host: .program, use: { put(r, "replan") }) { show("Your days are already planned, and a replan would not change them.") }
+    }
+
+    /// A day held: locked, or unlocked if it was.
+    private func lock(_ date: String) {
+        let o = PlanLock.toggle(date, day: app.day, records: app.records)
+        if o.refused { Haptics.play(.error) } else {
+            Haptics.play(.success)
+            // An Undo from before the lock would write the day without it.
+            undo = nil
+            app.write(o.writes)
+        }
+        show(o.message)
     }
 
     /// Generate's or a replan's writes, with Undo.
@@ -1078,16 +1131,22 @@ struct ProgramView: View {
                             .opacity(d.today ? 1 : 0.7)
                         Text(d.words).studio(14, 500).opacity(d.sessions.isEmpty ? 0.5 : 1)
                         Spacer()
+                        if d.locked { LockedTag(theme: theme) }
                         RowChevron(theme: theme)
                     }
                     .foregroundStyle(theme.ink).frame(minHeight: 44).contentShape(Rectangle())
                     .onTapGesture { openDay(d.date) }
+                    // Held: the day is locked (a replan, Rebalance and Clear leave it), or unlocked.
+                    .onLongPressGesture(minimumDuration: 0.45) { lock(d.date) }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint("Day options")
+                    .accessibilityAction(named: Text(verbatim: d.locked ? "Unlock" : "Lock")) { lock(d.date) }
                 }
             }
             Rule(theme: theme)
+            Text(PlanLock.hint).studio(13, 500).foregroundStyle(theme.ink.opacity(0.75))
+                .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 12)
         }
     }
 
@@ -1185,6 +1244,7 @@ struct GoalsView: View {
             .padding(.horizontal, gutter).padding(.top, 12)
             .animation(Motion.sectionSlide.animation, value: editing)
         }
+        .replanCover(app, host: .goals)
         #if DEBUG
         .onAppear {
             // -PMScreen goaledit: the main goal open in the editor.
@@ -1253,18 +1313,20 @@ struct GoalsView: View {
         if goalsToo {
             let r = GoalSave.save(list, day: app.day, records: app.records, content: app.content)
             if r.refused { Haptics.play(.error); app.showToast(r.toasts.first ?? ""); return false }
-            app.saveGoals(r)
+            // Goals that ask for another week: the replan is read here first, and the page leaves
+            // once it is taken or left.
+            let offered = app.saveGoals(r, host: .goals, after: { leave() })
             goals = nil
-            if r.rebuilt > 0 { return true }
+            if offered { return false }
         }
         // A new starting point plans the days ahead again, as new goals do.
         if replanRuns, list.contains(where: { $0.type == "running" }) {
             let rb = GoalSave.rebuild(app.records, day: app.day, content: app.content)
             if rb.generated {
-                let before: [(key: String, value: JSONValue?)] = rb.writes.map { (key: $0.key, value: app.records[$0.key]) }
-                app.write(rb.writes)
-                app.showToast("Starting point saved, \(rb.cleared) session\(rb.cleared == 1 ? "" : "s") replanned", undo: { [app] in app.write(before) }, long: true)
-                return true
+                if app.offerReplan(rb.writes, host: .goals, after: { leave() }) {
+                    app.showToast("Running starting point saved")
+                    return false
+                }
             }
         }
         if replanRuns, !goalsToo { app.showToast("Running starting point saved") }
