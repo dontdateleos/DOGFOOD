@@ -857,7 +857,7 @@ final class AppModel {
         restEndTask?.cancel(); restEndTask = nil
         Reminders.shared.cancel(Self.restNoteId)
         guard let r = logRest else { logRestClosed = false; return }
-        let nowMs = Date().timeIntervalSince1970 * 1000
+        let nowMs = clock.now.timeIntervalSince1970 * 1000
         // In the background, the notification; in the app it is not shown (Reminders.willPresent).
         Task { await Reminders.shared.schedule(id: Self.restNoteId, title: "Rest is up", body: "Time for your next set.", atMs: r.endsAtMs, link: "session") }
         let left = max(0, r.leftMs(nowMs))

@@ -49,7 +49,8 @@ final class TapCheckTests: XCTestCase {
         lift.tap()
         sleep(2)
         shot(app, "cards-tapped")
-        XCTAssertFalse(lift.isHittable, "a tap on Strength did not open the session")
+        // The session's cards are up (the card under them still counts as there to a test).
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Log set '")).firstMatch.exists, "a tap on Strength did not open the session")
     }
 
     /// The lifts as cards: Log set, a swipe over the sets to the next lift, and a set held to delete it.
@@ -61,6 +62,7 @@ final class TapCheckTests: XCTestCase {
         sleep(2)
         shot(app, "lift-logged")
         XCTAssertTrue(app.buttons["Log set 2 of Lat Pulldown"].firstMatch.exists, "Log set did not log the set")
+        XCTAssertTrue(app.buttons["Add 30 seconds"].firstMatch.exists, "no rest clock after a logged set")
         app.swipeLeft()
         sleep(1)
         shot(app, "lift-swiped")
