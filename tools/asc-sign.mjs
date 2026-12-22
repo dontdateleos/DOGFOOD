@@ -139,7 +139,11 @@ async function make() {
    Only this app's own certificates may go: the ones its "Dogfood ... TestFlight" profiles were
    signed with, and that no other app's profile uses. The team's other apps (Print Run) make and
    revoke their own, so a certificate of theirs is never touched here, even one that looks spare:
-   revoking Print Run's certificate on 21 Dec 2026 broke a build it had in App Review. */
+   revoking Print Run's certificate on 21 Dec 2026 broke a build it had in App Review.
+   The upload time alone would also pin this app's certificate to another app's build sent after it.
+   That can't be its signer: the key is made in this workflow's run and deleted with it. So for
+   another app's build only certificates that aren't solely this app's are looked at; for this
+   app's own builds in review, all of them. */
 const madeAt = c => new Date(c.attributes.expirationDate).getTime() - 365 * 864e5;
 const OWN_PROFILE = /^Dogfood (Widget )?TestFlight /;
 async function makeRoom() {
@@ -150,6 +154,7 @@ async function makeRoom() {
     const uses = p => (p.relationships?.certificates?.data || []).map(c => c.id);
     const ours = new Set(all.filter(p => OWN_PROFILE.test(p.attributes.name)).flatMap(uses));
     const theirs = new Set(all.filter(p => !OWN_PROFILE.test(p.attributes.name)).flatMap(uses));
+    const onlyOurs = c => ours.has(c.id) && !theirs.has(c.id);
     const keep = new Set();
     try {
       const apps = (await api("GET", "/v1/apps?limit=200")).data || [];
@@ -159,12 +164,13 @@ async function makeRoom() {
           if (!/WAITING_FOR_REVIEW|IN_REVIEW|PENDING_DEVELOPER_RELEASE|PENDING_APPLE_RELEASE|PROCESSING_FOR_APP_STORE|PREPARE_FOR_SUBMISSION|READY_FOR_REVIEW|DEVELOPER_REJECTED|REJECTED/.test(v.attributes.appStoreState || "")) continue;
           const b = (await api("GET", `/v1/appStoreVersions/${v.id}/build`).catch(() => ({}))).data;
           if (!b) continue;
-          const up = new Date(b.attributes.uploadedDate).getTime(), signer = certs.find(c => madeAt(c) <= up + 60e3);
+          const up = new Date(b.attributes.uploadedDate).getTime(), mine = app.attributes.bundleId === BUNDLE_ID;
+          const signer = certs.find(c => madeAt(c) <= up + 60e3 && (mine || !onlyOurs(c)));
           if (signer && !keep.has(signer.id)) { keep.add(signer.id);
-            console.log(`keeping a certificate that signed a build still in review (${v.attributes.appStoreState})`); } } }
+            console.log(`keeping a certificate that signed a build still in review (${v.attributes.appStoreState}, ${mine ? "this app" : "another app"})`); } } }
     } catch (e) {
       throw new Error(`Couldn't check which certificates builds in review need (${e.message.slice(0, 160)}), so none were revoked. Run it again in a minute.`); }
-    const spare = certs.filter(c => ours.has(c.id) && !theirs.has(c.id) && !keep.has(c.id)).reverse();   // oldest first
+    const spare = certs.filter(c => onlyOurs(c) && !keep.has(c.id)).reverse();   // oldest first
     console.log(`${certs.length} distribution certificates on the team, ${certs.filter(c => ours.has(c.id)).length} of them this app's; the others are left alone`);
     let over = certs.length - (CERT_LIMIT - 1);
     for (const c of spare) {

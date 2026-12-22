@@ -899,3 +899,4 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-21: TestFlight 2.0 (1294) uploaded (cardio, one skill a session, warm-up figures). It still has the wide log sheet fixed below; Quick log is not in it.
 - 2026-12-21: Log sheet no longer wider than the screen on long sessions (owner's 26-set Pull day: the ticks and Log set were off the right edge). The set marks had a fixed 22 pt; they now share the width, and the sheet's column is held to the screen. Screens `loglong` and `logreps` check it.
 - 2026-12-21: Wheel picker: the unit ("REPS") sits right of the number, not on it.
+- 2026-12-22: Signing (`tools/asc-sign.mjs`): with the owner's OK, a certificate only this app used is held back for this app's own builds in review, not for another app's sent after it (its key never leaves our run).
