@@ -96,6 +96,13 @@ struct TrainView: View {
                 trainRows(theme).rise(4)
     }
 
+    private static func spokenRow(_ r: TrainScreen.Row) -> String {
+        var parts: [String] = [r.name, r.dose]
+        if let s = r.sub { parts.append(s) }
+        if let w = r.why { parts.append(w) }
+        return parts.joined(separator: ", ")
+    }
+
     /// At the largest text sizes the plan is a list of rows.
     @ViewBuilder private func largeRows(_ s: TrainScreen, _ theme: Theme) -> some View {
                 if let h = s.heading, textSize.isAccessibilitySize {
@@ -108,7 +115,7 @@ struct TrainView: View {
                                 // A lift's row opens How to (li[data-howto]).
                                 Button { app.sheet = .howTo(r.name) } label: { row(r, theme).contentShape(Rectangle()) }
                                     .buttonStyle(.studio)
-                                    .accessibilityLabel("\(r.name), \(r.dose)" + (r.sub.map { ", " + $0 } ?? "") + (r.why.map { ", " + $0 } ?? ""))
+                                    .accessibilityLabel(Self.spokenRow(r))
                                     .accessibilityHint("Opens how to do it")
                             }
                         }
