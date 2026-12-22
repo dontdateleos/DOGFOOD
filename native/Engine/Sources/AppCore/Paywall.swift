@@ -110,8 +110,9 @@ public struct Paywall {
     public static let trialCancelLine = "Cancel at least 24 hours before the trial ends and you won\u{2019}t be charged."
     /// Apple's standard licence agreement (Settings › Legal › Terms names it).
     public static let termsURL = "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"
-    /// The privacy policy's public page (docs/privacy.html on GitHub Pages; docs/LAUNCH.md).
-    public static let privacyURL = "https://dontdateleos.github.io/dogfood/privacy.html"
+    /// The privacy policy's public page on the studio's site (the same policy as docs/privacy.html, which
+    /// the site is built from; the App Store listing gives this address too).
+    public static let privacyURL = "https://thinkswim.com.au/uptempo-privacy.html"
 
     public struct Option: Equatable {
         public var id: String

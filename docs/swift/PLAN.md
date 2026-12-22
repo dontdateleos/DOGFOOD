@@ -931,3 +931,12 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   (StudioSplash.swift, the blue head, one blink every 2.6 s, still with Reduce Motion) replaces the spinner in
   `BusyOverlay` (Restoring…) and beside Sign in, and sits over the paywall's loading / could-not-load text. No wording
   changed. Not shipped.
+- 2026-12-23 (overnight tidy, the owner asked for App Store and renaming tidies): `tools/asc-status.mjs` (workflow
+  `asc-status.yml`, `[asc-status]`) reads where the app stands in App Store Connect and flags old names; it prints no
+  contact details because the log is public. `tools/asc-urls.mjs` (`asc-urls.yml`, `[asc-urls]` to look, `[asc-urls]
+  [apply]` to change) pointed the draft 2.0 listing's support, marketing and privacy addresses and one address in the
+  description at thinkswim.com.au; nothing was submitted. The paywall's Privacy link now opens
+  thinkswim.com.au/uptempo-privacy.html (same policy). Left as they are: `SyncClient.accountPage`
+  (dontdateleos.github.io/dogfood/account.html has no copy on the new domain yet), the sku "Dogfood" (Apple does not
+  let it change) and the Pacemade target names. State read 2026-12-23: 2.0 PREPARE_FOR_SUBMISSION, no build attached,
+  no subscription groups yet, newest build 1300.
