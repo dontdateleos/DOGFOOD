@@ -113,7 +113,7 @@ struct TrainView: View {
     @ViewBuilder private func stickyBar(_ theme: Theme, scrolled: CGFloat) -> some View {
         if scrolled > 90 {
             HStack { Text("Train").studio(17, 500).foregroundStyle(theme.on(.train).ink); Spacer() }
-                .padding(.horizontal, gutter).padding(.top, topInset).frame(height: topInset + 44, alignment: .bottom).padding(.bottom, 0)
+                .padding(.horizontal, gutter).frame(height: 44).padding(.top, topInset)
                 .background(theme.band(.train).ignoresSafeArea(edges: .top))
                 .overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.12)).frame(height: 1) }
                 .ignoresSafeArea(edges: .top)

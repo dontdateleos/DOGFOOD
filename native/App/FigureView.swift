@@ -142,7 +142,18 @@ struct SVGPainter {
         c.translateBy(x: (size.width - vb[2] * s) / 2 - vb[0] * s, y: (size.height - vb[3] * s) / 2 - vb[1] * s)
         c.scaleBy(x: s, y: s)
         let all = CGRect(x: vb[0], y: vb[1], width: vb[2], height: vb[3])
-        for ch in root.children ?? [] { draw(ch, &c, Style(), all) }
+        for ch in root.children ?? [] {
+            // The floor runs the whole width of the view, so it sits centred under the figure
+            // (as drawn it is -60 to 340, wherever the figure stands).
+            if ch.attr("d") == "M-60 272H340" {
+                let left = vb[0] - (size.width - vb[2] * s) / 2 / s
+                var line = Path()
+                line.move(to: CGPoint(x: left, y: 272)); line.addLine(to: CGPoint(x: left + size.width / s, y: 272))
+                c.stroke(line, with: .color(ink.opacity(0.45)), lineWidth: CGFloat(Double(ch.attr("stroke-width") ?? "") ?? 0.8))
+                continue
+            }
+            draw(ch, &c, Style(), all)
+        }
     }
 
     // MARK: colours
