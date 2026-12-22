@@ -16,6 +16,10 @@ final class LogAsPlannedTests: XCTestCase {
         for x in w { got[x.key] = x.value }
         let changed = got.filter { t.records[$0.key] != $0.value }
         XCTAssertEqual(Set(changed.keys), Set(want.map(\.key)))
-        for m in want { XCTAssertEqual(got[m.key]??.description, m.value.string, m.key) }
+        // Squat's card shows 6 reps (5 last time, the range 3–6); the old app wrote 3 (WebLifting).
+        for m in want {
+            let v = m.value.string.flatMap { try? JSONParser.parse($0) }.map { WebLifting.now($0, reps: ["Back Squat": 6]) }
+            XCTAssertEqual(got[m.key]??.description, v?.description ?? m.value.string, m.key)
+        }
     }
 }

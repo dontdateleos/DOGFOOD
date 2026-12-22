@@ -24,14 +24,16 @@ public struct HowTo: Equatable {
         "power": (["Move it fast; speed is the point.", "Land quietly and reset between reps.", "Stop when speed drops."], "Grinding slow reps."),
     ]
 
+    static let anyLift: (cues: [String], bad: String) = (["Start light, and learn the path first.", "Move under control through the whole range.", "Stop a rep or two before your form goes."], "Adding weight before every rep looks the same.")
+
     /// lfTipsFor: the lift's library entry (by the name guess), isolation lifts by their category,
-    /// the rest by movement; push when nothing matches.
+    /// the rest by movement. A lift the library does not know gets the cues any lift takes.
     public init(name: String, content: EngineContent) {
         self.name = name
         let id = content.guess(name)?.exerciseId
         let e = id.flatMap { content.library.byId[$0] }
-        let key = e?.category == "isolation" ? "isolation" : (e?.movement ?? "push")
-        let t = Self.tips[key] ?? Self.tips["push"]!
+        let key = e?.category == "isolation" ? "isolation" : (e?.movement ?? "")
+        let t = Self.tips[key] ?? (e == nil ? Self.anyLift : Self.tips["push"]!)
         cues = t.cues; bad = t.bad
         let note = id.flatMap { content.planLibraries["EXERCISE_LIBRARY"][$0]["tierNote"].str }
         why = (note?.isEmpty ?? true) ? nil : note

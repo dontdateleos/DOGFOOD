@@ -112,7 +112,7 @@ final class RecoverFuelTests: XCTestCase {
         var after = l
         after.lifts[1].sets[0].done = true
         XCTAssertEqual(after.restNext?.name, "Medicine Ball Rotational Throw")
-        XCTAssertEqual(after.restNext?.line, "Set 2 of 3 \u{00B7} 1 reps")
+        XCTAssertEqual(after.restNext?.line, "Set 2 of 3 \u{00B7} 1 rep")
         var t = RestTimer(seconds: 90, nowMs: 0)
         XCTAssertEqual(t.clock(0), "1:30"); XCTAssertEqual(t.totalText, "1:30"); XCTAssertEqual(t.ticksOn(0), 50)
         XCTAssertEqual(t.clock(500), "1:30"); XCTAssertEqual(t.clock(45_000), "0:45"); XCTAssertEqual(t.ticksOn(45_000), 25)

@@ -596,10 +596,12 @@ public struct Wheel: Equatable {
     public func value(_ i: Int) -> Double { min + Double(i) * step }
     /// wheelRowLabel: 7 reads "7", 7.5 keeps its decimal.
     public func label(_ i: Int) -> String { Self.text(value(i), decimals) }
-    /// Where it opens: the field's number, else the middle.
+    /// Where a wheel on an empty field opens, when not the middle.
+    public var opens: Double? = nil
+    /// Where it opens: the field's number, else `opens`, else the middle.
     public func start(_ field: String) -> Int {
         let v = Double(field.trimmingCharacters(in: .whitespaces)).flatMap { $0.isFinite ? $0 : nil }
-        let at = v.map { Swift.min(Swift.max($0, min), max) } ?? (min + max) / 2
+        let at = v.map { Swift.min(Swift.max($0, min), max) } ?? opens ?? (min + max) / 2
         return Swift.max(0, Swift.min(count - 1, Int(((at - min) / step).rounded())))
     }
     static func text(_ v: Double, _ decimals: Int) -> String {
