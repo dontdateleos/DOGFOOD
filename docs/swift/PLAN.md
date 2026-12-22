@@ -908,3 +908,6 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   products are created in App Store Connect, confirm A$10.00 and A$80.00 exist as Australian price points
   (else A$9.99 and A$79.99). The description and review notes already in App Store Connect were typed on
   21 Dec with the first prices and need the new ones. Not shipped.
+- 2026-12-22 (contact): the support address is **support@thinkswim.com.au** (the owner set up mail on thinkswim.com.au). It replaces
+  the "[support email]" mark in `docs/privacy.html` and `SettingsScreen.supportEmail` (in-app privacy and terms
+  text), and LAUNCH.md notes it. In the app from the next build; not shipped.

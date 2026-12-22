@@ -103,7 +103,7 @@ public struct SettingsScreen {
     public static let legalEffective = "Effective 20 December 2026"
     /// The support and privacy contact. OWNER: replace the placeholder with the real address before
     /// release (also in docs/privacy.html and App Store Connect).
-    public static let supportEmail = "[support email]"
+    public static let supportEmail = "support@thinkswim.com.au"
     public static let terms: [(String, String)] = [
         ("1. Licence", "Uptempo is licensed to you under Apple\u{2019}s standard licence agreement for apps, which you accept when you download it: apple.com/legal/internet-services/itunes/dev/stdeula."),
         ("2. Not medical advice", "Uptempo gives general training and recovery information. It is not medical advice, and it does not replace a doctor, physiotherapist or other qualified professional. Check with a doctor before you start or push hard, especially if you have an injury, a health condition, or are pregnant. Stop and get advice if you feel chest pain, dizziness or unusual pain. Scores such as Charge are estimates, not diagnoses."),

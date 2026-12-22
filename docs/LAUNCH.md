@@ -103,4 +103,4 @@ One auto-renewable subscription group, **"Uptempo"**, priced from the **Australi
 ## Support and policy URLs (set)
 - Support URL: https://github.com/dontdateleos/dogfood/issues (public issue tracker; the policy asks people not to post personal details).
 - Privacy Policy URL: https://dontdateleos.github.io/dogfood/privacy.html once GitHub Pages serves `docs/` (Settings, Pages, branch main, folder /docs). Open it in a browser to confirm it loads before submitting.
-- Replace with a real support email or site when you have one.
+- Support email: support@thinkswim.com.au (set 22 December 2026). The site at https://thinkswim.com.au has the support and privacy pages the store listing points to.
