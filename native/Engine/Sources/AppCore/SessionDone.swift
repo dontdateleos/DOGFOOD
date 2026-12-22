@@ -79,7 +79,7 @@ public struct SessionDone: Equatable {
             if (x.number("timestamp") ?? -1) != (main.number("timestamp") ?? -2) {
                 rows.append(Row(kind: .also, small: "Also today \u{00B7} \(kindWord)", text: u.text(Self.line(x))))
             }
-            if let pr = Self.bestLift(x, all: all) {
+            if let pr = Self.bestLift(x, all: all, body: BodyLoad(records, content)) {
                 best = true
                 rows.append(Row(kind: .best, small: "New best", text: "\(pr.name) \u{00B7} \(u.weight(pr.weight)) \u{00D7} \(JS.str(pr.reps))", tag: "PR"))
             }
@@ -106,7 +106,7 @@ public struct SessionDone: Equatable {
         self.rows = rows
         isBest = best
         headline = best ? "New\nbest" : "Session\ndone"
-        moved = Self.moved(today: today, all: all, day: day, records: records, units: u)
+        moved = Self.moved(today: today, all: all, day: day, records: records, units: u, body: BodyLoad(records, content))
 
         let on = Set(all.compactMap { $0.string("date") }).union([t])
         let letters = ["M", "T", "W", "T", "F", "S", "S"]
@@ -165,65 +165,106 @@ public struct SessionDone: Equatable {
         let w = (e.numbers("weightPerSet").flatMap { $0.isEmpty ? nil : $0 }) ?? [e.number("weight") ?? 0]
         return r.enumerated().map { i, reps in (reps, w[min(i, w.count - 1)]) }.filter { $0.reps > 0 && $0.weight > 0 }
     }
-    /// calculateE1RM without a logged RIR; sets of more than 15 are discarded.
+    /// The estimated max of a set without a logged reserve. Past ten reps the estimate is too loose to compare with (Mayhew 2008).
     static func e1(_ w: Double, _ reps: Double) -> Double? {
-        guard reps >= 1, reps <= 15, w != 0 else { return nil }
+        guard reps >= 1, reps <= 10, w != 0 else { return nil }
         return reps <= 1 ? w : w * (1 + reps / 30)
     }
+    /// Saved as planned with nothing typed: nobody said those reps were done.
+    static func untouched(_ e: JSONObject) -> Bool { e.bool("repsPrefilled") == true && e.bool("weightTyped") != true }
 
-    /// sessionBestLift: the lift whose best estimated max beats everything before it by more
-    /// than 1 %, the biggest gain first. Lifts measured in something other than kilograms are left out.
-    static func bestLift(_ x: JSONObject, all: [JSONObject]) -> (name: String, weight: Double, reps: Double)? {
-        guard x.string("type") == "strength", let exs = x.objects("exercises") else { return nil }
-        func inKg(_ e: JSONObject) -> Bool { let u = e.string("resultUnit") ?? ""; return u.isEmpty || u == "kg" }
-        var best: [String: (v: Double, name: String, weight: Double, reps: Double)] = [:]
-        var order: [String] = []
-        for e in exs {
-            guard let nm = e.string("name"), !nm.isEmpty, inKg(e) else { continue }
-            let k = nm.trimmingCharacters(in: .whitespaces).lowercased()
-            for s in sets(e) {
-                guard let v = e1(s.weight, s.reps) else { continue }
-                if best[k] == nil { order.append(k) }
-                if best[k] == nil || v > best[k]!.v { best[k] = (v, nm.trimmingCharacters(in: .whitespaces), s.weight, s.reps) }
-            }
+    /// The bodyweight a lift moves on top of what you add: all of it on a pull-up, about two thirds on a push-up.
+    struct BodyLoad {
+        let content: EngineContent, line: BodyweightLine
+        init(_ records: RecordBag, _ content: EngineContent) { self.content = content; line = Pillars.weighIns(records) }
+        func factor(_ e: JSONObject) -> Double {
+            if let f = content.library[e.string("exerciseId")]?.loadFactor, f != 0 { return f }
+            return content.guess(e.string("name") ?? "").flatMap { content.library[$0.exerciseId]?.loadFactor } ?? 0
         }
-        guard !best.isEmpty else { return nil }
-        var prior: [String: Double] = [:]
+        /// Kilos of you in each rep: 0 for a lift with no bodyweight in it, nil when it has some and there is no weigh-in.
+        func kg(_ e: JSONObject, on date: String) -> Double? {
+            let f = factor(e)
+            return f == 0 ? 0 : line.on(date).map { $0 * f }
+        }
+    }
+
+    /// What kind of best it is, for words that are true.
+    public enum BestKind: Equatable {
+        /// More weight than this lift has ever had on it.
+        case heaviest
+        /// Not the heaviest, but the best estimated one-rep max (ten reps or fewer).
+        case estimatedMax
+        /// A bodyweight lift: more reps in a set than ever.
+        case mostReps
+        /// "Heaviest yet", "Best estimated max", "Most reps".
+        public var words: String { switch self { case .heaviest: return "Heaviest yet"; case .estimatedMax: return "Best estimated max"; case .mostReps: return "Most reps" } }
+    }
+
+    /// sessionBestLift: the lift that beat everything before it by the most, and how: heavier than
+    /// ever, an estimated max over 1% up, or more bodyweight reps. A lift's first time never counts,
+    /// nor do sets saved as planned; lifts measured in something other than kilograms are left out.
+    /// `body` counts your bodyweight on the lifts that move it.
+    static func bestLift(_ x: JSONObject, all: [JSONObject], body: BodyLoad? = nil) -> (name: String, weight: Double, reps: Double, kind: BestKind)? {
+        guard x.string("type") == "strength", let exs = x.objects("exercises") else { return nil }
+        func key(_ e: JSONObject) -> String? {
+            let u = e.string("resultUnit") ?? "", n = (e.string("name") ?? "").trimmingCharacters(in: .whitespaces)
+            return n.isEmpty || !(u.isEmpty || u == "kg") ? nil : n.lowercased()
+        }
+        func reps(_ e: JSONObject) -> [Double] { ((e.numbers("repsPerSet").flatMap { $0.isEmpty ? nil : $0 }) ?? [e.number("reps") ?? 0]).filter { $0 > 0 } }
+        func est(_ e: JSONObject, _ st: (reps: Double, weight: Double), _ date: String) -> Double? {
+            guard let b = body == nil ? 0 : body!.kg(e, on: date) else { return nil }
+            return e1(st.weight + b, st.reps)
+        }
+        struct Prior { var est = 0.0, weight = 0.0, reps = 0.0 }
+        var prior: [String: Prior] = [:]
+        // What came before: this session's own time, so an older one opened again is judged as it was.
         let ts = x.number("timestamp")
         for s in all where s.string("type") == "strength" && s.number("timestamp") != ts {
             for e in s.objects("exercises") ?? [] {
-                guard let nm = e.string("name"), !nm.isEmpty else { continue }
-                let k = nm.trimmingCharacters(in: .whitespaces).lowercased()
-                for st in sets(e) { if let v = e1(st.weight, st.reps) { prior[k] = max(prior[k] ?? v, v) } }
+                guard let k = key(e), !reps(e).isEmpty else { continue }
+                var p = prior[k] ?? Prior()
+                let ss = sets(e)
+                for st in ss { p.weight = max(p.weight, st.weight); p.est = max(p.est, est(e, st, s.string("date") ?? "") ?? 0) }
+                if ss.isEmpty {
+                    p.reps = max(p.reps, reps(e).max()!)
+                    for n in reps(e) { p.est = max(p.est, est(e, (n, 0), s.string("date") ?? "") ?? 0) }
+                }
+                prior[k] = p
             }
         }
-        var top: (name: String, weight: Double, reps: Double, gain: Double)? = nil
-        for k in order {
-            guard let b = best[k], let p = prior[k], b.v > p * 1.01 else { continue }
-            let gain = b.v / p
-            if top == nil || gain > top!.gain { top = (b.name, b.weight, b.reps, gain) }
+        var top: (name: String, weight: Double, reps: Double, kind: BestKind, gain: Double)? = nil
+        func offer(_ e: JSONObject, _ st: (reps: Double, weight: Double), _ kind: BestKind, _ gain: Double) {
+            if top == nil || gain > top!.gain { top = (e.string("name")!.trimmingCharacters(in: .whitespaces), st.weight, st.reps, kind, gain) }
         }
-        return top.map { ($0.name, $0.weight, $0.reps) }
+        let date = x.string("date") ?? ""
+        for e in exs {
+            guard let k = key(e), let p = prior[k], !untouched(e) else { continue }
+            let ss = sets(e)
+            if ss.isEmpty {
+                if p.reps > 0, let n = reps(e).max(), n > p.reps { offer(e, (n, 0), .mostReps, (1 + n / 30) / (1 + p.reps / 30)) }
+                continue
+            }
+            let heavy = ss.max { ($0.weight, $0.reps) < ($1.weight, $1.reps) }!
+            let best = ss.compactMap { st in est(e, st, date).map { (st, $0) } }.max { $0.1 < $1.1 }
+            let up = p.est > 0 ? (best?.1 ?? 0) / p.est : 0
+            if p.weight > 0, heavy.weight > p.weight { offer(e, heavy, .heaviest, max(up, heavy.weight / p.weight)) }
+            else if let b = best, up > 1.01 { offer(e, b.0, .estimatedMax, up) }
+        }
+        return top.map { ($0.name, $0.weight, $0.reps, $0.kind) }
     }
 
-    /// bestSetE1: the best estimated max of a lift's sets of ten or fewer (not prefilled reps).
-    static func bestSetE1(_ ex: JSONObject) -> Double? {
-        if ex.bool("repsPrefilled") == true { return nil }
-        let ws = (ex.numbers("weightPerSet").flatMap { $0.isEmpty ? nil : $0 }) ?? [ex.number("weight") ?? 0]
-        let rs = (ex.numbers("repsPerSet").flatMap { $0.isEmpty ? nil : $0 }) ?? [ex.number("reps") ?? 0]
-        var best: Double? = nil
-        for (i, n) in rs.enumerated() {
-            let w = i < ws.count ? ws[i] : ws[0]
-            guard w > 0, n >= 1, n <= 10 else { continue }
-            let e = n <= 1 ? w : w * (1 + n / 30)
-            if best == nil || e > best! { best = e }
-        }
-        return best
+    /// bestSetE1: the best estimated max of a lift's sets of ten or fewer, on top of `body` kg of you (not prefilled reps).
+    static func bestSetE1(_ ex: JSONObject, body: Double = 0) -> Double? {
+        if untouched(ex) { return nil }
+        if body == 0 { return sets(ex).compactMap { e1($0.weight, $0.reps) }.max() }
+        let r = (ex.numbers("repsPerSet").flatMap { $0.isEmpty ? nil : $0 }) ?? [ex.number("reps") ?? 0]
+        let w = (ex.numbers("weightPerSet").flatMap { $0.isEmpty ? nil : $0 }) ?? [ex.number("weight") ?? 0]
+        return r.enumerated().compactMap { i, n in e1(body + w[min(i, w.count - 1)], n) }.max()
     }
 
     /// What today moved: up to four lifts (the biggest gain on the old best first), then runs.
     /// A lift with nothing in the last eight weeks to compare is left out, as the page hides it.
-    static func moved(today: [JSONObject], all: [JSONObject], day: AppDay, records: RecordBag, units u: Units = .metric) -> [Moved] {
+    static func moved(today: [JSONObject], all: [JSONObject], day: AppDay, records: RecordBag, units u: Units = .metric, body: BodyLoad? = nil) -> [Moved] {
         let t = day.today, from = Day.shift(t, -56)
         func key(_ n: String) -> String { n.trimmingCharacters(in: .whitespaces).lowercased() }
         // liftSeries over the sessions before today: one point a day, the day's best.
@@ -231,7 +272,7 @@ public struct SessionDone: Equatable {
         for sn in all where sn.string("type") == "strength" && (sn.string("date") ?? "") < t {
             let d = sn.string("date") ?? ""
             for ex in sn.objects("exercises") ?? [] {
-                guard let b = bestSetE1(ex) else { continue }
+                guard let you = body == nil ? 0 : body!.kg(ex, on: d), let b = bestSetE1(ex, body: you) else { continue }
                 before[key(ex.string("name") ?? ""), default: []].append((d, b))
             }
         }
@@ -245,11 +286,12 @@ public struct SessionDone: Equatable {
                 return (ex, name.prefix(1).uppercased() + name.dropFirst() + " " + (u.lb ? u.weightNumber(kg) : JS.str(kg)), kg)
             }
         }()
-        struct Item { var key: String; var name: String; var e: Double; var ref: Double?; var goal: (label: String, left: Double)? }
+        struct Item { var key: String; var name: String; var you: Double; var e: Double; var ref: Double?; var goal: (label: String, left: Double)? }
         var items: [Item] = []
         for x in today where x.string("type") == "strength" {
             for ex in x.objects("exercises") ?? [] {
-                guard let b = bestSetE1(ex) else { continue }
+                // A lift that moves your bodyweight needs a weigh-in to say anything.
+                guard let you = body == nil ? 0 : body!.kg(ex, on: t), let b = bestSetE1(ex, body: you) else { continue }
                 let nm = ex.string("name") ?? "", k = key(nm)
                 if items.contains(where: { $0.key == k }) { continue }
                 let prev = (before[k] ?? []).filter { $0.date > from }
@@ -259,7 +301,7 @@ public struct SessionDone: Equatable {
                     let short = gk.replacingOccurrences(of: "^(barbell|back|dumbbell)\\s+", with: "", options: .regularExpression)
                     return gk == k || k.contains(short)
                 }
-                items.append(Item(key: k, name: nm, e: b, ref: ref, goal: g.map { ($0.label, $0.kg - max(b, ref ?? 0)) }))
+                items.append(Item(key: k, name: nm, you: you, e: b, ref: ref, goal: g.map { ($0.label, $0.kg + you - max(b, ref ?? 0)) }))
             }
         }
         func r1(_ v: Double) -> Double { JS.round(v * 2) / 2 }
@@ -273,7 +315,7 @@ public struct SessionDone: Equatable {
             let hi = max(it.e, ref)
             let base = min(it.e, ref) / hi, ext = it.e > ref ? (it.e - ref) / hi : 0
             let delta = it.e > ref ? "+\(JS.str(r1(it.e - ref))) kg" : "held \(JS.str(JS.round(100 * it.e / ref)))%"
-            var sub = "\(JS.str(r1(it.e))) kg est. max"
+            var sub = "\(JS.str(r1(it.e))) kg est. max\(it.you > 0 ? " with you" : "")"
             if let g = it.goal, g.left > 0 { sub += " \u{00B7} \(JS.str(r1(g.left))) kg to \(g.label)" }
             out.append(Moved(name: it.name, sub: u.text(sub), base: base, ext: ext, delta: u.text(delta), up: it.e > ref, hasBar: true))
         }
@@ -284,7 +326,8 @@ public struct SessionDone: Equatable {
             let pace = m / km * per
             let usual = all.filter { sn in
                 let d = sn.string("date") ?? ""
-                return sn.string("type") == "run" && d < t && d >= Day.shift(t, -60) && (sn.number("distanceKm") ?? 0) >= 3 && (sn.number("durationMin") ?? 0) > 0
+                // The same kind of run: a tempo is always faster than your easy runs.
+                return sn.string("type") == "run" && sn.string("runType") ?? "" == x.string("runType") ?? "" && d < t && d >= Day.shift(t, -60) && (sn.number("distanceKm") ?? 0) >= 3 && (sn.number("durationMin") ?? 0) > 0
             }.map { $0.number("durationMin")! / $0.number("distanceKm")! * per }.sorted()
             let u: Double? = usual.count >= 3 ? (usual.count % 2 == 1 ? usual[usual.count / 2] : (usual[usual.count / 2 - 1] + usual[usual.count / 2]) / 2) : nil
             func pf(_ v: Double) -> String { "\(Int(v)):" + String(format: "%02d", Int(JS.round(v.truncatingRemainder(dividingBy: 1) * 60))) }

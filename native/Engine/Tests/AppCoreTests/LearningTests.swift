@@ -83,9 +83,10 @@ final class ProgramMoreTests: XCTestCase {
         // time to spare, and the web breaks the tie by its storage's key order (not sorted, and not
         // the same in every browser). Here a tie goes to the earlier day; the same days change.
         // Since the shorter rests (2026-12-21) Wednesday has room for the chin-up as well.
-        XCTAssertEqual(t.message, "Added Cable Lateral Raise (Wed), Chin-Up (Wed), Cable Lateral Raise (Mon), Chin-Up (Fri)")
-        XCTAssertEqual(t.writes.map(\.key).sorted(), ["planned_session:2026-06-17", "planned_session:2026-06-22", "planned_session:2026-06-26",
-                                                      "weekplan:2026-06-17:am", "weekplan:2026-06-22:am", "weekplan:2026-06-26:am"])
+        // With one rest table for the plan and the timer, Monday has the most time to spare for the second.
+        XCTAssertEqual(t.message, "Added Cable Lateral Raise (Wed), Chin-Up (Wed), Cable Lateral Raise (Mon), Chin-Up (Mon)")
+        XCTAssertEqual(t.writes.map(\.key).sorted(), ["planned_session:2026-06-17", "planned_session:2026-06-22",
+                                                      "weekplan:2026-06-17:am", "weekplan:2026-06-22:am"])
         XCTAssertEqual(t.undo.count, t.writes.count)
         let r = ProgramMore.rebalance(day: TrainTests.day, records: recs, content: RecoverFuelTests.content)
         XCTAssertEqual(r.message, "Upcoming sessions rebalanced")

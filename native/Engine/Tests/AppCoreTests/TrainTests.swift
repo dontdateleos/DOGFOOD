@@ -187,7 +187,9 @@ final class SessionDoneTests: XCTestCase {
         XCTAssertEqual(m.name, "Back Squat")
         XCTAssertEqual(m.sub, "125.5 kg est. max")
         XCTAssertEqual(m.delta, "+3 kg")
-        XCTAssertEqual(d.rows.last?.text, "89 \u{00B7} +3.6% on your trend")
+        // The web said 89, +3.6%: it added the reps in reserve logged today to a history without them. Weight for
+        // weight the squat rose 2.5 kg a week to 105 on 4 June, so 107.5 on the 17th is a best but a little under that line.
+        XCTAssertEqual(d.rows.last?.text, "26 \u{00B7} \u{2212}2.0% on your trend")
         XCTAssertEqual(d.rows.last?.band, "Settling in")
         XCTAssertEqual(d.week.map(\.letter).joined(), "MTWTFSS")
         XCTAssertEqual(d.week.map(\.done), [true, false, true, false, false, false, false])

@@ -55,9 +55,7 @@ public enum TimeEstimate {
     nonisolated(unsafe) public static var webTimes = false
     public static let leanWarmupMin: (short: Double, full: Double) = (2, 4)
     public static let leanCooldownCountedMin = 3.0
-    /// Rests (2026-12-21): 3 min on heavy compounds at every length (was 4 above 45 min) and 60 s on
-    /// isolation lifts (was 75), so a 60-minute day holds a sixth lift.
-    public static let leanIsolationRestSec = 60.0
+    /// Rests are RestTable's, the ones the timer counts down; the constants above are the web app's.
     /// The cool-down minutes counted inside a lifting session's length.
     public static func cooldownCountedMin(_ sessionLength: Double?) -> Double {
         if webTimes { return isShort(sessionLength) ? cooldownBudgetMin(sessionLength) : 0 }   // at 60 and up it sat inside the warm-up allowance
@@ -130,12 +128,14 @@ public enum TimeEstimate {
                 var sets = planned > 0 ? planned : 0
                 if sets == 0 { sets = personalSets?[category] ?? 0 }
                 if sets == 0 { sets = defaultSetsByCategory[category] ?? defaultSetsByCategory["default"]! }
-                let needsHeavy = (focus == "power" || focus == "strength") && isCompound
-                let short = sessionLength != nil && sessionLength! <= shortSessionMaxMin
-                var rest: Double
-                if needsHeavy { rest = short ? min(restSecondsHeavy, shortSessionHeavyRestSec) : shortLen || !webTimes ? shortHeavyRestSec45 : restSecondsHeavy }
-                else { rest = category == "isolation" ? (webTimes ? restSecondsIsolation : leanIsolationRestSec) : restSecondsHypertrophyCompound }
-                if short && !needsHeavy { rest = min(rest, category == "isolation" ? shortSessionIsolationRestSec : shortSessionCompoundRestSec) }
+                let rest: Double
+                if webTimes {
+                    let needsHeavy = (focus == "power" || focus == "strength") && isCompound
+                    let short = sessionLength != nil && sessionLength! <= shortSessionMaxMin
+                    if needsHeavy { rest = short ? min(restSecondsHeavy, shortSessionHeavyRestSec) : shortLen ? shortHeavyRestSec45 : restSecondsHeavy }
+                    else if category == "isolation" { rest = short ? shortSessionIsolationRestSec : restSecondsIsolation }
+                    else { rest = short ? shortSessionCompoundRestSec : restSecondsHypertrophyCompound }
+                } else { rest = RestTable.seconds(lib, focus: focus, isMain: ex.isMainLift, sessionLength: sessionLength) }
                 let effRest = ex.supersetGroup ? rest * supersetSharedRestFactor : rest
                 total += sets * (workSec + effRest)
                 if ex.dropSet { total += dropsetExtraSeconds }

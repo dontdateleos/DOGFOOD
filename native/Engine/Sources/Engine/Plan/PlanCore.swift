@@ -27,8 +27,6 @@ extension Plan {
         var _timeLibrary: ExerciseLibrary? = nil
         /// _spineAltRotation (module state in the app; one planner here).
         var spineAltRotation = 0
-        /// _localDeloadCheck: today's localised-deload map, checked once a day.
-        var localDeloadCheck: (day: String, map: PV)? = nil
         /// lastWeekUndo (offerWeekUndo): what the last week change replaced, { key, value (raw text or null), date? }.
         public internal(set) var lastWeekUndo: [(key: String, value: String?, date: String?)] = []
 
