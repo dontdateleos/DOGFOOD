@@ -261,7 +261,7 @@ final class AppModel {
                 write(FuelDemo.writes(records: records, day: day), quiet: true)
                 if s == "mealplus" { sheet = .meal }
             case "water": tab = .fuel; fuelChip = 1; sheet = .water
-            case "mealtype": tab = .fuel; sheet = .meal
+            case "mealtype", "mealscan": tab = .fuel; sheet = .meal
             case "mealday": tab = .fuel; sheet = .mealOn(Day.shift(day.today, -1))
             case "fueltargets": tab = .fuel; sheet = .targets
             case "recoversleep", "recovermore": tab = .recover

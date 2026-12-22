@@ -131,7 +131,7 @@ struct PillButton: View {
                 .padding(.horizontal, pad)
                 .frame(maxWidth: maxWidth)
                 .frame(height: size.height)
-                .background(Capsule().fill(theme.pill))
+                .background(Capsule().fill(theme.pill).aboveLines())
         }
         .buttonStyle(.studioPill)
         .accessibilityLabel(title)

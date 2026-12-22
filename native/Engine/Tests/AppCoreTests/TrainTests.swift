@@ -187,6 +187,10 @@ final class SessionDoneTests: XCTestCase {
         XCTAssertEqual(m.name, "Back Squat")
         XCTAssertEqual(m.sub, "125.5 kg est. max")
         XCTAssertEqual(m.delta, "+3 kg")
+        // The page says it once: one row for the squat, none below.
+        let s = d.shown, b = try XCTUnwrap(s.rows.first { $0.kind == .best })
+        XCTAssertEqual([b.small, b.text, b.tag], ["Back Squat", "107.5 kg \u{00D7} 5 \u{00B7} 125.5 kg est. max", "+3 kg"])
+        XCTAssertFalse(s.moved.contains { $0.name == "Back Squat" }); XCTAssertEqual(s.moved.count, d.moved.count - 1)
         // The web said 89, +3.6%: it added the reps in reserve logged today to a history without them. Weight for
         // weight the squat rose 2.5 kg a week to 105 on 4 June, so 107.5 on the 17th is a best but a little under that line.
         XCTAssertEqual(d.rows.last?.text, "26 \u{00B7} \u{2212}2.0% on your trend")

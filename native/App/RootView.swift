@@ -95,6 +95,7 @@ struct RootView: View {
                     ContourLayer(theme: theme, seed: ContourRules.seed(app.settingsOpen ? "settings" : linesTab.rawValue), amp: app.contourAmp, mode: lines,
                                  shift: CGSize(width: 0, height: app.settingsOpen ? 0 : ContourScroll.shared.y))
                         .offset(x: contourX)
+                        .mask { LineMask(top: geo.safeAreaInsets.top + 44) }
                         .launchIn(.lines)
                 }
                 TabBar(theme: theme, tab: app.tab) { pick($0) }.launchIn(.nav)

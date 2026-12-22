@@ -117,14 +117,14 @@ struct SessionDoneView: View {
                 }
                 .padding(.top, 14).padding(.bottom, 24)
             }
-            ForEach(Array(done.rows.enumerated()), id: \.offset) { i, r in
+            ForEach(Array(done.shown.rows.enumerated()), id: \.offset) { i, r in
                 row(r).modifier(DoneRise(index: i, ms: ms, still: reduce || MotionShots.still))
                     .modifier(DoneShake(on: r.kind == .best, ms: ms, still: reduce || MotionShots.still))
             }
-            ForEach(Array(done.moved.enumerated()), id: \.offset) { i, m in
-                moved(m, ms).modifier(DoneRise(index: done.rows.count + i, ms: ms, still: reduce || MotionShots.still))
+            ForEach(Array(done.shown.moved.enumerated()), id: \.offset) { i, m in
+                moved(m, ms).modifier(DoneRise(index: done.shown.rows.count + i, ms: ms, still: reduce || MotionShots.still))
             }
-            week.modifier(DoneRise(index: done.rows.count + done.moved.count, ms: ms, still: reduce || MotionShots.still))
+            week.modifier(DoneRise(index: done.shown.rows.count + done.shown.moved.count, ms: ms, still: reduce || MotionShots.still))
         }
     }
 
@@ -141,7 +141,7 @@ struct SessionDoneView: View {
                 }
                 Spacer(minLength: 0)
                 if let t = r.tag {
-                    Text(t.uppercased()).studio(10, 500, tracking: 1.4).foregroundStyle(light)
+                    Text(t).studio(11, 500).foregroundStyle(light)
                         .padding(.horizontal, 11).padding(.vertical, 6).background(Capsule().fill(ink))
                 }
                 if let b = r.band {

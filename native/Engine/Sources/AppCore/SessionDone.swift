@@ -30,6 +30,23 @@ public struct SessionDone: Equatable {
     }
     public struct Dot: Equatable { public var letter: String; public var done: Bool; public var today: Bool }
 
+    /// The rows and what today moved as the page shows them. The headline says "New best" once, so
+    /// its row names the lift, with the estimated max and the gain its own line below would repeat.
+    public var shown: (rows: [Row], moved: [Moved]) {
+        var r = rows, m = moved
+        guard isBest else { return (r, m) }
+        for i in r.indices where r[i].kind == .best {
+            let parts = r[i].text.components(separatedBy: " \u{00B7} ")
+            guard parts.count > 1 else { continue }
+            r[i].small = parts.dropLast().joined(separator: " \u{00B7} "); r[i].text = parts.last!; r[i].tag = nil
+            if let k = m.firstIndex(where: { $0.name == r[i].small && $0.up }) {
+                r[i].text += " \u{00B7} " + m[k].sub; r[i].tag = m[k].delta
+                m.remove(at: k)
+            }
+        }
+        return (r, m)
+    }
+
     /// "Session\ndone" or "New\nbest".
     public let headline: String
     public let isBest: Bool

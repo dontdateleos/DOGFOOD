@@ -47,11 +47,13 @@ struct FuelView: View {
                         macroBar("Carbs", s.carbs, s.carbsTarget, s.carbsFraction, theme).padding(.horizontal, gutter).padding(.top, 16).rise(3)
                     }
                     VStack(spacing: 0) {
-                        ForEach(s.rows(hydration: hydra, more: more, health: HealthReader.shared.connected), id: \.key) { r in
-                            PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value, action: rowAction(r.key))
+                        let rows = s.rows(hydration: hydra, more: more, health: HealthReader.shared.connected)
+                        ForEach(rows, id: \.key) { r in
+                            // Carbs' line is already there above the first.
+                            PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value, rule: hydra || r.key != rows.first?.key, action: rowAction(r.key))
                         }
                     }
-                    .padding(.horizontal, gutter).padding(.top, hydra ? BandMetrics.gap : 24).rise(4)
+                    .padding(.horizontal, gutter).padding(.top, hydra ? BandMetrics.gap : 12).rise(4)
                     if more && !hydra { macroCard(s.macros, theme).padding(.horizontal, gutter + 4).padding(.top, 16) }
                 }
                 Spacer(minLength: 140)
@@ -64,9 +66,9 @@ struct FuelView: View {
         .background(theme.paper)
     }
 
-    /// macroCard: the split as a ring (protein blue, carbs lime, fat orange) with its legend.
+    /// macroCard: the split as a ring (protein in Fuel's colour, carbs in its second, fat in ink) with its legend.
     private func macroCard(_ m: FuelScreen.Macros, _ theme: Theme) -> some View {
-        let col: [String: Color] = ["p": Color(hex: 0x0A84FF), "c": Color(hex: 0xC8F031), "f": Color(hex: 0xFF9F0A)]
+        let col: [String: Color] = ["p": theme.band(.fuel), "c": Tab.fuel.pop, "f": theme.ink]
         return VStack(alignment: .leading, spacing: 0) {
             Text("MACROS").studio(13, 500, tracking: 1.56)
             Text(m.note).studio(13, 400).opacity(0.7).padding(.top, 2)

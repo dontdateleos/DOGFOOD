@@ -146,7 +146,7 @@ struct TrainView: View {
                 // .log-fab: 44 high, 20 each side, 12 pt spaced 1.2.
                 Text(TrainMore.fabWord(t).uppercased()).studio(12, 500, tracking: 1.2).foregroundStyle(theme.paper)
                     .padding(.horizontal, 20).frame(height: 44)
-                    .background(Capsule().fill(theme.ink))
+                    .background(Capsule().fill(theme.ink).aboveLines())
                     .scaleEffect(holding ? 0.94 : 1)
                     .animation(.easeOut(duration: 0.65), value: holding)
                     .contentShape(Capsule())
@@ -220,7 +220,6 @@ struct TrainView: View {
                 } label: {
                     // A callout with the thin left rule, as every note in the app.
                     HStack(spacing: 14) {
-                        Image(systemName: "bolt.fill").font(.system(size: 18)).frame(width: 22).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(a.title).studio(16, 500)
                             Text(Dose.tidy(a.sub)).studio(13, 500).fixedSize(horizontal: false, vertical: true)
@@ -237,12 +236,11 @@ struct TrainView: View {
                 .buttonStyle(.studio)
                 .accessibilityHint("Back to as planned")
             }
-            if app.today.sessionType != "cardio", let w = rows[1] { stageRow(w, icon: "bolt.fill", theme) { app.logStage = .warmup; app.logOpen = true } }
-            if app.today.sessionType != "cardio", let c = rows[2] { stageRow(c, icon: "heart.fill", theme) { app.logStage = .cooldown; app.logOpen = true } }
+            if app.today.sessionType != "cardio", let w = rows[1] { stageRow(w, theme) { app.logStage = .warmup; app.logOpen = true } }
+            if app.today.sessionType != "cardio", let c = rows[2] { stageRow(c, theme) { app.logStage = .cooldown; app.logOpen = true } }
             Rule(theme: theme)
             Button { app.trainSheet = .dayOptions(app.day.today) } label: {
                 HStack(spacing: 22) {
-                    Image(systemName: "slider.horizontal.3").font(.system(size: 18, weight: .semibold)).frame(width: 26).accessibilityHidden(true)
                     Text("Change today\u{2019}s plan").studio(16, 500)
                     Spacer()
                     RowChevron(theme: theme)
@@ -256,10 +254,9 @@ struct TrainView: View {
         .id("train-rows")
     }
 
-    private func stageRow(_ r: TrainMore.Row, icon: String, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
+    private func stageRow(_ r: TrainMore.Row, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             HStack(spacing: 22) {
-                Image(systemName: icon).font(.system(size: 18)).frame(width: 26)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(r.title).studio(16, 500)
                     Text(Dose.tidy(r.sub)).studio(13, 500)
@@ -686,10 +683,7 @@ struct TrainView: View {
                 let on = type == (s.sessionType == "cardio" ? "run" : s.sessionType)
                 // todaySessionType: the pills switch what today shows and logs.
                 Button { app.trainType = type == "run" ? Cardio.pillType(app.records, today: app.day.today) : type; Haptics.play(.tick) } label: {
-                    HStack(spacing: 7) {
-                        TypeIcon(type: type).frame(width: 18, height: 18)
-                        Text(label).studio(15, 500)
-                    }
+                    Text(label).studio(15, 500)
                     .foregroundStyle(on ? theme.paper : theme.ink)
                     .padding(.horizontal, 14)
                     .frame(height: 40)

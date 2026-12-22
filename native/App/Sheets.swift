@@ -138,6 +138,7 @@ struct MealSheetView: View {
     /// Opened on a day from Week: its meals come first, and new ones go on it.
     var opened: String? = nil
     @State private var typed = UserDefaults.standard.string(forKey: "PMScreen") == "mealtype" ? "2 eggs, toast, 250 g chicken, dragon stew" : ""
+    @State private var scan = UserDefaults.standard.string(forKey: "PMScreen") == "mealscan"
     @State private var name = ""
     @State private var cal = ""
     @State private var pro = ""
@@ -157,7 +158,11 @@ struct MealSheetView: View {
         let ms = m.meals(day)
         VStack(alignment: .leading, spacing: 0) {
             if opened != nil { loggedList(m, day, ms, theme) }
-            typeLine(m, theme)
+            if scan {
+                BarcodeScan(theme: theme, add: { quick(m, [$0], "Meal added.") }, byHand: { name = $0; scan = false }, close: { scan = false })
+            } else {
+                typeLine(m, theme)
+            }
             if day == app.day.today {
                 let fits = WhatFits(day: app.day, records: app.records, content: app.content).picks
                 if !fits.isEmpty {
@@ -255,7 +260,11 @@ struct MealSheetView: View {
     @ViewBuilder private func typeLine(_ m: MealSheet, _ theme: Theme) -> some View {
         let read = FoodLine(typed, own: m.usual)
         VStack(alignment: .leading, spacing: 0) {
-            label("Type it", theme)
+            HStack {
+                label("Type it", theme)
+                Spacer()
+                Button { scan = true } label: { LinkLabel("Scan a barcode").foregroundStyle(theme.ink) }.buttonStyle(.studio)
+            }
             TextField("", text: $typed, prompt: Text("2 eggs, toast, 250 g chicken").foregroundColor(theme.ink.opacity(0.45)), axis: .vertical)
                 .font(Inter.font(17, 400)).foregroundStyle(theme.ink).lineLimit(1...4)
                 .padding(.vertical, 12).accessibilityLabel("Type a meal")

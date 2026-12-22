@@ -75,8 +75,9 @@ Added at the owner's word (22 December), all on the phone with no network:
    training share it, at most 150 each. The safe floor still wins, so a week can lose slightly less.
 4. Tap a day in Week to see, change or add its meals (or water).
 
-Not built: barcode scan. It needs a product database; Open Food Facts is free and is looked up over the
-internet, a barcode at a time. Waiting for the owner.
+5. Scan a barcode in Log a meal (`FoodCode.swift`, `BarcodeScan.swift`): the number is looked up in Open
+   Food Facts and nothing else is sent. It shows a name, calories and protein, and the amount. Values that
+   cannot be true are left out, since anyone can edit that database. The privacy policy (app and page) says so.
 
 Visual:
 1. Macro ring in Fuel's orange and green.

@@ -351,7 +351,6 @@ struct DayOptionsSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(Array(o.now.enumerated()), id: \.offset) { _, n in
                     HStack(spacing: 10) {
-                        Text(n.kind == nil ? (n.title == "Not training" ? "\u{00D7}" : "\u{2013}") : WeekGlyphText.mark(n.kind!)).studio(18, 500)
                         Text(n.title).studio(30, 300, tracking: -0.45)
                         if let s = n.slot { Text(s).studio(11, 500, tracking: 0.99).foregroundStyle(theme.dim) }
                     }
@@ -361,7 +360,6 @@ struct DayOptionsSheet: View {
             .padding(.vertical, 10)
             if let n = o.note {
                 HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "bolt").font(.system(size: 18, weight: .semibold)).accessibilityHidden(true)
                     Text(n).studio(16, 400).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(theme.ink)
@@ -374,7 +372,6 @@ struct DayOptionsSheet: View {
                     ForEach(o.rows, id: \.key) { r in
                         Button { tapRow(r, o) } label: {
                             HStack(spacing: 16) {
-                                Image(systemName: Self.icon[r.key] ?? "circle").font(.system(size: 18, weight: .semibold)).frame(width: 26).accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(spacing: 8) {
                                         Text(r.title).studio(17, 500)
@@ -394,7 +391,7 @@ struct DayOptionsSheet: View {
                                 VStack(alignment: .leading, spacing: 0) {
                                     ForEach(Array(r.subs.enumerated()), id: \.offset) { _, s in
                                         Button { act(s) } label: {
-                                            Text(s.label).studio(15, 400).foregroundStyle(theme.ink).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.leading, 42).contentShape(Rectangle())
+                                            Text(s.label).studio(15, 400).foregroundStyle(theme.ink).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.leading, 16).contentShape(Rectangle())
                                         }
                                         .buttonStyle(.studio)
                                     }
@@ -415,8 +412,6 @@ struct DayOptionsSheet: View {
             .frame(maxHeight: 520)
         }
     }
-
-    static let icon = ["trim": "scissors", "move": "arrow.right", "swap": "arrow.left.arrow.right", "edit": "pencil", "skip": "xmark"]
 
     private func moveStrip(_ o: TrainMore.DayOptions, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -459,7 +454,7 @@ struct DayOptionsSheet: View {
                 }
             }
         }
-        .padding(.leading, 42).padding(.bottom, 14)
+        .padding(.leading, 16).padding(.bottom, 14)
     }
 
     /// placeBlock, then the editor: today opens the log sheet on the new session.

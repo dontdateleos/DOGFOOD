@@ -135,6 +135,8 @@ struct PillarRow: View {
     let title: String
     let sub: String
     let value: String?
+    /// False right under another line.
+    var rule = true
     var action: (() -> Void)? = nil
     var body: some View {
         if let action {
@@ -151,7 +153,7 @@ struct PillarRow: View {
     }
     private var face: some View {
         VStack(spacing: 0) {
-            Rule(theme: theme)
+            Rule(theme: theme).opacity(rule ? 1 : 0)
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title.uppercased()).studio(11, 500, tracking: 0.99).lineBox(11)
