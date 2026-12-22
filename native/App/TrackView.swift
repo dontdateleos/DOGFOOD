@@ -169,7 +169,8 @@ struct TrackView: View {
                     row(r, selected: r.key == shown, theme) {
                         // A Trends row picks the figure above and opens its page (#s2detail).
                         if let m = TrackScreen.Metric(rawValue: r.key) { withAnimation(.easeOut(duration: 0.2)) { pick = m }; app.pushTrack("metric:" + m.rawValue) }
-                        else if r.key == "cardio" || r.key == "run" { app.pushTrack("cardio") }
+                        else if r.key == "run" { app.pushTrack("running") }
+                        else if r.key == "cardio" { app.pushTrack("cardio") }
                         else if r.key == "strength" { app.pushTrack("lifts") }
                         else if r.key.hasPrefix("skill:") { app.switchTab(.build); app.buildPage = .skills(String(r.key.dropFirst(6))) }
                     }

@@ -10,7 +10,8 @@ import StoreCore
      all                 All workouts (See all ›), by month; a row opens its workout
      prs                 new bests in History's twelve weeks; a row opens its lift
      metric:<key>        a Trends row's page: Daily / Weekly, the trend chart drawing itself in,
-                         and for Charge what has been moving it
+                         and for Charge what has been moving it; Weight has its own (ProgressPages.swift)
+     running             easy pace at the same heart rate, race estimates (ProgressPages.swift)
      workout:<date>:<ts> one workout against last time, with Edit (the log sheet on it) and Delete
      lift:<key>|<name>   a lift's page: est. max, chart, new bests, recent sessions
      lifts / blocks      History's Lifts (with search) and Blocks rows
@@ -58,12 +59,19 @@ private struct TrackPageBody: View {
 
     var body: some View {
         let theme = app.theme
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                content(theme).environment(\.pageTab, bandTab).environment(\.pageInset, topInset)
-                Spacer(minLength: 60)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    content(theme).environment(\.pageTab, bandTab).environment(\.pageInset, topInset)
+                    Spacer(minLength: 60)
+                }
+                .padding(.top, topInset)
             }
-            .padding(.top, topInset)
+            // -PMScreen weightchart / weighttap: the Weight page at its chart.
+            .onAppear {
+                guard seg == "metric:weight", ["weightchart", "weighttap"].contains(UserDefaults.standard.string(forKey: "PMScreen") ?? "") else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { proxy.scrollTo("weight-chart", anchor: UnitPoint(x: 0.5, y: 0.12)) }
+            }
         }
         .overlay(alignment: .top) { StatusBarStrip(color: theme.band(bandTab), height: topInset) }
         .scrollIndicators(.hidden)
@@ -80,6 +88,10 @@ private struct TrackPageBody: View {
     @ViewBuilder private func content(_ theme: Theme) -> some View {
         if seg == "all" || seg == "prs" {
             HistoryListPage(prs: seg == "prs")
+        } else if seg == "metric:weight" {
+            WeightPageView()
+        } else if seg == "running" {
+            RunningPageView()
         } else if seg.hasPrefix("metric:"), let m = TrackScreen.Metric(rawValue: String(seg.dropFirst(7))) {
             MetricDetailPage(metric: m)
         } else if seg.hasPrefix("workout:") {
@@ -252,8 +264,6 @@ private struct MetricDetailPage: View {
         let d = app.model("metric:\(metric.rawValue):\(period)") { [metric, period] inp in MetricDetail(day: inp.day, records: inp.records, content: inp.content, metric: metric, period: period, readings: metric == .charge ? inp.readings : nil) }
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: d.title, sub: nil, size: 54)
-            // Weight: the weigh-in first (Plan's Weight opens this page), then the chart.
-            if metric == .weight { WeighInForm().padding(.bottom, 18) }
             DaySeg(theme: theme, week: weekly, day: "Day")
                 .padding(.horizontal, gutter)
             VStack(alignment: .leading, spacing: 0) {
@@ -675,26 +685,39 @@ private struct CardioPageView: View {
                 if !p.rows.isEmpty { SecHead(text: "Progress \u{00B7} 8 weeks", theme: theme).padding(.top, 36).padding(.bottom, 13) }
                 ForEach(p.rows, id: \.key) { r in
                     Rule(theme: theme)
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(r.name).studio(17, 500).foregroundStyle(theme.ink)
-                            Text(r.sub).studio(12, 500).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 6)
-                        if !r.spark.isEmpty { Spark(values: r.spark).stroke(theme.ink.opacity(0.7), lineWidth: 1).frame(width: 48, height: 22).accessibilityHidden(true) }
-                        if let c = r.change {
-                            Text(c).studio(12, 500).foregroundStyle(r.up ? theme.paper : theme.ink)
-                                .padding(.horizontal, 10).frame(height: 25)
-                                .background(Capsule().fill(r.up ? theme.ink : .clear))
-                                .overlay(Capsule().strokeBorder(r.up ? .clear : theme.ink.opacity(0.4), lineWidth: 1))
-                        }
+                    // Running has a page of its own.
+                    if r.key == "run" {
+                        Button { app.pushTrack("running") } label: { row(r, theme, chevron: true).contentShape(Rectangle()) }
+                            .buttonStyle(.studio)
+                            .accessibilityElement(children: .combine).accessibilityHint("Opens Running")
+                    } else {
+                        row(r, theme, chevron: false).accessibilityElement(children: .combine)
                     }
-                    .padding(.vertical, 14)
-                    .accessibilityElement(children: .combine)
                 }
             }
             .padding(.horizontal, gutter).rise(0)
         }
+    }
+}
+
+private extension CardioPageView {
+    func row(_ r: CardioPage.Row, _ theme: Theme, chevron: Bool) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(r.name).studio(17, 500).foregroundStyle(theme.ink)
+                Text(r.sub).studio(12, 500).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 6)
+            if !r.spark.isEmpty { Spark(values: r.spark).stroke(theme.ink.opacity(0.7), lineWidth: 1).frame(width: 48, height: 22).accessibilityHidden(true) }
+            if let c = r.change {
+                Text(c).studio(12, 500).foregroundStyle(r.up ? theme.paper : theme.ink)
+                    .padding(.horizontal, 10).frame(height: 25)
+                    .background(Capsule().fill(r.up ? theme.ink : .clear))
+                    .overlay(Capsule().strokeBorder(r.up ? .clear : theme.ink.opacity(0.4), lineWidth: 1))
+            }
+            if chevron { RowChevron(theme: theme) }
+        }
+        .padding(.vertical, 14)
     }
 }
 

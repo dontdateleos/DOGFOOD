@@ -262,6 +262,13 @@ final class AppModel {
             // Track's pages (TrackPages.swift): Charge's, the 15 Jun workout and its Edit (the log sheet on it), Back Squat, Lifts, Blocks.
             case "metric": tab = .track; trackPage = "metric:charge"
             case "metricweight": tab = .track; trackPage = "metric:weight"
+            // The Weight page at its chart, and with a day tapped (three months of made-up weigh-ins);
+            // Progress › Running (eight weeks of made-up runs with heart rate).
+            case "weightchart", "weighttap":
+                let demo = ProgressDemo.weighIns(day: day), keep = Set(demo.map(\.key))
+                let gone: [RecordWrite] = records.keys(prefix: "bodymetrics:").filter { !keep.contains($0) }.map { (key: $0, value: nil) }
+                write(gone + demo, quiet: true); tab = .track; trackPage = "metric:weight"
+            case "running": write(ProgressDemo.runs(day: day), quiet: true); tab = .track; trackPage = "running"
             case "workout": tab = .track; trackView = "history"; trackPage = "workout:2026-06-15:"
             case "workoutedit":
                 tab = .track; trackView = "history"; trackPage = "workout:2026-06-15:"
