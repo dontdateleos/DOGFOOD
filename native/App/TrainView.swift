@@ -294,7 +294,7 @@ struct TrainView: View {
             }
             if c.profileLink {
                 // "These limits are yours": Change it opens the effort setting.
-                Button { app.settingsPath = ["push"]; app.settingsOpen = true } label: {
+                Button { app.settingsPath = ["push"]; app.settingsShortcut = true; app.settingsOpen = true } label: {
                     LinkLabel("Change it").foregroundStyle(theme.ink)
                 }
                 .buttonStyle(.studio).padding(.top, 6)
@@ -409,7 +409,7 @@ struct TrainView: View {
         }
     }
     private func openCoach() {
-        app.settingsPath = ["coach"]
+        app.settingsPath = ["coach"]; app.settingsShortcut = true
         app.settingsOpen = true
     }
     private func coachBuilt(_ row: JSONObject) -> CoachChange.Change {
@@ -676,7 +676,7 @@ struct TrainView: View {
             ForEach([("strength", "Strength"), ("run", "Cardio"), ("mobility", "Mobility")], id: \.0) { type, label in
                 let on = type == (s.sessionType == "cardio" ? "run" : s.sessionType)
                 // todaySessionType: the pills switch what today shows and logs.
-                Button { app.trainType = type == "run" ? Cardio.pillType(app.records, today: app.day.today) : type; Haptics.play(.tick) } label: {
+                Button { app.trainType = type == "run" ? Cardio.pillType(app.records, today: app.day.today) : type } label: {
                     Text(label).studio(15, 500).lineLimit(1)
                     .foregroundStyle(on ? theme.paper : theme.ink)
                     .padding(.horizontal, 14)
@@ -700,11 +700,10 @@ struct TrainView: View {
         return ChipFlow(spacing: 8) {
             cardioChip("Run", s.sessionType == "run", theme) {
                 // Already on the run: the chip opens its form, as a machine's does.
-                if s.sessionType == "run" { Haptics.play(.tap); app.openLog() } else { app.trainType = "run"; Haptics.play(.tick) }
+                if s.sessionType == "run" { app.openLog() } else { app.trainType = "run" }
             }
             ForEach(CardioKind.all, id: \.key) { k in
                 cardioChip(k.label, done == k.key, theme) {
-                    Haptics.play(.tap)
                     app.openCardio(k.key)
                 }
             }

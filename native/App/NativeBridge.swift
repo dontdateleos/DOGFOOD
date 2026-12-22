@@ -116,10 +116,12 @@ enum NativeBridge {
         let said = await h.sync(app, days: 3)
         // The coach's plan and the backup too, so a pull on any tab brings everything in.
         await app.coachRun(force: true)
-        _ = await app.backupRun()
+        let backed = await app.backupRun()
         refresh(app, now: true)
         // The spinner can sit under a tab's band, so the pull always says it finished.
-        app.showToast(said ?? "Up to date")
+        app.showToast(said ?? (h.connected && h.lastFailed ? "Apple Health could not be read. Try again in a moment."
+                               : !backed && app.backupOffline ? "Up to date. No connection for the backup."
+                               : !backed && !app.backupMessage.isEmpty ? "Up to date, but not backed up. See Settings \u{203A} Account." : "Up to date"))
     }
 
     static var sharedDefaults: UserDefaults { UserDefaults(suiteName: WidgetSnapshot.group) ?? .standard }
@@ -142,12 +144,16 @@ enum NativeBridge {
     }
 
     static func open(_ link: DeepLink, app: AppModel) {
-        app.sheet = nil
+        // Whatever lies over the tabs goes, so the link is never opened behind it (a session being
+        // logged stays: it is what you are doing).
+        app.sheet = nil; app.trainSheet = nil; app.trackPage = nil; app.buildPage = nil
+        app.settingsOpen = false; app.settingsPath = []; app.reviewOpen = false; app.sessionDone = nil
         switch link {
         case .recover:
             app.switchTab(.recover); app.recoverOpens += 1
         case .today, .session, .review:
             app.switchTab(.train)
+            if link == .today { app.trainWeek = false }
             if link == .review {
                 // The week in review over Train's Week, as the old app opened it 450 ms on.
                 app.trainWeek = true; app.markFresh()
@@ -242,6 +248,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     }
 
     private static let tonightKey = "pm.bedTonight"
+    static func clearTonight() { UserDefaults.standard.removeObject(forKey: tonightKey) }
     /// The clock tonight's own reminder is set for ("22:05"), if it is.
     static func tonightSet(_ today: String) -> String? {
         let p = (UserDefaults.standard.string(forKey: tonightKey) ?? "").split(separator: "|").map(String.init)

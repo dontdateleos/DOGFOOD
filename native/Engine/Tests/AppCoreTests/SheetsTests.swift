@@ -173,7 +173,7 @@ final class BodyMetricsTests: XCTestCase {
         XCTAssertEqual(BodyMetrics.note(r, today: "2026-06-17"), "Updated 14 Jun. Weight is logged in Plan \u{203A} Weight.")
         XCTAssertNil(BodyMetrics.save(height: "", bodyFat: "", records: r, today: "2026-06-17"))
         let w = BodyMetrics.save(height: "170", bodyFat: "23.8", records: r, today: "2026-06-17")
-        XCTAssertEqual(w?.value.map(JSONWriter.compact), "{\"date\":\"2026-06-17\",\"height\":170,\"weight\":\(JSONWriter.compact(l!["weight"]!)),\"bodyFat\":23.8}")
+        XCTAssertEqual(w?.value.map(JSONWriter.compact), "{\"date\":\"2026-06-17\",\"height\":170,\"weight\":null,\"bodyFat\":23.8}")   // not a weigh-in
         XCTAssertEqual(r.string("settings:birthYear"), "1990")
     }
 }

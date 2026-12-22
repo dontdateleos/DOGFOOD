@@ -166,7 +166,7 @@ struct CoachPage: View {
     @ViewBuilder private func keyList(_ theme: Theme) -> some View {
         let keys = app.coachKeys ?? []
         if keys.isEmpty {
-            Text(app.coachKeys == nil ? "Reading your keys\u{2026}" : "No keys yet.").studio(13, 500).opacity(0.7).padding(.top, 14)
+            Text(app.coachKeys != nil ? "No keys yet." : app.coachMessage.isEmpty ? "Reading your keys\u{2026}" : "Could not read your keys.").studio(13, 500).opacity(0.7).padding(.top, 14)
         } else {
             VStack(spacing: 0) {
                 ForEach(keys) { k in keyRow(k, theme) }
@@ -282,7 +282,7 @@ struct CoachPage: View {
     private func small(_ t: String, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             Text(t).studio(13, 500).foregroundStyle(theme.ink).padding(.horizontal, 14).frame(height: 34)
-                .overlay(Capsule().strokeBorder(theme.ink.opacity(0.5), lineWidth: 1))
+                .overlay(Capsule().strokeBorder(theme.ink.opacity(0.5), lineWidth: 1)).tapArea(5)
         }
         .buttonStyle(.studio)
     }

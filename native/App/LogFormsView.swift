@@ -57,6 +57,7 @@ private struct WheelField: View {
                     .frame(width: width, alignment: .leading)
                     .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
             }
+            .contentShape(Rectangle())
         }
         .buttonStyle(.studio)
         .accessibilityLabel(label)
@@ -375,7 +376,7 @@ struct StretchLogPanel: View {
                             TickMark().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 16, height: 16)
                                 .opacity(on ? 1 : 0.35)
                         }
-                        .frame(width: 44, height: 44)
+                        .frame(width: 44, height: 44).contentShape(Circle())
                     }
                     .buttonStyle(.studio)
                     .accessibilityLabel("Set \(j + 1) of \(r.displayName)")

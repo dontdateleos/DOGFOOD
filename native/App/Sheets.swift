@@ -13,7 +13,6 @@ enum AppSheet: Equatable { case meal, water, targets, mealOn(String), waterOn(St
 struct SheetHost: View {
     @Environment(AppModel.self) private var app
     let sheet: AppSheet
-    @State private var toast: String? = nil
 
     var body: some View {
         let theme = app.theme
@@ -21,11 +20,11 @@ struct SheetHost: View {
             // The scrim is RootView's (SheetScrim), so it fades while the panel springs.
             Color.clear
             switch sheet {
-            case .water: BottomSheet(title: "Add water", theme: theme) { WaterSheetView(toast: $toast) }
-            case .meal: BottomSheet(title: "Log a meal", theme: theme, tall: true) { MealSheetView(toast: $toast) }
+            case .water: BottomSheet(title: "Add water", theme: theme) { WaterSheetView() }
+            case .meal: BottomSheet(title: "Log a meal", theme: theme, tall: true) { MealSheetView() }
             // A day tapped in Fuel's Week.
-            case .mealOn(let d): BottomSheet(title: MealSheet.dayTitle(d, today: app.day.today), theme: theme, tall: true) { MealSheetView(toast: $toast, opened: d) }
-            case .waterOn(let d): BottomSheet(title: "Water \u{00B7} " + MealSheet.dayTitle(d, today: app.day.today), theme: theme) { WaterSheetView(toast: $toast, on: d) }
+            case .mealOn(let d): BottomSheet(title: MealSheet.dayTitle(d, today: app.day.today), theme: theme, tall: true) { MealSheetView(opened: d) }
+            case .waterOn(let d): BottomSheet(title: "Water \u{00B7} " + MealSheet.dayTitle(d, today: app.day.today), theme: theme) { WaterSheetView(on: d) }
             case .targets: BottomSheet(title: "Your targets", theme: theme, tall: true) { TargetsSheetView() }
             case .why: ChargeWhyView()
             case .checkin(let edit): CheckInView(editNight: edit)
@@ -35,8 +34,13 @@ struct SheetHost: View {
         }
         // Paper under the panel, so the spring's overshoot never lifts it clear of the bottom edge.
         .background(alignment: .bottom) { theme.paper.frame(height: 64).offset(y: 64).ignoresSafeArea() }
-        .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
     }
+}
+
+/// Brings a part of a tall sheet to its top, by id.
+private struct SheetScrollKey: EnvironmentKey { static let defaultValue: @MainActor (String) -> Void = { _ in } }
+extension EnvironmentValues {
+    var sheetScroll: @MainActor (String) -> Void { get { self[SheetScrollKey.self] } set { self[SheetScrollKey.self] = newValue } }
 }
 
 /// Paper from the bottom, round top corners, the title in capitals and a round close button.
@@ -58,8 +62,13 @@ struct BottomSheet<Content: View>: View {
             }
             .padding(.top, 16).padding(.horizontal, gutter)
             if tall {
-                ScrollView { content().padding(.horizontal, gutter).padding(.bottom, 40) }.scrollIndicators(.hidden)
-                    .scrollDismissesKeyboard(.interactively)
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        content().padding(.horizontal, gutter).padding(.bottom, 40)
+                            .environment(\.sheetScroll) { id in withAnimation(.easeOut(duration: 0.3)) { proxy.scrollTo(id, anchor: .top) } }
+                    }
+                    .scrollIndicators(.hidden).scrollDismissesKeyboard(.interactively)
+                }
             } else {
                 content().padding(.horizontal, gutter).padding(.bottom, bottom)
             }
@@ -104,7 +113,6 @@ struct StarShape: Shape {
 
 struct WaterSheetView: View {
     @Environment(AppModel.self) private var app
-    @Binding var toast: String?
     /// The day (nil: today).
     var on: String? = nil
     var body: some View {
@@ -135,7 +143,7 @@ struct WaterSheetView: View {
 
 struct MealSheetView: View {
     @Environment(AppModel.self) private var app
-    @Binding var toast: String?
+    @Environment(\.sheetScroll) private var scrollTo
     /// Opened on a day from Week: its meals come first, and new ones go on it.
     var opened: String? = nil
     @State private var typed = UserDefaults.standard.string(forKey: "PMScreen") == "mealtype" ? "2 eggs, toast, 250 g chicken, dragon stew" : ""
@@ -160,7 +168,7 @@ struct MealSheetView: View {
         VStack(alignment: .leading, spacing: 0) {
             if opened != nil { loggedList(m, day, ms, theme) }
             if scan {
-                BarcodeScan(theme: theme, add: { quick(m, [$0], "Meal added.") }, byHand: { name = $0; scan = false }, close: { scan = false })
+                BarcodeScan(theme: theme, add: { quick(m, [$0], "Meal added.") }, byHand: { name = $0; scan = false; scrollTo("mealForm") }, close: { scan = false })
             } else {
                 typeLine(m, theme)
             }
@@ -214,7 +222,7 @@ struct MealSheetView: View {
                 }
             }
             if let h = m.healthLine(day) { Text(h).studio(13, 400).foregroundStyle(theme.dim).padding(.top, 14) }
-            field("What was it?", m.defaultName, $name, .default, theme).padding(.top, m.saved.isEmpty && m.recent.isEmpty && m.yesterday.isEmpty && !m.showFoods ? 21 : 17)
+            field("What was it?", m.defaultName, $name, .default, theme).id("mealForm").padding(.top, m.saved.isEmpty && m.recent.isEmpty && m.yesterday.isEmpty && !m.showFoods ? 21 : 17)
             field("Calories", "e.g. 600", $cal, .numberPad, theme).padding(.top, 17)
             if let msg { Text(msg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 6) }
             field("Protein, g (optional)", "e.g. 35", $pro, .numberPad, theme).padding(.top, 17)
@@ -241,6 +249,9 @@ struct MealSheetView: View {
                     .background(Capsule().fill(theme.ink))
             }
             .buttonStyle(.studio).padding(.top, 15)
+            if editIdx != nil {
+                Button { stopEditing() } label: { LinkLabel("Cancel").foregroundStyle(theme.ink) }.buttonStyle(.studio).padding(.top, 13)
+            }
             if opened == nil { loggedList(m, day, ms, theme) }
         }
     }
@@ -301,7 +312,7 @@ struct MealSheetView: View {
             .foregroundStyle(filled ? theme.paper : theme.ink)
             .padding(.horizontal, 18).frame(height: 50, alignment: .leading)
             .background(Capsule().fill(filled ? theme.ink : .clear))
-            .overlay(Capsule().strokeBorder(filled ? theme.ink : theme.line, lineWidth: 1))
+            .overlay(Capsule().strokeBorder(filled ? theme.ink : theme.line, lineWidth: 1)).contentShape(Capsule())
         }
         .buttonStyle(.studio)
     }
@@ -320,7 +331,7 @@ struct MealSheetView: View {
             Text(title.uppercased()).kicker().foregroundStyle(theme.dim)
             TextField("", text: text, prompt: Text(placeholder).foregroundColor(theme.ink.opacity(0.45)))
                 .font(Inter.font(17, 400)).foregroundStyle(theme.ink).keyboardType(kb)
-                .padding(.horizontal, 14).frame(height: 45)
+                .padding(.horizontal, 14).frame(height: 45).accessibilityLabel(title)
             Rectangle().fill(theme.line).frame(height: 1)
         }
     }
@@ -358,14 +369,16 @@ struct MealSheetView: View {
         let f = MealSheet.foods[i]
         name = MealSheet.foodName(f.name, mult); cal = JS.str(JS.round(f.cal * mult)); pro = JS.str(JS.round(f.p * mult)); msg = nil
     }
+    /// Tapped again, or Cancel: the form is empty for a new meal.
+    private func stopEditing() {
+        editIdx = nil; name = ""; cal = ""; pro = ""; carb = ""; fat = ""; msg = nil
+    }
     private func edit(_ i: Int, _ x: MealSheet.Meal) {
+        if editIdx == i { stopEditing(); return }
         editIdx = i; name = x.n; cal = JS.str(x.cal); pro = x.p.map(JS.str) ?? ""; carb = x.c.map(JS.str) ?? ""; fat = x.f.map(JS.str) ?? ""
         if x.c != nil || x.f != nil { more = true }
         msg = nil
-    }
-    private func show(_ t: String) {
-        toast = t
-        Task { try? await Task.sleep(nanoseconds: 2_400_000_000); if toast == t { toast = nil } }
+        scrollTo("mealForm")
     }
     private func quick(_ m: MealSheet, _ add: [MealSheet.Meal], _ say: String) {
         put(m.quick(add, on: dayPick ?? opened ?? app.day.today, nowMs: Date().timeIntervalSince1970 * 1000), say)
@@ -442,7 +455,6 @@ struct TargetsSheetView: View {
     }
     private func goalPill(_ key: String, _ label: String, on: Bool, _ theme: Theme) -> some View {
         Button {
-            Haptics.play(.tick)
             app.write([TargetsSheet.setGoal(key, today: app.day.today)])
         } label: {
             Text(label).studio(15, 500).foregroundStyle(on ? theme.paper : theme.ink)

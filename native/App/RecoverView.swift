@@ -234,7 +234,6 @@ extension RecoverView {
         case "bed":
             guard !SampleData.isOn(app.records), let bed = app.recoverModel(peek: peek).plan.bed else { return nil }
             return {
-                Haptics.play(.tap)
                 Task { app.showToast(await Reminders.shared.remindTonight(bed: bed, day: app.day)); bedTick += 1 }
             }
         default: return nil

@@ -40,7 +40,6 @@ struct AppearancePage: View {
                 .buttonStyle(.studio).padding(.top, 19)
                 .accessibilityAddTraits(s.haptics ? .isSelected : [])
                 Button {
-                    Haptics.play(.tick)
                     app.write([(Moment.settingKey, .string(s.moments ? "off" : "on"))])
                 } label: {
                     HStack(spacing: 18) {
@@ -74,7 +73,7 @@ struct AppearancePage: View {
                     Rectangle().fill(theme.ink.opacity(0.3)).frame(height: 1)
                 }
             }
-            .accessibilityLabel(label)
+            .accessibilityLabel(label).accessibilityValue(opts.first { $0.0 == now }?.1 ?? now)
         }
         .frame(height: 48)
     }

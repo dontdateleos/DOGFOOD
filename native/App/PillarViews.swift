@@ -112,22 +112,6 @@ struct BandPill: View {
     }
 }
 
-/// The line under a figure (stIns): the pill, then the words.
-struct InsightLine: View {
-    let text: String
-    let mark: Band.Mark?
-    let theme: Theme
-    var body: some View {
-        HStack(alignment: .center, spacing: 13) {
-            if let m = mark { BandPill(mark: m, theme: theme) }
-            Text(text).studio(14, 500).lineSpacing(2.7).foregroundStyle(theme.ink)
-                .fixedSize(horizontal: false, vertical: true).padding(.vertical, 1.35)
-        }
-        .frame(maxWidth: 318, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-}
-
 /// A row: the title in capitals, a line under it, a value at the right; a hairline above. With no
 /// action it is a plain row (not a button).
 struct PillarRow: View {

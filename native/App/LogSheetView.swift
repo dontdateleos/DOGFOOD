@@ -47,7 +47,9 @@ struct LogSheetView: View {
     @State private var holdFired = false
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var howTo: String? = nil
-    @State private var undoSet: (lift: Int, set: Int, row: LogSheet.SetRow)? = nil
+    @State private var undoSet: (lift: Int, set: Int, row: LogSheet.SetRow, name: String)? = nil
+    @State private var loggedAt = Date.distantPast
+    @State private var stretchCount = 0
     /// Counts deleted sets, so each Undo gets its own time.
     @State private var undoCount = 0
     @State private var note: String? = nil
@@ -191,7 +193,7 @@ struct LogSheetView: View {
                                 Rule(theme: theme).padding(.horizontal, gutter).padding(.top, 22)
                                 CardioLogPanel(theme: theme, log: b)
                             } else if stretchLog != nil, let b = Binding($stretchLog) {
-                                StretchLogPanel(theme: theme, log: b, flow: $flow, nowMs: { nowMs }, onRemove: { r, i in removedStretch = (r, i) })
+                                StretchLogPanel(theme: theme, log: b, flow: $flow, nowMs: { nowMs }, onRemove: { r, i in stretchCount += 1; removedStretch = (r, i) })
                             } else {
                             // A correction is the lifts alone: the warm-up and cooldown are today's.
                             if !isEditing { stages(s, theme).padding(.top, 19) }
@@ -302,7 +304,10 @@ struct LogSheetView: View {
                 if let u = undoSet {
                     ToastPill(text: "Set deleted", theme: theme) {
                         Button {
-                            if var s = sheet { s.insertSet(u.row, lift: u.lift, at: u.set); sheet = s; writeDraft(s) }
+                            // The lift may have moved since (another one removed or swapped).
+                            if var s = sheet, let li = s.lifts.indices.contains(u.lift) && s.lifts[u.lift].name == u.name ? u.lift : s.lifts.firstIndex(where: { $0.name == u.name }) {
+                                s.insertSet(u.row, lift: li, at: min(u.set, s.lifts[li].sets.count)); sheet = s; writeDraft(s)
+                            }
                             undoSet = nil
                         } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper).padding(14).contentShape(Rectangle()).padding(-14) }
                         .buttonStyle(.studio)
@@ -337,7 +342,7 @@ struct LogSheetView: View {
                         .buttonStyle(.studio)
                     }
                     .padding(.bottom, secondPillBottom)
-                    .id(r.at)
+                    .id(stretchCount)
                     .task { try? await Task.sleep(for: .seconds(AppModel.undoSeconds)); if !Task.isCancelled { removedStretch = nil } }
                 }
     }
@@ -727,7 +732,7 @@ struct LogSheetView: View {
                             Text(r == 3 ? "3+" : "\(r)").studio(16, 500).foregroundStyle(on ? theme.paper : theme.ink)
                                 .frame(width: 74, height: 46)
                                 .background(Capsule().fill(on ? theme.ink : .clear))
-                                .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
+                                .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1)).contentShape(Capsule())
                         }
                         .buttonStyle(.studio)
                         .accessibilityLabel(r == 3 ? "3 or more in reserve" : "\(r) in reserve")
@@ -967,7 +972,7 @@ struct LogSheetView: View {
         sheet = s; writeDraft(s)
         Haptics.play(.thud)
         undoCount += 1
-        undoSet = (li, si, gone)
+        undoSet = (li, si, gone, sheet?.lifts[safe: li]?.name ?? "")
     }
 
     private func box(_ text: String, _ theme: Theme, done: Bool = false, spoken: String, unit: String, tap: @escaping () -> Void) -> some View {
@@ -1003,8 +1008,7 @@ struct LogSheetView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             Button {
-                if !reduce { morphAt = Date() }
-                toggleSet(n.lift, n.set)
+                logNext(n.lift, n.set)
             } label: {
                 LogSetPill(theme: theme, morphAt: morphAt)
             }
@@ -1115,10 +1119,10 @@ struct LogSheetView: View {
         let fresh = makeSheet()
         sheet?.warmup = fresh.warmup; sheet?.cooldown = fresh.cooldown
     }
-    /// The sheet on its day; on another day the warm-up and cooldown stay today's, as the old app's.
+    /// The sheet on its day. Another day's has no warm-up or cooldown: ticking them would go on today.
     private func makeSheet() -> LogSheet {
         var s = LogSheet(app.logToday)
-        if app.logDate != nil, app.logDate != app.day.today { let t = LogSheet(app.today); s.warmup = t.warmup; s.cooldown = t.cooldown }
+        if app.logDate != nil, app.logDate != app.day.today { s.warmup = nil; s.cooldown = nil }
         return s
     }
     /// The rest row under the lifts (#restTimer): Rest or Stop, the clock, and the four lengths.
@@ -1164,6 +1168,15 @@ struct LogSheetView: View {
         }
     }
 
+    /// Log set on the bar: it moves on to the next set at once, so a second tap within half a
+    /// second is the same tap.
+    private func logNext(_ li: Int, _ si: Int) {
+        let now = Date()
+        guard now.timeIntervalSince(loggedAt) > 0.5 else { return }
+        loggedAt = now
+        if !reduce { morphAt = now }
+        toggleSet(li, si)
+    }
     private func toggleSet(_ li: Int, _ si: Int) {
         guard var s = sheet else { return }
         s.lifts[li].sets[si].done.toggle()
@@ -1269,6 +1282,7 @@ struct LogSheetView: View {
     /// A run's or a stretch session's Save: an error keeps the sheet open with its note; else the
     /// sheet goes, and a logged session gets the Session done page.
     private func saveForm(_ r: FormSave) {
+        guard app.logOpen else { return }          // a second tap while the sheet goes
         if r.isError { note = r.toast; Haptics.play(.warning); return }
         let dayWas: String = app.logDate ?? app.day.today
         let kind: String = runLog != nil ? "run" : cardioLog != nil ? "cardio" : "mobility"
@@ -1299,7 +1313,7 @@ struct LogSheetView: View {
     }
 
     private func save() {
-        guard let s = sheet else { return }
+        guard app.logOpen, let s = sheet else { return }
         let sr = app.readings.sr
         let editing: Bool = isEditing
         let writes = s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: sr.available ? sr.shown : nil, live: app.records)
@@ -1392,7 +1406,7 @@ extension LogSheetView {
                     Spacer()
                     if isEditing { Text(ProgramMore.dateWords(app.logDate ?? app.day.today, today: app.day.today)).studio(13, 500).foregroundStyle(on.ink) } else {
                         VStack(alignment: .trailing, spacing: 1) {
-                            TimelineView(.periodic(from: .now, by: 1)) { _ in Text(elapsed()).studio(15, 500).monospacedDigit().foregroundStyle(on.ink) }
+                            if isToday { TimelineView(.periodic(from: .now, by: 1)) { _ in Text(elapsed()).studio(15, 500).monospacedDigit().foregroundStyle(on.ink) } }
                             if let d = app.logDate, d != app.day.today { Text(ProgramMore.dateWords(d, today: app.day.today)).studio(11, 500).foregroundStyle(on.dim) }
                         }
                     }
@@ -1627,7 +1641,7 @@ extension LogSheetView {
                     Text(r == 3 ? "3+" : "\(r)").studio(16, 500).foregroundStyle(on ? theme.paper : theme.ink)
                         .frame(maxWidth: .infinity).frame(height: 44)
                         .background(Capsule().fill(on ? theme.ink : .clear))
-                        .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
+                        .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1)).contentShape(Capsule())
                 }
                 .buttonStyle(.studio)
                 .accessibilityLabel(r == 3 ? "3 or more in reserve" : "\(r) in reserve")
@@ -1744,8 +1758,7 @@ extension LogSheetView {
                 }
                 if let si {
                     Button {
-                        if !reduce { morphAt = Date() }
-                        toggleSet(at, si)
+                        logNext(at, si)
                     } label: { LogSetPill(theme: theme, morphAt: morphAt) }
                     .buttonStyle(.studio)
                     .accessibilityLabel("Log set \(si + 1) of \(s.lifts[at].name)")

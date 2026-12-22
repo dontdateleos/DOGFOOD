@@ -64,6 +64,7 @@ struct WeekReviewView: View {
         .scrollIndicators(.hidden)
         .ignoresSafeArea(edges: .top)
         .background(theme.paper)
+        .swipeBack { close() }
         #if DEBUG
         // -PMScreen sharecard: the week's share card, as Share draws it.
         .overlay { if UserDefaults.standard.string(forKey: "PMScreen") == "sharecard" { ShareCardPreview(card: .week(m)) } }

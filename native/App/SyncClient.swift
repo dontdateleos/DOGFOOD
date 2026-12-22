@@ -97,13 +97,6 @@ final class SyncClient {
     /// The old key goes once a full push under the new key went through.
     func retireOldKey() { Keychain.delete("backup-key-old") }
 
-    /// Forgot password: Supabase emails a reset link. nil when it was sent; else what to say.
-    func recover(email: String) async -> String? {
-        guard !email.isEmpty else { return "Enter your email first" }
-        do { _ = try await auth("recover", ["email": email]); return nil }
-        catch { return (error as? SyncError)?.text ?? error.localizedDescription }
-    }
-
     /// Change password. The current one is checked by signing in with it, the server takes the new
     /// one, and only then does the backup key change: the old key is kept as "backup-key-old"
     /// and the next pass sends every row again sealed under the new key. nil when it worked;

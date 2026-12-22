@@ -183,25 +183,6 @@ struct ChargeProvider: TimelineProvider {
     }
 }
 
-/* THE LOOK: the app's White and Black. Paper and ink, light type, fine lines. The widget follows the
-   phone's own light or dark appearance, as the app's Studio look does. */
-struct DogfoodPalette {
-    let paper: Color
-    let ink: Color
-    let dim: Color
-    init(_ scheme: ColorScheme) {
-        if scheme == .dark {
-            paper = Color(red: 0.047, green: 0.047, blue: 0.047)
-            ink = Color(red: 0.937, green: 0.925, blue: 0.894)
-            dim = Color(red: 0.66, green: 0.645, blue: 0.604)
-        } else {
-            paper = Color(red: 0.914, green: 0.906, blue: 0.886)
-            ink = Color(red: 0.067, green: 0.067, blue: 0.067)
-            dim = Color(red: 0.42, green: 0.408, blue: 0.376)
-        }
-    }
-}
-
 extension View {
     @ViewBuilder func dogfoodBackground(_ accessory: Bool, paper: Color = Color(red: 0.914, green: 0.906, blue: 0.886)) -> some View {
         if #available(iOSApplicationExtension 17.0, *) {
@@ -261,31 +242,10 @@ struct DogfoodMark: Shape {
     func path(in rect: CGRect) -> Path { ContourMarkShape().path(in: rect) }
 }
 
-/* A battery, filled to the charge. Drawn rather than an SF Symbol so the fill is exact rather
-   than one of five steps. */
-struct BatteryGlyph: View {
-    let level: Int?
-    var body: some View {
-        HStack(spacing: 1) {
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 3.5).stroke(lineWidth: 1.8)
-                GeometryReader { g in
-                    RoundedRectangle(cornerRadius: 1.8)
-                        .frame(width: max(0, (g.size.width - 5) * CGFloat(min(100, max(0, level ?? 0))) / 100))
-                        .padding(2.5)
-                }
-            }
-            .frame(width: 30, height: 15)
-            RoundedRectangle(cornerRadius: 1).frame(width: 2.5, height: 6)
-        }
-    }
-}
-
 struct ChargeView: View {
     @Environment(\.widgetFamily) var family
     @Environment(\.colorScheme) var scheme
     let entry: ChargeEntry
-    var pal: DogfoodPalette { DogfoodPalette(scheme) }
 
     var r: ChargeReading { entry.reading }
     var chargeText: String { r.charge.map { String($0) } ?? "\u{2013}" }

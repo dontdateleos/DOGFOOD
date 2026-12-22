@@ -150,7 +150,6 @@ struct MomentView: View {
     private func answer(_ t: String, _ field: String) -> some View {
         let on = (app.records.object("entry:\(app.day.today)")?.number(field) ?? 0) > 0
         return Button {
-            Haptics.play(.tick)
             app.write([MorningCheckIn.set([(field, on ? "0" : "1")], records: app.records, today: app.day.today)])
         } label: {
             Text(t.uppercased()).studio(12, 500, tracking: 1.44).foregroundStyle(on ? tone : ink)
@@ -182,7 +181,7 @@ extension AppModel {
     /// Nothing else is on the screen: no sheet, page, log, Settings, first run, note or paywall.
     private var momentFree: Bool {
         moment == nil && !reviewOpen && sheet == nil && trainSheet == nil && !logOpen && sessionDone == nil && trackPage == nil
-            && buildPage == nil && !settingsOpen && rain == nil && cloudAsk == nil && launchToken > 0
+            && buildPage == nil && !settingsOpen && rain == nil && cloudAsk == nil && !askClear && launched
             && !(askDisclaimer && records["settings:disclaimer"] == nil)
             && Onboarding.isSetUp(records) && SubStore.shared.access.open
     }
@@ -199,7 +198,7 @@ extension AppModel {
         for _ in 0..<8 {
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, tab == from, UIApplication.shared.applicationState == .active else { return }
-            guard momentFree else { if launchToken > 0 { return }; continue }
+            guard momentFree else { if launched { return }; continue }
             guard let kind = Moment.due(day: day, records: records) else { continue }
             let input = momentInputs()
             let made = await Task.detached(priority: .userInitiated) {

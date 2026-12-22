@@ -10,18 +10,6 @@ struct LogoMark: Shape {
     func path(in r: CGRect) -> Path { ContourMarkShape().path(in: r) }
 }
 
-/// The settings button's sliders, viewBox 24 × 24.
-struct SlidersIcon: Shape {
-    func path(in r: CGRect) -> Path {
-        let s = r.width / 24
-        func rr(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: r.minX + x * s, y: r.minY + y * s, width: w * s, height: h * s) }
-        var p = Path()
-        for y in [5, 10.8, 16.6] as [CGFloat] { p.addRoundedRect(in: rr(2, y, 20, 2.4), cornerSize: CGSize(width: 1.2 * s, height: 1.2 * s)) }
-        for (x, y) in [(8, 6.2), (16, 12), (9, 17.8)] as [(CGFloat, CGFloat)] { p.addEllipse(in: rr(x - 3.2, y - 3.2, 6.4, 6.4)) }
-        return p
-    }
-}
-
 /// The session-type icons on the Strength / Run / Mobility pills, viewBox 24 × 24.
 struct TypeIcon: View {
     let type: String

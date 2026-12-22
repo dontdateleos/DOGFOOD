@@ -435,7 +435,9 @@ struct DayOptionsSheet: View {
                         .background(RoundedRectangle(cornerRadius: 12).fill(c.isSelf ? theme.ink : .clear))
                         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.line, lineWidth: 1))
                         .opacity(c.disabled && !c.isSelf ? 0.4 : 1)
+                        .contentShape(Rectangle())
                     }
+                    .accessibilityLabel(ProgramMore.dateWords(c.date, today: app.day.today) + (c.isSelf ? ", this session" : c.marks.isEmpty ? ", free" : ", has a session"))
                     .buttonStyle(.studio)
                     .disabled(c.disabled)
                 }
@@ -554,7 +556,6 @@ struct InjuryLogSheet: View {
     @Environment(AppModel.self) private var app
     let close: () -> Void
     @State private var form = InjuryLog.Form(today: "")
-    @State private var wheel: WheelRequest? = nil
 
     var body: some View {
         let theme = app.theme
@@ -620,7 +621,6 @@ struct InjuryLogSheet: View {
                 .padding(.top, 12)
         }
         .onAppear { if form.date.isEmpty { form.date = app.day.today } }
-        .wheelPicker($wheel)
     }
 
     private func ask(_ q: String, _ theme: Theme) -> some View {
@@ -634,7 +634,7 @@ struct InjuryLogSheet: View {
                     Text(a.label.uppercased()).kicker().foregroundStyle(on ? theme.paper : theme.ink)
                         .padding(.horizontal, 19).frame(height: 44)
                         .background(Capsule().fill(on ? theme.ink : .clear))
-                        .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
+                        .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1)).contentShape(Capsule())
                 }
                 .buttonStyle(.studio)
                 .accessibilityAddTraits(on ? .isSelected : [])

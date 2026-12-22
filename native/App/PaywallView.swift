@@ -217,7 +217,7 @@ struct PaywallView: View {
                 }
             }
             if app.sampleOn {
-                SubLink(title: "Clear sample data", theme: theme) { app.clearSample() }
+                SubLink(title: "Clear sample data", theme: theme) { app.askClear = true }
             }
         }
         .padding(.top, 24)
@@ -310,7 +310,7 @@ struct SubLink: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title).studio(13, 500).underline().foregroundStyle(theme.ink).frame(minHeight: 44)
+            Text(title).studio(13, 500).underline().foregroundStyle(theme.ink).frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.studio)
         .accessibilityLabel(title)

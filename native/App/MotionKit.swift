@@ -342,7 +342,9 @@ struct ToastPill<Trailing: View>: View {
                 trailing()
             }
             .padding(.horizontal, 18).padding(.vertical, 11)
-            .background(Capsule().fill(theme.ink))
+            // A long message is a rounded box inside the gutters, not a pill to the edges.
+            .background(RoundedRectangle(cornerRadius: 21, style: .continuous).fill(theme.ink))
+            .padding(.horizontal, gutter)
             .opacity(op)
             .offset(y: from * (1 - mv))
         }

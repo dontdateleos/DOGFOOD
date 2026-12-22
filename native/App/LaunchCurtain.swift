@@ -68,7 +68,7 @@ struct LaunchCurtain: View {
             let fade = tapped.map { max(0, 1 - ctx.date.timeIntervalSince($0) * 1000 / LaunchMotion.tapFadeMs) } ?? 1
             Canvas { gc, size in Self.draw(&gc, size, CurtainClock(fixedAt: 0)) }
                 .opacity(min(fade, 1 - LaunchMotion.reducedFade.progress(atMs: ms)))
-                .onChange(of: ms >= LaunchMotion.reducedFade.delayMs + LaunchMotion.reducedFade.ms) { _, end in if end { gone = true } }
+                .onChange(of: ms >= LaunchMotion.reducedFade.delayMs + LaunchMotion.reducedFade.ms) { _, end in if end { gone = true; app.launched = true } }
         }
     }
 
@@ -80,6 +80,7 @@ struct LaunchCurtain: View {
             tick.prepare()
         }
         if stage >= LaunchMotion.inStage, played < LaunchMotion.inStage { app.launchToken += 1 }
+        if stage >= LaunchMotion.inStage { app.launched = true }
         if stage >= LaunchMotion.doneStage { gone = true }
         played = max(played, stage)
     }
@@ -89,7 +90,7 @@ struct LaunchCurtain: View {
         tapped = Date()
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(Int(LaunchMotion.tapFadeMs) + 10))
-            gone = true
+            gone = true; app.launched = true
         }
     }
 

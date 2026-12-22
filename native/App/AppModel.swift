@@ -141,6 +141,12 @@ final class AppModel {
     var formDemo = false
     /// Ticks when the launch curtain splits: the launch-in (band, lines, rows, tab bar) plays on it.
     var launchToken = 0
+    /// The curtain has opened, been tapped away or (Reduce Motion) faded.
+    var launched = false
+    /// Clear sample data was tapped: the question is RootView's.
+    var askClear = false
+    /// Settings opened straight on a page from Train: Back goes back there.
+    var settingsShortcut = false
     /// A reminder or the widget opened Recover: it shows Charge, today, whatever it showed last.
     var recoverOpens = 0
     /// Where a view swipes sideways itself (Track's hero), so the tab swipe leaves it alone.
@@ -553,10 +559,10 @@ final class AppModel {
     }
 
     /// Start fresh: every record deleted.
-    func startFresh() {
+    @discardableResult
+    func startFresh() -> Bool {
         let ctx = container.mainContext
-        try? ctx.delete(model: StoredRecord.self)
-        try? ctx.save()
+        do { try ctx.delete(model: StoredRecord.self); try ctx.save() } catch { ctx.rollback(); reload(); return false }
         // The first-launch import never brings the old app's data back after this, and an undo
         // copy from a restore goes with everything else.
         try? StoreImporter(context: ctx).noteStartFresh()
@@ -571,10 +577,17 @@ final class AppModel {
         // Device state that belonged to the old data (Health's last read, the last export).
         let d = UserDefaults.standard
         for k in ["pm.healthLastSync", "pm.healthWeightSeen", "pm.lastExport"] { d.removeObject(forKey: k) }
+        quickNote = ""
         // And the coach's bookkeeping (signed out, nothing more is sent).
-        coachTask?.cancel(); coachKeys = nil; coachMessage = ""
-        saveCoach(PersonalSync.State())
+        coachForget()
         afterReplace()
+        return true
+    }
+
+    /// Signed out or the account deleted: its coach goes from this phone too.
+    func coachForget() {
+        coachTask?.cancel(); coachKeys = nil; coachMessage = ""; coachCardHidden = false
+        saveCoach(PersonalSync.State())
     }
 
     /// Everything on the phone replaced (Restore, Start fresh): a session in progress, its rest and
@@ -585,6 +598,7 @@ final class AppModel {
         logOpenedAt = [:]
         LiveSession.end()
         UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+        Reminders.clearTonight()
         NativeBridge.refresh(self, now: true)
         Reminders.shared.scheduleWeekRecap(records)
     }

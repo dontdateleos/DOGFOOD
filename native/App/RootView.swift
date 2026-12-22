@@ -67,7 +67,7 @@ struct RootView: View {
                             .opacity(drawn(t) ? 1 : warming == t ? 0.001 : 0)
                             .offset(x: pageX(t))
                             .allowsHitTesting(open)
-                            .accessibilityHidden(!open)
+                            .accessibilityHidden(!open || covered)
                     }
                     if app.settingsOpen {
                         SettingsView(topInset: geo.safeAreaInsets.top)
@@ -99,7 +99,7 @@ struct RootView: View {
                         .launchIn(.lines)
                 }
                 TabBar(theme: theme, tab: app.tab) { pick($0) }.launchIn(.nav)
-                    .opacity(showsTabBar ? 1 : 0).allowsHitTesting(showsTabBar)
+                    .opacity(showsTabBar ? 1 : 0).allowsHitTesting(showsTabBar).accessibilityHidden(covered)
                     // The bar stays at the bottom, under the keyboard, while the sheets above rise.
                     .ignoresSafeArea(.keyboard, edges: .bottom)
                 if let s = app.sheet {
@@ -191,6 +191,9 @@ struct RootView: View {
             let stale = ProgramMore.purgeStale(day: app.day, records: app.records, content: app.content)
             if !stale.isEmpty { app.write(stale, quiet: true) }
         }
+        .confirmationDialog("Clear the sample data?", isPresented: Binding(get: { app.askClear }, set: { app.askClear = $0 }), titleVisibility: .visible) {
+            Button("Clear sample data", role: .destructive) { app.clearSample() }
+        } message: { Text("Anything you logged on top of it goes too.") }
         .confirmationDialog("Back up to your account", isPresented: Binding(get: { app.cloudAsk != nil }, set: { if !$0 && app.cloudAsk != nil { app.cloudAsk = nil } }),
                             titleVisibility: .visible) {
             Button("Keep both (newest edit wins)") { Task { await app.answerCloudAsk(.merge) } }
@@ -199,18 +202,23 @@ struct RootView: View {
             Button("Not now", role: .cancel) { Task { await app.answerCloudAsk(nil) } }
         } message: {
             let a = app.cloudAsk
-            Text("Both this phone and your account already have data. This phone: \(a?.phone ?? 0) days and sessions. Your account: \(a?.account ?? 0) days and sessions. Replace this phone keeps a copy of this phone first, so it can be undone.")
+            Text("Both this phone and your account already have data. This phone: \(a?.phone ?? 0) days and sessions. Your account: \(a?.account ?? 0) days and sessions. Replacing this phone keeps a copy of it first, so it can be undone. Replacing your account deletes what it holds for good.")
         }
     }
 }
 
 extension RootView {
+    /// Something lies over the tabs: VoiceOver stays on it.
+    var covered: Bool {
+        app.sheet != nil || app.trainSheet != nil || app.logOpen || app.sessionDone != nil || app.reviewOpen || app.trackPage != nil || app.settingsOpen
+    }
+
     @ViewBuilder func toasts(_ theme: Theme) -> some View {
         // The first-launch import could not read the old app's data: a quiet note until
         // closed (it is tried again at the next launch).
         if app.toast == nil, let n = app.importNote {
             ToastPill(text: n, theme: theme) {
-                Button { app.importNote = nil } label: { Text("\u{00D7}").studio(17, 400).foregroundStyle(theme.paper) }
+                Button { app.importNote = nil } label: { Text("\u{00D7}").studio(17, 400).foregroundStyle(theme.paper).padding(14).contentShape(Rectangle()).padding(-14) }
                     .buttonStyle(.studio).accessibilityLabel("Close")
             }
             .padding(.bottom, 90)

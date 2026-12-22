@@ -14,7 +14,6 @@ import StoreCore
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
     let topInset: CGFloat
-    @State private var toast: String? = nil
     @State private var importing = false
     @State private var confirmFresh = false
     @State private var email = ""
@@ -22,7 +21,6 @@ struct SettingsView: View {
     @State private var bmHeight = ""
     @State private var bmFat = ""
     @State private var bmYear = ""
-    @State private var bmNote: String? = nil
     @State private var accountMsg = ""
     /// Account & backup's Change password form, open, and its new password.
     @State private var changingPassword = false
@@ -66,7 +64,6 @@ struct SettingsView: View {
         }
         // An opened section slides 44 pt in from the side it opens to (340 ms).
         .sectionSlide(depth: app.settingsPath.count)
-        .overlay(alignment: .bottom) { if let t = toast { Toast(text: t, theme: theme) } }
         .overlay { if restoring { BusyOverlay(text: "Restoring\u{2026}", theme: theme) } }
         // A backup file to restore.
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .plainText]) { r in
@@ -79,20 +76,20 @@ struct SettingsView: View {
             Button("Cancel", role: .cancel) { restoreURL = nil }
         } message: { Text(RestoreUndo.message) }
         .confirmationDialog("Start fresh?", isPresented: $confirmFresh, titleVisibility: .visible) {
-            Button("Erase everything", role: .destructive) { app.startFresh(); app.settingsPath = []; show("Started fresh") }
+            Button("Erase everything", role: .destructive) { if app.startFresh() { app.settingsPath = []; show("Started fresh") } else { show("Could not erase. Nothing was deleted.") } }
         } message: { Text("This deletes everything on this phone for good. Export a backup first.") }
         .confirmationDialog("Sign out?", isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button("Sign out", role: .destructive) {
-                SyncClient.shared.signOut(); app.backupMessage = ""; app.backupOffline = false; app.backupLocked = false
+                SyncClient.shared.signOut(); app.coachForget(); app.backupMessage = ""; app.backupOffline = false; app.backupLocked = false
                 accountMsg = ""; changingPassword = false
                 show("Signed out. Your data stays on this phone.")
             }
         } message: { Text("Backup stops until you sign in again with your password. Nothing on this phone is deleted.") }
         .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete account", role: .destructive) {
-                Task {
-                    do { try await SyncClient.shared.deleteAccount(); accountMsg = ""; show("Account deleted") }
-                    catch { accountMsg = (error as? SyncError)?.text ?? error.localizedDescription }
+                once {
+                    do { try await SyncClient.shared.deleteAccount(); app.coachForget(); accountMsg = ""; show("Account deleted") }
+                    catch { show("Account not deleted. " + ((error as? SyncError)?.text ?? error.localizedDescription)) }
                 }
             }
         } message: { Text("This permanently deletes your account and every backup of your data on our server. The data on this phone is not touched.") }
@@ -106,11 +103,20 @@ struct SettingsView: View {
     #endif
     @State private var healthDetails = false
 
-    private func close() { if app.settingsPath.isEmpty { app.settingsOpen = false } else { app.settingsPath.removeLast() } }
+    private func close() {
+        if app.settingsPath.isEmpty || (app.settingsShortcut && app.settingsPath.count == 1) {
+            app.settingsOpen = false; app.settingsShortcut = false; app.settingsPath = []
+        } else { app.settingsPath.removeLast() }
+    }
+    /// One at a time: a second tap while the account is being asked does nothing.
+    private func once(_ run: @escaping () async -> Void) {
+        guard !signingIn else { return }
+        signingIn = true
+        Task { await run(); signingIn = false }
+    }
     private func open(_ p: String) { app.settingsPath.append(p) }
     private func show(_ t: String) {
-        toast = t
-        Task { try? await Task.sleep(nanoseconds: 2_400_000_000); if toast == t { toast = nil } }
+        app.showToast(t)
     }
 
     private func page<C: View>(_ title: String, subtitle: String? = nil, _ theme: Theme, @ViewBuilder _ c: @escaping () -> C) -> some View {
@@ -124,7 +130,7 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 // Sample data on: the first row clears it (back to an empty first run).
                 if app.sampleOn {
-                    ChevronRow(theme: theme, title: "Sample data", sub: Self.sampleSub, height: 64, subWeight: 500, lift: 4) { app.clearSample() }
+                    ChevronRow(theme: theme, title: "Sample data", sub: Self.sampleSub, height: 64, subWeight: 500, lift: 4) { app.askClear = true }
                 }
                 ForEach(SettingsScreen.main) { r in
                     ChevronRow(theme: theme, title: r.title, sub: r.sub, height: 64, subWeight: 500, lift: 4) { open(r.id) }
@@ -260,7 +266,7 @@ struct SettingsView: View {
     private func toggle(_ title: String, _ note: String, _ on: Bool, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: tap) {
-                HStack(spacing: 18) { TickCircle(on: on, theme: theme); Text(title).studio(13, 500).foregroundStyle(theme.ink) }
+                HStack(spacing: 18) { TickCircle(on: on, theme: theme); Text(title).studio(13, 500).foregroundStyle(theme.ink); Spacer(minLength: 0) }.frame(minHeight: 24).tapArea(10)
             }
             .buttonStyle(.studio).accessibilityAddTraits(on ? [.isSelected] : []).padding(.top, 14)
             Text(note).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 26)
@@ -278,7 +284,7 @@ struct SettingsView: View {
                             if saved { app.lastExportMs = app.day.nowMs; show("Backup saved") }
                             else { show("Not saved as a file: tap Export again and choose Save to Files") }
                         }
-                    }
+                    } else { show("Could not make the backup file. Try again.") }
                 }
                 .padding(.top, 16)
                 Text(sentenceCase(SettingsScreen.lastExport(app.lastExportMs, nowMs: app.day.nowMs))).studio(13, 400).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 30)
@@ -398,11 +404,11 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Rule(theme: theme)
                 formRow("Height (cm)", theme) {
-                    TextField("", text: $bmHeight).keyboardType(.decimalPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)
+                    TextField("", text: $bmHeight).accessibilityLabel("Height, centimetres").keyboardType(.decimalPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)
                 }
                 formRow("Year born", theme) {
                     TextField("", text: $bmYear, prompt: Text("optional").foregroundColor(theme.ink.opacity(0.35)))
-                        .keyboardType(.numberPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)
+                        .accessibilityLabel("Year born").keyboardType(.numberPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)
                         .onChange(of: bmYear) { birthYearTyped(r, today: today) }
                 }
                 .padding(.top, 4)
@@ -412,20 +418,23 @@ struct SettingsView: View {
                         Button("Female") { app.write([("settings:strengthStandardSex", .string("female"))]) }
                     } label: {
                         HStack { Text(std == "female" ? "Female" : "Male").studio(16.5, 500); Spacer(); Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)) }
-                            .foregroundStyle(theme.ink)
+                            .foregroundStyle(theme.ink).contentShape(Rectangle())
                     }
+                    .accessibilityLabel("Strength standard").accessibilityValue(std == "female" ? "Female" : "Male")
                 }
                 .padding(.top, 4)
                 Text("Sets a starting target when a goal has no number.").studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
                 formRow("Body fat %", theme) {
-                    TextField("", text: $bmFat, prompt: Text("optional").foregroundColor(theme.ink.opacity(0.35)))
+                    TextField("", text: $bmFat, prompt: Text("optional").foregroundColor(theme.ink.opacity(0.35))).accessibilityLabel("Body fat, percent")
                         .keyboardType(.decimalPad).font(Inter.font(16.5, 500)).foregroundStyle(theme.ink)
                 }
                 .padding(.top, 8)
-                Text(bmNote ?? BodyMetrics.note(r, today: today)).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
+                Text(BodyMetrics.note(r, today: today)).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 14)
                 PillButton(title: "Save", theme: theme) {
                     guard let w = BodyMetrics.save(height: bmHeight, bodyFat: bmFat, records: r, today: today) else { show("Enter your height"); return }
-                    app.write([w]); bmNote = nil; show("Body metrics updated")
+                    let y = bmYear.trimmingCharacters(in: .whitespaces), now = Int(today.prefix(4)) ?? 2026
+                    if !y.isEmpty, !(1900...(now - 10)).contains(Int(y) ?? 0) { show("Enter a year from 1900 to \(now - 10)"); return }
+                    app.write([w]); show("Body metrics updated")
                 }
                 .padding(.top, 18)
             }
@@ -493,9 +502,9 @@ struct SettingsView: View {
                             Image(systemName: writeOn ? "checkmark.square.fill" : "square").font(.system(size: 16, weight: .light))
                             Text("Send my workouts to Apple Health (counts toward Activity rings)").studio(13.5, 400).multilineTextAlignment(.leading)
                         }
-                        .foregroundStyle(theme.ink).contentShape(Rectangle())
+                        .foregroundStyle(theme.ink).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
                     }
-                    .buttonStyle(.studio)
+                    .buttonStyle(.studio).accessibilityAddTraits(writeOn ? [.isSelected] : [])
                     if HealthWriter.shared.denied {
                         Text("Health is not letting Uptempo save workouts. Turn on Workouts and Active Energy in the Health app \u{2192} your profile \u{2192} Apps \u{2192} Uptempo.").studio(13.5, 400)
                     }
@@ -579,9 +588,9 @@ struct SettingsView: View {
                                 .studio(12, 500).foregroundStyle(theme.ink.opacity(0.8)).padding(.top, 6)
                             HStack(spacing: 8) {
                                 OutlinePill(title: "Start new backup", theme: theme, tint: theme.bad) {
-                                    Task {
+                                    once {
                                         await app.startNewBackup()
-                                        show(app.backupMessage.isEmpty ? "New backup started" : "Could not back up")
+                                        if !app.backupMessage.isEmpty { show("Could not back up") }
                                     }
                                 }
                                 small("Not now", theme) { lockNotNow = true }
@@ -597,7 +606,7 @@ struct SettingsView: View {
                             if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
                             HStack(spacing: 8) {
                                 small("Save new password", theme) {
-                                    Task {
+                                    once {
                                         if let m = await c.changePassword(current: password, new: newPassword) { accountMsg = m; return }
                                         password = ""; newPassword = ""; accountMsg = ""; changingPassword = false
                                         await app.backupRun()
@@ -618,7 +627,7 @@ struct SettingsView: View {
                         accountField("Password", $password, secure: true, theme).padding(.top, 8)
                         if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
                         small("Unlock backup", theme) {
-                            Task {
+                            once {
                                 if let m = await c.unlock(password: password) { accountMsg = m; return }
                                 password = ""; accountMsg = ""
                                 await app.backupRun()
@@ -630,7 +639,8 @@ struct SettingsView: View {
                 } else {
                     accountField("Email", $email, secure: false, theme)
                     accountField("Password (8+ characters)", $password, secure: true, theme).padding(.top, 6)
-                    if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
+                    // "Account created. Confirm it…" is good news: ink, not red.
+                    if !accountMsg.isEmpty { Text(accountMsg).studio(13, 500).foregroundStyle(accountMsg.hasPrefix("Account created") ? theme.ink : theme.bad).padding(.top, 8) }
                     HStack(spacing: 0) {
                         PillButton(title: signingIn ? "Signing in\u{2026}" : "Sign in", theme: theme) { Task { await accountSignIn(create: false) } }
                             .disabled(signingIn)
@@ -643,7 +653,7 @@ struct SettingsView: View {
                         .disabled(signingIn)
                     }
                     .padding(.top, 20)
-                    Button { Task { await forgotPassword() } } label: {
+                    Button { once { await forgotPassword() } } label: {
                         LinkLabel("Forgot password?").foregroundStyle(theme.ink)
                     }
                     .buttonStyle(.studio).padding(.top, 14)
@@ -685,7 +695,7 @@ struct SettingsView: View {
                 if secure { SecureField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.45))).textContentType(kind) }
                 else { TextField("", text: t, prompt: Text(ph).foregroundColor(theme.ink.opacity(0.45))).keyboardType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.username) }
             }
-            .font(Inter.font(15, 500)).foregroundStyle(theme.ink).padding(.leading, 10).frame(height: 42)
+            .font(Inter.font(15, 500)).foregroundStyle(theme.ink).padding(.leading, 10).frame(height: 44).accessibilityLabel(ph)
             Rule(theme: theme)
         }
     }
@@ -809,7 +819,7 @@ struct SettingsView: View {
     private func small(_ t: String, _ theme: Theme, tint: Color? = nil, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) {
             Text(t).studio(13, 500).foregroundStyle(tint ?? theme.ink).padding(.horizontal, 14).frame(height: 34)
-                .overlay(Capsule().strokeBorder(tint ?? theme.ink.opacity(0.5), lineWidth: 1))
+                .overlay(Capsule().strokeBorder(tint ?? theme.ink.opacity(0.5), lineWidth: 1)).tapArea(5)
         }
         .buttonStyle(.studio)
     }

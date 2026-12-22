@@ -60,6 +60,19 @@ struct HowToSheet: View {
                     .accessibilityHint("Pick another lift for today")
                     .padding(.bottom, 10)
             }
+            // At large text on a small phone the words scroll; the title and Close stay.
+            ViewThatFits(in: .vertical) {
+                words(t, fig, theme)
+                ScrollView { words(t, fig, theme) }.scrollIndicators(.hidden)
+            }
+        }
+        .padding(.top, 16).padding(.horizontal, gutter).padding(.bottom, 22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(theme.paper.ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Rectangle().fill(theme.ink).frame(height: 1) }
+    }
+
+    private func words(_ t: HowTo, _ fig: String?, _ theme: Theme) -> some View {
                 VStack(alignment: .leading, spacing: 0) {
                     if let fig {
                         // Inset in its well: the feet and the floor line clear the card's bottom edge.
@@ -86,10 +99,5 @@ struct HowToSheet: View {
                         Text(w).studio(12, 400).foregroundStyle(theme.ink).padding(.top, 12).fixedSize(horizontal: false, vertical: true)
                     }
                 }
-        }
-        .padding(.top, 16).padding(.horizontal, gutter).padding(.bottom, 22)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.paper.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Rectangle().fill(theme.ink).frame(height: 1) }
     }
 }

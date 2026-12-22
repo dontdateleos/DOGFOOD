@@ -89,7 +89,7 @@ struct OnboardingPanel: View {
                 }
             }
             Button { o.twoSessionOk.toggle() } label: {
-                HStack(spacing: 12) { TickCircle(on: o.twoSessionOk, theme: theme); Text("Two sessions in one day is fine").studio(14, 500).foregroundStyle(theme.ink) }
+                HStack(spacing: 12) { TickCircle(on: o.twoSessionOk, theme: theme); Text("Two sessions in one day is fine").studio(14, 500).foregroundStyle(theme.ink); Spacer(minLength: 0) }.frame(minHeight: 24).tapArea(10)
             }
             .buttonStyle(.studio)
             .accessibilityAddTraits(o.twoSessionOk ? [.isSelected] : [])

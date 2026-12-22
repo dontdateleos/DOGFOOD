@@ -75,7 +75,7 @@ struct MobilityAssessmentView: View {
 
     /// A domain's lane: its name, five cells filled to the score, and the statement ticked.
     private func lane(_ l: MobilityAssessment.Lane, _ theme: Theme, tap: @escaping () -> Void) -> some View {
-        Button { Haptics.play(.tick); tap() } label: {
+        Button { tap() } label: {
             VStack(spacing: 0) {
                 // The name and the five cells, then what the rung says on its own line, in full.
                 VStack(alignment: .leading, spacing: 2) {
@@ -111,7 +111,6 @@ struct MobilityAssessmentView: View {
             ForEach(texts.indices, id: \.self) { lvl in
                 let chosen = d.scores[l.domain] == lvl
                 Button {
-                    Haptics.play(.tick)
                     withAnimation(Motion.collapse.animation) { draft = m.rate(d, lvl) }
                 } label: {
                     HStack(alignment: .center, spacing: 14) {

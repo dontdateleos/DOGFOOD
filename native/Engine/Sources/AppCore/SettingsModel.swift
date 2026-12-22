@@ -155,9 +155,12 @@ public enum BodyMetrics {
     public static func save(height: String, bodyFat: String, records r: RecordBag, today: String) -> RecordWrite? {
         let h = Double(height.trimmingCharacters(in: .whitespaces)), bf = Double(bodyFat.trimmingCharacters(in: .whitespaces))
         guard h != nil || bf != nil else { return nil }
-        let w = latest(r, asOf: today)?.number("weight")
-        return ("bodymetrics:\(today)", .object(JSONObject([("date", .string(today)), ("height", h.map { .number($0) } ?? .null),
-                                                           ("weight", w.map { .number($0) } ?? .null), ("bodyFat", bf.map { .number($0) } ?? .null)])))
+        // Only a weight weighed today: last month's under today's date would be a weigh-in that never was.
+        let own = r.object("bodymetrics:\(today)")
+        var o = JSONObject([("date", .string(today)), ("height", h.map { .number($0) } ?? .null),
+                            ("weight", own?.number("weight").map { .number($0) } ?? .null), ("bodyFat", bf.map { .number($0) } ?? .null)])
+        if let s = own?["source"] { o["source"] = s }
+        return ("bodymetrics:\(today)", .object(o))
     }
 }
 

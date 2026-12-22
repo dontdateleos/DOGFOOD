@@ -141,10 +141,10 @@ private struct BarcodeCamera: UIViewRepresentable {
         func start(_ v: Preview, found: @escaping (String) -> Void, failed: @escaping () -> Void) {
             self.found = found
             v.video.session = session; v.video.videoGravity = .resizeAspectFill
-            queue.async { [self] in
-                // Not allowed yet: the sheet asks, and the camera waits for the answer.
-                while AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined { Thread.sleep(forTimeInterval: 0.2) }
-                guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized else { return }
+            // Not allowed yet: iOS asks once however many times this is called, and answers here.
+            AVCaptureDevice.requestAccess(for: .video) { [self] ok in
+              guard ok else { return }
+              queue.async { [self] in
                 let out = AVCaptureMetadataOutput()
                 guard let cam = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) ?? AVCaptureDevice.default(for: .video),
                       let input = try? AVCaptureDeviceInput(device: cam), session.canAddInput(input), session.canAddOutput(out) else {
@@ -159,6 +159,7 @@ private struct BarcodeCamera: UIViewRepresentable {
                     cam.unlockForConfiguration()
                 }
                 session.startRunning()
+              }
             }
         }
         func stop() { found = nil; queue.async { [session] in if session.isRunning { session.stopRunning() } } }
