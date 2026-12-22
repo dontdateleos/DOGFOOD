@@ -170,6 +170,9 @@ public struct Today {
         ctx.weekInBlock = pos.weekInBlock; ctx.blocksCompleted = pos.blocksCompleted
         ctx.isDeloadWeek = records.object("weekmeta:\(Day.weekStart(day.today))")?.bool("deload") ?? false
         if let rr = records.object("settings:returnReason"), let r = rr.string("reason"), let s = rr.string("since") { ctx.returnReason = (r, s) }
+        ctx.liftDates = liftSessions.filter { $0.type == "strength" }.map(\.date)
+        ctx.barStep = records.string("df_plates") == "home" ? 5 : 2.5
+        ctx.lb = Units(records).lb
         let g = content.guess
         ctx.guessId = { g($0)?.exerciseId }
         return ctx

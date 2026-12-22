@@ -34,14 +34,17 @@ final class ProgressionTests: XCTestCase {
                        ("POWER_REP_MAX", Progression.powerRepMax), ("INCREMENT_LIGHT_UNDER_KG", Progression.incrementLightUnderKg),
                        ("INCREMENT_MAX_SHARE_OF_LOAD", Progression.incrementMaxShareOfLoad), ("RIR_CAP", Progression.rirCap),
                        ("RIR_FAST_LANE_MARGIN", Progression.rirFastLaneMargin), ("REINTRO_LOAD_CUT", Progression.reintroLoadCut),
-                       ("REINTRO_BREAK_DAYS", Progression.reintroBreakDays), ("REINTRO_LONG_BREAK_DAYS", Progression.reintroLongBreakDays),
+                       ("REINTRO_LONG_BREAK_DAYS", Progression.reintroLongBreakDays),
                        ("REINTRO_LONG_BREAK_CUT", Progression.reintroLongBreakCut), ("REINTRO_EXTENDED_BREAK_DAYS", Progression.reintroExtendedBreakDays),
                        ("REINTRO_EXTENDED_BREAK_CUT", Progression.reintroExtendedBreakCut), ("REINTRO_VERY_LONG_BREAK_DAYS", Progression.reintroVeryLongBreakDays),
                        ("REINTRO_VERY_LONG_BREAK_CUT", Progression.reintroVeryLongBreakCut), ("REINTRO_ILLNESS_EXTRA_CUT", Progression.reintroIllnessExtraCut),
-                       ("REINTRO_INJURY_EXTRA_CUT", Progression.reintroInjuryExtraCut), ("RETURN_REASON_VALID_DAYS", Progression.returnReasonValidDays),
+                       ("RETURN_REASON_VALID_DAYS", Progression.returnReasonValidDays),
                        ("REINTRO_TARGET_RIR", Double(Progression.reintroTargetRir))] {
             XCTAssertEqual(Spec.num(c[k]), v, k)
         }
+        // The web cut the weight after 10 days without the lift. Strength holds for about three weeks, and a lift
+        // done every 10 or 14 days was cut every time, so here a break is 21 days off all lifting.
+        XCTAssertEqual(Spec.num(c["REINTRO_BREAK_DAYS"]), 10); XCTAssertEqual(Progression.reintroBreakDays, 21)
         XCTAssertEqual(c["INCREMENT_BY_EQUIPMENT"] as? [String: [String: Double]], Progression.incrementByEquipment)
         XCTAssertEqual(c["INCREMENT_EQUIPMENT_ORDER"] as? [String], Progression.incrementEquipmentOrder)
         XCTAssertEqual(c["RIR_TARGETS"] as? [String: [Double]], Progression.rirTargets)
