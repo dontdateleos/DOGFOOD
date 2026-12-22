@@ -2,8 +2,8 @@ import SwiftUI
 import AppCore
 
 /* Sessions as cards: the week's, swiped side by side (Train › Week); the last three stacked
-   (Progress › History); and the block as a ring of numbered sessions (Plan › Block). The colours
-   are Theme.card's: two a kind in Double, ink and one band colour in Original. */
+   (Progress › History); and the block as a ring of numbered sessions (Plan › Block). The cards
+   wear Theme.card's two colours; the ring keeps the page's. */
 
 /// One session of the week: its number in the corner, the day, a big light title, the figures, then
 /// what a tap does under a dashed line.
@@ -11,7 +11,6 @@ private struct WeekCard: View {
     let card: TrainWeek.Session
     let number: Int
     let theme: Theme
-    let lead: Bool
     static let size = CGSize(width: 250, height: 340)
 
     private var action: String {
@@ -24,10 +23,10 @@ private struct WeekCard: View {
     }
 
     var body: some View {
-        let c = theme.card(card.kind, lead: lead)
+        let c = theme.card(card.kind)
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
-                Text(String(format: "%02d", number)).studio(17, 500).foregroundStyle(c.chipWords)
+                Text(String(format: "%02d", number)).studio(17, 500).foregroundStyle(Color(hex: 0x111111))
                     .frame(width: 44, height: 40).background(c.chip)
                 Spacer()
                 Text(card.day).studio(12, 500, tracking: 1.44).padding(.top, 13).padding(.trailing, 16)
@@ -74,21 +73,16 @@ struct WeekCards: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     let week: TrainWeek
     let theme: Theme
-    @State private var at: Int?
     @State private var place: CGRect = .zero
-
-    init(week: TrainWeek, theme: Theme) {
-        self.week = week; self.theme = theme
-        _at = State(initialValue: week.openCard)
-    }
 
     var body: some View {
         GeometryReader { geo in
+          ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 HStack(spacing: 14) {
                     ForEach(week.cards.indices, id: \.self) { i in
                         let c = week.cards[i]
-                        Button { open(c) } label: { WeekCard(card: c, number: i + 1, theme: theme, lead: i == week.openCard) }
+                        Button { open(c) } label: { WeekCard(card: c, number: i + 1, theme: theme) }
                             .buttonStyle(.studio)
                             .scrollTransition(.interactive, axis: .horizontal) { v, phase in
                                 v.scaleEffect(reduce ? 1 : 1 - 0.12 * min(1, abs(phase.value)))
@@ -101,9 +95,15 @@ struct WeekCards: View {
                 .padding(.horizontal, max(gutter, (geo.size.width - 250) / 2))
             }
             .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $at, anchor: .center)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
+            // Opens on today's card: once laid out, and again if a session is logged or moved.
+            .task(id: week.openCard) {
+                proxy.scrollTo(week.openCard, anchor: .center)
+                try? await Task.sleep(for: .milliseconds(60))
+                proxy.scrollTo(week.openCard, anchor: .center)
+            }
+          }
         }
         .frame(height: 340)
         // Laid out to the point: stays at the default text size (VoiceOver reads it).
@@ -158,7 +158,7 @@ struct SessionStack: View {
     }
 
     private func card(_ w: TrackHistory.Workout, front: Bool) -> some View {
-        let c = theme.card(w.type, lead: front)
+        let c = theme.card(w.type)
         let parts = w.sub.components(separatedBy: " \u{00B7} ")
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -179,10 +179,7 @@ struct SessionStack: View {
         .foregroundStyle(c.words)
         .padding(.horizontal, 18).padding(.bottom, front ? 20 : 0)
         .frame(maxWidth: .infinity).frame(height: front ? tall : 100, alignment: .top)
-        .background {
-            let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
-            shape.fill(c.ground).overlay { if !theme.double && !front { shape.strokeBorder(theme.line, lineWidth: 1) } }
-        }
+        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(c.ground))
         .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 }
@@ -216,11 +213,11 @@ struct BlockRingView: View {
                     let words: Color
                     switch m {
                     case .done:
-                        g.fill(dot, with: .color(theme.key)); words = ground
+                        g.fill(dot, with: .color(theme.ink)); words = ground
                     case .next:
-                        g.stroke(dot, with: .color(theme.key), lineWidth: 2); words = theme.ink
+                        g.stroke(dot, with: .color(theme.ink), lineWidth: 2); words = theme.ink
                         var rim = Path(); rim.move(to: at(turn, R - 13)); rim.addLine(to: at(turn, R))
-                        g.stroke(rim, with: .color(theme.key), lineWidth: 3)
+                        g.stroke(rim, with: .color(theme.ink), lineWidth: 3)
                     case .missed:
                         g.stroke(dot, with: .color(theme.ink.opacity(0.45)), style: StrokeStyle(lineWidth: 1, dash: [3, 3])); words = theme.ink.opacity(0.62)
                     case .ahead, .open:
@@ -232,7 +229,7 @@ struct BlockRingView: View {
                 }
             }
             VStack(spacing: 6) {
-                Text("\(ring.done)/\(n)").studio(58, 300, tracking: -2.9).foregroundStyle(theme.key)
+                Text("\(ring.done)/\(n)").studio(58, 300, tracking: -2.9).foregroundStyle(theme.ink)
                 Text("SESSIONS DONE").studio(12, 500, tracking: 1.44).foregroundStyle(theme.ink)
             }
             .dynamicTypeSize(.large)

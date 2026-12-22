@@ -16,7 +16,7 @@ struct RecoverView: View {
     @State private var week = false
 
     var body: some View {
-        let theme = app.theme.on(.recover)
+        let theme = app.theme
         let s = app.recoverModel(peek: peek)
         let c = RecoverScreen.Chip.allCases[chip]
         GeometryReader { geo in

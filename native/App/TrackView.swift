@@ -22,7 +22,7 @@ struct TrackView: View {
     @State private var pick: TrackScreen.Metric = .charge
 
     var body: some View {
-        let theme = app.theme.on(.track)
+        let theme = app.theme
         let s = app.trackModel(peek: peek)
         let chip = ["trends", "history", "muscles"].firstIndex(of: app.trackView) ?? 0
         GeometryReader { geo in
@@ -261,12 +261,12 @@ struct TrackHistoryView: View {
     @Environment(AppModel.self) private var app
     let h: TrackHistory
     var body: some View {
-        let theme = app.theme.on(.track)
+        let theme = app.theme
         VStack(alignment: .leading, spacing: 0) {
             Text("LAST 12 WEEKS").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).padding(.top, 32)
             HStack(alignment: .bottom, spacing: 4.5) {
                 ForEach(Array(h.bars.enumerated()), id: \.offset) { _, b in
-                    Rectangle().fill(b.current ? theme.key : theme.double ? theme.key.opacity(0.5) : theme.barMuted)
+                    Rectangle().fill(b.current ? theme.ink : theme.barMuted)
                         .frame(height: b.empty ? 2 : 90 * b.height / 100)
                 }
             }
@@ -343,7 +343,7 @@ struct MusclesView: View {
     let m: MusclesScreen
     @State private var showIdle = false
     var body: some View {
-        let theme = app.theme.on(.track)
+        let theme = app.theme
         VStack(alignment: .leading, spacing: 0) {
             Rule(theme: theme).padding(.top, 18)
             ForEach(m.rows, id: \.area) { r in

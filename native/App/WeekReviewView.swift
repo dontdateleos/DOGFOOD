@@ -11,7 +11,7 @@ struct WeekReviewView: View {
     let topInset: CGFloat
 
     var body: some View {
-        let theme = app.theme.on(.train)
+        let theme = app.theme
         let m = app.model("review") { ReviewPage(day: $0.day, records: $0.records, content: $0.content) }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
@@ -149,9 +149,9 @@ struct WeekReviewView: View {
                 close()
                 if m.plansNext { app.switchTab(.build); app.buildPage = .program }
             } label: {
-                Text(m.plansNext ? "PLAN NEXT WEEK" : "DONE").kicker().foregroundStyle(theme.onKey)
+                Text(m.plansNext ? "PLAN NEXT WEEK" : "DONE").kicker().foregroundStyle(theme.paper)
                     .frame(maxWidth: .infinity).frame(height: 54)
-                    .background(Capsule().fill(theme.key))
+                    .background(Capsule().fill(theme.ink))
             }
             .buttonStyle(.studioPill)
             if m.sessions > 0 {

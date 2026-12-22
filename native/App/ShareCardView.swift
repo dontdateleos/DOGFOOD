@@ -11,12 +11,12 @@ import AppCore
 enum ShareCardArt {
     static let W: CGFloat = 1080, H: CGFloat = 1350
 
-    /// Double: the kind's bright pair (Black swaps the two). Original: ink on paper, the corner in the band colour.
+    /// The kind's bright pair (Black swaps the two), the corner in a third colour.
     @MainActor static func png(_ c: ShareCard, theme: Theme) -> Data? {
         let tab: Tab = c.kind == "best" ? .train : c.kind == "mobility" ? .recover : c.kind == "run" || c.kind == "cardio" ? .build : .fuel
         let pair = theme.moment(tab)
-        let paper = UIColor(theme.double ? pair.ground : theme.paper), ink = UIColor(theme.double ? pair.words : theme.ink)
-        let chip = UIColor(theme.double ? (tab == .build ? Tab.fuel.band : Tab.build.band) : tab.band)
+        let paper = UIColor(pair.ground), ink = UIColor(pair.words)
+        let chip = UIColor(tab == .build ? Tab.fuel.band : Tab.build.band)
         let fmt = UIGraphicsImageRendererFormat(); fmt.scale = 1; fmt.opaque = true
         let img = UIGraphicsImageRenderer(size: CGSize(width: W, height: H), format: fmt).image { r in
             let g = r.cgContext

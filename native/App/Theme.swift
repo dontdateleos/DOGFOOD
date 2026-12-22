@@ -7,23 +7,6 @@ enum StudioMode: String { case white, black }
 
 struct Theme: Equatable {
     var mode: StudioMode
-    /// Settings › Appearance › Colours: Double gives every tab a second colour; Original is one colour and ink.
-    var double = false
-    /// The tab whose colours the page wears (`on`); nil keeps ink.
-    var tab: Tab? = nil
-    func on(_ t: Tab) -> Theme { var c = self; c.tab = t; return c }
-
-    /// Double: the big number, main buttons, the picked tab, switch and pill. The tab's deep colour on
-    /// White, its bright one on Black. Original: ink.
-    var key: Color {
-        guard double, let t = tab else { return ink }
-        return mode == .white ? t.deep : t.band
-    }
-    /// Words on a `key` fill.
-    var onKey: Color {
-        guard double, let t = tab else { return paper }
-        return mode == .white ? paper : t.ground
-    }
 
     // tokens.themes.<mode>.vars
     var paper: Color { mode == .white ? Color(hex: 0xE9E7E2) : Color(hex: 0x0B0B0B) }
@@ -42,35 +25,29 @@ struct Theme: Equatable {
     var bad: Color { Color(hex: 0xE5322D) }
 
     /// A tab's band as the page shows it: full in White, 30% over the paper in Black.
-    func band(_ tab: Tab) -> Color { mode == .white ? tab.band : double ? tab.ground : tab.band.mixed(with: Color(hex: 0x0B0B0B), amount: 0.7) }
+    func band(_ tab: Tab) -> Color { mode == .white ? tab.band : tab.band.mixed(with: Color(hex: 0x0B0B0B), amount: 0.7) }
     /// Words in the tab's colour (the active tab's name, Today, the session's title in Black).
-    func accent(_ tab: Tab) -> Color { mode == .black ? tab.band : double ? tab.deep : tab.band.mixed(with: Color(hex: 0x111111), amount: 0.55) }
+    func accent(_ tab: Tab) -> Color { mode == .white ? tab.band.mixed(with: Color(hex: 0x111111), amount: 0.55) : tab.band }
     /// A bar that is not the current one, on a band or the paper: strong enough to read on a bright
     /// band in White and on the darkened band in Black.
     var barMuted: Color { ink.opacity(0.5) }
     /// How strong a quiet caps label is: stronger in White, where it often sits on a bright band.
     var labelOpacity: Double { mode == .white ? 0.85 : 0.62 }
-    /// The big title or number on the band: ink in White (the deep colour in Double), the band colour in Black.
-    func title(_ tab: Tab) -> Color { mode == .black ? tab.band : double ? tab.deep : ink }
+    /// The big title or number on the band: ink in White, the band colour in Black.
+    func title(_ tab: Tab) -> Color { mode == .white ? ink : tab.band }
 
-    /// A session card (the week's, the stack in History, the share card).
-    struct Card { var ground: Color, words: Color, chip: Color, chipWords: Color }
-    /// `lead`: the one that matters now. In Double each kind has its own two colours, the same in both themes.
-    func card(_ kind: String, lead: Bool) -> Card {
-        let black = Color(hex: 0x111111)
-        guard double else {
-            let ground = lead ? ink : mode == .white ? Color.white : Color(hex: 0x1A1A1A)
-            return Card(ground: ground, words: lead ? paper : ink, chip: (tab ?? .train).band, chipWords: black)
-        }
+    /// The loud ones wear two colours; every other screen keeps one and ink. A session card (the
+    /// week's, the stack in History): two colours a kind, the same in both themes.
+    struct Card { var ground: Color, words: Color, chip: Color }
+    func card(_ kind: String) -> Card {
         switch kind {
-        case "run", "cardio": return Card(ground: Tab.build.band, words: Color(hex: 0x0F2BE0), chip: Tab.fuel.band, chipWords: black)
-        case "mobility": return Card(ground: Tab.recover.band, words: Color(hex: 0x1A1FD6), chip: Tab.build.band, chipWords: black)
-        default: return Card(ground: Tab.fuel.band, words: Color(hex: 0x5A0FC0), chip: Tab.recover.band, chipWords: black)
+        case "run", "cardio": return Card(ground: Tab.build.band, words: Color(hex: 0x0F2BE0), chip: Tab.fuel.band)
+        case "mobility": return Card(ground: Tab.recover.band, words: Color(hex: 0x1A1FD6), chip: Tab.build.band)
+        default: return Card(ground: Tab.fuel.band, words: Color(hex: 0x5A0FC0), chip: Tab.recover.band)
         }
     }
-    /// The full-screen moments and the share card: a bright ground with a strong second colour; Black swaps the two.
+    /// The full-screen moments, Session done and the share card: a bright ground with a strong second colour; Black swaps the two.
     func moment(_ tab: Tab) -> (ground: Color, words: Color) {
-        guard double else { return (tab.band, Color(hex: 0x111111)) }
         let strong: Color = tab == .fuel ? Color(hex: 0x5A0FC0) : tab == .recover ? Color(hex: 0x1A1FD6) : Color(hex: 0x2A12C8)
         return mode == .white ? (tab.band, strong) : (strong, tab.band)
     }
@@ -93,18 +70,6 @@ enum Tab: String, CaseIterable, Identifiable {
         case .track: return Color(hex: 0xB26BFF)
         }
     }
-    /// The second colour in Double, on White.
-    var deep: Color {
-        switch self {
-        case .train: return Color(hex: 0x4A0A5E)
-        case .fuel: return Color(hex: 0x5C0A2E)
-        case .recover: return Color(hex: 0x0B1C7A)
-        case .build: return Color(hex: 0x0B3B8C)
-        case .track: return Color(hex: 0x2A0F78)
-        }
-    }
-    /// The deep colour as Double's band on Black.
-    var ground: Color { self == .fuel ? Color(hex: 0x640D34) : deep }
 }
 
 /// Inter at the weights the Studio look uses: 200, 300, 400 and 500.

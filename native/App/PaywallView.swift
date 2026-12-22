@@ -49,7 +49,7 @@ struct PaywallView: View {
     private var model: Paywall { Paywall(plans: plans, selected: picked) }
 
     var body: some View {
-        let theme = app.theme.on(.build)
+        let theme = app.theme
         Group {
             if mode == .locked {
                 LockedPage(theme: theme) { content(theme) }
@@ -391,7 +391,7 @@ struct SubscriptionPage: View {
     }
 
     var body: some View {
-        let theme = app.theme.on(.build)
+        let theme = app.theme
         BigPage(theme: theme, band: settingsBand, title: "Subscription", topInset: topInset, back: back) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {

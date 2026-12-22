@@ -65,7 +65,7 @@ struct MomentView: View {
     @State private var risen = false
     private var pair: (ground: Color, words: Color) { app.theme.moment(tab) }
     private var ink: Color { pair.words }
-    private var light: Color { app.theme.double ? pair.ground : Color(hex: 0xF3F0E8) }
+    private var light: Color { pair.ground }
     private var still: Bool { reduce || MotionShots.still }
 
     private var tone: Color { pair.ground }
@@ -107,7 +107,7 @@ struct MomentView: View {
         let room = size.height - topInset - 24 - 290
         let k = max(0.4, min(size.width / MomentArt.size.width, room / tall))
         return MomentPicture(name: name, scale: k, seconds: still ? 0 : moment.kind == .best ? 0.42 : moment.kind == .sleep ? 3.2 : 0,
-                             ink: app.theme.double ? ink : Color(hex: 0x0D0D0D))
+                             ink: ink)
             .offset(y: risen ? 0 : tall * k + 40)
             .frame(width: size.width, height: size.height, alignment: .bottom)
             .clipped()

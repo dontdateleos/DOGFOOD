@@ -22,7 +22,7 @@ struct CoachPage: View {
 
 
     var body: some View {
-        let theme = app.theme.on(.build)
+        let theme = app.theme
         BigPage(theme: theme, band: settingsBand, title: "Coach", topInset: topInset, back: back) {
             VStack(alignment: .leading, spacing: 0) {
                 if app.coachSignedIn {

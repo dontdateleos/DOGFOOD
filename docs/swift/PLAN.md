@@ -903,11 +903,10 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-22: TestFlight 2.0 (1296) uploaded (log sheet width fix, Quick log, reps picker).
 - 2026-12-22: Hand-cut symbols on the heroes were tried and taken back out (out of place beside the thin type; art in git at 3bd3b0c). The app is as in 2.0 (1296).
 - 2026-12-22: Moment screens (owner's picks): a new best after saving (two people cheering, then the Session done page), Fuel the first time the app opens after 8 pm, Sleep score the first time in the morning. Black cut-out pictures on the tab's colour, once a day, off in Settings › Appearance (`settings:moments`). Rules and words in `Moment.swift`, art from `tools/moment-art.py`. A push with `[shot name name]` in its message shoots only those screens.
-- 2026-12-22: Colours, Original or Double (Settings › Appearance, `studio:colours`, Original by default
-  while the owner compares). Double gives each tab a second colour (`Tab.deep`, `Theme.key`): the big
-  number, main buttons, picked tab, switch and pill; Black gets the deep colour as its band. Moments,
-  Session done and the share card use bright pairs, swapped in Black (`Theme.moment`). In both looks:
+- 2026-12-22: Two colours on the loud ones only (owner's call, after trying them on every screen):
+  New best, Fuel, Sleep, Session done and the share card wear bright pairs, swapped in Black
+  (`Theme.moment`); session cards wear two a kind (`Theme.card`). Everything else is as it was. New:
   the week as cards (Train › Week), the block as a ring of numbered sessions, the last three sessions
-  stacked (History), the share card as a poster (SessionCards.swift, SessionCardViews.swift). CI:
-  `[double]` with `[shot …]` takes both looks. The tap check failed once because the morning Sleep
+  stacked (History), the share card as a poster (SessionCards.swift, SessionCardViews.swift). The
+  tap check failed once because the morning Sleep
   screen opened over its taps; moments now stay out of -PMSample runs.

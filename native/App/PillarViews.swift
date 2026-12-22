@@ -74,7 +74,7 @@ struct DaySeg: View {
                 let on = (w == "Week") == week
                 Button { week = (w == "Week"); app.markFresh() } label: {
                     Text(w.uppercased()).studio(10, 500, tracking: 1)
-                        .foregroundStyle(on ? (theme.double ? theme.on(tab).onKey : theme.mode == .black ? Color(hex: 0x0B0B0B) : theme.paper) : theme.ink)
+                        .foregroundStyle(on ? (theme.mode == .black ? Color(hex: 0x0B0B0B) : theme.paper) : theme.ink)
                         .frame(width: w == "Today" ? 57 : 51, height: 20)
                         .background(Capsule().fill(on ? edge : .clear))
                         // A 44 pt tall target round the 20 pt pill.

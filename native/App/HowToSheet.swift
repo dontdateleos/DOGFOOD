@@ -43,7 +43,7 @@ struct HowToSheet: View {
     }
 
     @ViewBuilder private var guide: some View {
-        let theme = app.theme.on(.train)
+        let theme = app.theme
         let t = HowTo(name: name, content: app.content)
         let fig = Figures.bundled?.figure(for: name)
         VStack(alignment: .leading, spacing: 0) {

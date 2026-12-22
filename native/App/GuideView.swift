@@ -17,7 +17,7 @@ struct GuideView: View {
     @State private var swapping = false
 
     var body: some View {
-        let theme = app.theme.on(.build)
+        let theme = app.theme
         let g = app.model("guide") { BodyGuide(day: $0.day, records: $0.records, content: $0.content) }
         GeometryReader { geo in
             let top = max(topInset, geo.safeAreaInsets.top)

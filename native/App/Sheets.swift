@@ -101,7 +101,7 @@ struct WaterSheetView: View {
     @Environment(AppModel.self) private var app
     @Binding var toast: String?
     var body: some View {
-        let theme = app.theme.on(.fuel)
+        let theme = app.theme
         let water = app.records.object("fuel:\(app.day.today)")?.number("water") ?? 0
         VStack(alignment: .leading, spacing: 0) {
             Text(WaterSheet.say(water)).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 11)
@@ -142,7 +142,7 @@ struct MealSheetView: View {
     @State private var mult = 1.0
 
     var body: some View {
-        let theme = app.theme.on(.fuel)
+        let theme = app.theme
         let m = MealSheet(day: app.day, records: app.records)
         let day = dayPick ?? app.day.today
         let ms = m.meals(day)
@@ -370,7 +370,7 @@ struct ChipFlow: Layout {
 struct ChargeWhyView: View {
     @Environment(AppModel.self) private var app
     var body: some View {
-        let theme = app.theme.on(.recover)
+        let theme = app.theme
         let w = ChargeWhy(app.readings)
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -500,7 +500,7 @@ struct CheckInView: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
 
     var body: some View {
-        let theme = app.theme.on(.recover)
+        let theme = app.theme
         let m = app.model("checkin:\(editNight)") { [editNight] inp in MorningCheckIn(day: inp.day, records: inp.records, content: inp.content, editNight: editNight) }
         GeometryReader { geo in
             ScrollView {

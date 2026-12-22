@@ -21,7 +21,7 @@ struct StudioSheetFrame<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        let theme = app.theme.on(.train)
+        let theme = app.theme
         GeometryReader { geo in
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
@@ -80,7 +80,7 @@ struct PickListSheet: View {
     }
 
     var body: some View {
-        let theme = app.theme.on(.train)
+        let theme = app.theme
         StudioSheetFrame(title: title, gap: 105, close: close) {
             if let lead { Text(lead).studio(15, 400).foregroundStyle(theme.ink).padding(.vertical, 8).fixedSize(horizontal: false, vertical: true) }
             if search {
@@ -158,7 +158,7 @@ struct TagsSheet: View {
     let close: () -> Void
 
     var body: some View {
-        let theme = app.theme.on(.train)
+        let theme = app.theme
         StudioSheetFrame(title: "Edit tags", gap: 300, close: close) {
             Text(name).studio(22, 300).foregroundStyle(theme.ink).padding(.vertical, 8)
             Text("AREA").studio11dim(theme).padding(.top, 8)
@@ -183,7 +183,7 @@ struct InjuryCheckSheet: View {
     @State private var flags: [[String]] = []
 
     var body: some View {
-        let theme = app.theme.on(.train)
+        let theme = app.theme
         StudioSheetFrame(title: "Injury check", titleSize: 30, close: close) {
             // The items scroll (three injuries or large text run past the screen); the button stays under them.
             ScrollView {
@@ -342,7 +342,7 @@ struct DayOptionsSheet: View {
     @State private var addSlot: String? = nil
 
     var body: some View {
-        let theme = app.theme.on(.train)
+        let theme = app.theme
         let o = TrainMore.dayOptions(date, day: app.day, records: app.records, content: app.content, charge: app.chargeNow)
         StudioSheetFrame(title: o.title, gap: 105, compact: true, close: close) {
             VStack(alignment: .leading, spacing: 6) {
@@ -538,7 +538,7 @@ struct InjuryLogSheet: View {
     @State private var wheel: WheelRequest? = nil
 
     var body: some View {
-        let theme = app.theme.on(.train)
+        let theme = app.theme
         StudioSheetFrame(title: "Log an injury", gap: 100, titleSize: 30, close: close) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -655,7 +655,7 @@ struct InjuryPlanSheet: View {
     let close: () -> Void
 
     var body: some View {
-        let theme = app.theme.on(.train)
+        let theme = app.theme
         VStack(spacing: 0) {
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 0) {

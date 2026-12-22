@@ -2,7 +2,7 @@ import SwiftUI
 import AppCore
 
 /* SESSION DONE: the page right after a session is saved (the current app's #s2done.dn2). The
-   whole screen is the tab colour in White and in Black alike, so its ink is #111 in both. The
+   whole screen is Train's bright pair (Theme.moment), swapped in Black. The
    headline in the banner with candy falling behind it, the session in big thin figures, hairline
    rows, what today moved, this week as seven dots, Share and Done fixed at the bottom.
    Motion as the web's: the page slides in from the right (400 ms), the title hops four times
@@ -19,7 +19,7 @@ struct SessionDoneView: View {
     /// frame and only the candy in the banner keeps falling, on its own clock.
     @State private var introDone = false
     private var ink: Color { app.theme.moment(.train).words }
-    private var light: Color { app.theme.double ? app.theme.moment(.train).ground : Color(hex: 0xF3F1EC) }
+    private var light: Color { app.theme.moment(.train).ground }
 
     var body: some View {
         let tone = app.theme.moment(.train).ground

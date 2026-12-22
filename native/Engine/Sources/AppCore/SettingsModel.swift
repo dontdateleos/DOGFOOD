@@ -36,8 +36,6 @@ public struct SettingsScreen {
         let u = records.object("settings:units")
         return (u?.string("w") == "lb" ? "lb" : "kg", u?.string("d") == "mi" ? "mi" : "km")
     }
-    /// "original" (one colour a tab, and ink) or "double" (two colours a tab).
-    public var colours: String { records.string("studio:colours") == "double" ? "double" : "original" }
     public var contours: String { records.string("studio:contours") ?? "on" }
     public var tabColour: Bool { records.string("studio:tabcolour") == "on" }
     public var haptics: Bool { records.string("settings:haptics") != "off" }

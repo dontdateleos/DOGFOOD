@@ -23,7 +23,6 @@ final class AppModel {
     /// Screenshots of the rest countdown: the log sheet logs the next set as it opens.
     var restDemo = false
     var themeOverride: StudioMode? = nil
-    var coloursOverride: Bool? = nil
     /// The week's cards on screen: they swipe on their own, so the tab swipe keeps off them.
     @ObservationIgnored var weekSwipe: CGRect? = nil
     /// Settings over the open tab, and the page stack inside it.
@@ -150,7 +149,7 @@ final class AppModel {
     init(launch: Launch) {
         clock = launch.clock
         askDisclaimer = !launch.sample && !launch.inMemory && launch.screen == nil
-        themeOverride = launch.theme; coloursOverride = launch.double
+        themeOverride = launch.theme
         let libURL = Bundle.main.url(forResource: "libraries", withExtension: "json")!
         let constURL = Bundle.main.url(forResource: "constants", withExtension: "json")
         content = try! EngineContent(librariesJSON: Data(contentsOf: libURL), constantsJSON: constURL.flatMap { try? Data(contentsOf: $0) })
@@ -910,8 +909,7 @@ final class AppModel {
     var units: Units { Units(records) }
 
     var theme: Theme {
-        Theme(mode: themeOverride ?? (records.string("studio:mode") == "black" ? .black : .white),
-              double: coloursOverride ?? (records.string("studio:colours") == "double"))
+        Theme(mode: themeOverride ?? (records.string("studio:mode") == "black" ? .black : .white))
     }
 
     /// Writes records (nil deletes), then reads back the keys written. Changes are noted for the

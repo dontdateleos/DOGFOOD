@@ -12,7 +12,7 @@ struct OnboardingPanel: View {
     @State private var result: String? = nil
 
     var body: some View {
-        let theme = app.theme.on(.train)
+        let theme = app.theme
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(o.progress.uppercased()).kicker().foregroundStyle(theme.ink)

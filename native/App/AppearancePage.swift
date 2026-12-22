@@ -10,7 +10,7 @@ struct AppearancePage: View {
     let back: () -> Void
 
     var body: some View {
-        let theme = app.theme.on(.build)
+        let theme = app.theme
         let s = SettingsScreen(records: app.records)
         BigPage(theme: theme, band: settingsBand, title: "Appearance", topInset: topInset, back: back) {
             VStack(alignment: .leading, spacing: 0) {
@@ -18,12 +18,7 @@ struct AppearancePage: View {
                 select("Theme", [("white", "White"), ("black", "Studio Black")], theme.mode.rawValue, theme) { v in
                     app.themeOverride = nil; app.write([("studio:mode", .string(v))])
                 }
-                note("White or black pages.", theme)
-                select("Colours", [("original", "Original"), ("double", "Double")], theme.double ? "double" : "original", theme) { v in
-                    app.coloursOverride = nil; app.write([("studio:colours", .string(v))])
-                }
-                .padding(.top, 22)
-                note("One colour a tab, or two.", theme)
+                note("White or black pages. Colours stay the same.", theme)
                 select("Contour lines", [("on", "On"), ("subtle", "Subtle"), ("off", "Off")], s.contours, theme) { v in
                     app.write([("studio:contours", .string(v))])
                 }

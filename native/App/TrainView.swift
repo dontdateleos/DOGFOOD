@@ -28,7 +28,7 @@ struct TrainView: View {
     private var firstRun: Bool { !Onboarding.isSetUp(app.records) }
 
     var body: some View {
-        let theme = app.theme.on(.train)
+        let theme = app.theme
         let s = TrainScreen(app.today)
         ScrollViewReader { proxy in
         ScrollView {
@@ -572,7 +572,7 @@ struct TrainView: View {
                     Text("\(w.workouts) OF \(max(w.planned, w.workouts)) SESSIONS THIS WEEK").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
                     Spacer()
                     ForEach(0..<max(w.planned, w.workouts), id: \.self) { q in
-                        Rectangle().fill(q < w.workouts ? theme.key : theme.ink.opacity(0.22)).frame(width: 13, height: 11)
+                        Rectangle().fill(q < w.workouts ? theme.ink : theme.ink.opacity(0.22)).frame(width: 13, height: 11)
                     }
                 }
                 .accessibilityElement(children: .ignore).accessibilityLabel("\(w.workouts) of \(max(w.planned, w.workouts)) sessions this week")
@@ -738,11 +738,11 @@ struct TrainView: View {
                         TypeIcon(type: type).frame(width: 18, height: 18)
                         Text(label).studio(15, 500)
                     }
-                    .foregroundStyle(on ? theme.onKey : theme.ink)
+                    .foregroundStyle(on ? theme.paper : theme.ink)
                     .padding(.horizontal, 14)
                     .frame(height: 40)
-                    .background(Capsule().fill(on ? theme.key : .clear))
-                    .overlay(Capsule().strokeBorder(on ? theme.key : theme.line, lineWidth: 1))
+                    .background(Capsule().fill(on ? theme.ink : .clear))
+                    .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.studio)
