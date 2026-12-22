@@ -390,7 +390,7 @@ public enum WidgetSnapshot {
         o["charge"] = .number(Int(JS.round(shown)))
         o["base"] = .number(Int(JS.round(shown + longPts)))
         o["start"] = .number(Int(JS.round(ch.start)))
-        o["drain"] = .string(merged.map { "\($0.n > 1 ? $0.label + "s" : $0.label) \u{2212}\(JS.str($0.pts))" }.joined(separator: " \u{00B7} "))
+        o["drain"] = .string(merged.map { "\($0.n > 1 ? $0.label + "s" : $0.label) " + ($0.pts < 0 ? "+" + JS.str(-$0.pts) : "\u{2212}" + JS.str($0.pts)) }.joined(separator: " \u{00B7} "))
         o["session"] = .string(session)
         o["longFrom"] = .number(longFrom)
         o["longMax"] = .number(Int(Charge.longDayMax))

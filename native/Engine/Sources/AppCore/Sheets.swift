@@ -293,8 +293,21 @@ public struct TargetsSheet {
 // MARK: See why
 
 public struct ChargeWhy {
-    public struct Row: Equatable { public var icon: String, label: String, value: String }
+    public struct Row: Equatable { public var icon: String, label: String, value: String
+        /// Which part of the bar this row is (its shade there); nil for "Woke with".
+        public var shade: Int? = nil }
     public struct Driver: Equatable { public var k: String, label: String, pts: Double; public var days = 0 }
+    /// Today as one bar from 0 to 100: what is left in ink, what a nap gave back, then each thing
+    /// that took some, up to what you woke with. The parts are the rows' own numbers, so they add
+    /// up as the rows do.
+    public struct Bar: Equatable {
+        public enum Kind: String { case left, gain, drain }
+        public struct Seg: Equatable { public var label: String, kind: Kind; public var from: Double, to: Double; public var shade: Int }
+        public var now: Double, woke: Double
+        public var segs: [Seg]
+        public var spoken: String
+    }
+    public let bar: Bar?
     /// The number in the ring (what is left), its band, and the ring's share.
     public let value: Double?
     public let band: Band.Mark?
@@ -313,7 +326,7 @@ public struct ChargeWhy {
         "fitFatigue": "Training load high", "activity": "Busy day on your feet", "circadian": "Soon after waking", "localFatigue": "Muscles still recovering",
         "nadir": "Heart rate settled late", "bedtime": "Late bedtime", "jetLag": "Jet lag", "hydration": "Low morning weight"]
     static let partName = ["lift": "Lift", "run": "Run", "cardio": "Cardio", "day": "Busy day", "long day": "Long day", "low fuel": "Low fuel", "low water": "Low water",
-                           "underfuelled": "Underfuelled", "conditioning": "Conditioning"]
+                           "underfuelled": "Underfuelled", "conditioning": "Conditioning", "nap": "Nap"]
     static let partIcon = ["lift": "strength", "run": "run", "cardio": "run", "day": "steps", "long day": "longday"]
 
     public init(_ r: Readings) {
@@ -327,9 +340,10 @@ public struct ChargeWhy {
                 return String(format: "%02d:%02d", c.hour!, c.minute!)
             }
             rows = [Row(icon: "sleep", label: "Woke with", value: JS.str(JS.round(ch.start)))]
-                + ch.parts.map { p in Row(icon: Self.partIcon[p.label] ?? "drain", label: (Self.partName[p.label] ?? p.label) + (p.at.map { " \u{00B7} " + clock($0) } ?? ""),
-                                          value: "\u{2212}" + JS.str(p.pts)) }
-        } else { rows = [] }
+                + ch.parts.enumerated().map { i, p in Row(icon: Self.partIcon[p.label] ?? "drain", label: (Self.partName[p.label] ?? p.label) + (p.at.map { " \u{00B7} " + clock($0) } ?? ""),
+                                          value: p.pts < 0 ? "+" + JS.str(-p.pts) : "\u{2212}" + JS.str(p.pts), shade: i) }
+            bar = Self.bar(ch, labels: rows.dropFirst().map(\.label))
+        } else { rows = []; bar = nil }
         // A gate (unwell, strain, an injury) first: it is usually most of it.
         let all = Self.driversNow(r), gate = Self.gate(r)
         let d = all.filter { JS.round($0.pts) != 0 && $0.k != gate?.k }
@@ -347,9 +361,33 @@ public struct ChargeWhy {
             let v = ["tagStress": e.tagStress, "tagTravel": e.tagTravel, "tagCaffeine": e.tagCaffeine]
             tags = names.filter { (v[$0.0] ?? nil).map { $0 > 0 } ?? false }.map(\.1)
         }
-        let notes = [r.shortOnSleep ? "You have slept well under your need for a while. Charge compares you with yourself, so a normal score here is not a rested one." : nil,
+        let napped = ch?.parts.contains { $0.label == "nap" } ?? false
+        let notes = [napped ? "A nap gives back a few points, never a whole night." : nil, r.shortOnSleep ? "You have slept well under your need for a while. Charge compares you with yourself, so a normal score here is not a rested one." : nil,
                      tags.isEmpty ? nil : "Tagged \(tags.joined(separator: ", ")). A day like this does not set your normal."]
         tagNote = notes.contains { $0 != nil } ? notes.compactMap { $0 }.joined(separator: " ") : nil
+    }
+
+    /// The bar's parts: ink to what is left less the nap's points, the nap, then each drain in turn.
+    /// When the day spent more than there was (Charge stops at 0), the drains share what there was.
+    static func bar(_ ch: Charge.Result, labels: [String]) -> Bar {
+        let now = max(0, min(100, JS.round(ch.charge))), woke = max(0, min(100, JS.round(ch.start)))
+        let gain = ch.parts.filter { $0.pts < 0 }.reduce(0) { $0 - $1.pts }, spent = ch.parts.filter { $0.pts > 0 }.reduce(0) { $0 + $1.pts }
+        let g = min(now, gain), room = min(100 - now, spent)
+        var segs = [Bar.Seg(label: "Left", kind: .left, from: 0, to: now - g, shade: -1)]
+        var x = now - g
+        for (i, p) in ch.parts.enumerated() where p.pts < 0 && gain > 0 {
+            let w = -p.pts / gain * g
+            segs.append(Bar.Seg(label: i < labels.count ? labels[i] : p.label, kind: .gain, from: x, to: x + w, shade: i)); x += w
+        }
+        x = now
+        for (i, p) in ch.parts.enumerated() where p.pts > 0 && spent > 0 {
+            let w = p.pts / spent * room
+            segs.append(Bar.Seg(label: i < labels.count ? labels[i] : p.label, kind: .drain, from: x, to: x + w, shade: i)); x += w
+        }
+        let took = ch.parts.enumerated().filter { $0.element.pts != 0 }.map { i, p in
+            (i < labels.count ? labels[i] : p.label) + (p.pts < 0 ? " gave \(JS.str(-p.pts))" : " took \(JS.str(p.pts))") }
+        let spoken = "Charge \(JS.str(now)) of 100. Woke with \(JS.str(woke))." + (took.isEmpty ? "" : " " + took.joined(separator: ", ") + ".")
+        return Bar(now: now, woke: woke, segs: segs.filter { $0.to > $0.from || $0.kind == .left }, spoken: spoken)
     }
 
     /// Nothing to say: the web hides the block.

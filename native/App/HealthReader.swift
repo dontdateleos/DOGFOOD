@@ -118,7 +118,8 @@ final class HealthReader {
         let order = ["date", "value", "restingHR", "sleepingHR", "hrNadirFrac", "respiratoryRate", "wristTempC", "weightKg", "bodyFatPct", "steps",
                      "activeCalories", "sleepHours", "deepMin", "remMin", "coreMin", "awakeMin", "bedStart", "wakeAt", "sleepSource",
                      "mindfulMin", "dietaryKcal", "dietaryProteinG", "dietaryCarbsG", "dietaryFatG", "dietaryWaterMl", "dietaryTimes", "spo2",
-                     "start", "end", "durationMin", "distanceKm", "kind", "kcal", "avgHR", "maxHR", "tempC", "source", "runs", "workouts"]
+                     "start", "end", "durationMin", "distanceKm", "kind", "kcal", "avgHR", "maxHR", "tempC", "source", "runs", "workouts",
+                     "at", "min", "sleepGaps", "naps"]
         let keys = d.keys.sorted { (order.firstIndex(of: $0) ?? 99, $0) < (order.firstIndex(of: $1) ?? 99, $1) }
         return JSONObject(keys.map { ($0, val(d[$0]!)) })
     }
@@ -375,6 +376,9 @@ private final class Reader: @unchecked Sendable {
                 names[id] = s.sourceRevision.source.name
             }
             var best: (id: String, staged: Bool, secs: Double, parts: [Int: [(Date, Date)]])? = nil
+            // Sleep outside the night, by source: the naps (never in the night's figures).
+            var napsBy: [String: [(from: Double, to: Double, asleep: Double)]] = [:]
+            let midnight = start.addingTimeInterval(6 * 3600).timeIntervalSince1970
             for (id, list) in bySource {
                 var parts: [Int: [(Date, Date)]] = [:]
                 for s in list {
@@ -385,7 +389,9 @@ private final class Reader: @unchecked Sendable {
                 // The night's own stretch: a nap after it (or before) is left out of every figure.
                 let zero = start.addingTimeInterval(6 * 3600).timeIntervalSince1970
                 let all = [1, 3, 4, 5].flatMap { v in parts[v] ?? [] }
-                let kept = HealthMerge.night(all.map { ($0.0.timeIntervalSince1970 - zero, $0.1.timeIntervalSince1970 - zero) })
+                let rel = all.map { ($0.0.timeIntervalSince1970 - zero, $0.1.timeIntervalSince1970 - zero) }
+                let kept = HealthMerge.night(rel)
+                napsBy[id] = HealthMerge.naps(rel)
                 if let a = kept.map(\.0).min(), let b = kept.map(\.1).max() {
                     parts = parts.mapValues { $0.filter { $0.1.timeIntervalSince1970 - zero > a && $0.0.timeIntervalSince1970 - zero < b } }
                 }
@@ -416,6 +422,18 @@ private final class Reader: @unchecked Sendable {
                 if let m = mins(5) { out["remMin"] = m }
                 if let m = mins(3) { out["coreMin"] = m }
                 if let m = mins(2) { out["awakeMin"] = m }
+                // The times awake inside the night, in minutes from falling asleep (Recover draws them).
+                let gaps = HealthMerge.gaps(asleep.map { ($0.0.timeIntervalSince1970, $0.1.timeIntervalSince1970) })
+                if !gaps.isEmpty {
+                    let list: [[String: Any]] = gaps.map { g in ["at": Int((g.at / 60).rounded()), "min": Int((g.secs / 60).rounded())] }
+                    out["sleepGaps"] = list
+                }
+                // The day's naps from the same source: when each began and the minutes asleep.
+                let iso = ISO8601DateFormatter()
+                let naps: [[String: Any]] = (napsBy[b.id] ?? []).map { n in
+                    ["start": iso.string(from: Date(timeIntervalSince1970: midnight + n.from)), "min": Int((n.asleep / 60).rounded())]
+                }
+                if !naps.isEmpty { out["naps"] = naps }
                 if let first = first, let last = last { window(first, last) }
             }
             done(out)

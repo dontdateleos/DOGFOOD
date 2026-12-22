@@ -282,7 +282,13 @@ final class AppModel {
             case "mealtype", "mealscan": tab = .fuel; sheet = .meal
             case "mealday": tab = .fuel; sheet = .mealOn(Day.shift(day.today, -1))
             case "fueltargets": tab = .fuel; sheet = .targets
-            case "recoversleep", "recovermore": tab = .recover
+            case "recovermore": tab = .recover
+            // Sleep with last night as one bar (made-up bed and wake times, AppCore RecoverDemo); its week.
+            case "recoversleep": tab = .recover; write(RecoverDemo.night(records: records, day: day), quiet: true)
+            case "sleepweek": tab = .recover; write(RecoverDemo.shortWeek(records: records, day: day), quiet: true)
+            // A nap after a short night: the Nap row on Charge, and See why with the nap and a run.
+            case "recovernap": tab = .recover; write(RecoverDemo.nap(records: records, day: day), quiet: true)
+            case "napwhy": tab = .recover; write(RecoverDemo.napAndRun(records: records, day: day), quiet: true); sheet = .why
             // Recover at the largest text size the app follows (RootType in Theme.swift).
             case "largetext": tab = .recover; largeTextDemo = true
             case "why": tab = .recover; sheet = .why
