@@ -39,6 +39,9 @@ public enum FoodCode {
         /// "g" or "ml".
         public var unit: String
         public var serving: Double?, pack: Double?
+        public init(name: String, cal: Double?, p: Double?, c: Double?, f: Double?, unit: String, serving: Double?, pack: Double?) {
+            self.name = name; self.cal = cal; self.p = p; self.c = c; self.f = f; self.unit = unit; self.serving = serving; self.pack = pack
+        }
 
         /// The amounts offered, the likeliest first: a serving, two, 100 g, the whole pack.
         public var amounts: [(label: String, grams: Double)] {
