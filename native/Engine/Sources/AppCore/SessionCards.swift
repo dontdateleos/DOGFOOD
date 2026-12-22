@@ -22,7 +22,6 @@ extension TrainWeek {
 
         static func list(_ dates: [String], day: AppDay, records: RecordBag, content: EngineContent) -> [Session] {
             let u = Units(records), t = day.today
-            let len = records.object("settings:trainingSetup")?.number("sessionLength")
             let week = WeekCount(dates, today: t, records: records)
             var out: [Session] = []
             for (i, d) in dates.enumerated() {
@@ -44,7 +43,7 @@ extension TrainWeek {
                     let x = b.object("details") ?? JSONObject()
                     var left = "", right = ""
                     if let blk = RecordBag.decode(.object(b), as: Block.self),
-                       let m = TimeEstimate.estimate(blk, sessionLength: len, library: content.library), m > 0 { left = "\(JS.str(JS.round(m))) min" }
+                       let m = TimeEstimate.estimate(blk, sessionLength: DayLength.minutes(on: d, records: records), library: content.library), m > 0 { left = "\(JS.str(JS.round(m))) min" }
                     let lifts = (x.objects("exercises") ?? []).count, moves = (x.objects("stretches") ?? []).count
                     if let km = x.number("distanceKm"), km > 0 { right = u.text("\(JS.str(km)) km") }
                     else if lifts > 0 { right = "\(lifts) lift\(lifts == 1 ? "" : "s")" }

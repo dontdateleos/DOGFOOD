@@ -231,7 +231,8 @@ public struct Today {
         let planned = sessionType == "run" ? [] : records.object("planned_session:\(t)")?["exercises"].flatMap { RecordBag.decode($0, as: [Warmup.Exercise].self) } ?? []
         let blocks: [Warmup.DayBlock] = ["am", "pm"].compactMap { records.decode("weekplan:\(t):\($0)") }
         let setup = records.object("settings:trainingSetup")
-        let len = setup?["sessionLength"].flatMap { $0.lenientString ?? $0.lenientNumber.map(JS.str) }
+        let own = DayLength.own(on: t, records: records)
+        let len = own.map(JS.str) ?? setup?["sessionLength"].flatMap { $0.lenientString ?? $0.lenientNumber.map(JS.str) }
         let sessions = Warmup.LoggedSession.chronological(records.keys(prefix: "training:").compactMap { records.decode($0) })
         var d = Warmup.Day(today: t, timeZone: day.timeZone, sessionType: sessionType, plannedExercises: planned, blocks: blocks,
                            sessionLength: len, sessions: sessions)

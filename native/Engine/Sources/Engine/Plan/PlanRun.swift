@@ -397,11 +397,13 @@ extension Plan.Planner {
         let ownPace = personalPaceByType()
         let personalPace = fullRunPaces(ownPace)
         var budgetKm: [Int: Double] = [:]
-        func due(_ idx: Int) -> Bool { sessionLength >= 75 || idx % 2 == 0 }
+        let weekLength = sessionLength
+        func due(_ idx: Int) -> Bool { lengthOn(toPlace[idx].date, weekLength) >= 75 || idx % 2 == 0 }
         var companionCount = 0
         var covered: [String: Bool] = [:]
         func placeCompanion(_ idx: Int) {
             let item = toPlace[idx]
+            let sessionLength = lengthOn(item.date, weekLength)
             if !multi || !due(idx) || sexists("weekplan:\(item.date):pm") { return }
             let runDomains = ["ankles", "calves", "knees", "hips", "hamstrings", "adductors"]
             var goals = companionGoals.filter { domainsForMobilitySkill($0["skill"].text).contains { runDomains.contains($0) } }
@@ -421,6 +423,7 @@ extension Plan.Planner {
         }
         for idx in toPlace.indices {
             let item = toPlace[idx]
+            let sessionLength = lengthOn(item.date, weekLength)
             let slot = runSlotOverride[item.date].truthy ? runSlotOverride[item.date].text : "am"
             if !tpl["walkRun"].truthy {
                 var distanceKm: Double? = nil
@@ -699,7 +702,7 @@ extension Plan.Planner {
         let otherIdx = blocks.indices.filter { $0 != longIdx && !qualityIdx.contains($0) }
         var qualityKm = 0.0
         for q in qualityIdx {
-            guard let reps = buildRunReps(blocks[q].blk["details"]["runType"].text, target, personalPace, sessionLength) else { continue }
+            guard let reps = buildRunReps(blocks[q].blk["details"]["runType"].text, target, personalPace, lengthOn(toPlace[blocks[q].i].date, sessionLength)) else { continue }
             var d = blocks[q].blk["details"]
             d["reps"] = reps; d["distanceKm"] = reps["km"]; d["estMin"] = reps["estMin"]
             d["targetPace"] = reps["onPace"].truthy ? reps["onPace"] : d["targetPace"]

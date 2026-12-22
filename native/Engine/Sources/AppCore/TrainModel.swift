@@ -44,7 +44,7 @@ public struct TrainScreen: Equatable {
         // The minutes: the session estimate, as Today's head-est.
         var mins: String? = nil
         if let b = t.block, let blk = RecordBag.decode(.object(b), as: Block.self) {
-            let len = t.records.object("settings:trainingSetup")?.number("sessionLength")
+            let len = DayLength.minutes(on: t.day.today, records: t.records)
             if let m = TimeEstimate.estimate(blk, sessionLength: len, library: t.content.library) { mins = JS.str(JS.round(m)) }
         }
         minutes = mins

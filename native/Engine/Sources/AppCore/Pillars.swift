@@ -134,7 +134,7 @@ public struct Pillars {
         if d < day.today || ss.contains(where: { ($0.slot ?? "").isEmpty }) { return ss }
         let loggedSlots = Set(ss.compactMap(\.slot))
         var len = 50.0
-        if let l = records.object("settings:trainingSetup")?.number("sessionLength"), l > 0 { len = l }
+        if let l = DayLength.minutes(on: d, records: records), l > 0 { len = l }
         var out: [FuelSession] = ss
         for sl in ["am", "pm"] where !loggedSlots.contains(sl) {
             guard let b = records.object("weekplan:\(d):\(sl)"), let type = b.string("type"), type != "rest" else { continue }

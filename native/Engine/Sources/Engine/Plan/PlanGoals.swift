@@ -91,7 +91,7 @@ extension Plan.Planner {
         if daysLeft == 0 { return ["weekPassed": true, "goalsUsed": .arr(goalList.map { $0["type"] })] }
         let athlete = getAthleteState(goalList)
         currentExperience = athlete.experience
-        var plan = determineHybridPlan(goalList, daysLeft, setup["sessionLength"], athlete.capacityExperience)
+        var plan = determineHybridPlan(goalList, daysLeft, weekLength(setup), athlete.capacityExperience)
         if webRules, plan != nil, plan!["runnerLift"].truthy, setup["runnerLift"] == .bool(false) { plan = plan!.with(["strengthSessions": 0, "runnerLift": false]) }
         let BT = c("BLOCK_TYPES")
         let liftCap: Double? = blockType.flatMap { BT[$0]["maxLiftDays"].truthy ? BT[$0]["maxLiftDays"].number : nil }
@@ -158,14 +158,14 @@ extension Plan.Planner {
         let topGoalTypeForSplit = goalList.first?["type"].str
         let emptyDates = getAvailableEmptyDates(week)
         var splitType = splitOverride ?? "auto"
-        let sessionLength: Double = { let v = parseIntJS(setup["sessionLength"]); return v.isNaN || v == 0 ? 45 : v }()
+        let sessionLength: Double = { let v = parseIntJS(weekLength(setup)); return v.isNaN || v == 0 ? 45 : v }()
         let splitAuto = splitOverride == nil || splitOverride == "auto"
         result["splitAuto"] = .bool(splitAuto)
         if splitAuto {
             var basis = p["strengthSessions"].number
             let fullDays = setup["availableDays"].count
             if fullDays > 0 && p["runningSessions"].number == 0,
-               let full = determineHybridPlan(goalList, fullDays, setup["sessionLength"], athlete.capacityExperience),
+               let full = determineHybridPlan(goalList, fullDays, weekLength(setup), athlete.capacityExperience),
                full["strengthSessions"].number > basis {
                 basis = min(full["strengthSessions"].number, liftCap ?? full["strengthSessions"].number)
             }

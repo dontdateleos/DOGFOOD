@@ -57,7 +57,7 @@ extension Plan.Planner {
         for wk in byWeek.keys.sorted() {
             var days = byWeek[wk]!
             let isDeload = isDeloadWeek(wk)
-            let floor = smallMuscleFloor(goalType, isDeload, Double(days.count) * sessionLength, priorities)
+            let floor = smallMuscleFloor(goalType, isDeload, lengthsByDay ? days.reduce(0.0) { $0 + lengthOn($1.date, sessionLength) } : Double(days.count) * sessionLength, priorities)
             var usedNames = Set<String>()
             for d in days { for ex in d.block["details"]["exercises"].arr {
                 let le = ex["exerciseId"].truthy ? libEx(ex["exerciseId"].text) : .undef
@@ -75,6 +75,7 @@ extension Plan.Planner {
                     guardN += 1
                     func slack(_ i: Int) -> Double {
                         let d = days[i]
+                        let sessionLength = lengthOn(d.date, sessionLength)
                         return sessionLength - (strengthMinutes(d.block["details"]["exercises"].arr, d.block["details"]["plannedFocus"].str, personalSets, sessionLength) ?? 0)
                     }
                     func hasArea(_ i: Int) -> Double { days[i].block["details"]["exercises"].arr.contains { areaOf($0) == area } ? 1 : 0 }
@@ -100,6 +101,7 @@ extension Plan.Planner {
                         if isDeload { pk["sets"] = .num(max(2, ((pk["sets"].truthy ? pk["sets"].number : 3) * cn("DELOAD_CUT")).rounded(.up))) }
                         pk["armFloor"] = .bool(true)
                         let trial = days[i].block["details"]["exercises"].arr + [pk]
+                        let sessionLength = lengthOn(days[i].date, sessionLength)
                         let est = strengthMinutes(trial, focus, personalSets, sessionLength) ?? 0
                         if est > sessionLength + 5 { usedNames.remove(pk["name"].text); continue }
                         days[i].block["details"]["exercises"].append(pk)
@@ -160,7 +162,7 @@ extension Plan.Planner {
         for d in open {
             for s in ["am", "pm"] {
                 guard let v = sget("weekplan:\(d):\(s)") else { continue }
-                let moves = (v["type"] == "strength" || v["type"] == "run") && !v["details"]["planSessionId"].truthy
+                let moves = (v["type"] == "strength" || v["type"] == "run") && !v["details"]["planSessionId"].truthy && !v["details"]["locked"].truthy
                     && !v["details"]["sport"].truthy && !v["details"]["race"].truthy
                 if v["details"]["planSessionId"].truthy { coach = true }
                 if moves { blocks.append((d, s, v)) } else { fixed.insert("\(d):\(s)") }

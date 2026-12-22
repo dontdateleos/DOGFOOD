@@ -19,6 +19,10 @@ public enum GoalSave {
         public var rebuilt: Int
         /// Nothing written: no goal to save.
         public var refused: Bool
+        /// The goals themselves: saved at once.
+        public var goalWrites: [(key: String, value: JSONValue?)] { rebuilt > 0 ? writes.filter { $0.key.hasPrefix("goals:") } : writes }
+        /// The days ahead planned again: shown first (ReplanPreview), written only if taken.
+        public var planWrites: [(key: String, value: JSONValue?)] { rebuilt > 0 ? writes.filter { !$0.key.hasPrefix("goals:") } : [] }
     }
 
     /// The skill goals as they stand today, through the picker's drafts (what a save from the
