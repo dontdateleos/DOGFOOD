@@ -901,3 +901,4 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-21: Wheel picker: the unit ("REPS") sits right of the number, not on it.
 - 2026-12-22: Signing (`tools/asc-sign.mjs`): with the owner's OK, a certificate only this app used is held back for this app's own builds in review, not for another app's sent after it (its key never leaves our run).
 - 2026-12-22: TestFlight 2.0 (1296) uploaded (log sheet width fix, Quick log, reps picker).
+- 2026-12-22: Hand-cut symbols (the owner's picks) replace the old pill icons and stand large on Train, Fuel, Recover, the cardio form and Session done. Art and the other options: `tools/art/cut-symbols.json`; swap a letter under "picks" and run `tools/cut-symbols.py`. Elliptical, incline walk and Other have no symbol yet. Not in a TestFlight build yet.

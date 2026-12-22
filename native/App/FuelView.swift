@@ -45,6 +45,11 @@ struct FuelView: View {
                     figure(label: hydra ? s.waterTitle : "Calories", big: hydra ? s.waterDrunk : s.calories,
                            of: hydra ? nil : s.calorieTarget, fraction: hydra ? s.waterFraction : s.calorieFraction,
                            sub: hydra ? nil : s.calorieSub, theme: theme)
+                        // Over the target, in the gap under the buttons.
+                        .overlay(alignment: .topTrailing) {
+                            CutMark(symbol: hydra ? .water : .food, size: 70, align: .trailing).foregroundStyle(theme.ink)
+                                .heroIntro(2).offset(y: -28)
+                        }
                         .padding(.horizontal, gutter).padding(.top, 46).rise(2)
                     // Your own target under the safe floor: the warning under it.
                     if !hydra, let w = s.floorNote {

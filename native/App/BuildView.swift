@@ -623,8 +623,7 @@ struct BlockWeekSheet: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 ForEach(Array(r.bits.enumerated()), id: \.offset) { _, bt in
                                     HStack(spacing: 8) {
-                                        // The Studio kettlebell for a lift, as the old app draws it here.
-                                        TypeIcon(type: bt.kind == "strength" ? "kettlebell" : bt.kind).frame(width: 16, height: 16)
+                                        CutMark(symbol: .session(bt.kind), size: 20).frame(width: 16, height: 16)
                                         Text(bt.text).studio(13, 500)
                                         Spacer(minLength: 6)
                                         if let sc = bt.score { score(sc, 11, theme, label: true).frame(height: 19) }

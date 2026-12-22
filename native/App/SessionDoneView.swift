@@ -79,6 +79,10 @@ struct SessionDoneView: View {
                 .scaleEffect(x: hop.sx, y: hop.sy, anchor: .center)
                 .offset(y: hop.dy)
                 .padding(.leading, gutter).padding(.top, 56 + topInset)
+            CutMark(symbol: .done, size: 104, align: .trailing).foregroundStyle(ink)
+                .scaleEffect(x: hop.sx, y: hop.sy, anchor: .bottom).offset(y: hop.dy)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.trailing, gutter).padding(.top, 66 + topInset)
         }
         .frame(maxWidth: .infinity, minHeight: h, maxHeight: h, alignment: .topLeading)
     }

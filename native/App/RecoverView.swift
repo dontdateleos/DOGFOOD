@@ -119,6 +119,11 @@ struct RecoverView: View {
             }
             .padding(.top, 16).heroIntro(3)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .topTrailing) {
+            CutMark(symbol: c == .charge ? .recover : .sleep, size: 66, align: .trailing)
+                .foregroundStyle(theme.mode == .black ? theme.accent(.recover) : theme.ink).heroIntro(1).offset(y: 12)
+        }
         .padding(.horizontal, gutter).padding(.top, 26)
     }
 
