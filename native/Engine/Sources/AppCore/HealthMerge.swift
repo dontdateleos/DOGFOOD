@@ -119,7 +119,8 @@ public enum HealthMerge {
             if case .number(let wn)? = d["weightKg"], wn.double > 20 {
                 let bm = bag.object("bodymetrics:\(date)")
                 // Yours stays; a day that holds only your height or body fat still takes the scale's weight.
-                if bm == nil || bm?.string("source") == "Apple Health" || bm?.number("weight") == nil {
+                // A weigh-in you removed on the Weight page stays removed.
+                if bm?.bool(WeightPage.removedFlag) != true, bm == nil || bm?.string("source") == "Apple Health" || bm?.number("weight") == nil {
                     let prevHeight = bm?["height"].flatMap { $0 == .null ? nil : $0 } ?? latestHeight(bag, before: date)
                     let bf: JSONValue = { if case .number? = d["bodyFatPct"] { return num(d["bodyFatPct"], 1)! }; return bm?["bodyFat"] ?? .null }()
                     let rec = JSONObject([("date", .string(date)), ("height", prevHeight ?? .null), ("weight", num(d["weightKg"], 1)!),

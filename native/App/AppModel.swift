@@ -292,7 +292,7 @@ final class AppModel {
             case "fuelweek": tab = .fuel
             case "recoverweek": tab = .recover
             case "history": tab = .track; trackView = "history"
-            case "muscles": tab = .track; trackView = "muscles"
+            case "muscles", "musclesopen": tab = .track; trackView = "muscles"
             case "bodyguide": tab = .build; buildPage = .guide
             // Plan's Skills tab and its Body tab.
             case "planmid": tab = .build; planTab = 1

@@ -324,16 +324,11 @@ public struct PlanBoard {
         if let D = g.targetDistance, D > 0, let T = g.targetTime, T > 0 {
             let title = "\(JS.str(D)) km in \(Goals.timeText(T))"
             let what = "Est. \(JS.str(D)) km \u{00B7} goal \(Goals.timeText(T))"
-            let pts = racePoints(recent, D: D)
-            guard !pts.isEmpty else {
+            guard let est = raceNow(sessions, today: today, km: D) else {
                 return Goal(role: role, title: title, figure: nil, unit: nil, what: what, fill: nil,
-                            line: "Log a timed run of \(JS.str(max(3, (D * 0.4).rounded()))) km or more for an estimate.", history: [], target: T, reached: false)
+                            line: "Log a timed run of \(JS.str(raceLeast(D))) km or more for an estimate.", history: [], target: T, reached: false)
             }
-            // The best of the last eight weeks: easy runs after a hard one do not make you slower.
-            let now = pts.map(\.v).min()!
-            let easy = !sessions.contains { s in
-                s.string("type") == "run" && Day.between(s.string("date") ?? "2000-01-01", today) < 56 && ["tempo", "race", "interval", "fartlek"].contains(s.string("runType") ?? "")
-            }
+            let pts = est.pts, now = est.now, easy = est.easy
             let p = project(pts, now: now, target: T, rising: false, today: today)
             let line = p == .reached ? "On pace for it now." : "\(Goals.timeText(now - T)) to find. " + p.words(deadline: g.targetDate) + (easy ? " Judged from easy runs, so race day should be faster." : "")
             return Goal(role: role, title: title, figure: Goals.timeText(now), unit: nil, what: what, fill: min(1, T / now), line: line,
@@ -359,6 +354,21 @@ public struct PlanBoard {
         return Goal(role: role, title: "Running", figure: TrackScreen.one(km), unit: "km", what: "Last 4 weeks", fill: nil,
                     line: four.isEmpty ? "Fills in as you log runs." : "About \(TrackScreen.one(km / 4)) km a week, \(four.count) run\(four.count == 1 ? "" : "s").",
                     history: recent.isEmpty ? [] : weeks.map { JS.round($0 * 10) / 10 }, target: nil, reached: false)
+    }
+
+    /// The shortest run that says something about `D` km.
+    static func raceLeast(_ D: Double) -> Double { max(3, (D * 0.4).rounded()) }
+    /// What you could run `D` km in now, as the goals and Progress's Running page both say it:
+    /// the best Riegel estimate from the timed runs of the last eight weeks (easy runs after a
+    /// hard one do not make you slower). `easy`: none of them was a tempo, a race or intervals.
+    static func raceNow(_ sessions: [JSONObject], today: String, km D: Double) -> (now: Double, easy: Bool, pts: [(date: String, v: Double)])? {
+        let recent = runList(sessions).filter { Day.between($0.date, today) < 56 }
+        let pts = racePoints(recent, D: D)
+        guard let now = pts.map(\.v).min() else { return nil }
+        let easy = !sessions.contains { s in
+            s.string("type") == "run" && Day.between(s.string("date") ?? "2000-01-01", today) < 56 && ["tempo", "race", "interval", "fartlek"].contains(s.string("runType") ?? "")
+        }
+        return (now, easy, pts)
     }
 
     typealias Run = (date: String, km: Double, min: Double)
