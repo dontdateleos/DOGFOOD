@@ -19,7 +19,6 @@ struct TodayCards: View {
 
     init(cards: [TodayCard], type: String, theme: Theme) {
         self.cards = cards; self.type = type; self.theme = theme
-        _at = State(initialValue: TodayCard.kind(type))
     }
 
     var body: some View {
@@ -51,7 +50,9 @@ struct TodayCards: View {
         // The tab swipe keeps off the cards until the last one, where it carries on to the next tab.
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place = $0; claim() }
         .onChange(of: peek) { claim() }
-        .onChange(of: at) { claim(); front() }
+        // Set once the cards are there: a place given before they are laid out is not scrolled to.
+        .onAppear { if at == nil { at = TodayCard.kind(type) } }
+        .onChange(of: at) { was, _ in claim(); if was != nil { front() } }
         .onChange(of: type) { let k = TodayCard.kind(type); if at != k { at = k } }
         .onDisappear { if !peek { app.todaySwipe = nil } }
     }

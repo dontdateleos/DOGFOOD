@@ -514,7 +514,7 @@ struct LogSheetView: View {
         let big = st.big
         let ticks = st.ticks
         return VStack(alignment: .leading, spacing: 0) {
-            Text(st.name.uppercased()).studio11dim(theme).padding(.top, 18)
+            Text(st.name.uppercased()).studio(11, 500, tracking: 1.0).foregroundStyle(theme.ink).padding(.top, 18)
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Text(big.value).studio(117, 200, tracking: -7.02).foregroundStyle(theme.ink)
                 Text(big.unit).studio(20, 400, tracking: -0.2).foregroundStyle(theme.ink)
@@ -1399,7 +1399,8 @@ extension LogSheetView {
                     if done, let res = LiftSummary(s, lift: li) {
                         Text("\u{2713} " + app.units.dose(res.line)).studio(14, 500).padding(.top, 12).accessibilityLabel("Done, " + res.line)
                     }
-                    Text(app.units.dose(l.aim)).studio(12, 500, tracking: 0.2).opacity(0.66).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+                    // Every set in, the aim has done its work and makes room for the questions.
+                    if !done { Text(app.units.dose(l.aim)).studio(12, 500, tracking: 0.2).opacity(0.66).fixedSize(horizontal: false, vertical: true).padding(.top, 10) }
                     if let lt = l.lastTimeLine { Text(lt).studio(12, 500).fixedSize(horizontal: false, vertical: true).padding(.top, 4) }
                     VStack(spacing: 0) {
                         ForEach(l.sets.indices, id: \.self) { si in
@@ -1459,7 +1460,7 @@ extension LogSheetView {
             .accessibilityLabel("Set \(si + 1), type \(x.badge(wi))")
             .accessibilityHint("Its type, or delete it")
             cardBox(x.weight.map { app.units.weightNumber($0) } ?? "\u{2013}", app.units.w, theme, done: x.done, spoken: "Set \(si + 1) weight", unit: app.units.wSpoken) { free { startEdit(li, si, "kg", x.weight) } }
-            cardBox(fmt(x.reps), "reps", theme, done: x.done, spoken: "Set \(si + 1) reps", unit: "reps") { free { startEdit(li, si, "reps", x.reps) } }
+            cardBox(fmt(x.reps), x.reps == 1 ? "rep" : "reps", theme, done: x.done, spoken: "Set \(si + 1) reps", unit: "reps") { free { startEdit(li, si, "reps", x.reps) } }
                 .accessibilityIdentifier("set-reps-\(li)-\(si)")
             Button { free { toggleSet(li, si) } } label: {
                 ZStack {
@@ -1500,7 +1501,7 @@ extension LogSheetView {
 
     /// Every set in: how much was left, and more weight next time if it was easy.
     @ViewBuilder private func after(_ li: Int, _ l: LogSheet.Lift, _ s: LogSheet, _ theme: Theme) -> some View {
-        Text("How many more reps could you do?").studio(14, 500).padding(.top, 20)
+        Text("How many more reps could you do?").studio(14, 500).padding(.top, 14)
         HStack(spacing: 8) {
             ForEach(0..<4) { r in
                 let on = l.rir == r
@@ -1652,7 +1653,7 @@ extension LogSheetView {
     private func barWords(_ x: LogSheet.SetRow) -> String {
         var parts: [String] = []
         if let w = x.weight { parts.append(app.units.weight(w)) }
-        if let r = x.reps { parts.append(fmt(r) + " reps") }
+        if let r = x.reps { parts.append(fmt(r) + (r == 1 ? " rep" : " reps")) }
         return parts.joined(separator: " \u{00D7} ")
     }
 
