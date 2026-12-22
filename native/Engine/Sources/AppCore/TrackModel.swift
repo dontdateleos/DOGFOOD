@@ -72,6 +72,7 @@ public struct TrackScreen {
         var ser = r.sr.available ? r.sr.shownSeries : [:]
         if r.sr.available, r.sr.shown.isFinite { ser[day.today] = r.sr.shown }
         s[.charge] = ser.keys.sorted().map { ($0, JS.round(ser[$0]!)) }
+        if !Sections.recoverOn(records) { for k in Sections.recoverMetrics { s[k] = [] } }
         dated = s
         series = s.mapValues { $0.map(\.v) }
         performance = Self.performance(day: day, records: records, content: content)

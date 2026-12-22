@@ -258,7 +258,7 @@ public struct BedtimeAdvice: Equatable {
 /* ---------- WHEN EACH REMINDER GOES OFF ---------- */
 public enum ReminderTimes {
     public static let bedtimeKey = "settings:bedtimeReminder", bedtimeLeadMin = 30.0
-    public static func bedtimeOn(_ records: RecordBag) -> Bool { !SampleData.isOn(records) && records.object(bedtimeKey)?.bool("on") == true }
+    public static func bedtimeOn(_ records: RecordBag) -> Bool { !SampleData.isOn(records) && Sections.recoverOn(records) && records.object(bedtimeKey)?.bool("on") == true }
 
     /// bedtimeRemindAt: half an hour before tonight's bedtime (a bedtime after midnight is
     /// tomorrow's clock), epoch ms.
@@ -351,6 +351,7 @@ public enum WidgetSnapshot {
         let day = r.day, t = day.today, records = r.records
         // Made-up numbers never go to the Home or Lock Screen: the widget says sample data is on.
         if SampleData.isOn(records) { return JSONObject([("day", .string(t)), ("sample", .bool(true))]) }
+        if !Sections.recoverOn(records) { return Sections.widget(day: day, records: records, content: r.content) }
         guard let ch = r.charge else { return JSONObject([("day", .string(t))]) }
         let shown = ch.charge
         var merged: [(label: String, pts: Double, n: Int)] = []

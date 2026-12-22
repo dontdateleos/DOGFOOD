@@ -37,7 +37,8 @@ public struct Readings {
             inp = prev.inputs; sr = prev.sr; reused = true
         } else {
             inp = Readings.inputs(day: day, records: records, content: content)
-            sr = Readiness.compute(asOf: day.today, inp)
+            // Recover switched off: no score, as for someone with no nights yet (Sections).
+            sr = Sections.recoverOn(records) ? Readiness.compute(asOf: day.today, inp) : Sections.noReadiness(day: day, content: content)
         }
         inputs = inp
         self.sr = sr

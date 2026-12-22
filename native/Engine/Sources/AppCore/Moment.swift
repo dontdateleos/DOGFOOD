@@ -29,8 +29,8 @@ public struct Moment: Equatable, Sendable {
         let h = day.hour
         let kind: Kind
         let food = records.object("fuel:\(day.today)")
-        if h >= fuelFrom, !(food?.objects("meals") ?? []).isEmpty || (food?.object("health")?.number("cal") ?? 0) > 0 { kind = .fuel }
-        else if h >= sleepFrom, h < sleepTo, let e = records.object("entry:\(day.today)"),
+        if Sections.fuelOn(records), h >= fuelFrom, !(food?.objects("meals") ?? []).isEmpty || (food?.object("health")?.number("cal") ?? 0) > 0 { kind = .fuel }
+        else if Sections.recoverOn(records), h >= sleepFrom, h < sleepTo, let e = records.object("entry:\(day.today)"),
                 (e.number("durationHrs") ?? 0) > 0, e.bool("sleepEst") != true { kind = .sleep }
         else { return nil }
         return records.object(seenKey)?.string(kind.rawValue) == day.today ? nil : kind

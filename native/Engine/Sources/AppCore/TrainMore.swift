@@ -354,7 +354,9 @@ public enum TrainMore {
         var out: [Card] = []
         let today = t.day.today
         // No check-in this morning: the old app's stack has nothing to say yet.
-        guard let entry = t.records.object("entry:\(today)") else { return ([], nil) }
+        // With Recover off there is no check-in to wait for, and nothing of the morning is read.
+        let noRecover = !Sections.recoverOn(t.records)
+        guard let entry = noRecover ? JSONObject() : t.records.object("entry:\(today)") else { return ([], nil) }
         let sr = t.readiness
         var stale: [(part: String, days: Int, said: Double)] = []
         for k in t.records.keys(prefix: "injury:") {

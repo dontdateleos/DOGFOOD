@@ -125,6 +125,7 @@ extension Plan.Planner {
     }
     /// computeTrainingTolerance().flagged: recovery lower in the heavier of the last ten weeks.
     func trainingToleranceFlagged() -> Bool {
+        if recoveryOff { return false }
         if pairedDays() < 7 { return false }   // baseline still establishing
         var pairs: [(vol: Double, rec: Double)] = []
         let thisWeek = weekDates()
