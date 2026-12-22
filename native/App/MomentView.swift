@@ -34,13 +34,14 @@ private struct MomentPicture: View {
     let scale: CGFloat
     /// One way of the movement, in seconds; 0 stands still.
     let seconds: Double
+    let ink: Color
     @State private var up = false
     var body: some View {
         let layers = MomentArt.paths[name] ?? [], moves = MomentArt.moves[name] ?? []
         ZStack {
             ForEach(layers.indices, id: \.self) { i in
                 let m = i < moves.count ? moves[i] : MomentArt.Move()
-                layers[i].fill(Color(hex: 0x0D0D0D), style: FillStyle(eoFill: true))
+                layers[i].fill(ink, style: FillStyle(eoFill: true))
                     .scaleEffect(y: up ? m.stretch : 1, anchor: .bottom)
                     .rotationEffect(.degrees(up ? m.turn : 0), anchor: UnitPoint(x: m.x, y: m.y))
             }
@@ -62,15 +63,17 @@ struct MomentView: View {
     let done: SessionDone?
     let topInset: CGFloat
     @State private var risen = false
-    private let ink = Color(hex: 0x111111)
-    private let light = Color(hex: 0xF3F0E8)
+    private var pair: (ground: Color, words: Color) { app.theme.moment(tab) }
+    private var ink: Color { pair.words }
+    private var light: Color { app.theme.double ? pair.ground : Color(hex: 0xF3F0E8) }
     private var still: Bool { reduce || MotionShots.still }
 
-    private var tone: Color {
+    private var tone: Color { pair.ground }
+    private var tab: Tab {
         switch moment.kind {
-        case .best: return Tab.train.band
-        case .fuel: return Tab.fuel.band
-        case .sleep: return Tab.recover.band
+        case .best: return .train
+        case .fuel: return .fuel
+        case .sleep: return .recover
         }
     }
     private var figureSize: CGFloat { moment.kind == .best ? 86 : moment.kind == .fuel ? 118 : 150 }
@@ -103,7 +106,8 @@ struct MomentView: View {
         let name = moment.kind.rawValue, tall = MomentArt.tall[name] ?? 0
         let room = size.height - topInset - 24 - 290
         let k = max(0.4, min(size.width / MomentArt.size.width, room / tall))
-        return MomentPicture(name: name, scale: k, seconds: still ? 0 : moment.kind == .best ? 0.42 : moment.kind == .sleep ? 3.2 : 0)
+        return MomentPicture(name: name, scale: k, seconds: still ? 0 : moment.kind == .best ? 0.42 : moment.kind == .sleep ? 3.2 : 0,
+                             ink: app.theme.double ? ink : Color(hex: 0x0D0D0D))
             .offset(y: risen ? 0 : tall * k + 40)
             .frame(width: size.width, height: size.height, alignment: .bottom)
             .clipped()
@@ -130,7 +134,7 @@ struct MomentView: View {
                 Button { app.closeMoment() } label: { pill(moment.button, solid: true) }
                     .buttonStyle(.studioPill).accessibilityLabel(moment.button)
                 if let d = done {
-                    ShareLink(item: ShareCardItem(card: .done(d, today: app.day.today), black: app.theme.mode == .black), preview: SharePreview("New best")) { pill("Share", solid: false) }
+                    ShareLink(item: ShareCardItem(card: .done(d, today: app.day.today), app: app), preview: SharePreview("New best")) { pill("Share", solid: false) }
                         .buttonStyle(.studioPill).accessibilityLabel("Share")
                 }
             }
@@ -169,6 +173,10 @@ extension AppModel {
     /// seconds, while Apple Health brings last night in, and only while nothing has been opened.
     func momentOnOpen() async {
         if MotionShots.still { return }
+        #if DEBUG
+        // The tap check runs on the sample at half past seven: Sleep would open over its taps.
+        if UserDefaults.standard.bool(forKey: "PMSample") { return }
+        #endif
         let from = tab
         for _ in 0..<8 {
             try? await Task.sleep(for: .seconds(1))

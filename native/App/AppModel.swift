@@ -23,6 +23,9 @@ final class AppModel {
     /// Screenshots of the rest countdown: the log sheet logs the next set as it opens.
     var restDemo = false
     var themeOverride: StudioMode? = nil
+    var coloursOverride: Bool? = nil
+    /// The week's cards on screen: they swipe on their own, so the tab swipe keeps off them.
+    @ObservationIgnored var weekSwipe: CGRect? = nil
     /// Settings over the open tab, and the page stack inside it.
     var settingsOpen = false
     var settingsPath: [String] = []
@@ -147,7 +150,7 @@ final class AppModel {
     init(launch: Launch) {
         clock = launch.clock
         askDisclaimer = !launch.sample && !launch.inMemory && launch.screen == nil
-        themeOverride = launch.theme
+        themeOverride = launch.theme; coloursOverride = launch.double
         let libURL = Bundle.main.url(forResource: "libraries", withExtension: "json")!
         let constURL = Bundle.main.url(forResource: "constants", withExtension: "json")
         content = try! EngineContent(librariesJSON: Data(contentsOf: libURL), constantsJSON: constURL.flatMap { try? Data(contentsOf: $0) })
@@ -288,7 +291,8 @@ final class AppModel {
                 rain = ConfettiRain.Run(seed: launch.clock.now.timeIntervalSince1970 * 1000, theme: theme, frozenMs: s == "confetti" ? 600 : 1300)
             // The Session done page: every set of today's session ticked and saved, as the web shot
             // does with Finish workout.
-            case "done":
+            case "done", "sharebest":
+                if s == "sharebest" { write(MomentDemo.best(records: records, day: day), quiet: true) }
                 tab = .train
                 var l = LogSheet(today)
                 for i in l.lifts.indices { for j in l.lifts[i].sets.indices { l.lifts[i].sets[j].done = true } }
@@ -906,7 +910,8 @@ final class AppModel {
     var units: Units { Units(records) }
 
     var theme: Theme {
-        Theme(mode: themeOverride ?? (records.string("studio:mode") == "black" ? .black : .white))
+        Theme(mode: themeOverride ?? (records.string("studio:mode") == "black" ? .black : .white),
+              double: coloursOverride ?? (records.string("studio:colours") == "double"))
     }
 
     /// Writes records (nil deletes), then reads back the keys written. Changes are noted for the

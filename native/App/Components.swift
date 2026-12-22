@@ -125,11 +125,11 @@ struct PillButton: View {
         Button(action: action) {
             Text(title.uppercased())
                 .studio(size.textSize, 500, tracking: size.tracking)
-                .foregroundStyle(theme.paper)
+                .foregroundStyle(theme.onKey)
                 .padding(.horizontal, 22)
                 .frame(maxWidth: maxWidth)
                 .frame(height: size.height)
-                .background(Capsule().fill(theme.ink))
+                .background(Capsule().fill(theme.key))
         }
         .buttonStyle(.studioPill)
         .accessibilityLabel(title)
@@ -191,9 +191,9 @@ struct ChipLabel: View {
     var fill = false
     var pad: CGFloat = 14
     var marked = false
-    private var words: Color { on ? theme.paper : theme.ink }
-    private var back: Color { on ? theme.ink : Color.clear }
-    private var edge: Color { on || marked ? theme.ink : theme.line }
+    private var words: Color { on ? theme.onKey : theme.ink }
+    private var back: Color { on ? theme.key : Color.clear }
+    private var edge: Color { on || marked ? theme.key : theme.line }
     private var edgeWidth: CGFloat { marked && !on ? 1.5 : 1 }
     private var maxW: CGFloat? { fill ? .infinity : nil }
     var body: some View {

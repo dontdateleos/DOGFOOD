@@ -18,11 +18,11 @@ struct SessionDoneView: View {
     /// The intro is over (title hop, count-up, rows, the shake): the page stops redrawing every
     /// frame and only the candy in the banner keeps falling, on its own clock.
     @State private var introDone = false
-    private let ink = Color(hex: 0x111111)
-    private let light = Color(hex: 0xF3F1EC)
+    private var ink: Color { app.theme.moment(.train).words }
+    private var light: Color { app.theme.double ? app.theme.moment(.train).ground : Color(hex: 0xF3F1EC) }
 
     var body: some View {
-        let tone = Tab.train.band
+        let tone = app.theme.moment(.train).ground
         TimelineView(.animation(minimumInterval: nil, paused: reduce || MotionShots.still || introDone)) { ctx in
             let ms = pageMs(ctx.date)
             ZStack(alignment: .bottom) {
@@ -45,6 +45,10 @@ struct SessionDoneView: View {
             }
         }
         .onAppear { start = Date(); Haptics.play(.success) }
+        #if DEBUG
+        // -PMScreen sharebest: the session's share card, as Share draws it.
+        .overlay { if UserDefaults.standard.string(forKey: "PMScreen") == "sharebest" { ShareCardPreview(card: .done(done, today: app.day.today)) } }
+        #endif
         .task {
             try? await Task.sleep(for: .seconds(Self.introSeconds))
             introDone = true
@@ -211,7 +215,7 @@ struct SessionDoneView: View {
     private var buttons: some View {
         HStack(spacing: 10) {
             // The card as a picture (stShareCard), through the share sheet.
-            ShareLink(item: ShareCardItem(card: .done(done, today: app.day.today), black: app.theme.mode == .black), preview: SharePreview(done.isBest ? "New best" : "Session done")) {
+            ShareLink(item: ShareCardItem(card: .done(done, today: app.day.today), app: app), preview: SharePreview(done.isBest ? "New best" : "Session done")) {
                 Text("SHARE").studio(12, 500, tracking: 1.68).foregroundStyle(ink)
                     .frame(maxWidth: .infinity).frame(height: 52)
                     .overlay(Capsule().strokeBorder(ink, lineWidth: 1))

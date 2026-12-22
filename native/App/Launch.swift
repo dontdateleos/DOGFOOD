@@ -7,6 +7,7 @@ import AppCore
      -PMNow 2026-06-17T07:30:00+10:00   the app's clock stands still at this moment
      -PMTimeZone Australia/Brisbane     the zone "today" and times are read in
      -PMTheme white|black          the Studio theme, whatever studio:mode says
+     -PMColours original|double    the colours, whatever studio:colours says
      -PMScreen train|fuel|recover|build|track|log|loglifts|logcooldown|rest|settings|backup|program|block|onboarding
                                    open on this screen (onboarding: Train, launched without -PMSample
                                    and with -PMInMemory, so the store is empty and the first run shows)
@@ -39,6 +40,7 @@ struct Launch {
     var sample = false
     var inMemory = false
     var theme: StudioMode? = nil
+    var double: Bool? = nil
     var screen: String? = nil
     var clock = Clock(fixed: nil, timeZone: .current)
     /// The subscription gate skipped (never in Release).
@@ -52,6 +54,7 @@ struct Launch {
         l.sample = d.bool(forKey: "PMSample")
         l.inMemory = d.bool(forKey: "PMInMemory")
         l.theme = d.string(forKey: "PMTheme").flatMap(StudioMode.init(rawValue:))
+        l.double = d.string(forKey: "PMColours").map { $0 == "double" }
         l.screen = d.string(forKey: "PMScreen")
         if let tz = d.string(forKey: "PMTimeZone").flatMap(TimeZone.init(identifier:)) { l.clock.timeZone = tz }
         if let s = d.string(forKey: "PMNow") { l.clock.fixed = ISO8601DateFormatter().date(from: s) }

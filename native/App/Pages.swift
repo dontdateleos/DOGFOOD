@@ -12,7 +12,10 @@ let settingsBand = Tab.build.band
 
 extension Theme {
     /// Any band colour as the page shows it: full in White, 30% over the paper in Black.
-    func bandOf(_ c: Color) -> Color { mode == .white ? c : c.mixed(with: Color(hex: 0x0B0B0B), amount: 0.7) }
+    func bandOf(_ c: Color) -> Color {
+        if double, let t = Tab.allCases.first(where: { $0.band == c }) { return band(t) }
+        return mode == .white ? c : c.mixed(with: Color(hex: 0x0B0B0B), amount: 0.7)
+    }
 }
 
 struct BigPage<Content: View>: View {
@@ -26,7 +29,10 @@ struct BigPage<Content: View>: View {
     var scrollTo: String? = nil
     /// A swipe to the right goes back, as the round button does.
     var swipeBack = true
+    /// The band all the way down, with no fade (the block's ring).
+    var solid = false
     @ViewBuilder let content: () -> Content
+    private var ground: Color { solid ? theme.bandOf(band) : theme.paper }
 
     var body: some View {
         GeometryReader { geo in
@@ -43,7 +49,7 @@ struct BigPage<Content: View>: View {
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
                 .background(alignment: .top) {
-                    BandBackground(color: theme.bandOf(band), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
+                    BandBackground(color: theme.bandOf(band), paper: ground, solidEnd: topInset + 192, fadeEnd: topInset + 377)
                 }
             }
             .overlay(alignment: .top) { StatusBarStrip(color: theme.bandOf(band), height: topInset) }
@@ -55,7 +61,7 @@ struct BigPage<Content: View>: View {
             }
           }
         }
-        .background(theme.paper)
+        .background(ground)
         .swipeBack(swipeBack ? back : nil)
     }
 }
@@ -68,7 +74,7 @@ struct BigPageTitle: View {
     private var size: CGFloat { title.count <= 9 ? 56 : title.count <= 14 ? 45 : 40 }
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).studio(size, 300, tracking: -size * 0.04).foregroundStyle(theme.ink).lineLimit(2).minimumScaleFactor(0.7)
+            Text(title).studio(size, 300, tracking: -size * 0.04).foregroundStyle(theme.key).lineLimit(2).minimumScaleFactor(0.7)
                 .lineSpacing(-size * 0.2).frame(maxWidth: 340, alignment: .leading).accessibilityAddTraits(.isHeader)
                 .padding(.leading, gutter - 1).padding(.top, 3)
             if let s = subtitle {
@@ -206,8 +212,8 @@ struct TickCircle: View {
     var body: some View {
         ZStack {
             if on {
-                Circle().fill(theme.ink)
-                TickMark().stroke(theme.paper, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)).frame(width: size * 0.62, height: size * 0.62)
+                Circle().fill(theme.key)
+                TickMark().stroke(theme.onKey, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)).frame(width: size * 0.62, height: size * 0.62)
             } else {
                 Circle().strokeBorder(theme.ink, lineWidth: 1)
             }

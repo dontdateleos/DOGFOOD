@@ -40,7 +40,7 @@ struct UnderlineTabs: View {
         HStack(alignment: .top, spacing: 20) {
             ForEach(labels.indices, id: \.self) { i in
                 let on = i == selected
-                let mark = theme.mode == .black ? theme.accent(tab) : theme.ink
+                let mark = theme.title(tab)
                 Button { pick(i) } label: {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(labels[i]).studio(12, 500, tracking: 0.24).lineBox(14.4)
@@ -68,13 +68,13 @@ struct DaySeg: View {
     /// The pill's colour when the band's own would vanish (Train's first run in Black).
     var edge: Color? = nil
     var body: some View {
-        let edge = self.edge ?? (theme.mode == .black ? theme.accent(tab) : theme.ink)
+        let edge = self.edge ?? theme.title(tab)
         HStack(spacing: 0) {
             ForEach(["Today", "Week"], id: \.self) { w in
                 let on = (w == "Week") == week
                 Button { week = (w == "Week"); app.markFresh() } label: {
                     Text(w.uppercased()).studio(10, 500, tracking: 1)
-                        .foregroundStyle(on ? (theme.mode == .black ? Color(hex: 0x0B0B0B) : theme.paper) : theme.ink)
+                        .foregroundStyle(on ? (theme.double ? theme.on(tab).onKey : theme.mode == .black ? Color(hex: 0x0B0B0B) : theme.paper) : theme.ink)
                         .frame(width: w == "Today" ? 57 : 51, height: 20)
                         .background(Capsule().fill(on ? edge : .clear))
                         // A 44 pt tall target round the 20 pt pill.

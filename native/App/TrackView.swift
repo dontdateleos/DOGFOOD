@@ -22,7 +22,7 @@ struct TrackView: View {
     @State private var pick: TrackScreen.Metric = .charge
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.track)
         let s = app.trackModel(peek: peek)
         let chip = ["trends", "history", "muscles"].firstIndex(of: app.trackView) ?? 0
         GeometryReader { geo in
@@ -95,7 +95,7 @@ struct TrackView: View {
                 if let u = h.unit { Text(u).studio(24, 400) }
             }
             .frame(height: 80)
-            .foregroundStyle(theme.mode == .black ? theme.accent(.track) : theme.ink)
+            .foregroundStyle(theme.title(.track))
             .padding(.leading, -5).padding(.top, 10).heroIntro(1)
             .accessibilityHidden(true)
             Text(h.caption).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).fixedSize(horizontal: false, vertical: true).padding(.top, 12).heroIntro(2)
@@ -261,12 +261,12 @@ struct TrackHistoryView: View {
     @Environment(AppModel.self) private var app
     let h: TrackHistory
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.track)
         VStack(alignment: .leading, spacing: 0) {
             Text("LAST 12 WEEKS").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).padding(.top, 32)
             HStack(alignment: .bottom, spacing: 4.5) {
                 ForEach(Array(h.bars.enumerated()), id: \.offset) { _, b in
-                    Rectangle().fill(b.current ? theme.ink : theme.barMuted)
+                    Rectangle().fill(b.current ? theme.key : theme.double ? theme.key.opacity(0.5) : theme.barMuted)
                         .frame(height: b.empty ? 2 : 90 * b.height / 100)
                 }
             }
@@ -295,12 +295,7 @@ struct TrackHistoryView: View {
                         .buttonStyle(.studio).accessibilityLabel("See all sessions")
                 }
                 .foregroundStyle(theme.ink).padding(.top, 34)
-                VStack(spacing: 0) {
-                    ForEach(Array(h.recent.enumerated()), id: \.offset) { _, w in
-                        Button { app.pushTrack("workout:\(w.date):\(w.timestamp)") } label: { row(w.name, w.sub, theme) }.buttonStyle(.studio)
-                    }
-                }
-                .padding(.top, 8)
+                SessionStack(recent: h.recent, prs: h.prs, theme: theme).padding(.top, 14)
             }
             if h.hasAny {
                 Text("MORE").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink)
@@ -348,7 +343,7 @@ struct MusclesView: View {
     let m: MusclesScreen
     @State private var showIdle = false
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.track)
         VStack(alignment: .leading, spacing: 0) {
             Rule(theme: theme).padding(.top, 18)
             ForEach(m.rows, id: \.area) { r in

@@ -23,7 +23,7 @@ struct SkillPageView: View {
     @State private var dirty = false
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.build)
         let b = SkillBoard(category: category, day: app.day, records: app.records, content: app.content, draft: draft)
         ZStack {
             BigPage(theme: theme, band: Tab.build.band, title: category == "exercise" ? "Strength" : "Mobility", topInset: topInset,
@@ -160,7 +160,7 @@ struct SkillSheet: View {
     let close: () -> Void
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.build)
         GeometryReader { geo in
             ZStack(alignment: .bottom) {
                 // The scrim (#skillSheet::before): rgba(12,13,11,.35) over the page, which is blurred 6 pt.

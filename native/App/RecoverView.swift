@@ -16,7 +16,7 @@ struct RecoverView: View {
     @State private var week = false
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.recover)
         let s = app.recoverModel(peek: peek)
         let c = RecoverScreen.Chip.allCases[chip]
         GeometryReader { geo in
@@ -94,7 +94,7 @@ struct RecoverView: View {
                 .accessibilityLabel([h.title, h.figure, h.band?.label].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
                 .accessibilityAddTraits(.isHeader)
             CountUp(text: h.figure) { Text($0).studio(80, 300, tracking: -6).fixedSize().frame(height: 72) }
-                .foregroundStyle(theme.mode == .black ? theme.accent(.recover) : theme.ink)
+                .foregroundStyle(theme.title(.recover))
                 .padding(.leading, -4).padding(.top, 3.95).heroIntro(1)
                 .accessibilityHidden(true)
             if c == .charge, let g = s.gauge {

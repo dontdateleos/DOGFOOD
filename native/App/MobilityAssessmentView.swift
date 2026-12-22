@@ -23,7 +23,7 @@ struct MobilityAssessmentView: View {
     @State private var confirmLeave = false
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.build)
         let m = MobilityAssessment(day: app.day, records: app.records, content: app.content)
         let d = draft ?? m.draft
         SheetPage(theme: theme, band: Tab.build.band, title: "Mobility assessment", back: { back(m) }, swipeBack: false) {

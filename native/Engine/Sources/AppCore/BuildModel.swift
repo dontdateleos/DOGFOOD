@@ -138,6 +138,8 @@ public struct BlockPage: Equatable {
     public var heading: String
     public var weeks: [Week]
     public var focus: String
+    /// The block's sessions in order, for the ring.
+    public var ring = BlockRing()
 
     public init(day: AppDay, records: RecordBag, content: EngineContent) {
         let p = PlanBridge.planner(records, content: content, today: day.today)
@@ -159,6 +161,7 @@ public struct BlockPage: Equatable {
             return Week(label: (past ? "\u{2713} " : "") + "W\(w)", start: Day.shift(first, (w - 1) * 7), done: past,
                         now: w == pos.weekInBlock, easy: dl, small: dl ? "Easy" : nil)
         }
+        ring = BlockRing(starts: weeks.map(\.start), day: day, records: records)
     }
 }
 

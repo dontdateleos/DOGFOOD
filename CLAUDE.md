@@ -37,4 +37,5 @@ the chat ends.
   (launch screen only). Icon and launch art come from
   `tools/build-icon.mjs` and `tools/build-launch.mjs`. A side-by-side Swift build is "Uptempo β".
 - Look ("Studio"): White and Studio Black themes, Inter at thin weights, a colour band per tab, black pill
-  buttons, 22px side gutter. Short labels.
+  buttons, 22px side gutter. Short labels. Settings has Original and Double colours while the owner compares:
+  colour main buttons and big numbers with `theme.key`/`onKey`, never `ink` directly.

@@ -22,7 +22,7 @@ struct WheelPickerSheet: View {
     private let rowH: CGFloat = 44
 
     var body: some View {
-        let theme = app.theme, w = request.wheel
+        let theme = app.theme.on(.train), w = request.wheel
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(w.title).studio(30, 300, tracking: -1.5).foregroundStyle(theme.ink).accessibilityAddTraits(.isHeader)

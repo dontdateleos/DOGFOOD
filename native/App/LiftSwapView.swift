@@ -11,7 +11,7 @@ struct LiftSwapView: View {
     @State private var query = ""
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.train)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 Text(target.map { "Swap " + $0.name } ?? "Your planned lifts").studio(22, 400).padding(.bottom, 12)

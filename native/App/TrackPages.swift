@@ -57,7 +57,7 @@ private struct TrackPageBody: View {
     let topInset: CGFloat
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.track)
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 content(theme).environment(\.pageTab, bandTab)
@@ -119,7 +119,7 @@ struct PageHeader: View {
     var size: CGFloat = 46
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.track)
         VStack(alignment: .leading, spacing: 0) {
             BigPageTop(theme: theme) { app.popTrack() }
             BigPageTitle(theme: theme, title: title, subtitle: sub)
@@ -174,7 +174,7 @@ private struct HistoryListPage: View {
     let prs: Bool
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.track)
         let h = app.trackHistoryModel()
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: prs ? "PRs" : "All sessions", sub: prs ? "\(h.prRows.count) in 12 weeks" : "\(h.all.count) logged")
@@ -246,7 +246,7 @@ private struct MetricDetailPage: View {
     }
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.track)
         let d = app.model("metric:\(metric.rawValue):\(period)") { [metric, period] inp in MetricDetail(day: inp.day, records: inp.records, content: inp.content, metric: metric, period: period) }
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: d.title, sub: nil, size: 54)
@@ -261,7 +261,7 @@ private struct MetricDetailPage: View {
                         Text(big).studio(96, 300, tracking: -7.2).lineLimit(1).fixedSize()
                         if let u = d.unit { Text(u).studio(24, 400) }
                     }
-                    .foregroundStyle(theme.mode == .black ? theme.accent(pageTab) : theme.ink).frame(height: 81).padding(.leading, -4)
+                    .foregroundStyle(theme.title(pageTab)).frame(height: 81).padding(.leading, -4)
                     .accessibilityElement(children: .ignore).accessibilityLabel(big + (d.unit.map { " " + $0 } ?? ""))
                     HStack(spacing: 12) {
                         if let dl = d.delta {
@@ -433,7 +433,7 @@ private struct WorkoutPageView: View {
     let timestamp: String?
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.track)
         if let w = WorkoutPage(records: app.records, date: date, timestamp: timestamp) {
             VStack(alignment: .leading, spacing: 0) {
                 PageHeader(title: w.title, sub: w.sub)
@@ -512,7 +512,7 @@ private struct LiftPageView: View {
     let name: String
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.track)
         // Through the model cache, as the other pages: not built again on every redraw.
         let l = app.model("liftpage:\(key)|\(name)") { [key, name] inp in LiftPage(day: inp.day, records: inp.records, key: key, name: name) }
         VStack(alignment: .leading, spacing: 0) {
@@ -529,7 +529,7 @@ private struct LiftPageView: View {
                         Text(l.unit).studio(22, 400).fixedSize()
                     }
                     .fixedSize()
-                    .foregroundStyle(theme.mode == .black ? theme.accent(pageTab) : theme.ink)
+                    .foregroundStyle(theme.title(pageTab))
                     if let c = l.chip {
                         Text(c.text).studio(12, 500).foregroundStyle(c.good ? theme.paper : theme.ink)
                             .padding(.horizontal, 9).frame(height: 25)
@@ -637,7 +637,7 @@ private struct CardioPageView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.track)
         let p = app.model("cardiopage") { inp in CardioPage(day: inp.day, records: inp.records) }
         let top = max(Cardio.weekAim, p.weeks.max() ?? 0)
         VStack(alignment: .leading, spacing: 0) {
@@ -699,7 +699,7 @@ private struct LiftsPageView: View {
     @State private var query = ""
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.track)
         // Built once per change to the records, not on every key typed in the search.
         let idx = app.model("liftindex") { inp in LiftIndex(records: inp.records, content: inp.content) }
         let rows = query.trimmingCharacters(in: .whitespaces).isEmpty ? Array(idx.rows.prefix(LiftIndex.max)) : idx.search(query)
@@ -737,7 +737,7 @@ private struct BlocksPageView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.track)
         let b = app.model("blockhistory") { inp in BlockHistory(day: inp.day, records: inp.records, content: inp.content) }
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: "Blocks", sub: nil)

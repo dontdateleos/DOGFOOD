@@ -17,7 +17,7 @@ struct BuildView: View {
     @State private var barTip: Int? = nil
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.build)
         let s = app.buildModel(peek: peek)
         Group {
             switch app.buildPage {
@@ -133,8 +133,8 @@ struct BuildView: View {
     }
 
     private func tile(_ t: PlanTiles.Tile, _ theme: Theme) -> some View {
-        let fg: Color = t.dark ? theme.paper : theme.ink
-        let bg: Color = t.dark ? theme.ink : tileFill(theme)
+        let fg: Color = t.dark ? theme.onKey : theme.ink
+        let bg: Color = t.dark ? theme.key : tileFill(theme)
         return Button { openTile(t.key) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 Text(t.label.uppercased()).kicker().opacity(theme.labelOpacity)
@@ -353,7 +353,7 @@ struct BuildView: View {
                     if let u = g.unit { Text(u).studio(24, 400) }
                 }
                 .frame(height: 92)
-                .foregroundStyle(theme.mode == .black ? theme.accent(.build) : theme.ink)
+                .foregroundStyle(theme.title(.build))
                 .padding(.leading, -5).padding(.top, 8).heroIntro(1)
             } else {
                 Text("No number yet.").studio(40, 300, tracking: -1.2).foregroundStyle(theme.ink).padding(.top, 10).heroIntro(1)
@@ -520,7 +520,7 @@ struct BlockPageView: View {
     /// The week chip opened (openBlockWeek), by its place in the block.
     @State private var openWeek: Int? = nil
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.build)
         let b = BlockPage(day: app.day, records: app.records, content: app.content)
         page(b, theme)
             // The week sheet covers the tab bar, as the old app's openBlockWeek does.
@@ -541,7 +541,7 @@ struct BlockPageView: View {
     }
 
     private func page(_ b: BlockPage, _ theme: Theme) -> some View {
-        BigPage(theme: theme, band: Tab.build.band, title: "Block", topInset: topInset, back: { app.buildPage = nil }) {
+        BigPage(theme: theme, band: Tab.build.band, title: "Block", topInset: topInset, back: { app.buildPage = nil }, solid: true) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(b.heading).studio(16, 500, tracking: -0.3)
@@ -550,6 +550,13 @@ struct BlockPageView: View {
                         .buttonStyle(.studio)
                 }
                 .foregroundStyle(theme.ink)
+                if !b.ring.marks.isEmpty {
+                    BlockRingView(ring: b.ring, theme: theme, ground: theme.band(.build)).padding(.top, 26)
+                }
+                if let n = b.ring.next {
+                    Text("Next: \(String(format: "%02d", n.number)), \(n.title)").studio(17, 500, tracking: -0.17).foregroundStyle(theme.ink).padding(.top, 26)
+                    Text(n.day).studio(14, 500).foregroundStyle(theme.ink).padding(.top, 5)
+                }
                 HStack(spacing: 6) {
                     ForEach(Array(b.weeks.enumerated()), id: \.offset) { i, w in
                         // A chip opens its week (openBlockWeek).
@@ -561,11 +568,11 @@ struct BlockPageView: View {
                                 Text(w.label).studio(15, 500)
                                 if let sm = w.small { Text(sm.uppercased()).micro() }
                             }
-                            .foregroundStyle(w.now ? theme.paper : theme.ink)
+                            .foregroundStyle(w.now ? theme.onKey : theme.ink)
                             .frame(maxWidth: .infinity).frame(height: 40)
                             .background {
                                 // This week filled, an easy week dashed, the rest a hairline; all capsules.
-                                if w.now { Capsule().fill(theme.ink) }
+                                if w.now { Capsule().fill(theme.key) }
                                 else if w.easy { Capsule().strokeBorder(theme.ink.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [3, 3])) }
                                 else { Capsule().strokeBorder(theme.ink.opacity(0.4), lineWidth: 1) }
                             }
@@ -575,7 +582,7 @@ struct BlockPageView: View {
                         .accessibilityLabel("Week \(i + 1)" + (w.done ? ", done" : "") + (w.easy ? ", easy week" : "") + ". Open the week")
                     }
                 }
-                .padding(.top, 13)
+                .padding(.top, 24)
                 HStack(alignment: .top, spacing: 22) {
                     ZStack {
                         Circle().strokeBorder(theme.ink, lineWidth: 3.5).frame(width: 25, height: 25)
@@ -591,7 +598,7 @@ struct BlockPageView: View {
                 .padding(.top, 24)
                 Rectangle().fill(theme.ink.opacity(0.1)).frame(height: 1).padding(.top, 16)
             }
-            .padding(.horizontal, gutter).padding(.top, 104)
+            .padding(.horizontal, gutter).padding(.top, 34)
         }
     }
 }
@@ -604,7 +611,7 @@ struct BlockWeekSheet: View {
     let close: () -> Void
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.build)
         SheetPage(theme: theme, band: Tab.build.band, title: week.title, back: close) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 10) {
@@ -663,7 +670,7 @@ struct WeightSheetView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.build)
         SheetPage(theme: theme, band: Tab.build.band, title: "Weight", back: { app.buildPage = nil }) {
             WeighInForm { app.buildPage = nil }
         }
@@ -679,7 +686,7 @@ struct WeighInForm: View {
     var onSaved: () -> Void = {}
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.build)
         let g = WeightGuidance(day: app.day, records: app.records, content: app.content)
         let v = Double(kg.replacingOccurrences(of: ",", with: "."))
         VStack(alignment: .leading, spacing: 0) {
@@ -775,7 +782,7 @@ struct ProgramView: View {
     @State private var confirmClear = false
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.build)
         let setup = p ?? ProgramSetup(day: app.day, records: app.records, content: app.content)
         SheetPage(theme: theme, band: Tab.build.band, title: "Plan the week", back: { app.buildPage = nil },
                   scrollTo: app.programMore ? "more-end" : nil) {
@@ -1105,7 +1112,7 @@ struct GoalsView: View {
     @State private var runOften: Double?? = nil
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.build)
         let list = goals ?? Goals.board(day: app.day, records: app.records)
         SheetPage(theme: theme, band: Tab.build.band, title: "Goals", back: { back() }, scrollTo: Self.shotScroll) {
             VStack(alignment: .leading, spacing: 10) {
@@ -1357,7 +1364,7 @@ struct RunStartPanel: View {
     @Binding var often: Double??
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.build)
         let saved = RunStart.picked(app.records)
         let f = far ?? saved.far, o = often ?? saved.often
         VStack(alignment: .leading, spacing: 0) {

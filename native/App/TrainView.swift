@@ -28,7 +28,7 @@ struct TrainView: View {
     private var firstRun: Bool { !Onboarding.isSetUp(app.records) }
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.train)
         let s = TrainScreen(app.today)
         ScrollViewReader { proxy in
         ScrollView {
@@ -567,42 +567,21 @@ struct TrainView: View {
 
     private func weekView(_ w: TrainWeek, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("TRAINING \u{00B7} THIS WEEK").studio(11, 500, tracking: 1.32)
-                if w.isEmpty {
-                    Text(EmptyText.trainWeek.title).studio(40, 300, tracking: -1.2).padding(.top, 10)
-                    Text(EmptyText.trainWeek.line).studio(14, 500).opacity(0.88).padding(.top, 12)
-                    Text(w.streak).studio(14, 500).opacity(0.88).padding(.top, 6)
-                } else {
-                    HStack(alignment: .lastTextBaseline, spacing: 8) {
-                        Text("\(w.sets)").studio(132, 200, tracking: -7.9).fixedSize()
-                            .foregroundStyle(theme.mode == .black ? theme.accent(.train) : theme.ink)
-                        Text("sets").studio(22, 400, tracking: -0.22).foregroundStyle(theme.mode == .black ? theme.accent(.train) : theme.ink)
+            if w.cards.isEmpty { weekFigures(w, theme) } else {
+                HStack(spacing: 4) {
+                    Text("\(w.workouts) OF \(max(w.planned, w.workouts)) SESSIONS THIS WEEK").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
+                    Spacer()
+                    ForEach(0..<max(w.planned, w.workouts), id: \.self) { q in
+                        Rectangle().fill(q < w.workouts ? theme.key : theme.ink.opacity(0.22)).frame(width: 13, height: 11)
                     }
-                    .frame(height: 106).padding(.leading, -6).padding(.top, 8)
-                    .accessibilityElement(children: .ignore).accessibilityLabel("\(w.sets) sets this week")
-                    Text(w.insight).studio(14, 500).opacity(0.88).padding(.top, 13)
-                    // The training streak (moved from Recover).
-                    Text(w.streak).studio(14, 500).opacity(0.88).padding(.top, 6)
-                    Text("SETS \u{00B7} LAST 14 DAYS").studio(11, 500, tracking: 1.32).opacity(0.7).padding(.top, 29)
-                    let hi = max(1, w.bars.max() ?? 1), H: CGFloat = 113
-                    HStack(alignment: .bottom, spacing: 3.2) {
-                        ForEach(w.bars.indices, id: \.self) { i in
-                            Rectangle().fill(i == w.bars.count - 1 ? Tab.train.band : theme.ink)
-                                .frame(height: max(3, CGFloat(w.bars[i]) / CGFloat(hi) * H))
-                                .frame(maxWidth: .infinity)
-                        }
-                    }
-                    .frame(height: H, alignment: .bottom).padding(.top, 11)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Sets, last 14 days: " + w.bars.map(String.init).joined(separator: ", ") + ". Today is the last.")
                 }
+                .accessibilityElement(children: .ignore).accessibilityLabel("\(w.workouts) of \(max(w.planned, w.workouts)) sessions this week")
+                .padding(.horizontal, gutter).padding(.top, 25)
+                WeekCards(week: w, theme: theme).padding(.top, 22)
             }
-            .foregroundStyle(theme.ink)
-            .padding(.horizontal, gutter).padding(.top, 25)
 
             Text("Tap a day to change it").studio(20, 300, tracking: -0.3).foregroundStyle(theme.ink)
-                .padding(.horizontal, gutter).padding(.top, 58)
+                .padding(.horizontal, gutter).padding(.top, w.cards.isEmpty ? 58 : 34)
             HStack(spacing: 0) {
                 ForEach(w.days, id: \.date) { d in
                     VStack(spacing: 10) {
@@ -694,7 +673,45 @@ struct TrainView: View {
                 .accessibilityAddTraits(.isButton)
             }
             .padding(.horizontal, gutter).padding(.top, 40)
+            if !w.cards.isEmpty { weekFigures(w, theme).padding(.top, 30) }
         }
+    }
+
+    /// The week's sets, the line under them, the streak and the last 14 days as bars.
+    private func weekFigures(_ w: TrainWeek, _ theme: Theme) -> some View {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("TRAINING \u{00B7} THIS WEEK").studio(11, 500, tracking: 1.32)
+                if w.isEmpty {
+                    Text(EmptyText.trainWeek.title).studio(40, 300, tracking: -1.2).padding(.top, 10)
+                    Text(EmptyText.trainWeek.line).studio(14, 500).opacity(0.88).padding(.top, 12)
+                    Text(w.streak).studio(14, 500).opacity(0.88).padding(.top, 6)
+                } else {
+                    HStack(alignment: .lastTextBaseline, spacing: 8) {
+                        Text("\(w.sets)").studio(132, 200, tracking: -7.9).fixedSize()
+                            .foregroundStyle(theme.title(.train))
+                        Text("sets").studio(22, 400, tracking: -0.22).foregroundStyle(theme.title(.train))
+                    }
+                    .frame(height: 106).padding(.leading, -6).padding(.top, 8)
+                    .accessibilityElement(children: .ignore).accessibilityLabel("\(w.sets) sets this week")
+                    Text(w.insight).studio(14, 500).opacity(0.88).padding(.top, 13)
+                    // The training streak (moved from Recover).
+                    Text(w.streak).studio(14, 500).opacity(0.88).padding(.top, 6)
+                    Text("SETS \u{00B7} LAST 14 DAYS").studio(11, 500, tracking: 1.32).opacity(0.7).padding(.top, 29)
+                    let hi = max(1, w.bars.max() ?? 1), H: CGFloat = 113
+                    HStack(alignment: .bottom, spacing: 3.2) {
+                        ForEach(w.bars.indices, id: \.self) { i in
+                            Rectangle().fill(i == w.bars.count - 1 ? Tab.train.band : theme.ink)
+                                .frame(height: max(3, CGFloat(w.bars[i]) / CGFloat(hi) * H))
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .frame(height: H, alignment: .bottom).padding(.top, 11)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Sets, last 14 days: " + w.bars.map(String.init).joined(separator: ", ") + ". Today is the last.")
+                }
+            }
+            .foregroundStyle(theme.ink)
+            .padding(.horizontal, gutter).padding(.top, 25)
     }
 
     /// A day on the week strip as VoiceOver says it: "Tue, today, strength planned, score 82".
@@ -721,11 +738,11 @@ struct TrainView: View {
                         TypeIcon(type: type).frame(width: 18, height: 18)
                         Text(label).studio(15, 500)
                     }
-                    .foregroundStyle(on ? theme.paper : theme.ink)
+                    .foregroundStyle(on ? theme.onKey : theme.ink)
                     .padding(.horizontal, 14)
                     .frame(height: 40)
-                    .background(Capsule().fill(on ? theme.ink : .clear))
-                    .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
+                    .background(Capsule().fill(on ? theme.key : .clear))
+                    .overlay(Capsule().strokeBorder(on ? theme.key : theme.line, lineWidth: 1))
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.studio)

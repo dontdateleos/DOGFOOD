@@ -340,6 +340,8 @@ public enum RunStart {
 public struct ShareCard: Equatable {
     public var seed: Int, amp: Double
     public var label: String, big: String, lines: [String]
+    /// Set by `stamped`: which colours it wears, the sessions logged so far, the day.
+    public var kind = "strength", number = 0, date = ""
 
     /// Week in review's: "Week of 8 Jun", the sessions, the bests, km and tonnes.
     public static func week(_ m: ReviewPage) -> ShareCard {

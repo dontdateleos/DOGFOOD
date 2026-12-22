@@ -68,7 +68,7 @@ struct LogSheetView: View {
     @State private var flow = StretchFlow(auto: UserDefaults.standard.string(forKey: "flow:auto") != "off")
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.train)
         GeometryReader { geo in
             ZStack(alignment: .bottom) {
                 theme.paper.ignoresSafeArea()

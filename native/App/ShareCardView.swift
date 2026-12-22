@@ -4,15 +4,19 @@ import UniformTypeIdentifiers
 import AppCore
 
 /* The share card (stShareCard), drawn as the old app's canvas draws it: 1080 x 1350, paper, the
-   contour lines of the card's seed at 40% (the field sampled 700 deep, scaled from 300 wide), the
-   label in spaced capitals, the big words light and as large as fit, up to four lines under them,
-   and the mark with UPTEMPO at the bottom left. Share hands the PNG to the share sheet. */
+   contour lines of the card's seed (the field sampled 700 deep, scaled from 300 wide); laid out as
+   a gig poster: the session's number in the corner, the label opposite, the big words or figure
+   light and as large as fit, the lines under them, and UPTEMPO with the day under a dashed line.
+   Share hands the PNG to the share sheet. */
 enum ShareCardArt {
     static let W: CGFloat = 1080, H: CGFloat = 1350
 
-    @MainActor static func png(_ c: ShareCard, black: Bool) -> Data? {
-        let paper = UIColor(hex: black ? 0x0C0C0C : 0xE9E7E2), ink = UIColor(hex: black ? 0xEFECE4 : 0x111111)
-        let dim = UIColor(hex: black ? 0xA8A49A : 0x6B6860)
+    /// Double: the kind's bright pair (Black swaps the two). Original: ink on paper, the corner in the band colour.
+    @MainActor static func png(_ c: ShareCard, theme: Theme) -> Data? {
+        let tab: Tab = c.kind == "best" ? .train : c.kind == "mobility" ? .recover : c.kind == "run" || c.kind == "cardio" ? .build : .fuel
+        let pair = theme.moment(tab)
+        let paper = UIColor(theme.double ? pair.ground : theme.paper), ink = UIColor(theme.double ? pair.words : theme.ink)
+        let chip = UIColor(theme.double ? (tab == .build ? Tab.fuel.band : Tab.build.band) : tab.band)
         let fmt = UIGraphicsImageRendererFormat(); fmt.scale = 1; fmt.opaque = true
         let img = UIGraphicsImageRenderer(size: CGSize(width: W, height: H), format: fmt).image { r in
             let g = r.cgContext
@@ -20,28 +24,54 @@ enum ShareCardArt {
             // The lines: every level of the field, in the 300-wide space scaled to the card.
             let k = W / 300
             g.saveGState(); g.scaleBy(x: k, y: k)
-            g.setStrokeColor(ink.withAlphaComponent(0.4).cgColor); g.setLineWidth(3 / k)
+            g.setStrokeColor(ink.withAlphaComponent(0.3).cgColor); g.setLineWidth(3 / k)
             for l in Contours.levels(seed: c.seed, amp: c.amp, height: 700) { g.addPath(l.cgPath) }
             g.strokePath(); g.restoreGState()
-            text(c.label.uppercased(), font("Inter-Medium", 30), ink, kern: 4, x: 80, baseline: 130)
-            // The big words: from 190 down by 6 until every line fits 920 wide (measured, as the
-            // canvas does, with the label's 4 px spacing still set).
-            let big = c.big.components(separatedBy: "\n")
-            var size: CGFloat = 190
-            while size > 64 {
-                let f = font("Inter-Light", size)
-                if big.allSatisfy({ width($0, f, kern: 4) <= W - 160 }) { break }
-                size -= 6
+            // The corner: how many sessions have been logged. The label opposite.
+            if c.number > 0 {
+                let f = font("Inter-Medium", 64), s = "\(c.number)", w = max(196, width(s, f, kern: 0) + 96)
+                chip.setFill(); g.fill(CGRect(x: 0, y: 0, width: w, height: 176))
+                text(s, f, UIColor(hex: 0x111111), kern: 0, x: (w - width(s, f, kern: 0)) / 2, baseline: 111)
             }
-            var y: CGFloat = 620
-            for t in big { text(t, font("Inter-Light", size), ink, kern: -size * 0.04, x: 80, baseline: y); y += size * 1.02 }
-            y += 40
-            for t in c.lines.prefix(4) { text(t, font("Inter-Regular", 44), ink.withAlphaComponent(0.85), kern: 0, x: 80, baseline: y); y += 64 }
-            // The mark and the name, bottom left.
-            // The contour mark 96 tall (lines 4 px), its foot where the old mark's was.
-            let mark = LogoMark().path(in: CGRect(x: 80, y: H - 233, width: 96 * 965.3 / 812.4, height: 96))
-            g.addPath(mark.cgPath); g.setFillColor(ink.cgColor); g.fillPath()
-            text("UPTEMPO", font("Inter-Medium", 30), dim, kern: 4, x: 80, baseline: H - 80)
+            let label = c.label.uppercased(), lf = font("Inter-Medium", 38)
+            text(label, lf, ink, kern: 4.6, x: W - 64 - width(label, lf, kern: 4.6), baseline: 100)
+            // A lift's new best leads with its figure: "Back Squat 107.5 kg × 5" is the name, then the number.
+            var head = c.big.components(separatedBy: "\n"), figure: String? = nil
+            if c.label == "New best", let at = c.big.range(of: #"\d[\d.,]*"#, options: .regularExpression) {
+                head = [String(c.big[..<at.lowerBound]).trimmingCharacters(in: .whitespaces)].filter { !$0.isEmpty }
+                figure = String(c.big[at])
+                head.append(String(c.big[at.upperBound...]).trimmingCharacters(in: .whitespaces))
+            }
+            func fit(_ s: [String], _ from: CGFloat, _ least: CGFloat, _ tight: CGFloat) -> CGFloat {
+                var size = from
+                while size > least, !s.allSatisfy({ width($0, font("Inter-Light", size), kern: -size * tight) <= W - 128 }) { size -= 6 }
+                return size
+            }
+            if let figure {
+                let name = head.count > 1 ? [head[0]] : [], tail = head.last ?? ""
+                let a = fit(name, 180, 64, 0.05), b = fit([figure], 400, 120, 0.06)
+                for t in name { text(t, font("Inter-Light", a), ink, kern: -a * 0.05, x: 60, baseline: 420) }
+                text(figure, font("Inter-Light", b), ink, kern: -b * 0.06, x: 46, baseline: 860)
+                text(tail, font("Inter-Medium", 50), ink, kern: 0, x: 64, baseline: 960)
+            } else {
+                let a = fit(head, 230, 64, 0.05)
+                var y: CGFloat = 480
+                for t in head { text(t, font("Inter-Light", a), ink, kern: -a * 0.05, x: 60, baseline: y); y += a * 1.02 }
+            }
+            var y: CGFloat = figure == nil ? 1130 - CGFloat(min(c.lines.count, 4) - 1) * 62 : 1040
+            for t in c.lines.prefix(figure == nil ? 4 : 2) { text(t, font("Inter-Medium", 44), ink, kern: 0, x: 64, baseline: y); y += 62 }
+            // Under the dashed line: the mark and the name, the day at the right.
+            g.saveGState()
+            g.setStrokeColor(ink.withAlphaComponent(0.7).cgColor); g.setLineWidth(3); g.setLineDash(phase: 0, lengths: [10, 10])
+            g.move(to: CGPoint(x: 0, y: 1190)); g.addLine(to: CGPoint(x: W, y: 1190)); g.strokePath()
+            g.restoreGState()
+            g.addPath(LogoMark().path(in: CGRect(x: 64, y: 1236, width: 68 * 965.3 / 812.4, height: 68)).cgPath); g.setFillColor(ink.cgColor); g.fillPath()
+            text("UPTEMPO", font("Inter-Medium", 36), ink, kern: 5, x: 166, baseline: 1284)
+            // The week's card says its week at the top already.
+            if c.seed != 3 {
+                let df = font("Inter-Medium", 38)
+                text(c.date, df, ink, kern: 0, x: W - 64 - width(c.date, df, kern: 0), baseline: 1284)
+            }
         }
         return img.pngData()
     }
@@ -65,24 +95,29 @@ private extension UIColor {
 /// What ShareLink hands over: the card, drawn when the share sheet asks for it.
 struct ShareCardItem: Transferable {
     let card: ShareCard
-    let black: Bool
+    let theme: Theme
+    let day: AppDay
+    let records: RecordBag
+    @MainActor init(card: ShareCard, app: AppModel) {
+        self.card = card; theme = app.theme; day = app.day; records = app.records
+    }
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .png) { item in
-            guard let d = await ShareCardArt.png(item.card, black: item.black) else { throw CocoaError(.fileWriteUnknown) }
+            guard let d = await ShareCardArt.png(item.card.stamped(day: item.day, records: item.records), theme: item.theme) else { throw CocoaError(.fileWriteUnknown) }
             return d
         }
         .suggestedFileName("uptempo.png")
     }
 }
 
-/// -PMScreen sharecard / sharecardbest: the card itself, full width at the top, to compare with
+/// -PMScreen sharecard / sharebest: the card itself, full width at the top, to compare with
 /// the old app's canvas.
 struct ShareCardPreview: View {
     @Environment(AppModel.self) private var app
     let card: ShareCard
     var body: some View {
         VStack(spacing: 0) {
-            if let d = ShareCardArt.png(card, black: app.theme.mode == .black), let ui = UIImage(data: d) {
+            if let d = ShareCardArt.png(card.stamped(day: app.day, records: app.records), theme: app.theme), let ui = UIImage(data: d) {
                 Image(uiImage: ui).resizable().aspectRatio(contentMode: .fit).frame(maxWidth: 390)
             }
             Spacer(minLength: 0)

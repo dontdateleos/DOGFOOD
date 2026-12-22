@@ -14,7 +14,7 @@ struct FuelView: View {
     @State private var more = false
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.fuel)
         let s = app.fuelModel(peek: peek)
         let hydra = app.fuelChip == 1
         let chip = Binding(get: { app.fuelChip }, set: { app.fuelChip = $0 })

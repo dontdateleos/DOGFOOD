@@ -19,6 +19,8 @@ public struct TrainWeek: Equatable {
     public var sessions: Int
     public var bars: [Int]
     public var days: [Day]
+    /// A card a session (SessionCards.swift).
+    public var cards: [Session]
     public var workouts: Int
     public var planned: Int
     public var done: Int
@@ -76,6 +78,7 @@ public struct TrainWeek: Equatable {
             out.append(Day(date: d, name: names[i], state: state, kinds: programmed || !b.isEmpty ? kinds : [], today: d == t, score: score))
         }
         days = out; planned = pl; done = dn
+        cards = Session.list(dates, day: day, records: records, content: content)
         streak = RecoverScreen.trainStreakLine(records, day)
 
         var n = 0, mins = 0.0, ss = 0.0

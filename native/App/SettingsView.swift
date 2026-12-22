@@ -43,7 +43,7 @@ struct SettingsView: View {
     @State private var signingIn = false
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.build)
         let page = app.settingsPath.last ?? ""
         let s = SettingsScreen(records: app.records)
         Group {

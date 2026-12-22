@@ -31,7 +31,7 @@ struct QuickLogSheet: View {
 
     var body: some View {
         @Bindable var app = app
-        let theme = app.theme
+        let theme = app.theme.on(.train)
         ZStack {
             StudioSheetFrame(title: "Quick log", gap: 60, titleSize: 30, close: { typing = false; close() }) {
                 ScrollView {
