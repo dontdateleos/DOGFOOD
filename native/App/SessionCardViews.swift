@@ -2,8 +2,8 @@ import SwiftUI
 import AppCore
 
 /* Sessions as cards: the week's, swiped side by side (Train › Week); the last three stacked
-   (Progress › History); and the block as a ring of numbered sessions (Plan › Block). The cards
-   wear Theme.card's two colours; the ring keeps the page's. */
+   (Progress › History); and the block as a ring of numbered sessions (Plan › Block). Plain
+   tiles, the one that matters now in ink (Theme.card). */
 
 /// One session of the week: its number in the corner, the day, a big light title, the figures, then
 /// what a tap does under a dashed line.
@@ -11,6 +11,7 @@ private struct WeekCard: View {
     let card: TrainWeek.Session
     let number: Int
     let theme: Theme
+    let lead: Bool
     static let size = CGSize(width: 250, height: 340)
 
     private var action: String {
@@ -23,11 +24,10 @@ private struct WeekCard: View {
     }
 
     var body: some View {
-        let c = theme.card(card.kind)
+        let c = theme.card(lead: lead)
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
-                Text(String(format: "%02d", number)).studio(17, 500).foregroundStyle(Color(hex: 0x111111))
-                    .frame(width: 44, height: 40).background(c.chip)
+                Text(String(format: "%02d", number)).studio(17, 500).padding(.leading, 16).padding(.top, 11)
                 Spacer()
                 Text(card.day).studio(12, 500, tracking: 1.44).padding(.top, 13).padding(.trailing, 16)
             }
@@ -82,7 +82,7 @@ struct WeekCards: View {
                 HStack(spacing: 14) {
                     ForEach(week.cards.indices, id: \.self) { i in
                         let c = week.cards[i]
-                        Button { open(c) } label: { WeekCard(card: c, number: i + 1, theme: theme) }
+                        Button { open(c) } label: { WeekCard(card: c, number: i + 1, theme: theme, lead: i == week.openCard) }
                             .buttonStyle(.studio)
                             .scrollTransition(.interactive, axis: .horizontal) { v, phase in
                                 v.scaleEffect(reduce ? 1 : 1 - 0.12 * min(1, abs(phase.value)))
@@ -158,7 +158,7 @@ struct SessionStack: View {
     }
 
     private func card(_ w: TrackHistory.Workout, front: Bool) -> some View {
-        let c = theme.card(w.type)
+        let c = theme.card(lead: front)
         let parts = w.sub.components(separatedBy: " \u{00B7} ")
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -179,7 +179,10 @@ struct SessionStack: View {
         .foregroundStyle(c.words)
         .padding(.horizontal, 18).padding(.bottom, front ? 20 : 0)
         .frame(maxWidth: .infinity).frame(height: front ? tall : 100, alignment: .top)
-        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(c.ground))
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+            shape.fill(c.ground).overlay { if !front { shape.strokeBorder(theme.line, lineWidth: 1) } }
+        }
         .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 }

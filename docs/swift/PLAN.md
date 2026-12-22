@@ -905,7 +905,7 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-22: Moment screens (owner's picks): a new best after saving (two people cheering, then the Session done page), Fuel the first time the app opens after 8 pm, Sleep score the first time in the morning. Black cut-out pictures on the tab's colour, once a day, off in Settings › Appearance (`settings:moments`). Rules and words in `Moment.swift`, art from `tools/moment-art.py`. A push with `[shot name name]` in its message shoots only those screens.
 - 2026-12-22: Two colours on the loud ones only (owner's call, after trying them on every screen):
   New best, Fuel, Sleep, Session done and the share card wear bright pairs, swapped in Black
-  (`Theme.moment`); session cards wear two a kind (`Theme.card`). Everything else is as it was. New:
+  (`Theme.moment`). Session cards are plain tiles, the current one in ink. Everything else is as it was. New:
   the week as cards (Train › Week), the block as a ring of numbered sessions, the last three sessions
   stacked (History), the share card as a poster (SessionCards.swift, SessionCardViews.swift). The
   tap check failed once because the morning Sleep

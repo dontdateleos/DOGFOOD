@@ -36,17 +36,11 @@ struct Theme: Equatable {
     /// The big title or number on the band: ink in White, the band colour in Black.
     func title(_ tab: Tab) -> Color { mode == .white ? ink : tab.band }
 
-    /// The loud ones wear two colours; every other screen keeps one and ink. A session card (the
-    /// week's, the stack in History): two colours a kind, the same in both themes.
-    struct Card { var ground: Color, words: Color, chip: Color }
-    func card(_ kind: String) -> Card {
-        switch kind {
-        case "run", "cardio": return Card(ground: Tab.build.band, words: Color(hex: 0x0F2BE0), chip: Tab.fuel.band)
-        case "mobility": return Card(ground: Tab.recover.band, words: Color(hex: 0x1A1FD6), chip: Tab.build.band)
-        default: return Card(ground: Tab.fuel.band, words: Color(hex: 0x5A0FC0), chip: Tab.recover.band)
-        }
+    /// A session card (the week's, the stack in History): the one that matters now in ink, the rest plain tiles.
+    func card(lead: Bool) -> (ground: Color, words: Color) {
+        lead ? (ink, paper) : (mode == .white ? Color.white : Color(hex: 0x1A1A1A), ink)
     }
-    /// The full-screen moments, Session done and the share card: a bright ground with a strong second colour; Black swaps the two.
+    /// The only two-colour screens: the full-screen moments, Session done and the share card: a bright ground with a strong second colour; Black swaps the two.
     func moment(_ tab: Tab) -> (ground: Color, words: Color) {
         let strong: Color = tab == .fuel ? Color(hex: 0x5A0FC0) : tab == .recover ? Color(hex: 0x1A1FD6) : Color(hex: 0x2A12C8)
         return mode == .white ? (tab.band, strong) : (strong, tab.band)

@@ -38,4 +38,4 @@ the chat ends.
   `tools/build-icon.mjs` and `tools/build-launch.mjs`. A side-by-side Swift build is "Uptempo β".
 - Look ("Studio"): White and Studio Black themes, Inter at thin weights, a colour band per tab, black pill
   buttons, 22px side gutter. Short labels. Two colours only on the
-  loud ones (New best, Fuel, Sleep, Session done, session cards, share card): `Theme.card`, `Theme.moment`.
+  loud ones (New best, Fuel, Sleep, Session done, share card): `Theme.moment`.
