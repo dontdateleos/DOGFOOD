@@ -903,3 +903,8 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   `tools/asc-shots.mjs` puts `docs/appstore/shots/*-6.9.png` on the version being prepared (replacing that set
   only) and `.github/workflows/store-shots.yml` runs it on a push whose message contains [store-shots].
   Screenshots only; nothing was submitted for review and no build was uploaded.
+- 2026-12-22 (prices): annual set to **A$80.00** (monthly stays A$10.00; 33% off, A$6.67 a month), after
+  comparing planners that discount the year by about half. Same files as the 21 Dec price entry. When the
+  products are created in App Store Connect, confirm A$10.00 and A$80.00 exist as Australian price points
+  (else A$9.99 and A$79.99). The description and review notes already in App Store Connect were typed on
+  21 Dec with the first prices and need the new ones. Not shipped.

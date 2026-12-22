@@ -8,7 +8,7 @@ One auto-renewable subscription group, **"Uptempo"**, priced from the **Australi
 | Plan | Product ID | Price | Free trial (introductory offer) |
 |---|---|---|---|
 | Monthly | `com.touringgroup.dogfood.monthly` | A$10.00 | 7 days ("1 week") |
-| Annual | `com.touringgroup.dogfood.annual` | A$100.00 (A$8.33/mo, save 16%) | 14 days ("2 weeks") |
+| Annual | `com.touringgroup.dogfood.annual` | A$80.00 (A$6.67/mo, save 33%) | 14 days ("2 weeks") |
 
 - Annual is pre-selected on the paywall with its saving, worked out from the real local prices
   (other countries' prices are Apple's equivalents, not exactly 33% apart).
@@ -77,7 +77,7 @@ One auto-renewable subscription group, **"Uptempo"**, priced from the **Australi
    `com.touringgroup.dogfood.monthly`, duration 1 month; price: base country Australia,
    A$10.00 (let Apple set the others); localisation (display name, description); review
    screenshot of the paywall. **Introductory offer:** all countries, free, 1 week.
-4. **Annual:** "Uptempo Annual", `com.touringgroup.dogfood.annual`, 1 year, A$100.00;
+4. **Annual:** "Uptempo Annual", `com.touringgroup.dogfood.annual`, 1 year, A$80.00;
    same localisation and screenshot. **Introductory offer:** free, 2 weeks.
 5. Put **Annual at level 1** and Monthly at level 2 in the group (higher level = higher tier;
    switching between them is then an upgrade/downgrade with no double billing).

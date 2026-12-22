@@ -61,7 +61,7 @@ built into iOS is exempt, so no export documents are needed.
 ## Subscription
 
 - The whole app is paid by subscription, with a free trial; there is no free version and no
-  separate tier. Uptempo subscription: A$10.00/month with a 7-day free trial, or A$100.00/year with a 14-day free trial. Auto-renews; manage or cancel in App Store settings.
+  separate tier. Uptempo subscription: A$10.00/month with a 7-day free trial, or A$80.00/year with a 14-day free trial. Auto-renews; manage or cancel in App Store settings.
 - Auto-renewable subscriptions in one group, made and handled by Apple through StoreKit; the app
   stores no payment details. The paywall shows the trial length, the price it renews at and how
   often, that it renews automatically and how to cancel, above the button; under it Restore
