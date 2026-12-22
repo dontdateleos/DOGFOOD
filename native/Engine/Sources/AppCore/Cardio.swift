@@ -60,15 +60,28 @@ public enum Cardio {
     }
 
     /* THE WEEK'S MINUTES, against the health guideline (WHO 2020: 150 to 300 minutes of moderate
-       activity a week, or half that of vigorous): a vigorous minute (6 METs or more) counts double.
-       Runs, cardio logged here, and rides, swims, walks and classes a watch recorded, which count once. */
+       activity a week, or half that of vigorous): a vigorous minute counts double. Vigorous is 6 METs
+       or more for a session logged here, and by heart rate for one only a watch saw: 60% of the way
+       from resting to maximum, or 77% of maximum with no resting rate (ACSM); with no heart rate it
+       counts once. Runs count double unless they were mostly walking. */
     public static let weekAim = 150.0, weekTop = 300.0
     static let watchKinds: Set<String> = ["cycle", "swim", "cardio", "conditioning", "walk"]
+    /// Slower than this is a walk with some jogging in it (6.4 km/h is where jogging reaches 6 METs).
+    static let walkingPace = 9.4
+    static let vigorousReserve = 0.6, vigorousOfMax = 0.77
 
+    static func runMinutes(_ minutes: Double?, _ km: Double?) -> Double {
+        let m = max(0, minutes ?? 0), d = max(0, km ?? 0)
+        if m > 0, d > 0, m / d > walkingPace { return m }
+        return 2 * (m > 0 ? m : d * 6)
+    }
     /// One session's minutes toward the guideline.
     static func counted(_ s: JSONObject) -> Double {
         let m = max(0, s.number("durationMin") ?? 0)
-        if s.string("type") == "run" { return 2 * (m > 0 ? m : (s.number("distanceKm") ?? 0) * 6) }
+        if s.string("type") == "run" {
+            if s.bool("walkRun") == true, s.number("distanceKm") ?? 0 <= 0 { return m }
+            return runMinutes(s.number("durationMin"), s.number("distanceKm"))
+        }
         guard isCardio(s) else { return 0 }
         let k = CardioKind.of(s.string("machine")), easy = min(m, (s.number("warmMin") ?? 0) + (s.number("coolMin") ?? 0))
         return (m - easy) * (k.met(s.string("effort") ?? "steady") >= 6 ? 2 : 1) + easy * (k.met[0] >= 6 ? 2 : 1)
@@ -77,17 +90,32 @@ public enum Cardio {
     public static func weeks(_ records: RecordBag, today t: String, n: Int) -> [Double] {
         var out = Array(repeating: 0.0, count: n)
         func add(_ d: String, _ m: Double) { let ago = Day.between(d, t); if ago >= 0, ago < 7 * n { out[n - 1 - ago / 7] += m } }
-        var hand = Set<String>()
+        var hand: [String: [Session]] = [:], ran = Set<String>()
         for k in records.keys(prefix: "training:") {
             guard let s = records.object(k), let d = s.string("date"), !d.isEmpty else { continue }
-            if isCardio(s) { hand.insert(d) }
+            if isCardio(s), let x = records.decode(k, as: Session.self) { hand[d, default: []].append(x) }
+            if s.string("type") == "run" { ran.insert(d) }
             add(d, counted(s))
         }
-        for i in 0..<(7 * n) {
-            let d = Day.shift(t, -i)
-            // A day with cardio logged here is read from here: the watch most likely saw the same session.
-            if hand.contains(d) { continue }
-            for w in records.object("entry:\(d)")?.objects("appleWorkouts") ?? [] where watchKinds.contains(w.string("kind") ?? "") { add(d, max(0, w.number("durationMin") ?? 0)) }
+        let days = (0..<(7 * n)).map { Day.shift(t, -$0) }
+        let entries = days.map { d -> SignalEntry? in records.decode("entry:\(d)") }
+        let maxHR: Double = {
+            guard let y = records.string("settings:birthYear").flatMap({ Double($0.trimmingCharacters(in: .whitespaces)) }), let now = Double(t.prefix(4)), now - y > 10, now - y < 100 else { return 190 }
+            return 208 - 0.7 * (now - y)
+        }()
+        let rest = JS.median(entries.prefix(30).compactMap { $0?.restingHR }.filter { $0 > 30 })
+        func hard(_ hr: Double?) -> Bool {
+            guard let hr, hr > 0 else { return false }
+            return hr >= (rest.map { $0 + vigorousReserve * (maxHR - $0) } ?? vigorousOfMax * maxHR)
+        }
+        for (d, e) in zip(days, entries) {
+            guard let e else { continue }
+            // Only the watch's own copy of a session logged here is left out, not the day's others.
+            let all = e.appleWorkouts ?? [], copies = Signal.cardioCopies(all, of: hand[d] ?? [])
+            for (k, w) in all.enumerated() where !copies.contains(k) && watchKinds.contains(w.kind ?? "") {
+                add(d, max(0, w.durationMin ?? 0) * (hard(w.avgHR) ? 2 : 1))
+            }
+            if !ran.contains(d) { for r in e.appleRuns ?? [] { add(d, runMinutes(r.durationMin, r.distanceKm)) } }
         }
         return out.map { JS.round($0) }
     }

@@ -153,27 +153,47 @@ public enum AutoAdjust {
         return ch.isEmpty ? nil : (ch, d.string("runType") ?? "")
     }
 
-    /// decideRunLoadCut: the seven days to today against the larger of last week and the four-week
-    /// average; over +30%, today's run comes down to what keeps the week at +30%, never below half or 2 km.
-    static func runLoadCut(weeks: [Double], past6: Double, planned: Double) -> Double? {
-        let w1 = weeks.first ?? 0
-        if !(w1 > 0) || !(planned > 0) { return nil }
-        let mean = weeks.prefix(4).reduce(0, +) / Double(max(1, min(4, weeks.count)))
+    /// decideRunLoadCut: today's run comes down to what keeps the seven days to today within 30% of
+    /// the larger of last week and the four-week average, and within 10% of your longest run of the
+    /// last 30 days: one run past that carried about twice the injuries (Frandsen 2025, 5,205
+    /// runners). Never below half or 2 km. `longest`: nil with too few runs to judge by.
+    static func runLoadCut(weeks: [Double], past6: Double, planned: Double, longest: Double? = nil) -> Double? {
+        guard planned > 0 else { return nil }
+        let four = weeks.prefix(4), mean = four.reduce(0, +) / Double(max(1, four.count)), w1 = weeks.first ?? 0
         let base = max(w1, mean)
-        if past6 + planned <= base * 1.3 { return nil }
+        // After a week off the average stands in, when two of the four weeks had running.
+        let known = w1 > 0 || four.filter { $0 > 0 }.count >= 2
+        var room = Double.infinity
+        if known, past6 + planned > base * 1.3 { room = base * 1.3 - past6 }
+        if let l = longest, l > 0, planned > l * longRunStep { room = min(room, l * longRunStep) }
+        guard room < planned else { return nil }
         let half = { (x: Double) in JS.round(x * 2) / 2 }
         let floor = max(2, half(planned * 0.5))
-        let km = min(planned, max(floor, half(base * 1.3 - past6)))
+        let km = min(planned, max(floor, half(room)))
         return km <= planned - 0.5 ? km : nil
     }
-    static func runLoadInputs(_ records: RecordBag, today: String) -> (past6: Double, weeks: [Double]) {
-        var past6 = 0.0, weeks = [0.0, 0, 0, 0]
-        for k in records.keys(prefix: "training:") {
-            guard let s = records.object(k), s.string("type") == "run", let km = s.number("distanceKm"), km > 0, let d = s.string("date"), d < today else { continue }
+    static let longRunStep = 1.1, longRunMinRuns = 4
+    /// The running behind the check: the six days before today, the four weeks before them, and the
+    /// longest run of the last 30 days when there were at least four. A run only the watch saw counts
+    /// on a day with none logged.
+    static func runLoadInputs(_ records: RecordBag, today: String) -> (past6: Double, weeks: [Double], longest: Double?) {
+        var past6 = 0.0, weeks = [0.0, 0, 0, 0], month: [Double] = [], logged = Set<String>()
+        func add(_ d: String, _ km: Double) {
             let n = Day.between(d, today)
             if n >= 1 && n <= 6 { past6 += km } else if n >= 7 && n <= 34 { weeks[(n - 7) / 7] += km }
+            if n >= 1 && n <= 30 { month.append(km) }
         }
-        return (past6, weeks)
+        for k in records.keys(prefix: "training:") {
+            guard let s = records.object(k), s.string("type") == "run", let d = s.string("date"), d < today else { continue }
+            logged.insert(d)
+            if let km = s.number("distanceKm"), km > 0 { add(d, km) }
+        }
+        for i in 1...34 {
+            let d = Day.shift(today, -i)
+            if logged.contains(d) { continue }
+            for r in records.object("entry:\(d)")?.objects("appleRuns") ?? [] { if let km = r.number("distanceKm"), km > 0 { add(d, km) } }
+        }
+        return (past6, weeks, month.count >= longRunMinRuns ? month.max() : nil)
     }
     static func shorten(_ w: inout Work, slot: String, km: Double) -> [JSONValue]? {
         guard let b = w.block(w.today, slot), b.string("type") == "run", let d = b.object("details"), let was = d.number("distanceKm"), was > 0 else { return nil }
@@ -255,13 +275,13 @@ public enum AutoAdjust {
             // 3. the week's running has jumped
             if let run = runs.first(where: { r in
                 guard let d = r.block.object("details") else { return false }
-                return (d.number("distanceKm") ?? 0) > 0 && d.bool("walkRun") != true && d.string("runType") != "race" }) {
+                return (d.number("distanceKm") ?? 0) > 0 && d.bool("walkRun") != true && d.string("runType") != "race" && d.bool("isTest") != true }) {
                 let inp = runLoadInputs(t.records, today: today)
                 if let cur = w.block(today, run.slot), let pk = cur.object("details")?.number("distanceKm"),
-                   let km = runLoadCut(weeks: inp.weeks, past6: inp.past6, planned: pk),
+                   let km = runLoadCut(weeks: inp.weeks, past6: inp.past6, planned: pk, longest: inp.longest),
                    let f = w.apply(&rec, "runload", { w in
                        guard let ch = shorten(&w, slot: run.slot, km: km) else { return nil }
-                       return (ch, "Today\u{2019}s run shortened to \(JS.str(km)) km", "Shortened: running rose fast", "run")
+                       return (ch, "Today\u{2019}s run shortened to \(JS.str(km)) km", runLoadCut(weeks: inp.weeks, past6: inp.past6, planned: pk) == nil ? "Shortened: far past your longest run" : "Shortened: running rose fast", "run")
                    }) { out.fresh.append(f) }
             }
         }

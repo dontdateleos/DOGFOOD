@@ -105,7 +105,8 @@ final class BuildTrackTests: XCTestCase {
         XCTAssertEqual(rows.map { $0.delta?.text }, ["\u{2191} 1.3", "\u{2191} 0.4", "\u{2013}", "\u{2191} 0.1", nil, nil])
         XCTAssertEqual(rows.map { $0.delta?.good }, [true, false, false, false, nil, nil])
         XCTAssertEqual(t.performance.map(\.title), ["Strength score", "VO2 max", "Running", "Cardio", "Deep Squat"])
-        XCTAssertEqual(t.performance.map(\.value), ["91", "44.6", "7.2", "82", "L3 / 5"])
+        // Cardio was 82 on the web: Tuesday's 31.5 min run, which only the watch saw, now counts (twice, as runs do).
+        XCTAssertEqual(t.performance.map(\.value), ["91", "44.6", "7.2", "145", "L3 / 5"])
         XCTAssertEqual(t.performance[2].delta?.text, "\u{2193} 2.3")
         XCTAssertEqual(t.goals.map(\.label), ["Squat 120"])
         XCTAssertEqual(t.goals.map(\.line), ["Reached"])

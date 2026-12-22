@@ -54,7 +54,8 @@ final class MomentTests: XCTestCase {
         }
         XCTAssertEqual(first(62.5, 5), ["For 5 reps. 2.5 kg more than last time.", "1 set."])
         XCTAssertEqual(first(60, 6)?.first, "For 6 reps. 1 more rep than last time.")
-        XCTAssertEqual(first(55, 12)?.first, "For 12 reps. Your strongest set yet.")
+        XCTAssertEqual(first(55, 10)?.first, "For 10 reps. Your strongest set yet.")
+        XCTAssertNil(first(55, 12))     // past ten reps an estimated max is a guess, and 55 is no record weight
         XCTAssertEqual(first(80, 1)?.first, "For 1 rep. 20 kg more than last time.")
         XCTAssertNil(first(60, 5))
         XCTAssertEqual(first(62.5, 5, lb: true)?.first, "For 5 reps. 5.5 lb more than last time.")

@@ -188,6 +188,7 @@ extension SessionFormTests {
         XCTAssertEqual(d.figs.map { "\($0.value) \($0.label)" }, ["5 km", "27.5 min", "5:30 a km"])
         XCTAssertEqual(d.rows.map(\.text), ["Charge going in 12. Runs get a score after a few more."])
         XCTAssertEqual(d.rows.map(\.small), ["Score"])
-        XCTAssertEqual(d.moved.map { [$0.name, $0.sub, $0.delta ?? ""] }, [["Run pace", "5:30 a km \u{00B7} usual 6:11", "41 s faster"]])
+        // The first tempo run has no usual: it is not compared with the easy and long ones (the web said "41 s faster").
+        XCTAssertEqual(d.moved.map { [$0.name, $0.sub, $0.delta ?? ""] }, [["Run pace", "5:30 a km", ""]])
     }
 }
