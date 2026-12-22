@@ -55,6 +55,10 @@ extension TrainWeek {
             return out
         }
     }
+    /// The card the week opens on: today's, else the next one, else the last.
+    public var openCard: Int {
+        cards.firstIndex { $0.state == .now } ?? cards.firstIndex { $0.state == .ahead } ?? max(0, cards.count - 1)
+    }
     /// How many sessions the week holds, done and still planned: a day can have two.
     public var sessionsPlanned: Int { max(cards.count, workouts) }
 }

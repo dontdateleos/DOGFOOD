@@ -25,6 +25,8 @@ final class AppModel {
     var themeOverride: StudioMode? = nil
     /// Today's plan on Train, while they can still swipe on.
     @ObservationIgnored var todaySwipe: CGRect? = nil
+    /// The week's cards on Train: they swipe on their own, so the tab swipe keeps off them.
+    @ObservationIgnored var weekSwipe: CGRect? = nil
     /// Settings over the open tab, and the page stack inside it.
     var settingsOpen = false
     var settingsPath: [String] = []

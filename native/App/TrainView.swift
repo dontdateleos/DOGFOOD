@@ -621,7 +621,8 @@ struct TrainView: View {
 
     private func weekView(_ w: TrainWeek, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            WeekList(week: w, theme: theme).padding(.top, BandMetrics.gap - 4)
+            if !w.cards.isEmpty { WeekCards(week: w, theme: theme).padding(.top, BandMetrics.gap - 8) }
+            WeekList(week: w, theme: theme).padding(.top, w.cards.isEmpty ? BandMetrics.gap - 4 : 30)
             VStack(spacing: 0) {
                 Rule(theme: theme)
                 Text(w.statsLine).studio(20, 500, tracking: -0.4).lineLimit(1).minimumScaleFactor(0.8)
