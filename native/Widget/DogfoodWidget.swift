@@ -35,6 +35,7 @@ struct ChargeSnapshot: Codable {
     var sample: Bool?       // sample data is on in the app: no number, say so
     var bedAt: Double?      // minute since 1970: where the day line ends (usual bedtime)
     var line: [Double]?     // the day so far: minute since 1970, Charge, minute, Charge, …
+    var off: Bool?          // Recover is switched off in the app: no Charge, today's session instead
 }
 
 /* One reading of the snapshot at a moment. The app cannot run in the background, so the clock
@@ -59,6 +60,8 @@ struct ChargeReading {
     /* Why there is no number, in words that say which of three it is: nothing ever reached the
        widget, a reading from another day, or today's reading not in yet. */
     let empty: String
+    /* Recover is switched off in the app (Settings › Sections): never a Charge, today's session or the mark alone. */
+    let off: Bool
 
     /// Made on each use, so the day follows the phone's time zone after travel.
     static var dayFormat: DateFormatter {
@@ -78,6 +81,7 @@ struct ChargeReading {
             : !sameDay ? "Open Uptempo for today"
             : "Fills in with last night\u{2019}s sleep"
 
+        off = snap?.off == true
         let linkHost = sameDay ? (snap?.link ?? "today") : "today"
         link = URL(string: "dogfood://\(linkHost)")!
         // The app already says "yesterday" when the last score was; a snapshot older than today
@@ -262,13 +266,14 @@ struct ChargeView: View {
     var lastLine: String? { r.bedtime ?? r.next ?? r.lastPerf ?? r.session }
 
     var body: some View {
-        content.widgetURL(r.link)
+        Group { if r.off { offContent } else { content } }.widgetURL(r.link)
             // VoiceOver reads the widget as one line: "Charge 72, woke at 6:40, …".
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken)
     }
 
     var spoken: String {
+        if r.off { return r.session.map { "Today, \($0)" } ?? "Uptempo" }
         let head = r.charge == nil ? r.empty : "Charge \(chargeText)"
         return ([head] + [r.charge == nil ? nil : subline, lastLine].compactMap { $0 }).joined(separator: ", ")
     }
@@ -353,6 +358,36 @@ struct ChargeView: View {
                 }
                 Spacer(minLength: 6)
                 if let s = lastLine { accentLine(s).font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.7) }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .dogfoodBackground(false, paper: Volt.ink)
+        }
+    }
+
+    /* Recover switched off: today's session under the mark, or the mark alone (a rest day, or a
+       snapshot from another day). */
+    @ViewBuilder var offContent: some View {
+        switch family {
+        case .accessoryCircular:
+            DogfoodMark().fill(Color.primary).padding(12).widgetAccentable().dogfoodBackground(true)
+        case .accessoryInline:
+            Text(r.session ?? "Uptempo").dogfoodBackground(true)
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 3) {
+                Text(r.session == nil ? "Uptempo" : "Today").font(.headline).widgetAccentable()
+                if let s = r.session { Text(s).font(.caption).lineLimit(2).minimumScaleFactor(0.8) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .dogfoodBackground(true)
+        default:
+            VStack(alignment: .leading, spacing: 0) {
+                DogfoodMark().fill(Volt.volt).frame(width: 26, height: 22)
+                Spacer(minLength: 6)
+                if let s = r.session {
+                    Text("TODAY").font(.system(size: 9, weight: .medium)).kerning(1.6).foregroundColor(Volt.dim)
+                    Text(s).font(.system(size: 22, weight: .light)).foregroundColor(Volt.cream)
+                        .lineLimit(2).minimumScaleFactor(0.6).padding(.top, 4)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .dogfoodBackground(false, paper: Volt.ink)
