@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /* THE FIGURES' OTHER FORMS AND VIEWS (the app's own; the web draws one view of one form).
 

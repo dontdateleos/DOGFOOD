@@ -1,5 +1,8 @@
 import XCTest
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 @testable import AppCore
 
 /* The figures' fault forms and front views (FigureForms.swift). */
