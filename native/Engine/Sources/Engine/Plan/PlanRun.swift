@@ -597,9 +597,81 @@ extension Plan.Planner {
             let f = c("RUN_TAPER_BY_DISTANCE")[kind][wk]
             return f.isNullish ? nil : (f.number, wk == 0 ? "race week" : "taper", true, false)
         }
-        let f = c("RUN_RECOVERY_AFTER_RACE")[raceKm <= 10 ? "short" : "long"][-wk - 1]
-        return f.isNullish ? nil : (f.number, "easy after the race", false, true)
+        let easy = raceRecoveryWeeks(raceKm)
+        return -wk - 1 < easy.count ? (easy[-wk - 1], "easy after the race", false, true) : nil
     }
+    /// The easy weeks after a race, each a share of the usual distance. A race that felt hard, or
+    /// hurt (the answer to "How did it go?", kept on the goal), gets the last of them once more.
+    func raceRecoveryWeeks(_ raceKm: Double) -> [Double] {
+        var easy = c("RUN_RECOVERY_AFTER_RACE")[raceKm <= 10 ? "short" : "long"].arr.map(\.number)
+        if !webRules, let last = easy.last, let g = currentGoals()?["list"].arr.first(where: { $0["type"] == "running" }),
+           g["raceResult"]["date"].truthy, g["raceResult"]["date"] == g["targetDate"], ["hard", "hurt"].contains(g["raceResult"]["felt"].text) {
+            easy.append(last)
+        }
+        return easy
+    }
+
+    // MARK: the long run's ceiling (shapeRunWeek's own, also shown on Plan as next week's safe long run)
+
+    /// A tenth more a week.
+    static let longRunGrowth = 1.10
+    /// The longest run of the last 30 days, and when.
+    func longestRecentRun() -> (km: Double, date: String)? {
+        let from = shift(today, -30)
+        var out: (km: Double, date: String)? = nil
+        for sn in allSessions() where sn["type"] == "run" && sn["date"].text >= from && sn["distanceKm"].n0 > 0 {
+            if out == nil || sn["distanceKm"].number > out!.km { out = (sn["distanceKm"].number, sn["date"].text) }
+        }
+        return out
+    }
+    /// What the long run grows from: that run, or with none the longest you said you run (the starting point).
+    func knownLongRun(_ recent: (km: Double, date: String)?) -> Double? {
+        if let r = recent, r.km != 0 { return r.km }
+        if let sp = sget("settings:runStartingPoint"), sp["longestKm"].number > 0 { return sp["longestKm"].number }
+        return nil
+    }
+    /// Weeks of growth allowed `weeksAhead` weeks on: one for each week from the longest run's own.
+    /// A longest run from this week already is this week's growth (the old app counted it twice).
+    func longRunWeeksGrown(_ recent: (km: Double, date: String)?, _ weeksAhead: Int) -> Int {
+        if !webRules, let r = recent, r.km != 0, r.date >= weekStartFor(today), r.date <= today { return weeksAhead }
+        return weeksAhead + 1
+    }
+    /// No long run past what the race needs.
+    func longRunRaceCapKm(_ raceKm: Double) -> Double { raceKm <= 5 ? 10 : raceKm <= 10 ? 16 : raceKm <= 21.1 ? 21 : 32 }
+    /// No long run past the time on your feet the race distance allows, at your long-run pace.
+    func longRunTimeCapKm(_ raceKm: Double?, _ paces: PV) -> Double {
+        paces["long"].number > 0 ? runLongMaxMin(raceKm) / paces["long"].number : .infinity
+    }
+
+    public struct LongRunCeiling: Equatable {
+        /// The most the long run may be, to the half kilometre.
+        public var km: Double
+        /// The run it grows from, and whether that is one you logged (else your starting point).
+        public var from: Double
+        public var logged: Bool
+        public var weeks: Int
+        /// What holds it: "growth" (a tenth a week), "race" (the race needs no more) or "time" (minutes on your feet).
+        public var held: String
+        public var raceKm: Double?
+        public var maxMinutes: Double
+    }
+    /// The long run's ceiling `weeksAhead` weeks from this one (1: next week), by the rules
+    /// shapeRunWeek plans with. nil with no run to grow from.
+    public func longRunCeiling(weeksAhead: Int) -> LongRunCeiling? {
+        let recent = longestRecentRun()
+        guard let k = knownLongRun(recent), k > 0 else { return nil }
+        let runGoal = currentGoals()?["list"].arr.first(where: { $0["type"] == "running" })
+        let raceKm: Double? = runGoal.flatMap { $0["targetDistance"].truthy ? $0["targetDistance"].number : nil }
+        let weeks = longRunWeeksGrown(recent, weeksAhead)
+        let growth = k * pow(Plan.Planner.longRunGrowth, Double(weeks))
+        let race = raceKm.map(longRunRaceCapKm) ?? .infinity
+        let time = longRunTimeCapKm(raceKm, fullRunPaces(personalPaceByType()))
+        let most = min(growth, race, time)
+        let held = most == growth ? "growth" : most == race ? "race" : "time"
+        return LongRunCeiling(km: max(1, jsRoundD(most * 2) / 2), from: k, logged: (recent?.km ?? 0) != 0, weeks: weeks, held: held,
+                              raceKm: raceKm, maxMinutes: runLongMaxMin(raceKm))
+    }
+
     func runLongMaxMin(_ raceKm: Double?) -> Double {
         guard let r = raceKm, r > 0 else { return cn("RUN_LONG_MAX_MIN_DEFAULT") }
         for row in c("RUN_LONG_MAX_MIN").arr {
@@ -682,18 +754,21 @@ extension Plan.Planner {
         if let r = rw, r.f <= f { f = r.f; why = r.why }
         target *= f
         let tapering = rw?.taper ?? false
+        var buildingBack = false
         // Back from a race: the weeks after it start from three quarters of what came before the
         // taper (and no more than a quarter over the last easy week), not from where eight weeks of growth would be.
         if !webRules, rw == nil, let wk, wk < 0, let rk = raceKm {
-            let easy = c("RUN_RECOVERY_AFTER_RACE")[rk <= 10 ? "short" : "long"].arr.map(\.number)
+            let easy = raceRecoveryWeeks(rk)
             let taper = c("RUN_TAPER_BY_DISTANCE")[rk >= 30 ? "marathon" : rk >= 15 ? "half" : "short"].count
             let since = -wk - easy.count, toRace = weeksAhead + wk
-            if since >= 1, since <= 6, toRace >= 0 {
+            if since >= 1, since <= 6 {
                 let ramp = 1 + cn("RUN_RAMP_WEEKLY")
-                let peak = base * pow(ramp, Double(max(0, toRace - taper)))
-                let lastEasy = base * pow(ramp, Double(toRace + easy.count)) * (easy.last ?? 1)
-                let back = min(0.75 * peak * pow(ramp, Double(since - 1)), lastEasy * pow(1.25, Double(since)))
-                if back < target { target = back; why = "building back after the race" }
+                let lastEasy = base * pow(ramp, Double(max(0, toRace + easy.count))) * (easy.last ?? 1)
+                var back = lastEasy * pow(1.25, Double(since))
+                // Planned from before the race: three quarters of the peak as well. Planned after it
+                // (the race is in the weeks `base` is drawn from), the quarter a week alone.
+                if toRace >= 0 { back = min(back, 0.75 * base * pow(ramp, Double(max(0, toRace - taper))) * pow(ramp, Double(since - 1))) }
+                if back < target { target = back; why = "building back after the race"; buildingBack = true }
             }
         }
         let longIdx = blocks.firstIndex { $0.blk["details"]["runType"] == "long" }
@@ -711,23 +786,24 @@ extension Plan.Planner {
         }
         func dist(_ k: Int) -> Double { blocks[k].blk["details"]["distanceKm"].number }
         let maxOther = (otherIdx + qualityIdx).reduce(0.0) { max($0, dist($1)) }
-        var longest30: Double? = nil
-        let from = shift(today, -30)
-        for sn in allSessions() where sn["type"] == "run" && sn["date"].text >= from && sn["distanceKm"].n0 > 0 { longest30 = max(longest30 ?? 0, sn["distanceKm"].number) }
+        let recentLong = longestRecentRun()
+        let longest30: Double? = recentLong?.km
         func r05(_ v: Double) -> Double { max(1, jsRoundD(v * 2) / 2) }
         var longKm = 0.0
-        var knownLong = longest30
-        if knownLong == nil || knownLong == 0, let sp = sget("settings:runStartingPoint"), sp["longestKm"].number > 0 { knownLong = sp["longestKm"].number }
-        let longCapKm = personalPace["long"].number > 0 ? runLongMaxMin(raceKm) / personalPace["long"].number : .infinity
+        let knownLong = knownLongRun(recentLong)
+        let longCapKm = longRunTimeCapKm(raceKm, personalPace)
+        // Weeks of growth since the longest run: one fewer when it was run this week already.
+        let grown = longRunWeeksGrown(recentLong, weeksAhead)
         if longIdx != nil {
             longKm = max(target * cn("LONG_RUN_WEEKLY_SHARE"), maxOther * 1.25, knownLong.map { $0 * pow(1.05, Double(weeksAhead)) * (deload ? cn("RUN_CUTBACK_KEEP") : 1) } ?? 0)
             longKm = min(longKm, target * (blocks.count <= 2 ? cn("RUN_LONG_SHARE_MAX_TWO_RUNS") : cn("RUN_LONG_SHARE_MAX")))
-            if let rk = raceKm { longKm = min(longKm, rk <= 5 ? 10 : rk <= 10 ? 16 : rk <= 21.1 ? 21 : 32) }
-            if let k = knownLong, k != 0 { longKm = min(longKm, k * pow(1.10, Double(weeksAhead + 1))) }
+            if let rk = raceKm { longKm = min(longKm, longRunRaceCapKm(rk)) }
+            if let k = knownLong, k != 0 { longKm = min(longKm, k * pow(Plan.Planner.longRunGrowth, Double(grown))) }
             if tapering { longKm = min(longKm, target * 0.35) }
             longKm = r05(min(longKm, longCapKm))
             // Never far short of what you already run in one go: the other runs stay short instead.
-            if !webRules, !deload, !tapering, !(rw?.recovery ?? false), let k = longest30, k > 0 {
+            // (Not while building back after a race: the race itself is the longest run then.)
+            if !webRules, !deload, !tapering, !(rw?.recovery ?? false), !buildingBack, let k = longest30, k > 0 {
                 longKm = max(longKm, r05(min(k * 0.8, longCapKm)))
             }
         }
@@ -744,8 +820,8 @@ extension Plan.Planner {
         }
         // One run a week: no more than a tenth over the longest you have done, and an easy week is easy.
         if !webRules, blocks.count == 1, let k = knownLong, k > 0, raceAdded == false {
-            var v = min(dist(0), k * pow(1.10, Double(weeksAhead + 1)))
-            if deload { v = min(v, min(k * pow(1.10, Double(weeksAhead)), budgetKm[blocks[0].i].flatMap { $0 > 0 ? $0 : nil } ?? .infinity) * cn("RUN_CUTBACK_KEEP")) }
+            var v = min(dist(0), k * pow(Plan.Planner.longRunGrowth, Double(grown)))
+            if deload { v = min(v, min(k * pow(Plan.Planner.longRunGrowth, Double(max(0, grown - 1))), budgetKm[blocks[0].i].flatMap { $0 > 0 ? $0 : nil } ?? .infinity) * cn("RUN_CUTBACK_KEEP")) }
             if blocks[0].blk["details"]["reps"].isNullish || !blocks[0].blk["details"]["reps"].truthy { blocks[0].blk["details"]["distanceKm"] = PV(r05(v)) }
         }
         if qualityIdx.isEmpty && blocks.count <= 2 && tierKey != "consolidation" && !(rw?.recovery ?? false), let o = otherIdx.first {

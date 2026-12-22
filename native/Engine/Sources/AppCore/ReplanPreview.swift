@@ -44,7 +44,7 @@ public struct ReplanPreview: Equatable {
             let ch = a.sig != b.sig
             var will = b.words
             // The same kind of session with other work in it.
-            if ch && a.words == b.words { will += b.lifts ? ", other lifts" : ", changed" }
+            if ch && a.words == b.words { will += !b.lifts ? ", changed" : a.names != b.names ? ", other lifts" : ", other sets" }
             let wd = ProgramSetup.weekdays[Day.weekdayMon0(d)].uppercased()
             let parts = d.split(separator: "-").compactMap { Int($0) }
             let month = parts.count == 3 ? ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"][max(0, min(11, parts[1] - 1))] : ""
@@ -58,16 +58,20 @@ public struct ReplanPreview: Equatable {
     }
 
     /// A day's sessions in words, and what tells two days apart.
-    static func read(_ d: String, _ r: RecordBag) -> (words: String, sig: String, lifts: Bool) {
+    static func read(_ d: String, _ r: RecordBag) -> (words: String, sig: String, names: String, lifts: Bool) {
         let blocks = ["am", "pm"].compactMap { r.object("weekplan:\(d):\($0)") }
-        if blocks.isEmpty { return (r["dayoff:\(d)"] != nil ? "Day off" : "Rest", "", false) }
+        if blocks.isEmpty { return (r["dayoff:\(d)"] != nil ? "Day off" : "Rest", "", "", false) }
         let words = blocks.map { PlannedWeek.titleFar($0) }.joined(separator: " \u{00B7} ")
-        let sig = blocks.map { b -> String in
+        var sig: [String] = [], names: [String] = []
+        for b in blocks {
             let x = b.object("details") ?? JSONObject()
-            let names = ((x.objects("exercises") ?? []) + (x.objects("stretches") ?? [])).map { $0.string("name") ?? "" }
-            return ([PlannedWeek.titleFar(b)] + names).joined(separator: "|")
-        }.joined(separator: "||")
-        return (words, sig, blocks.contains { $0.string("type") == "strength" })
+            let work = (x.objects("exercises") ?? []) + (x.objects("stretches") ?? [])
+            names += work.map { $0.string("name") ?? "" }
+            // The work itself: each lift's sets and reps, a run's repeats. Notes do not count.
+            let dose = work.map { e in ([e.string("name") ?? ""] + ["sets", "repLow", "repHigh", "holdSec"].map { e.number($0).map { JS.str($0) } ?? "" }).joined(separator: "/") }
+            sig.append(([PlannedWeek.titleFar(b), x.object("reps")?.number("n").map { JS.str($0) } ?? ""] + dose).joined(separator: "|"))
+        }
+        return (words, sig.joined(separator: "||"), names.joined(separator: "|"), blocks.contains { $0.string("type") == "strength" })
     }
 
     /// What a replan leaves, from today to the last day it touches.

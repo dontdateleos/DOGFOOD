@@ -19,6 +19,22 @@ final class PlanGroupTests: XCTestCase {
         return TimeEstimate.estimate(blk, sessionLength: len, library: content.library)
     }
 
+    /// A runner with a half marathon ahead: eight weeks of three runs a week, the long one growing
+    /// from 9 to 12.5 km, the last long run on the Sunday before `today`.
+    static func runner(race: String, today: AppDay = day, goalTime: Double = 110) -> RecordBag {
+        var b = bag(["goals:2026-06-01": "{\"date\":\"2026-06-01\",\"list\":[{\"type\":\"running\",\"role\":\"main\",\"targetDistance\":21.1,\"targetTime\":\(JS.str(goalTime)),\"targetDate\":\"\(race)\"}],\"skillGoals\":[]}",
+                     "settings:trainingSetup": #"{"availableDays":["Tue","Thu","Sat","Sun"],"sessionLength":"60"}"#])
+        let sunday = Day.shift(Day.weekStart(today.today), -1)
+        for w in 0..<8 {
+            let long = 12.5 - Double(w) * 0.5, sun = Day.shift(sunday, -7 * w)
+            for (i, r) in [(0, long, "long", 6.0), (-4, 6.0, "easy", 6.1), (-2, 5.0, "tempo", 5.2)].enumerated() {
+                let d = Day.shift(sun, r.0)
+                b.set("training:\(d):\(i)", try! JSONParser.parse("{\"date\":\"\(d)\",\"type\":\"run\",\"runType\":\"\(r.2)\",\"distanceKm\":\(JS.str(r.1)),\"durationMin\":\(JS.str(r.1 * r.3))}"))
+            }
+        }
+        return b
+    }
+
     // MARK: O. A length for each day
 
     func testLengthsOffPlanTheWeekAsBefore() {
@@ -168,5 +184,185 @@ final class PlanGroupTests: XCTestCase {
         // The same goals again: nothing to see first.
         let same = GoalSave.save(Goals.board(day: Self.day, records: b), day: Self.day, records: b, content: Self.content)
         XCTAssertTrue(same.planWrites.isEmpty)
+    }
+
+    // MARK: N. Next week's safe long run
+
+    static func planned(_ b: RecordBag, weeks: Int, day: AppDay = day) -> RecordBag {
+        var b = b
+        var s = ProgramSetup(day: day, records: b, content: content); s.weeks = weeks
+        apply(s.generate(day: day, records: b, content: content).writes, &b)
+        return b
+    }
+    static func longRun(_ b: RecordBag, week monday: String) -> Double? {
+        (0..<7).compactMap { b.object("weekplan:\(Day.shift(monday, $0)):am") }.first { $0.object("details")?.string("runType") == "long" }?.object("details")?.number("distanceKm")
+    }
+
+    func testTheSafeLongRunIsThePlannersCeiling() throws {
+        var b = Self.planned(Self.runner(race: "2026-10-04"), weeks: 2)
+        let lr = try XCTUnwrap(LongRunPlan(day: Self.day, records: b, content: Self.content))
+        // The longest run of the last 30 days is 12.5 km, last week: a tenth for this week and a tenth for the next.
+        XCTAssertEqual(lr.cap, 15); XCTAssertEqual(lr.capWords, "15 km")
+        XCTAssertEqual(lr.caption, "No more than a tenth a week over your longest run of the last 30 days, 12.5 km.")
+        XCTAssertEqual(Array(lr.weeks.prefix(7)), [9.5, 10, 10.5, 11, 11.5, 12, 12.5])
+        let thisLong = try XCTUnwrap(Self.longRun(b, week: "2026-06-15"))
+        XCTAssertEqual(lr.thisWeek, thisLong); XCTAssertEqual(lr.weeks[7], thisLong); XCTAssertFalse(lr.done)
+        XCTAssertEqual(lr.line, "Long run: this week \(JS.str(thisLong)) km; next week, up to 15 km.")
+        // It is the planner's rule: the long run it placed next week is within it.
+        XCTAssertLessThanOrEqual(try XCTUnwrap(Self.longRun(b, week: "2026-06-22")), lr.cap)
+        XCTAssertEqual(PlanBridge.planner(b, content: Self.content, today: Self.day.today).longRunCeiling(weeksAhead: 1)?.km, lr.cap)
+        // This week's long run done (13.5 km today): it is the longest now, and next week is one tenth on, not two.
+        b.set("training:2026-06-17:9", try JSONParser.parse(#"{"date":"2026-06-17","type":"run","runType":"long","distanceKm":13.5,"durationMin":81}"#))
+        let after = try XCTUnwrap(LongRunPlan(day: Self.day, records: b, content: Self.content))
+        XCTAssertEqual(after.thisWeek, 13.5); XCTAssertTrue(after.done)
+        XCTAssertEqual(after.cap, 15, "13.5 and a tenth, to the half kilometre")
+        var again = b
+        for k in again.keys(prefix: "weekplan:2026-06-2") { again.set(k, nil) }
+        again = Self.planned(again, weeks: 2)
+        XCTAssertLessThanOrEqual(try XCTUnwrap(Self.longRun(again, week: "2026-06-22")), 15)
+    }
+
+    func testTheLongRunStopsAtWhatTheRaceNeedsAndHidesWithoutRunning() throws {
+        // A 5 km race: no long run past 10 km, whatever the longest was.
+        var b = Self.runner(race: "2026-10-04")
+        b.set("goals:2026-06-01", try JSONParser.parse(#"{"date":"2026-06-01","list":[{"type":"running","role":"main","targetDistance":5,"targetTime":25,"targetDate":"2026-10-04"}],"skillGoals":[]}"#))
+        let lr = try XCTUnwrap(LongRunPlan(day: Self.day, records: b, content: Self.content))
+        XCTAssertEqual(lr.cap, 10); XCTAssertEqual(lr.caption, "A 5 km needs no long run past 10 km.")
+        // No runs logged: it grows from the starting point you gave.
+        var n = Self.bag(["goals:2026-06-01": #"{"date":"2026-06-01","list":[{"type":"running","role":"main","targetDistance":10}],"skillGoals":[]}"#,
+                          "settings:trainingSetup": #"{"availableDays":["Tue","Thu","Sat"],"sessionLength":"60"}"#])
+        XCTAssertNil(LongRunPlan(day: Self.day, records: n, content: Self.content), "nothing to grow from yet")
+        n.set("settings:runStartingPoint", try JSONParser.parse(#"{"longestKm":5,"perWeek":1}"#))
+        let sp = try XCTUnwrap(LongRunPlan(day: Self.day, records: n, content: Self.content))
+        XCTAssertEqual(sp.cap, 6); XCTAssertEqual(sp.caption, "No more than a tenth a week over the longest run you said you do, 5 km.")
+        XCTAssertNil(sp.thisWeek); XCTAssertEqual(sp.line, "Long run: this week none yet; next week, up to 6 km.")
+        // A lifter with no run on the plan: no row.
+        XCTAssertNil(LongRunPlan(day: Self.day, records: PlanTabTests.planned(), content: Self.content))
+    }
+
+    // MARK: H. The race countdown
+
+    func testTheCountdownShowsThePlannedKilometresToTheRace() throws {
+        let bare = Self.runner(race: "2026-08-02")
+        let rc = try XCTUnwrap(RaceCountdown(day: Self.day, records: bare, content: Self.content))
+        XCTAssertEqual(rc.name, "Half marathon"); XCTAssertEqual(rc.days, 46); XCTAssertEqual(rc.figure, "46"); XCTAssertEqual(rc.beside, "days")
+        // Eight weeks of runs at about 6 minutes a kilometre: the best of them, at 21.1 km.
+        XCTAssertTrue(rc.line.hasPrefix("2 Aug. On your last eight weeks: about 2:"), rc.line)
+        XCTAssertEqual(rc.weeks.map(\.label).first, "Now"); XCTAssertEqual(rc.weeks.map(\.label).last, "Race")
+        XCTAssertEqual(rc.weeks.count, 7); XCTAssertEqual(rc.weeks.map(\.start).last, "2026-07-27")
+        XCTAssertTrue(rc.weeks.allSatisfy { $0.km > 0 })
+        // The same figures once those weeks are on the plan: it is what Generate places.
+        let b = Self.planned(bare, weeks: 7)
+        let planned = try XCTUnwrap(RaceCountdown(day: Self.day, records: b, content: Self.content))
+        XCTAssertEqual(planned.weeks, rc.weeks)
+        for w in planned.weeks.dropFirst() {
+            let km = (0..<7).compactMap { b.object("weekplan:\(Day.shift(w.start, $0)):am") }.filter { $0.string("type") == "run" }.reduce(0.0) { $0 + ($1.object("details")?.number("distanceKm") ?? 0) }
+            XCTAssertEqual(w.km, JS.round(km * 10) / 10, accuracy: 0.001, w.start)
+        }
+        // Race week holds the race itself, and the week before is a taper under the weeks before it.
+        XCTAssertGreaterThanOrEqual(planned.weeks[6].km, 21.1); XCTAssertLessThan(planned.weeks[5].km, planned.weeks[4].km)
+        XCTAssertTrue(planned.spoken.hasSuffix("km in race week."), planned.spoken)
+        // An easy week is marked, and the race week never is.
+        var easy = b
+        easy.set("weekmeta:2026-06-29", try JSONParser.parse(#"{"deload":true,"manual":true}"#))
+        let e = try XCTUnwrap(RaceCountdown(day: Self.day, records: easy, content: Self.content))
+        XCTAssertEqual(e.weeks[2].label, "Easy"); XCTAssertTrue(e.weeks[2].easy); XCTAssertFalse(e.weeks[6].easy)
+    }
+
+    func testNoCountdownWithoutADatedRaceAhead() throws {
+        // No date: nothing changes.
+        var b = Self.runner(race: "2026-08-02")
+        b.set("goals:2026-06-01", try JSONParser.parse(#"{"date":"2026-06-01","list":[{"type":"running","role":"main","targetDistance":21.1,"targetTime":110}],"skillGoals":[]}"#))
+        XCTAssertNil(RaceCountdown(day: Self.day, records: b, content: Self.content))
+        XCTAssertNil(RaceCountdown(day: Self.day, records: Self.runner(race: "2026-06-14"), content: Self.content), "a race gone by")
+        XCTAssertNil(RaceCountdown(day: Self.day, records: PlanTabTests.planned(), content: Self.content), "a lifting goal")
+        // Race day itself, and a race further off than the plan reaches.
+        let today = try XCTUnwrap(RaceCountdown(day: Self.day, records: Self.runner(race: "2026-06-17"), content: Self.content))
+        XCTAssertEqual(today.figure, "Today"); XCTAssertNil(today.beside); XCTAssertTrue(today.line.hasPrefix("Race day."))
+        XCTAssertEqual(today.weeks.map(\.label), ["Race"])
+        let far = try XCTUnwrap(RaceCountdown(day: Self.day, records: Self.runner(race: "2026-12-06"), content: Self.content))
+        XCTAssertEqual(far.weeks.count, 8); XCTAssertEqual(far.weeks.last?.label, "W8")
+        XCTAssertEqual(Race.name(42.195), "Marathon"); XCTAssertEqual(Race.name(10), "10 km"); XCTAssertEqual(Race.name(15), "15 km race")
+    }
+
+    // MARK: M. After the race
+
+    static let monday = AppDay(today: "2026-08-03", nowMs: 1_785_751_200_000, timeZone: TimeZone(identifier: "UTC")!)
+    static func on(_ d: String) -> AppDay { AppDay(today: d, nowMs: 1_785_751_200_000 + Double(Day.between("2026-08-03", d)) * 864e5, timeZone: TimeZone(identifier: "UTC")!) }
+    /// The day after a half marathon on Sunday 2 August, run in 1:51:20, with the weeks ahead planned.
+    static func raced() -> RecordBag {
+        var a = runner(race: "2026-08-02", today: monday)
+        a.set("training:2026-08-02:1", try! JSONParser.parse(#"{"date":"2026-08-02","type":"run","runType":"race","distanceKm":21.2,"durationMin":111.333}"#))
+        return planned(a, weeks: 8, day: monday)
+    }
+    static func runWeeks(_ b: RecordBag) -> [(start: String, km: Double, why: String)] {
+        var km: [String: Double] = [:], why: [String: String] = [:]
+        for k in b.keys(prefix: "weekplan:") {
+            guard let o = b.object(k), o.string("type") == "run", let x = o.object("details") else { continue }
+            let w = Day.weekStart(String(k.split(separator: ":")[1]))
+            km[w, default: 0] += x.number("distanceKm") ?? 0; why[w] = x.string("notes") ?? ""
+        }
+        return km.keys.sorted().map { ($0, km[$0]!, why[$0]!) }
+    }
+
+    func testTheQuestionIsAskedForAWeekAfterTheRace() throws {
+        let a = Self.raced()
+        XCTAssertNil(RaceAsk(day: Self.on("2026-08-01"), records: a, content: Self.content), "before the race")
+        XCTAssertNil(RaceAsk(day: Self.on("2026-08-02"), records: a, content: Self.content), "race day")
+        let ask = try XCTUnwrap(RaceAsk(day: Self.monday, records: a, content: Self.content))
+        XCTAssertEqual(ask.label, "Half marathon \u{00B7} yesterday"); XCTAssertEqual(ask.prefill, "1:51:20")
+        XCTAssertEqual(ask.next("fine"), "Next: two easy weeks, then runs build back, no more than a quarter a week.")
+        XCTAssertEqual(ask.next("hard"), "Next: three easy weeks, then runs build back, no more than a quarter a week.")
+        XCTAssertEqual(ask.next("hurt"), "Next: three easy weeks. Log the injury after saving and the plan works round it.")
+        XCTAssertEqual(RaceAsk(day: Self.on("2026-08-09"), records: a, content: Self.content)?.label, "Half marathon \u{00B7} 7 days ago")
+        XCTAssertNil(RaceAsk(day: Self.on("2026-08-10"), records: a, content: Self.content), "seven days have passed")
+        // No run of about the distance that day: the time is left to type.
+        var none = a; none.set("training:2026-08-02:1", nil)
+        XCTAssertNil(try XCTUnwrap(RaceAsk(day: Self.monday, records: none, content: Self.content)).prefill)
+        XCTAssertNil(RaceAsk(day: Self.monday, records: PlanTabTests.planned(), content: Self.content))
+    }
+
+    func testSavingTheResultFinishesTheGoalAndSetsTheReturn() throws {
+        let a = Self.raced()
+        let fine = RaceAsk.save(time: "1:51:20", felt: "fine", day: Self.monday, records: a, content: Self.content)
+        XCTAssertFalse(fine.refused); XCTAssertFalse(fine.logInjury); XCTAssertEqual(fine.message, "Half marathon in 1:51:20 saved")
+        XCTAssertEqual(fine.goalWrites.map(\.key), ["goals:2026-08-03"])
+        var f = a; Self.apply(fine.goalWrites + fine.planWrites, &f)
+        let g = try XCTUnwrap(f.object("goals:2026-08-03")?.objects("list")?.first)
+        XCTAssertEqual(g.object("raceResult")?.string("felt"), "fine"); XCTAssertEqual(g.object("raceResult")?.string("date"), "2026-08-02")
+        XCTAssertEqual(try XCTUnwrap(g.object("raceResult")?.number("minutes")), 111.333, accuracy: 0.001)
+        // Finished as a reached target is kept: what it was and the day, with the result.
+        let reached = try XCTUnwrap(g.objects("reached")?.last)
+        XCTAssertEqual(reached.string("reachedOn"), "2026-08-02"); XCTAssertEqual(reached.number("targetDistance"), 21.1); XCTAssertEqual(reached.bool("race"), true)
+        XCTAssertEqual(g.string("targetDate"), "2026-08-02", "the race day stays, so the easy weeks follow from it")
+        XCTAssertNil(RaceAsk(day: Self.monday, records: f, content: Self.content), "answered")
+        XCTAssertEqual(PlanBoard(day: Self.monday, records: f, content: Self.content).goals.first?.line, "Run in 1:51:20 on 2 Aug. Set the next one in Edit goals.")
+        // Two easy weeks, then no more than a quarter a week (to the half kilometre a run).
+        let fw = Self.runWeeks(f)
+        XCTAssertTrue(fw[0].why.contains("easy after the race")); XCTAssertTrue(fw[1].why.contains("easy after the race"))
+        XCTAssertTrue(fw[2].why.contains("building back after the race"), fw[2].why)
+        XCTAssertLessThanOrEqual(fw[2].km, fw[1].km * 1.25 + 1); XCTAssertLessThanOrEqual(fw[3].km, fw[2].km * 1.25 + 1.5)
+        // Hard: one more easy week, and the build back starts a week later.
+        let hard = RaceAsk.save(time: "", felt: "hard", day: Self.monday, records: a, content: Self.content)
+        XCTAssertEqual(hard.message, "Race result saved"); XCTAssertFalse(hard.planWrites.isEmpty)
+        var h = a; Self.apply(hard.goalWrites + hard.planWrites, &h)
+        let hw = Self.runWeeks(h)
+        XCTAssertTrue(hw[2].why.contains("easy after the race"), hw[2].why); XCTAssertTrue(hw[3].why.contains("building back after the race"), hw[3].why)
+        XCTAssertLessThan(hw[2].km, fw[2].km)
+        XCTAssertGreaterThan(ReplanPreview(day: Self.monday, records: a, writes: hard.planWrites).changed, 0)
+        // Hurt: the same extra week, and Log an injury comes next.
+        let hurt = RaceAsk.save(time: "1h51", felt: "hurt", day: Self.monday, records: a, content: Self.content)
+        XCTAssertTrue(hurt.logInjury)
+        var u = a; Self.apply(hurt.goalWrites + hurt.planWrites, &u)
+        XCTAssertTrue(Self.runWeeks(u)[2].why.contains("easy after the race"))
+        // A time nobody runs a half in is refused, and nothing is written.
+        let bad = RaceAsk.save(time: "12", felt: "fine", day: Self.monday, records: a, content: Self.content)
+        XCTAssertTrue(bad.refused); XCTAssertTrue(bad.goalWrites.isEmpty); XCTAssertEqual(bad.message, "That does not read as a time for 21.1 km.")
+        // Did not race: not asked again, nothing finished, nothing planned.
+        let skip = RaceAsk.save(time: "", felt: nil, day: Self.monday, records: a, content: Self.content)
+        XCTAssertTrue(skip.planWrites.isEmpty)
+        var k = a; Self.apply(skip.goalWrites, &k)
+        XCTAssertNil(RaceAsk(day: Self.monday, records: k, content: Self.content))
+        XCTAssertNil(k.object("goals:2026-08-03")?.objects("list")?.first?["reached"])
     }
 }
