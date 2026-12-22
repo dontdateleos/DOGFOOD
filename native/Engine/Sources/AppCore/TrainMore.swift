@@ -89,14 +89,16 @@ public enum TrainMore {
 
     // MARK: Charge and the weights (chargeAdjustFor)
 
-    public static let loadCap = 0.05, loadPrior = 0.01
+    public static let loadCap = 0.05, loadPrior = Readiness.per10Prior
+    /// Under a tenth of a percent per ten points, Charge does not move your sessions: leave the weights.
+    public static let loadFlat = 0.001
     public struct ChargeAdjust: Equatable { public var charge: Double, adj: Double, flat: Bool, learned: Bool }
     public static func chargeAdjust(_ kind: String, charge: Double?, learned: Readiness.Learned?) -> ChargeAdjust? {
         guard let C = charge else { return nil }
         var per10 = loadPrior, flat = false, isLearned = false
         if let c = learned?.calib[kind] {
             isLearned = true
-            if !(c.per10 > 0) || !(c.r > 0.1) { per10 = 0; flat = true } else { per10 = c.per10 }
+            if !(c.per10 >= loadFlat) { per10 = 0; flat = true } else { per10 = c.per10 }
         }
         let adj = max(-loadCap, min(loadCap, per10 * (C - 50) / 10))
         return ChargeAdjust(charge: C, adj: adj, flat: flat, learned: isLearned)

@@ -301,7 +301,7 @@ public struct MetricDetail {
         let conds = records.keys(prefix: "condresult:").compactMap { records.decode($0, as: Charge.CondResult.self) }
         let g = content.guess
         let pillars = Pillars(day: r.day, records: records, content: content)
-        return Charge.compute(day: d, start: start, drainFactor: r.drainFactor, sessions: Readings.sessions(records), bodyweight: inp.bodyweight,
+        return Charge.compute(day: d, start: start, drainFactor: 1, sessions: Readings.sessions(records), bodyweight: inp.bodyweight,
                               entry: entry, usualSteps: usual, nowMs: at, nowHour: 22.5, extraParts: pillars.drains(d),
                               condResults: conds, condItems: content.condItems, hrRefs: r.sr.win.hrRefs,
                               library: content.library, guessId: { g($0)?.exerciseId })

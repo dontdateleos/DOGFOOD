@@ -16,8 +16,6 @@ public struct Readings {
     /// What chargeWoke:<today> should hold after this read (the app keeps it while nothing is
     /// logged today), when that differs from what is stored.
     public let chargeWokeWrite: Double?
-    /// learnedDrainFactor: how much a session really takes out of you (1 until learned).
-    public private(set) var drainFactor: Double = 1
 
     /// Every logged session (Readings.sessions), kept for a clock tick to reuse.
     private let allSessions: [Session]?
@@ -61,10 +59,9 @@ public struct Readings {
         let conds = records.keys(prefix: "condresult:").compactMap { records.decode($0, as: Charge.CondResult.self) }
         let pillars = Pillars(day: day, records: records, content: content)
         let g = content.guess
-        let k = reused && prev?.charge != nil ? prev!.drainFactor
-            : Readings.drainFactor(sr, inputs: inp, sessions: sessions, records: records, content: content)
-        drainFactor = k
-        charge = Charge.compute(day: t, start: start, drainFactor: k,
+        // The web app also scaled every session's cost by how days with two sessions went. On simulated
+        // people whose sessions cost half or twice the usual it gave the same answer, so the cost is not scaled.
+        charge = Charge.compute(day: t, start: start, drainFactor: 1,
                                 sessions: sessions, bodyweight: inp.bodyweight, entry: entry, usualSteps: usual,
                                 nowMs: day.nowMs, nowHour: day.hour, extraParts: pillars.drains(),
                                 condResults: conds, condItems: content.condItems, hrRefs: sr.win.hrRefs,
@@ -110,39 +107,6 @@ public struct Readings {
     /// Every logged session, in the app's order (trainingSortedRaw).
     public static func sessions(_ records: RecordBag) -> [Session] {
         Session.chronological(records.keys(prefix: "training:").compactMap { records.decode($0, as: Session.self) })
-    }
-
-    /// learnedDrainFactor: the second session of a day measures the first one's cost. The morning
-    /// said X, the first session drained D, and the second came out at r against your trend; with
-    /// the score's calibration (r per ten points), the charge it must have been on is
-    /// 50 + 10 r / per10, so the first cost (X - that) / D times the starting figure. Averaged over
-    /// four or more such days, shrunk toward 1 by four days' worth of prior, held to 0.4-2.
-    static func drainFactor(_ sr: Readiness.Result, inputs inp: SignalInputs, sessions all: [Session], records: RecordBag, content: EngineContent) -> Double {
-        guard let L = sr.learned, sr.available else { return 1 }
-        let series = sr.shownSeries
-        let sessions = all.filter { $0.type == "strength" || $0.type == "run" }
-        var byDate: [String: [Session]] = [:]
-        for s in sessions { byDate[s.date, default: []].append(s) }
-        let plan = Readings.planLookup(records)
-        let g = content.guess
-        var ratios: [Double] = []
-        for date in byDate.keys.sorted() {
-            guard date < inp.today, let list = byDate[date], list.count >= 2, let x = series[date] else { continue }
-            let day = list.enumerated().sorted { ($0.element.timestamp ?? 0, $0.offset) < ($1.element.timestamp ?? 0, $1.offset) }.map(\.element)
-            let second = day[1]
-            let kind = second.type == "run" ? "run" : "lift"
-            guard let c = L.calib[kind], c.per10 > 0, c.r > 0.15,
-                  let p = Performance.session(date, inp, plan: plan).filter({ $0.kind == kind }).last else { continue }
-            let before = Charge.compute(day: date, start: x, drainFactor: 1, sessions: all, bodyweight: inp.bodyweight, entry: nil, usualSteps: [],
-                                        nowMs: 0, nowHour: 0, before: second.timestamp ?? 0, hrRefs: sr.win.hrRefs,
-                                        library: content.library, guessId: { g($0)?.exerciseId })
-            guard before.spent > 0 else { continue }
-            let implied = max(0, min(100, 50 + 10 * p.pct / c.per10))
-            ratios.append(max(0, min(3, (x - implied) / before.spent)))
-        }
-        guard ratios.count >= 4 else { return 1 }
-        let mean = ratios.reduce(0, +) / Double(ratios.count)
-        return max(0.4, min(2, (Double(ratios.count) * mean + 4) / Double(ratios.count + 4)))
     }
 
     /// The plan for a day and slot as planPerformance reads it (weekplan:<date>:<slot>): each

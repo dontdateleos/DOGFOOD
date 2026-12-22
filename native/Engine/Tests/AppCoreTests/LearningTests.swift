@@ -4,8 +4,8 @@ import Foundation
 import Engine
 import StoreCore
 
-/* The score's learning against spec/golden-learning.json: the learned weights and calibration,
-   the learned drain factor (learnedDrainFactor) and the Charge it gives, each session's
+/* The sessions the score learns from, against spec/golden-learning.json, and
+   each session's
    performance score (sessionPerformance, performanceForDates), on made-up histories. (The score
    readouts on About were cut, so their sample and text are no longer checked.) */
 final class LearningTests: XCTestCase {
@@ -37,29 +37,17 @@ final class LearningTests: XCTestCase {
         let c = Self.named("learner")
         let recs = Self.records(c)
         let r = Readings(day: Self.day, records: recs, content: Self.content)
-        let rd = c.object("readiness")!
         XCTAssertTrue(r.sr.available)
-        XCTAssertEqual(r.sr.shown, rd.number("shown"))
-        XCTAssertEqual(r.sr.percentile, rd.number("percentile"))
-        // The calibration, restated on the scale shown.
-        let cal = rd.object("learnedCalib")!.object("lift")!
-        let lc = r.sr.learned!.calib["lift"]!
-        XCTAssertEqual(lc.per10, cal.number("per10")!)
-        XCTAssertEqual(lc.r, cal.number("r")!)
-        XCTAssertEqual(lc.n, Int(cal.number("n")!))
-        // As learned (before the restatement).
+        // The same sessions the web app learned from; what it makes of them is the app's own now
+        // (fitWeights, calibrate: LearnedScoreTests).
         let L = c.object("learned")!
         let lw = Readiness.learnWeights(asOf: Self.day.today, r.inputs)!
         XCTAssertEqual(lw.n, Int(L.number("n")!))
-        XCTAssertEqual(lw.calib["lift"]!.per10, L.object("calib")!.object("lift")!.number("per10")!)
-        for m in L.object("weights")! { XCTAssertEqual(lw.weights[m.key]!, m.value.lenientNumber!, accuracy: 1e-12, m.key) }
-        // The drain factor, and the Charge it prices this morning's lift with.
-        XCTAssertEqual(r.drainFactor, c.number("drainFactor")!, accuracy: 1e-12)
-        let ch = c.object("charge")!
-        XCTAssertEqual(r.charge?.drainFactor ?? 0, ch.number("drainFactor")!, accuracy: 1e-12)
-        XCTAssertEqual(r.charge?.charge, ch.number("charge"))
-        XCTAssertEqual(r.charge?.spent, ch.number("spent"))
-        XCTAssertEqual(r.charge?.parts.map(\.pts), ch.objects("parts")!.map { $0.number("pts")! })
+        XCTAssertEqual(lw.calib["lift"]!.n, Int(L.object("calib")!.object("lift")!.number("n")!))
+        XCTAssertEqual(lw.weights.values.reduce(0, +), Readiness.prior.values.reduce(0, +), accuracy: 1e-9)
+        XCTAssertTrue(lw.weights.values.allSatisfy { $0 >= 0 })
+        // A session costs the usual figure: nothing scales it.
+        XCTAssertEqual(r.charge?.drainFactor, 1)
         // Each day with two sessions, and this week.
         let plan = Readings.planLookup(recs)
         for m in c.object("performance")! { checkScores(Performance.session(m.key, r.inputs, plan: plan), m.value.array!, m.key) }
@@ -73,7 +61,7 @@ final class LearningTests: XCTestCase {
         let c = Self.named("too few sessions")
         let recs = Self.records(c)
         let r = Readings(day: Self.day, records: recs, content: Self.content)
-        XCTAssertEqual(r.drainFactor, 1)
+        XCTAssertEqual(r.charge?.drainFactor ?? 1, 1)
         let week = Performance.forDates(Self.day.weekDates, r.inputs, plan: Readings.planLookup(recs))
         for m in c.object("weekPerformance")! { checkScores(week[m.key] ?? [], m.value.array!, "week \(m.key)") }
         // Train › Week: Monday's lift has a score (63), so it is done; nothing else is planned.

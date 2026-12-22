@@ -102,7 +102,7 @@ final class LoadBranchesTests: XCTestCase {
             let stored = c["stored"] as! [String: Any]
             let inp = Self.inputs(stored, today: day, nowMs: now)
             let want = c["readiness"] as! [String: Any]
-            let got = Readiness.compute(asOf: day, inp)
+            let got = Readiness.compute(asOf: day, inp, learned: WebLearning.learn(day, inp))
             m.check(got.available == want["available"] as! Bool, "\(name): available \(got.available)")
             m.check(got.shown == Spec.num(want["shown"])!, "\(name): shown \(got.shown), want \(want["shown"]!)")
             m.check(abs(got.raw - raws[ci]) <= 1e-12 * max(1, abs(raws[ci])), "\(name): raw \(got.raw), want \(raws[ci])")
