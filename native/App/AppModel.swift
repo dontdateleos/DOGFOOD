@@ -25,6 +25,8 @@ final class AppModel {
     var themeOverride: StudioMode? = nil
     /// The week's cards on screen: they swipe on their own, so the tab swipe keeps off them.
     @ObservationIgnored var weekSwipe: CGRect? = nil
+    /// Today's cards on Train, while they can still swipe on.
+    @ObservationIgnored var liftSwipe: CGRect? = nil
     /// Settings over the open tab, and the page stack inside it.
     var settingsOpen = false
     var settingsPath: [String] = []
@@ -124,6 +126,7 @@ final class AppModel {
     var quickNote = ""
     /// Screenshots: Train scrolled to the rows under the session; the log sheet's first ⋯ open.
     var trainScrollDemo = false
+    var trainLiftDemo = false
     var logMenuDemo = false
     var logWheelDemo = false
     /// Screenshots: the whole app at the largest text size it follows (largetext).
@@ -189,6 +192,7 @@ final class AppModel {
             case "log": logOpen = true; logStage = .warmup
             case "loglifts": logOpen = true; logStage = .lifts
             case "trainrows": trainScrollDemo = true
+            case "trainlift": tab = .train; trainLiftDemo = true
             case "dayopts": trainSheet = .dayOptions(launch.clock.day.today)
             case "injurycheck": trainSheet = .injuryCheck
             case "injurylog": trainSheet = .injuryLog

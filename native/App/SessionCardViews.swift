@@ -61,7 +61,7 @@ private struct WeekCard: View {
     }
 }
 
-private struct Dashes: Shape {
+struct Dashes: Shape {
     func path(in r: CGRect) -> Path { var p = Path(); p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)); return p }
 }
 

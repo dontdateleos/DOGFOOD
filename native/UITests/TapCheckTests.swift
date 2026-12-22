@@ -34,6 +34,26 @@ final class TapCheckTests: XCTestCase {
         XCTAssertFalse(app.buttons["Edit goals"].isHittable && app.staticTexts["04 \u{2014} PLAN"].isHittable, "page button did nothing")
     }
 
+    /// Train's cards: a lift on the session card goes to its own card, and that opens How to.
+    func testLiftCards() throws {
+        let app = launch(["-PMScreen", "train"])
+        let row = app.buttons["lift-row-3"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 8), "no session card on Train")
+        row.tap()
+        sleep(1)
+        shot(app, "lift-card")
+        let card = app.buttons["lift-card-3"].firstMatch
+        XCTAssertTrue(card.isHittable, "the lift's card did not come up")
+        // A swipe back on the cards moves the cards, not the tab.
+        card.swipeRight()
+        sleep(1)
+        XCTAssertTrue(app.staticTexts["01 \u{2014} TRAIN"].exists, "a swipe on the cards left Train")
+        app.buttons["lift-card-2"].firstMatch.tap()
+        sleep(1)
+        shot(app, "lift-howto")
+        XCTAssertTrue(app.buttons["Swap"].firstMatch.waitForExistence(timeout: 3), "the lift's card did not open How to")
+    }
+
     /// The same with the curtain skipped by a touch.
     func testTapsAfterSkippingTheCurtain() throws {
         let app = launch()

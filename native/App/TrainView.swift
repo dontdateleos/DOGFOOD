@@ -25,6 +25,7 @@ struct TrainView: View {
     /// history). Kept on the app, so coming back to Train shows it at once.
     private var stackCards: [TrainMore.Card] { app.stackCards }
 
+    @Environment(\.dynamicTypeSize) private var textSize
     private var firstRun: Bool { !Onboarding.isSetUp(app.records) }
 
     var body: some View {
@@ -52,7 +53,10 @@ struct TrainView: View {
                 if s.sessionType == "run" || s.sessionType == "cardio" { cardioChips(s, theme).padding(.top, 12) }
                 coachCard(theme)
                 bedtimeNote(theme)
-                if let h = s.heading {
+                if let h = s.heading, !textSize.isAccessibilitySize {
+                    LiftCards(heading: h, rows: s.rows, theme: theme).id(s.rows.map(\.name))
+                        .padding(.top, 20).rise(3)
+                } else if let h = s.heading {
                     VStack(alignment: .leading, spacing: 0) {
                         Rule(theme: theme)
                         Text(h.uppercased()).studio(12, 500, tracking: 1.2).foregroundStyle(theme.ink).padding(.top, 14)
