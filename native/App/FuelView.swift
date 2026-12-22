@@ -22,7 +22,14 @@ struct FuelView: View {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     TabHeader(theme: on, tab: .fuel) {
-                        UnderlineTabs(theme: on, labels: ["Nutrition", "Hydration"], selected: app.fuelChip) { i in app.fuelChip = i; app.markFresh() }
+                        HStack(alignment: .center, spacing: 12) {
+                            UnderlineTabs(theme: on, labels: ["Nutrition", "Hydration"], selected: app.fuelChip) { i in app.fuelChip = i; app.markFresh() }
+                            // Nutrition is still being worked out: a small flag says so.
+                            Text("BETA").studio(10, 500, tracking: 1.2).foregroundStyle(on.ink)
+                                .padding(.horizontal, 7).frame(height: 18)
+                                .overlay(Capsule().strokeBorder(on.ink, lineWidth: 1))
+                                .fixedSize().accessibilityLabel("Beta")
+                        }
                     }
                     hero(s, hydra, on).rise(1)
                 }
