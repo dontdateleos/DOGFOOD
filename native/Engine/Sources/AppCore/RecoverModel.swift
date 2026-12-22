@@ -49,8 +49,13 @@ public struct RecoverScreen {
     public let timing: Timing?
     public let session: Session?
     public let body: [BodyRow]
+    /// The sleep plan for a flight, while one is running (FlightPlan); your usual bedtime, which it moves.
+    public let flight: FlightPlan?
+    public let usualBed: String?
     /// Writes the app makes when it reads Recover: the morning Charge it kept, a newly learned sleep need.
     public let writes: [(key: String, value: JSONValue)]
+    /// Records to take away: a flight plan that has run out (the day after you land).
+    public let removes: [String]
 
     /// `readings`: the same day's readings of the same records, when already worked out.
     public init(day: AppDay, records: RecordBag, content: EngineContent, readings: Readings? = nil) {
@@ -88,6 +93,9 @@ public struct RecoverScreen {
         session = Self.session(records: recs, day: day, charge: ch, band: Band.of(ch, early: r0.early, target: false),
                                learned: r0.sr.available ? r0.sr.learned : nil, sessionDone: r0.sessionDone)
         body = Self.body(records: recs, day: day, muscleFatigue: drivers.contains { $0.k == "localFatigue" && $0.pts <= -1 })
+        usualBed = timing?.bed ?? np.bed
+        flight = FlightPlan.active(recs, day: day, usualBed: usualBed)
+        removes = FlightPlan.expired(recs, day: day) ? [FlightPlan.key] : []
     }
 
     // MARK: Charge
@@ -103,6 +111,10 @@ public struct RecoverScreen {
             let band = readings.sessionDone ? Band.Mark(k: "early", label: "Session done") : Band.of(charge, early: readings.early, target: false)
             return Hero(title: "Charge", figure: charge.map { "\(JS.str($0)) / 100" } ?? "Not set", button: charge != nil && (last > 0 || readings.sessionDone) ? "See why" : "Check in", band: band)
         case .sleep:
+            // A flight plan running: the time difference and tonight's reminder lead (last night is the bar below).
+            if let f = flight {
+                return Hero(title: f.label, figure: f.figure, button: f.tonightBed != nil && !SampleData.isOn(records) ? "Remind me" : "Change flight", band: nil)
+            }
             return Hero(title: "Sleep", figure: last > 0 ? hm(last) : "Not logged", button: last > 0 ? "Edit night" : "Check in",
                         band: Band.of(pillars.sleep, early: false, target: true))
         }
@@ -119,6 +131,7 @@ public struct RecoverScreen {
     public func status(_ c: Chip, health: Bool = true) -> (t: String, p: String) {
         switch c {
         case .sleep:
+            if let f = flight { return ("", f.line) }
             if last == 0 { return ("", Self.sleepWaitLine(health: health)) }
             return ("", (Band.say("sleep", pillars.sleep)?.p ?? "") + (estimated ? " Estimated." : ""))
         case .charge:
@@ -158,13 +171,19 @@ public struct RecoverScreen {
             return out
         case .sleep:
             var out: [Row] = [Self.timingRow(timing, nights: timing == nil ? Self.timedNights(records, day) : 0)]
-            if let bed = plan.bed { out.append(Row(key: "bed", icon: "moon", title: "Tonight", sub: "Bed by \(bed) for \(hm(plan.need))", value: SampleData.isOn(records) ? "" : "Remind me")) }
+            // With a flight plan running, tonight's bedtime is the plan's (one bedtime, not two).
+            if flight == nil, let bed = plan.bed { out.append(Row(key: "bed", icon: "moon", title: "Tonight", sub: "Bed by \(bed) for \(hm(plan.need))", value: SampleData.isOn(records) ? "" : "Remind me")) }
             // The sleep need everything here measures against (SleepNeed), and how sure it is.
             let settled = Pillars.sleepNeedWords(records).learning.isEmpty
             out.append(Row(key: "need", icon: "moon", title: "Your sleep need", sub: settled ? "Settled from your nights" : "Still learning from your nights", value: hm(plan.need)))
             let B = balance
             let sub = B.score != nil ? (B.acwr.map { "Training \(JS.str(JS.round($0 * 100)))% of your usual week" } ?? "Fills in after 3 sessions in 4 weeks") : Self.balanceWait(nights: B.nights)
             out.append(Row(key: "balance", icon: "scale", title: "Training and sleep score", sub: sub, value: B.score.map(JS.str) ?? ""))
+            if let f = flight {
+                out.append(Row(key: "flight", icon: "moon", title: "Flight plan", sub: "\(f.to) \u{00B7} leaving \(FlightPlan.dayName(f.stored.depart))", value: "Change"))
+            } else {
+                out.append(Row(key: "flight", icon: "moon", title: "Flying soon?", sub: "A sleep plan for the time change", value: "Plan"))
+            }
             return out
         }
     }

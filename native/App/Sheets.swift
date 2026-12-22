@@ -8,7 +8,7 @@ import StoreCore
    button), and the taller ones in Recover's colour (See why: the charge sheet; This morning: the
    check-in). What they show and write comes from AppCore (WaterSheet, MealSheet, ChargeWhy,
    MorningCheckIn). */
-enum AppSheet: Equatable { case meal, water, targets, mealOn(String), waterOn(String), why, checkin(editNight: Bool), night(String), howTo(String) }
+enum AppSheet: Equatable { case meal, water, targets, mealOn(String), waterOn(String), why, checkin(editNight: Bool), night(String), howTo(String), flight }
 
 struct SheetHost: View {
     @Environment(AppModel.self) private var app
@@ -27,6 +27,8 @@ struct SheetHost: View {
             case .waterOn(let d): BottomSheet(title: "Water \u{00B7} " + MealSheet.dayTitle(d, today: app.day.today), theme: theme) { WaterSheetView(on: d) }
             case .targets: BottomSheet(title: "Your targets", theme: theme, tall: true) { TargetsSheetView() }
             case .why: ChargeWhyView()
+            // Recover › Sleep › Flying soon? (FlightViews.swift).
+            case .flight: BottomSheet(title: "Flying soon?", theme: theme, tall: true) { FlightSheetView() }
             case .checkin(let edit): CheckInView(editNight: edit)
             case .night(let d): CheckInView(editNight: true, date: d)
             case .howTo(let name): HowToSheet(name: name, swappable: true) { app.sheet = nil }

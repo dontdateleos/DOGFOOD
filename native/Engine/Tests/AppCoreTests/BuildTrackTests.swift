@@ -120,7 +120,7 @@ final class BuildTrackTests: XCTestCase {
     func testSettings() {
         let s = SettingsScreen(records: Self.records)
         XCTAssertEqual(SettingsScreen.main.map(\.title), ["Devices & recovery", "Display", "Notifications", "Backup & data", "Coach", "About"])
-        XCTAssertEqual(s.rows("devices").map(\.sub), ["Apple Health connected", "Balanced", "Height \u{00B7} year born \u{00B7} body fat"])
+        XCTAssertEqual(s.rows("devices").map(\.sub), ["Apple Health connected", "Balanced", "One normal \u{00B7} can follow your cycle", "Height \u{00B7} year born \u{00B7} body fat"])
         XCTAssertEqual(s.rows("display").map(\.sub), ["white", "kg \u{00B7} km"])
         XCTAssertTrue(s.workoutReminders); XCTAssertFalse(s.smartRest)
         XCTAssertEqual(s.counts, "28 mornings \u{00B7} 24 sessions \u{00B7} 2 injuries")

@@ -58,3 +58,53 @@ All fixed, with tests in `ChargeRulesTests`. Where the app parts from the web ap
 15. Sleep after 2 pm was cut off (night shifts): read to 6 pm, the night still chosen over a nap.
 
 Left: Charge refills at midnight with no sleep; a 3 h run with fewer than three on record costs little.
+
+## 5. Added on 2026-12-22 (from the owner's mock-ups)
+
+All of it is the app's own rule set (`SignalInputs.ownRules`); the web answer files are untouched.
+
+**What you see**
+
+- Sleep: last night as one bar from asleep to woke on a clock axis, with the awake gaps Health gave (two minutes or
+  more) cut out of it, and your usual bed and wake as marks when they are within three hours (`RecoverScreen.nightBar`).
+- Charge's gauge: a taller tick at your normal (`Gauge.normalTick`).
+- Charge's Week: a soft band behind the bars from the 25th to the 75th percentile of the last 28 mornings (seven or
+  more needed), in place of the one line; the note reads "Your normal 43 to 58".
+- See why: one bar in place of the ring. Left now, then each gain and drain, up to the mark where you woke; the parts
+  are the rows' own, so they add up the same way, "Everything else" included (`ChargeWhy.bar`).
+- Sleep's Week: a night within half an hour of your need is solid, a shorter one is an outline; "4 of 7 long enough".
+
+**Naps** (`Charge.napPoints`, `Naps`)
+
+- A nap is sleep of 20 to 90 minutes that ends before 18:00, after the night ended (blocks 90 minutes apart or more).
+- Each gives round(minutes / 6) points, 8 a day at most between them.
+- Never more than the room: what the morning would have been had last night met your need, less what it was.
+  A night that met the need, or a morning held down by something other than sleep, leaves no room and the row says so.
+- Kept in `appleNaps` on the day's entry. Never added to the night, the need or the debt.
+- Shown as a "Nap" row on Recover and as a gain in See why.
+
+**A normal that follows the cycle** (`Cycle`, `CycleNormal`; Settings › Devices & recovery › Your normal)
+
+- Off unless turned on. Turning it on asks Apple Health for cycle days, then and only then.
+- Only the first day of each period is kept, in `settings:cycleNormal`; turning it off deletes them. Never logged, not
+  in diagnostics, not in what a coach is sent.
+- A start is a day with flow that has none in the nine days before, fifteen days or more after the last start.
+- Usual length: the median of the last six full cycles of 15 to 60 days. Two are needed; until then "Still learning
+  your cycle" and the usual baseline.
+- The halves split at length less 14 days (a finished cycle of 21 to 45 days uses its own length). A week or more
+  overdue, the half is not known and nothing is changed.
+- Resting heart rate and breathing: each morning has its half's median taken off and the median of all mornings put
+  back. Temperature: its half's median taken off (it is read against zero). Five mornings a half are needed.
+
+**A sleep plan for a flight** (`FlightPlan`; Recover › Sleep › Flying soon?)
+
+- You type a city (the phone's own list of zones, nothing looked up) and pick the day you leave.
+- The difference is taken the short way round, by the rule jet lag uses (`Signal.shortWay`); half way round counts as west.
+- Under 3 hours: "No plan needed".
+- Up to 4 nights before: bedtime an hour a night later (west) or earlier (east), never past the whole difference.
+- 6 hours or more: "Sleep on board" on the day you leave, dark from your bedtime at the destination, landing next day.
+- The day you land: your usual bedtime on the clock there. Light: bright evenings going west, morning light going east
+  and once there.
+- While it runs, Sleep's band shows the difference and tonight's line, Remind me sets the usual bedtime reminder to the
+  plan's bedtime, and the evening reminder before a hard day uses it too. It is removed the day after you land.
+- Not done: Charge does not allow for the shift ahead of time; jet lag is counted once the phone's zone moves, as before.

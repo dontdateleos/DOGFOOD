@@ -249,6 +249,10 @@ public struct BedtimeAdvice: Equatable {
             return String(format: "%02d:%02d", t / 60, t % 60)
         }
         self.bed = clock(bed); bedMin = bed; self.wake = clock(wake)
+        // A sleep plan for a flight is running: tonight's bedtime is the plan's, here too.
+        if let f = FlightPlan.active(records, day: day, usualBed: clock(bed)), let fb = MorningCheckIn.minutes(f.tonightBed) {
+            self.bed = f.tonightBed!; bedMin = Double(fb)
+        }
         self.need = need; self.overhead = JS.round(overhead)
         kind = hard.string("type") == "run" ? "run" : "lift"
         title = PlannedWeek.title(hard)

@@ -76,3 +76,10 @@ public enum RecoverDemo {
             ("runType", .string("easy")), ("distanceKm", .number(5)), ("durationMin", .number(30)), ("pace", .string("6:00/km"))])))]
     }
 }
+
+extension RecoverDemo {
+    /// A flight to London the day after tomorrow, planned today, on top of the made-up nights.
+    public static func flight(records: RecordBag, day: AppDay) -> [RecordWrite] {
+        night(records: records, day: day) + [FlightPlan.save(zone: "Europe/London", depart: Day.shift(day.today, 2), day: day)]
+    }
+}

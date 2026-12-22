@@ -256,7 +256,7 @@ struct SettingsView: View {
             return
         }
         // Never into sample data: there is no cycle of yours to read there.
-        guard !app.sampleOn else { show("Clear the sample data first"); return }
+        guard !SampleData.isOn(app.records) else { show("Clear the sample data first"); return }
         once {
             let h = HealthReader.shared
             guard await h.connectCycle() else { show(h.message ?? "Apple Health is not available on this device."); return }

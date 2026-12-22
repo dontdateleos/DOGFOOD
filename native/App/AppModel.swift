@@ -292,6 +292,9 @@ final class AppModel {
             // Recover at the largest text size the app follows (RootType in Theme.swift).
             case "largetext": tab = .recover; largeTextDemo = true
             case "why": tab = .recover; sheet = .why
+            // Recover › Sleep › Flying soon?: the sheet with London typed in; then a plan running (made-up, RecoverDemo).
+            case "flightsheet": tab = .recover; write(RecoverDemo.night(records: records, day: day), quiet: true); sheet = .flight
+            case "flightplan": tab = .recover; write(RecoverDemo.flight(records: records, day: day), quiet: true)
             case "checkin": tab = .recover; sheet = .checkin(editNight: false)
             case "howto": tab = .train; sheet = .howTo("Back Squat")
             case "trainweek": tab = .train; trainWeek = true

@@ -254,6 +254,9 @@ public enum Signal {
     public static let runAreas = ["quads_knees", "hamstrings", "calves", "glutes", "ankles"]
     public static let e1rmRirCap = 4.0, e1rmMaxReps = 10.0
 
+    /// A time-zone difference in hours the short way round the world: 23 ahead is 1 behind.
+    public static func shortWay(_ hours: Double) -> Double { hours > 12 ? hours - 24 : hours < -12 ? hours + 24 : hours }
+
     // MARK: small statistics, as the app writes them
 
     static func clamp(_ v: Double) -> Double { max(-clampZ, min(clampZ, v)) }
@@ -940,8 +943,7 @@ public enum Signal {
                 if inp.ownRules {
                     // The short way round. The clock moves about an hour a day after flying east,
                     // an hour and a half after flying west (Eastman and Burgess 2009).
-                    var by = (inp.tzLog[known[k]]! - inp.tzLog[known[k - 1]]!) / 60
-                    if by > 12 { by -= 24 } else if by < -12 { by += 24 }
+                    let by = shortWay((inp.tzLog[known[k]]! - inp.tzLog[known[k - 1]]!) / 60)
                     let days = Double(Day.between(known[k], d)), left = max(0, abs(by) - days * (by > 0 ? 1 : 1.5))
                     change = (d, left)
                 }

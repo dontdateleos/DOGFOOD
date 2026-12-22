@@ -60,6 +60,9 @@ struct RecoverView: View {
             guard !peek, let s = app.currentModel("recover", as: RecoverScreen.self) else { return }
             let w = s.writes.filter { app.records[$0.key] != $0.value }
             if !w.isEmpty { app.write(w.map { (key: $0.key, value: Optional($0.value)) }, quiet: true) }
+            // A flight plan that has run out (the day after you land) is taken away.
+            let gone = s.removes.filter { app.records[$0] != nil }
+            if !gone.isEmpty { app.write(gone.map { (key: $0, value: nil) }, quiet: true) }
         }
     }
 
@@ -78,6 +81,12 @@ struct RecoverView: View {
                 switch h.button {
                 case "See why": app.sheet = .why
                 case "Edit night": app.sheet = .checkin(editNight: true)
+                // A flight plan running: tonight's bedtime from the plan, through the usual reminder.
+                case "Remind me":
+                    if let bed = s.flight?.tonightBed {
+                        Task { app.showToast(await Reminders.shared.remindTonight(bed: bed, day: app.day)); bedTick += 1 }
+                    }
+                case "Change flight": app.sheet = .flight
                 case "Check in", "Done today": app.sheet = .checkin(editNight: false)
                 case "Connect":
                     // The Health permission sheet, then a first read.
@@ -133,6 +142,12 @@ struct RecoverView: View {
             NightBarView(theme: theme, night: n) { app.sheet = .checkin(editNight: true) }
                 .padding(.horizontal, gutter).padding(.top, BandMetrics.gap).rise(2)
         }
+        // A flight plan running: its nights, tonight's first.
+        let flying = c == .sleep ? s.flight : nil
+        if let f = flying {
+            FlightNightsView(theme: theme, plan: f)
+                .padding(.horizontal, gutter).padding(.top, bar != nil ? 26 : BandMetrics.gap).rise(2)
+        }
         VStack(spacing: 0) {
             ForEach(s.rows(c, health: HealthReader.shared.connected), id: \.key) { r in
                 // Tomorrow's Charge and sleep timing (and Sleep, from Charge) lead to Sleep's chip;
@@ -140,7 +155,7 @@ struct RecoverView: View {
                 PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.key == "bed" && bedSet != nil ? "Set for \(bedSet!)" : r.value, action: rowAction(r.key, c))
             }
         }
-        .padding(.horizontal, gutter).padding(.top, dial != nil || bar != nil ? 22 : BandMetrics.gap).rise(2)
+        .padding(.horizontal, gutter).padding(.top, dial != nil || bar != nil || flying != nil ? 22 : BandMetrics.gap).rise(2)
         if c == .charge { more(s, theme).rise(3) }
     }
 
@@ -262,6 +277,7 @@ extension RecoverView {
             return {
                 Task { app.showToast(await Reminders.shared.remindTonight(bed: bed, day: app.day)); bedTick += 1 }
             }
+        case "flight": return { app.sheet = .flight }
         default: return nil
         }
     }
