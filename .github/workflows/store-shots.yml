@@ -1,0 +1,25 @@
+# Puts the App Store screenshots in docs/appstore/shots on the version being prepared in App Store
+# Connect (tools/asc-shots.mjs). Runs only when the owner has asked for it: a push whose commit
+# message contains [store-shots], or by hand. Uploads screenshots only; submits nothing for review.
+name: Store screenshots
+on:
+  push:
+    paths: [docs/appstore/shots/**, tools/asc-shots.mjs, .github/workflows/store-shots.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upload:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[store-shots]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/asc-shots.mjs

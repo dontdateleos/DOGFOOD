@@ -899,3 +899,7 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   test file, the paywall preview, the in-app terms (section 4), PaywallTests, LAUNCH.md and the store listing
   notes. Nothing is set in App Store Connect yet: confirm A$10.00 and A$100.00 exist as Australian price points
   when the products are created (else A$9.99 and A$99.99, and change these files to match). Not shipped.
+- 2026-12-22 (store screenshots): the owner asked for the six 6.9-inch App Store screenshots to be uploaded.
+  `tools/asc-shots.mjs` puts `docs/appstore/shots/*-6.9.png` on the version being prepared (replacing that set
+  only) and `.github/workflows/store-shots.yml` runs it on a push whose message contains [store-shots].
+  Screenshots only; nothing was submitted for review and no build was uploaded.
