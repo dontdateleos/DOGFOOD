@@ -519,17 +519,6 @@ struct TrainView: View {
         }
         .padding(.horizontal, gutter)
         .padding(.top, 55.6)
-        // The session's symbol in the clear space over the label, left of Today / Week.
-        .overlay(alignment: .topLeading) {
-            if let mark = heroMark(s) {
-                CutMark(symbol: mark, size: 76, align: .bottomLeading).foregroundStyle(theme.title(.train))
-                    .heroIntro(0).padding(.leading, gutter).offset(y: -32)
-            }
-        }
-    }
-    private func heroMark(_ s: TrainScreen) -> CutSymbol? {
-        guard s.sessionType == "cardio" else { return .session(s.sessionType) }
-        return .machine(Cardio.logged(app.records, on: app.day.today).last?.sn.string("machine"))
     }
 
     // MARK: Bedtime
@@ -729,8 +718,7 @@ struct TrainView: View {
                 // todaySessionType: the pills switch what today shows and logs.
                 Button { app.trainType = type == "run" ? Cardio.pillType(app.records, today: app.day.today) : type; Haptics.play(.tick) } label: {
                     HStack(spacing: 7) {
-                        // Drawn a little past its 18 pt, so the pills keep their width.
-                        CutMark(symbol: .session(type), size: 22).frame(width: 18, height: 18)
+                        TypeIcon(type: type).frame(width: 18, height: 18)
                         Text(label).studio(15, 500)
                     }
                     .foregroundStyle(on ? theme.paper : theme.ink)

@@ -158,10 +158,6 @@ struct CardioLogPanel: View {
             Text(JS.str(JS.round(log.minutes))).studio(96, 200, tracking: -4).foregroundStyle(theme.ink)
                 .padding(.top, 2).padding(.leading, -3)
                 .accessibilityLabel("\(JS.str(JS.round(log.minutes))) minutes")
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .trailing) {
-                    if let m = CutSymbol.machine(log.machine) { CutMark(symbol: m, size: 104, align: .trailing).foregroundStyle(theme.ink) }
-                }
             if let l = log.lastLine {
                 Text(l).studio(12, 500, tracking: 0.36).foregroundStyle(theme.dim).padding(.top, 2)
             }

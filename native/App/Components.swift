@@ -1,6 +1,6 @@
 import SwiftUI
 
-/* The Studio pieces the screens share: the mark, the settings button,
+/* The Studio pieces the screens share: the mark, the settings button, the session-type icons,
    the black pill button, a hairline rule. Drawn from the current app's own SVGs. */
 
 /// The Uptempo mark, the contour lines (ContourMarkShape, native/Shared), fitted into the rect and
@@ -19,6 +19,53 @@ struct SlidersIcon: Shape {
         for y in [5, 10.8, 16.6] as [CGFloat] { p.addRoundedRect(in: rr(2, y, 20, 2.4), cornerSize: CGSize(width: 1.2 * s, height: 1.2 * s)) }
         for (x, y) in [(8, 6.2), (16, 12), (9, 17.8)] as [(CGFloat, CGFloat)] { p.addEllipse(in: rr(x - 3.2, y - 3.2, 6.4, 6.4)) }
         return p
+    }
+}
+
+/// The session-type icons on the Strength / Run / Mobility pills, viewBox 24 × 24.
+struct TypeIcon: View {
+    let type: String
+    var body: some View {
+        Canvas { ctx, size in
+            let s = size.width / 24
+            func rr(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ rad: CGFloat) -> Path {
+                Path(roundedRect: CGRect(x: x * s, y: y * s, width: w * s, height: h * s), cornerRadius: rad * s)
+            }
+            let shade = GraphicsContext.Shading.foreground
+            switch type {
+            case "strength":
+                for p in [rr(6, 10.4, 12, 3.2, 1.6), rr(6.6, 4.6, 3.6, 14.8, 1.8), rr(13.8, 4.6, 3.6, 14.8, 1.8), rr(1.8, 8, 3, 8, 1.5), rr(19.2, 8, 3, 8, 1.5)] {
+                    ctx.fill(p, with: shade)
+                }
+            case "kettlebell":
+                // The Studio look's workout glyph (DF_GLYPHS.strength under .studio): a bell and its handle.
+                func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * s, y: y * s) }
+                var h = Path()
+                h.move(to: pt(4.8, 12.8)); h.addLine(to: pt(4.8, 7.2))
+                h.addArc(center: pt(7.8, 7.2), radius: 3 * s, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
+                h.addLine(to: pt(16.2, 4.2))
+                h.addArc(center: pt(16.2, 7.2), radius: 3 * s, startAngle: .degrees(270), endAngle: .degrees(360), clockwise: false)
+                h.addLine(to: pt(19.2, 12.8)); h.addLine(to: pt(16.7, 12.8)); h.addLine(to: pt(16.7, 7.4))
+                h.addArc(center: pt(16, 7.4), radius: 0.7 * s, startAngle: .degrees(0), endAngle: .degrees(-90), clockwise: true)
+                h.addLine(to: pt(8, 6.7))
+                h.addArc(center: pt(8, 7.4), radius: 0.7 * s, startAngle: .degrees(270), endAngle: .degrees(180), clockwise: true)
+                h.addLine(to: pt(7.3, 12.8)); h.closeSubpath()
+                ctx.fill(h, with: shade)
+                ctx.fill(Path(ellipseIn: CGRect(x: 4.8 * s, y: 8.2 * s, width: 14.4 * s, height: 14.4 * s)), with: shade)
+            case "run":
+                var p = Path()
+                for x0 in [5, 12.5] as [CGFloat] {
+                    p.move(to: CGPoint(x: x0 * s, y: 5 * s)); p.addLine(to: CGPoint(x: (x0 + 7) * s, y: 12 * s)); p.addLine(to: CGPoint(x: x0 * s, y: 19 * s))
+                }
+                ctx.stroke(p, with: shade, style: StrokeStyle(lineWidth: 3.4 * s, lineCap: .round, lineJoin: .round))
+            default:
+                var p = Path()
+                p.move(to: CGPoint(x: 4.5 * s, y: 19.5 * s))
+                p.addArc(center: CGPoint(x: 19.5 * s, y: 19.5 * s), radius: 15 * s, startAngle: .degrees(180), endAngle: .degrees(270), clockwise: false)
+                ctx.stroke(p, with: shade, style: StrokeStyle(lineWidth: 3.6 * s, lineCap: .round))
+                ctx.fill(Path(ellipseIn: CGRect(x: 1.7 * s, y: 16.7 * s, width: 5.6 * s, height: 5.6 * s)), with: shade)
+            }
+        }
     }
 }
 
