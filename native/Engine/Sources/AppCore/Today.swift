@@ -192,6 +192,8 @@ public struct Today {
         ctx.liftDates = liftSessions.filter { $0.type == "strength" }.map(\.date)
         ctx.barStep = records.string("df_plates") == "home" ? 5 : 2.5
         ctx.lb = Units(records).lb
+        // Welcome back, "As planned": today's lifts at the weights from before the break.
+        ctx.asBeforeBreak = records.object(WelcomeBack.key)?.string("date") == day.today
         let g = content.guess
         ctx.guessId = { g($0)?.exerciseId }
         return ctx
@@ -201,24 +203,33 @@ public struct Today {
     static func histKey(_ name: String) -> String { name.trimmingCharacters(in: .whitespaces).lowercased() }
 
     /// suggestProgression(ex, focus), then applyInjuryLighter with today's flags. `injuryLighter`: the
-    /// sets start at `pg.weight` rather than last time's.
-    public func suggestion(_ ex: JSONObject, focusKey: String?) -> (pg: Progression.Suggestion, injuryLighter: Bool, history: [Progression.Logged]) {
+    /// sets start at `pg.weight` rather than last time's. `pg.why` is where the weight came from.
+    /// `asBeforeBreak`: with or without the break's cut, whatever was chosen for today (Welcome back).
+    public func suggestion(_ ex: JSONObject, focusKey: String?, asBeforeBreak: Bool? = nil) -> (pg: Progression.Suggestion, injuryLighter: Bool, history: [Progression.Logged]) {
         let pe = PlannedExercise(exerciseId: ex.string("exerciseId"), name: ex.string("name"), area: ex.string("area"),
                                  repLow: ex.number("repLow"), repHigh: ex.number("repHigh"))
         let hist = Warmup.loggedHistory(exerciseId: pe.exerciseId, name: pe.name, sessions: liftSessions, limit: 12)
         var ctx = context()
+        if let a = asBeforeBreak { ctx.asBeforeBreak = a }
         if let n = pe.name, let nk = records.object("nextkg:\(Self.histKey(n))"), let kg = nk.number("kg"), let d = nk.string("date") { ctx.nextKg = (kg, d) }
         var pg = Progression.suggest(pe, focusKey: focusKey, history: hist, context: ctx, library: content.library)
+        // The plan's own weight where the rule has none (the coach's, or a test's).
+        if let c = ex.number("coachKg"), c > 0 {
+            if ex.bool("isTest") == true { pg.why = .test } else if pg.weight == nil && !pg.bodyweight { pg.why = .coach }
+        }
         var wx = Warmup.Exercise(exerciseId: pe.exerciseId, name: pe.name, area: pe.area, secondaryArea: ex.string("secondaryArea"), movement: ex.string("movement"))
         wx.repLow = pe.repLow; wx.repHigh = pe.repHigh
         // A weight changed for today only (a card accepted on Train): both Train and the log sheet start there.
         if let kg = ex.number("todayKg"), kg > 0 {
+            let was = pg.fromWeight ?? pg.weight ?? hist.first?.weight
             pg.fromWeight = pg.fromWeight ?? pg.weight; pg.weight = kg; pg.action = "hold"
+            pg.why = .today(lower: was.map { kg < $0 } ?? true)
             return (pg, true, hist)
         }
         guard Warmup.injuryLighterFor(wx, injuryFlags, library: content.library, guess: content.guess) != nil else { return (pg, false, hist) }
         if let base = pg.fromWeight ?? pg.weight {
             pg.action = "injury_lighter"; pg.weight = Warmup.injuryLighterKg(base); pg.fromWeight = base
+            pg.why = .injury
         } else { pg.action = "hold" }
         return (pg, true, hist)
     }

@@ -61,7 +61,7 @@ struct TrainView: View {
                                 // A lift's row opens How to (li[data-howto]).
                                 Button { app.sheet = .howTo(r.name) } label: { row(r, theme).contentShape(Rectangle()) }
                                     .buttonStyle(.studio)
-                                    .accessibilityLabel("\(r.name), \(r.dose)" + (r.sub.map { ", " + $0 } ?? ""))
+                                    .accessibilityLabel("\(r.name), \(r.dose)" + (r.sub.map { ", " + $0 } ?? "") + (r.why.map { ", " + $0 } ?? ""))
                                     .accessibilityHint("Opens how to do it")
                             }
                         }
@@ -482,7 +482,35 @@ struct TrainView: View {
     }
 
     /// The session on the band: its name, how long and how much (or where it stands), and the ways in.
-    private func hero(_ s: TrainScreen, _ theme: Theme) -> some View {
+    @ViewBuilder private func hero(_ s: TrainScreen, _ theme: Theme) -> some View {
+        if let w = s.welcome { welcomeHero(w, theme) } else { sessionHero(s, theme) }
+    }
+
+    /// Back after three weeks or more with a lift planned (AppCore WelcomeBack): how long it has been
+    /// and what the break rule does about it. Start lighter opens the session at the weights the rule
+    /// gives; As planned opens it at the ones from before the break, for this session only.
+    private func welcomeHero(_ w: WelcomeBack, _ theme: Theme) -> some View {
+        BandHero(theme: theme, label: w.label, figure: w.figure, words: true, week: weekOn, line: w.line, spoken: w.label + ", " + w.figure) {
+            if w.started {
+                PillButton(title: "Resume", theme: theme) { app.openLog() }
+                    .background(buttonFoot)
+            } else {
+                PillButton(title: "Start lighter", theme: theme) { startBack(w, asPlanned: false) }
+                    .background(buttonFoot)
+                    .accessibilityHint("Starts at the lighter weights")
+                OutlinePill(title: "As planned", theme: theme, armed: w.asBefore) { startBack(w, asPlanned: true) }
+                    .accessibilityLabel("As planned")
+                    .accessibilityHint("Starts at the weights from before the break")
+            }
+        }
+    }
+    private func startBack(_ w: WelcomeBack, asPlanned: Bool) {
+        let writes = w.choose(asPlanned: asPlanned, records: app.records)
+        if !writes.isEmpty { app.write(writes) }
+        app.openLog()
+    }
+
+    private func sessionHero(_ s: TrainScreen, _ theme: Theme) -> some View {
         let planned = TrainMore.holdArmed(app.today), lifts = s.sessionType == "strength"
         let pad: CGFloat = planned && lifts ? 18 : 22
         return BandHero(theme: theme, label: s.label, figure: s.title, words: true, logo: !textSize.isAccessibilitySize, week: weekOn, line: heroSays(s), spoken: s.label + ", " + s.title) {
@@ -720,15 +748,21 @@ struct TrainView: View {
     }
 
     private func row(_ r: TrainScreen.Row, _ theme: Theme) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text(r.name).studio(20, 500).lineSpacing(0.8).foregroundStyle(theme.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .trailing, spacing: 0) {
-                Text(app.units.dose(r.dose)).studio(16, 500).foregroundStyle(theme.ink)
-                if let sub = r.sub { Text(app.units.dose(sub)).studio(12, 500).foregroundStyle(theme.ink.opacity(0.65)).padding(.top, 0.6) }
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top, spacing: 12) {
+                Text(r.name).studio(20, 500).lineSpacing(0.8).foregroundStyle(theme.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(app.units.dose(r.dose)).studio(16, 500).foregroundStyle(theme.ink)
+                    if let sub = r.sub { Text(app.units.dose(sub)).studio(12, 500).foregroundStyle(theme.ink.opacity(0.65)).padding(.top, 0.6) }
+                }
+                .padding(.top, 3)
+                .fixedSize()
             }
-            .padding(.top, 3)
-            .fixedSize()
+            // Where today's weight came from (AppCore WhyLine).
+            if let w = r.why {
+                Text("Why: " + w).studio(13, 500).foregroundStyle(theme.ink.opacity(0.65)).fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(.top, 14)
         .padding(.bottom, 14)

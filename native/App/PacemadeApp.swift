@@ -16,6 +16,9 @@ struct PacemadeApp: App {
         // Apple Health's observers from launch, not only on coming to the front, so a wake in the
         // background for new sleep is heard (HealthWriter.watchChanges).
         HealthWriter.shared.watchChanges(a)
+        // The Live Activity's Log and +30 s buttons, from launch: a press can start the app in the
+        // background (LockSession.swift).
+        LockSession.install(a)
         // The subscription: the products, the entitlement and Transaction.updates from launch (SubStore.swift).
         SubStore.shared.start(unlocked: launch.unlocked, lockedShot: launch.lockedShot)
     }

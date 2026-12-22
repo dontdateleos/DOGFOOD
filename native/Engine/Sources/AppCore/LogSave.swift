@@ -294,6 +294,8 @@ extension LogSheet {
     /// Lifted at the lighter weight Train gave for coming back from a break (or less than last time),
     /// not back at the old one: the next session works out from it as a comeback set.
     static func usedComeback(_ l: Lift, _ kg: Double) -> Bool {
+        // Asked for the old weight after a break and lifted less: that is a comeback set all the same.
+        if l.asBeforeBreak { return kg > 0 && kg < (l.lastWeight.max() ?? 0) - 0.01 }
         guard l.comeback, kg > 0, let to = l.target else { return false }
         return kg <= l.units.liftKg(to) + 0.01 || kg < (l.lastWeight.max() ?? 0)
     }

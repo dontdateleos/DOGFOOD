@@ -9,6 +9,8 @@ public struct TrainScreen: Equatable {
     public enum State: String, Equatable { case planned, inProgress, done, empty }
     public struct Row: Equatable {
         public var name: String, dose: String, sub: String?
+        /// Today's weight as it reads ("85 kg"), and where it came from (WhyLine), for a planned lift.
+        public var weight: String? = nil, why: String? = nil
     }
     public struct Line: Equatable {
         /// One tick per set.
@@ -30,6 +32,8 @@ public struct TrainScreen: Equatable {
     public var sessionType: String
     public var heading: String?
     public var rows: [Row]
+    /// Back after three weeks or more with a lift planned: Train's top says so (WelcomeBack).
+    public var welcome: WelcomeBack? = nil
 
     public init(_ t: Today) {
         dateLine = t.day.dateLine
@@ -75,7 +79,7 @@ public struct TrainScreen: Equatable {
                 let dose = !sets.isEmpty && !reps.isEmpty ? "\(sets) \u{00D7} \(reps)" : (e.string("prescription") ?? "")
                 let s = t.suggestion(e, focusKey: focus)
                 let lastW = s.history.first?.weight.flatMap { $0 > 0 ? $0 : nil }
-                var sub: String? = nil
+                var sub: String? = nil, weight: String? = nil
                 if let tw0 = s.pg.weight ?? e.number("coachKg") {
                     // In lb, on a weight the plates make (as the log sheet fills it).
                     let tw = u.liftKg(tw0)
@@ -83,11 +87,15 @@ public struct TrainScreen: Equatable {
                     let dl = lastW.map { u.lb ? JS.round((u.shownWeight(tw) - u.shownWeight($0)) * 10) / 10 : JS.round((tw - $0) * 100) / 100 }
                     let tail = e.number("todayKg") != nil ? " \u{00B7} today only" : s.injuryLighter ? " \u{00B7} lighter for injury"
                         : dl == nil ? "" : dl == 0 ? " \u{00B7} same as last" : " \u{00B7} \(dl! > 0 ? "+" : "\u{2212}")\(JS.str(abs(dl!))) vs last"
-                    sub = "\(u.lb ? u.weight(tw) : JS.str(tw) + " kg")\(arr)\(tail)"
+                    weight = u.lb ? u.weight(tw) : JS.str(tw) + " kg"
+                    sub = "\(weight!)\(arr)\(tail)"
                 } else if s.pg.bodyweight { sub = "Bodyweight" }
                 else if let l = lastW { sub = u.text("last \(JS.str(l)) kg") }
-                rows.append(Row(name: e.string("name") ?? "", dose: dose, sub: sub))
+                // A skill row has no weight to explain.
+                let why = e.bool("isSkillWork") == true ? nil : s.pg.why?.line(u)
+                rows.append(Row(name: e.string("name") ?? "", dose: dose, sub: sub, weight: weight, why: why))
             }
+            welcome = WelcomeBack(t)
         } else if let b = t.block, state != .done, b.string("type") == "run" {
             rows = Self.runRows(t.details, Units(t.records))
         } else if let b = t.block, state != .done, b.string("type") == "mobility" {

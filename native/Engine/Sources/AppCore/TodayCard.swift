@@ -3,7 +3,12 @@ import Foundation
 /* Train › Today's plans: one each for Strength, Cardio and Mobility. What is planned of the kind
    today (its name, the lifts, about how long), or that nothing is, and what a tap does. */
 public struct TodayCard: Equatable {
-    public struct Line: Equatable { public var name: String, dose: String }
+    public struct Line: Equatable {
+        public var name: String, dose: String
+        /// A planned lift's weight today ("85 kg") and the line that says where it came from.
+        public var weight: String? = nil, why: String? = nil
+        public init(name: String, dose: String, weight: String? = nil, why: String? = nil) { self.name = name; self.dose = dose; self.weight = weight; self.why = why }
+    }
     /// "strength", "run" (all cardio) or "mobility".
     public let kind: String
     public let word: String, title: String, status: String
@@ -28,7 +33,7 @@ public struct TodayCard: Equatable {
         // A kind with nothing planned names what a tap opens.
         title = s.state == .empty ? (["strength": "Lift", "run": "Run", "mobility": "Stretch"][kind] ?? s.title) : s.title
         let rows = s.rows
-        lines = rows.map { Line(name: $0.name, dose: $0.dose) }
+        lines = rows.map { Line(name: $0.name, dose: $0.dose, weight: $0.weight, why: $0.why) }
         left = s.state == .done || s.state == .empty ? "" : s.minutes.map { $0 + " min" } ?? ""
         if s.state == .inProgress, kind == "strength" {
             let l = LogSheet(t)

@@ -214,7 +214,12 @@ final class AppModel {
         if let s = launch.screen {
             switch s {
             case "log": logOpen = true; logStage = .warmup
-            case "loglifts": logOpen = true; logStage = .lifts
+            // The lift card with its line saying where today's weight came from.
+            case "loglifts", "logwhy": logOpen = true; logStage = .lifts
+            // Train's plan with a why line under each lift (the sample as it is).
+            case "trainwhy": tab = .train
+            // Back after 24 days off: the sample without its last lifting sessions (made-up data).
+            case "welcomeback": tab = .train; write(WelcomeBack.demo(Today(day: day, records: records, content: content, sessionType: "strength")), quiet: true)
             case "trainrows": trainScrollDemo = true
             // The contour lines on (the sample has them off).
             case "trainlines", "tracklines", "buildlines":
@@ -918,6 +923,13 @@ final class AppModel {
     }
     /// The full countdown folded to the log bar.
     var logRestClosed = false
+    /// When a set was last logged from the log bar or the Lock Screen: a second press within half a
+    /// second is the same press (AppCore LockLog.isRepeat).
+    @ObservationIgnored var setLoggedAt = Date.distantPast
+    /// Sets logged from the Lock Screen (LockSession.swift): an open log sheet reads its draft again
+    /// at each, and its log bar goes to `lockUp`, the set the Lock Screen shows next.
+    var lockLogged = 0
+    @ObservationIgnored var lockUp: (day: String, slot: String, lift: Int?, set: Int?)? = nil
     /// A rest length picked from the presets: every set's rest uses it from then on.
     var logRestPicked: Double? = nil
     /// When each session's sheet was first opened ("date|slot"): its clock before the first set.
