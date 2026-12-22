@@ -465,9 +465,11 @@ public struct MorningCheckIn {
     public let usualHours: Double?
     public let usualWake: String?
 
-    public init(day: AppDay, records: RecordBag, content: EngineContent, editNight: Bool = false) {
-        today = day.today
-        let e = records.object("entry:\(day.today)")
+    public init(day: AppDay, records: RecordBag, content: EngineContent, editNight: Bool = false, date: String? = nil) {
+        // `date`: another night, from Sleep's week.
+        let night = date ?? day.today
+        today = night
+        let e = records.object("entry:\(night)")
         entry = e
         func blank(_ f: String) -> Bool { guard let v = e?[f], v != .null else { return true }; return v.lenientString == "" }
         askNight = editNight || e == nil || blank("durationHrs")
@@ -475,7 +477,7 @@ public struct MorningCheckIn {
         streak = st.todayDone ? st.n : max(st.n, 0)
         todayDone = st.todayDone
         // usualNight
-        let keys = records.keys(prefix: "entry:").filter { $0 != "entry:\(day.today)" }.sorted().reversed().prefix(14)
+        let keys = records.keys(prefix: "entry:").filter { $0 != "entry:\(night)" }.sorted().reversed().prefix(14)
         var hrs: [Double] = [], wake: [Double] = []
         for k in keys {
             guard let o = records.object(k) else { continue }
@@ -566,6 +568,8 @@ public struct MorningCheckIn {
         if let r = rhr.flatMap(Double.init), (25...130).contains(r) { out.append(("restingHR", JS.str(r))) }
         return out
     }
+    /// What the sheet is called for that night: the morning it ended on.
+    public static func nightTitle(_ date: String, today: String) -> String { date == today ? "Last night" : "Night to \(RecoverScreen.weekdayName(date))" }
     /// Takes a night typed by mistake away.
     public static let noNight: [(String, String?)] = [("durationHrs", nil), ("sleepEst", nil), ("bedClock", nil), ("wakeClock", nil)]
     public static func hm(_ h: Double) -> String { let m = Int(JS.round(h * 60)); return "\(m / 60) h" + (m % 60 != 0 ? " " + String(format: "%02d", m % 60) : "") }

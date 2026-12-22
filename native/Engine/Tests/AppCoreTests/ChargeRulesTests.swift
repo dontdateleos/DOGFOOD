@@ -123,3 +123,21 @@ final class ChargeRulesTests: XCTestCase {
         XCTAssertEqual(ChargeWhy(read(bag { k, o in if k == 0 { o["unwell"] = .number(1) } })).down.first?.label, "You said unwell")
     }
 }
+
+final class RecoverButtonsTests: XCTestCase {
+    let day = RecoverFuelTests.day
+    func testTonight() {
+        let mid = day.midnightMs(day.today)
+        XCTAssertEqual(ReminderTimes.tonight(bed: "22:35", day: day)?.clock, "22:05"); XCTAssertEqual(ReminderTimes.tonight(bed: "22:35", day: day)?.atMs, mid + 1325 * 60000)
+        XCTAssertEqual(ReminderTimes.tonight(bed: "00:15", day: day)?.clock, "23:45"); XCTAssertEqual(ReminderTimes.tonight(bed: "00:15", day: day)?.atMs, mid + 1425 * 60000)
+        XCTAssertNil(ReminderTimes.tonight(bed: "", day: day))
+    }
+    func testAnotherNight() {
+        var b = RecordBag(); let d = Day.shift(day.today, -3)
+        b.set("entry:\(d)", .object(JSONObject([("durationHrs", .number(5)), ("bedClock", .string("01:00")), ("wakeClock", .string("06:00"))])))
+        let m = MorningCheckIn(day: day, records: b, content: RecoverFuelTests.content, editNight: true, date: d)
+        XCTAssertTrue(m.askNight); XCTAssertEqual(m.times.bed, 60); XCTAssertEqual(m.times.wake, 360)
+        XCTAssertEqual(MorningCheckIn.set(m.night(bed: 1380, wake: 360, changed: true, rhr: nil, editing: true), records: b, today: m.today).key, "entry:\(d)")
+        XCTAssertEqual(MorningCheckIn.nightTitle(day.today, today: day.today), "Last night"); XCTAssertTrue(MorningCheckIn.nightTitle(d, today: day.today).hasPrefix("Night to "))
+    }
+}

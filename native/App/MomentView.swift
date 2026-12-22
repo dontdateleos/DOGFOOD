@@ -103,7 +103,7 @@ struct MomentView: View {
     /// As wide as the screen; smaller on a short one, so it stays under the buttons.
     private func picture(in size: CGSize) -> some View {
         let name = moment.kind.rawValue, tall = MomentArt.tall[name] ?? 0
-        let room = size.height - topInset - 24 - 290
+        let room = size.height - topInset - 24 - (moment.kind == .sleep ? 350 : 290)
         let k = max(0.4, min(size.width / MomentArt.size.width, room / tall))
         return MomentPicture(name: name, scale: k, seconds: still ? 0 : moment.kind == .best ? 0.42 : moment.kind == .sleep ? 3.2 : 0,
                              ink: pair.pop)
@@ -138,8 +138,27 @@ struct MomentView: View {
                 }
             }
             .padding(.top, 22)
+            if moment.kind == .sleep {
+                // The two things a watch can't know, without opening the check-in.
+                HStack(spacing: 10) { answer("Had a drink", "alcohol"); answer("Unwell", "unwell") }.padding(.top, 10)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Tapped on, tapped off: the same answers as the check-in's.
+    private func answer(_ t: String, _ field: String) -> some View {
+        let on = (app.records.object("entry:\(app.day.today)")?.number(field) ?? 0) > 0
+        return Button {
+            Haptics.play(.tick)
+            app.write([MorningCheckIn.set([(field, on ? "0" : "1")], records: app.records, today: app.day.today)])
+        } label: {
+            Text(t.uppercased()).studio(12, 500, tracking: 1.44).foregroundStyle(on ? tone : ink)
+                .padding(.horizontal, 20).frame(height: 46)
+                .background { if on { Capsule().fill(ink) } else { Capsule().strokeBorder(ink, lineWidth: 1) } }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.studioPill).accessibilityLabel(t).accessibilityAddTraits(on ? [.isSelected] : [])
     }
 
     private func pill(_ t: String, solid: Bool) -> some View {

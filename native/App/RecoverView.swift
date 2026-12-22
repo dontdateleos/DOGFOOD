@@ -13,6 +13,9 @@ struct RecoverView: View {
     /// -PMScreen recoversleep: Sleep's chip; recovermore: Charge scrolled to what would help.
     private static let shot = UserDefaults.standard.string(forKey: "PMScreen")
     @State private var chip = RecoverView.shot == "recoversleep" ? 1 : 0
+    /// Tonight's own reminder (kept outside the records): counted up when it changes, to draw again.
+    @State private var bedTick = 0
+    private var bedSet: String? { bedTick >= 0 ? Reminders.tonightSet(app.day.today) : nil }
     @State private var week = RecoverView.shot == "recoverweek"
 
     var body: some View {
@@ -31,7 +34,9 @@ struct RecoverView: View {
                     }
                     .tabTop(theme, .recover, inset: topInset)
                     if week, let b = s.week(c) {
-                        WeekBars(theme: theme, tab: .recover, title: b.title, note: b.note, values: b.values, labels: b.labels, line: b.line, text: b.text, today: b.today)
+                        WeekBars(theme: theme, tab: .recover, title: b.title, note: b.note, values: b.values, labels: b.labels, line: b.line, text: b.text, today: b.today,
+                                 // Tap a night to fix it.
+                                 open: c == .sleep ? { i in let d = app.day.weekDates; if i < d.count { app.sheet = .night(d[i]) } } : nil, openHint: "Changes this night")
                             .padding(.horizontal, gutter).padding(.top, BandMetrics.gap).rise(1)
                         if let r = s.recap(c) {
                             VStack(alignment: .leading, spacing: 0) {
@@ -62,7 +67,7 @@ struct RecoverView: View {
                             ForEach(s.rows(c, health: HealthReader.shared.connected), id: \.key) { r in
                                 // Tomorrow's Charge and sleep timing (and Sleep, from Charge) lead to Sleep's chip;
                                 // the other rows only say something.
-                                PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value, action: rowAction(r.key, c))
+                                PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.key == "bed" && bedSet != nil ? "Set for \(bedSet!)" : r.value, action: rowAction(r.key, c))
                             }
                         }
                         .padding(.horizontal, gutter).padding(.top, dial != nil ? 22 : BandMetrics.gap).rise(2)
@@ -221,8 +226,18 @@ struct RecoverView: View {
 
 extension RecoverView {
     func rowAction(_ key: String, _ c: RecoverScreen.Chip) -> (() -> Void)? {
-        let toSleep: Bool = key == "tomorrow" || (key == "sleep" && c == .charge)
-        guard toSleep else { return nil }
-        return { chip = 1; week = false; app.markFresh() }
+        switch key {
+        case "tomorrow": return { chip = 1; week = false; app.markFresh() }
+        // The two numbers open their own trend.
+        case "sleep": return { app.pushTrack("metric:sleepHrs") }
+        case "rhr": return { app.pushTrack("metric:restingHR") }
+        case "bed":
+            guard !SampleData.isOn(app.records), let bed = app.recoverModel(peek: peek).plan.bed else { return nil }
+            return {
+                Haptics.play(.tap)
+                Task { app.showToast(await Reminders.shared.remindTonight(bed: bed, day: app.day)); bedTick += 1 }
+            }
+        default: return nil
+        }
     }
 }

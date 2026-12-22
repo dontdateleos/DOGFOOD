@@ -267,6 +267,12 @@ public enum ReminderTimes {
         if a.bedMin < 12 * 60 { at += 86_400_000 }
         return at - bedtimeLeadMin * 60000
     }
+    /// Half an hour before a bedtime on Recover ("22:35"), whatever tomorrow holds: epoch ms and its clock.
+    public static func tonight(bed: String, day: AppDay) -> (atMs: Double, clock: String)? {
+        guard let m = MorningCheckIn.minutes(bed) else { return nil }
+        let late = m < 12 * 60 ? m + 1440 : m
+        return (day.midnightMs(day.today) + Double(late) * 60000 - bedtimeLeadMin * 60000, MorningCheckIn.clock(late - Int(bedtimeLeadMin)))
+    }
     /// The bedtime reminder's words.
     public static func bedtimeText(_ a: BedtimeAdvice) -> (title: String, body: String) {
         ("Bed by \(a.bed)", "Tomorrow is \(a.title).\(a.pred.map { " A night like that has you waking near \(JS.str($0))." } ?? "")")

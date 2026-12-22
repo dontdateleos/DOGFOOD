@@ -145,7 +145,7 @@ public struct RecoverScreen {
             return out
         case .sleep:
             var out: [Row] = [Self.timingRow(timing, nights: timing == nil ? Self.timedNights(records, day) : 0)]
-            if let bed = plan.bed { out.append(Row(key: "bed", icon: "moon", title: "Tonight", sub: "Bed by \(bed) for \(hm(plan.need))", value: "")) }
+            if let bed = plan.bed { out.append(Row(key: "bed", icon: "moon", title: "Tonight", sub: "Bed by \(bed) for \(hm(plan.need))", value: SampleData.isOn(records) ? "" : "Remind me")) }
             // The sleep need everything here measures against (SleepNeed), and how sure it is.
             let settled = Pillars.sleepNeedWords(records).learning.isEmpty
             out.append(Row(key: "need", icon: "moon", title: "Your sleep need", sub: settled ? "Settled from your nights" : "Still learning from your nights", value: hm(plan.need)))

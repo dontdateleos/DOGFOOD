@@ -232,11 +232,34 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     func scheduleBedtime(_ a: BedtimeAdvice?, records: RecordBag, day: AppDay) async {
         guard ReminderTimes.bedtimeOn(records) else { cancel("bedtime"); return }
         cancel("bedtime")
+        // Tonight's was already asked for on Recover: one is enough.
+        if Self.tonightSet(day.today) != nil { return }
         guard let a else { return }
         let at = ReminderTimes.bedtime(a, day: day)
         guard at > Date().timeIntervalSince1970 * 1000 else { return }
         let t = ReminderTimes.bedtimeText(a)
         await schedule(id: "bedtime", title: t.title, body: t.body, atMs: at, link: "today")
+    }
+
+    private static let tonightKey = "pm.bedTonight"
+    /// The clock tonight's own reminder is set for ("22:05"), if it is.
+    static func tonightSet(_ today: String) -> String? {
+        let p = (UserDefaults.standard.string(forKey: tonightKey) ?? "").split(separator: "|").map(String.init)
+        return p.count == 2 && p[0] == today ? p[1] : nil
+    }
+    /// Remind me, beside Tonight on Recover: tonight's bedtime, once. A second tap takes it back.
+    func remindTonight(bed: String, day: AppDay) async -> String {
+        if Self.tonightSet(day.today) != nil {
+            cancel("bedtimeTonight"); UserDefaults.standard.removeObject(forKey: Self.tonightKey)
+            return "Reminder off"
+        }
+        guard let t = ReminderTimes.tonight(bed: bed, day: day), t.atMs > Date().timeIntervalSince1970 * 1000 + 1000 else { return "It is nearly bedtime already" }
+        let r = await permission(ask: true)
+        guard r.granted else { return r.denied ? "Notifications are off for Uptempo: turn them on in the iPhone\u{2019}s Settings" : "No reminder set" }
+        cancel("bedtime")
+        guard await schedule(id: "bedtimeTonight", title: "Bed by \(bed)", body: "Half an hour to go.", atMs: t.atMs, link: "today") else { return "No reminder set" }
+        UserDefaults.standard.set("\(day.today)|\(t.clock)", forKey: Self.tonightKey)
+        return "Reminder set for \(t.clock)"
     }
 
     /// The "Remind me at hh:mm" offer: asks, and on yes switches the bedtime reminder on and

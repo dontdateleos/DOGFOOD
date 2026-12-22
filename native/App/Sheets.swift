@@ -8,7 +8,7 @@ import StoreCore
    button), and the taller ones in Recover's colour (See why: the charge sheet; This morning: the
    check-in). What they show and write comes from AppCore (WaterSheet, MealSheet, ChargeWhy,
    MorningCheckIn). */
-enum AppSheet: Equatable { case meal, water, targets, mealOn(String), waterOn(String), why, checkin(editNight: Bool), howTo(String) }
+enum AppSheet: Equatable { case meal, water, targets, mealOn(String), waterOn(String), why, checkin(editNight: Bool), night(String), howTo(String) }
 
 struct SheetHost: View {
     @Environment(AppModel.self) private var app
@@ -29,6 +29,7 @@ struct SheetHost: View {
             case .targets: BottomSheet(title: "Your targets", theme: theme, tall: true) { TargetsSheetView() }
             case .why: ChargeWhyView()
             case .checkin(let edit): CheckInView(editNight: edit)
+            case .night(let d): CheckInView(editNight: true, date: d)
             case .howTo(let name): HowToSheet(name: name, swappable: true) { app.sheet = nil }
             }
         }
@@ -620,6 +621,10 @@ struct DrainIcon: Shape {
 struct CheckInView: View {
     @Environment(AppModel.self) private var app
     let editNight: Bool
+    /// Another morning than today's: a night tapped in Sleep's week.
+    var date: String? = nil
+    private var on: String { date ?? app.day.today }
+    private var past: Bool { on != app.day.today }
     @State private var manual = false
     /// Minutes past midnight; `moved` once one of them was changed.
     @State private var bed: Int? = nil
@@ -637,14 +642,14 @@ struct CheckInView: View {
 
     var body: some View {
         let theme = app.theme
-        let m = app.model("checkin:\(editNight)") { [editNight] inp in MorningCheckIn(day: inp.day, records: inp.records, content: inp.content, editNight: editNight) }
+        let m = app.model("checkin:\(editNight):\(date ?? "")") { [editNight, date] inp in MorningCheckIn(day: inp.day, records: inp.records, content: inp.content, editNight: editNight, date: date) }
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 0) {
                         HStack { Spacer(); CloseButton(theme: theme.on(.recover)) { close() } }
                             .padding(.top, 14)
-                        Text(editNight ? "Last night" : "This morning").studio(30, 300, tracking: -1.5).foregroundStyle(theme.on(.recover).ink).padding(.top, 1)
+                        Text(editNight ? MorningCheckIn.nightTitle(on, today: app.day.today) : "This morning").studio(30, 300, tracking: -1.5).foregroundStyle(theme.on(.recover).ink).padding(.top, 1)
                     }
                     .bandTop(theme.band(.recover), paper: theme.paper, inset: geo.safeAreaInsets.top, bleed: 22)
                     .padding(.bottom, 20)
@@ -657,7 +662,7 @@ struct CheckInView: View {
                     }
                     Rule(theme: theme).padding(.top, m.summary != nil ? 20 : 16)
                     // A streak from two days: one day is not one yet.
-                    if (counted ?? m.streak) >= 2 {
+                    if !past, (counted ?? m.streak) >= 2 {
                     HStack(alignment: .lastTextBaseline, spacing: 10) {
                         Text("\(counted ?? m.streak)").studio(30, 400).foregroundStyle(theme.ink)
                             .keyframeAnimator(initialValue: 1.0, trigger: pulse) { c, k in c.scaleEffect(streakPop(k)) } keyframes: { _ in
@@ -671,7 +676,7 @@ struct CheckInView: View {
                     .padding(.top, 10)
                     }
                     if m.askNight { night(m, theme) }
-                    q("Alcohol last night", theme).padding(.top, 18)
+                    q(past ? "Alcohol that night" : "Alcohol last night", theme).padding(.top, 18)
                     dots("alcohol", MorningCheckIn.alcohol, m, theme).padding(.top, 5)
                     q("Illness", theme).padding(.top, 18)
                     dots("unwell", MorningCheckIn.unwell, m, theme).padding(.top, 5)
@@ -680,7 +685,7 @@ struct CheckInView: View {
                         ForEach(MorningCheckIn.tags, id: \.0) { f, t in
                             let on = m.tagOn(f)
                             Button {
-                                app.write([MorningCheckIn.set([(f, on ? nil : "1")], records: app.records, today: app.day.today)]); nightChanged = true
+                                app.write([MorningCheckIn.set([(f, on ? nil : "1")], records: app.records, today: self.on)]); nightChanged = true
                             } label: { pill(t, on: on, theme).padding(.vertical, 6).contentShape(Rectangle()).padding(.vertical, -6) }
                             .buttonStyle(.studio)
                             .accessibilityAddTraits(on ? [.isSelected] : [])
@@ -748,7 +753,7 @@ struct CheckInView: View {
             ForEach(opts, id: \.0) { v, t in
                 Button {
                     tapped[f] = v
-                    app.write([MorningCheckIn.set([(f, v)], records: app.records, today: app.day.today)])
+                    app.write([MorningCheckIn.set([(f, v)], records: app.records, today: on)])
                     if f == "unwell" { nightChanged = true }
                 } label: { pill(t, on: cur == v, theme).padding(.vertical, 5).contentShape(Rectangle()).padding(.vertical, -5) }
                 .buttonStyle(.studio)
@@ -828,8 +833,8 @@ struct CheckInView: View {
     private static func time(_ m: Int) -> Date { Date(timeIntervalSince1970: Double(m) * 60) }
 
     private func removeNight() {
-        let key = "entry:\(app.day.today)", old = app.records[key]
-        app.write([MorningCheckIn.set(MorningCheckIn.noNight, records: app.records, today: app.day.today)])
+        let key = "entry:\(on)", old = app.records[key]
+        app.write([MorningCheckIn.set(MorningCheckIn.noNight, records: app.records, today: on)])
         app.sheet = nil
         app.showToast("Night removed.", undo: { [app] in app.write([(key: key, value: old)]) })
     }
@@ -842,7 +847,7 @@ struct CheckInView: View {
         if busy { return }
         // The count rolls first (web: the number swaps half way through 500 ms, the check-in saves
         // 950 ms after the tap); with Reduce Motion, or today already in, it saves at once.
-        if !m.todayDone && !reduce && !MotionShots.still {
+        if !past && !m.todayDone && !reduce && !MotionShots.still {
             busy = true; pulse += 1
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(Int(Motion.streakSwapMs)))
@@ -862,6 +867,10 @@ struct CheckInView: View {
             fields = m.night(bed: bed ?? t.bed, wake: wake ?? t.wake, changed: moved, rhr: rhrTyped ? rhr : nil, editing: editNight)
         }
         for f in ["alcohol", "unwell"] { fields.append((f, tapped[f] ?? m.picked(f))) }
+        if past {
+            app.write([MorningCheckIn.set(fields, records: app.records, today: on)]); app.sheet = nil
+            return
+        }
         app.write([MorningCheckIn.set(fields, records: app.records, today: app.day.today),
                    MorningCheckIn.asked(today: app.day.today, nowMs: Date().timeIntervalSince1970 * 1000)])
         app.sheet = nil
@@ -876,14 +885,14 @@ struct CheckInView: View {
     }
     /// × keeps what you put in: only what you left alone is dropped.
     private func close() {
-        let m = MorningCheckIn(day: app.day, records: app.records, content: app.content, editNight: editNight)
+        let m = MorningCheckIn(day: app.day, records: app.records, content: app.content, editNight: editNight, date: date)
         if nightShown(m), moved || rhrTyped {
             let t = m.times
             // editing: nothing untouched is written, so no guess is saved by closing.
             let f = m.night(bed: bed ?? t.bed, wake: wake ?? t.wake, changed: moved, rhr: rhrTyped ? rhr : nil, editing: true)
-            if !f.isEmpty { app.write([MorningCheckIn.set(f, records: app.records, today: app.day.today)]) }
+            if !f.isEmpty { app.write([MorningCheckIn.set(f, records: app.records, today: on)]) }
         }
-        app.write([MorningCheckIn.asked(today: app.day.today, nowMs: Date().timeIntervalSince1970 * 1000)])
+        if !past { app.write([MorningCheckIn.asked(today: app.day.today, nowMs: Date().timeIntervalSince1970 * 1000)]) }
         app.sheet = nil
     }
 }

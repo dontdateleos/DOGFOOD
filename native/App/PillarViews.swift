@@ -185,6 +185,7 @@ struct WeekBars: View {
     var today: Int? = nil
     /// A tap on a day opens it (Fuel); without one, a tap says the number.
     var open: ((Int) -> Void)? = nil
+    var openHint = "Opens the day"
     @State private var barTip: Int? = nil
     var body: some View {
         let top = max((values.compactMap { $0 }.max() ?? 0), line ?? 0, 1) * 1.15
@@ -208,7 +209,7 @@ struct WeekBars: View {
                         }
                         .frame(maxWidth: .infinity)
                         // Tap a bar: "Mon · 2,140 kcal", or "Mon · nothing logged".
-                        .modifier(DayBar(open: open.map { o in { o(i) } }, tip: (i < labels.count ? labels[i] : "") + " \u{00B7} " + (text[i].isEmpty ? "nothing logged" : text[i]), index: i, selected: $barTip,
+                        .modifier(DayBar(open: i > (today ?? 6) ? nil : open.map { o in { o(i) } }, hint: openHint, tip: (i < labels.count ? labels[i] : "") + " \u{00B7} " + (text[i].isEmpty ? "nothing logged" : text[i]), index: i, selected: $barTip,
                                 dip: 150 - h + min(h, 40) - 4))
                     }
                 }
@@ -233,6 +234,7 @@ struct WeekBars: View {
 /// A day's bar: opens the day, or says its number.
 private struct DayBar: ViewModifier {
     let open: (() -> Void)?
+    let hint: String
     let tip: String
     let index: Int
     @Binding var selected: Int?
@@ -242,7 +244,7 @@ private struct DayBar: ViewModifier {
             Button { Haptics.play(.tick); open() } label: { content.contentShape(Rectangle()) }
                 .buttonStyle(.studio)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(tip).accessibilityHint("Opens the day").accessibilityAddTraits(.isButton)
+                .accessibilityLabel(tip).accessibilityHint(hint).accessibilityAddTraits(.isButton)
         } else {
             content.barTip(tip, index: index, selected: $selected, dip: dip)
         }
