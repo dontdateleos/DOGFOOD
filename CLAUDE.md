@@ -37,7 +37,9 @@ the chat ends.
   narrow, as outlines (`tools/uptempo-word.py`): cream on the launch screen, white beside the mark on Train. Icon and launch art come from
   `tools/build-icon.mjs` and `tools/build-launch.mjs`. A side-by-side Swift build is "Uptempo β".
 - Look ("Studio"): White and Studio Black themes, Inter at thin weights, a colour band per tab (`Tab.band`), 22px
-  side gutter, short labels. White words and white pills on the band (`theme.on(tab)`), black pills on the
-  paper. Every tab's label, number, line and buttons sit at the same heights: use `BandHero` and `tabTop`
+  side gutter, short labels. White words on the band (`theme.on(tab)`), black on
+  Plan's lime. The bands are the owner's poster colours, the same strength in both themes, and each has that
+  poster's second colour (`Tab.pop`) for its buttons; only what is already filled takes it, never empty
+  space. Black pills on the paper. Train's plan sits straight on the page, not on a card. Every tab's label, number, line and buttons sit at the same heights: use `BandHero` and `tabTop`
   (BandTop.swift), never a one-off layout. No icons on the cards. Two colours only on the
   loud ones (New best, Fuel, Sleep, Session done, share card): `Theme.moment`.

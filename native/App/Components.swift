@@ -127,11 +127,11 @@ struct PillButton: View {
         Button(action: action) {
             Text(title.uppercased())
                 .studio(size.textSize, 500, tracking: size.tracking)
-                .foregroundStyle(theme.paper).lineLimit(1)
+                .foregroundStyle(theme.pillWords).lineLimit(1)
                 .padding(.horizontal, pad)
                 .frame(maxWidth: maxWidth)
                 .frame(height: size.height)
-                .background(Capsule().fill(theme.ink))
+                .background(Capsule().fill(theme.pill))
         }
         .buttonStyle(.studioPill)
         .accessibilityLabel(title)

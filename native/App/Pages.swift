@@ -6,13 +6,13 @@ import AppCore
    (Plan the week, Goals): an outlined back button, a smaller title, a hairline under the band.
    Plus the rows with a chevron, the round tick, the dashed pill and the toast they share. */
 
-/// Settings' band colour: Plan's green (settings are part of planning; a sixth colour read as a
+/// Settings' band colour: Plan's lime (settings are part of planning; a sixth colour read as a
 /// sixth tab). One place to change it.
 let settingsBand = Tab.build.band
 
 extension Theme {
-    /// Any band colour as the page shows it: full in White, 30% over the paper in Black.
-    func bandOf(_ c: Color) -> Color { mode == .white ? c : c.mixed(with: Color(hex: 0x0B0B0B), amount: 0.7) }
+    /// Any band colour as the page shows it: the same in both themes.
+    func bandOf(_ c: Color) -> Color { c }
 }
 
 struct BigPage<Content: View>: View {

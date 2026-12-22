@@ -804,9 +804,9 @@ final class AppModel {
     /// Today's session: the records part kept per records version and minute (it reads the whole
     /// history), this morning's Charge and readiness laid on as they stand.
     var today: Today { today(trainType) }
-    /// Today's card for each kind of session, the planned kind first.
+    /// Today's plan for each kind of session.
     var todayCards: [TodayCard] {
-        TodayCard.all([today("strength"), today(Cardio.pillType(records, today: day.today)), today("mobility")], first: today(nil).sessionType)
+        TodayCard.all([today("strength"), today(Cardio.pillType(records, today: day.today)), today("mobility")])
     }
     private func today(_ type: String?) -> Today {
         var t = model("today:\(type ?? "")", keep: true, Self.buildToday(type))

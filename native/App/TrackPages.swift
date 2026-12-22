@@ -145,7 +145,7 @@ struct OutlinePill: View {
     var tint: Color? = nil
     var pad: CGFloat = 22
     let action: () -> Void
-    private var edge: Color { tint ?? theme.ink }
+    private var edge: Color { tint ?? theme.pillEdge }
     private var words: Color { armed ? theme.paper : edge }
     private var fill: Color { armed ? edge : Color.clear }
     var body: some View {
@@ -655,7 +655,7 @@ private struct CardioPageView: View {
                 SecHead(text: "Last 8 weeks", theme: theme).padding(.top, 34)
                 HStack(alignment: .bottom, spacing: 8) {
                     ForEach(p.weeks.indices, id: \.self) { i in
-                        Rectangle().fill(i == p.weeks.count - 1 ? Tab.track.band : theme.ink)
+                        Rectangle().fill(theme.bar(.track, now: i == p.weeks.count - 1))
                             .frame(height: max(3, CGFloat(p.weeks[i] / top) * 110)).frame(maxWidth: .infinity)
                     }
                 }

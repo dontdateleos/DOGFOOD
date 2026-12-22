@@ -31,7 +31,7 @@ struct RecoverView: View {
                     }
                     .tabTop(theme, .recover, inset: topInset)
                     if week, let b = s.week(c) {
-                        WeekBars(theme: theme, title: b.title, note: b.note, values: b.values, labels: b.labels, line: b.line, text: b.text, today: b.today)
+                        WeekBars(theme: theme, tab: .recover, title: b.title, note: b.note, values: b.values, labels: b.labels, line: b.line, text: b.text, today: b.today)
                             .padding(.horizontal, gutter).padding(.top, BandMetrics.gap).rise(1)
                         if let r = s.recap(c) {
                             VStack(alignment: .leading, spacing: 0) {
@@ -202,7 +202,7 @@ struct RecoverView: View {
             HStack(alignment: .bottom, spacing: 0) {
                 ForEach(0..<50, id: \.self) { i in
                     if i > 0 { Spacer(minLength: 0) }
-                    Rectangle().fill(theme.ink).frame(width: 4.8, height: (i + 1) % 5 == 0 ? 22 : 13).opacity(i < on ? 1 : 0.22)
+                    Rectangle().fill(i < on ? theme.bar(.recover) : theme.ink).frame(width: 4.8, height: (i + 1) % 5 == 0 ? 22 : 13).opacity(i < on ? 1 : 0.22)
                 }
             }
             .frame(width: width, height: 22)

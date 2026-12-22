@@ -187,6 +187,7 @@ struct RootView: View {
         .task { await runTabDemo() }
         #endif
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
+        .onChange(of: limeTop, initial: true) { StatusBarWords.dark(limeTop) }
         .onChange(of: app.tab, initial: true) { kept.insert(app.tab) }
         .task { await warmTabs() }
         .task {
@@ -297,6 +298,12 @@ extension RootView {
     }
 
     /// The tab the drag is heading for, if there is one that way.
+    /// Studio Black with Plan's lime at the very top: the clock has to be black there.
+    var limeTop: Bool {
+        guard app.theme.mode == .black, !app.logOpen, app.moment == nil, app.sessionDone == nil, !app.reviewOpen else { return false }
+        return app.settingsOpen || app.tab == .build
+    }
+
     var peekTab: Tab? {
         let order = Tab.allCases, at = index(app.tab), n = at + (swipeX < 0 ? 1 : -1)
         return n >= 0 && n < order.count ? order[n] : nil
@@ -452,7 +459,8 @@ struct BandBackground: View {
         VStack(spacing: 0) {
             color.frame(height: solidEnd)
             // A long, soft fade: quicker at first, so the words under it read, then a slow tail.
-            LinearGradient(stops: Self.fade.map { t in .init(color: color.opacity(pow(1 - t, 1.8)), location: t) }, startPoint: .top, endPoint: .bottom)
+            // Lime into black goes quicker still: the page's light words start on it.
+            LinearGradient(stops: Self.fade.map { t in .init(color: color.opacity(pow(1 - t, own == Tab.build.band && app.theme.mode == .black ? 4 : 1.8)), location: t) }, startPoint: .top, endPoint: .bottom)
                 .background(paper)
                 .frame(height: fadeEnd - solidEnd)
             Spacer(minLength: 0)

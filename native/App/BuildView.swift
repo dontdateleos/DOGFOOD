@@ -82,6 +82,7 @@ struct BuildView: View {
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
             }
+            .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.build), height: topInset) }
             .scrollIndicators(.hidden).contourScroll()
             // Pull down: Apple Health, the coach and the backup checked now.
             .refreshable { await NativeBridge.pullRefresh(app) }
@@ -169,8 +170,8 @@ struct BuildView: View {
     }
 
     private func tile(_ t: PlanTiles.Tile, _ theme: Theme) -> some View {
-        let fg: Color = t.dark ? theme.paper : theme.ink
-        let bg: Color = t.dark ? theme.ink : tileFill(theme)
+        let fg: Color = t.dark ? Tab.build.onPop : theme.ink
+        let bg: Color = t.dark ? Tab.build.pop : tileFill(theme)
         return Button { openTile(t.key) } label: {
             VStack(alignment: .leading, spacing: 0) {
                 Text(t.label.uppercased()).kicker().opacity(theme.labelOpacity)
@@ -444,7 +445,7 @@ struct BuildView: View {
             HStack(alignment: .bottom, spacing: 3.2) {
                 ForEach(v.indices, id: \.self) { i in
                     let h = max(3, CGFloat(v[i] / hi) * H)
-                    Rectangle().fill(i == v.count - 1 ? Tab.build.band : theme.ink)
+                    Rectangle().fill(theme.bar(.build, now: i == v.count - 1))
                         .frame(height: h).frame(maxWidth: .infinity)
                         .growBar(i, of: v.count * 2)
                         .frame(height: H, alignment: .bottom)
@@ -543,7 +544,7 @@ struct BlockPageView: View {
     var body: some View {
         let theme = app.theme
         let b = BlockPage(day: app.day, records: app.records, content: app.content)
-        page(b, theme.on(.build))
+        page(b, app.theme.mode == .white ? theme.on(.build) : app.theme)
             // The week sheet covers the tab bar, as the old app's openBlockWeek does.
             .fullScreenCover(isPresented: Binding(get: { openWeek.map { $0 < b.weeks.count } ?? false }, set: { if !$0 { openWeek = nil } })) {
                 if let i = openWeek, i < b.weeks.count {
@@ -562,7 +563,7 @@ struct BlockPageView: View {
     }
 
     private func page(_ b: BlockPage, _ theme: Theme) -> some View {
-        BigPage(theme: theme, band: Tab.build.band, title: "Block", topInset: topInset, back: { app.buildPage = nil }, solid: true) {
+        BigPage(theme: theme, band: Tab.build.band, title: "Block", topInset: topInset, back: { app.buildPage = nil }, solid: theme.ground != nil) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(b.heading).studio(16, 500, tracking: -0.3)
@@ -572,7 +573,7 @@ struct BlockPageView: View {
                 }
                 .foregroundStyle(theme.ink)
                 if !b.ring.marks.isEmpty {
-                    BlockRingView(ring: b.ring, theme: theme, ground: theme.band(.build)).padding(.top, 26)
+                    BlockRingView(ring: b.ring, theme: theme, ground: theme.ground ?? theme.paper).padding(.top, 26)
                 }
                 if let n = b.ring.next {
                     Text("Next: \(String(format: "%02d", n.number)), \(n.title)").studio(17, 500, tracking: -0.17).foregroundStyle(theme.ink).padding(.top, 26)

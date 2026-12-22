@@ -34,23 +34,27 @@ final class TapCheckTests: XCTestCase {
         XCTAssertFalse(app.buttons["Edit goals"].isHittable && app.buttons["settings-plan"].isHittable, "page button did nothing")
     }
 
-    /// Train's cards: a swipe brings the next kind without leaving Train, and a tap starts it.
-    func testTodayCards() throws {
+    /// Train's plan: a swipe or a word brings the next kind without leaving Train, and Resume opens the lift.
+    func testTodayPlan() throws {
         let app = launch(["-PMScreen", "train"])
-        let lift = app.buttons["today-card-strength"].firstMatch
-        XCTAssertTrue(lift.waitForExistence(timeout: 8), "no Strength card on Train")
-        lift.swipeLeft()
+        let lift = app.buttons["today-strength"].firstMatch, cardio = app.buttons["today-run"].firstMatch
+        XCTAssertTrue(lift.waitForExistence(timeout: 8), "no Strength on Train")
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Back Squat'")).firstMatch
+        XCTAssertTrue(row.exists, "no lifts under Strength")
+        row.swipeLeft()
         sleep(1)
-        shot(app, "cards-swiped")
-        XCTAssertTrue(app.buttons["settings-train"].isHittable, "a swipe on the cards left Train")
-        XCTAssertTrue(app.buttons["today-card-run"].firstMatch.isHittable, "the swipe did not bring Cardio")
-        app.buttons["today-card-run"].firstMatch.swipeRight()
-        sleep(1)
+        shot(app, "plan-swiped")
+        XCTAssertTrue(app.buttons["settings-train"].isHittable, "a swipe on the plan left Train")
+        XCTAssertTrue(cardio.isSelected, "the swipe did not bring Cardio")
+        XCTAssertTrue(app.buttons["Rower"].firstMatch.isHittable, "Cardio's machines do not show")
         lift.tap()
+        sleep(1)
+        XCTAssertTrue(lift.isSelected, "a tap on Strength did not bring it back")
+        app.buttons["Resume"].firstMatch.tap()
         sleep(2)
-        shot(app, "cards-tapped")
-        // The session's cards are up (the card under them still counts as there to a test).
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Log set '")).firstMatch.exists, "a tap on Strength did not open the session")
+        shot(app, "plan-resumed")
+        // The session's cards are up.
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Log set '")).firstMatch.exists, "Resume did not open the session")
     }
 
     /// The lifts as cards: Log set, a swipe over the sets to the next lift, and a set held to delete it.

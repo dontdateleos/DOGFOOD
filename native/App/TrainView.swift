@@ -48,8 +48,8 @@ struct TrainView: View {
                     .tabTop(theme, .train, inset: topInset)
                     if app.trainWeek { weekView(app.trainWeekModel, theme) } else {
                 if textSize.isAccessibilitySize { typePills(s, theme).padding(.top, BandMetrics.gap).rise(2) }
-                else { TodayCards(cards: app.todayCards, type: s.sessionType, theme: theme).padding(.top, BandMetrics.gap - 8).background(buttonFoot).rise(2) }
-                if s.sessionType == "run" || s.sessionType == "cardio" { cardioChips(s, theme).padding(.top, 12) }
+                else { TodayPlan(plans: app.todayCards, type: s.sessionType, theme: theme) { cardioChips(s, theme) }.padding(.top, BandMetrics.gap - 6).rise(2) }
+                if textSize.isAccessibilitySize, s.sessionType == "run" || s.sessionType == "cardio" { cardioChips(s, theme).padding(.horizontal, gutter).padding(.top, 12) }
                 coachCard(theme)
                 bedtimeNote(theme)
                 if let h = s.heading, textSize.isAccessibilitySize {
@@ -101,7 +101,7 @@ struct TrainView: View {
         .scrollIndicators(.hidden).contourScroll()
             // Pull down: Apple Health, the coach and the backup checked now.
             .refreshable { await NativeBridge.pullRefresh(app) }
-        // Set-up is all on the band (darkened in Black).
+        // Set-up is all on the band.
         .background(firstRun ? theme.band(.train) : theme.paper)
         .overlay(alignment: .bottom) { if firstRun { Colophon(theme: on).padding(.bottom, 40) } }
         .overlay(alignment: .top) { if !firstRun { ScrollGated(sc: sc) { stickyBar(theme, scrolled: $0.y) } } }
@@ -115,7 +115,7 @@ struct TrainView: View {
         if scrolled > 90 {
             HStack { Text("Train").studio(17, 500).foregroundStyle(theme.on(.train).ink); Spacer() }
                 .padding(.horizontal, gutter).padding(.top, topInset).frame(height: topInset + 44, alignment: .bottom).padding(.bottom, 0)
-                .background(theme.band(.train).ignoresSafeArea(edges: .top))  // the darkened band in Black, as the page band
+                .background(theme.band(.train).ignoresSafeArea(edges: .top))
                 .overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.12)).frame(height: 1) }
                 .ignoresSafeArea(edges: .top)
                 .transition(.opacity)
@@ -478,14 +478,11 @@ struct TrainView: View {
         let planned = TrainMore.holdArmed(app.today), lifts = s.sessionType == "strength"
         let pad: CGFloat = planned && lifts ? 18 : 22
         return BandHero(theme: theme, label: s.label, figure: s.title, words: true, logo: true, week: weekOn, line: heroSays(s), spoken: s.label + ", " + s.title) {
-            // The card starts the session; the largest text sizes have no cards.
-            if textSize.isAccessibilitySize {
-                PillButton(title: s.button, theme: theme, pad: pad) {
-                    if let n = TrainMore.bothTakenNote(app.today) { app.showToast(n) }
-                    app.openLog()
-                }
-                .background(buttonFoot)
+            PillButton(title: s.button, theme: theme, pad: pad) {
+                if let n = TrainMore.bothTakenNote(app.today) { app.showToast(n) }
+                app.openLog()
             }
+            .background(buttonFoot)
             // A planned lift not yet started logs as planned in one tap (the floating button's hold does the same).
             if planned {
                 OutlinePill(title: "As planned", theme: theme, pad: pad) {
@@ -522,7 +519,7 @@ struct TrainView: View {
     /// Under way, how far in ("4 of 13 sets done."); else the session's line.
     private func heroSays(_ s: TrainScreen) -> String {
         if s.sessionType == "strength", s.state == .inProgress, let p = app.todayCards.first(where: { $0.kind == "strength" })?.progress { return p }
-        // One card of three with nothing on it is not a day with nothing planned.
+        // One kind of three with nothing on it is not a day with nothing planned.
         if s.state == .empty { return "Nothing planned. Log one and it counts." }
         return Self.heroLine(s)
     }
@@ -711,7 +708,7 @@ struct TrainView: View {
                     let hi = max(1, w.bars.max() ?? 1), H: CGFloat = 113
                     HStack(alignment: .bottom, spacing: 3.2) {
                         ForEach(w.bars.indices, id: \.self) { i in
-                            Rectangle().fill(i == w.bars.count - 1 ? Tab.train.band : theme.ink)
+                            Rectangle().fill(theme.bar(.train, now: i == w.bars.count - 1))
                                 .frame(height: max(3, CGFloat(w.bars[i]) / CGFloat(hi) * H))
                                 .frame(maxWidth: .infinity)
                         }
@@ -767,20 +764,17 @@ struct TrainView: View {
     /// form filled in as last time.
     private func cardioChips(_ s: TrainScreen, _ theme: Theme) -> some View {
         let done = s.sessionType == "cardio" ? Cardio.logged(app.records, on: app.day.today).last?.sn.string("machine") : nil
-        return ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                cardioChip("Run", s.sessionType == "run", theme) { app.trainType = "run"; Haptics.play(.tick) }
-                ForEach(CardioKind.all, id: \.key) { k in
-                    cardioChip(k.label, done == k.key, theme) {
-                        app.trainType = "cardio"; app.cardioMachine = k.key
-                        Haptics.play(.tap)
-                        app.openLog()
-                    }
+        // Wrapped, so every machine shows and nothing sideways fights the swipe between kinds.
+        return ChipFlow(spacing: 8) {
+            cardioChip("Run", s.sessionType == "run", theme) { app.trainType = "run"; Haptics.play(.tick) }
+            ForEach(CardioKind.all, id: \.key) { k in
+                cardioChip(k.label, done == k.key, theme) {
+                    app.trainType = "cardio"; app.cardioMachine = k.key
+                    Haptics.play(.tap)
+                    app.openLog()
                 }
             }
-            .padding(.horizontal, gutter)
         }
-        .scrollIndicators(.hidden)
     }
     private func cardioChip(_ label: String, _ on: Bool, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
         Button(action: tap) { ChipLabel(label: label, on: on, theme: theme) }

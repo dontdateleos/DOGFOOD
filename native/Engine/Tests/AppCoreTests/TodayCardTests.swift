@@ -5,8 +5,8 @@ import StoreCore
 final class TodayCardTests: XCTestCase {
     private func day(_ type: String) -> Today { Today(day: TrainTests.today.day, records: TrainTests.records, content: TrainTests.today.content, sessionType: type) }
 
-    func testThreeCardsPlannedFirst() {
-        let c = TodayCard.all([day("strength"), day("run"), day("mobility")], first: "strength")
+    func testThreeKinds() {
+        let c = TodayCard.all([day("strength"), day("run"), day("mobility")])
         XCTAssertEqual(c.map(\.kind), ["strength", "run", "mobility"])
         XCTAssertEqual(c.map(\.word), ["Strength", "Cardio", "Mobility"])
         XCTAssertEqual(c[0].title, "Full body")
@@ -18,8 +18,8 @@ final class TodayCardTests: XCTestCase {
         XCTAssertEqual(c[1].title, "Run"); XCTAssertEqual(c[1].status, "Not planned"); XCTAssertEqual(c[1].action, "Start")
         XCTAssertEqual(c[2].title, "Stretch"); XCTAssertTrue(c[2].lines.isEmpty)
     }
-    func testAPlannedRunLeads() {
-        let c = TodayCard.all([day("strength"), day("cardio"), day("mobility")], first: "cardio")
-        XCTAssertEqual(c.map(\.kind), ["run", "strength", "mobility"])
+    func testTheOrderStays() {
+        let c = TodayCard.all([day("mobility"), day("cardio"), day("strength")])
+        XCTAssertEqual(c.map(\.kind), ["strength", "run", "mobility"])
     }
 }

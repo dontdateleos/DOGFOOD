@@ -87,8 +87,8 @@ struct BandPill: View {
     }
 
     private var tone: Color? { Self.color(mark.k) }
-    /// On a band in White the pill is white with its colour in the words (red on orange would not read).
-    private var lifted: Bool { theme.ground != nil && theme.mode == .white && !outline }
+    /// On a band the pill is white with its colour in the words (red on orange would not read).
+    private var lifted: Bool { theme.ground != nil && !outline }
     private var words: Color {
         guard let t = tone else { return theme.ink }
         if lifted { return t.mixed(with: Color(hex: 0x111111), amount: 0.25) }
@@ -173,6 +173,7 @@ struct PillarRow: View {
 /// The week as bars: a title and note, a bar a day with its value over it, a target line.
 struct WeekBars: View {
     let theme: Theme
+    let tab: Tab
     let title: String
     let note: String
     let values: [Double?]
@@ -197,7 +198,7 @@ struct WeekBars: View {
                         VStack(spacing: 4) {
                             Spacer(minLength: 0)
                             Text(text[i]).studio(9.5, 500).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
-                            Rectangle().fill(theme.ink).opacity(i == today ? 1 : 0.6)
+                            Rectangle().fill(theme.bar(tab)).opacity(i == today ? 1 : 0.6)
                                 .frame(height: h)
                                 .growBar(i, of: values.count)
                         }

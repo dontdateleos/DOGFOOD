@@ -137,7 +137,7 @@ struct TrackView: View {
         let lo = min(0, v.min() ?? 0), hi = max(lo + 1, v.max() ?? 1), H: CGFloat = 115
         return HStack(alignment: .bottom, spacing: 2.6) {
             ForEach(v.indices, id: \.self) { i in
-                Rectangle().fill(i == v.count - 1 ? Tab.track.band : theme.ink)
+                Rectangle().fill(theme.bar(.track, now: i == v.count - 1))
                     .frame(height: max(3, CGFloat((v[i] - lo) / (hi - lo)) * H)).frame(maxWidth: .infinity)
                     .growBar(i, of: v.count)
             }
@@ -283,7 +283,7 @@ struct TrackHistoryView: View {
             Text("SESSIONS A WEEK").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).padding(.top, BandMetrics.gap)
             HStack(alignment: .bottom, spacing: 4.5) {
                 ForEach(Array(h.bars.enumerated()), id: \.offset) { _, b in
-                    Rectangle().fill(b.current ? Tab.track.band : theme.ink)
+                    Rectangle().fill(theme.bar(.track, now: b.current))
                         .frame(height: b.empty ? 2 : 90 * b.height / 100)
                 }
             }

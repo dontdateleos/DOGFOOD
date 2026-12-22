@@ -30,7 +30,7 @@ struct FuelView: View {
                 if week {
                     VStack(spacing: 36) {
                         ForEach(s.weekBars.filter { hydra ? $0.title == "Water" : $0.title != "Water" }, id: \.title) { b in
-                            WeekBars(theme: theme, title: b.title, note: b.note, values: b.values.map { Optional($0) }, labels: b.labels,
+                            WeekBars(theme: theme, tab: .fuel, title: b.title, note: b.note, values: b.values.map { Optional($0) }, labels: b.labels,
                                      line: b.target, text: b.text, today: b.values.count - 1)
                         }
                     }
@@ -202,9 +202,9 @@ struct QuickChip: View {
     var body: some View {
         Button(action: action) {
             Text(label).studio(13, 500).lineLimit(1).minimumScaleFactor(0.7)
-                .foregroundStyle(theme.ink)
+                .foregroundStyle(theme.pillEdge)
                 .padding(.horizontal, pad).frame(maxWidth: maxW).frame(height: 42)
-                .overlay(Capsule().strokeBorder(theme.ink.opacity(theme.ground != nil ? 1 : 0.6), lineWidth: 1))
+                .overlay(Capsule().strokeBorder(theme.pillEdge.opacity(theme.ground != nil ? 1 : 0.6), lineWidth: 1))
                 .contentShape(Capsule())
         }
         .buttonStyle(.studioPill)
