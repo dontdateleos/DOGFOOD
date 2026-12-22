@@ -25,6 +25,11 @@ public struct QuickNames {
     let planned: [String]
     let exact: [String: String]
     let bodyweight: Set<String>
+    /// Lifts done with a bar and plates, so "20 kg each side" is the bar and both.
+    let barbell: Set<String>
+    /// Every word a lift's name can have, to put a slip of the thumb right.
+    let vocabulary: Set<String>
+    public func isBarbell(_ lift: String?) -> Bool { lift.map { barbell.contains($0) } ?? false }
     public func isBodyweight(_ lift: String?) -> Bool { lift.map { bodyweight.contains($0) } ?? false }
     let library: [(name: String, words: Set<String>)]
 
@@ -41,19 +46,22 @@ public struct QuickNames {
         for n in planned { o[Self.norm(n)] = n }
         own = o
         let lib = t.content.planLibraries["EXERCISE_LIBRARY"]
-        var bw: Set<String> = []
+        var bw: Set<String> = [], bar: Set<String> = []
         var ex: [String: String] = [:], list: [(String, Set<String>)] = []
         for id in t.content.libraryOrder {
             let name = lib[id]["name"].text
             guard !name.isEmpty else { continue }
             if lib[id]["equipment"].arr.contains(where: { $0.text == "bodyweight" }) { bw.insert(name) }
+            if lib[id]["equipment"].arr.first?.text == "barbell" { bar.insert(name) }
             for a in [name] + lib[id]["aliases"].arr.map(\.text) {
                 let n = Self.norm(a)
                 if ex[n] == nil || a == name { ex[n] = name }
                 list.append((name, Set(n.split(separator: " ").map(String.init))))
             }
         }
-        exact = ex; library = list; bodyweight = bw
+        exact = ex; library = list; bodyweight = bw; barbell = bar
+        let known: [String] = Array(ex.keys) + Array(Self.bare.keys) + Array(o.keys) + Array(Self.short.values)
+        vocabulary = Set(known.flatMap { $0.split(separator: " ").map(String.init) })
     }
 
     /// Gym shorthand, a word at a time.
@@ -72,6 +80,7 @@ public struct QuickNames {
         "dumbbell press": "Dumbbell Bench Press", "front squat": "Front Squat", "lateral pulldown": "Lat Pulldown", "lateral pull down": "Lat Pulldown",
         "barbell curl": "Bicep Curl", "dumbbell curl": "Bicep Curl", "hammer": "Hammer Curl", "leg raise": "Hanging Leg Raise", "pull up": "Pull-up",
         "lunge": "Walking Lunge", "tricep rope pushdown": "Tricep Pushdown", "tricep push down": "Tricep Pushdown", "cable row": "Seated Cable Row", "calf": "Calf Raise",
+        "incline dumbbell bench": "Incline Dumbbell Press", "incline dumbbell bench press": "Incline Dumbbell Press", "ez bar curl": "Bicep Curl", "ez curl": "Bicep Curl",
         "bulgarian": "Bulgarian Split Squat", "bulgarian squat": "Bulgarian Split Squat", "dumbbell shoulder press": "Dumbbell Shoulder Press", "dumbbell lateral raise": "Lateral Raise",
     ]
     /// Words that don't change which lift it is.
@@ -91,7 +100,40 @@ public struct QuickNames {
         }.joined(separator: " ")
     }
 
-    public func match(_ typed: String) -> Match {
+    /// The lift a name means: as typed, with its equipment put first ("Bench Press (Barbell)"), or
+    /// with one slip of the thumb put right ("Benhc").
+    public func match(_ typed: String, slips: Bool = true) -> Match {
+        let m = plainMatch(typed)
+        if case .sure = m { return m }
+        var w = Self.norm(typed).split(separator: " ").map(String.init)
+        if w.count > 1, let e = w.last, ["barbell", "dumbbell", "cable", "machine", "kettlebell"].contains(e) {
+            let rest = w.dropLast().joined(separator: " ")
+            if case .sure(let n) = plainMatch(e + " " + rest) { return .sure(n) }
+            if e == "barbell", case .sure(let n) = plainMatch(rest), barbell.contains(n) { return .sure(n) }
+            return m
+        }
+        guard slips else { return m }
+        var fixed = false
+        for i in w.indices where w[i].count >= 5 && !vocabulary.contains(w[i]) && !Self.harmless.contains(w[i]) {
+            let near = vocabulary.filter { $0.first == w[i].first && Self.oneSlip($0, w[i]) }
+            guard near.count == 1, let n = near.first else { return m }
+            w[i] = n; fixed = true
+        }
+        if fixed, case .sure(let n) = plainMatch(w.joined(separator: " ")) { return .sure(n) }
+        return m
+    }
+    /// One letter missing, added or changed, or two next to each other the wrong way round.
+    static func oneSlip(_ a: String, _ b: String) -> Bool {
+        let x = Array(a), y = Array(b)
+        guard abs(x.count - y.count) <= 1, x != y else { return false }
+        let i = zip(x, y).prefix { $0 == $1 }.count
+        let p = Array(x[i...]), q = Array(y[i...])
+        if p.count > q.count { return Array(p.dropFirst()) == q }
+        if p.count < q.count { return p == Array(q.dropFirst()) }
+        return p.dropFirst() == q.dropFirst() || (p.count > 1 && p[0] == q[1] && p[1] == q[0] && p.dropFirst(2) == q.dropFirst(2))
+    }
+
+    func plainMatch(_ typed: String) -> Match {
         let n = Self.norm(typed)
         guard !n.isEmpty else { return .unknown }
         if let r = remembered[n] { return .sure(r) }
@@ -219,7 +261,7 @@ struct QuickNumbers {
                         if weighs(v) { if !known, back(v) { continue }; set(v); continue }
                         if v.kind == .plain, i + 1 < line.count, line[i + 1].parts.count == 2, line[i + 1].at == nil, !line[i + 1].parts.joined().contains(where: weighs), mode.two == .setsReps || mode.two == .repsSets { set(v); continue }   // "80 3x8"
                         if v.kind == .plain, i > 0, line[i - 1].parts.count == 2, !known, singles.isEmpty, let l = out.last, v.n > l.reps * 1.5 || v.n >= 20 { if back(v) { continue } }   // "3x8 80"
-                        if v.kind == .plain, i == 0, mode.firstIsWeight, line.count > 1 { set(v); continue }   // "100 5 5 5"
+                        if v.kind == .plain, i == 0, mode.firstIsWeight, line.count > 1, !line.dropFirst().contains(where: { $0.parts.count == 1 && $0.parts[0].contains(where: weighs) }) { set(v); continue }   // "100 5 5 5"
                     } else if p.contains(where: weighs) { return nil }
                     for v in p { add(1, v.n) }
                 case 2:
@@ -281,14 +323,14 @@ struct QuickNumbers {
     }
 
     /// How unlikely a reading is (0: as people train), against last time's weight.
-    static func cost(_ g: [Group], _ m: Mode, lastKg: Double?, units: Units) -> Double {
+    static func cost(_ g: [Group], _ m: Mode, lastKg: Double?, bodyweight: Bool = false, units: Units) -> Double {
         var c = 0.0
         for x in g {
             c += x.sets <= 5 ? 0 : x.sets <= 6 ? 0.5 : 2
             c += x.reps >= 5 && x.reps <= 15 ? 0 : x.reps <= 30 ? 0.5 : 2
             guard let k = x.kg else { continue }
             let n = units.shownWeight(k)
-            c += n >= 20 ? 0 : n >= 10 ? 0.5 : n > 5 ? 1.5 : 4
+            if !bodyweight { c += n >= 20 ? 0 : n >= 10 ? 0.5 : n > 5 ? 1.5 : 4 }   // 5 kg on the belt is as likely as 20
             if let l = lastKg, l > 0 { let r = max(k, l) / min(k, l); c += r > 2 ? 1.5 : r < 1.3 ? -0.75 : 0 }
         }
         c /= Double(g.count)
@@ -301,12 +343,15 @@ struct QuickNumbers {
         var all: [(sets: [LogSheet.SetRow], cost: Double)] = []
         // "10 8 6": reps, unless the first is a weight worth the name.
         let first = lines.first { $0.count > 1 && $0.allSatisfy { $0.parts.count == 1 && $0.at == nil } }?.first?.parts[0]
-        let light = first.map { $0.count == 1 && $0[0].kind == .plain && ($0[0].n < 20 || bodyweight) } ?? false
+        // "8 12 12 12", "10 12,12,10": the odd one first, lighter than the reps, is the weight.
+        let nums: [Double] = lines.count == 1 ? lines[0].flatMap { $0.parts.count == 1 && $0.at == nil ? $0.parts[0].map(\.n) : [] } : []
+        let odd = !bodyweight && nums.count >= 3 && nums[0] < 20 && nums[1] == nums[2] && nums[0] <= nums[1] * 0.85
+        let light = !odd && first.map { $0.count == 1 && $0[0].kind == .plain && ($0[0].n < 20 || bodyweight) } ?? false
         for t in Two.allCases { for h in Three.allCases { for f in [true, false] {
             let m = Mode(two: t, three: h, firstIsWeight: f)
             guard let g = read(lines, m, units: units) else { continue }
             let rows = g.flatMap { x in Array(repeating: LogSheet.SetRow(reps: x.reps, weight: x.kg, done: true), count: Int(x.sets)) }
-            let c = cost(g, m, lastKg: lastKg, units: units) + (light && f ? 1.5 : 0)
+            let c = cost(g, m, lastKg: lastKg, bodyweight: bodyweight, units: units) + (light && f ? 1.5 : 0) - (odd && f ? 2 : 0)
             if let i = all.firstIndex(where: { $0.sets == rows }) { all[i].cost = min(all[i].cost, c) } else { all.append((rows, c)) }
         } } }
         return all.enumerated().sorted { $0.element.cost != $1.element.cost ? $0.element.cost < $1.element.cost : $0.offset < $1.offset }.map(\.element)
@@ -351,21 +396,33 @@ public struct QuickLog {
         today = t
         units = Units(t.records)
         let names = names ?? QuickNames(t)
-        struct Raw { var name: String, lines: [String], data: [String], rir: Int? }
+        struct Raw { var name: String, lines: [String], data: [String], rir: Int?, sides = false, assisted = false, most = false }
         var raws: [Raw] = [], cur: Raw? = nil
         func flush() {
             guard let c = cur else { return }
             // A name alone is a heading ("Push day") unless it is a lift still to be filled in.
-            if c.data.isEmpty { if case .sure = names.match(c.name) { raws.append(c) } else { skipped.append(c.name) } } else { raws.append(c) }
+            var isLift = !c.data.isEmpty || c.most || Self.twoLifts(c.name, names)
+            if case .sure = names.match(c.name, slips: false) { isLift = true }
+            if isLift { raws.append(c) } else { skipped.append(c.name) }
             cur = nil
         }
-        for rawLine in text.components(separatedBy: CharacterSet(charactersIn: "\n\r;")) {
+        let typed: [String] = text.components(separatedBy: CharacterSet(charactersIn: "\n\r;")).flatMap { Self.lifts($0, names) }
+        for rawLine in typed {
             let line = Self.clean(rawLine)
             if line.isEmpty { continue }
-            if Self.isDate(line) { flush(); skipped.append(line); continue }
+            if Self.isDate(line) || QuickText.isHeading(line) { flush(); skipped.append(line); continue }
+            // How long it took, or when: not a set (but a minute's plank is).
+            let hold = cur.map { QuickText.isHold($0.name) && $0.data.isEmpty } ?? false
+            if QuickText.isTime(line), !hold { skipped.append(line); continue }
             if Self.has("^(warm ?-?up|wu\\b|w/u)", line) { skipped.append(line); continue }
-            var (body, rir) = Self.effort(line)
-            body = Self.tidy(body)
+            let still = QuickText.noRest(line)
+            if still.trimmingCharacters(in: CharacterSet(charactersIn: " ,.-")).isEmpty { skipped.append(line); continue }
+            var (body, rir) = Self.effort(still)
+            // What a tidied line no longer shows: plates on each side, a weight taken off, a set to the max.
+            let sides = Self.has(QuickText.eachSide, body), assisted = Self.has(QuickText.assisted, body)
+            body = Self.sub(body, "\\b(amrap|max)\\s*[:=]?\\s*(?=\\d)", "")
+            let most = Self.has("\\bamrap\\b|\\d\\s*x\\s*(amrap|max|failure|fail|f)\\b", body)
+            body = Self.tidy(QuickText.numbers(body))
             let first = body.first { !$0.isWhitespace }
             var name = "", data = body
             if let f = first, f.isNumber || f == "+" || f == "@" || Self.has("^(bw|bodyweight)\\b(?! *[a-z])", body) {
@@ -381,20 +438,31 @@ public struct QuickLog {
                 let at = body.range(of: "(?<![a-z0-9/])[+@]?\\d|\\b(bw|bodyweight)\\b(?= *[x+@\\d,]| *$)|@", options: [.regularExpression, .caseInsensitive])
                 name = String(body[..<(at?.lowerBound ?? body.endIndex)]); data = at.map { String(body[$0.lowerBound...]) } ?? ""
             }
-            name = name.trimmingCharacters(in: CharacterSet(charactersIn: " :-\u{2013}\u{2014},.=x"))
+            name = name.trimmingCharacters(in: CharacterSet(charactersIn: " :-\u{2212}\u{2013}\u{2014},.=x"))
             if !name.isEmpty { flush() }
-            // Words after the numbers are a comment ("felt good").
-            if let r = Self.words(data) {
-                let cut = (data as NSString).substring(from: r.location).trimmingCharacters(in: .whitespaces)
-                skipped.append(cut)
-                data = (data as NSString).substring(to: r.location)
+            // Words after the numbers are a comment ("felt good"); sets after its comma go on.
+            while let r = Self.words(data) {
+                let ns = data as NSString
+                let after = ns.substring(from: r.location + r.length)
+                if Self.has("^\\s*[,.|]\\s*\\d+(\\.\\d+)?\\s*(\(QuickText.unit)|x\\s*\\d)", after) {
+                    let rest = CharacterSet(charactersIn: " ,.|")
+                    skipped.append(ns.substring(with: r))
+                    data = ns.substring(to: r.location).trimmingCharacters(in: rest) + ", " + after.trimmingCharacters(in: rest)
+                    continue
+                }
+                let cut = ns.substring(from: r.location).trimmingCharacters(in: .whitespaces)
+                if !(most && Self.has("^(amrap|max|fail)", cut)) { skipped.append(cut) }
+                data = ns.substring(to: r.location)
             }
-            data = data.trimmingCharacters(in: CharacterSet(charactersIn: " :,-\u{2013}\u{2014}="))
+            data = data.trimmingCharacters(in: CharacterSet(charactersIn: " :,.-\u{2212}\u{2013}\u{2014}="))
             if !name.isEmpty { cur = Raw(name: name, lines: [], data: [], rir: nil) }
             guard cur != nil else { skipped.append(line); continue }
             cur!.lines.append(line)
             if !data.isEmpty { cur!.data.append(data) }
             if let rir { cur!.rir = rir }
+            if sides { cur!.sides = true }
+            if assisted { cur!.assisted = true }
+            if most { cur!.most = true }
         }
         flush()
 
@@ -403,26 +471,21 @@ public struct QuickLog {
         for r in raws {
             let m = names.match(r.name)
             var e = Entry(id: out.count, typed: r.name, raw: r.lines.joined(separator: "\n"), match: m, sets: [], other: nil, rir: r.rir)
-            if r.data.isEmpty { e.problem = "No sets yet" }
-            else if r.data.contains(where: { Self.has("\\d *(km|k|mi|miles?|min|mins|minutes?|m)\\b", $0) }) { e.problem = "Runs and timed cardio go under Cardio" }
-            else if r.data.contains(where: { Self.has("(?<![\\d-])\\d+ *- *\\d+(?! *-)", $0) }) { e.problem = "A range: write the reps you did" }
-            else {
-                let lines = r.data.compactMap { QuickNumbers.chains($0, units: units) }
-                let last = e.lift.flatMap { LogSheet.history($0, t)?.weight.max() }
-                let body = names.isBodyweight(e.lift)
-                e.bodyweight = body
-                let one = lines.count == 1 && lines[0].count == 1 && lines[0][0].parts.joined().count == 1 && !body
-                let ways = one ? [] : lines.count == r.data.count ? QuickNumbers.readings(lines, lastKg: last, bodyweight: body, units: units) : []
-                if let a = ways.first {
-                    let b = ways.dropFirst().first { $0.cost - a.cost < 1.6 }
-                    let flip = b != nil && swapped.contains(e.raw)
-                    e.sets = flip ? b!.sets : a.sets
-                    e.other = flip ? a.sets : b?.sets
-                    if e.sets.contains(where: { $0.weight == nil }), e.sets.contains(where: { $0.weight != nil }) {
-                        e.sets = []; e.other = nil; e.problem = "Can\u{2019}t mix bodyweight and weighted sets in one lift yet"
-                    }
-                } else { e.problem = lines.joined().flatMap { $0.parts.joined() }.count == 1 ? "How many reps?" : "Couldn\u{2019}t read the sets" }
-            }
+            e.bodyweight = names.isBodyweight(e.lift)
+            let timed = QuickText.isHold(e.lift ?? r.name)
+            var data = r.data
+            if timed { data = data.map(QuickText.holds) }
+            // The minutes a lift took are not one of its sets.
+            else if data.contains(where: { Self.has("\\dx\\d", $0) }) { data = data.map { Self.sub($0, "[, ]*\\b\\d+ *(mins?|minutes?)\\b", "") }.filter { !$0.isEmpty } }
+            if e.lift == nil, Self.twoLifts(r.name, names) { e.problem = "Two lifts on one line: write each on its own" }
+            else if r.most { e.problem = "Write the reps you did on the max set" }
+            else if r.assisted, e.bodyweight || e.lift == nil { e.problem = "Assisted: write the reps without the weight" }
+            else if data.isEmpty { e.problem = "No sets yet" }
+            else if timed, data.contains(where: { Self.has("\\d *m\\b", $0) }) { e.problem = "Metres: write the reps or seconds instead" }
+            else if data.contains(where: { Self.has("\\d *(km|k|mi|miles?|min|mins|minutes?|m)\\b", $0) }) { e.problem = "Runs and timed cardio go under Cardio" }
+            else if data.contains(where: { Self.has("(?<![\\d-])\\d+ *- *\\d+(?! *-)", $0) }) { e.problem = "A range: write the reps you did" }
+            else if data.contains(where: QuickText.climbs) { e.problem = "Which weight for which set?" }
+            else { fill(&e, data, bar: r.sides && names.isBarbell(e.lift), flip: swapped.contains(e.raw)) }
             // The same lift twice in the note is one lift.
             if e.ready, let i = out.firstIndex(where: { $0.ready && Today.histKey($0.lift!) == Today.histKey(e.lift!) }),
                (out[i].sets + e.sets).allSatisfy({ $0.weight == nil }) || (out[i].sets + e.sets).allSatisfy({ $0.weight != nil }) {
@@ -435,14 +498,89 @@ public struct QuickLog {
         entries = out
     }
 
+    /// A lift's sets from its numbers, and the other way they read.
+    private func fill(_ e: inout Entry, _ given: [String], bar: Bool, flip wanted: Bool) {
+        typealias Way = (sets: [LogSheet.SetRow], cost: Double)
+        let last = e.lift.flatMap { LogSheet.history($0, today)?.weight.max() }, body = e.bodyweight, units = self.units
+        func ways(_ d: [String]) -> [Way] {
+            let lines = d.compactMap { QuickNumbers.chains(QuickText.climb($0), units: units) }
+            let one = lines.count == 1 && lines[0].count == 1 && lines[0][0].parts.joined().count == 1 && !body
+            return one || lines.count != d.count ? [] : QuickNumbers.readings(lines, lastKg: last, bodyweight: body, units: units)
+        }
+        var data = given, w: [Way] = [], alt: [LogSheet.SetRow]? = nil
+        if data.contains(where: { Self.has(QuickText.atEffort, $0) }) {
+            // "@8" beside a weight is how hard it was; with no other weight it is the weight.
+            let bare = data.map { Self.sub($0, QuickText.atEffort, " ") }, b = ways(bare)
+            let weighed = b.first?.sets.allSatisfy { $0.weight != nil } ?? false
+            if weighed || (body && !b.isEmpty) {
+                // Not certain (a pull-up, "10x10 @8"): the other way is offered.
+                if body || b.dropFirst().contains(where: { $0.cost - b[0].cost < 1.6 }) { alt = ways(data).first?.sets }
+                let at = data.compactMap { QuickText.groups(QuickText.atEffort + "(?!.*@)", $0)?[1] }.last.flatMap { Double($0) }
+                if e.rir == nil, let at { e.rir = min(4, Int((10 - at).rounded(.down))) }
+                data = bare; w = b
+            }
+        }
+        if w.isEmpty { w = ways(data) }
+        guard let a = w.first else {
+            let n = data.compactMap { QuickNumbers.chains($0, units: units) }.joined().flatMap { $0.parts.joined() }.count
+            e.problem = n == 1 ? "How many reps?" : "Couldn\u{2019}t read the sets"
+            return
+        }
+        var mine = a.sets, other = alt ?? w.dropFirst().first { $0.cost - a.cost < 1.6 }?.sets
+        if bar, mine.allSatisfy({ $0.weight != nil }) {
+            // The bar and the plates on both ends; the weight as written is the other way.
+            let kg = units.lb ? 45 * Units.kgPerLb : 20
+            other = mine
+            for i in mine.indices { mine[i].weight = Units.round3(mine[i].weight! * 2 + kg) }
+        }
+        if other == mine { other = nil }
+        let flip = wanted && other != nil
+        e.sets = flip ? other! : mine
+        e.other = flip ? mine : other
+        if e.sets.contains(where: { $0.weight == nil }), e.sets.contains(where: { $0.weight != nil }) {
+            e.sets = []; e.other = nil; e.problem = "Can\u{2019}t mix bodyweight and weighted sets in one lift yet"
+        }
+    }
+
     // MARK: a line's words
+
+    /// One line's lifts: "Bench 80kg 3x8, Row 60kg 3x10" is two. A line that starts with its
+    /// numbers is cut at commas, when every piece names a lift.
+    static func lifts(_ s: String, _ names: QuickNames) -> [String] {
+        func sure(_ w: String) -> Bool { if case .sure = names.match(w, slips: false) { return true }; return false }
+        let t = QuickText.noLabel(clean(s)), ns = t as NSString
+        guard let d = t.firstIndex(where: \.isNumber) else { return [t] }
+        guard t[..<d].contains(where: \.isLetter) else {
+            let p = t.components(separatedBy: CharacterSet(charactersIn: ",/")).map { $0.trimmingCharacters(in: .whitespaces) }
+            let each = p.allSatisfy { x in has("\\d", x) && (words(x).map { sure((x as NSString).substring(with: $0)) } ?? false) }
+            return p.count > 1 && each ? p : [t]
+        }
+        let from = NSRange(d..., in: t).location
+        guard let r = try? NSRegularExpression(pattern: wordRun, options: [.caseInsensitive]) else { return [t] }
+        var cuts: [Int] = []
+        for m in r.matches(in: t, range: NSRange(location: 0, length: ns.length)) where m.range.location > from {
+            let run = ns.substring(with: m.range), after = ns.substring(from: m.range.location + m.range.length)
+            let lead = QuickText.groups("^(?:(?:then|and|plus|superset|ss|with|into|w)\\s+)+", run)?[0] ?? ""
+            guard has("^[\\s:\\-\u{2013}(]*(\\d|bw)", after), sure(String(run.dropFirst(lead.count))) else { continue }
+            cuts.append(m.range.location + (lead as NSString).length)
+        }
+        guard !cuts.isEmpty else { return [t] }
+        var out: [String] = [], at = 0
+        for c in cuts + [ns.length] { out.append(ns.substring(with: NSRange(location: at, length: c - at))); at = c }
+        return out.map { sub($0, "(?:[\\s,/|+&]|\\b(?:then|and|plus|superset|ss|with|into)\\b)+$", "") }.filter { !$0.isEmpty }
+    }
+    /// "bench / row": two lifts by one name.
+    static func twoLifts(_ name: String, _ names: QuickNames) -> Bool {
+        let p = sub(name, "\\s+(?:and|into|superset|ss|with)\\s+|\\s*[/&+]\\s*", "|").split(separator: "|").map(String.init)
+        return p.count > 1 && p.allSatisfy { if case .sure = names.match($0, slips: false) { return true }; return false }
+    }
 
     static func has(_ p: String, _ s: String) -> Bool { s.range(of: p, options: [.regularExpression, .caseInsensitive]) != nil }
     static func sub(_ s: String, _ p: String, _ t: String) -> String { s.replacingOccurrences(of: p, with: t, options: [.regularExpression, .caseInsensitive]) }
 
     /// No bullet, tick box, list number or "Set 1:".
     static func clean(_ s: String) -> String {
-        var t = s.replacingOccurrences(of: "\u{00A0}", with: " ").trimmingCharacters(in: .whitespaces)
+        var t = QuickText.plain(s.replacingOccurrences(of: "\u{00A0}", with: " "))
         t = sub(t, "^([\\-\u{2013}\u{2014}\u{2022}\u{25E6}\u{25AA}*\u{00B7}>\u{2610}\u{2611}\u{2713}\u{2714}]+\\s+|[\u{2022}\u{25E6}\u{25AA}\u{2610}\u{2611}\u{2713}\u{2714}]+|\\[[ x]?\\]\\s*)+", "")
         t = sub(t, "^\\d{1,2}[.)]\\s+", "")
         t = sub(t, "^set\\s*\\d+\\s*[:.)\\-]?\\s*(?=\\S)", "")
@@ -450,9 +588,12 @@ public struct QuickLog {
     }
     /// "RIR 2" or "RPE 8" taken out, as reps in reserve.
     static func effort(_ s: String) -> (String, Int?) {
-        for (p, rpe) in [("@?\\s*rpe\\s*[:@]?\\s*(\\d+(\\.\\d+)?)", true), ("@?\\s*(\\d+)\\s*rir\\b", false), ("@?\\s*\\brir\\s*[:@]?\\s*(\\d+)", false)] {
-            guard let r = s.range(of: p, options: [.regularExpression, .caseInsensitive]) else { continue }
-            let n = Double(s[r].filter { $0.isNumber || $0 == "." }) ?? 0
+        // Of a range, the harder end: "RPE 7-8" is 8, "1-2 RIR" is 1.
+        for (p, rpe) in [("@?\\s*rpe\\s*[:@]?\\s*(?:\\d+(?:\\.\\d+)?\\s*-\\s*)?(\\d+(?:\\.\\d+)?)", true),
+                         ("@?\\s*(?<![\\d\\-])(\\d+)(?:\\s*-\\s*\\d+)?\\s*(?:rir\\b|(?:reps?\\s*)?(?:left )?in (?:the )?(?:tank|reserve))", false),
+                         ("@?\\s*\\brir\\s*[:@]?\\s*(\\d+)(?:\\s*-\\s*\\d+)?", false)] {
+            guard let g = QuickText.groups(p, s), let r = s.range(of: g[0]) else { continue }
+            let n = Double(g[1]) ?? 0
             let v = Int((rpe ? 10 - n : n).rounded(.down))
             return (s.replacingCharacters(in: r, with: " "), v >= 0 && v <= 10 ? min(4, v) : nil)
         }
@@ -475,20 +616,17 @@ public struct QuickLog {
         while let r = t.range(of: "(?<![\\d-])\\d+(\\s*-\\s*\\d+){2,}", options: .regularExpression) { t.replaceSubrange(r, with: t[r].replacingOccurrences(of: "-", with: "/")) }
         return t.trimmingCharacters(in: .whitespaces)
     }
+    static let wordRun = "(?<![a-z])(?!(?:\(units))(?![a-z]))[a-z][a-z'\u{2019}\\-]*(?:[ \\-]+(?!(?:\(units))(?![a-z]))[a-z][a-z'\u{2019}\\-]*)*"
     static let units = "x|kgs?|kilos?|kilograms?|lbs?|pounds?|s|secs?|seconds?|bw|bodyweight|km|k|mi|miles?|m|mins?|minutes?"
     /// The first run of words that are not units, from a line's numbers.
     static func words(_ s: String) -> NSRange? {
-        let p = "(?<![a-z])(?!(?:\(units))(?![a-z]))[a-z][a-z'\u{2019}\\-]*(?:[ \\-]+(?!(?:\(units))(?![a-z]))[a-z][a-z'\u{2019}\\-]*)*"
-        let r = (s as NSString).range(of: p, options: [.regularExpression, .caseInsensitive])
+        let r = (s as NSString).range(of: wordRun, options: [.regularExpression, .caseInsensitive])
         return r.location == NSNotFound ? nil : r
     }
     static func isDate(_ s: String) -> Bool {
         if has("^\\d{4}-\\d{2}-\\d{2}$|^\\d{1,2}[/.]\\d{1,2}[/.]\\d{2,4}$|^\\d{1,2}/\\d{1,2}$", s) { return true }
         let w = s.lowercased().split(whereSeparator: { !$0.isLetter }).map(String.init)
-        let ok: Set<String> = ["mon", "monday", "tue", "tues", "tuesday", "wed", "wednesday", "thu", "thur", "thurs", "thursday", "fri", "friday", "sat", "saturday", "sun", "sunday",
-                               "jan", "january", "feb", "february", "mar", "march", "apr", "april", "may", "jun", "june", "jul", "july", "aug", "august", "sep", "sept", "september",
-                               "oct", "october", "nov", "november", "dec", "december", "st", "nd", "rd", "th", "today", "yesterday", "of"]
-        return !w.isEmpty && w.allSatisfy(ok.contains)
+        return !w.isEmpty && w.allSatisfy(QuickText.days.contains)
     }
 
     // MARK: showing and saving
