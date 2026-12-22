@@ -49,6 +49,7 @@ public enum PlanBridge {
     public static func planner(_ records: RecordBag, content: EngineContent, today: String) -> Plan.Planner {
         let p = Plan.Planner(constants: content.planConstants, libraries: content.planLibraries, stored: stored(records), today: today)
         p.webRules = webRules
+        p.recoveryOff = !Sections.recoverOn(records)
         return p
     }
 

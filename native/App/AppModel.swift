@@ -361,7 +361,7 @@ final class AppModel {
                 write(MomentDemo.fuel(day: day, target: FuelScreen(day: day, records: records, content: content).targets), quiet: true)
                 moment = Moment(fuel: FuelScreen(day: MomentDemo.evening(day), records: records, content: content))
             case "momentsleep": tab = .recover; moment = Moment(sleep: RecoverScreen(day: day, records: records, content: content))
-            default: tab = Tab(rawValue: s) ?? .train
+            default: if !openSectionsShot(s) { tab = Tab(rawValue: s) ?? .train }
             }
         }
     }
@@ -406,6 +406,8 @@ final class AppModel {
     /// `landed`: a swipe brought the page in under the finger, already drawn, so none of that plays
     /// on it, nor on a chip picked in the next 2.2 s (the web's __noIntroUntil).
     func switchTab(_ t: Tab, landed: Bool = false) {
+        // A tab that is switched off (a reminder's or the widget's link) opens Train instead.
+        let t = tabs.contains(t) ? t : .train
         let from: String = settingsOpen ? "settings" : tab.rawValue, prev = tab
         settingsOpen = false; settingsPath = []; buildPage = nil; trackPage = nil; reviewOpen = false
         guard from != t.rawValue else { return }

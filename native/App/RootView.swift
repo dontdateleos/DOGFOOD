@@ -83,7 +83,7 @@ struct RootView: View {
                         .mask { LineMask(top: geo.safeAreaInsets.top + 44) }
                         .launchIn(.lines)
                 }
-                TabBar(theme: theme, tab: app.tab) { pick($0) }.launchIn(.nav)
+                TabBar(theme: theme, tab: app.tab, tabs: app.tabs) { pick($0) }.launchIn(.nav)
                     .opacity(showsTabBar ? 1 : 0).allowsHitTesting(showsTabBar).accessibilityHidden(covered)
                     // The bar stays at the bottom, under the keyboard, while the sheets above rise.
                     .ignoresSafeArea(.keyboard, edges: .bottom)
@@ -147,6 +147,8 @@ struct RootView: View {
         .preferredColorScheme(app.theme.mode == .black ? .dark : .light)
         .onChange(of: clockWords, initial: true) { StatusBarWords.show(clockWords) }
         .onChange(of: app.tab, initial: true) { kept.insert(app.tab) }
+        // A section switched off while its tab is open (Settings, a restore, the account): Train.
+        .onChange(of: app.tabs) { app.leaveClosedTab() }
         .task { await warmTabs() }
         .task {
             TapTracker.install()
@@ -272,14 +274,14 @@ extension RootView {
         !app.barCovered && !app.settingsOpen && app.buildPage == nil && app.trackPage == nil && Onboarding.isSetUp(app.records)
     }
 
-    private func index(_ t: Tab) -> Int { Tab.allCases.firstIndex(of: t) ?? 0 }
+    private func index(_ t: Tab) -> Int { app.tabs.firstIndex(of: t) ?? 0 }
 
     /// How far the open tab's page is drawn from its place (0 at rest).
     var swipeX: CGFloat { paging ? trackX + CGFloat(index(app.tab)) * pageW : 0 }
 
     /// The pages on the strip: every tab kept, the open one, and the one beside it while dragged
     /// or settling, in tab order (each keeps its identity by tab).
-    var livePages: [Tab] { Tab.allCases.filter { kept.contains($0) || drawn($0) } }
+    var livePages: [Tab] { app.tabs.filter { kept.contains($0) || drawn($0) } }
 
     /// Whether tab `t`'s page is drawn: the open tab (not under Settings), and the one beside it
     /// while dragged or settling.
@@ -297,7 +299,7 @@ extension RootView {
         // After the curtain has opened (launchToken) and the launch-in has played; 5 s at most.
         for _ in 0..<50 where app.launchToken == 0 { try? await Task.sleep(for: .milliseconds(100)) }
         try? await Task.sleep(for: .milliseconds(1000))
-        for t in Tab.allCases where !kept.contains(t) {
+        for t in app.tabs where !kept.contains(t) {
             while paging || app.settingsOpen { try? await Task.sleep(for: .milliseconds(300)) }
             // Drawn once, too faint to see, so its first frame is not the tap's either.
             warming = t; kept.insert(t)
@@ -345,7 +347,7 @@ extension RootView {
     }
 
     var peekTab: Tab? {
-        let order = Tab.allCases, at = index(app.tab), n = at + (swipeX < 0 ? 1 : -1)
+        let order = app.tabs, at = index(app.tab), n = at + (swipeX < 0 ? 1 : -1)
         return n >= 0 && n < order.count ? order[n] : nil
     }
 
@@ -363,7 +365,7 @@ extension RootView {
               !(app.ownSwipe?.contains(start) ?? false), !(app.tab == .train && (app.todaySwipe?.contains(start) ?? false)) else { return }
         if swipeLock == nil { swipeLock = TabSwipe.lock(dx: dx, dy: dy) }
         guard swipeLock == true, !reduce else { return }
-        let order = Tab.allCases, at = index(app.tab)
+        let order = app.tabs, at = index(app.tab)
         pageW = W; paging = true
         trackX = CGFloat(TabSwipe.offset(dx: dx, at: at, count: order.count)) - CGFloat(at) * W
         if let n = peekTab { contourX = swipeX * 0.22; kept.insert(n) }
@@ -376,7 +378,7 @@ extension RootView {
     func dragEnded(dx: Double, velocity vel: Double, width W: CGFloat) {
         defer { swipeLock = nil; swipeOver = false }
         guard swipeLock == true else { return }
-        let order = Tab.allCases, at = index(app.tab)
+        let order = app.tabs, at = index(app.tab)
         let to = TabSwipe.target(dx: dx, velocity: vel, at: at, count: order.count, width: Double(W), reduced: reduce)
         // Going through, the lines start again for the new tab where they belong; springing back, they ease home.
         if contourX != 0 {
@@ -584,6 +586,8 @@ struct UptempoLogo: View {
 struct TabBar: View {
     let theme: Theme
     let tab: Tab
+    /// The tabs that are on (Settings › Sections): three to five, spread across the same margins.
+    let tabs: [Tab]
     let pick: (Tab) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduce
     /// Each label's centre in the bar, so the dot sits under the open one.
@@ -596,9 +600,9 @@ struct TabBar: View {
             GeometryReader { geo in
                 ZStack(alignment: .topLeading) {
                     HStack(spacing: 0) {
-                        ForEach(Tab.allCases) { t in
+                        ForEach(tabs) { t in
                             item(t)
-                            if t != Tab.allCases.last { Spacer(minLength: 0) }
+                            if t != tabs.last { Spacer(minLength: 0) }
                         }
                     }
                     .padding(.horizontal, gutter - pad)
@@ -648,19 +652,19 @@ struct TabBar: View {
 
     /// The tab whose word is nearest across the bar.
     private func nearest(_ x: CGFloat, width: CGFloat) -> Tab {
-        Tab.allCases.min { a, b in abs(mid(a, width) - x) < abs(mid(b, width) - x) } ?? tab
+        tabs.min { a, b in abs(mid(a, width) - x) < abs(mid(b, width) - x) } ?? tab
     }
     private func mid(_ t: Tab, _ width: CGFloat) -> CGFloat {
         if let m = mids[t] { return m }
-        let i = CGFloat(Tab.allCases.firstIndex(of: t) ?? 0)
-        return width / CGFloat(Tab.allCases.count) * (i + 0.5)
+        let i = CGFloat(tabs.firstIndex(of: t) ?? 0)
+        return width / CGFloat(tabs.count) * (i + 0.5)
     }
 
     /// Under the open label; before the labels are measured, the middle of its fifth of the bar.
     private func dotX(_ width: CGFloat) -> CGFloat {
         if let m = mids[tab] { return m }
-        let i = CGFloat(Tab.allCases.firstIndex(of: tab) ?? 0)
-        let w = width / CGFloat(Tab.allCases.count)
+        let i = CGFloat(tabs.firstIndex(of: tab) ?? 0)
+        let w = width / CGFloat(tabs.count)
         return w * (i + 0.5)
     }
 }

@@ -144,6 +144,7 @@ extension Plan.Planner {
     /// baseline, HRV down three days running, under six hours' sleep, a heavy leg day or a
     /// condensed session yesterday.
     func checkHardSessionReadiness(_ entry: PV, fmt: (Double, Int) -> String) -> (runType: String, slot: String, reasons: [String])? {
+        if recoveryOff { return nil }
         var type: String? = nil, slot = ""
         let hard = c("HARD_RUN_TYPES").strs
         for sl in ["am", "pm"] {

@@ -57,7 +57,7 @@ extension Plan.Planner {
         var recent: [Double] = []
         // Recovery is read only for the trigger, which needs stuckEnough: recomputing Charge for
         // the last few days is the slow part on a long history, so it waits for a stall.
-        if stuckEnough && !slist("entry:").isEmpty {
+        if stuckEnough && !recoveryOff && !slist("entry:").isEmpty {
             let inp = readinessInputs()
             for k in 0..<Int(cn("REACTIVE_RECOVERY_DAYS")) {
                 let r = Readiness.compute(asOf: shift(today, -k), inp)

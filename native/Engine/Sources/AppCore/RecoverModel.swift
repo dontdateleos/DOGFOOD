@@ -74,7 +74,7 @@ public struct RecoverScreen {
         sleepWeek = sw; self.rhr = rhr; self.rhrDate = rhrDate
         night = recs.object("entry:\(day.today)")
         let drivers = ChargeWhy.driversNow(r0)
-        help = Self.help(drivers: drivers, plan: np, sessionDone: r0.sessionDone)
+        help = Sections.help(Self.help(drivers: drivers, plan: np, sessionDone: r0.sessionDone), recs)
         timing = Self.timing(recs, day: day)
         let ch = r0.charge.map { JS.round($0.charge) }
         session = Self.session(records: recs, day: day, charge: ch, band: Band.of(ch, early: r0.early, target: false),

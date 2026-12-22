@@ -49,6 +49,7 @@ struct SettingsView: View {
             case "": mainPage(theme)
             case "devices", "display", "about": rowsPage(page, s, theme)
             case "notifications": notifications(s, theme)
+            case "sections": sectionsPage(theme)
             case "backup": backup(s, theme)
             case "appearance": AppearancePage(topInset: topInset, back: close)
             case "coach": CoachPage(topInset: topInset, back: close)
@@ -132,7 +133,7 @@ struct SettingsView: View {
                 if app.sampleOn {
                     ChevronRow(theme: theme, title: "Sample data", sub: Self.sampleSub, height: 64, subWeight: 500, lift: 4) { app.askClear = true }
                 }
-                ForEach(SettingsScreen.main) { r in
+                ForEach(Sections.mainRows(app.records)) { r in
                     ChevronRow(theme: theme, title: r.title, sub: r.sub, height: 64, subWeight: 500, lift: 4) { open(r.id) }
                 }
                 // The subscription: its status, Manage, Restore purchases, Redeem code (PaywallView.swift).
@@ -171,6 +172,7 @@ struct SettingsView: View {
         let r = app.records
         let bedOn = ReminderTimes.bedtimeOn(r)
         let recapOn = ReminderTimes.weekRecapOn(r)
+        let recoverOn = Sections.recoverOn(r)
         return page("Notifications", theme) {
             VStack(alignment: .leading, spacing: 0) {
                 Rule(theme: theme)
@@ -185,29 +187,34 @@ struct SettingsView: View {
                         NativeBridge.refresh(app, now: true)
                     }
                 }
-                Rule(theme: theme).padding(.top, 22)
-                toggle("Low Charge mornings", "Only on low mornings.", s.lowChargeMornings, theme) {
-                    // On by default. Turning it on asks for notifications, as the reminders do; it
-                    // stays on either way, and goes out once they are allowed (LowChargeMorning).
-                    let want = !s.lowChargeMornings
-                    Task {
-                        let p = await askIf(want)
-                        app.write([(LowChargeMorning.key, .string(want ? "1" : "0"))])
-                        if !want { Reminders.shared.cancel(LowChargeMorning.id) }
-                        show(!want ? "Low Charge mornings off" : p.denied ? Self.deniedLine : "Low Charge mornings on")
+                // Charge's two notes only while Recover is on (Settings › Sections).
+                if recoverOn {
+                    Rule(theme: theme).padding(.top, 22)
+                    toggle("Low Charge mornings", "Only on low mornings.", s.lowChargeMornings, theme) {
+                        // On by default. Turning it on asks for notifications, as the reminders do; it
+                        // stays on either way, and goes out once they are allowed (LowChargeMorning).
+                        let want = !s.lowChargeMornings
+                        Task {
+                            let p = await askIf(want)
+                            app.write([(LowChargeMorning.key, .string(want ? "1" : "0"))])
+                            if !want { Reminders.shared.cancel(LowChargeMorning.id) }
+                            show(!want ? "Low Charge mornings off" : p.denied ? Self.deniedLine : "Low Charge mornings on")
+                        }
                     }
                 }
-                Rule(theme: theme).padding(.top, 22)
-                toggle("Bedtime reminder", "Half an hour before bedtime, before a hard day.", bedOn, theme) {
-                    let want = !bedOn
-                    Task {
-                        let p = await askIf(want)
-                        let on = want && p.granted
-                        let o = JSONObject([("on", .bool(on)), ("at", .number((Date().timeIntervalSince1970 * 1000).rounded()))])
-                        app.write([(key: ReminderTimes.bedtimeKey, value: .object(o))])
-                        if !on { Reminders.shared.cancel("bedtime") }
-                        show(on ? "Bedtime reminder on" : p.denied ? Self.deniedLine : "Bedtime reminder off")
-                        NativeBridge.refresh(app, now: true)
+                if recoverOn {
+                    Rule(theme: theme).padding(.top, 22)
+                    toggle("Bedtime reminder", "Half an hour before bedtime, before a hard day.", bedOn, theme) {
+                        let want = !bedOn
+                        Task {
+                            let p = await askIf(want)
+                            let on = want && p.granted
+                            let o = JSONObject([("on", .bool(on)), ("at", .number((Date().timeIntervalSince1970 * 1000).rounded()))])
+                            app.write([(key: ReminderTimes.bedtimeKey, value: .object(o))])
+                            if !on { Reminders.shared.cancel("bedtime") }
+                            show(on ? "Bedtime reminder on" : p.denied ? Self.deniedLine : "Bedtime reminder off")
+                            NativeBridge.refresh(app, now: true)
+                        }
                     }
                 }
                 Rule(theme: theme).padding(.top, 22)
@@ -842,5 +849,25 @@ struct BusyOverlay: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
+    }
+}
+
+/* Settings › Sections: Fuel and Recover, each switched off by someone who does not plan to use it
+   (AppCore Sections; SectionsApp.swift does the flip). Train, Plan and Progress have no switch. */
+extension SettingsView {
+    func sectionsPage(_ theme: Theme) -> some View {
+        let fuel = Sections.fuelOn(app.records), recover = Sections.recoverOn(app.records)
+        return page(Sections.title, theme) {
+            VStack(alignment: .leading, spacing: 0) {
+                Rule(theme: theme)
+                toggle("Fuel", Sections.fuelNote, fuel, theme) { app.setFuelSection(!fuel) }
+                Rule(theme: theme).padding(.top, 22)
+                toggle("Recover", Sections.recoverNote, recover, theme) { app.setRecoverSection(!recover) }
+                Rule(theme: theme).padding(.top, 22)
+                Text(Sections.keepNote).studio(13, 500).foregroundStyle(theme.dim)
+                    .fixedSize(horizontal: false, vertical: true).padding(.top, 22)
+            }
+            .padding(.horizontal, gutter).padding(.top, 48)
+        }
     }
 }

@@ -15,6 +15,7 @@ public enum LowChargeMorning {
 
     public static func isOn(_ records: RecordBag) -> Bool {
         if SampleData.isOn(records) { return false }      // never from sample data
+        if !Sections.recoverOn(records) { return false }  // no Charge without Recover
         guard let v = records[key], v != .null else { return true }
         return v.lenientBool ?? true
     }

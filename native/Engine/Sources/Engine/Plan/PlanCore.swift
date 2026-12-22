@@ -9,6 +9,8 @@ extension Plan {
         /// since 2026-12-21 it plans by the audit's fixes (docs/swift/WORKOUT-AUDIT.md). Tests that
         /// check the port against spec/ turn it on.
         public var webRules = false
+        /// Recover is switched off (AppCore Sections): the plan reads nothing of sleep, heart rate or Charge.
+        public var recoveryOff = false
         public let K: Plan.V                 // constants.json "constants"
         public let L: Plan.V                 // libraries.json "libraries"
         let lib: PV                      // EXERCISE_LIBRARY, in the app's key order

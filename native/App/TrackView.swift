@@ -82,7 +82,7 @@ struct TrackView: View {
                 PillButton(title: "Body guide", theme: theme) { app.switchTab(.build); app.buildPage = .guide }
             }
         } else if s.isEmpty {
-            BandHero(theme: theme, label: "Trends", figure: EmptyText.trends.title, words: true, line: EmptyText.trends.line) { EmptyView() }
+            BandHero(theme: theme, label: "Trends", figure: EmptyText.trends.title, words: true, line: Sections.trendsWait(app.records)) { EmptyView() }
         } else { hero(s, theme) }
     }
 

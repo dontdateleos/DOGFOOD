@@ -586,7 +586,7 @@ public struct Pillars {
     public func drains(_ on: String? = nil) -> [Charge.Part] {
         let d = on ?? day.today, from = Day.shift(d, -14)
         let used = records.keys(prefix: "fuel:").contains { let dd = String($0.dropFirst(5)); return dd >= from && dd <= d }
-        guard used else { return [] }
+        guard used, Sections.fuelOn(records) else { return [] }   // Fuel switched off: Charge reads no food or water
         var parts: [Charge.Part] = []
         let p = scores(d)
         if !p.early && p.eff.logged {
