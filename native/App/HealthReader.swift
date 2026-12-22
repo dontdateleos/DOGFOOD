@@ -54,6 +54,32 @@ final class HealthReader {
         if let m = message { app.showToast(m) }
     }
 
+    // MARK: cycle days (Settings › Devices & recovery › Your normal)
+
+    /// Asks Apple Health for cycle days. Only ever called when the person turns Follow my cycle
+    /// on: the type is in no other request. False when Health is not there or the sheet failed.
+    func connectCycle() async -> Bool {
+        guard available, let type = HKObjectType.categoryType(forIdentifier: .menstrualFlow) else {
+            message = "Apple Health is not available on this device."; return false
+        }
+        do {
+            try await HKHealthStore().requestAuthorization(toShare: Set<HKSampleType>(), read: Set<HKObjectType>([type]))
+            return true
+        } catch { message = error.localizedDescription; return false }
+    }
+
+    /// Reads the days with flow and keeps only the first day of each period (CycleNormal.merged).
+    /// Nothing is read unless the switch is on; nothing of it is logged or sent anywhere.
+    func readCycle(_ app: AppModel) async {
+        guard available, CycleNormal.isOn(app.records), !SampleData.isOn(app.records), UIApplication.shared.isProtectedDataAvailable else { return }
+        let reader = Reader()
+        let days = await withCheckedContinuation { (c: CheckedContinuation<[String], Never>) in
+            reader.readFlowDays(CycleNormal.readDays) { c.resume(returning: $0) }
+        }
+        if reader.failed { return }
+        if let w = CycleNormal.merged(flowDays: days, records: app.records, today: app.day.today) { app.write([w], quiet: true) }
+    }
+
     /// Bumped when a new type is read or written (the old app's NATIVE_HEALTH_AUTH_V, 8: writes
     /// workouts): a connected phone is asked again once, so the new type is offered.
     static let authVersion = "8"
@@ -97,6 +123,8 @@ final class HealthReader {
         lastSync = Date().timeIntervalSince1970 * 1000
         // Nothing at all for the days asked: read again on coming back, as after a failed read.
         lastEmpty = raw.isEmpty
+        // Cycle days, only with Follow my cycle on.
+        await readCycle(app)
         // Heart rate for sessions logged here, from whatever was on the wrist.
         await HealthWriter.shared.fillSessionHR(app)
         return r.freshRun
@@ -276,6 +304,27 @@ private final class Reader: @unchecked Sendable {
         group.notify(queue: .main) {
             done(results.keys.sorted().compactMap { results[$0] })
         }
+    }
+
+    /* CYCLE DAYS: the local dates in the last `days` that have menstrual flow (any amount; "none"
+       is not flow: raw value 5). Only the dates leave this function, and the caller keeps only the
+       first day of each period. */
+    func readFlowDays(_ days: Int, _ done: @escaping ([String]) -> Void) {
+        guard HKHealthStore.isHealthDataAvailable(), let type = HKObjectType.categoryType(forIdentifier: .menstrualFlow) else { done([]); return }
+        let cal = Calendar.current
+        let end = Date()
+        guard let start = cal.date(byAdding: .day, value: -max(1, days), to: cal.startOfDay(for: end)) else { done([]); return }
+        let f = DateFormatter()
+        f.calendar = cal; f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = TimeZone.current; f.dateFormat = "yyyy-MM-dd"
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [])
+        let query = HKSampleQuery(sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, error in
+            self.note(error)
+            var out = Set<String>()
+            for case let s as HKCategorySample in samples ?? [] where s.value != 5 { out.insert(f.string(from: s.startDate)) }
+            let list = out.sorted()
+            done(list)
+        }
+        store.execute(query)
     }
 
     /* VO2 MAX, as the bridge's readVO2: every sample in the last `days`, oldest first,

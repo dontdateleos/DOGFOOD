@@ -317,6 +317,10 @@ final class AppModel {
             case "lasttime": logOpen = true; logStage = .lifts
             case "bodymetrics": tab = .build; settingsOpen = true; settingsPath = ["devices", "bodymetrics"]
             case "health": tab = .build; settingsOpen = true; settingsPath = ["devices", "health"]
+            // Settings › Devices & recovery › Your normal: Follow my cycle on, with made-up cycles (AppCore RecoverDemo).
+            case "cyclesetting":
+                tab = .build; settingsOpen = true; settingsPath = ["devices", "cycle"]
+                write(RecoverDemo.cycle(records: records, day: day), quiet: true)
             case "account": tab = .build; settingsOpen = true; settingsPath = ["backup", "account"]
             case "coach": tab = .build; settingsOpen = true; settingsPath = ["coach"]
             // The celebration rain on Train, seeded by the fixed clock as the web's is, held at

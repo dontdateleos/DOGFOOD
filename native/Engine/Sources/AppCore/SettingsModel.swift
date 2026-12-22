@@ -54,6 +54,7 @@ public struct SettingsScreen {
         case "devices":
             return [Row("health", "Devices", healthConnected ? "Apple Health connected" : "none connected"),
                     Row("push", "How hard to push", Self.goalProfiles.first { $0.key == goalProfile }?.label ?? "Balanced"),
+                    Row("cycle", "Your normal", CycleNormal.rowSub(records)),
                     Row("bodymetrics", "Body metrics", "Height \u{00B7} year born \u{00B7} body fat")]
         case "display":
             return [Row("appearance", "Appearance", theme),
@@ -116,7 +117,7 @@ public struct SettingsScreen {
     ]
     public static let privacy: [(String, String)] = [
         ("1. Who this is from", "Uptempo is made by an independent developer in Australia. In this policy, \u{201C}we\u{201D} means that developer. Contact details are at the bottom."),
-        ("2. What the app handles", "What you type in: morning check-ins, workouts and sets, runs, meals and water, body measurements, goals, injuries and notes.\nWhat it reads from Apple Health, if you allow it: sleep, heart rate, resting heart rate, respiratory rate, sleeping wrist temperature, blood oxygen, body weight, body fat, VO2 max, steps, active energy, workouts, and the calories, protein, carbs, fat and water logged in Apple Health by you or a food app. This includes data that watches, rings and other apps write into Apple Health.\nWhat it saves to Apple Health: the workouts you log in Uptempo (type, start and end time, estimated active calories, and distance for runs), so they count toward your Activity rings. You can turn this off in Settings \u{203A} Devices & recovery \u{203A} Devices."),
+        ("2. What the app handles", "What you type in: morning check-ins, workouts and sets, runs, meals and water, body measurements, goals, injuries and notes.\nWhat it reads from Apple Health, if you allow it: sleep, heart rate, resting heart rate, respiratory rate, sleeping wrist temperature, blood oxygen, body weight, body fat, VO2 max, steps, active energy, workouts, and the calories, protein, carbs, fat and water logged in Apple Health by you or a food app. Only if you turn on Follow my cycle: the days of your period, from which the app keeps just the first day of each. This includes data that watches, rings and other apps write into Apple Health.\nWhat it saves to Apple Health: the workouts you log in Uptempo (type, start and end time, estimated active calories, and distance for runs), so they count toward your Activity rings. You can turn this off in Settings \u{203A} Devices & recovery \u{203A} Devices."),
         ("3. Where it is kept", "On your iPhone, in the app\u{2019}s own storage. Today\u{2019}s Charge is shared with the Uptempo widget through an app group on the same phone. You do not need an account. Nothing leaves your phone for our cloud unless you turn on Account & backup or make a coach key (section 6). Then it goes to our cloud provider, Supabase, over an encrypted connection: the backup encrypted on your phone first, the coach summary not.\nScanning a food barcode. When you scan a packet in Log a meal, the barcode\u{2019}s number is sent to Open Food Facts, a public food database, to find the product. Nothing about you or your log goes with it. Like any website, they see your internet address. The camera is used only while you scan, and no picture is taken or kept."),
         ("4. What it is used for", "To work out how recovered you are, plan and adjust your training, and show your history back to you. Nothing else."),
         ("5. What we never do", "No ads. No analytics or tracking. We never sell your data. Health data is never used for advertising or marketing, and never shared with anyone, except the training summary you choose to make readable with a coach key (section 6)."),
@@ -174,7 +175,7 @@ public enum DevicesPage {
         return "Connected \u{00B7} " + (lastRead.map { "last read " + $0 } ?? "not read yet")
     }
     /// What Uptempo reads (HealthReader.readTypes), in words.
-    public static let reads = "Reads sleep, heart rate, breathing rate, steps, workouts and runs, weight and body fat, VO\u{2082} max and food."
+    public static let reads = "Reads sleep and naps, heart rate, breathing rate, steps, workouts and runs, weight and body fat, VO\u{2082} max and food."
 }
 
 extension SettingsScreen {

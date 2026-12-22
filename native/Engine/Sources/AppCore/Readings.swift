@@ -123,6 +123,8 @@ public struct Readings {
             inp.blockLengths = (c.numbers("lengths") ?? []).map { Int($0) }
             if let e = c.object("early") { for m in e { if let n = m.value.lenientNumber { inp.blockEarly[m.key] = Int(n) } } }
         }
+        // Only when the person turned it on (Settings › Devices & recovery › Your normal).
+        inp.cycleStarts = CycleNormal.starts(records)
         inp.injurySeverities = injurySeverities(day: day, records: records)
         inp.weighIns = Pillars.weighIns(records)
         let conds = records.keys(prefix: "condresult:").compactMap { records.decode($0, as: Charge.CondResult.self) }

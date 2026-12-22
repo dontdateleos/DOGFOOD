@@ -191,6 +191,9 @@ public struct SignalInputs {
     /// or slow breathing is not strain; a very steady heart rate does not make one beat matter; small
     /// shifts in the strain check hold the score back less.
     public var ownRules = false
+    /// The first day of each period, oldest first: only filled when the person has turned on a
+    /// normal that follows the cycle (Cycle). Empty: one baseline, as before.
+    public var cycleStarts: [String] = []
     public var library: ExerciseLibrary
     public init(today: String, library: ExerciseLibrary) { self.today = today; self.library = library }
 }
@@ -755,6 +758,8 @@ public enum Signal {
         let dates = (0..<span).map { Day.shift(asOf, -(span - 1 - $0)) }
         var entries: [SignalEntry?] = dates.map { d in inp.entries[d].map { var e = $0; e.date = d; return e } }
         if inp.ownRules { entries = oneDevice(entries) }
+        // A normal that follows the cycle: each half compared with the same half (off without start dates).
+        if inp.ownRules, let cycle = Cycle.model(inp.cycleStarts) { entries = Cycle.aligned(entries, dates: dates, cycle) }
         let n = dates.count
         let presentCount = entries.filter { $0 != nil }.count
         func pick(_ f: (SignalEntry) -> Double?) -> [Double?] { entries.map { $0.flatMap(f) } }

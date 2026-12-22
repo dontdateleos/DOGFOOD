@@ -53,6 +53,21 @@ public enum RecoverDemo {
         return out
     }
 
+    /// Follow my cycle on, with five made-up cycles of 28 days (the latest began 20 days ago) and
+    /// resting heart rate three beats up in the second half, so the band steps.
+    public static func cycle(records: RecordBag, day: AppDay) -> [RecordWrite] {
+        let starts = (0...5).reversed().map { Day.shift(day.today, -(20 + $0 * 28)) }
+        var out: [RecordWrite] = [(CycleNormal.key, .object(JSONObject([("on", .bool(true)), ("starts", .array(starts.map { .string($0) })), ("read", .string(day.today))])))]
+        guard let m = Cycle.model(starts) else { return out }
+        for k in 0..<56 {
+            let d = Day.shift(day.today, -k)
+            var e = records.object("entry:\(d)") ?? JSONObject([("date", .string(d))])
+            e["restingHR"] = .number(52 + Double((k * 7) % 4) + (Cycle.phase(d, m) == 2 ? 3 : 0))
+            out.append(("entry:\(d)", .object(e)))
+        }
+        return out
+    }
+
     /// The nap, and an easy run this morning, so See why's bar has a part that took and one that gave.
     public static func napAndRun(records: RecordBag, day: AppDay) -> [RecordWrite] {
         let at = day.midnightMs(day.today) + (6 + 50.0 / 60) * 3_600_000
