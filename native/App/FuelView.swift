@@ -28,7 +28,7 @@ struct FuelView: View {
                             Text("BETA").studio(10, 500, tracking: 1.2).foregroundStyle(on.ink)
                                 .padding(.horizontal, 7).frame(height: 18)
                                 .overlay(Capsule().strokeBorder(on.ink, lineWidth: 1))
-                                .fixedSize().accessibilityLabel("Beta")
+                                .fixedSize().offset(y: -2).accessibilityLabel("Beta")   // level with the words, not their underline
                         }
                     }
                     hero(s, hydra, on).rise(1)
