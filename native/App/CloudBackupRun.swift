@@ -198,6 +198,8 @@ extension AppModel {
         if mode == .device { try await c.clearAccount(uid) }
         var st = c.backup
         let r = CloudBackup.link(mode, remote: rows, records: records, state: &st, uid: uid, nowMs: nowMs)
+        // An account that was all sealed stays so: this phone only ever sends sealed rows.
+        if mode != .device, c.fetchedAllSealed { st.sealedOnly = true }
         c.backup = st
         if !r.writes.isEmpty { write(r.writes, fromAccount: true) }
         try await push(uid)

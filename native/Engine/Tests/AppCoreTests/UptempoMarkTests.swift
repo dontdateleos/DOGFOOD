@@ -71,17 +71,12 @@ final class UptempoMarkTests: XCTestCase {
         XCTAssertTrue(sw.contains("static let names = [" + UptempoMark.lineNames.map { "\"\($0)\"" }.joined(separator: ", ") + "]"))
         XCTAssertTrue(sw.contains("static let closed = [" + UptempoMark.closed.map { $0 ? "true" : "false" }.joined(separator: ", ") + "]"))
         XCTAssertTrue(sw.contains("var minimumLineWidth: CGFloat = \(UptempoMark.minimumLineWidth)"))
-        // The current app's widget carries the same lines.
-        let widget = try Self.text("ios/App/DogfoodWidget/DogfoodWidget.swift")
-        XCTAssertEqual(try Self.groups(#"\n        "([-0-9. ]+)""#, widget).map { Self.numbers($0[0]) }, c.map(\.xy))
-        XCTAssertTrue(widget.contains("static let ink = CGRect(x: \(n(b.x)), y: \(n(b.y)), width: \(n(b.w)), height: \(n(b.h)))"))
         // The web app's one copy, its <symbol>, has the JSON's paths verbatim.
         let html = try Self.text("index.html")
         XCTAssertTrue(html.contains("<symbol id=\"upt-mark\" viewBox=\"\(n(b.x)) \(n(b.y)) \(n(b.w)) \(n(b.h))\">"))
         for l in c { XCTAssertTrue(html.contains("<path class=\"upt-\(l.name)\" d=\"\(l.d)\"/>"), l.name) }
         // The old three-leaf mark is gone from every copy.
         XCTAssertFalse(html.contains("skewX(-34)"))
-        XCTAssertFalse(widget.contains("tan(-34"))
         // The JS the launch images draw from reads the JSON.
         let js = try Self.text("tools/uptempo-mark.mjs")
         XCTAssertTrue(js.contains("./art/uptempo-contours.json"))

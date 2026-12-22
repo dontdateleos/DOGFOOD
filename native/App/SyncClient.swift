@@ -243,6 +243,9 @@ final class SyncClient {
         set { backupCache = newValue; try? JSONEncoder().encode(newValue).write(to: backupFile, options: .atomic) }
     }
 
+    /// Whether the last whole fetch (since nil) found every live row sealed.
+    var fetchedAllSealed = false
+
     /// fetchRemote: user_data rows synced after `since` (all when nil), a thousand at a time.
     func fetchRemote(since: String?) async throws -> [CloudBackup.Row] {
         var rows: [CloudBackup.Row] = []
@@ -256,6 +259,9 @@ final class SyncClient {
         // The current key, then the one kept from before a password change. BackupSeal.OpenError
         // .otherPassword: none opens them (AppModel offers Start new backup).
         let keys = [backupKey, oldBackupKey].compactMap { $0 }
+        // A whole fetch that is all sealed: the link that follows can hold the account to that.
+        if since == nil { fetchedAllSealed = BackupSeal.allSealed(rows) }
+        rows = BackupSeal.ours(rows, sealedOnly: backup.sealedOnly == true)
         return try BackupSeal.openRows(rows, keys: keys) { key, k, v in try Seal.open(v, key: key, row: k) }
     }
 

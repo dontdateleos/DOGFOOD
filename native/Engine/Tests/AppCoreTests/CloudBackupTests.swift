@@ -381,4 +381,25 @@ final class CloudBackupTests: XCTestCase {
         let opened = try BackupSeal.openRows(rows, keys: ["k1"], fakeOpen)
         XCTAssertEqual(st.pull(opened, records: RecordBag([]), nowMs: 7_000, guardDeletes: true).map(\.key), ["entry:2026-06-16"])
     }
+
+    // Once a full sealed push went through, a live plain row is nobody's with the password: not read.
+    func testPlainRowsDroppedOnceSealedOnly() {
+        var st = CloudBackup.State()
+        st.sealed = true
+        XCTAssertNil(st.sealedOnly)
+        _ = st.pushed(startMs: 1, nowMs: 2, wasFull: false)
+        XCTAssertNil(st.sealedOnly)
+        _ = st.pushed(startMs: 3, nowMs: 4, wasFull: true)
+        XCTAssertEqual(st.sealedOnly, true)
+        let rows = [CloudBackup.Row(k: "entry:2026-06-16", v: #"{"sleep":8}"#, deleted: false, updatedAt: CloudBackup.iso(6_000)),
+                    CloudBackup.Row(k: "entry:2026-06-17", v: "enc1:abc", deleted: false, updatedAt: CloudBackup.iso(6_000)),
+                    CloudBackup.Row(k: "entry:2026-06-18", v: nil, deleted: true, updatedAt: CloudBackup.iso(6_000))]
+        XCTAssertEqual(BackupSeal.ours(rows, sealedOnly: true).map(\.k), ["entry:2026-06-17", "entry:2026-06-18"])
+        XCTAssertEqual(BackupSeal.ours(rows, sealedOnly: false).count, 3)
+        XCTAssertFalse(BackupSeal.allSealed(rows))
+        XCTAssertTrue(BackupSeal.allSealed(Array(rows.dropFirst())))
+        XCTAssertFalse(BackupSeal.allSealed([rows[2]]))
+        st.forgetAccount()
+        XCTAssertNil(st.sealedOnly)
+    }
 }

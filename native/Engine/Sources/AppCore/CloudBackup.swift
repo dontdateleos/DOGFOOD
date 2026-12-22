@@ -72,6 +72,10 @@ public enum CloudBackup {
         /// key -> when the account deleted it (ms). They wait here, nothing is removed, until
         /// Back up now says go ahead; an edit here after that time takes the key off the list.
         public var held: [String: Double]?
+        /// Everything this account holds is known to be sealed (a full sealed push went through, or
+        /// the account was all sealed when this phone linked): from then on a plain row is not one
+        /// of ours and is not read (BackupSeal.ours). `sealed` alone is set before that push.
+        public var sealedOnly: Bool?
         public init() {}
 
         /// resealAll: every backed-up key goes up again on the next push (now encrypted). The
@@ -83,7 +87,7 @@ public enum CloudBackup {
         }
 
         /// Signing out forgets the account, keeps the change list.
-        public mutating func forgetAccount() { uid = nil; pulledAt = nil; pushedAt = nil; at = nil; sealed = nil; rekeying = nil; held = nil }
+        public mutating func forgetAccount() { uid = nil; pulledAt = nil; pushedAt = nil; at = nil; sealed = nil; rekeying = nil; held = nil; sealedOnly = nil }
 
         /// A password change went through on the server and the new key is in place: everything
         /// goes up again (resealAll runs on the next pass, under the new key) and the old key is
@@ -97,6 +101,7 @@ public enum CloudBackup {
         /// go (a password change was waiting and this push was a full one).
         public mutating func pushed(startMs: Double, nowMs: Double, wasFull: Bool) -> Bool {
             pushedAt = startMs; at = nowMs
+            if wasFull, sealed == true { sealedOnly = true }
             guard rekeying == true, wasFull, sealed == true else { return false }
             rekeying = nil
             return true
@@ -278,6 +283,7 @@ public enum CloudBackup {
         }
         state.uid = uid
         state.held = nil
+        state.sealedOnly = nil
         if mode == .device { state.sealed = true }      // every key goes up, sealed
         state.pulledAt = remote.compactMap(\.syncedAt).max()
         state.pushedAt = mode == .account ? nowMs : 0
@@ -336,6 +342,18 @@ public enum CloudBackup {
 public enum BackupSeal {
     public static let prefix = "enc1:"
     public static func isSealed(_ v: String) -> Bool { v.hasPrefix(prefix) }
+    /// Whether every live row is sealed, and there is at least one: an account this phone can hold to
+    /// sealed rows only from now on.
+    public static func allSealed(_ rows: [CloudBackup.Row]) -> Bool {
+        let live = rows.filter { !$0.deleted && $0.v != nil }
+        return !live.isEmpty && live.allSatisfy { isSealed($0.v!) }
+    }
+    /// The rows as fetched, less any live plain one once the account is sealed only: nobody with the
+    /// password wrote it. Deletes pass (the mass-delete guard watches those).
+    public static func ours(_ rows: [CloudBackup.Row], sealedOnly: Bool) -> [CloudBackup.Row] {
+        guard sealedOnly else { return rows }
+        return rows.filter { $0.deleted || $0.v == nil || isSealed($0.v!) }
+    }
     /// The PBKDF2 salt: per account, so the same password gives different keys on two accounts.
     public static func salt(uid: String) -> [UInt8] { Array("uptempo-backup-v1:\(uid)".utf8) }
     public static let rounds: UInt32 = 310_000
