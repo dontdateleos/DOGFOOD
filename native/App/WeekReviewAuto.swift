@@ -11,7 +11,7 @@ extension AppModel {
 
     func weekReviewTick() {
         if MotionShots.still { return }
-        if reviewOpen || sheet != nil || trainSheet != nil || logOpen || sessionDone != nil || trackPage != nil
+        if reviewOpen || sheet != nil || trainSheet != nil || logOpen || sessionDone != nil || moment != nil || trackPage != nil
             || buildPage != nil || settingsOpen || rain != nil || !Onboarding.isSetUp(records) { return }
         guard let key = WeekReviewAuto.due(day: day, records: records) else { return }
         if records["morningAsked:\(day.today)"] == nil && Date().timeIntervalSince(Self.openedAt) < 60 { return }

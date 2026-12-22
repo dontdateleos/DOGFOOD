@@ -43,7 +43,7 @@ extension AppModel {
         guard sampleOn else { return }
         let w = SampleData.clearWrites(records)
         settingsOpen = false; settingsPath = []; buildPage = nil; trackPage = nil
-        reviewOpen = false; sheet = nil; trainSheet = nil; logOpen = false; sessionDone = nil
+        reviewOpen = false; sheet = nil; trainSheet = nil; logOpen = false; sessionDone = nil; moment = nil; momentDone = nil
         trainWeek = false; tab = .train
         write(w)
         NativeBridge.refresh(self, now: true)

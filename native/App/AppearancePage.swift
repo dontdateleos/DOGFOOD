@@ -39,6 +39,19 @@ struct AppearancePage: View {
                 }
                 .buttonStyle(.studio).padding(.top, 19)
                 .accessibilityAddTraits(s.haptics ? .isSelected : [])
+                Button {
+                    Haptics.play(.tick)
+                    app.write([(Moment.settingKey, .string(s.moments ? "off" : "on"))])
+                } label: {
+                    HStack(spacing: 18) {
+                        TickCircle(on: s.moments, theme: theme)
+                        Text("Sleep in the morning, Fuel at night \u{2014} full screen").studio(15, 500, tracking: -0.3).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(theme.ink)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.studio).padding(.top, 4)
+                .accessibilityAddTraits(s.moments ? .isSelected : [])
             }
             .padding(.horizontal, gutter).padding(.top, 48)
         }

@@ -162,6 +162,17 @@ struct RootView: View {
         .celebrationLayer(app)
         // Week in review opening itself on Sunday (WeekReviewAuto.swift).
         .weekReviewAuto(app)
+        // The moment screens: a new best, the day's Fuel, last night's Sleep (MomentView.swift).
+        .overlay {
+            GeometryReader { geo in
+                if let m = app.moment {
+                    MomentView(moment: m, done: app.momentDone, topInset: geo.safeAreaInsets.top)
+                        .transition(reduce ? AnyTransition.identity : AnyTransition.opacity)
+                }
+            }
+            .animation(reduce ? nil : Animation.easeOut(duration: 0.25), value: app.moment)
+        }
+        .moments(app)
         // The subscription gate: after the first run, the locked paywall over everything while
         // there is no trial or subscription (PaywallView.swift, AppCore AccessGate).
         .overlay { SubscriptionGate() }
@@ -301,7 +312,7 @@ extension RootView {
     }
 
     func dragChanged(dx: Double, dy: Double, start: CGPoint, width W: CGFloat) {
-        guard !swipeBusy, !app.settingsOpen, app.sheet == nil, app.trainSheet == nil, !app.logOpen, app.sessionDone == nil, !app.reviewOpen, app.trackPage == nil, app.buildPage == nil,
+        guard !swipeBusy, !app.settingsOpen, app.sheet == nil, app.trainSheet == nil, !app.logOpen, app.sessionDone == nil, app.moment == nil, !app.reviewOpen, app.trackPage == nil, app.buildPage == nil,
               !(app.ownSwipe?.contains(start) ?? false) else { return }
         if swipeLock == nil { swipeLock = TabSwipe.lock(dx: dx, dy: dy) }
         guard swipeLock == true, !reduce else { return }

@@ -93,6 +93,9 @@ final class AppModel {
     var rain: ConfettiRain.Run? = nil
     /// The Session done page, after a session is saved.
     var sessionDone: SessionDone? = nil
+    /// A moment screen (MomentView.swift), and the Session done page that follows a new best.
+    var moment: Moment? = nil
+    var momentDone: SessionDone? = nil
     /// Week in review, over everything.
     var reviewOpen = false
     /// A sheet drawn inside a tab that covers the tab bar too (Body's skill sheet).
@@ -292,6 +295,17 @@ final class AppModel {
                 let sr = Readings(day: day, records: records, content: content).sr
                 write(l.saveRecords(nowMs: day.nowMs, morningScore: sr.available ? sr.shown : nil))
                 sessionDone = SessionDone(day: day, records: records, content: content, charge: chargeNow)
+            // The moment screens, from the sample's own numbers (the best is a heavier squat today).
+            case "momentbest":
+                tab = .train
+                write(MomentDemo.best(records: records, day: day), quiet: true)
+                momentDone = SessionDone(day: day, records: records, content: content, charge: chargeNow)
+                moment = Moment(bestIn: records, day: day)
+            case "momentfuel":
+                tab = .fuel
+                write(MomentDemo.fuel(day: day, target: FuelScreen(day: day, records: records, content: content).targets), quiet: true)
+                moment = Moment(fuel: FuelScreen(day: MomentDemo.evening(day), records: records, content: content))
+            case "momentsleep": tab = .recover; moment = Moment(sleep: RecoverScreen(day: day, records: records, content: content))
             default: tab = Tab(rawValue: s) ?? .train
             }
         }
@@ -361,7 +375,10 @@ final class AppModel {
     func showSessionDone() {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(Int(Motion.doneShowMs)))
-            self.sessionDone = SessionDone(day: self.day, records: self.records, content: self.content, charge: self.chargeNow)
+            let done = SessionDone(day: self.day, records: self.records, content: self.content, charge: self.chargeNow)
+            // A new best in the session just saved has its own screen first.
+            if let done, let best = Moment(bestIn: self.records, day: self.day) { self.momentDone = done; self.moment = best }
+            else { self.sessionDone = done }
         }
     }
     func closeSessionDone() { sessionDone = nil }
@@ -698,6 +715,7 @@ final class AppModel {
         return models.current(key, version: recordsVersion, as: T.self)
     }
     /// The inputs as they stand, for a model built where it is asked for.
+    func momentInputs() -> ModelInputs { modelInputs() }
     private func modelInputs() -> ModelInputs {
         ModelInputs(day: day, records: records, content: content, version: recordsVersion,
                     reusing: models.current("readings", version: recordsVersion, as: Readings.self),

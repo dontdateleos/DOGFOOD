@@ -39,6 +39,8 @@ public struct SettingsScreen {
     public var contours: String { records.string("studio:contours") ?? "on" }
     public var tabColour: Bool { records.string("studio:tabcolour") == "on" }
     public var haptics: Bool { records.string("settings:haptics") != "off" }
+    /// The Sleep and Fuel moment screens, on unless switched off.
+    public var moments: Bool { Moment.isOn(records) }
     public var workoutReminders: Bool { ReminderTimes.workoutOn(records) }
     /// On unless switched off (LowChargeMorning).
     public var lowChargeMornings: Bool { LowChargeMorning.isOn(records) }
