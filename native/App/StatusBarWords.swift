@@ -11,10 +11,19 @@ import ObjectiveC
     /// Black words, or the theme's own.
     static func dark(_ on: Bool) {
         isDark = on
+        refresh()
+    }
+
+    /// Asked again when a page covers the screen: that page's own controller speaks for the clock then.
+    static func refresh() {
         Task { @MainActor in
             // At launch the window comes a moment after the first view.
             for _ in 0..<20 {
-                if let root = root { patch(root); root.setNeedsStatusBarAppearanceUpdate(); return }
+                if let root = root {
+                    var top: UIViewController? = root
+                    while let c = top { patch(c); c.setNeedsStatusBarAppearanceUpdate(); top = c.presentedViewController }
+                    return
+                }
                 try? await Task.sleep(for: .milliseconds(100))
             }
         }
