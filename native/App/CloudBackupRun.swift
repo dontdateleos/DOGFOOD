@@ -63,11 +63,30 @@ extension AppModel {
         do {
             let rows = try await c.fetchRemote(since: c.backup.pulledAt)
             var st = c.backup
-            let w = st.pull(rows, records: records)
+            // Too many deletes at once wait (CloudBackup.massDelete). Back up now, tapped while
+            // they wait, makes them, and only after a copy of this phone was kept (the restore's
+            // undo copy). No await between the copy and the write.
+            let confirmed = force && st.heldCount > 0
+            if confirmed, !keepUndoCopy() {
+                backupMessage = "Could not keep a copy of this phone's data, so nothing was removed"
+                return false
+            }
+            let w = st.pull(rows, records: records, nowMs: nowMs, guardDeletes: true, confirmed: confirmed)
             c.backup = st
             if !w.isEmpty { write(w, fromAccount: true) }
             try await push(uid)
-            if !w.isEmpty { showToast("Synced \(w.count) change\(w.count == 1 ? "" : "s") from your other device") }
+            if st.heldCount > 0 {
+                backupMessage = CloudBackup.heldWords(st.heldCount)
+                if !w.isEmpty { showToast("Synced \(w.count) change\(w.count == 1 ? "" : "s") from your other device") }
+                return false
+            }
+            let gone = w.filter { $0.value == nil }.count
+            if confirmed && gone > 0 {
+                showToast("Removed \(gone) record\(gone == 1 ? "" : "s") your account had deleted", undo: { [weak self] in
+                    guard let self else { return }
+                    self.showToast(self.undoRestore())
+                }, long: true)
+            } else if !w.isEmpty { showToast("Synced \(w.count) change\(w.count == 1 ? "" : "s") from your other device") }
             return true
         } catch { backupFailed(error); return false }
     }

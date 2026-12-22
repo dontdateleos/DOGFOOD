@@ -68,6 +68,10 @@ public enum CloudBackup {
         /// True after a password change until every key has gone up under the new key: the old key
         /// is kept ("backup-key-old") so rows not yet sent again still open.
         public var rekeying: Bool?
+        /// Deletes the account asked for that were too many to make unasked (CloudBackup.massDelete):
+        /// key -> when the account deleted it (ms). They wait here, nothing is removed, until
+        /// Back up now says go ahead; an edit here after that time takes the key off the list.
+        public var held: [String: Double]?
         public init() {}
 
         /// resealAll: every backed-up key goes up again on the next push (now encrypted). The
@@ -79,7 +83,7 @@ public enum CloudBackup {
         }
 
         /// Signing out forgets the account, keeps the change list.
-        public mutating func forgetAccount() { uid = nil; pulledAt = nil; pushedAt = nil; at = nil; sealed = nil; rekeying = nil }
+        public mutating func forgetAccount() { uid = nil; pulledAt = nil; pushedAt = nil; at = nil; sealed = nil; rekeying = nil; held = nil }
 
         /// A password change went through on the server and the new key is in place: everything
         /// goes up again (resealAll runs on the next pass, under the new key) and the old key is
@@ -117,6 +121,12 @@ public enum CloudBackup {
             let since = pushedAt ?? 0
             var out: [JSONObject] = []
             for k in ts.keys.sorted() where CloudBackup.synced(k) && ts[k]!.ms >= since {
+                // A delete of this key is waiting to be confirmed and is newer than the copy here:
+                // the copy stays on the phone and does not go back up over the account's delete.
+                if let h = held?[k], h > ts[k]!.ms { continue }
+                // A stamp more than a day ahead (a wrong clock, or a row dated ahead) never goes up:
+                // it would win over every later edit. It becomes now.
+                if ts[k]!.ms > nowMs + CloudBackup.dayMs { ts[k]!.ms = nowMs }
                 var d = ts[k]!.deleted
                 let v = d ? nil : records[k].map(BackupFile.storageString)
                 if !d && v == nil { ts[k] = Stamp(nowMs, true); d = true }
@@ -127,11 +137,12 @@ public enum CloudBackup {
         }
 
         /// applyRow: what a pulled row does to the records (nil: nothing). `force` takes the
-        /// account's copy whatever the dates say.
-        public mutating func apply(_ row: Row, to records: inout RecordBag, force: Bool = false) -> RecordWrite? {
+        /// account's copy whatever the dates say. With `nowMs`, a row dated more than a day ahead
+        /// counts as dated now, so it cannot win over every edit made after it.
+        public mutating func apply(_ row: Row, to records: inout RecordBag, force: Bool = false, nowMs: Double? = nil) -> RecordWrite? {
             let k = row.k
             guard CloudBackup.synced(k) else { return nil }
-            let rms = CloudBackup.parseISO(row.updatedAt) ?? 0
+            let rms = CloudBackup.rowTime(row, nowMs: nowMs)
             if !force, let mine = ts[k], mine.ms >= rms { return nil }
             if row.deleted {
                 ts[k] = Stamp(rms, true)
@@ -148,14 +159,71 @@ public enum CloudBackup {
         }
 
         /// pullNew, given the rows: the writes, and the newest synced_at kept.
-        public mutating func pull(_ rows: [Row], records: RecordBag) -> [RecordWrite] {
-            var bag = records, writes: [RecordWrite] = []
-            for r in rows {
-                if let w = apply(r, to: &bag) { writes.append(w) }
-                if let s = r.syncedAt, pulledAt == nil || s > pulledAt! { pulledAt = s }
+        /// `guardDeletes`: when the rows (with any deletes already waiting) would delete too many
+        /// records here at once (CloudBackup.massDelete), none of those deletes is made: they wait
+        /// in `held` and everything else is applied. `confirmed` (Back up now, after the app kept a
+        /// copy) makes them.
+        public mutating func pull(_ rows: [Row], records: RecordBag, nowMs: Double? = nil,
+                                  guardDeletes: Bool = false, confirmed: Bool = false) -> [RecordWrite] {
+            var hold = false
+            if guardDeletes && !confirmed {
+                var trial = self
+                let n = trial.run(rows, records: records, nowMs: nowMs, hold: false).filter { $0.value == nil }.count
+                hold = CloudBackup.massDelete(n, of: records.keys.filter(CloudBackup.synced).count)
             }
+            return run(rows, records: records, nowMs: nowMs, hold: hold)
+        }
+
+        private mutating func run(_ rows: [Row], records: RecordBag, nowMs: Double?, hold: Bool) -> [RecordWrite] {
+            var bag = records, writes: [RecordWrite] = [], waiting = held ?? [:]
+            for r in rows {
+                if let s = r.syncedAt, pulledAt == nil || s > pulledAt! { pulledAt = s }
+                if !r.deleted { waiting[r.k] = nil }        // written again on the account since
+                if hold, r.deleted, CloudBackup.synced(r.k), bag[r.k] != nil {
+                    let rms = CloudBackup.rowTime(r, nowMs: nowMs)
+                    if let mine = ts[r.k], mine.ms >= rms { continue }
+                    waiting[r.k] = rms
+                    continue
+                }
+                if let w = apply(r, to: &bag, nowMs: nowMs) { writes.append(w) }
+            }
+            // A waiting delete goes when its record is gone or was edited here after it.
+            waiting = waiting.filter { k, ms in bag[k] != nil && (ts[k].map { $0.ms < ms } ?? true) }
+            if !hold {
+                for k in waiting.keys.sorted() {
+                    ts[k] = Stamp(waiting[k]!, true)
+                    bag.set(k, nil)
+                    writes.append((key: k, value: nil))
+                }
+                waiting = [:]
+            }
+            held = waiting.isEmpty ? nil : waiting
             return writes
         }
+
+        /// How many deletes are waiting to be confirmed.
+        public var heldCount: Int { held?.count ?? 0 }
+    }
+
+    /// A day, in ms: how far ahead of now a time may be before it is not believed.
+    static let dayMs: Double = 86_400_000
+
+    /// When a pulled row says it changed (epoch ms). More than a day ahead of `nowMs`: now.
+    static func rowTime(_ row: Row, nowMs: Double?) -> Double {
+        let ms = parseISO(row.updatedAt) ?? 0
+        if let nowMs, ms > nowMs + dayMs { return nowMs }
+        return ms
+    }
+
+    /// The mass-delete rule: one pull may not, unasked, delete more than 25 records from this
+    /// phone, nor 10 or more when that is over a fifth of the records it backs up.
+    public static func massDelete(_ deletes: Int, of total: Int) -> Bool {
+        deletes > 25 || (deletes >= 10 && Double(deletes) > Double(total) * 0.2)
+    }
+
+    /// What Account & backup says while deletes wait.
+    public static func heldWords(_ n: Int) -> String {
+        "Your account has deleted \(n) record\(n == 1 ? "" : "s") that \(n == 1 ? "is" : "are") still on this phone. Nothing was removed here. Tap Back up now to remove them."
     }
 
     /// When a record says it was written (epoch ms in its own timestamp, updatedAt or at), if it does.
@@ -186,7 +254,7 @@ public enum CloudBackup {
         switch mode {
         case .account:
             for k in records.keys where synced(k) { bag.set(k, nil); writes.append((key: k, value: nil)); state.ts[k] = nil }
-            for r in remote where !r.deleted { if let w = state.apply(r, to: &bag, force: true) { writes.append(w); n += 1 } }
+            for r in remote where !r.deleted { if let w = state.apply(r, to: &bag, force: true, nowMs: nowMs) { writes.append(w); n += 1 } }
         case .device:
             remote = []
             for k in records.keys where synced(k) { state.ts[k] = Stamp(nowMs, false) }
@@ -200,15 +268,16 @@ public enum CloudBackup {
             for r in remote {
                 if synced(r.k), let mine = records[r.k] {
                     let differs = r.deleted || r.v != BackupFile.storageString(for: mine)
-                    let accountNewer = !r.deleted && (ownTime(mine).map { (parseISO(r.updatedAt) ?? 0) > $0 } ?? false)
+                    let accountNewer = !r.deleted && (ownTime(mine).map { rowTime(r, nowMs: nowMs) > $0 } ?? false)
                     if differs && !accountNewer { phoneWins.insert(r.k); continue }
                 }
-                if let w = state.apply(r, to: &bag) { writes.append(w); n += 1 }
+                if let w = state.apply(r, to: &bag, nowMs: nowMs) { writes.append(w); n += 1 }
             }
             for k in phoneWins { state.ts[k] = Stamp(nowMs, false) }
             for k in records.keys where synced(k) && state.ts[k] == nil { state.ts[k] = Stamp(have.contains(k) ? 0 : nowMs, false) }
         }
         state.uid = uid
+        state.held = nil
         if mode == .device { state.sealed = true }      // every key goes up, sealed
         state.pulledAt = remote.compactMap(\.syncedAt).max()
         state.pushedAt = mode == .account ? nowMs : 0
