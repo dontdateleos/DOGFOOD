@@ -253,7 +253,7 @@ public struct TrackScreen {
                 let x = records.object(k)?.objects("skillGoals")?.first { $0.string("skill") == sg["skill"].text && $0.string("category") == sg["category"].text }
                 return x.map { (d, ($0.int("levelIndex") ?? 0) + 1) } }
             let back = has.last { $0.0 <= d56 } ?? has.first
-            out.append(Row(key: "skill", icon: "skill", title: tree["label"].text, value: "L\(now) / \(tree["levels"].count)", unit: nil, spark: [],
+            out.append(Row(key: "skill:" + cat, icon: "skill", title: tree["label"].text, value: "L\(now) / \(tree["levels"].count)", unit: nil, spark: [],
                            delta: chip(back.map { Double(now - $0.1) }), over: "8 weeks"))
         }
         // The mobility test has one home: Plan › Skills & tests.
