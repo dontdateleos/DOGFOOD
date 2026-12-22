@@ -47,7 +47,7 @@ jobs:
 
   screens:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[shot ')
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 45
     env:
       PUSHED: ${{ github.event.head_commit.message }}
