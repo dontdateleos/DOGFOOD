@@ -491,6 +491,13 @@ public struct LogSheet {
     public var totalSets: Int { lifts.reduce(0) { $0 + $1.sets.filter { !$0.warm }.count } }
     public var doneSets: Int { lifts.reduce(0) { $0 + $1.sets.filter { $0.done && !$0.warm }.count } }
     /// The next set to log: the first lift with a set not done.
+    public func nextSet(lift li: Int) -> Int? { lifts.indices.contains(li) ? lifts[li].sets.firstIndex { !$0.done } : nil }
+    /// The card after a finished lift: the next lift with a set to do, then an earlier one left
+    /// open, else the whole session's (one past the last).
+    public func liftAfter(_ li: Int) -> Int {
+        let open = lifts.indices.filter { $0 != li && nextSet(lift: $0) != nil }
+        return open.first { $0 > li } ?? open.first ?? lifts.count
+    }
     public var next: (lift: Int, set: Int)? {
         for (i, l) in lifts.enumerated() { if let s = l.sets.firstIndex(where: { !$0.done }) { return (i, s) } }
         return nil

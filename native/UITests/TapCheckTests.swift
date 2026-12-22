@@ -52,6 +52,29 @@ final class TapCheckTests: XCTestCase {
         XCTAssertFalse(lift.isHittable, "a tap on Strength did not open the session")
     }
 
+    /// The lifts as cards: Log set, a swipe over the sets to the next lift, and a set held to delete it.
+    func testLiftCards() throws {
+        let app = launch(["-PMScreen", "loglong"])
+        let log = app.buttons["Log set 1 of Lat Pulldown"].firstMatch
+        XCTAssertTrue(log.waitForExistence(timeout: 8), "no lift card")
+        log.tap()
+        sleep(2)
+        shot(app, "lift-logged")
+        XCTAssertTrue(app.buttons["Log set 2 of Lat Pulldown"].firstMatch.exists, "Log set did not log the set")
+        app.swipeLeft()
+        sleep(1)
+        shot(app, "lift-swiped")
+        XCTAssertTrue(app.buttons["Log set 1 of Barbell Row"].firstMatch.waitForExistence(timeout: 3), "the swipe did not bring the next lift")
+        // Held on its reps, the set goes, and letting go does not open the wheel.
+        let reps = app.buttons.matching(identifier: "set-reps-1-2").firstMatch
+        XCTAssertTrue(reps.isHittable, "no third set on the second lift")
+        reps.press(forDuration: 1.3)
+        sleep(1)
+        shot(app, "lift-held")
+        XCTAssertTrue(app.buttons["Undo"].firstMatch.exists, "holding a set did not delete it")
+        XCTAssertFalse(app.buttons.matching(identifier: "set-reps-1-2").firstMatch.exists, "the held set is still there")
+    }
+
     /// The same with the curtain skipped by a touch.
     func testTapsAfterSkippingTheCurtain() throws {
         let app = launch()

@@ -36,18 +36,16 @@ struct LogSheetView: View {
     @State private var jump: (lift: Int, set: Int)? = nil
     /// Each warm-up and cool-down row's exercise figure, by the row's key (FigureView.swift).
     @State private var drillFigs: [String: String] = [:]
-    /// The lift whose ⋯ menu is open; the set row swiped open to Delete; How-to over the sheet;
+    /// The lift whose ⋯ menu is open; How-to over the sheet;
     /// the last deleted set, for Undo; a short line (Next time, Paired …).
     @State private var moreOpen: Int? = nil
     /// "What the stages mean" under the warm-up or cooldown, open.
     @State private var glossaryOpen = false
-    @State private var openRow: (lift: Int, set: Int)? = nil
-    /// The set row under the finger: it follows the swipe (x, pt from where it rests), `axis` is
-    /// locked on the first move so a scroll never drags a row, and `armed` is past the delete line.
-    @State private var swipe: (lift: Int, set: Int, x: CGFloat)? = nil
-    @State private var swipeAxis: Bool? = nil
-    @State private var swipeArmed = false
-    @State private var rowDrag: CGFloat = 0
+    /// The lift card in front (Lifts); one past the last lift is the whole session's card.
+    @State private var page: Int? = nil
+    /// A row was held until it deleted: the finger lifting off its button does nothing more.
+    @State private var holdFired = false
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var howTo: String? = nil
     @State private var undoSet: (lift: Int, set: Int, row: LogSheet.SetRow)? = nil
     @State private var note: String? = nil
@@ -72,7 +70,9 @@ struct LogSheetView: View {
         GeometryReader { geo in
             ZStack(alignment: .bottom) {
                 theme.paper.ignoresSafeArea()
-                if let s = sheet {
+                if let s = sheet, cards {
+                    cardsPage(s, theme, top: geo.safeAreaInsets.top)
+                } else if let s = sheet {
                     ScrollViewReader { proxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
@@ -134,8 +134,10 @@ struct LogSheetView: View {
                     }
                     #endif
                     }
+                }
+                if let s = sheet {
                     // The paper behind the bar, so rows scrolling under it never show round it.
-                    if hasBar(s) { BottomScrim(theme: theme, height: 150) }
+                    if hasBar(s), !(cards && app.logStage == .lifts) { BottomScrim(theme: theme, height: 150) }
                     if let r = runLog {
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
                             FormBar(theme: theme, title: "Run", line: r.barLine(clock: elapsed()), button: "Save run") { saveForm(r.save(nowMs: nowMs)) }
@@ -151,7 +153,8 @@ struct LogSheetView: View {
                             }
                         }
                         .padding(.bottom, 22).padding(.horizontal, gutter)
-                    } else if app.logStage == .lifts, let n = barSet(s) { logBar(s, n, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
+                    } else if cards, app.logStage == .lifts { cardBar(s, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
+                    else if app.logStage == .lifts, let n = barSet(s) { logBar(s, n, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
                     else if app.logStage == .lifts, s.totalSets > 0 { finishBar(s, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
                 }
             }
@@ -293,15 +296,23 @@ struct LogSheetView: View {
             // Screenshots of the countdown: log the next set as the sheet opens.
             if app.restDemo, let n = sheet?.next { app.restDemo = false; toggleSet(n.lift, n.set) }
         }
-        .confirmationDialog("Set type", isPresented: Binding(get: { typeMenu != nil }, set: { if !$0 { typeMenu = nil } }), titleVisibility: .visible) {
+        .confirmationDialog("This set", isPresented: Binding(get: { typeMenu != nil }, set: { if !$0 { typeMenu = nil } }), titleVisibility: .visible) {
             if let m = typeMenu {
                 ForEach([("n", "Normal"), ("w", "Warm-up"), ("d", "Drop set"), ("f", "Failure")], id: \.0) { k, t in
                     Button(t) { change { $0.setType(lift: m.lift, set: m.set, k) }; typeMenu = nil }
                 }
+                Button("Delete set", role: .destructive) { deleteSet(m.lift, m.set); typeMenu = nil }
             }
+        }
+        .confirmationDialog(moreOpen.flatMap { i in sheet?.lifts[safe: i]?.name } ?? "", isPresented: Binding(get: { cards && moreOpen != nil }, set: { if !$0 { moreOpen = nil } }), titleVisibility: .visible) {
+            if let li = moreOpen { moreButtons(li) }
         }
         .wheelPicker($wheel)
     }
+
+    /// Lifts as cards, one at a time: a strength session, at every text size but the largest (those
+    /// keep the one long page).
+    private var cards: Bool { runLog == nil && stretchLog == nil && cardioLog == nil && !textSize.isAccessibilitySize }
 
     // MARK: the top: back, Hurt something, the session's name and clock
 
@@ -377,7 +388,7 @@ struct LogSheetView: View {
         app.logEditKey = nil
         app.logSlot = slot
         app.logType = nil
-        rest = nil; restClosed = false; summary = nil; jump = nil; moreOpen = nil; openRow = nil
+        rest = nil; restClosed = false; summary = nil; jump = nil; moreOpen = nil; page = nil
         undoSet = nil; note = nil; pick = nil; removed = nil; typeMenu = nil; wheel = nil
         let t = app.logToday
         let st = makeSheet()
@@ -760,7 +771,7 @@ struct LogSheetView: View {
                           close: { pick = nil }, pinnable: true)
         case .add:
             PickListSheet(title: "Add a lift", lead: nil, items: s.liftNames.map { .init(id: $0, title: $0, sub: "") }, search: true,
-                          pick: { it in change { $0.addLift(it.title) }; pick = nil },
+                          pick: { it in change { $0.addLift(it.title) }; pick = nil; page = max(0, (sheet?.lifts.count ?? 1) - 1) },
                           close: { pick = nil })
         case .tags(let li):
             let e = s.lifts[li].exercise
@@ -788,7 +799,7 @@ struct LogSheetView: View {
         HStack(spacing: 0) {
             let wi = sheet?.workIndex(lift: li)[safe: si] ?? si
             // The set number opens the set type menu: Normal, Warm-up, Drop set, Failure (W, D, F).
-            Button { typeMenu = (li, si) } label: {
+            Button { free { typeMenu = (li, si) } } label: {
                 HStack(spacing: 5) {
                     Text(x.badge(wi)).studio(13, 500, tracking: 1.04).foregroundStyle(theme.ink).opacity(0.6)
                     Triangle().fill(theme.ink).frame(width: 8, height: 5).opacity(0.7 * 0.6)
@@ -810,11 +821,11 @@ struct LogSheetView: View {
             }
             // Narrow phones (and larger text) take the room from here first, so the tick always fits.
             .frame(minWidth: 40, maxWidth: 83, alignment: .leading)
-            box(x.weight.map { app.units.weightNumber($0) } ?? "\u{2013}", theme, done: x.done, spoken: "Set \(si + 1) weight", unit: app.units.wSpoken) { startEdit(li, si, "kg", x.weight) }
+            box(x.weight.map { app.units.weightNumber($0) } ?? "\u{2013}", theme, done: x.done, spoken: "Set \(si + 1) weight", unit: app.units.wSpoken) { free { startEdit(li, si, "kg", x.weight) } }
             Spacer(minLength: 8).frame(maxWidth: 14)
-            box(fmt(x.reps), theme, done: x.done, spoken: "Set \(si + 1) reps", unit: "reps") { startEdit(li, si, "reps", x.reps) }
+            box(fmt(x.reps), theme, done: x.done, spoken: "Set \(si + 1) reps", unit: "reps") { free { startEdit(li, si, "reps", x.reps) } }
             Spacer(minLength: 8)
-            Button { toggleSet(li, si) } label: {
+            Button { free { toggleSet(li, si) } } label: {
                 ZStack {
                     Circle().fill(theme.ink).scaleEffect(x.done ? 1 : 0.001)
                         .animation(reduce ? nil : Motion.rowTick.animation, value: x.done)
@@ -832,7 +843,7 @@ struct LogSheetView: View {
             .accessibilityLabel(setSpoken(si, l, x))
             .accessibilityValue(x.done ? "done" : "not done")
             .accessibilityAddTraits(x.done ? [.isSelected] : [])
-            // The swipe to delete, for VoiceOver.
+            // The hold to delete, for VoiceOver.
             .accessibilityAction(named: "Delete set") { deleteSet(li, si) }
         }
         .frame(minHeight: 68)
@@ -842,65 +853,7 @@ struct LogSheetView: View {
                 .padding(.horizontal, -10).padding(.vertical, 4)
                 .animation(reduce ? nil : .easeOut(duration: 0.2), value: x.done)
         }
-        // Swipe a row left: it follows the finger and Delete grows behind it. Let go past 150 pt
-        // (a tick says when) and it slides away, with Undo; short of that it rests open on Delete.
-        // Right puts it back.
-        .offset(x: rowX(li, si))
-        .background(alignment: .trailing) {
-            let shown = -rowX(li, si)
-            if shown > 1 {
-                let armed = swipeArmed && swipe?.lift == li && swipe?.set == si
-                Button {
-                    deleteSet(li, si)
-                } label: {
-                    Text("Delete").studio(13, 500).foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, alignment: armed ? .leading : .center)
-                        .padding(.horizontal, 18)
-                        .frame(width: max(0, shown - 8), height: 56)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(theme.bad))
-                        .clipped()
-                }
-                .buttonStyle(.studio)
-                .animation(.easeOut(duration: 0.15), value: armed)
-            }
-        }
-        .simultaneousGesture(DragGesture(minimumDistance: 12)
-            .onChanged { g in
-                let d = g.translation.width, dy = g.translation.height
-                if swipeAxis == nil { swipeAxis = abs(d) > abs(dy) * 1.2 }
-                guard swipeAxis == true else { return }
-                let base: CGFloat = isOpen(li, si) ? -92 : 0
-                var x = base + d
-                if x > 0 { x = x / 4 }   // rubber band past the rest
-                swipe = (li, si, x)
-                let armed = x < -150
-                if armed != swipeArmed { swipeArmed = armed; Haptics.play(.tick) }
-            }
-            .onEnded { g in
-                defer { swipeAxis = nil; swipeArmed = false }
-                guard swipeAxis == true, let x = swipe?.x else { swipe = nil; return }
-                if x < -150 {
-                    withAnimation(.easeIn(duration: 0.18)) { swipe = (li, si, -500) }
-                    Task { @MainActor in
-                        try? await Task.sleep(for: .milliseconds(170))
-                        withAnimation(Motion.collapse.animation) { deleteSet(li, si) }
-                        swipe = nil
-                    }
-                    return
-                }
-                let open = x < -46 || (x < -20 && g.predictedEndTranslation.width < -80)
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
-                    swipe = nil
-                    openRow = open ? (li, si) : (isOpen(li, si) ? nil : openRow)
-                }
-                if open && !isOpen(li, si) { Haptics.play(.tick) }
-            })
-    }
-
-    /// Where the row sits: under the finger, open on Delete, or at rest.
-    private func rowX(_ li: Int, _ si: Int) -> CGFloat {
-        if let s = swipe, s.lift == li, s.set == si { return s.x }
-        return isOpen(li, si) ? -92 : 0
+        .holdToDelete(theme) { holdDelete(li, si) } released: { releaseHold() }
     }
 
     private func setSpoken(_ si: Int, _ l: LogSheet.Lift, _ x: LogSheet.SetRow) -> String {
@@ -910,10 +863,9 @@ struct LogSheetView: View {
         return s
     }
 
-    private func isOpen(_ li: Int, _ si: Int) -> Bool { openRow?.lift == li && openRow?.set == si }
     private func deleteSet(_ li: Int, _ si: Int) {
         guard var s = sheet, let gone = s.deleteSet(lift: li, set: si) else { return }
-        sheet = s; writeDraft(s); openRow = nil
+        sheet = s; writeDraft(s)
         Haptics.play(.thud)
         undoSet = (li, si, gone)
     }
@@ -1232,6 +1184,481 @@ struct LogSheetView: View {
 /// A small caret pointing down.
 /// The faint grey well behind a figure (rgba(127,127,127,…) on the web).
 let figureWell = Color(red: 127 / 255, green: 127 / 255, blue: 127 / 255)
+
+// MARK: one lift a card
+
+extension LogSheetView {
+    /// The strength session: a short head (back, name, clock, the stages, a line a lift), then the
+    /// stage under it. Lifts are cards swiped sideways; warm-up and cooldown stay lists to tick.
+    fileprivate func cardsPage(_ s: LogSheet, _ theme: Theme, top: CGFloat) -> some View {
+        VStack(spacing: 0) {
+            cardsHead(s, theme.on(.train))
+                .bandTop(theme.band(.train), paper: theme.paper, inset: top, foot: 6, fade: 190)
+            switch app.logStage {
+            case .lifts: pager(s, theme).padding(.top, 16).padding(.bottom, 104)
+            case .warmup:
+                ScrollView { if let w = s.warmup { prep(w, theme, list: "warmup").padding(.top, 8).padding(.bottom, 60) } }.scrollIndicators(.hidden)
+            case .cooldown:
+                ScrollView { if let c = s.cooldown { prep(c, theme, list: "cooldown").padding(.top, 8).padding(.bottom, 60) } }.scrollIndicators(.hidden)
+            }
+        }
+        .frame(maxHeight: .infinity, alignment: .top)
+        .onAppear { if page == nil { page = firstPage(s) } }
+        .onChange(of: jump?.lift) { _, li in if let li { go(li) } }
+        #if DEBUG
+        .task {
+            // -PMScreen logmenu and logreps: the first lift's menu, and the reps wheel on its first set.
+            if app.logMenuDemo { app.logMenuDemo = false; page = 0; try? await Task.sleep(for: .milliseconds(700)); moreOpen = 0 }
+            if let d = app.logCardDemo {
+                app.logCardDemo = nil
+                try? await Task.sleep(for: .milliseconds(600))
+                if d == "logafter", var s = sheet, !s.lifts.isEmpty { for i in s.lifts[0].sets.indices { s.lifts[0].sets[i].done = true }; s.lifts[0].rir = nil; sheet = s; page = 0 }
+                else { page = sheet?.lifts.count }
+            }
+            if app.logWheelDemo { app.logWheelDemo = false; try? await Task.sleep(for: .milliseconds(600)); startEdit(0, 0, "reps", 12) }
+        }
+        #endif
+    }
+
+    /// Where the cards open: the lift with the next set, or the session once all are in.
+    private func firstPage(_ s: LogSheet) -> Int { barSet(s)?.lift ?? (s.lifts.isEmpty ? 0 : s.doneSets > 0 ? s.lifts.count : 0) }
+    private func go(_ i: Int) {
+        if reduce { page = i } else { withAnimation(.easeInOut(duration: 0.38)) { page = i } }
+    }
+
+    private func cardsHead(_ s: LogSheet, _ on: Theme) -> some View {
+        var list: [(AppModel.LogStage, String)] = []
+        if !isEditing {
+            if s.warmup != nil { list.append((.warmup, "Warm-up" + (isPrepDone("warmup") ? " \u{2713}" : ""))) }
+            list.append((.lifts, "Lifts"))
+            if s.cooldown != nil { list.append((.cooldown, "Cooldown" + (isPrepDone("cooldown") ? " \u{2713}" : ""))) }
+        }
+        let stages = list
+        let names = Today.slotNames(app.records, date: s.today.day.today)
+        return VStack(alignment: .leading, spacing: 0) {
+            ZStack {
+                Text(headTitle(s)).studio(24, 300, tracking: -0.7).foregroundStyle(on.ink).lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.horizontal, 74).accessibilityAddTraits(.isHeader)
+                HStack {
+                    RoundIconButton(kind: .back, theme: on) { app.logOpen = false }.padding(.leading, -8)
+                    Spacer()
+                    if isEditing { Text(ProgramMore.dateWords(app.logDate ?? app.day.today, today: app.day.today)).studio(13, 500).foregroundStyle(on.ink) } else {
+                        VStack(alignment: .trailing, spacing: 1) {
+                            TimelineView(.periodic(from: .now, by: 1)) { _ in Text(elapsed()).studio(15, 500).monospacedDigit().foregroundStyle(on.ink) }
+                            if let d = app.logDate, d != app.day.today { Text(ProgramMore.dateWords(d, today: app.day.today)).studio(11, 500).foregroundStyle(on.dim) }
+                        }
+                    }
+                }
+            }
+            .frame(height: 54)
+            // A day with two sessions: the other one, a tap away.
+            if !isEditing, names.allSatisfy({ !$0.empty }) {
+                HStack(spacing: 18) {
+                    ForEach(names.indices, id: \.self) { i in
+                        let n = names[i], open = n.slot == s.today.slot
+                        Button { if !open { switchSlot(n.slot) } } label: {
+                            Text(n.label.uppercased()).kicker().foregroundStyle(on.ink).opacity(open ? 1 : 0.8).underline(open)
+                                .lineLimit(1).padding(.vertical, 8).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.studio)
+                        .accessibilityLabel("\(n.label), \(n.slot == "pm" ? "afternoon" : "morning")")
+                        .accessibilityAddTraits(open ? .isSelected : [])
+                    }
+                }
+            }
+            HStack(alignment: .top) {
+                if !stages.isEmpty {
+                    let at: Int = stages.firstIndex { $0.0 == app.logStage } ?? 0
+                    UnderlineTabs(theme: on, labels: stages.map { $0.1 }, selected: at) { i in app.logStage = stages[i].0 }
+                }
+                Spacer(minLength: 8)
+                if !isEditing {
+                    Button { logInjury() } label: {
+                        Text("Injury").studio(12, 500, tracking: 0.24).foregroundStyle(on.ink).opacity(0.88)
+                            .padding(.vertical, 12).padding(.leading, 12).contentShape(Rectangle()).padding(.vertical, -12)
+                    }
+                    .buttonStyle(.studio).accessibilityLabel("Log an injury")
+                }
+            }
+            .padding(.top, 12)
+            // A line a lift, filling as its sets go in.
+            if app.logStage == .lifts, !s.lifts.isEmpty {
+                HStack(spacing: s.lifts.count > 7 ? 4 : 6) {
+                    ForEach(s.lifts.indices, id: \.self) { i in
+                        let l = s.lifts[i], part = l.sets.isEmpty ? 0 : CGFloat(l.sets.filter(\.done).count) / CGFloat(l.sets.count)
+                        Capsule().fill(on.ink.opacity(0.32)).frame(height: 3)
+                            .overlay { GeometryReader { g in Capsule().fill(on.ink).frame(width: g.size.width * part) } }
+                            .animation(reduce ? nil : .easeOut(duration: 0.3), value: part)
+                    }
+                }
+                .padding(.top, 18)
+                .accessibilityElement(children: .ignore).accessibilityLabel("\(s.doneSets) of \(s.totalSets) sets done")
+            }
+        }
+        .padding(.horizontal, gutter).padding(.bottom, 8)
+    }
+
+    /// The sheet goes down (its draft kept), then Log an injury comes up.
+    private func logInjury() {
+        app.logOpen = false
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 300_000_000)
+            app.trainSheet = .injuryLog
+        }
+    }
+
+    private func pager(_ s: LogSheet, _ theme: Theme) -> some View {
+        GeometryReader { geo in
+            let side: CGFloat = 34, w = max(200, geo.size.width - 2 * side), h = max(200, geo.size.height)
+            ScrollView(.horizontal) {
+                HStack(spacing: 12) {
+                    ForEach(0...s.lifts.count, id: \.self) { i in
+                        Group {
+                            if s.lifts.indices.contains(i) { card(i, s.lifts[i], s, theme, height: h) } else { sessionCard(s, theme) }
+                        }
+                        .frame(width: w, height: h, alignment: .top)
+                        .foregroundStyle(theme.ink)
+                        .background(theme.card(lead: false).ground)
+                        .clipped()
+                        .id(i)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .contentMargins(.horizontal, side, for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $page, anchor: .center)
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
+        }
+        // The cards are laid out to the point: up to the large sizes, then the long page takes over.
+        .dynamicTypeSize(...DynamicTypeSize.large)
+    }
+
+    private func card(_ li: Int, _ l: LogSheet.Lift, _ s: LogSheet, _ theme: Theme, height: CGFloat) -> some View {
+        let done = !l.sets.isEmpty && l.sets.allSatisfy(\.done)
+        let figure = Figures.bundled.flatMap { LogSheet.liftFigure(l.name, $0) }
+        // What the figure may take: the card less its words, its sets and its foot.
+        let spare = height - 218 - (l.name.count > 17 ? 38 : 0) - CGFloat(l.sets.count) * 51
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top) {
+                Text(String(format: "%02d", li + 1)).studio(17, 500).padding(.top, 11)
+                Spacer()
+                Text((done ? "Done" : "Of \(s.lifts.count)").uppercased()).studio(12, 500, tracking: 1.44).padding(.top, 14)
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(l.name).studio(38, 300, tracking: -1.8).lineSpacing(-5).lineLimit(2).minimumScaleFactor(0.7)
+                        .fixedSize(horizontal: false, vertical: true).padding(.top, 6).accessibilityAddTraits(.isHeader)
+                    if !done, let figure, spare >= 72 {
+                        // Only the card in front and its neighbours move.
+                        Group { if abs(li - (page ?? 0)) <= 1 { FigureView(id: figure, theme: theme) } else { Color.clear } }
+                            .frame(maxWidth: .infinity).frame(height: min(150, spare))
+                            .contentShape(Rectangle())
+                            .onTapGesture { withAnimation { howTo = l.name } }
+                            .accessibilityHidden(true)
+                            .padding(.top, 6)
+                    }
+                    if done, let res = LiftSummary(s, lift: li) {
+                        Text("\u{2713} " + app.units.dose(res.line)).studio(14, 500).padding(.top, 12).accessibilityLabel("Done, " + res.line)
+                    }
+                    Text(app.units.dose(l.aim)).studio(12, 500, tracking: 0.2).opacity(0.66).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+                    if let lt = l.lastTimeLine { Text(lt).studio(12, 500).fixedSize(horizontal: false, vertical: true).padding(.top, 4) }
+                    VStack(spacing: 0) {
+                        ForEach(l.sets.indices, id: \.self) { si in
+                            if si > 0 { Rectangle().fill(theme.ink.opacity(0.16)).frame(height: 1) }
+                            cardSet(li, si, l, l.sets[si], theme)
+                        }
+                    }
+                    .padding(.top, 8)
+                    if let p = l.plates(min: s.plateJump / 2) { Text(p).studio(12, 500).padding(.top, 6) }
+                    if done { after(li, l, s, theme) }
+                }
+                .padding(.bottom, 14)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            Dashes().stroke(theme.ink.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [3, 3])).frame(height: 1).padding(.horizontal, -16)
+            HStack(spacing: 0) {
+                foot("+ Set", "Add set to \(l.name)") { change { $0.addSet(lift: li) } }
+                Spacer()
+                foot("Swap", "Swap \(l.name)") { withAnimation { pick = .swap(li) } }
+                Spacer()
+                foot("How to", "How-to for \(l.name)") { withAnimation { howTo = l.name } }
+                Spacer()
+                Button { moreOpen = li } label: { Text("\u{22EF}").studio(20, 500).frame(width: 36, height: 48, alignment: .trailing).contentShape(Rectangle()) }
+                    .buttonStyle(.studio).accessibilityLabel("More for \(l.name)")
+            }
+            .frame(height: 48)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private func foot(_ t: String, _ spoken: String, _ tap: @escaping () -> Void) -> some View {
+        Button(action: tap) { Text(t.uppercased()).studio(11, 500, tracking: 1.2).frame(minHeight: 48).contentShape(Rectangle()) }
+            .buttonStyle(.studio).accessibilityLabel(spoken)
+    }
+
+    /// A set on its card: its number (its type and Delete), the weight, the reps, the tick.
+    private func cardSet(_ li: Int, _ si: Int, _ l: LogSheet.Lift, _ x: LogSheet.SetRow, _ theme: Theme) -> some View {
+        let wi = sheet?.workIndex(lift: li)[safe: si] ?? si
+        return HStack(spacing: 10) {
+            Button { free { typeMenu = (li, si) } } label: {
+                Text(x.badge(wi)).studio(14, 500).opacity(0.66).frame(width: 26, height: 50, alignment: .leading).contentShape(Rectangle())
+            }
+            .buttonStyle(.studio)
+            .accessibilityLabel("Set \(si + 1), type \(x.badge(wi))")
+            .accessibilityHint("Its type, or delete it")
+            cardBox(x.weight.map { app.units.weightNumber($0) } ?? "\u{2013}", app.units.w, theme, done: x.done, spoken: "Set \(si + 1) weight", unit: app.units.wSpoken) { free { startEdit(li, si, "kg", x.weight) } }
+            cardBox(fmt(x.reps), "reps", theme, done: x.done, spoken: "Set \(si + 1) reps", unit: "reps") { free { startEdit(li, si, "reps", x.reps) } }
+                .accessibilityIdentifier("set-reps-\(li)-\(si)")
+            Button { free { toggleSet(li, si) } } label: {
+                ZStack {
+                    Circle().fill(theme.ink).scaleEffect(x.done ? 1 : 0.001).animation(reduce ? nil : Motion.rowTick.animation, value: x.done)
+                    Circle().strokeBorder(theme.ink, lineWidth: 1)
+                    TickMark().stroke(x.done ? theme.card(lead: false).ground : theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                        .frame(width: 15, height: 15)
+                }
+                .frame(width: 38, height: 38).popWhen(x.done)
+                .padding(6).contentShape(Rectangle()).padding(-6)
+            }
+            .buttonStyle(.studio)
+            .accessibilityLabel(setSpoken(si, l, x))
+            .accessibilityValue(x.done ? "done" : "not done")
+            .accessibilityAddTraits(x.done ? [.isSelected] : [])
+            .accessibilityAction(named: "Delete set") { deleteSet(li, si) }
+        }
+        .frame(height: 50)
+        .holdToDelete(theme) { holdDelete(li, si) } released: { releaseHold() }
+    }
+
+    private func cardBox(_ v: String, _ unit: String, _ theme: Theme, done: Bool, spoken: String, unit say: String, tap: @escaping () -> Void) -> some View {
+        Button(action: tap) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(v).studio(19, done ? 500 : 400, tracking: -0.2)
+                Text(unit).studio(11, 500).opacity(0.7)
+            }
+            .foregroundStyle(done ? theme.ink : theme.dim).lineLimit(1).minimumScaleFactor(0.7)
+            .padding(.horizontal, 4).frame(maxWidth: .infinity).frame(height: 38)
+            .background(RoundedRectangle(cornerRadius: 9).fill(theme.field))
+            .frame(height: 50).contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .accessibilityLabel(spoken)
+        .accessibilityValue(v == "\u{2013}" ? "empty" : "\(v) \(say)")
+        .accessibilityHint("Double tap to pick. Later sets not yet done follow it.")
+    }
+
+    /// Every set in: how much was left, and more weight next time if it was easy.
+    @ViewBuilder private func after(_ li: Int, _ l: LogSheet.Lift, _ s: LogSheet, _ theme: Theme) -> some View {
+        Text("How many more reps could you do?").studio(14, 500).padding(.top, 20)
+        HStack(spacing: 8) {
+            ForEach(0..<4) { r in
+                let on = l.rir == r
+                Button {
+                    setRir(li, r)
+                    // Answered, with nothing more to ask: on to the next lift.
+                    if let n = sheet, n.lifts[li].rir != nil, n.lifts[li].feltEasy(jump: n.plateJump) == nil { onward(from: li) }
+                } label: {
+                    Text(r == 3 ? "3+" : "\(r)").studio(16, 500).foregroundStyle(on ? theme.paper : theme.ink)
+                        .frame(maxWidth: .infinity).frame(height: 44)
+                        .background(Capsule().fill(on ? theme.ink : .clear))
+                        .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
+                }
+                .buttonStyle(.studio)
+                .accessibilityLabel(r == 3 ? "3 or more in reserve" : "\(r) in reserve")
+                .accessibilityAddTraits(on ? [.isSelected] : [])
+            }
+        }
+        .padding(.top, 10)
+        if let fe = l.feltEasy(jump: s.plateJump) {
+            let nk = s.nextKg(lift: li, today: app.day.today)
+            let set = nk.map { app.records.object($0.key)?.number("kg") == $0.kg && app.records.object($0.key)?.string("date") == app.day.today } ?? false
+            HStack {
+                Text(set ? "Next time: " + (nk.map { app.units.weight($0.kg) } ?? "\u{2013}") + " \u{2713}" : fe).studio(13, 500)
+                Spacer()
+                if !set {
+                    Button {
+                        guard let nk else { return }
+                        app.write([(nk.key, nk.value)]); onward(from: li)
+                    } label: { Text("Yes").studio(13, 500).underline().frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+                    .buttonStyle(.studio)
+                }
+            }
+            .padding(.top, 8)
+        }
+    }
+
+    /// The next card with a set to do, a moment after an answer (never away from a card just swiped to).
+    private func onward(from li: Int) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            if page == li, let s = sheet { go(s.liftAfter(li)) }
+        }
+    }
+
+    /// The last card: every lift and how it stands, Add a lift, and the rest timer's lengths.
+    private func sessionCard(_ s: LogSheet, _ theme: Theme) -> some View {
+        let left = s.totalSets - s.doneSets
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("THE SESSION").studio(12, 500, tracking: 1.44)
+                Spacer()
+                Text("\(s.doneSets) OF \(s.totalSets) SETS").studio(12, 500, tracking: 1.44)
+            }
+            .padding(.top, 14)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(s.lifts.isEmpty ? "No lifts yet" : left <= 0 ? "All done" : left == 1 ? "1 set to go" : "\(left) sets to go")
+                        .studio(38, 300, tracking: -1.8).padding(.top, 8).padding(.bottom, 14).accessibilityAddTraits(.isHeader)
+                    ForEach(s.lifts.indices, id: \.self) { i in
+                        let l = s.lifts[i]
+                        Button { go(i) } label: {
+                            HStack(spacing: 12) {
+                                Text(l.name).studio(16, 500).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+                                Spacer(minLength: 4)
+                                Text("\(l.sets.filter(\.done).count) of \(l.sets.count)").studio(14, 500).opacity(0.7).fixedSize()
+                                if l.sets.allSatisfy(\.done) { TickMark().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14) }
+                            }
+                            .frame(minHeight: 50).overlay(alignment: .top) { Rectangle().fill(theme.ink.opacity(0.16)).frame(height: 1) }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.studio)
+                        .accessibilityHint("Goes to its card")
+                    }
+                    Button { withAnimation { pick = .add } } label: {
+                        HStack {
+                            Text("Add a lift").studio(16, 500)
+                            Spacer()
+                            Text("+").studio(24, 300).accessibilityHidden(true)
+                        }
+                        .frame(minHeight: 50).overlay(alignment: .top) { Rectangle().fill(theme.ink.opacity(0.16)).frame(height: 1) }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.studio)
+                    restRow(theme).padding(.top, 14)
+                }
+                .padding(.bottom, 16)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    /// The bar under the cards: Log set for the card in front (its rest beside it), Next once that
+    /// lift is in, Finish on the last card or when every set is done.
+    @ViewBuilder fileprivate func cardBar(_ s: LogSheet, _ theme: Theme) -> some View {
+        let at = min(page ?? firstPage(s), s.lifts.count)
+        if s.totalSets > 0, at == s.lifts.count || s.next == nil {
+            finishBar(s, theme)
+        } else if at < s.lifts.count {
+            let si = s.nextSet(lift: at), n = (lift: at, set: si ?? 0), to = s.liftAfter(at)
+            HStack(spacing: 10) {
+                if let r = rest {
+                    restInBar(r, s, si != nil ? n : (lift: min(to, s.lifts.count - 1), set: s.nextSet(lift: min(to, s.lifts.count - 1)) ?? 0), theme)
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let si {
+                            let x = s.lifts[at].sets[si]
+                            Text("Set \(si + 1) of \(s.lifts[at].sets.count)").studio(17, 500)
+                            Text([x.weight.map { app.units.weight($0) }, x.reps.map { fmt($0) + " reps" }].compactMap { $0 }.joined(separator: " \u{00D7} ")).studio(12, 500).opacity(0.7)
+                        } else {
+                            Text("Next up").studio(12, 500).opacity(0.7)
+                            Text(s.lifts[safe: to]?.name ?? "The session").studio(17, 500).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                    }
+                    .foregroundStyle(theme.paper)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if let si {
+                    Button {
+                        if !reduce { morphAt = Date() }
+                        toggleSet(at, si)
+                    } label: { LogSetPill(theme: theme, morphAt: morphAt) }
+                    .buttonStyle(.studio)
+                    .accessibilityLabel("Log set \(si + 1) of \(s.lifts[at].name)")
+                } else {
+                    Button { go(to) } label: {
+                        Text("NEXT").kicker().foregroundStyle(theme.ink).frame(minWidth: 100, minHeight: 44).background(Capsule().fill(theme.paper)).contentShape(Capsule())
+                    }
+                    .buttonStyle(.studio)
+                    .accessibilityLabel("Next, " + (s.lifts[safe: to]?.name ?? "the session"))
+                }
+            }
+            .padding(.leading, 20).padding(.trailing, 10).padding(.vertical, 8)
+            .frame(minHeight: 64)
+            .background(RoundedRectangle(cornerRadius: 32, style: .continuous).fill(theme.ink))
+        }
+    }
+
+    /// The rarer things, from a card's ⋯.
+    @ViewBuilder fileprivate func moreButtons(_ li: Int) -> some View {
+        if sheet?.canWarm(lift: li) == true { Button("Add warm-up sets") { change { $0.addWarmupSets(lift: li) } } }
+        if sheet?.pairOf(lift: li) != nil {
+            Button("Unpair superset") { change { _ = $0.toggleSuperset(lift: li) } }
+        } else if sheet?.canPair(lift: li) == true {
+            Button("Superset with next") { var t: String? = nil; change { t = $0.toggleSuperset(lift: li) }; if let t { note = t } }
+        }
+        Button("Edit tags") { withAnimation { pick = .tags(li) } }
+        Button("Remove lift", role: .destructive) {
+            guard var s = sheet, let gone = s.removeLift(li) else { return }
+            sheet = s; writeDraft(s); removed = (gone, li)
+        }
+    }
+
+    // MARK: hold a set to delete it
+
+    /// A row's button, unless the finger on it has just held the set until it was deleted.
+    fileprivate func free(_ act: () -> Void) { if !holdFired { act() } }
+    fileprivate func holdDelete(_ li: Int, _ si: Int) {
+        holdFired = true
+        withAnimation(Motion.collapse.animation) { deleteSet(li, si) }
+        // Should the lift of the finger never be heard (its row is gone), the buttons come back by themselves.
+        Task { @MainActor in try? await Task.sleep(for: .seconds(2)); holdFired = false }
+    }
+    fileprivate func releaseHold() {
+        guard holdFired else { return }
+        Task { @MainActor in try? await Task.sleep(for: .milliseconds(120)); holdFired = false }
+    }
+}
+
+/// Held, the row fills red from the left; full, it is deleted (with Undo). Let go early, or a
+/// swipe, and nothing happens.
+private struct HoldToDelete: ViewModifier {
+    let color: Color
+    let act: () -> Void
+    let released: () -> Void
+    @GestureState private var down = false
+    @State private var fired = false
+    func body(content: Content) -> some View {
+        content
+            .background(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 9).fill(color.opacity(0.45))
+                    .scaleEffect(x: down ? 1 : 0, anchor: .leading)
+                    .animation(down ? .linear(duration: 0.5).delay(0.2) : .easeOut(duration: 0.12), value: down)
+                    .padding(.horizontal, -8)
+            }
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.7, maximumDistance: 10)
+                    .sequenced(before: DragGesture(minimumDistance: 0))
+                    .updating($down) { v, s, _ in if case .first(true) = v { s = true } else { s = false } }
+                    .onChanged { v in
+                        switch v {
+                        case .first: fired = false
+                        case .second(true, _): if !fired { fired = true; act() }
+                        default: break
+                        }
+                    }
+                    .onEnded { _ in released() })
+    }
+}
+
+private extension View {
+    func holdToDelete(_ theme: Theme, _ act: @escaping () -> Void, released: @escaping () -> Void) -> some View {
+        modifier(HoldToDelete(color: theme.bad, act: act, released: released))
+    }
+}
 
 struct Triangle: Shape {
     func path(in r: CGRect) -> Path {

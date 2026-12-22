@@ -126,6 +126,7 @@ final class AppModel {
     var quickNote = ""
     /// Screenshots: Train scrolled to the rows under the session; the log sheet's first ⋯ open.
     var trainScrollDemo = false
+    var logCardDemo: String? = nil
     var logMenuDemo = false
     var logWheelDemo = false
     /// Screenshots: the whole app at the largest text size it follows (largetext).
@@ -191,6 +192,12 @@ final class AppModel {
             case "log": logOpen = true; logStage = .warmup
             case "loglifts": logOpen = true; logStage = .lifts
             case "trainrows": trainScrollDemo = true
+            // The contour lines on (the sample has them off).
+            case "trainlines", "tracklines", "buildlines":
+                tab = s == "trainlines" ? .train : s == "tracklines" ? .track : .build
+                write([(key: "studio:contours", value: .string("on"))], quiet: true)
+            // A lift with every set in, and the whole session's card.
+            case "logafter", "logsession": logOpen = true; logStage = .lifts; logCardDemo = s
             case "dayopts": trainSheet = .dayOptions(launch.clock.day.today)
             case "injurycheck": trainSheet = .injuryCheck
             case "injurylog": trainSheet = .injuryLog
