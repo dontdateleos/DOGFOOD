@@ -29,9 +29,6 @@ struct Theme: Equatable {
     var navLine: Color { mode == .white ? Color.black.opacity(0.12) : Color(hex: 0x2D2D2D) }
     /// A number box on a set row (kg, reps).
     var field: Color { ink.opacity(0.08) }
-    /// The settings button: white on the band in White, dark in Black; its glyph the other way.
-    var gear: Color { mode == .white && ground != nil ? Color.white : Color(hex: 0x111111) }
-    var gearGlyph: Color { mode == .white && ground != nil ? paper : Color.white }
     /// The one red: errors, a delete that is armed, a change for the worse, the Low band.
     var bad: Color { Color(hex: 0xE5322D) }
 

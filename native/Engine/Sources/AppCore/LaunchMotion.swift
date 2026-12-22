@@ -14,11 +14,11 @@ import Foundation
 public enum LaunchMotion {
     // MARK: the lockup, placed as the launch image places it
 
-    /// The lockup (tools/art/uptempo-word.json): 1033.2 × 730 in its own units, 1000 of which are
+    /// The lockup (tools/art/uptempo-word.json): 1033.2 × 783.7 in its own units, 1000 of which are
     /// 56 % of the screen's width; centred across, its middle 2 % of the height above the screen's.
     /// The launch image (tools/build-launch.mjs) places it by the same rule.
     public static let unitsShare = 0.56, lift = 0.02
-    public static let lockupW = 1033.2, lockupH = 730.0
+    public static let lockupW = 1033.2, lockupH = 783.7
     /// Where the mark's ink (UptempoMark.inkBounds) sits in the lockup, centred over the name, 1.7
     /// times the old mark's height so it holds its own over the heavy name; the letters are CurtainArt's.
     public static let markBox = (x: 223.85, y: 3.6, w: 585.5, h: 492.8)

@@ -1,44 +1,44 @@
 """UPTEMPO as outlines: writes tools/art/uptempo-word.json, the launch lockup in one set of units.
 
-    pip install fonttools brotli
+    pip install fonttools brotli uharfbuzz
     python3 tools/uptempo-word.py
 
 The lockup is the mark over the name, as the launch screen draws it (tools/build-launch.mjs). Every
 copy of it draws from the JSON this writes: the launch images, the web app's launch curtain
 (window.__curtain in index.html) and the Swift app's (native/App/CurtainArt.swift, which this
 also writes). Outlines, not
-the font, so neither app has to load Unbounded to show its own name.
+the font, so neither app has to load it to show its own name.
 
 Units: the lockup is W wide and LOCKUP['h'] tall (below). The mark's ink (the contour lines of
 tools/art/uptempo-contours.json, 965.3 x 812.4 from (32.5, 62.8) in their 1024 box) fills the box `mark`,
-centred over the name, 1.7 times as tall as the old three-leaf mark was (2026-12-20), its lines `stroke`
-wide in box units (the icon's are 34); the name is Unbounded 800 at 160 units (16 % of 1000), letter-spacing 0.01em, its
-baseline at `baseline`. The letters' x are where Chromium set them (kerning included) when the
-launch page was first drawn with the font, scaled to these units.
+centred over the name, its lines `stroke` wide in box units (the icon's are 34). The name is Archivo
+Bold Italic at its narrowest (wght 700, wdth 62; the owner's pick, 2026-12-22, for the launch and
+the top of Train; Unbounded 800 before), set tight at SIZE and centred by its ink.
 """
 import json, os, re
+import io
+import uharfbuzz as hb
 from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
+from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-FONT = os.path.join(ROOT, 'tools/art/fonts/Unbounded-800.woff2')
+FONT = os.path.join(ROOT, 'tools/art/fonts/Archivo-Italic-var.woff2')
 OUT = os.path.join(ROOT, 'tools/art/uptempo-word.json')
 SWIFT = os.path.join(ROOT, 'native/App/CurtainArt.swift')
 
 WORD = 'UPTEMPO'
-# The plain E with its baseline at 0 (y up the page is negative), placed at BASELINE below.
-PLAIN_E = 'M417.4 -120H530.4V-90.2H454.4V-73.1H525.6V-46.9H454.4V-29.8H531.1V0H417.4Z'
-SIZE = 160.0
-CAP = 120.0          # Unbounded 800's cap height at SIZE
-X = [0.0, 143.02, 276.12, 410.35, 540.43, 742.8, 876.4]
+SIZE = 262.0
+TRACK = -0.027         # em between letters
+CAP = round(SIZE * 0.686, 1)  # Archivo's cap height
 INK = (965.3, 812.4)  # the mark's ink in its 1024 box (UptempoMark.inkBounds)
-# The mark (2026-12-20, second pass): 1.7 times the old three-leaf mark's height, so it holds its own
-# over the heavy name; stroked STROKE wide in its 1024 box (the icon's 34, a touch heavier here so
+# The mark: stroked STROKE wide in its 1024 box (the icon's 34, a touch heavier here so
 # the lines sit with the letters); GAP between its ink and the caps.
 MARK_W = 585.5
 STROKE = 46.0
-GAP = 90.0
+GAP = 84.0
 W = 1033.2
 # The box fits the ink at the icon's 34; the heavier stroke's extra half-width sits inside the lockup.
 PAD = round((STROKE - 34.0) / 2 * MARK_W / INK[0], 1)
@@ -55,13 +55,6 @@ class Rounded(SVGPathPen):
 def num(v):
     s = ('%.1f' % v).rstrip('0').rstrip('.')
     return '0' if s == '-0' else s
-
-
-def shift_e(m):
-    # M x y and V y take the baseline; H x stays.
-    if m.group(1) == 'M':
-        return f'M{m.group(2)} {num(float(m.group(3)) + BASELINE)}'
-    return f'V{num(float(m.group(2)) + BASELINE)}'
 
 
 def web(letters):
@@ -83,26 +76,37 @@ def web(letters):
 
 
 def main():
-    f = TTFont(FONT)
-    gs = f.getGlyphSet()
-    cmap = f.getBestCmap()
-    k = SIZE / f['head'].unitsPerEm
+    f = instantiateVariableFont(TTFont(FONT), {'wght': 700, 'wdth': 62})
+    f.flavor = None
+    data = io.BytesIO(); f.save(data)
+    # Shaped as a browser does, so the letters are kerned.
+    font = hb.Font(hb.Face(data.getvalue()))
+    buf = hb.Buffer(); buf.add_str(WORD); buf.guess_segment_properties()
+    hb.shape(font, buf, {'kern': True, 'liga': False})
+    gs, order = f.getGlyphSet(), f.getGlyphOrder()
+    em = f['head'].unitsPerEm
+    k, x, at = SIZE / em, 0.0, []
+    for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
+        at.append((order[info.codepoint], x + pos.x_offset * k))
+        x += (pos.x_advance + TRACK * em) * k
+    lo, hi = 1e9, -1e9
+    for g, gx in at:
+        bp = BoundsPen(gs); gs[g].draw(bp)
+        lo, hi = min(lo, gx + bp.bounds[0] * k), max(hi, gx + bp.bounds[2] * k)
+    left = (W - (hi - lo)) / 2 - lo
     letters = []
-    for ch, x in zip(WORD, X):
+    for g, gx in at:
         pen = Rounded(gs)
-        gs[cmap[ord(ch)]].draw(TransformPen(pen, (k, 0, 0, -k, x, BASELINE)))
+        gs[g].draw(TransformPen(pen, (k, 0, 0, -k, gx + left, BASELINE)))
         letters.append(pen.getCommands())
-    # The E drawn plain (2026-12-20): Unbounded's notched spine read as a flaw at small sizes. Same
-    # bars and width, a straight spine as thick as the other stems.
-    letters[3] = re.sub(r'([MV])(-?[\d.]+)(?: (-?[\d.]+))?', shift_e, PLAIN_E)
     out = {'w': LOCKUP['w'], 'h': LOCKUP['h'], 'mark': MARK, 'stroke': STROKE, 'size': SIZE, 'baseline': BASELINE,
            'letters': letters}
     with open(OUT, 'w') as fh:
         json.dump(out, fh, separators=(',', ':'))
         fh.write('\n')
     swift = ['import SwiftUI', 'import AppCore', '',
-             '/* The launch curtain\'s name (window.__curtain in index.html): UPTEMPO, one path per letter (Unbounded',
-             f'   800 outlines), in the lockup\'s {num(LOCKUP["w"])} x {num(LOCKUP["h"])} units (LaunchMotion.lockupW, lockupH); the mark is',
+             '/* The launch curtain\'s name (window.__curtain in index.html): UPTEMPO, one path per letter (Archivo',
+             f'   Bold Italic, narrow), in the lockup\'s {num(LOCKUP["w"])} x {num(LOCKUP["h"])} units (LaunchMotion.lockupW, lockupH); the mark is',
              '   ContourMarkShape in LaunchMotion.markBox. Written by tools/uptempo-word.py from',
              '   tools/art/uptempo-word.json; do not edit by hand. */',
              'enum CurtainArt {',

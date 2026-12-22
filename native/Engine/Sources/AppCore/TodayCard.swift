@@ -10,6 +10,8 @@ public struct TodayCard: Equatable {
     public let lines: [Line]
     /// Under the lifts: "49 min" and "4 lifts".
     public let left: String, right: String
+    /// A lift under way: "4 of 13 sets done."
+    public let progress: String?
 
     public static let kinds = ["strength", "run", "mobility"]
     public static func kind(_ sessionType: String) -> String { sessionType == "cardio" ? "run" : sessionType }
@@ -33,6 +35,10 @@ public struct TodayCard: Equatable {
         lines = shown.map { Line(name: $0.name, dose: $0.dose) }
             + (rows.count > shown.count ? [Line(name: "\(rows.count - shown.count) more", dose: "")] : [])
         left = s.state == .done || s.state == .empty ? "" : s.minutes.map { $0 + " min" } ?? ""
+        if s.state == .inProgress, kind == "strength" {
+            let l = LogSheet(t)
+            progress = l.totalSets > 0 ? "\(l.doneSets) of \(l.totalSets) sets done." : nil
+        } else { progress = nil }
         right = rows.isEmpty ? "" : "\(rows.count) lift\(rows.count == 1 ? "" : "s")"
     }
 

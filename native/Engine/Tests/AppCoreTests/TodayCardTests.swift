@@ -13,6 +13,7 @@ final class TodayCardTests: XCTestCase {
         XCTAssertEqual(c[0].status, "In progress"); XCTAssertEqual(c[0].action, "Resume")
         XCTAssertEqual(c[0].lines.map(\.name), ["Back Squat", "Medicine Ball Rotational Throw", "Barbell Row", "90/90 External Rotation"])
         XCTAssertEqual(c[0].right, "4 lifts"); XCTAssertTrue(c[0].left.hasSuffix(" min"))
+        XCTAssertEqual(c[0].progress, "4 of 13 sets done."); XCTAssertNil(c[1].progress)
         // Nothing planned of the kind: still one tap from starting.
         XCTAssertEqual(c[1].title, "Run"); XCTAssertEqual(c[1].status, "Not planned"); XCTAssertEqual(c[1].action, "Start")
         XCTAssertEqual(c[2].title, "Stretch"); XCTAssertTrue(c[2].lines.isEmpty)

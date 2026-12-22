@@ -40,7 +40,7 @@ struct TrainView: View {
                     OnboardingPanel()
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
-                        TabHeader(theme: on, tab: .train)
+                        TabHeader(theme: on, tab: .train, logo: app.trainWeek)
                         ViewsRow { Text(s.dateLine).studio(12, 500, tracking: 0.24).foregroundStyle(on.ink) } right: {
                             DaySeg(theme: on, week: Binding(get: { app.trainWeek }, set: { app.trainWeek = $0 }))
                         }
@@ -479,7 +479,7 @@ struct TrainView: View {
     private func hero(_ s: TrainScreen, _ theme: Theme) -> some View {
         let planned = TrainMore.holdArmed(app.today), lifts = s.sessionType == "strength"
         let pad: CGFloat = planned && lifts ? 18 : 22
-        return BandHero(theme: theme, label: s.label, figure: s.title, words: true, line: Self.heroLine(s), spoken: s.label + ", " + s.title) {
+        return BandHero(theme: theme, label: s.label, figure: s.title, words: true, logo: true, line: heroSays(s), spoken: s.label + ", " + s.title) {
             PillButton(title: s.button, theme: theme, pad: pad) {
                 if let n = TrainMore.bothTakenNote(app.today) { app.showToast(n) }
                 app.openLog()
@@ -498,6 +498,12 @@ struct TrainView: View {
                 OutlinePill(title: "Quick log", theme: theme, pad: pad) { app.trainSheet = .quickLog }
             }
         }
+    }
+
+    /// Under way, how far in ("4 of 13 sets done."); else the session's line.
+    private func heroSays(_ s: TrainScreen) -> String {
+        if s.sessionType == "strength", s.state == .inProgress, let p = app.todayCards.first(where: { $0.kind == "strength" })?.progress { return p }
+        return Self.heroLine(s)
     }
 
     /// "About 45 min. 6 exercises, 15 sets." before it starts; else the screen's own line.

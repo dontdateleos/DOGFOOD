@@ -112,7 +112,7 @@ final class UptempoMarkTests: XCTestCase {
         let pad = (LaunchMotion.markStroke - UptempoMark.strokeWidth) / 2 * mb.w / UptempoMark.inkBounds.w
         XCTAssertGreaterThanOrEqual(mb.y, pad - 0.05)
         let baseline = try XCTUnwrap(json["baseline"] as? Double)
-        XCTAssertGreaterThan(baseline - 120 - (mb.y + mb.h + pad), 60)
+        XCTAssertGreaterThan(baseline - 179.7 - (mb.y + mb.h + pad), 60)
         // The mark box keeps the ink's shape, and is centred over the name.
         XCTAssertEqual(mb.h, mb.w * UptempoMark.inkBounds.h / UptempoMark.inkBounds.w, accuracy: 0.1)
         XCTAssertEqual(mb.x + mb.w / 2, LaunchMotion.lockupW / 2, accuracy: 0.05)

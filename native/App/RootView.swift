@@ -471,10 +471,13 @@ struct TabHeader: View {
     let tab: Tab
     /// The settings button; hidden while setting up (onboarding), so the first run stays on its questions.
     var settings = true
+    /// The mark top left; off on Train's Today, where it stands by the name below and the tab's name takes its place.
+    var logo = true
     var body: some View {
         let words = theme.ink
         ZStack(alignment: .topLeading) {
-            LogoMark().fill(theme.ink).frame(width: 29, height: 24).offset(x: 20, y: 11).accessibilityHidden(true)
+            if logo { LogoMark().fill(theme.ink).frame(width: 29, height: 24).offset(x: 20, y: 11).accessibilityHidden(true) }
+            else { name(words).offset(x: gutter, y: 17) }
             // Sample data on: "Sample data · Clear" under the header's line, on every tab.
             if app.sampleOn { SampleBadge(words: words).offset(x: 62, y: 33) }
         }
@@ -489,22 +492,56 @@ struct TabHeader: View {
 
     private func trailing(_ words: Color) -> some View {
         ZStack(alignment: .topTrailing) {
-            Text(tab.mark.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(words)
-                .frame(width: 228, alignment: .trailing).padding(.trailing, 62).offset(y: 12.5)
-                .accessibilityLabel(tab.label).accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier(tab.mark.uppercased())   // the tap check finds the page by "03 — RECOVER"
+            if logo { name(words).frame(width: 228, alignment: .trailing).padding(.trailing, 72).offset(y: 17) }
             if settings {
             Button { app.settingsPath = []; app.settingsOpen = true } label: {
-                Circle().fill(theme.gear).frame(width: 34, height: 34)
-                    // A gear, so it reads apart from Change today's plan's sliders.
-                    .overlay(Image(systemName: "gearshape.fill").resizable().scaledToFit().foregroundStyle(theme.gearGlyph).frame(width: 21, height: 21).accessibilityHidden(true))
-                    // A 44 pt target round the 34 pt button.
+                // Two lines in the back button's hairline circle (sliders are Change today's plan's).
+                Circle().strokeBorder(words, lineWidth: 1).frame(width: 38, height: 38)
+                    .overlay(TwoLines().stroke(words, style: StrokeStyle(lineWidth: 1.5, lineCap: .round)).frame(width: 17, height: 6))
+                    // A 44 pt target round it.
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.studio)
             .accessibilityLabel("Settings")
-            .padding(.trailing, 9).offset(y: 1)
+            .padding(.trailing, gutter - 3).offset(y: 1)
             }
+        }
+    }
+
+    private func name(_ words: Color) -> some View {
+        Text(tab.mark.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(words)
+            .accessibilityLabel(tab.label).accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier(tab.mark.uppercased())   // the tap check finds the page by "03 — RECOVER"
+    }
+}
+
+/// The settings icon: a line, and a shorter one under its right end.
+struct TwoLines: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY)); p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        p.move(to: CGPoint(x: r.minX + r.width / 3, y: r.maxY)); p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        return p
+    }
+}
+
+/// The mark and the name on one line (the owner's pick, 2026-12-22), from the launch screen's drawing.
+struct UptempoLogo: View {
+    private static let word: Path = CurtainArt.letters.reduce(into: Path()) { $0.addPath($1) }
+    private static let ink: CGRect = word.boundingRect
+    private let tall: CGFloat = 51
+    var body: some View {
+        HStack(alignment: .center, spacing: 13) {
+            LogoMark().frame(width: 64, height: 54)
+            NameShape(path: Self.word, ink: Self.ink).frame(width: tall * Self.ink.width / Self.ink.height, height: tall)
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel("Uptempo")
+    }
+    private struct NameShape: Shape {
+        let path: Path, ink: CGRect
+        func path(in r: CGRect) -> Path {
+            let k = r.height / ink.height
+            return path.applying(CGAffineTransform(a: k, b: 0, c: 0, d: k, tx: r.minX - ink.minX * k, ty: r.minY - ink.minY * k))
         }
     }
 }

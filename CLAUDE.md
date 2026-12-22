@@ -33,8 +33,8 @@ the chat ends.
 - Name and logo: Uptempo, wordmark UPTEMPO. The mark is the owner's contour lines (inner ring, middle
   ring, outer arc, top arc), drawn once in `tools/art/uptempo-contours.json`; `tools/contour-mark.py`
   writes the apps' copies and `tools/uptempo-mark.mjs` reads it. Cream #F3F0E8 on ink #0A0A0A for the icon
-  and launch, volt #D8FA36 kept for the widget mark; the wordmark is cream on dark, set in Unbounded 800
-  (launch screen only). Icon and launch art come from
+  and launch, volt #D8FA36 kept for the widget mark; the wordmark is UPTEMPO in Archivo Bold Italic,
+  narrow, as outlines (`tools/uptempo-word.py`): cream on the launch screen, white beside the mark on Train. Icon and launch art come from
   `tools/build-icon.mjs` and `tools/build-launch.mjs`. A side-by-side Swift build is "Uptempo β".
 - Look ("Studio"): White and Studio Black themes, Inter at thin weights, a colour band per tab (`Tab.band`), 22px
   side gutter, short labels. White words and white pills on the band (`theme.on(tab)`), black pills on the

@@ -77,6 +77,8 @@ struct BandHero<Actions: View>: View {
     var beside: String? = nil
     /// The figure is words (a session's name), not a number.
     var words = false
+    /// The mark and UPTEMPO in the figure's place (Train's Today).
+    var logo = false
     var mark: Band.Mark? = nil
     let line: String
     /// What VoiceOver reads for the label and the figure.
@@ -105,7 +107,9 @@ struct BandHero<Actions: View>: View {
     }
 
     @ViewBuilder private var number: some View {
-        if words {
+        if logo {
+            UptempoLogo().padding(.leading, -1).padding(.bottom, 14)
+        } else if words {
             Text(figure).studio(64, 300, tracking: -2.6).lineLimit(1).minimumScaleFactor(0.5).padding(.leading, -3)
         } else {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
