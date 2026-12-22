@@ -31,7 +31,7 @@ One auto-renewable subscription group, **"Uptempo"**, priced from the **Australi
 
 1. **A contact route.** The policy says "use the support link on Dogfood's App Store page". App Store Connect needs a real **Support URL** and the **Privacy Policy URL** (see 2).
 2. **A public URL for the privacy policy.** Apple requires a web address, not only in-app text. `docs/privacy.html` is ready. Easiest: turn on GitHub Pages for the repo (Settings → Pages → deploy from `main` / `docs`), which gives `https://<owner>.github.io/dogfood/privacy.html`. Needs your go-ahead, since it publishes the page.
-3. **Confirm "independent developer in Australia"** is how you want to be described, and whether you will trade as a business name.
+3. ~~Confirm how you want to be described.~~ Settled 22 December 2026: "Thinkswim, an independent app studio in Australia" (the registered business name), in the policy and in the app.
 4. **Lawyer review** once a month goes well (around 100 subscribers): ask for a one-off review of the privacy policy and the medical-advice wording rather than a rewrite.
 
 ## Security and privacy (2026-12-20)
@@ -101,6 +101,6 @@ One auto-renewable subscription group, **"Uptempo"**, priced from the **Australi
 
 
 ## Support and policy URLs (set)
-- Support URL: https://github.com/dontdateleos/dogfood/issues (public issue tracker; the policy asks people not to post personal details).
+- Support URL: https://thinkswim.com.au/uptempo-support.html (the policy no longer points to the public issue tracker).
 - Privacy Policy URL: https://dontdateleos.github.io/dogfood/privacy.html once GitHub Pages serves `docs/` (Settings, Pages, branch main, folder /docs). Open it in a browser to confirm it loads before submitting.
 - Support email: support@thinkswim.com.au (set 22 December 2026). The site at https://thinkswim.com.au has the support and privacy pages the store listing points to.
