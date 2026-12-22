@@ -47,8 +47,7 @@ extension AppModel {
             }
             let rows = try await c.pendingChanges()
             var s3 = coach
-            let told = answeredChanges
-            s3.changes = JSONWriter.compact(.array(rows.filter { !told.contains($0.string("id") ?? "") }.map { .object($0) }))
+            s3.changes = CoachChange.keep(rows, answered: Set(answeredChanges))
             saveCoach(s3)
             coachMessage = why ?? ""
         } catch {

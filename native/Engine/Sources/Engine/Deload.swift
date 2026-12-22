@@ -59,7 +59,7 @@ extension Plan.Planner {
         // the last few days is the slow part on a long history, so it waits for a stall.
         if stuckEnough && !recoveryOff && !slist("entry:").isEmpty {
             let inp = readinessInputs()
-            for k in 0..<Int(cn("REACTIVE_RECOVERY_DAYS")) {
+            for k in 0..<JS.int(cn("REACTIVE_RECOVERY_DAYS")) {
                 let r = Readiness.compute(asOf: shift(today, -k), inp)
                 if r.available { recent.append(r.shown) }
             }

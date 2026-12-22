@@ -78,7 +78,7 @@ extension Plan.Planner {
         var undo: [(key: String, value: String?, date: String?)] = []
         var before = Set<String>()
         var lastWeek = -1
-        let maxW = Int(cn("PROGRAM_WEEKS_MAX") > 0 ? cn("PROGRAM_WEEKS_MAX") : 8)
+        let maxW = JS.int(cn("PROGRAM_WEEKS_MAX") > 0 ? cn("PROGRAM_WEEKS_MAX") : 8)
         if offset < maxW {
             for w in offset..<maxW {
                 for date in weekDatesForOffset(w) {

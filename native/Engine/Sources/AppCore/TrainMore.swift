@@ -632,7 +632,7 @@ public enum TrainMore {
             let flags = o.strings("redFlags") ?? []
             let chips = redFlagChips.filter { c in c.re.map { $0.contains { part.lowercased().contains($0) } } ?? true }
                 .map { Chip(key: $0.k, label: $0.label, on: flags.contains($0.k)) }
-            return InjuryItem(id: o.string("id") ?? String(k.dropFirst(7)), part: part, last: max(1, min(10, Int(JS.round(sev)))), chips: chips)
+            return InjuryItem(id: o.string("id") ?? String(k.dropFirst(7)), part: part, last: max(1, min(10, Whole.int(JS.round(sev)))), chips: chips)
         }
     }
     /// The button says what saving will mean.
@@ -675,7 +675,7 @@ public enum TrainMore {
         let flags = o.strings("redFlags") ?? []
         if let c = redFlagChips.first(where: { flags.contains($0.k) }) { return c.say }
         let sev = o.number("initialSeverity") ?? 0
-        if sev >= 8, o.string("confirmedOn") != nil { return "Rated \(Int(JS.round(sev))) of 10" }
+        if sev >= 8, o.string("confirmedOn") != nil { return "Rated \(Whole.int(JS.round(sev))) of 10" }
         let ck = (o.objects("checkins") ?? []).map { $0.number("v") ?? 0 }
         if ck.count > 3 {
             let tail = Array(ck.suffix(4))

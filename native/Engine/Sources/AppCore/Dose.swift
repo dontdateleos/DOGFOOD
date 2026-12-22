@@ -1,4 +1,5 @@
 import Foundation
+import StoreCore
 
 /* Dose: the one way the app writes sets, reps, ranges, units and durations.
      sets × reps   "4 × 5", "2 × 60 s", "35 kg × 5", "× 8–10" (a true ×, a space each side)
@@ -17,12 +18,12 @@ public enum Dose {
     }
     /// "27:30" from 27.5 minutes; "1:05:00" past the hour.
     public static func clock(minutes m: Double) -> String {
-        let total = Int((m * 60).rounded())
+        let total = Whole.int((m * 60).rounded())
         let h = total / 3600, mm = (total % 3600) / 60, ss = total % 60
         return h > 0 ? "\(h):" + String(format: "%02d:%02d", mm, ss) : "\(mm):" + String(format: "%02d", ss)
     }
     /// A number without a trailing ".0".
-    public static func num(_ v: Double) -> String { v == v.rounded() ? String(Int(v)) : String(format: "%g", (v * 100).rounded() / 100) }
+    public static func num(_ v: Double) -> String { v == v.rounded() ? String(Whole.int(v)) : String(format: "%g", (v * 100).rounded() / 100) }
 
     /// A line in the house style (see above).
     public static func tidy(_ s: String) -> String {

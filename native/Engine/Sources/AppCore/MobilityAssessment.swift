@@ -50,7 +50,7 @@ public struct MobilityAssessment {
         let existing = records.object("settings:mobilityAssessment")
         let outdated = existing != nil && existing?.number("scaleVersion") != Warmup.mobilityScaleVersion
         var sc: [String: Int] = [:]
-        if !outdated, let s = existing?.object("scores") { for m in s { if let n = s.number(m.key) { sc[m.key] = Int(n) } } }
+        if !outdated, let s = existing?.object("scores") { for m in s { if let n = s.number(m.key) { sc[m.key] = Whole.int(n) } } }
         saved = sc
         let assessed = domains.filter { sc[$0] != nil }.count
         var age: Int? = nil

@@ -42,6 +42,8 @@ struct PacemadeApp: App {
             .onOpenURL { NativeBridge.open($0, app: app) }
         }
         .onChange(of: phase) { _, p in
+            // Not the active app: its windows are covered, so the app switcher's picture shows nothing (PrivacyCover.swift).
+            PrivacyCover.phase(p, theme: app.theme)
             if p == .active {
                 NativeBridge.becameActive(app)
                 // Coming back: the coach's plan checked again (at most once a minute).

@@ -289,10 +289,13 @@ struct ChargeView: View {
             }
             .gaugeStyle(.accessoryCircularCapacity)
             .widgetAccentable()
+            // On the Lock Screen: hidden while the phone is locked, where the owner has set that.
+            .privacySensitive()
             .dogfoodBackground(true)
         case .accessoryInline:
             Text(r.charge == nil ? r.empty
                  : "Charge \(chargeText)\(r.next.map { " \u{00B7} \($0)" } ?? r.session.map { " \u{00B7} \($0)" } ?? "")")
+                .privacySensitive()
                 .dogfoodBackground(true)
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 3) {
@@ -308,6 +311,7 @@ struct ChargeView: View {
                 if let s = lastLine ?? (r.charge == nil ? r.empty : nil) { Text(s).font(.caption).lineLimit(1).minimumScaleFactor(0.8) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            .privacySensitive()
             .dogfoodBackground(true)
         case .systemMedium:
             VStack(alignment: .leading, spacing: 0) {

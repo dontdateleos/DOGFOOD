@@ -144,7 +144,7 @@ extension Plan.Planner {
         if blocks.isEmpty || seats.count < blocks.count { return RebalanceResult(ok: false, message: "Not enough open days to rebalance") }
         for b in blocks { sdel("weekplan:\(b.date):\(b.slot)") }
         for (i, b) in blocks.enumerated() {
-            let seat = seats[Int(JS.round(Double(i * (seats.count - 1)) / Double(max(1, blocks.count - 1))))]
+            let seat = seats[JS.int(JS.round(Double(i * (seats.count - 1)) / Double(max(1, blocks.count - 1))))]
             sset("weekplan:\(seat.date):\(seat.slot)", b.value)
             syncPlannedSessionMirror(seat.date)
         }
@@ -179,7 +179,7 @@ extension Plan.Planner {
         if seats.count < blocks.count { return RebalanceResult(ok: false, message: "Not enough open days to rebalance") }
         for b in blocks { sdel("weekplan:\(b.date):\(b.slot)") }
         for (i, b) in blocks.enumerated() {
-            let seat = seats[Int(JS.round(Double(i * (seats.count - 1)) / Double(blocks.count - 1)))]
+            let seat = seats[JS.int(JS.round(Double(i * (seats.count - 1)) / Double(blocks.count - 1)))]
             sset("weekplan:\(seat.date):\(seat.slot)", b.value)
         }
         for d in Set(blocks.map(\.date) + seats.map(\.date)) { syncPlannedSessionMirror(d) }

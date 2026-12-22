@@ -40,7 +40,7 @@ public struct PlanTiles {
         if let g = b.goals.first {
             let value: String
             if g.reached || g.finish != nil { value = "Done" }
-            else if let f = g.fill { value = "\(Int((max(0, min(1, f)) * 100).rounded()))%" }
+            else if let f = g.fill { value = "\(Whole.int((max(0, min(1, f)) * 100).rounded()))%" }
             else { value = g.figure ?? "\u{2014}" }
             var sub = g.title
             if let fig = g.figure, !(g.reached || g.finish != nil), g.fill != nil { sub += " \u{00B7} " + fig + (g.unit.map { " " + $0 } ?? "") + " now" }

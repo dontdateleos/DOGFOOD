@@ -171,7 +171,7 @@ public struct SessionDone: Equatable {
             }
             if let km, let m, km >= 1, m > 0 {
                 let sec = u.paceSeconds(perKm: JS.round(m / km * 60))
-                f.append(Fig(value: "\(Int(sec) / 60):" + String(format: "%02d", Int(sec) % 60), label: u.mi ? "a mile" : "a km", counts: false))
+                f.append(Fig(value: "\(Whole.int(sec) / 60):" + String(format: "%02d", Whole.int(sec) % 60), label: u.mi ? "a mile" : "a km", counts: false))
             }
         case "cardio":
             f.append(Fig(value: JS.str(JS.round(x.number("durationMin") ?? 0)), label: "min", counts: true))
@@ -354,7 +354,7 @@ public struct SessionDone: Equatable {
                 return sn.string("type") == "run" && sn.string("runType") ?? "" == x.string("runType") ?? "" && d < t && d >= Day.shift(t, -60) && (sn.number("distanceKm") ?? 0) >= 3 && (sn.number("durationMin") ?? 0) > 0
             }.map { $0.number("durationMin")! / $0.number("distanceKm")! * per }.sorted()
             let u: Double? = usual.count >= 3 ? (usual.count % 2 == 1 ? usual[usual.count / 2] : (usual[usual.count / 2 - 1] + usual[usual.count / 2]) / 2) : nil
-            func pf(_ v: Double) -> String { let s = Int(JS.round(v * 60)); return "\(s / 60):" + String(format: "%02d", s % 60) }
+            func pf(_ v: Double) -> String { let s = Whole.int(JS.round(v * 60)); return "\(s / 60):" + String(format: "%02d", s % 60) }
             let diff = u.map { JS.round(($0 - pace) * 60) }
             let delta: String? = diff.map { $0 >= 3 ? "\(JS.str($0)) s faster" : $0 <= -3 ? "\(JS.str(-$0)) s slower" : "usual" }
             out.append(Moved(name: "Run pace", sub: "\(pf(pace)) \(perWord)" + (u.map { " \u{00B7} usual \(pf($0))" } ?? ""), base: 0, ext: 0,

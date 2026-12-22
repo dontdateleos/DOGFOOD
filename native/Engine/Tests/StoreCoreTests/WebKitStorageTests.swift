@@ -56,6 +56,33 @@ final class WebKitStorageTests: XCTestCase {
         XCTAssertTrue(WebKitLocalStorage.shouldRead(key: "sync:state"))
     }
 
+    /// What Start fresh, and a launch thirty days after the import, remove: each of the old app's files with
+    /// its logs, and nothing of another site's. Never before an import.
+    func testLeftoversAreTheCandidatesWithTheirLogs() throws {
+        XCTAssertEqual(WebKitLocalStorage.leftovers(library: library), [])
+        let legacy = try LocalStorageFixture.write([("a", "1")], library: library, layout: .legacy)
+        let current = try LocalStorageFixture.write([("a", "1")], library: library, layout: .current)
+        let other = library.appendingPathComponent("WebKit/WebsiteData/Default/OtherHash/OtherHash/LocalStorage")
+        try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: current, to: other.appendingPathComponent(WebKitLocalStorage.currentFileName))
+        try Data("https\u{0}example.com".utf8).write(to: other.deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("origin"))
+        try Data("log".utf8).write(to: URL(fileURLWithPath: current.path + "-wal"))
+        let left = WebKitLocalStorage.leftovers(library: library).map(Self.real)
+        XCTAssertEqual(left, [current, legacy].flatMap { [Self.real($0), Self.real($0) + "-wal", Self.real($0) + "-shm"] })
+        XCTAssertFalse(left.contains { $0.contains("OtherHash") })
+        // Removing them (the app's part) leaves nothing to find, and the other site's file where it was.
+        for u in WebKitLocalStorage.leftovers(library: library) { try? FileManager.default.removeItem(at: u) }
+        XCTAssertEqual(WebKitLocalStorage.candidates(library: library), [])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: current.path + "-wal"))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: other.appendingPathComponent(WebKitLocalStorage.currentFileName).path))
+
+        let now = Date(timeIntervalSince1970: 1_781_680_000)
+        XCTAssertFalse(WebKitLocalStorage.leftoversDue(importedAt: nil, now: now), "never before an import")
+        XCTAssertFalse(WebKitLocalStorage.leftoversDue(importedAt: now.addingTimeInterval(-29.9 * 86_400), now: now))
+        XCTAssertTrue(WebKitLocalStorage.leftoversDue(importedAt: now.addingTimeInterval(-30 * 86_400), now: now))
+        XCTAssertFalse(WebKitLocalStorage.leftoversDue(importedAt: now.addingTimeInterval(86_400), now: now), "a clock set back")
+    }
+
     func testNewerLayoutWithTheCapacitorOriginComesFirst() throws {
         let legacy = try LocalStorageFixture.write([("a", "1")], library: library, layout: .legacy)
         let current = try LocalStorageFixture.write([("a", "1")], library: library, layout: .current)

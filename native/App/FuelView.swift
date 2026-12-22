@@ -11,7 +11,7 @@ struct FuelView: View {
     @Environment(\.tabPeek) private var peek
     let topInset: CGFloat
     /// -PMScreen fuelweek: the week.
-    @State private var week = UserDefaults.standard.string(forKey: "PMScreen") == "fuelweek"
+    @State private var week = MotionShots.screen == "fuelweek"
     @State private var more = false
 
     var body: some View {

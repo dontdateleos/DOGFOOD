@@ -519,7 +519,7 @@ public enum Warmup {
     static func capDrillList(_ items: [Item]) -> [Item] {
         if items.count <= drillListMax { return items }
         let n = Double(items.count - 1)
-        let keep = Set((0..<drillListMax).map { Int(JS.round(Double($0) * n / Double(drillListMax - 1))) })
+        let keep = Set((0..<drillListMax).map { JS.int(JS.round(Double($0) * n / Double(drillListMax - 1))) })
         return items.enumerated().filter { keep.contains($0.offset) }.map(\.element)
     }
     static let lowerFirst = Rx("^[a-z]")

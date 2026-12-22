@@ -343,7 +343,10 @@ struct SettingsView: View {
                 }
                 ChevronRow(theme: theme, title: "Account", sub: SyncClient.shared.session?.email.map { "Signed in as " + $0 } ?? "Optional \u{00B7} not signed in", height: 73, subSize: 13.5, subOpacity: 0.8) { open("account") }
                 ChevronRow(theme: theme, title: "Report a problem", sub: "Copy diagnostics \u{00B7} nothing is sent", height: 73, subSize: 13.5, subOpacity: 0.8) {
-                    UIPasteboard.general.string = s.diagnostics(version: app.version, day: app.day); show("Diagnostics copied")
+                    // This phone only (no Universal Clipboard), gone after ten minutes.
+                    UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: s.diagnostics(version: app.version, day: app.day)]],
+                                                  options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
+                    show("Diagnostics copied")
                 }
                 Rule(theme: theme)
                 // What Start fresh would delete, on its own line, then the button in the red: never cut short.

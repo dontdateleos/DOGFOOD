@@ -112,8 +112,8 @@ extension Plan.Planner {
     func utcMs(_ d: String) -> Double { Double(Day.lenientNumber(d) ?? 0) * 864e5 }
     /// localDateFrom(d).getTime(): midnight in Brisbane (UTC+10, no daylight saving).
     func localMs(_ d: String) -> Double { Double(Day.lenientNumber(d) ?? 0) * 864e5 - 36e6 }
-    func weekIndexLocal(_ d: String) -> Int { Int((localMs(d) / (7 * 864e5)).rounded(.down)) }
-    func weeksBetween(_ a: String, _ b: String) -> Int { Int(((utcMs(b) - utcMs(a)) / (7 * 864e5)).rounded(.down)) }
+    func weekIndexLocal(_ d: String) -> Int { JS.int((localMs(d) / (7 * 864e5)).rounded(.down)) }
+    func weeksBetween(_ a: String, _ b: String) -> Int { JS.int(((utcMs(b) - utcMs(a)) / (7 * 864e5)).rounded(.down)) }
     /// (new Date(todayStr) - new Date(d)) / day
     func daysAgo(_ d: String) -> Double { Double(Day.between(d, today)) }
 
@@ -169,14 +169,14 @@ extension Plan.Planner {
     // MARK: block anchor and position
     struct BlockConfig { var length: Int; var anchor: String; var blockIndex: Int; var started: Bool; var auto: Bool; var lengths: [Int]; var early: PV }
     func getBlockConfig() -> BlockConfig {
-        let bmin = Int(cn("BLOCK_LENGTH_MIN")), bmax = Int(cn("BLOCK_LENGTH_MAX")), bdef = Int(cn("BLOCK_LENGTH_DEFAULT"))
+        let bmin = JS.int(cn("BLOCK_LENGTH_MIN")), bmax = JS.int(cn("BLOCK_LENGTH_MAX")), bdef = JS.int(cn("BLOCK_LENGTH_DEFAULT"))
         var length = bdef, anchor: String? = nil, blockIndex = 0, auto = true, lengths: [Int] = [], early: PV = [:]
         if let cfg = sget("settings:blockConfig"), cfg.isObj {
-            if cfg["length"].truthy { let p = cfg["length"].number; length = min(bmax, max(bmin, p.isNaN || p == 0 ? bdef : Int(p))) }
+            if cfg["length"].truthy { let p = cfg["length"].number; length = min(bmax, max(bmin, p.isNaN || p == 0 ? bdef : JS.int(p))) }
             if let a = cfg["anchor"].str, !a.isEmpty { anchor = weekStartFor(a) }
             if cfg["blockIndex"].truthy { blockIndex = cfg["blockIndex"].int0 }
             auto = cfg["auto"] != .bool(false)
-            if cfg["lengths"].isArr { lengths = cfg["lengths"].arr.map { $0.number }.filter { $0 >= Double(bmin) && $0 <= Double(bmax) }.map { Int($0) } }
+            if cfg["lengths"].isArr { lengths = cfg["lengths"].arr.map { $0.number }.filter { $0 >= Double(bmin) && $0 <= Double(bmax) }.map { JS.int($0) } }
             if cfg["early"].isObj { early = cfg["early"] }
             if cfg["auto"].isUndef, let a = anchor {
                 let done = max(0, weeksBetween(a, weekStartFor(today))) / length
@@ -201,8 +201,8 @@ extension Plan.Planner {
         sset("settings:blockConfig", ["length": PV(cur.length), "anchor": .str(cur.anchor), "blockIndex": PV(cur.blockIndex), "auto": .bool(cur.auto), "lengths": PV(lengths.map(Double.init)), "early": cur.early])
     }
     func weeksForBlockType(_ t: String?) -> Int {
-        if let t, c("BLOCK_TYPES")[t]["weeks"].truthy { return Int(c("BLOCK_TYPES")[t]["weeks"].number) }
-        return Int(cn("BLOCK_LENGTH_DEFAULT"))
+        if let t, c("BLOCK_TYPES")[t]["weeks"].truthy { return JS.int(c("BLOCK_TYPES")[t]["weeks"].number) }
+        return JS.int(cn("BLOCK_LENGTH_DEFAULT"))
     }
     struct Span { var i: Int; var start: String; var weeks: Int; var type: String? }
     func blockTimeline(_ date: String?) -> (cfg: BlockConfig, spans: [Span], rest: Int) {
@@ -336,7 +336,7 @@ extension Plan.Planner {
 
     func rotationIndexFor(_ date: String) -> Int {
         let pos = getBlockPosition(date)
-        return Int((utcMs(pos.start) / (7 * 864e5)).rounded(.down))
+        return JS.int((utcMs(pos.start) / (7 * 864e5)).rounded(.down))
     }
-    func rotationTurnIndex(_ weekIdx: Int) -> Int { Int((Double(weekIdx) / max(1, exrefRotationWeeks)).rounded(.down)) }
+    func rotationTurnIndex(_ weekIdx: Int) -> Int { JS.int((Double(weekIdx) / max(1, exrefRotationWeeks)).rounded(.down)) }
 }

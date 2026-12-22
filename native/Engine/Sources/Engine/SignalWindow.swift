@@ -594,7 +594,7 @@ public enum Signal {
     /// blockTimeline / getBlockPosition, for blocks whose type no goal sets.
     public static func blockPosition(_ date: String, anchor: String, _ inp: SignalInputs) -> (weekInBlock: Int, blocksCompleted: Int) {
         let days = Day.between(anchor, Day.weekStart(date))
-        var rest = max(0, Int((Double(days) / 7).rounded(.down)))
+        var rest = max(0, JS.int((Double(days) / 7).rounded(.down)))
         var cum = 0, i = 0
         while true {
             let start = Day.shift(anchor, cum * 7)
@@ -922,7 +922,7 @@ public enum Signal {
             }
             for (a, list) in hist {
                 let v = list.filter { $0 > 0 }.sorted()
-                if v.count >= 5 { capOf[a] = v[min(v.count - 1, Int((0.9 * Double(v.count)).rounded(.down)))] }
+                if v.count >= 5 { capOf[a] = v[min(v.count - 1, JS.int((0.9 * Double(v.count)).rounded(.down)))] }
             }
         }
         let localSeries: [Double?] = dates.map { d in

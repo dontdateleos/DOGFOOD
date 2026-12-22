@@ -368,7 +368,7 @@ struct MusclesView: View {
         }
         .padding(.horizontal, gutter)
         .onAppear {
-            if UserDefaults.standard.string(forKey: "PMScreen") == "musclesopen" { open = m.rows.first { !$0.lifts.isEmpty }?.area }
+            if MotionShots.screen == "musclesopen" { open = m.rows.first { !$0.lifts.isEmpty }?.area }
         }
     }
 

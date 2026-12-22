@@ -133,8 +133,8 @@ public struct StoreImporter {
     /// The final build's first launch: imports the old app's storage once. nil when it has
     /// already been done, after Start fresh, or when there is nothing to import. `carry` is
     /// handed the old storage before it is imported, for the device state the import leaves
-    /// out (OldAppDevice). The old app's files are only ever copied and read: going back to an
-    /// older build finds them as they were.
+    /// out (OldAppDevice). The import only copies and reads the old app's files; the app removes
+    /// them on Start fresh, and thirty days after this import (`oldAppImportedAt`).
     ///
     /// If this app already holds records of its own (an earlier launch found nothing or could
     /// not read the files, and the first run was answered), only the keys it does not have are
@@ -159,6 +159,19 @@ public struct StoreImporter {
         context.insert(ImportRun(at: Date(), source: "webkit", report: report))
         try context.save()
         return report
+    }
+
+    /// When the old app's storage was imported (the first time, if more than once). nil: it has not been.
+    public func oldAppImportedAt() throws -> Date? {
+        try context.fetch(FetchDescriptor<ImportRun>()).filter { $0.source == "webkit" }.map(\.at).min()
+    }
+
+    /// The old app's storage files under a Library folder, for the app to remove (Start fresh, or `oldAppFilesDue`).
+    public static func oldAppLeftovers(library: URL) -> [URL] { WebKitLocalStorage.leftovers(library: library) }
+    /// Whether the old app's files may go now: imported, and long enough ago. false when that can't be read.
+    public func oldAppFilesDue(now: Date = Date()) -> Bool {
+        guard let at = try? oldAppImportedAt() else { return false }
+        return WebKitLocalStorage.leftoversDue(importedAt: at, now: now)
     }
 
     /// The ImportRun source Start fresh leaves, so the old app's data is not brought back.

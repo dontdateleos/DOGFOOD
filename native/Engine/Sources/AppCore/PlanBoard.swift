@@ -469,7 +469,7 @@ public struct PlanBoard {
             let d = Day.between(s, reachedOn)
             if d == 0 { after = ", the day you set it" }
             else if d > 0 && d < 14 { after = ", \(d) day\(d == 1 ? "" : "s") after setting it" }
-            else if d >= 14 { after = ", \(Int((Double(d) / 7).rounded())) weeks after setting it" }
+            else if d >= 14 { after = ", \(Whole.int((Double(d) / 7).rounded())) weeks after setting it" }
         }
         let chips = nextTargets(kind, now: now, target: target)
         // At the pace of the last eight weeks: the bigger step first, then the smaller.
@@ -477,7 +477,7 @@ public struct PlanBoard {
         for c in chips.reversed() {
             if case .on(let d) = project(pts, now: now, target: c.value, rising: rising, today: today) {
                 let days = Day.between(today, d)
-                forecast = "At your pace, \(c.label) is " + (days < 14 ? "under two weeks away." : "about \(Int((Double(days) / 7).rounded())) weeks away.")
+                forecast = "At your pace, \(c.label) is " + (days < 14 ? "under two weeks away." : "about \(Whole.int((Double(days) / 7).rounded())) weeks away.")
                 break
             }
         }
@@ -527,7 +527,7 @@ public struct PlanBoard {
         // Under 0.1% of the target a week counts as not moving.
         let toward = rising ? slope : -slope
         guard toward * 7 > abs(target) * 0.001 else { return .flat }
-        let days = Int((abs(target - now) / toward - 1e-6).rounded(.up))
+        let days = Whole.int((abs(target - now) / toward - 1e-6).rounded(.up))
         guard days <= 365 else { return .far }
         return .on(Day.shift(today, max(1, days)))
     }

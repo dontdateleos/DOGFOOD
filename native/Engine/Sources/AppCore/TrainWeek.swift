@@ -39,7 +39,7 @@ public struct TrainWeek: Equatable {
             guard parts.count >= 2, let rec = records.object(k) else { continue }
             let d = String(parts[1])
             let s = (rec.objects("exercises") ?? []).reduce(0.0) { $0 + ($1.number("sets") ?? 0) }
-            byDay[d, default: 0] += Int(s)
+            byDay[d, default: 0] += Whole.int(s)
             sess[d, default: 0] += 1
             all.append(rec)
         }
@@ -81,7 +81,7 @@ public struct TrainWeek: Equatable {
             n += 1; mins += TrackHistory.minutes(sn, content).m
             ss += (sn.objects("exercises") ?? []).reduce(0.0) { $0 + ($1.number("sets") ?? 0) }
         }
-        workouts = n + cards.filter { $0.state == .done && $0.timestamp == nil }.count; minutes = Int(mins.rounded()); weekSets = Int(ss)
+        workouts = n + cards.filter { $0.state == .done && $0.timestamp == nil }.count; minutes = Whole.int(mins.rounded()); weekSets = Whole.int(ss)
 
         let p = PlanBridge.planner(records, content: content, today: t)
         if let bi = BuildScreen.blockInfo(p, records: records, date: t) { focusTitle = bi.title }

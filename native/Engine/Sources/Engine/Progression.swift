@@ -204,7 +204,7 @@ public enum Progression {
             else if eq == "cable" || eq == "machine" { return 1.25 }
         }
         guard let e = eq, let t = incrementByEquipment[e] else { return base }
-        if e == "dumbbell", let w = weight, w >= incrementLightUnderKg, !(w == w.rounded() && Int(w) % 2 == 0),
+        if e == "dumbbell", let w = weight, w >= incrementLightUnderKg, !(w == w.rounded() && JS.int(w) % 2 == 0),
            abs(w / 2.5 - JS.round(w / 2.5)) < 1e-6 { return 2.5 }
         if let light = t["light"] { return (weight != nil && weight! < incrementLightUnderKg) ? light : t["heavy"]! }
         return lower ? t["lower"]! : t["upper"]!

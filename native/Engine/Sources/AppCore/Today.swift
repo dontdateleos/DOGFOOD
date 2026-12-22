@@ -175,8 +175,8 @@ public struct Today {
         if let c = cfg {
             inp.blockAuto = c.bool("auto") ?? true
             if let l = c.int("length") { inp.blockLength = l }
-            inp.blockLengths = (c.numbers("lengths") ?? []).map { Int($0) }
-            if let e = c.object("early") { for m in e { if let n = m.value.lenientNumber { inp.blockEarly[m.key] = Int(n) } } }
+            inp.blockLengths = (c.numbers("lengths") ?? []).map { Whole.int($0) }
+            if let e = c.object("early") { for m in e { if let n = m.value.lenientNumber { inp.blockEarly[m.key] = Whole.int(n) } } }
         }
         let first = liftSessions.map(\.date).filter { !$0.isEmpty }.min() ?? day.today
         let anchor = cfg?.string("anchor") ?? Day.weekStart(first)

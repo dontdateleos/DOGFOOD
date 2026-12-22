@@ -43,7 +43,7 @@ public enum Cycle {
         guard s.count >= 2 else { return nil }
         let lengths = zip(s, s.dropFirst()).map { Day.between($0, $1) }.filter { $0 >= shortest && $0 <= longest }.suffix(maxCycles)
         guard lengths.count >= minCycles, let m = JS.median(lengths.map(Double.init)) else { return nil }
-        return Model(starts: s, length: Int(JS.round(m)), cycles: lengths.count)
+        return Model(starts: s, length: JS.int(JS.round(m)), cycles: lengths.count)
     }
 
     /// The half of the cycle a day falls in: 1 before estimated ovulation, 2 after. Nil when not known.

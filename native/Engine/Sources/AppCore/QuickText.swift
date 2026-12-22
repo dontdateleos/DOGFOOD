@@ -1,4 +1,5 @@
 import Foundation
+import StoreCore
 import Engine
 
 /* Quick log's words: a line as typed, put the way QuickNumbers reads it. Headings, dates, clock
@@ -147,7 +148,7 @@ enum QuickText {
         var t = s
         while let g = groups("(\\d+):(\\d{2})(?!\\d)", t) { t = t.replacingOccurrences(of: g[0], with: "\((Int(g[1]) ?? 0) * 60 + (Int(g[2]) ?? 0))s") }
         while let g = groups("(\(num))\\s*(?:mins?|minutes?)\\b(?:\\s*(\\d+)\\s*(?:s|secs?|seconds?)\\b)?", t) {
-            t = t.replacingOccurrences(of: g[0], with: "\(Int((Double(g[1]) ?? 0) * 60) + (Int(g[2]) ?? 0))s")
+            t = t.replacingOccurrences(of: g[0], with: "\(Whole.int((Double(g[1]) ?? 0) * 60) + (Int(g[2]) ?? 0))s")
         }
         return sub(t, "(?<![\\dx])(\\d+)\\s*(?:s|secs?|seconds?)\\s*x\\s*(\\d+)(?!\\d|\\s*(?:s|\(unit))\\b)", "$2x$1s")
     }

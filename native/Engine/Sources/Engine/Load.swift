@@ -73,11 +73,11 @@ public enum Load {
             let first = vals.firstIndex { $0 > 0 }!
             let hist = Array(delta[max(0, first)..<(delta.count - 1)]).filter { $0.isFinite }
             let sorted = hist.sorted()
-            let cut: Double? = sorted.isEmpty ? nil : sorted[min(sorted.count - 1, Int((flagPercentile * Double(sorted.count)).rounded(.down)))]
+            let cut: Double? = sorted.isEmpty ? nil : sorted[min(sorted.count - 1, JS.int((flagPercentile * Double(sorted.count)).rounded(.down)))]
             let now = delta.last!
             return Channel(available: true, acute: JS.round(acute.last!), chronic: JS.round(chronic.last!), delta: JS.round(now),
                            flagged: cut != nil && hist.count >= 60 && now > cut! && now > 0,
-                           cut: cut.map(JS.round), low: sorted.isEmpty ? nil : JS.round(sorted[Int((0.10 * Double(sorted.count)).rounded(.down))]),
+                           cut: cut.map(JS.round), low: sorted.isEmpty ? nil : JS.round(sorted[JS.int((0.10 * Double(sorted.count)).rounded(.down))]),
                            histN: hist.count)
         }
         var week: [(String, Double)] = [], prior: [(String, Double)] = []

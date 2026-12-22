@@ -124,8 +124,8 @@ public struct RecoverScreen {
         guard let ch = charge else { return nil }
         let v = max(0, min(100, JS.round(ch)))
         let nm = readings.early ? nil : readings.normal
-        return Gauge(value: v, on: Int(floor(v / 2)), normal: nm.map { "Your normal ~\(JS.str($0))" }, normalAt: nm.map { min(74, max(26, $0)) } ?? 50,
-                     normalTick: nm.map { max(0, min(49, Int(($0 / 2).rounded(.down)))) })
+        return Gauge(value: v, on: Whole.int(floor(v / 2)), normal: nm.map { "Your normal ~\(JS.str($0))" }, normalAt: nm.map { min(74, max(26, $0)) } ?? 50,
+                     normalTick: nm.map { max(0, min(49, Whole.int(($0 / 2).rounded(.down)))) })
     }
 
     public func status(_ c: Chip, health: Bool = true) -> (t: String, p: String) {
@@ -278,10 +278,10 @@ public struct RecoverScreen {
 
     /// Hours as people say them: 7.25 is "7 h 15".
     public func hm(_ h: Double) -> String {
-        let m = Int(JS.round(h * 60)), H = m / 60, M = m % 60
+        let m = Whole.int(JS.round(h * 60)), H = m / 60, M = m % 60
         return "\(H) h" + (M > 0 ? " " + String(format: "%02d", M) : "")
     }
-    func hmShort(_ h: Double) -> String { let m = Int(JS.round(h * 60)); return "\(m / 60):" + String(format: "%02d", m % 60) }
+    func hmShort(_ h: Double) -> String { let m = Whole.int(JS.round(h * 60)); return "\(m / 60):" + String(format: "%02d", m % 60) }
     func plural(_ n: Int, _ w: String) -> String { "\(n) \(w)\(n == 1 ? "" : "s")" }
     static func dayLetter(_ d: String) -> String { ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"][Day.weekdayMon0(d)] }
     static func weekdayName(_ d: String) -> String { ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][Day.weekdayMon0(d)] }
@@ -456,11 +456,11 @@ public struct NightPlan {
         // is the hours plus what you usually lie awake: as the evening reminder has it (BedtimeAdvice).
         let wake = JS.median(wakesSame.count >= 3 ? wakesSame : wakes)
         let awake = over.count >= 5 ? max(0, min(90, JS.median(over)!)) : 20
-        func clk(_ m: Double) -> String { String(format: "%02d:%02d", Int(m) / 60, Int(m) % 60) }
+        func clk(_ m: Double) -> String { String(format: "%02d:%02d", Whole.int(m) / 60, Whole.int(m) % 60) }
         if let w = wake {
-            let bedMin = Double(Int(JS.round(((w - need * 60 - awake).truncatingRemainder(dividingBy: 1440) + 1440).truncatingRemainder(dividingBy: 1440) / 5) * 5) % 1440)
+            let bedMin = Double(Whole.int(JS.round(((w - need * 60 - awake).truncatingRemainder(dividingBy: 1440) + 1440).truncatingRemainder(dividingBy: 1440) / 5) * 5) % 1440)
             bed = clk(bedMin)
-            self.wake = clk(Double(Int(JS.round(w / 5) * 5) % 1440))
+            self.wake = clk(Double(Whole.int(JS.round(w / 5) * 5) % 1440))
         } else { bed = nil; self.wake = nil }
     }
 }

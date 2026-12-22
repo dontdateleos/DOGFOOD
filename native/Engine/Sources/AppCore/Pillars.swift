@@ -640,7 +640,7 @@ public enum Band {
 
 /// num(): a whole number with thousands commas, as en-GB writes it.
 public func groupedNumber(_ v: Double) -> String {
-    let n = Int(JS.round(v)), s = String(abs(n))
+    let n = Whole.int(JS.round(v)), s = String(abs(n))
     var out = ""
     for (i, c) in s.reversed().enumerated() { if i > 0 && i % 3 == 0 { out.append(",") }; out.append(c) }
     return (n < 0 ? "-" : "") + String(out.reversed())

@@ -11,7 +11,7 @@ struct RecoverView: View {
     @Environment(\.tabPeek) private var peek
     let topInset: CGFloat
     /// -PMScreen recoversleep, sleepweek, flightplan, flightsheet: Sleep's chip; recovermore: Charge scrolled to what would help.
-    private static let shot = UserDefaults.standard.string(forKey: "PMScreen")
+    private static let shot = MotionShots.screen
     @State private var chip = ["recoversleep", "sleepweek", "flightplan", "flightsheet"].contains(RecoverView.shot ?? "") ? 1 : 0
     /// Tonight's own reminder (kept outside the records): counted up when it changes, to draw again.
     @State private var bedTick = 0

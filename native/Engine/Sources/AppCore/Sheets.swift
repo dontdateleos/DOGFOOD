@@ -204,7 +204,7 @@ public struct MealSheet {
             h = Double(c.hour!) + Double(c.minute!) / 60
         }
         let p = d.split(separator: "-").compactMap { Int($0) }
-        guard p.count == 3, let at = cal.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: Int((h * 60).rounded()) / 60, minute: Int((h * 60).rounded()) % 60)) else { return m.t ?? 0 }
+        guard p.count == 3, let at = cal.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: Whole.int((h * 60).rounded()) / 60, minute: Whole.int((h * 60).rounded()) % 60)) else { return m.t ?? 0 }
         return at.timeIntervalSince1970 * 1000
     }
     /// One tap on a saved or recent chip.
@@ -475,7 +475,7 @@ public struct ChargeWhy {
         return out
     }
     /// fmtPts: "+3", "−10", "0".
-    public static func points(_ p: Double) -> String { let r = Int(JS.round(p)); return r > 0 ? "+\(r)" : r < 0 ? "\u{2212}\(-r)" : "0" }
+    public static func points(_ p: Double) -> String { let r = Whole.int(JS.round(p)); return r > 0 ? "+\(r)" : r < 0 ? "\u{2212}\(-r)" : "0" }
 }
 
 // MARK: The morning check-in
@@ -527,7 +527,7 @@ public struct MorningCheckIn {
         }
         func med(_ a: [Double]) -> Double? { a.isEmpty ? nil : a.sorted()[(a.count - 1) / 2] }
         usualHours = med(hrs).map { JS.round($0 * 4) / 4 }
-        usualWake = med(wake).map { m in let r = Int(JS.round(m / 5) * 5); return String(format: "%02d:%02d", r / 60, r % 60) }
+        usualWake = med(wake).map { m in let r = Whole.int(JS.round(m / 5) * 5); return String(format: "%02d:%02d", r / 60, r % 60) }
         // The summary: only when last night is in and is not a guess.
         if !editNight, let e, let h = e.number("durationHrs"), !blank("durationHrs"), (e.number("sleepEst") ?? 0) == 0 {
             let r = Readings(day: day, records: records, content: content)
@@ -540,7 +540,7 @@ public struct MorningCheckIn {
             let b = charge.flatMap { Band.of($0, early: early, target: false) }
             let say = b.flatMap { Band.say["charge"]?[$0.k] }.map { "\($0.0). \($0.1)" }
             let ps = Pillars(day: day, records: records, content: content).scores()
-            let m = Int(JS.round(h * 60))
+            let m = Whole.int(JS.round(h * 60))
             summary = Summary(charge: charge, band: b, say: say, sleep: "\(m / 60) h" + (m % 60 != 0 ? " " + String(format: "%02d", m % 60) : ""),
                               sleepLabel: "Sleep" + (ps.sleep.map { " \u{00B7} score \(JS.str(JS.round($0)))" } ?? ""),
                               rhr: e.number("restingHR").map(JS.round))
@@ -564,7 +564,7 @@ public struct MorningCheckIn {
     public static let tags = [("tagStress", "Stress"), ("tagTravel", "Travel"), ("tagCaffeine", "Late caffeine")]
     /// "7 h 30": hours as people say them.
     /// Hours as the check-in's field shows them: "7:30" (a number pad with punctuation can type it).
-    public static func hmField(_ h: Double) -> String { let m = Int(JS.round(h * 60)); return "\(m / 60):" + String(format: "%02d", m % 60) }
+    public static func hmField(_ h: Double) -> String { let m = Whole.int(JS.round(h * 60)); return "\(m / 60):" + String(format: "%02d", m % 60) }
     /// What was typed in the hours field, as hours: "7:30", "7 h 30", "7h", "7.5" or "7,5". nil: none of those.
     public static func hoursValue(_ s: String) -> String? {
         let t = s.trimmingCharacters(in: .whitespaces)
@@ -592,7 +592,7 @@ public struct MorningCheckIn {
         let wake = (own ? Self.minutes(entry?.string("wakeClock")) : nil) ?? Self.minutes(usualWake) ?? 390
         if own, let b = Self.minutes(entry?.string("bedClock")) { return (b, wake) }
         let h = (own ? entry?.number("durationHrs") : nil) ?? usualHours ?? 8
-        return (((wake - Int(JS.round(h * 60))) % 1440 + 1440) % 1440, wake)
+        return (((wake - Whole.int(JS.round(h * 60))) % 1440 + 1440) % 1440, wake)
     }
     /// What the times and the resting heart rate save. `changed`: a time was moved. Untouched, a new
     /// night is your usual one, marked as a guess; an edited one stays exactly as it was.
@@ -610,7 +610,7 @@ public struct MorningCheckIn {
     public static func nightTitle(_ date: String, today: String) -> String { date == today ? "Last night" : "Night to \(RecoverScreen.weekdayName(date))" }
     /// Takes a night typed by mistake away.
     public static let noNight: [(String, String?)] = [("durationHrs", nil), ("sleepEst", nil), ("bedClock", nil), ("wakeClock", nil)]
-    public static func hm(_ h: Double) -> String { let m = Int(JS.round(h * 60)); return "\(m / 60) h" + (m % 60 != 0 ? " " + String(format: "%02d", m % 60) : "") }
+    public static func hm(_ h: Double) -> String { let m = Whole.int(JS.round(h * 60)); return "\(m / 60) h" + (m % 60 != 0 ? " " + String(format: "%02d", m % 60) : "") }
 
     /// setMorningContext: one field of today's entry (wakeClock as text, the rest as numbers; nil deletes).
     public static func set(_ fields: [(String, String?)], records: RecordBag, today: String) -> RecordWrite {

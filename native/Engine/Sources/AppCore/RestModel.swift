@@ -24,13 +24,13 @@ public struct RestTimer: Equatable {
     /// "1:30": whole seconds left, rounded up.
     public func clock(_ nowMs: Double) -> String { Self.clockText(leftMs(nowMs)) }
     public static func clockText(_ ms: Double) -> String {
-        let sec = Int(max(0, (ms / 1000).rounded(.up)))
+        let sec = Whole.int(max(0, (ms / 1000).rounded(.up)))
         return "\(sec / 60):" + String(format: "%02d", sec % 60)
     }
     /// Ticks still in ink, of fifty.
     public func ticksOn(_ nowMs: Double) -> Int {
         let f = max(0, min(1, leftMs(nowMs) / totalMs))
-        return Int(JS.round(f * 50))
+        return Whole.int(JS.round(f * 50))
     }
     /// The line's right end: the whole rest ("1:30").
     public var totalText: String { Self.clockText(totalMs) }

@@ -246,7 +246,7 @@ public struct TrackScreen {
             let cat = sg["category"] == "exercise" ? "exercise" : "mobility"
             let tree = content.planLibraries["PROGRESSION_TREES"][cat][sg["skill"].text]
             guard tree.truthy else { continue }
-            let now = Int(sg["levelIndex"].n0) + 1
+            let now = Whole.int(sg["levelIndex"].n0, 0...1000) + 1
             // The level in the first goals record that has this skill (or the one standing eight weeks ago).
             let d56 = Day.shift(t, -56)
             let has = records.keys(prefix: "goals:").compactMap { k -> (String, Int)? in

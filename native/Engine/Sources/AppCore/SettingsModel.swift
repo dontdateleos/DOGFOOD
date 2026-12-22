@@ -79,7 +79,7 @@ public struct SettingsScreen {
     /// "last export today" (daysAgoWord), from when this phone last exported.
     public static func lastExport(_ atMs: Double?, nowMs: Double) -> String {
         guard let at = atMs else { return "never exported" }
-        let d = Int(((nowMs - at) / 86_400_000).rounded(.down))
+        let d = Whole.int(((nowMs - at) / 86_400_000).rounded(.down))
         return "last export " + (d <= 0 ? "today" : d == 1 ? "yesterday" : "\(d) days ago")
     }
 

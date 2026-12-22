@@ -59,6 +59,19 @@ extension JSONValue {
     }
 }
 
+/// A whole number from a stored or coach-supplied one. `Int(_:)` stops the app on a number too big for it
+/// (1e30) or on one that is not a number; this keeps to `range` instead, and reads not-a-number as 0 (or the
+/// nearest end of the range). It drops the fraction the way `Int(_:)` does.
+public enum Whole {
+    /// Wide enough for a time in milliseconds, small enough that sums and minutes-to-seconds cannot overflow.
+    public static let wide = -1_000_000_000_000_000...1_000_000_000_000_000
+    public static func int(_ d: Double, _ range: ClosedRange<Int> = wide) -> Int {
+        let lo = Double(max(range.lowerBound, wide.lowerBound)), hi = Double(min(range.upperBound, wide.upperBound))
+        if d.isNaN { return Int(Swift.max(lo, Swift.min(hi, 0))) }
+        return Int(Swift.max(lo, Swift.min(hi, d.rounded(.towardZero))))
+    }
+}
+
 extension JSONObject {
     public func number(_ k: String) -> Double? { self[k]?.lenientNumber }
     public func int(_ k: String) -> Int? { number(k).flatMap { Int(exactly: $0) } }

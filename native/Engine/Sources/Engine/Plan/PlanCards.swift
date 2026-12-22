@@ -108,7 +108,7 @@ extension Plan.Planner {
         guard runs.count >= 2, let last = runs.last else { return nil }
         let ld = last["date"].text
         if dayDiff(ld, today) > cn("LONGEST_RUN_FLAG_WINDOW_DAYS_FRESH") { return nil }
-        let since = shift(ld, -Int(cn("LONGEST_RUN_LOOKBACK_DAYS")))
+        let since = shift(ld, -JS.int(cn("LONGEST_RUN_LOOKBACK_DAYS")))
         let prior = runs.dropLast().filter { $0["date"].text >= since && $0["date"].text < ld }
         guard let longest = prior.map({ $0["distanceKm"].number }).max() else { return nil }
         let km = last["distanceKm"].number
@@ -118,7 +118,7 @@ extension Plan.Planner {
 
     /// checkRunIntensityShare: hard running over 35% of the last two weeks' running time (three runs or more).
     func checkRunIntensityShare() -> Double? {
-        let since = shift(today, -Int(cn("RUN_INTENSITY_WINDOW_DAYS")))
+        let since = shift(today, -JS.int(cn("RUN_INTENSITY_WINDOW_DAYS")))
         let runs = allSessions().filter { $0["type"] == "run" && $0["date"].text >= since && $0["durationMin"].number > 0 }
         if Double(runs.count) < cn("RUN_INTENSITY_MIN_RUNS") { return nil }
         let hardTypes = c("VALIDATOR_QUALITY_RUN_TYPES").strs.filter { $0 != "long" }
