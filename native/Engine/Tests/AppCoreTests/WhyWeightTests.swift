@@ -253,12 +253,10 @@ final class WhyWeightTests: XCTestCase {
         XCTAssertEqual(s.rows[0].why, "You did 105 \u{00D7} 5. Down for the break.")
         XCTAssertEqual(s.state, .planned)
         XCTAssertTrue(s.rows.contains { $0.why?.hasSuffix("Down for the break.") == true }, "\(s.rows.map { $0.why ?? "-" })")
-        print("welcome demo:", s.welcome!.figure, "|", s.welcome!.line, "|", s.rows.map { "\($0.name) \($0.dose) \($0.weight ?? "") \($0.why ?? "-")" })
     }
     func testSampleWhyLines() {
         let t = Today(day: TrainTests.day, records: TrainTests.records, content: TrainMoreTests.content, sessionType: "strength")
         let s = TrainScreen(t), l = LogSheet(t)
-        print("sample why:", s.rows.map { "\($0.name) \($0.dose) \($0.weight ?? "") \($0.why ?? "-")" }, l.lifts.map { $0.whyNow ?? "-" })
-        XCTAssertTrue(s.rows.contains { $0.why != nil })
+        XCTAssertTrue(s.rows.contains { $0.why != nil }); XCTAssertTrue(l.lifts.contains { $0.whyNow != nil })
     }
 }

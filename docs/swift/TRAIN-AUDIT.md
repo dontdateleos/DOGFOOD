@@ -111,3 +111,31 @@ were caught in neither, so they are still to be looked at. The picture job now w
 | V11 | The share card's corner is Plan's lime, not mint | Left as it is (owner) |
 | V12 | Session done says new best three times (title, row, trend) | Built: said once |
 | V13 | Skill sheet: "Easy" is as big as the skill's name | Built: smaller |
+
+## 8. Built after the audit (22 Dec, from mock-ups I and J)
+
+Not seen on an iPhone yet. Rules in `native/Engine/Sources/AppCore/WhyLine.swift` and `LockLog.swift`; tests `WhyWeightTests`, `LockLogTests`.
+
+**Why this weight.** A line under each planned lift on Train and in the log sheet's lift card. `Progression.suggest` returns the
+reason with the weight (`Suggestion.why`, one case for each way it answers); `Today.suggestion` adds its own for a today-only
+change, an injury, the coach's weight and a test; `WhyLine.swift` only words it, in kg or lb, under about 45 characters. A
+weight changed on the sheet reads "Your own weight today." A saved session shows no line.
+
+**Welcome back.** Train's top when the last lifting session was 21 days or more ago (`Progression.reintroBreakDays`) and a
+lift is planned today and not yet saved. Figure: days since that session. Percentage: today's weights as the break rule gives
+them, over the weights from before, averaged over today's lifts, to the nearest 5. Time back: the smallest n with
+share x (1 + `comebackHalfStep`)^n at 1 or more, times the middle gap between those lifts' last sessions (2 to 14 days, 7 when
+unknown). Start lighter opens the session as the rule has it. As planned writes `settings:breakOverride` {date, since, days}:
+on that date only the rule holds each lift at its weight from before the break (`Context.asBeforeBreak`); a lift then done
+lighter than before is still saved as a comeback set, so the quick way back runs next time.
+
+**Log the set from the Lock Screen.** The session's Live Activity shows the set to do next ("Set 3 of 4", the lift,
+"Next: 85 kg x 5"), the rest over a thin line, and two buttons: Log and +30 s (`Shared/SessionIntents.swift`, both targets;
+LiveActivityIntents, so the app does the work, `App/LockSession.swift`). A press names its set (day, slot, lift, set) and goes
+through `LogSheet.tick`, the same function the sheet's own tick now calls; the draft is written as the sheet writes it and
+the Lock Screen is drawn from the draft read back. A press for a set already in logs nothing; a second press within half a
+second is the same press. After the last set: "Last set done. Open to finish." The Dynamic Island's expanded view has the same.
+Not carried from the app's tick: the new-best moment and a rest length picked in the sheet when the app had been closed.
+The picture job cannot show a Live Activity, so there is no screen name for it.
+
+Screens: `trainwhy`, `welcomeback`, `logwhy`.

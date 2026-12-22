@@ -906,6 +906,13 @@ final class AppModel {
     }
     /// The full countdown folded to the log bar.
     var logRestClosed = false
+    /// When a set was last logged from the log bar or the Lock Screen: a second press within half a
+    /// second is the same press (AppCore LockLog.isRepeat).
+    @ObservationIgnored var setLoggedAt = Date.distantPast
+    /// Sets logged from the Lock Screen (LockSession.swift): an open log sheet reads its draft again
+    /// at each, and its log bar goes to `lockUp`, the set the Lock Screen shows next.
+    var lockLogged = 0
+    @ObservationIgnored var lockUp: (day: String, slot: String, lift: Int?, set: Int?)? = nil
     /// A rest length picked from the presets: every set's rest uses it from then on.
     var logRestPicked: Double? = nil
     /// When each session's sheet was first opened ("date|slot"): its clock before the first set.

@@ -48,7 +48,6 @@ struct LogSheetView: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var howTo: String? = nil
     @State private var undoSet: (lift: Int, set: Int, row: LogSheet.SetRow, name: String)? = nil
-    @State private var loggedAt = Date.distantPast
     @State private var stretchCount = 0
     /// Counts deleted sets, so each Undo gets its own time.
     @State private var undoCount = 0
@@ -123,7 +122,9 @@ struct LogSheetView: View {
             try? await Task.sleep(for: .milliseconds(4500))
             if !Task.isCancelled { withAnimation(Motion.liftSummaryIn.animation) { summary = nil } }
         }
-        .onChange(of: rest?.endsAtMs) { _, ends in LiveSession.push(restEndsMs: ends, charge: NativeBridge.lastCharge) }
+        .onChange(of: rest?.endsAtMs) { _, _ in LiveSession.push(rest: rest, charge: NativeBridge.lastCharge) }
+        // A set logged from the Lock Screen while this sheet was open behind it: the draft read again.
+        .onChange(of: app.lockLogged) { _, _ in lockLoggedHere() }
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
         // The form's draft, as the web's input events write it (saveLogDraftSoon).
         // Typing writes the draft 400 ms after the last key, not on every key (each write is a fetch,
@@ -875,6 +876,36 @@ struct LogSheetView: View {
     private func change(_ f: (inout LogSheet) -> Void) {
         guard var s = sheet else { return }
         f(&s); sheet = s; writeDraft(s)
+        followLock(s)
+    }
+
+    /// The set the Lock Screen's button logs: where the sheet jumped for a superset, else the set in front.
+    private func lockTarget(_ s: LogSheet) -> (lift: Int, set: Int)? {
+        if let j = jump, s.lifts.indices.contains(j.lift), s.lifts[j.lift].sets.indices.contains(j.set), !s.lifts[j.lift].sets[j.set].done { return j }
+        return frontSet(s)
+    }
+    /// A weight, a set or a lift changed on the sheet: the Lock Screen's button says the same.
+    private func followLock(_ s: LogSheet) {
+        guard !isEditing, s.today.sessionType == "strength" else { return }
+        LiveSession.follow(s.lockState(lockTarget(s)), rest: rest, charge: NativeBridge.lastCharge)
+    }
+    /// Sets were logged from the Lock Screen (LockSession.swift): this sheet shows them. The draft
+    /// holds the whole sheet and is written at every change, so reading it again loses nothing.
+    private func lockLoggedHere() {
+        guard let was = sheet, !isEditing, runLog == nil, stretchLog == nil, cardioLog == nil else { return }
+        // Only the session the press was for.
+        guard let up = app.lockUp, up.day == was.today.day.today, up.slot == was.today.slot else { return }
+        let st = makeSheet()
+        sheet = st
+        summary = nil; undoSet = nil
+        if let l = up.lift, let n = up.set, st.lifts.indices.contains(l), st.lifts[l].sets.indices.contains(n) {
+            // The log bar logs the same set next; the cards follow to its lift (onChange of jump).
+            jump = (lift: l, set: n)
+        } else {
+            jump = nil
+            // Every set in: the whole session's card, where Finish is.
+            if cards, st.next == nil { go(st.lifts.count) }
+        }
     }
 
     /// "drop set", "to failure", or nil for a normal set.
@@ -1176,41 +1207,49 @@ struct LogSheetView: View {
     /// second is the same tap.
     private func logNext(_ li: Int, _ si: Int) {
         let now = Date()
-        guard now.timeIntervalSince(loggedAt) > 0.5 else { return }
-        loggedAt = now
+        guard !LockLog.isRepeat(nowMs: now.timeIntervalSince1970 * 1000, lastMs: app.setLoggedAt.timeIntervalSince1970 * 1000) else { return }
+        app.setLoggedAt = now
         if !reduce { morphAt = now }
         toggleSet(li, si)
     }
     private func toggleSet(_ li: Int, _ si: Int) {
-        guard var s = sheet else { return }
-        s.lifts[li].sets[si].done.toggle()
-        sheet = s
-        writeDraft(s)
-        // A set taken back: the lock screen goes to the last one still in.
-        if !s.lifts[li].sets[si].done && !isEditing {
-            if let last = s.lifts[li].lastDone, let lines = s.liveLines(lift: li, set: last, next: s.nextAfter(lift: li)) {
-                LiveSession.change(lines, restEndsMs: rest?.endsAtMs, charge: NativeBridge.lastCharge)
-            } else if s.doneSets == 0 { LiveSession.end() }
+        guard var s = sheet, s.lifts.indices.contains(li), s.lifts[li].sets.indices.contains(si) else { return }
+        // A set taken back: the lock screen goes to the last one still in, and offers this one again.
+        if s.lifts[li].sets[si].done {
+            s.lifts[li].sets[si].done = false
+            sheet = s
+            writeDraft(s)
+            guard !isEditing else { return }
+            let up = s.upNext(after: li)
+            if let last = s.lifts[li].lastDone, let lines = s.liveLines(lift: li, set: last, next: up) {
+                LiveSession.change(lines, lock: s.lockState(up), rest: rest, charge: NativeBridge.lastCharge)
+            } else if s.doneSets == 0 { LiveSession.end() } else { followLock(s) }
+            return
         }
+        // Ticked: the one path the Lock Screen's button takes too (AppCore LogSheet.tick). It writes
+        // the draft and says what rest the set calls for and what comes next.
+        guard let k = s.tick(lift: li, set: si, nowMs: nowMs.rounded(), picked: restPicked, live: app.records) else { return }
+        sheet = s
+        app.write(k.writes)
         // Ticking a set starts the rest it calls for (restNow); unticking leaves the clock alone.
         // A correction ticks quietly: no rest, best or lock-screen set for a session already done.
-        if s.lifts[li].sets[si].done && !isEditing {
+        if !isEditing {
             let l = s.lifts[li], w: Double? = l.resultUnit == nil ? l.sets[si].weight : nil
             if LogSheet.isNewBest(weight: w, best: LogSheet.bestKg(l.name, records: app.records, before: app.day.today)) {
                 app.celebrateOnce(Celebration.bestKey(lift: l.name, day: app.day.today),
                                   say: Celebration.bestLine(lift: l.name, kg: w ?? 0, reps: Int(l.sets[si].reps ?? 0), units: app.units))
             }
-            if s.restsAfter(lift: li) {
+            if let secs = k.restSeconds {
                 // The rest runs in the log bar; its clock opens the full countdown.
-                rest = RestTimer(seconds: s.restSeconds(lift: li, picked: restPicked, warm: l.sets[si].warm, set: si), nowMs: nowMs)
+                rest = RestTimer(seconds: secs, nowMs: nowMs)
                 restClosed = true
             } else {
                 // Straight on to the other half, or nothing left to do: an older rest stops too.
                 rest = nil
             }
-            // The lock screen and the Dynamic Island: this set, the next, the rest (LiveSession).
-            if let lines = s.liveLines(lift: li, set: si, next: s.nextAfter(lift: li)) {
-                LiveSession.set(lines, title: s.title, restEndsMs: rest?.endsAtMs, charge: NativeBridge.lastCharge)
+            // The lock screen and the Dynamic Island: this set, the next one and its Log button, the rest (LiveSession).
+            if let lines = k.lines {
+                LiveSession.set(lines, title: s.title, lock: k.lock, rest: rest, charge: NativeBridge.lastCharge)
             }
             // A superset: on to the other half, 350 ms on, as the web (the first half rests no time).
             if let o = s.pairOf(lift: li), let to = s.nextAfter(lift: li), s.lifts[to.lift].name == o {
