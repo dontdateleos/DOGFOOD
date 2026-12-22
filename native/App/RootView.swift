@@ -187,7 +187,7 @@ struct RootView: View {
         .task { await runTabDemo() }
         #endif
         .preferredColorScheme(theme.mode == .black ? .dark : .light)
-        .onChange(of: limeTop, initial: true) { StatusBarWords.dark(limeTop) }
+        .onChange(of: clockWords, initial: true) { StatusBarWords.show(clockWords) }
         .onChange(of: app.tab, initial: true) { kept.insert(app.tab) }
         .task { await warmTabs() }
         .task {
@@ -298,10 +298,12 @@ extension RootView {
     }
 
     /// The tab the drag is heading for, if there is one that way.
-    /// Studio Black with Plan's lime at the very top: the clock has to be black there.
-    var limeTop: Bool {
-        guard app.theme.mode == .black, !app.logOpen, app.moment == nil, app.sessionDone == nil, !app.reviewOpen, !app.settingsOpen else { return false }
-        return app.tab == .build
+    /// The clock over what is at the very top: white on a colour, black on Plan's lime, the theme's own
+    /// on Settings' paper.
+    var clockWords: UIStatusBarStyle {
+        if app.logOpen || app.moment != nil || app.sessionDone != nil || app.reviewOpen { return .lightContent }
+        if app.settingsOpen { return .default }
+        return app.tab == .build ? .darkContent : .lightContent
     }
 
     var peekTab: Tab? {

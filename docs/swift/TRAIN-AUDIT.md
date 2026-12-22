@@ -91,4 +91,22 @@ Quick log's ordinary formats, cool-down choice, confetti, calorie figures for ca
 
 ## 7. Screens
 
-(To fill in from the pictures.)
+From the 22 December pictures (iPhone 14, before the fixes). Twelve of these screens were only caught in one
+theme: the Mac was slow and the picture was taken early. `loghero`, `loglong`, `logmenu`, `rest` and `launch`
+were caught in neither, so they are still to be looked at. The picture job now waits for the app to draw.
+
+| # | Seen | Status |
+|---|---|---|
+| V1 | The clock is black over white words on every tab and some pages in White | Fixed, to check on a Mac |
+| V2 | New best: the confetti is cut off in a straight line under the title | To fix |
+| V3 | Confetti is orange, pink and lime, not Train's magenta and mint; it falls over the title | To fix |
+| V4 | Scrolled down, "Train" sits right on the bottom edge of its bar | To fix |
+| V5 | Workout card: the line under the figure runs off to the right, not centred under it | To fix |
+| V6 | Today: an empty row and a second line above the tab bar | To fix |
+| V7 | Run form: the running clock (30:00) sits next to the typed time (27:30), and the future run shows 0:00 twice | To fix |
+| V8 | Forms: the title sits closer to the back button than on Progress and Plan pages | To fix |
+| V9 | Contour lines pass over the solid buttons | Owner to choose |
+| V10 | Day options, the rows under Today and Week in review still have icons; a bolt is used for two things | Owner to choose |
+| V11 | The share card's corner is Plan's lime, not mint | Owner to choose |
+| V12 | Session done says new best three times (title, row, trend) | Owner to choose |
+| V13 | Skill sheet: "Easy" is as big as the skill's name | Owner to choose |

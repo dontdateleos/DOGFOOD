@@ -96,6 +96,14 @@ jobs:
                 -PMTimeZone Australia/Brisbane -PMTheme $THEME -PMScreen $SCREEN > /dev/null
               sleep 6
               xcrun simctl io "$DEV" screenshot "native-screens/$SCREEN-$THEME.png"
+              # A slow Mac may still be opening the app: a near-black picture is tiny. Wait and take it again.
+              for TRY in 1 2 3 4 5; do
+                sips -Z 1688 "native-screens/$SCREEN-$THEME.png" --out try.png >/dev/null
+                [ "$(stat -f%z try.png)" -gt 60000 ] && break
+                sleep 4; xcrun simctl io "$DEV" screenshot "native-screens/$SCREEN-$THEME.png"
+                sleep 2; xcrun simctl io "$DEV" screenshot "native-screens/$SCREEN-$THEME.png"
+              done
+              rm -f try.png
               xcrun simctl spawn "$DEV" launchctl list | grep -q com.touringgroup.dogfood || echo "NOT RUNNING after $SCREEN $THEME"
             done
           # A crash behind any of them: the reason and the top of its report.

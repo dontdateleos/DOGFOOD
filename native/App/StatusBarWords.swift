@@ -1,16 +1,16 @@
 import SwiftUI
 import ObjectiveC
 
-/* The clock and the battery are white in Studio Black, which does not read on Plan's lime. SwiftUI
+/* The clock and the battery follow the words under them: white on every colour, black on Plan's lime,
+   and the theme's own on plain paper (Settings). SwiftUI
    only ties them to the whole screen's light or dark, so the window's root controller is given a
    subclass of its own class whose one change is the status bar's style. */
 @MainActor enum StatusBarWords {
-    private static var isDark = false
+    private static var words = UIStatusBarStyle.default
     private static let suffix = "_StatusBarWords"
 
-    /// Black words, or the theme's own.
-    static func dark(_ on: Bool) {
-        isDark = on
+    static func show(_ style: UIStatusBarStyle) {
+        words = style
         refresh()
     }
 
@@ -44,7 +44,7 @@ import ObjectiveC
         let child = #selector(getter: UIViewController.childForStatusBarStyle)
         guard let m = class_getInstanceMethod(UIViewController.self, style), let n = class_getInstanceMethod(UIViewController.self, child) else { return }
         let says: @convention(block) (AnyObject) -> Int = { _ in
-            MainActor.assumeIsolated { (isDark ? UIStatusBarStyle.darkContent : UIStatusBarStyle.default).rawValue }
+            MainActor.assumeIsolated { words.rawValue }
         }
         let none: @convention(block) (AnyObject) -> AnyObject? = { _ in nil }
         class_addMethod(new, style, imp_implementationWithBlock(says), method_getTypeEncoding(m))
