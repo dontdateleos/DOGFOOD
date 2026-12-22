@@ -522,6 +522,8 @@ struct TrainView: View {
     /// Under way, how far in ("4 of 13 sets done."); else the session's line.
     private func heroSays(_ s: TrainScreen) -> String {
         if s.sessionType == "strength", s.state == .inProgress, let p = app.todayCards.first(where: { $0.kind == "strength" })?.progress { return p }
+        // One card of three with nothing on it is not a day with nothing planned.
+        if s.state == .empty { return "Nothing planned. Log one and it counts." }
         return Self.heroLine(s)
     }
 
