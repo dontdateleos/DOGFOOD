@@ -28,6 +28,8 @@ public struct FuelScreen {
     public let units: Units
     let days: [String]
     let week: [Pillars.Effective]
+    /// What finishes the day, from mid-afternoon (WhatFits).
+    public let fits: [WhatFits.Pick]
     let weekTargets: [Pillars.Targets]
 
     public init(day: AppDay, records: RecordBag, content: EngineContent) {
@@ -38,6 +40,7 @@ public struct FuelScreen {
         firstDay = !records.keys(prefix: "fuel:").contains { k in
             let d = String(k.dropFirst(5)); return d.count == 10 && d < day.today }
         ea = p.energyAvail7()
+        fits = WhatFits(day: day, records: records, content: content).picks
         days = day.lastSevenDays
         week = days.map { p.eaten($0) }
         let todayT = scores.t
@@ -138,6 +141,7 @@ public struct FuelScreen {
             out.append(Row(key: "weight", title: "Add your weight", sub: "Until then the target is for an average person", value: nil))
         }
         if let n = nudge { out.append(Row(key: "meal", title: n.t, sub: n.p, value: nil)) }
+        if let f = fits.first { out.append(Row(key: "fits", title: "What fits", sub: f.name + " \u{00B7} " + f.sub, value: nil)) }
         if let pl = planRow { out.append(pl) }
         if eff.healthCal > 0 {
             out.append(Row(key: "fromhealth", title: "From Apple Health",
@@ -253,6 +257,8 @@ public struct FuelScreen {
         guard let n = Day.number(d) else { return "" }
         return ["Th", "Fr", "Sa", "Su", "Mo", "Tu", "We"][((n % 7) + 7) % 7]
     }
+    /// The date of a bar in Week.
+    public func weekDate(_ i: Int) -> String? { days.indices.contains(i) ? days[i] : nil }
     public var weekLabels: [String] { days.map(Self.dayLetter) }
     public var weekBars: [Bars] {
         let cals = week.map(\.cal), ps = week.map { $0.hasProtein ? JS.round($0.protein) : 0 }, ws = week.map { $0.water / 1000 }

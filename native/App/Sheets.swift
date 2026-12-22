@@ -8,7 +8,7 @@ import StoreCore
    button), and the taller ones in Recover's colour (See why: the charge sheet; This morning: the
    check-in). What they show and write comes from AppCore (WaterSheet, MealSheet, ChargeWhy,
    MorningCheckIn). */
-enum AppSheet: Equatable { case meal, water, targets, why, checkin(editNight: Bool), howTo(String) }
+enum AppSheet: Equatable { case meal, water, targets, mealOn(String), waterOn(String), why, checkin(editNight: Bool), howTo(String) }
 
 struct SheetHost: View {
     @Environment(AppModel.self) private var app
@@ -23,6 +23,9 @@ struct SheetHost: View {
             switch sheet {
             case .water: BottomSheet(title: "Add water", theme: theme) { WaterSheetView(toast: $toast) }
             case .meal: BottomSheet(title: "Log a meal", theme: theme, tall: true) { MealSheetView(toast: $toast) }
+            // A day tapped in Fuel's Week.
+            case .mealOn(let d): BottomSheet(title: MealSheet.dayTitle(d, today: app.day.today), theme: theme, tall: true) { MealSheetView(toast: $toast, opened: d) }
+            case .waterOn(let d): BottomSheet(title: "Water \u{00B7} " + MealSheet.dayTitle(d, today: app.day.today), theme: theme) { WaterSheetView(toast: $toast, on: d) }
             case .targets: BottomSheet(title: "Your targets", theme: theme, tall: true) { TargetsSheetView() }
             case .why: ChargeWhyView()
             case .checkin(let edit): CheckInView(editNight: edit)
@@ -101,15 +104,17 @@ struct StarShape: Shape {
 struct WaterSheetView: View {
     @Environment(AppModel.self) private var app
     @Binding var toast: String?
+    /// The day (nil: today).
+    var on: String? = nil
     var body: some View {
-        let theme = app.theme
-        let water = app.records.object("fuel:\(app.day.today)")?.number("water") ?? 0
+        let theme = app.theme, day = on ?? app.day.today
+        let water = app.records.object("fuel:\(day)")?.number("water") ?? 0
         VStack(alignment: .leading, spacing: 0) {
-            Text(WaterSheet.say(water)).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 11)
+            Text(day == app.day.today ? WaterSheet.say(water) : toFixed(water / 1000, 2) + " L added here").studio(15, 500).foregroundStyle(theme.ink).padding(.top, 11)
             HStack(spacing: 8) {
                 ForEach(WaterSheet.picks, id: \.self) { a in
                     QuickChip(label: Self.label(a), theme: theme, fill: true) {
-                        let r = WaterSheet.add(a, records: app.records, today: app.day.today)
+                        let r = WaterSheet.add(a, records: app.records, today: day)
                         app.write([r.write])
                     }
                 }
@@ -130,6 +135,9 @@ struct WaterSheetView: View {
 struct MealSheetView: View {
     @Environment(AppModel.self) private var app
     @Binding var toast: String?
+    /// Opened on a day from Week: its meals come first, and new ones go on it.
+    var opened: String? = nil
+    @State private var typed = UserDefaults.standard.string(forKey: "PMScreen") == "mealtype" ? "2 eggs, toast, 250 g chicken, dragon stew" : ""
     @State private var name = ""
     @State private var cal = ""
     @State private var pro = ""
@@ -145,9 +153,21 @@ struct MealSheetView: View {
     var body: some View {
         let theme = app.theme
         let m = MealSheet(day: app.day, records: app.records)
-        let day = dayPick ?? app.day.today
+        let day = dayPick ?? opened ?? app.day.today
         let ms = m.meals(day)
         VStack(alignment: .leading, spacing: 0) {
+            if opened != nil { loggedList(m, day, ms, theme) }
+            typeLine(m, theme)
+            if day == app.day.today {
+                let fits = WhatFits(day: app.day, records: app.records, content: app.content).picks
+                if !fits.isEmpty {
+                    label("Fits what\u{2019}s left", theme).padding(.top, 21)
+                    ChipFlow(spacing: 8) {
+                        ForEach(fits, id: \.name) { p in chip(p.name, p.sub, filled: false, theme) { quick(m, p.meals, p.meals.count > 1 ? "Meals added." : "Meal added.") } }
+                    }
+                    .padding(.top, 9)
+                }
+            }
             if !m.saved.isEmpty {
                 label("Saved", theme).padding(.top, 21)
                 ChipFlow(spacing: 8) {
@@ -215,14 +235,48 @@ struct MealSheetView: View {
                     .background(Capsule().fill(theme.ink))
             }
             .buttonStyle(.studio).padding(.top, 15)
-            if !ms.isEmpty {
-                label(day == app.day.today ? "Logged today" : "Logged that day", theme).padding(.top, 25)
-                VStack(spacing: 8) {
-                    ForEach(Array(ms.enumerated()), id: \.offset) { i, x in logged(m, day, i, x, theme) }
+            if opened == nil { loggedList(m, day, ms, theme) }
+        }
+    }
+
+    @ViewBuilder private func loggedList(_ m: MealSheet, _ day: String, _ ms: [MealSheet.Meal], _ theme: Theme) -> some View {
+        if !ms.isEmpty {
+            label(day == app.day.today ? "Logged today" : "Logged that day", theme).padding(.top, 25)
+            VStack(spacing: 8) {
+                ForEach(Array(ms.enumerated()), id: \.offset) { i, x in logged(m, day, i, x, theme) }
+            }
+            .padding(.top, 9)
+        } else if opened != nil {
+            Text("Nothing logged here that day.").studio(15, 400).foregroundStyle(theme.dim).padding(.top, 21)
+        }
+    }
+
+    /// Type a meal in a line: what each part was read as, then one button for all of it (FoodLine).
+    @ViewBuilder private func typeLine(_ m: MealSheet, _ theme: Theme) -> some View {
+        let read = FoodLine(typed, own: m.usual)
+        VStack(alignment: .leading, spacing: 0) {
+            label("Type it", theme)
+            TextField("", text: $typed, prompt: Text("2 eggs, toast, 250 g chicken").foregroundColor(theme.ink.opacity(0.45)), axis: .vertical)
+                .font(Inter.font(17, 400)).foregroundStyle(theme.ink).lineLimit(1...4)
+                .padding(.vertical, 12).accessibilityLabel("Type a meal")
+            Rectangle().fill(theme.line).frame(height: 1)
+            if !read.items.isEmpty {
+                ForEach(Array(read.items.enumerated()), id: \.offset) { _, x in
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(x.name ?? x.typed).studio(15, 500).foregroundStyle(x.name == nil ? theme.dim : theme.ink)
+                        Spacer(minLength: 12)
+                        Text(x.sub).studio(13, 400).foregroundStyle(theme.dim).multilineTextAlignment(.trailing)
+                    }
+                    .padding(.top, 12)
+                    .accessibilityElement(children: .combine)
                 }
-                .padding(.top, 9)
+                if let meal = read.meal {
+                    PillButton(title: read.button, theme: theme, size: .wide) { quick(m, [meal], "Meal added.") }.padding(.top, 16)
+                }
+                Text("Average values for each food.").studio(12, 400).foregroundStyle(theme.dim).padding(.top, 10)
             }
         }
+        .padding(.top, 21)
     }
 
     private func label(_ t: String, _ theme: Theme) -> some View {
@@ -304,7 +358,7 @@ struct MealSheetView: View {
         Task { try? await Task.sleep(nanoseconds: 2_400_000_000); if toast == t { toast = nil } }
     }
     private func quick(_ m: MealSheet, _ add: [MealSheet.Meal], _ say: String) {
-        put(m.quick(add, on: dayPick ?? app.day.today, nowMs: Date().timeIntervalSince1970 * 1000), say)
+        put(m.quick(add, on: dayPick ?? opened ?? app.day.today, nowMs: Date().timeIntervalSince1970 * 1000), say)
     }
     private func put(_ w: RecordWrite, _ say: String) {
         // Undo puts the day's meals back as they were.

@@ -31,7 +31,8 @@ struct FuelView: View {
                     VStack(spacing: 36) {
                         ForEach(s.weekBars.filter { hydra ? $0.title == "Water" : $0.title != "Water" }, id: \.title) { b in
                             WeekBars(theme: theme, tab: .fuel, title: b.title, note: b.note, values: b.values.map { Optional($0) }, labels: b.labels,
-                                     line: b.target, text: b.text, today: b.values.count - 1)
+                                     line: b.target, text: b.text, today: b.values.count - 1,
+                                     open: { i in if let d = s.weekDate(i) { app.sheet = hydra ? .waterOn(d) : .mealOn(d) } })
                         }
                     }
                     .padding(.horizontal, gutter).padding(.top, BandMetrics.gap).rise(1)
@@ -216,7 +217,7 @@ extension FuelView {
     func rowAction(_ key: String) -> (() -> Void)? {
         switch key {
         case "more": return { withAnimation(Motion.collapse.animation) { more.toggle() } }
-        case "meal", "fromhealth": return { app.sheet = .meal }
+        case "meal", "fromhealth", "fits": return { app.sheet = .meal }
         case "plan", "targets": return { app.sheet = .targets }
         case "weight": return { app.trackPage = "metric:weight" }
         case "water": return { app.sheet = .water }

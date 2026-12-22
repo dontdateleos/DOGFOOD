@@ -132,6 +132,13 @@ public struct MealSheet {
         let lead = usualNow.filter { !favKeys.contains($0.favKey) }
         recent = Array((lead + byCount.filter { r in !lead.contains { $0.favKey == r.favKey } }).prefix(4))
     }
+    /// Saved meals, then what the last four weeks had, most often first: for What fits and a typed line.
+    public var usual: [Meal] {
+        var seen: [String: (m: Meal, n: Int, at: Int)] = [:], names: Set<String> = [], out: [Meal] = []
+        for k in 1...28 { for m in meals(Day.shift(today, -k)) where m.cal > 0 { seen[m.favKey] = (seen[m.favKey]?.m ?? m, (seen[m.favKey]?.n ?? 0) + 1, seen[m.favKey]?.at ?? k) } }
+        for m in favs + seen.values.sorted(by: { $0.n != $1.n ? $0.n > $1.n : $0.at != $1.at ? $0.at < $1.at : $0.m.favKey < $1.m.favKey }).map(\.m) where names.insert(m.n.lowercased()).inserted { out.append(m) }
+        return Array(out.prefix(24))
+    }
     /// Up to two meals you usually have around now (not already logged today).
     public var usualNow: [Meal] = []
 
@@ -154,15 +161,19 @@ public struct MealSheet {
             : " Meals logged here add to that, unless Health has food within 90 min of one."
         return "Apple Health: \(groupedNumber(cal)) cal" + ((h.number("p") ?? 0) > 0 ? ", \(JS.str(JS.round(h.number("p")!))) g protein" : "") + "." + rule
     }
+    /// "Today", "Yesterday" or "Monday 15 Jun".
+    public static func dayTitle(_ d: String, today: String) -> String {
+        if d == today { return "Today" }
+        if d == Day.shift(today, -1) { return "Yesterday" }
+        let p = d.split(separator: "-").compactMap { Int($0) }
+        let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        return p.count == 3 ? "\(RecoverScreen.weekdayName(d)) \(p[2]) \(months[p[1] - 1])" : d
+    }
     /// The seven days a meal can go on: Today, Yesterday, then "Monday 15 Jun".
     public func dayOptions() -> [(date: String, label: String)] {
         (0..<7).map { k in
             let d = Day.shift(today, -k)
-            if k == 0 { return (d, "Today") }
-            if k == 1 { return (d, "Yesterday") }
-            let p = d.split(separator: "-").compactMap { Int($0) }
-            let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-            return (d, "\(RecoverScreen.weekdayName(d)) \(p[2]) \(months[p[1] - 1])")
+            return (d, Self.dayTitle(d, today: today))
         }
     }
 
@@ -241,12 +252,14 @@ public struct TargetsSheet {
     /// "About 0.4 kg a week. 400 cal under what you use."
     public var goalLine: String {
         if targets.calOwn { return "Your own calories are set below, so this only sets protein." }
-        let step = targets.cal - targets.maint
+        let step = targets.cal - targets.maint - targets.eased
         if targets.goal == "maintain" || step == 0 { return "Eat what you use: \(groupedNumber(targets.maint)) cal today." }
         let kg = toFixed(abs(step) * 7 / Pillars.kcalPerKgBody, 1)
         let pace = "About " + units.text(kg + " kg") + " a week. "
         let gap = groupedNumber(abs(step)) + (step < 0 ? " cal under what you use." : " cal over what you use.")
-        return pace + gap + (targets.goal == "lose" && targets.atFloor ? " Held at the safe floor today." : "")
+        let moved = targets.eased > 0 ? " Big day: \(groupedNumber(targets.eased)) of it back today, taken from your rest days."
+            : targets.eased < 0 ? " Rest day: \(groupedNumber(-targets.eased)) lower today, to feed this week\u{2019}s big day." : ""
+        return pace + gap + moved + (targets.goal == "lose" && targets.atFloor ? " Held at the safe floor today." : "")
     }
     /// What the scale and the meals have said so far.
     public var learnedLine: String {

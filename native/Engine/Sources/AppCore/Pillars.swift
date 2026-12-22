@@ -107,6 +107,7 @@ public struct Pillars {
     var logged: [FuelSession] { loggedMemo.get { Self.loggedSessions(records) } }
     private let loggedMemo = Memo<[FuelSession]>()
     let learnMemo = KeyMemo<Learned?>()
+    private let easeMemo = KeyMemo<[String: Double]>()
     static func loggedSessions(_ records: RecordBag) -> [FuelSession] {
         let pairs = records.keys(prefix: "training:").compactMap { k -> (Session, JSONObject)? in
             guard let o = records.object(k), let s = records.decode(k, as: Session.self) else { return nil }
@@ -205,6 +206,28 @@ public struct Pillars {
         return (rmr * Self.pal, rmr)
     }
 
+    /* A BIG DAY IS NOT THE DAY TO GO SHORT. Losing weight: a long run, or 900 calories of training, gets
+       half of its deficit back, and the same week's days without training share it, at most 150 each, so
+       the week comes to the same. With no such day the deficit stays where it was. */
+    static let bigDayKcal = 900.0, easeShare = 0.5, easeRestMax = 150.0
+    func eased(_ d: String) -> Double {
+        let monday = Day.weekStart(d)
+        return easeMemo.get(monday) {
+            guard let gp = Self.goalPct["lose"] else { return [:] }
+            let line = Self.weighIns(records), ds = (0..<7).map { Day.shift(monday, $0) }
+            guard let w = line.on(d), w > 0 else { return [:] }
+            let kc = ds.map { sessionKcal($0, w) }
+            let big = ds.indices.filter { kc[$0] >= Self.bigDayKcal || (kc[$0] > 0 && dayType(ds[$0]) == "long") }, rest = ds.indices.filter { kc[$0] == 0 }
+            guard !big.isEmpty, !rest.isEmpty else { return [:] }
+            let deficit = Self.clamp(resting(w, bodyFacts(d)).cal * abs(gp.pct), gp.min, gp.max)
+            let total = min(deficit * Self.easeShare * Double(big.count), Self.easeRestMax * Double(rest.count))
+            var o: [String: Double] = [:]
+            for i in big { o[ds[i]] = JS.round(total / Double(big.count) / 50) * 50 }
+            for i in rest { o[ds[i]] = -JS.round(total / Double(rest.count) / 50) * 50 }
+            return o
+        }[d] ?? 0
+    }
+
     /// fuelDayType: long, quality, heavy, moderate, rest, or nil.
     public func dayType(_ d: String) -> String? {
         let tiers = ["long": 4, "quality": 3, "heavy": 2, "moderate": 1]
@@ -275,6 +298,8 @@ public struct Pillars {
         public var weight: Double? = nil
         /// What your own scale and meals moved the target by (Learned), once there is enough to go on.
         public var learned: Learned? = nil
+        /// Losing: what the week's big days get back (over 0) and its rest days give (under 0).
+        public var eased = 0.0
         public var goal = "maintain", goalAdj = 0.0, adj = 0.0, maint = 0.0, floor = 0.0
         public var sessionKcal = 0.0, rmr: Double? = nil, basis = "default"
         public var dayType: String? = nil, dayLabel = ""
@@ -360,11 +385,12 @@ public struct Pillars {
         if let gp = Self.goalPct[t.goal] {
             t.goalAdj = JS.round((gp.pct > 0 ? 1 : -1) * Self.clamp(abs(t.maint * gp.pct), gp.min, gp.max) / 50) * 50
         }
+        if t.goal == "lose", t.weight != nil, !((own?.number("cal") ?? 0) > 0) { t.eased = eased(d) }
         let byHand = t.learned == nil ? t.adj : 0
-        let move = max(-t.maint * Self.deficitMax, t.goalAdj + byHand)
+        let move = max(-t.maint * Self.deficitMax, t.goalAdj + byHand + t.eased)
         t.floor = JS.round(floor / 50) * 50
         t.cal = max(t.floor, JS.round((t.maint + move) / 50) * 50)
-        t.atFloor = t.cal <= t.floor || (t.goalAdj + byHand) <= -t.maint * Self.deficitMax
+        t.atFloor = t.cal <= t.floor || (t.goalAdj + byHand + t.eased) <= -t.maint * Self.deficitMax
         if let s = own {
             if let c = s.number("cal"), c > 0 { t.cal = c; t.calOwn = true }
             if let p = s.number("protein"), p > 0 { t.protein = p }

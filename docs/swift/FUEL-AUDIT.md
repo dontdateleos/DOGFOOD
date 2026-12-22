@@ -66,16 +66,21 @@ pace curve, Health food matched to meals within 90 minutes, the 25% limit on a d
 - The macro ring is blue, lime and orange, none of them Fuel's colours.
 - Score rows do not explain themselves when tapped (the web app's did).
 
-Features to add:
-1. Type a meal in a line, as Quick log does ("2 eggs, toast, 250 g chicken").
-2. What fits: from your usual meals, the ones that finish today's protein and calories.
-3. Barcode scan (Open Food Facts; needs a connection).
-4. A smaller deficit on long-run days, made up on rest days.
-5. Tap a day in Week to see and edit it.
+Added at the owner's word (22 December), all on the phone with no network:
+1. Type a meal in a line (`FoodLine.swift`): "2 eggs, toast, 250 g chicken". About 110 foods at average
+   values, your own past meals first. A word it does not know makes that item unknown; it never guesses.
+2. What fits (`WhatFits`): from 2 pm, one or two of your usual meals (or a plain food) that finish the day,
+   as a row on Fuel and as chips in Log a meal. Never past the calories left by more than 5%.
+3. Losing weight, a long run or a 900 calorie day gets half its deficit back; that week's days without
+   training share it, at most 150 each. The safe floor still wins, so a week can lose slightly less.
+4. Tap a day in Week to see, change or add its meals (or water).
+
+Not built: barcode scan. It needs a product database; Open Food Facts is free and is looked up over the
+internet, a barcode at a time. Waiting for the owner.
 
 Visual:
 1. Macro ring in Fuel's orange and green.
-2. Protein and Carbs as thin filling lines, not only numbers.
+2. (Protein and Carbs already fill a line once a meal says its grams.)
 3. Two hairlines sit close together under Carbs; one is enough.
 
 ## 5. Screens
