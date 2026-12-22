@@ -53,7 +53,7 @@ struct HowToSheet: View {
                 RoundIconButton(kind: .close, theme: theme.on(.train), action: close)
             }
             .foregroundStyle(theme.on(.train).ink)
-            .bandTop(theme.band(.train), paper: theme.paper, inset: 16, foot: 6, fade: 18, bleed: gutter)
+            .bandTop(theme.band(.train), paper: theme.paper, inset: 16, foot: 4, fade: 50, bleed: gutter)
             .padding(.bottom, 26)
             if swapItem != nil {
                 OutlinePill(title: "Swap", theme: theme) { withAnimation { choosing = true } }

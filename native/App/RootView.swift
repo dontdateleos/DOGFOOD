@@ -441,6 +441,7 @@ struct BandBackground: View {
     private let own: Color
     private var color: Color { bandOverride ?? own }
     let paper: Color
+    private static let fade: [Double] = stride(from: 0, through: 1, by: 0.1).map { $0 }
     /// Solid down to here, paper from `fadeEnd` on.
     let solidEnd: CGFloat
     let fadeEnd: CGFloat
@@ -450,7 +451,10 @@ struct BandBackground: View {
     var body: some View {
         VStack(spacing: 0) {
             color.frame(height: solidEnd)
-            LinearGradient(colors: [color, paper], startPoint: .top, endPoint: .bottom).frame(height: fadeEnd - solidEnd)
+            // A long, soft fade: quicker at first, so the words under it read, then a slow tail.
+            LinearGradient(stops: Self.fade.map { t in .init(color: color.opacity(pow(1 - t, 1.8)), location: t) }, startPoint: .top, endPoint: .bottom)
+                .background(paper)
+                .frame(height: fadeEnd - solidEnd)
             Spacer(minLength: 0)
         }
         .launchIn(.wash)

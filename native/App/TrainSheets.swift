@@ -42,7 +42,7 @@ struct StudioSheetFrame<Content: View>: View {
                             .sheetTitleRise().padding(.top, gap > 0 ? -38 : (titleSize < 40 ? 2 : 0))
                     }
                 }
-                .bandTop(theme.band(.train), paper: theme.paper, foot: 12, fade: 20, bleed: gutter)
+                .bandTop(theme.band(.train), paper: theme.paper, foot: 8, fade: 90, bleed: gutter)
                 .padding(.bottom, 34)
                 content()
                 Spacer(minLength: 0)
@@ -664,7 +664,7 @@ struct InjuryPlanSheet: View {
                     CloseButton(theme: theme.on(.train), action: close)
                 }
                 .padding(.top, 9)
-                .bandTop(theme.band(.train), paper: theme.paper, foot: 6, fade: 18, bleed: gutter)
+                .bandTop(theme.band(.train), paper: theme.paper, foot: 4, fade: 50, bleed: gutter)
                 .padding(.bottom, 20)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {

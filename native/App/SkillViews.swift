@@ -183,7 +183,7 @@ struct SkillSheet: View {
                     }
                     .scrollIndicators(.hidden)
                     .background(alignment: .top) {
-                        LinearGradient(colors: [theme.bandOf(Tab.build.band), theme.paper], startPoint: .top, endPoint: .bottom).frame(height: 28)
+                        LinearGradient(colors: [theme.bandOf(Tab.build.band), theme.paper], startPoint: .top, endPoint: .bottom).frame(height: 90)
                     }
                 }
                 .frame(height: geo.size.height - 217 + geo.safeAreaInsets.bottom)

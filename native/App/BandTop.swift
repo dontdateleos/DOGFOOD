@@ -2,8 +2,8 @@ import SwiftUI
 import AppCore
 
 /* The coloured top every screen shares. `bandTop` lays the band behind a block (a tab's header and
-   figure, a page's title), as tall as the block and a short fade more, so nothing under it ever
-   sits on the colour. `BandHero` is the one layout for a tab's figure: the label, the big number,
+   figure, a page's title), solid as far as the block (its words are white), then a long soft
+   fade the page starts on. `BandHero` is the one layout for a tab's figure: the label, the big number,
    the sentence and the buttons at the same heights on every tab. What is drawn on the band takes
    `theme.on(tab)`. */
 
@@ -11,7 +11,7 @@ enum BandMetrics {
     /// A tab's top at the default text size, under the status bar: the header, the views' row, the hero.
     static let header: CGFloat = 58, views: CGFloat = 36, hero: CGFloat = 227
     /// The colour under the last thing on it, then the fade.
-    static let foot: CGFloat = 24, fade: CGFloat = 34
+    static let foot: CGFloat = 10, fade: CGFloat = 190
     /// The first thing under a tab's colour, from the hero's end.
     static let gap: CGFloat = 78
     static let solidEnd: CGFloat = header + views + hero + foot
@@ -43,7 +43,7 @@ private struct BandTop: ViewModifier {
 extension View {
     /// The band behind this block and `inset` above it (the status bar), `foot` below, then the fade.
     /// `bleed`: the side padding round the block, which the band covers too.
-    func bandTop(_ color: Color, paper: Color, inset: CGFloat = 0, foot: CGFloat = 12, fade: CGFloat = 28, bleed: CGFloat = 0) -> some View {
+    func bandTop(_ color: Color, paper: Color, inset: CGFloat = 0, foot: CGFloat = 8, fade: CGFloat = 150, bleed: CGFloat = 0) -> some View {
         modifier(BandTop(color: color, paper: paper, inset: inset, foot: foot, fade: fade, bleed: bleed))
     }
     /// A tab's top.

@@ -30,7 +30,7 @@ struct WheelPickerSheet: View {
                 CloseButton(theme: theme.on(.train)) { dismiss() }
             }
             .padding(.horizontal, gutter).padding(.top, 22).padding(.bottom, 14)
-            .bandTop(theme.band(.train), paper: theme.paper, foot: 0, fade: 24)
+            .bandTop(theme.band(.train), paper: theme.paper, foot: 0, fade: 60)
             .zIndex(1)
             ZStack {
                 ScrollView(.vertical) {

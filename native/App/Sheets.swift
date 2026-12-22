@@ -406,7 +406,7 @@ struct ChargeWhyView: View {
                     Spacer(minLength: 60)
                 }
                 .background(alignment: .top) {
-                    LinearGradient(colors: [theme.band(.recover), theme.paper], startPoint: .top, endPoint: .bottom).frame(height: 28)
+                    LinearGradient(colors: [theme.band(.recover), theme.paper], startPoint: .top, endPoint: .bottom).frame(height: 60)
                 }
             }
             .scrollIndicators(.hidden)
