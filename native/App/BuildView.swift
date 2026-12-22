@@ -124,25 +124,52 @@ struct BuildView: View {
                 OutlinePill(title: "Log an injury", theme: theme) { app.trainSheet = .injuryLog }
             }
         default:
-            let p = app.model("blockpage", peek: peek) { BlockPage(day: $0.day, records: $0.records, content: $0.content) }
-            let name = s.block.map { $0.name.isEmpty ? "Block" : $0.name + " block" }
-            Group {
-                if let bl = s.block, let name, !p.ring.marks.isEmpty {
-                    BandHero(theme: theme, label: name + " \u{00B7} sessions", figure: "\(p.ring.done)", beside: "/ \(p.ring.marks.count)",
-                             line: "Week \(bl.week) of \(bl.length)." + (p.ring.next.map { " Next: \($0.title), \(Self.dayWord($0.day)) \u{203A}" } ?? ""),
-                             spoken: "\(name), \(p.ring.done) of \(p.ring.marks.count) sessions done") { overviewActions(b, theme) }
-                } else if let bl = s.block, let name {
-                    BandHero(theme: theme, label: name, figure: "W\(bl.week)", beside: "/ \(bl.length)", line: "The sessions show once the week is planned.") { overviewActions(b, theme) }
-                } else {
-                    BandHero(theme: theme, label: "Block", figure: "Not started", words: true, line: "Set a goal and Plan builds the weeks.") { overviewActions(b, theme) }
-                }
+            // A dated race leads: the question the week after it, the countdown before it.
+            let race = planRace
+            if let ask = race.ask {
+                RaceAskHero(ask: ask, theme: theme)
+            } else if let rc = race.countdown {
+                raceHero(rc, b, theme)
+            } else {
+                blockHero(s, theme)
             }
-            // The figure opens the block's page (its ring of sessions); the pills keep their own taps.
-            .contentShape(Rectangle())
-            .onTapGesture { Haptics.play(.tap); app.buildPage = .block }
-            .accessibilityElement(children: .contain)
-            .accessibilityAction(named: "Open the block") { app.buildPage = .block }
         }
+    }
+
+    /// The race, the days to go, the day and the estimate. A tap opens the goal.
+    private func raceHero(_ rc: RaceCountdown, _ b: PlanBoard, _ theme: Theme) -> some View {
+        BandHero(theme: theme, label: rc.name, figure: rc.figure, beside: rc.beside, words: rc.days == 0, line: rc.line,
+                 spoken: rc.days == 0 ? "\(rc.name), today" : "\(rc.name), \(rc.days) \(rc.beside ?? "days") to go") { overviewActions(b, theme) }
+            .contentShape(Rectangle())
+            .onTapGesture { Haptics.play(.tap); app.buildPage = .goal }
+            .accessibilityElement(children: .contain)
+            .accessibilityAction(named: "Open the goal") { app.buildPage = .goal }
+    }
+
+    /// The race and the long run, worked out once for the hero, the chart and the goal's page.
+    private var planRace: PlanRace { app.model("planrace", peek: peek) { PlanRace(day: $0.day, records: $0.records, content: $0.content) } }
+
+    /// The block's sessions as the figure (no race ahead).
+    @ViewBuilder private func blockHero(_ s: BuildScreen, _ theme: Theme) -> some View {
+        let b = s.board
+        let p = app.model("blockpage", peek: peek) { BlockPage(day: $0.day, records: $0.records, content: $0.content) }
+        let name = s.block.map { $0.name.isEmpty ? "Block" : $0.name + " block" }
+        Group {
+            if let bl = s.block, let name, !p.ring.marks.isEmpty {
+                BandHero(theme: theme, label: name + " \u{00B7} sessions", figure: "\(p.ring.done)", beside: "/ \(p.ring.marks.count)",
+                         line: "Week \(bl.week) of \(bl.length)." + (p.ring.next.map { " Next: \($0.title), \(Self.dayWord($0.day)) \u{203A}" } ?? ""),
+                         spoken: "\(name), \(p.ring.done) of \(p.ring.marks.count) sessions done") { overviewActions(b, theme) }
+            } else if let bl = s.block, let name {
+                BandHero(theme: theme, label: name, figure: "W\(bl.week)", beside: "/ \(bl.length)", line: "The sessions show once the week is planned.") { overviewActions(b, theme) }
+            } else {
+                BandHero(theme: theme, label: "Block", figure: "Not started", words: true, line: "Set a goal and Plan builds the weeks.") { overviewActions(b, theme) }
+            }
+        }
+        // The figure opens the block's page (its ring of sessions); the pills keep their own taps.
+        .contentShape(Rectangle())
+        .onTapGesture { Haptics.play(.tap); app.buildPage = .block }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: "Open the block") { app.buildPage = .block }
     }
 
     @ViewBuilder private func overviewActions(_ b: PlanBoard, _ theme: Theme) -> some View {
@@ -155,11 +182,18 @@ struct BuildView: View {
     /// "−0.3 in 30 days" as a sentence.
     static func sentence(_ s: String) -> String { (s.prefix(1).uppercased() + s.dropFirst()) + "." }
 
-    // The tiles under the hero: Goal, This week, Weight, Next up (the block is the hero).
+    // The tiles under the hero: Goal, This week, Weight, Next up (the block is the hero). With a
+    // race leading, the weeks to it (or the question after it) come first and the block is a tile.
     private func overviewTab(_ pt: PlanTiles, _ b: PlanBoard, _ theme: Theme) -> some View {
-        let tiles = pt.overview.filter { $0.key != .block } + [pt.nextTile]
+        let race = planRace
+        let tiles = pt.overview.filter { race.leads || $0.key != .block } + [pt.nextTile]
         let rows = stride(from: 0, to: tiles.count, by: 2).map { Array(tiles[$0..<min($0 + 2, tiles.count)]) }
         return VStack(alignment: .leading, spacing: 12) {
+            if let ask = race.ask {
+                RaceAskForm(ask: ask, theme: theme).padding(.bottom, 22)
+            } else if let rc = race.countdown, !rc.weeks.isEmpty {
+                RaceWeeksChart(rc: rc, theme: theme).padding(.bottom, 22)
+            }
             ForEach(rows.indices, id: \.self) { i in
                 HStack(spacing: 12) { ForEach(rows[i], id: \.key) { tile($0, theme) } }
             }
@@ -325,8 +359,11 @@ struct BuildView: View {
     /// The goal tile's page: the main goal as before (figure, bar, trend or finish line), then the others.
     private func goalPage(_ s: BuildScreen, _ theme: Theme) -> some View {
         let b = s.board
-        return BigPage(theme: theme, band: Tab.build.band, title: "Goal", topInset: topInset, back: { app.buildPage = nil }) {
+        let long = planRace.longRun
+        return BigPage(theme: theme, band: Tab.build.band, title: "Goal", topInset: topInset, back: { app.buildPage = nil }, scrollTo: LongRunSection.shotScroll) {
             if let g = b.goals.first { goalHero(g, s, theme, top: 50) } else { noGoal(theme) }
+            // Running on the plan: this week's long run and the most next week's should be.
+            if let long { LongRunSection(lr: long, theme: theme).padding(.horizontal, gutter).id("longrun") }
             goalsSection(b, hasHero: true, theme).padding(.horizontal, gutter)
         }
     }
@@ -1044,7 +1081,7 @@ struct ProgramView: View {
     private func previewReplan(_ s: ProgramSetup) {
         let r = s.replan(day: app.day, records: app.records, content: app.content)
         if r.failed || r.writes.isEmpty { show(r.message); return }
-        app.offerReplan(r.writes, host: .program, use: { put(r, "replan") })
+        if !app.offerReplan(r.writes, host: .program, use: { put(r, "replan") }) { show("Your days are already planned, and a replan would not change them.") }
     }
 
     /// A day held: locked, or unlocked if it was.
@@ -1286,9 +1323,10 @@ struct GoalsView: View {
         if replanRuns, list.contains(where: { $0.type == "running" }) {
             let rb = GoalSave.rebuild(app.records, day: app.day, content: app.content)
             if rb.generated {
-                app.showToast("Running starting point saved")
-                app.offerReplan(rb.writes, host: .goals, after: { leave() })
-                return false
+                if app.offerReplan(rb.writes, host: .goals, after: { leave() }) {
+                    app.showToast("Running starting point saved")
+                    return false
+                }
             }
         }
         if replanRuns, !goalsToo { app.showToast("Running starting point saved") }

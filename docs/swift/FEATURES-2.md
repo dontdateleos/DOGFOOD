@@ -1,0 +1,80 @@
+# Features, second round
+
+## Plan group
+
+Six additions to Plan. The rules live in the Engine (`native/Engine/Sources/AppCore/` and
+`Engine/Plan/`), the tests in `PlanGroupTests`, the views in `native/App/PlanExtras.swift` and
+`BuildView.swift`. Everything that departs from the web app sits behind `!webRules`, so the web
+answer files still pass.
+
+### A length for each day (off until switched on)
+
+- Program, under Session length: one row, "Different length each day". Off, nothing differs from
+  before, and no new key is written.
+- On: one row per training day with 30, 60 and 90, each starting at the single length.
+- Stored on `settings:trainingSetup` as `perDayLength` (true or false) and `dayLengths`
+  (`{"Mon":"30", ...}`).
+- The planner reads the day's length through `Planner.lengthOn(date, base)` wherever it sized a
+  session by the one length: lift picks and budget, the small-muscle top up, mobility, the run
+  session's repeats and the validator. Week-wide shape (how many sessions, the run week) uses the
+  rounded mean of the chosen days (`weekLength`).
+- Train, Rest and the warm-up read the same day's length through `DayLength`.
+
+### A locked day
+
+- Program, This week: press and hold a day (or the Lock action with VoiceOver) to lock or unlock
+  it. A locked day carries a small filled "Locked" tag.
+- Stored as `details.locked` on each `weekplan:` block of the day, beside `yours`.
+- Kept by a replan, by Rebalance (`spreadWeek` does not move it) and by Clear.
+- Only an open day with a planned session locks. A day gone by, done or empty says why not.
+
+### A replan is read before it is taken
+
+- `ReplanPreview(day:records:writes:)` reads the writes a replan would make against the records
+  as they are, and writes nothing. A day counts as changed when its sessions, lifts, sets or run
+  repeats differ; notes alone do not count.
+- The page: "N days change. Nothing is saved yet.", each day of this week from today with Was and
+  Will be (unchanged days dimmer), what is kept (locked, moved, the coach's, logged), then
+  "Use this week" and "Keep what I have". Changed days after this week are listed below.
+- Shown for Generate on a full week, a goal save that reshapes the plan, a new running starting
+  point, and the after-race save. Goals themselves are saved at once; only the plan waits.
+- A replan that would change no day is not offered. Undo after applying stays.
+
+### Race countdown
+
+- A running goal with a distance and a date today or later: the Overview's top is the race
+  (`RaceCountdown`). Label the race ("Half marathon", "10 km"), figure the days to go, line the
+  date and the existing race estimate.
+- "To the race": run kilometres for each week from this one to race week, at most eight
+  (`PROGRAM_WEEKS_MAX`). A planned week is the sum of its planned runs; a week not planned yet is
+  what Generate would place, found by running the planner on a copy of the records. No second
+  formula. Easy weeks are lighter; labels Now, W2..., Race.
+- The block stays reachable as a tile under the chart. Without a dated race nothing changes.
+
+### After the race
+
+- From the day after the race until answered, or seven days: the top says "Done", with the time
+  (filled in from a run logged that day within a tenth of the distance) and Strong, Fine, Hard, Hurt.
+- "Save and plan" writes `raceResult {date, km, minutes, felt, savedOn}` on the goal and adds the
+  target to `reached`, as a reached target is kept. The race date stays on the goal so the easy
+  weeks follow from it.
+- The return is the planner's `RUN_RECOVERY_AFTER_RACE`. Hard or Hurt repeat its last week once
+  (`raceRecoveryWeeks`). Then each week is at most a quarter over the one before until the usual
+  build takes over.
+- Hurt opens Log an injury after saving. "Did not race" stops the question and plans nothing.
+
+### Next week's safe long run
+
+- The goal's page, when running is on the plan: this week's long run, "Next week, up to", the
+  longest run of each of the last eight weeks and a dashed bar for next week's most.
+- The figure is the planner's own ceiling (`Planner.longRunCeiling`, the code `shapeRunWeek`
+  uses): the longest run of the last 30 days (or the starting point's longest), times 1.10 for
+  each week, never past what the race needs (5 km: 10, 10 km: 16, half: 21, longer: 32) or the
+  longest time on feet at the long-run pace, to the half kilometre. The caption names whichever
+  held.
+- When the longest run was this week, next week is one tenth on, not two.
+
+### Pictures
+
+`-PMScreen` names, on made-up records (`PlanDemo`): `replanpreview`, `lockedday`, `daylengths`,
+`racecountdown`, `afterrace`, `longrun`.

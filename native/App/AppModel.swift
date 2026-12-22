@@ -242,6 +242,18 @@ final class AppModel {
             case "paywall": tab = .train
             case "backup": tab = .build; settingsOpen = true; settingsPath = ["backup"]
             case "program": tab = .build; buildPage = .program
+            // Plan's second group, on made-up records (AppCore PlanDemo): a length for each day and a
+            // locked day on Program, a replan held to be read, a half marathon 47 days off (the
+            // countdown, and the goal page's long run) and one run yesterday (the question).
+            case "daylengths": write(PlanDemo.lengths(day: day, records: records, content: content), quiet: true); tab = .build; buildPage = .program
+            case "lockedday": write(PlanDemo.locked(day: day, records: records, content: content), quiet: true); tab = .build; buildPage = .program
+            case "replanpreview":
+                let demo = PlanDemo.replan(day: day, records: records, content: content)
+                write(demo.now, quiet: true); tab = .build
+                offerReplan(demo.held, host: .plan)
+            case "racecountdown": write(PlanDemo.runner(raceIn: 47, day: day, records: records, content: content), quiet: true); tab = .build
+            case "longrun": write(PlanDemo.runner(raceIn: 47, day: day, records: records, content: content), quiet: true); tab = .build; buildPage = .goal
+            case "afterrace": write(PlanDemo.runner(raceIn: -1, day: day, records: records, content: content), quiet: true); tab = .build
             case "programmore": tab = .build; buildPage = .program; programMore = true
             case "about": tab = .build; settingsOpen = true; settingsPath = ["about"]
             // Settings › About › Legal, closed and with Privacy policy open (SettingsView reads PMScreen for the fold).
@@ -495,9 +507,8 @@ final class AppModel {
     func saveGoals(_ r: GoalSave.Saved, host: ReplanOffer.Host = .plan, after: (() -> Void)? = nil) -> Bool {
         write(r.goalWrites)
         let first = r.toasts.first ?? "Goals saved"
-        if r.rebuilt > 0, !r.planWrites.isEmpty {
+        if r.rebuilt > 0, !r.planWrites.isEmpty, offerReplan(r.planWrites, host: host, after: after) {
             showToast(first)
-            offerReplan(r.planWrites, host: host, after: after)
             return true
         }
         if r.result.contains("target") { showToast(r.result, long: true) }     // "2 targets set from your recent training."
@@ -508,8 +519,13 @@ final class AppModel {
     /// A replan held until it has been read: what it would change, and who shows it.
     var replanOffer: ReplanOffer? = nil
 
-    func offerReplan(_ writes: [(key: String, value: JSONValue?)], host: ReplanOffer.Host, use: (() -> Void)? = nil, after: (() -> Void)? = nil) {
-        replanOffer = ReplanOffer(host: host, preview: ReplanPreview(day: day, records: records, writes: writes), writes: writes, use: use, after: after)
+    /// False, with nothing held or written, when the replan would leave every day as it is.
+    @discardableResult
+    func offerReplan(_ writes: [(key: String, value: JSONValue?)], host: ReplanOffer.Host, use: (() -> Void)? = nil, after: (() -> Void)? = nil) -> Bool {
+        let preview = ReplanPreview(day: day, records: records, writes: writes)
+        guard preview.changed > 0 else { return false }
+        replanOffer = ReplanOffer(host: host, preview: preview, writes: writes, use: use, after: after)
+        return true
     }
 
     /// "Use this week" writes what was shown, with Undo; "Keep what I have" drops it.

@@ -221,8 +221,11 @@ public struct RaceAsk: Equatable {
         name = Race.name(r.km); date = r.date; km = r.km
         let ago = Day.between(r.date, today)
         label = name + " \u{00B7} " + (ago == 1 ? "yesterday" : "\(ago) days ago")
-        let near = Race.sessions(records, upTo: today).filter { s in
-            guard s.string("date") == r.date, s.string("type") == "run", let d = s.number("distanceKm"), let m = s.number("durationMin"), m > 0 else { return false }
+        // A run logged that day, or one Health read (entry.appleRuns), of about the distance.
+        let logged = Race.sessions(records, upTo: today).filter { $0.string("date") == r.date && $0.string("type") == "run" }
+        let health = records.object("entry:\(r.date)")?.objects("appleRuns") ?? []
+        let near = (logged + health).filter { s in
+            guard let d = s.number("distanceKm"), let m = s.number("durationMin"), m > 0 else { return false }
             return abs(d - r.km) <= r.km * 0.1
         }.min { abs(($0.number("distanceKm") ?? 0) - r.km) < abs(($1.number("distanceKm") ?? 0) - r.km) }
         prefill = near?.number("durationMin").map { Goals.timeText($0) }
@@ -288,5 +291,95 @@ public struct RaceAsk: Equatable {
         }
         let said = felt == nil ? "Noted. Set the next race in Edit goals." : minutes.map { "\(Race.name(r.km)) in \(Goals.timeText($0)) saved" } ?? "Race result saved"
         return Saved(goalWrites: s.goalWrites, planWrites: plan, message: said, refused: false, logInjury: felt == "hurt")
+    }
+}
+
+// MARK: - What Plan reads
+
+/// The three together, worked out once for the Overview and the goal's page.
+public struct PlanRace: Equatable {
+    public var ask: RaceAsk?
+    public var countdown: RaceCountdown?
+    public var longRun: LongRunPlan?
+    public init(day: AppDay, records: RecordBag, content: EngineContent) {
+        ask = RaceAsk(day: day, records: records, content: content)
+        countdown = ask == nil ? RaceCountdown(day: day, records: records, content: content) : nil
+        longRun = LongRunPlan(day: day, records: records, content: content)
+    }
+    /// A race leads the Overview (before it, or the question after it).
+    public var leads: Bool { ask != nil || countdown != nil }
+}
+
+// MARK: - Screenshots
+
+/* Made-up records for Plan's shots (debug builds). A runner with a half marathon 47 days off
+   (-PMScreen racecountdown, longrun) or run yesterday (afterrace); a week with a locked day and a
+   moved one, and the replan a change of days would make (lockedday, replanpreview); a length for
+   each day (daylengths). */
+public enum PlanDemo {
+    /// Eight weeks of three runs a week, the long one growing to 13 km, a half marathon as the main
+    /// goal on `raceDay`, and the weeks ahead planned for it.
+    public static func runner(raceIn days: Int, day: AppDay, records: RecordBag, content: EngineContent) -> [RecordWrite] {
+        let today = day.today, race = Day.shift(today, days)
+        var bag = records
+        var w: [RecordWrite] = []
+        func put(_ k: String, _ v: JSONValue?) { bag.set(k, v); w.append((k, v)) }
+        let goal = JSONObject([("type", .string("running")), ("role", .string("main")), ("targetDistance", .number(21.1)), ("targetTime", .number(112)), ("targetDate", .string(race))])
+        for k in records.keys(prefix: "goals:") { put(k, nil) }
+        put("goals:\(Day.shift(today, -60))", .object(JSONObject([("date", .string(Day.shift(today, -60))), ("list", .array([.object(goal)])), ("skillGoals", .array([]))])))
+        put("settings:trainingSetup", .object(JSONObject([("availableDays", .array(["Tue", "Thu", "Sat", "Sun"].map { .string($0) })), ("sessionLength", .string("60"))])))
+        let sunday = Day.shift(Day.weekStart(today), -1)
+        for wk in 0..<8 {
+            let long = 13 - Double(wk) * 0.5, sun = Day.shift(sunday, -7 * wk)
+            if days < 0 && wk == 0 { continue }   // race week: the race itself is below
+            for (i, r) in [(0, long, "long", 5.5), (-4, 6.0, "easy", 5.6), (-2, 5.0, "tempo", 5.0)].enumerated() {
+                let d = Day.shift(sun, r.0)
+                put("training:\(d):demo\(i)", .object(JSONObject([("date", .string(d)), ("slot", .string("am")), ("type", .string("run")), ("runType", .string(r.2)),
+                    ("distanceKm", .number(r.1)), ("durationMin", .number(JS.round(r.1 * r.3 * 10) / 10)), ("timestamp", .number(day.nowMs - Double(Day.between(d, today)) * 86_400_000))])))
+            }
+        }
+        if days < 0 {
+            put("training:\(race):demo", .object(JSONObject([("date", .string(race)), ("slot", .string("am")), ("type", .string("run")), ("runType", .string("race")),
+                ("distanceKm", .number(21.1)), ("durationMin", .number(111.333)), ("timestamp", .number(day.nowMs - Double(Day.between(race, today)) * 86_400_000))])))
+        }
+        // The days ahead, planned afresh for the race.
+        for k in records.keys(prefix: "weekplan:") { let p = k.split(separator: ":"); if p.count >= 2, String(p[1]) >= today { put(k, nil) } }
+        for k in records.keys(prefix: "planned_session:") where String(k.dropFirst(16)) >= today { put(k, nil) }
+        var s = ProgramSetup(day: day, records: bag, content: content); s.weeks = 8
+        for x in s.generate(day: day, records: bag, content: content).writes { put(x.key, x.value) }
+        return w
+    }
+
+    /// This week and the next planned, with one day ahead locked: what -PMScreen lockedday shows.
+    public static func locked(day: AppDay, records: RecordBag, content: EngineContent) -> [RecordWrite] {
+        var bag = records
+        var w: [RecordWrite] = []
+        func put(_ x: [RecordWrite]) { for e in x { bag.set(e.key, e.value); w.append(e) } }
+        var s = ProgramSetup(day: day, records: bag, content: content); s.weeks = 2
+        put(s.generate(day: day, records: bag, content: content).writes)
+        let week = PlannedWeek(day: day, records: bag).days.filter { $0.lockable && $0.date > day.today }
+        for d in [week.first, week.count > 1 ? week.last : nil].compactMap({ $0 }) { put(PlanLock.toggle(d.date, day: day, records: bag).writes) }
+        return w
+    }
+
+    /// The locked week, and the replan that training on other days would make of it (held, not written).
+    public static func replan(day: AppDay, records: RecordBag, content: EngineContent) -> (now: [RecordWrite], held: [RecordWrite]) {
+        var bag = records
+        let now = locked(day: day, records: records, content: content)
+        for e in now { bag.set(e.key, e.value) }
+        var s = ProgramSetup(day: day, records: bag, content: content)
+        let off = ProgramSetup.weekdays[Day.weekdayMon0(Day.shift(day.today, 1))]
+        // Tomorrow swaps in or out of the days you train: the week has to move.
+        s.days = s.days.contains(off) ? s.days.filter { $0 != off } : ProgramSetup.weekdays.filter { s.days.contains($0) || $0 == off }
+        return (now, s.replan(day: day, records: bag, content: content).writes)
+    }
+
+    /// A length for each day switched on: 60, 30, 60 and 90 across the days you train.
+    public static func lengths(day: AppDay, records: RecordBag, content: EngineContent) -> [RecordWrite] {
+        var s = ProgramSetup(day: day, records: records, content: content)
+        if s.days.count < 3 { s.days = ["Mon", "Wed", "Fri", "Sat"] }
+        s.setPerDay(true)
+        for (i, d) in ProgramSetup.weekdays.filter({ s.days.contains($0) }).enumerated() { s.dayLengths[d] = ["60", "30", "60", "90"][i % 4] }
+        return s.saveWrites(day: day, records: records)
     }
 }

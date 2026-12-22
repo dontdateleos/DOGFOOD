@@ -319,6 +319,9 @@ final class PlanGroupTests: XCTestCase {
         // No run of about the distance that day: the time is left to type.
         var none = a; none.set("training:2026-08-02:1", nil)
         XCTAssertNil(try XCTUnwrap(RaceAsk(day: Self.monday, records: none, content: Self.content)).prefill)
+        // One Health read that day fills it in as well; a short jog does not.
+        none.set("entry:2026-08-02", try JSONParser.parse(#"{"date":"2026-08-02","appleRuns":[{"durationMin":20,"distanceKm":3},{"durationMin":114.5,"distanceKm":21.3}]}"#))
+        XCTAssertEqual(RaceAsk(day: Self.monday, records: none, content: Self.content)?.prefill, "1:54:30")
         XCTAssertNil(RaceAsk(day: Self.monday, records: PlanTabTests.planned(), content: Self.content))
     }
 
@@ -364,5 +367,26 @@ final class PlanGroupTests: XCTestCase {
         var k = a; Self.apply(skip.goalWrites, &k)
         XCTAssertNil(RaceAsk(day: Self.monday, records: k, content: Self.content))
         XCTAssertNil(k.object("goals:2026-08-03")?.objects("list")?.first?["reached"])
+    }
+
+    // MARK: the pictures' made-up records
+
+    func testTheDemoRecordsShowEachScreen() throws {
+        let base = PlanTabTests.planned()
+        func with(_ w: [RecordWrite]) -> RecordBag { var b = base; Self.apply(w, &b); return b }
+        let race = PlanRace(day: Self.day, records: with(PlanDemo.runner(raceIn: 47, day: Self.day, records: base, content: Self.content)), content: Self.content)
+        let rc = try XCTUnwrap(race.countdown)
+        XCTAssertEqual(rc.days, 47); XCTAssertEqual(rc.name, "Half marathon"); XCTAssertEqual(rc.weeks.last?.label, "Race"); XCTAssertNil(race.ask)
+        XCTAssertTrue(rc.line.contains("On your last eight weeks: about"), rc.line)
+        XCTAssertNotNil(race.longRun?.thisWeek); XCTAssertTrue(race.leads)
+        let after = PlanRace(day: Self.day, records: with(PlanDemo.runner(raceIn: -1, day: Self.day, records: base, content: Self.content)), content: Self.content)
+        XCTAssertEqual(after.ask?.label, "Half marathon \u{00B7} yesterday"); XCTAssertEqual(after.ask?.prefill, "1:51:20"); XCTAssertNil(after.countdown)
+        XCTAssertTrue(PlannedWeek(day: Self.day, records: with(PlanDemo.locked(day: Self.day, records: base, content: Self.content))).days.contains { $0.locked })
+        let rp = PlanDemo.replan(day: Self.day, records: base, content: Self.content)
+        let pv = ReplanPreview(day: Self.day, records: with(rp.now), writes: rp.held)
+        XCTAssertGreaterThan(pv.changed, 0); XCTAssertTrue(pv.kept.contains { $0.hasPrefix("Locked:") }, "\(pv.kept)")
+        let len = ProgramSetup(day: Self.day, records: with(PlanDemo.lengths(day: Self.day, records: base, content: Self.content)), content: Self.content)
+        XCTAssertTrue(len.perDay); XCTAssertEqual(len.dayRows.map(\.length), ["60", "30", "60", "90"])
+        XCTAssertFalse(PlanRace(day: Self.day, records: base, content: Self.content).leads, "a lifter's Plan is as it was")
     }
 }
