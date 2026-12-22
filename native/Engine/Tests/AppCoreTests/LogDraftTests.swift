@@ -358,7 +358,7 @@ final class LogDraftTests: XCTestCase {
         let w = LiftSwap.swap(LiftSwap.upcoming(day: day, records: r)[0], to: "Goblet Squat", records: r, content: content)!.writes
         let e = w[0].value!.object!.object("details")!.objects("exercises")![0]
         for f in ["coachKg", "isTest", "prescription"] { XCTAssertNil(e[f], f) }
-        XCTAssertEqual(HowTo(name: "Zercher Something Odd", content: content).cues, HowTo.anyLift.cues)
+        XCTAssertEqual(HowTo(name: "Zercher Something Odd", content: content).cueTexts, HowToWords.anyLift.cues)
     }
 
     /// Undo a swap: the sets ticked on the old lift come back, and its superset.
