@@ -75,8 +75,9 @@ struct LiftSwapView: View {
             ForEach(rows) { r in
                 row(r.name, r.sub, "Use", theme) {
                     if let s = LiftSwap.swap(t, to: r.name, records: app.records, content: app.content) {
-                        app.write(s.writes)
-                        app.showToast(s.say)
+                        let before: [RecordWrite] = s.writes.map { w in (key: w.key, value: app.records[w.key]) }
+                        app.write(PlanKeep.marking(s.writes))
+                        app.showToast(s.say, undo: { [app] in app.write(before) })
                     }
                     dismiss()
                 }

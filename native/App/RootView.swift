@@ -223,16 +223,7 @@ extension RootView {
             }
             .padding(.bottom, 90)
         }
-        if let t = app.toast {
-            ToastPill(text: t, theme: theme, speak: false) {
-                if let u = app.toastUndo {
-                    Button { app.toast = nil; app.toastUndo = nil; u() } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper).padding(14).contentShape(Rectangle()).padding(-14) }
-                        .buttonStyle(.studio)
-                }
-            }
-            .id(t)
-            .padding(.bottom, 90)
-        }
+        AppToast(app: app).padding(.bottom, 90)
     }
 
     @ViewBuilder func tabPage(_ t: Tab, top: CGFloat) -> some View {
@@ -688,5 +679,29 @@ struct DisclaimerCard: View {
             .accessibilityElement(children: .contain)
             .accessibilityAddTraits(.isModal)
         }
+    }
+}
+
+/// The app's one-line message, with its Undo.
+struct AppToast: View {
+    let app: AppModel
+    var body: some View {
+        let theme = app.theme
+        if let t = app.toast {
+            ToastPill(text: t, theme: theme, speak: false) {
+                if let u = app.toastUndo {
+                    Button { app.toast = nil; app.toastUndo = nil; u() } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper).padding(14).contentShape(Rectangle()).padding(-14) }
+                        .buttonStyle(.studio)
+                }
+            }
+            .id(t)
+        }
+    }
+}
+
+extension View {
+    /// A full-screen page covers the app's own messages: this shows them over it.
+    func toastsOver(_ app: AppModel) -> some View {
+        overlay(alignment: .bottom) { AppToast(app: app).padding(.bottom, 24) }
     }
 }

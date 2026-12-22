@@ -125,6 +125,7 @@ extension Plan.Planner {
     /// Rebalance week: this week's sessions from today on, spread evenly over the days you train
     /// (two seats a day when two a day is fine), in their order.
     public func rebalanceWeek() -> RebalanceResult {
+        if !webRules { return spreadWeek() }
         let multi = setup()?["multiSessionOk"].truthy ?? false
         let dates = trainableDatesIn(weekDates().filter { $0 >= today })
         var seats: [(date: String, slot: String)] = []
@@ -145,6 +146,41 @@ extension Plan.Planner {
             sset("weekplan:\(seat.date):\(seat.slot)", b.value)
             syncPlannedSessionMirror(seat.date)
         }
+        return RebalanceResult(ok: true, message: "Upcoming sessions rebalanced")
+    }
+
+    /// The lifts and runs still ahead, spread over the open days in their order, mornings first.
+    /// A day with something logged or under way is finished; mobility, sport and coach sessions
+    /// stay where they are; one session left has nothing to spread from.
+    func spreadWeek() -> RebalanceResult {
+        let logged = loggedDates()
+        func closed(_ d: String) -> Bool { logged.contains(d) || (sget("logging:\(d)")?["at"].truthy ?? false) }
+        let open = weekDates().filter { $0 >= today && !closed($0) }
+        var blocks: [(date: String, slot: String, value: PV)] = [], fixed = Set<String>(), coach = false
+        for d in open {
+            for s in ["am", "pm"] {
+                guard let v = sget("weekplan:\(d):\(s)") else { continue }
+                let moves = (v["type"] == "strength" || v["type"] == "run") && !v["details"]["planSessionId"].truthy
+                    && !v["details"]["sport"].truthy && !v["details"]["race"].truthy
+                if v["details"]["planSessionId"].truthy { coach = true }
+                if moves { blocks.append((d, s, v)) } else { fixed.insert("\(d):\(s)") }
+            }
+        }
+        if blocks.isEmpty { return RebalanceResult(ok: false, message: coach ? "Coach sessions stay on their days" : "Nothing left to move this week") }
+        if blocks.count == 1 { return RebalanceResult(ok: false, message: "One session left, so nothing to spread") }
+        let days = trainableDatesIn(open)
+        var seats = days.filter { !fixed.contains("\($0):am") }.map { (date: $0, slot: "am") }
+        if setup()?["multiSessionOk"].truthy ?? false {
+            for d in days where seats.count < blocks.count && !fixed.contains("\(d):pm") { seats.append((d, "pm")) }
+            seats.sort { ($0.date, $0.slot) < ($1.date, $1.slot) }
+        }
+        if seats.count < blocks.count { return RebalanceResult(ok: false, message: "Not enough open days to rebalance") }
+        for b in blocks { sdel("weekplan:\(b.date):\(b.slot)") }
+        for (i, b) in blocks.enumerated() {
+            let seat = seats[Int(JS.round(Double(i * (seats.count - 1)) / Double(blocks.count - 1)))]
+            sset("weekplan:\(seat.date):\(seat.slot)", b.value)
+        }
+        for d in Set(blocks.map(\.date) + seats.map(\.date)) { syncPlannedSessionMirror(d) }
         return RebalanceResult(ok: true, message: "Upcoming sessions rebalanced")
     }
 }

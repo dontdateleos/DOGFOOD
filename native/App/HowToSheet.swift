@@ -37,7 +37,7 @@ struct HowToSheet: View {
     private func doSwap(_ it: LiftSwap.Item, to newName: String) {
         guard let s = LiftSwap.swap(it, to: newName, records: app.records, content: app.content) else { close(); return }
         let before: [RecordWrite] = s.writes.map { w in (key: w.key, value: app.records[w.key]) }
-        app.write(s.writes)
+        app.write(PlanKeep.marking(s.writes))
         close()
         app.showToast(s.say, undo: { [app] in app.write(before) })
     }

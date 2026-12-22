@@ -34,6 +34,8 @@ final class AppModel {
     var planTab = 0
     /// A skill page opened from Plan's Skills (back goes to Plan, not Body), and the ladder to open on it.
     var skillFromPlan = false
+    /// Goals opened from Program: closing it goes back there.
+    var goalsFromProgram = false
     var skillOpen: String? = nil
     /// Practise on a mobility skill: the stretch log opens with this skill row at the top.
     var stretchSeed: JSONObject? = nil
@@ -484,6 +486,20 @@ final class AppModel {
             try? await Task.sleep(nanoseconds: UInt64(ms * 1_000_000))
             if toastSerial == mine { toast = nil; toastUndo = nil }
         }
+    }
+
+    /// A goals or skills save: written, and said in one line, with Undo when the days ahead were
+    /// planned again.
+    func saveGoals(_ r: GoalSave.Saved) {
+        let before: [(key: String, value: JSONValue?)] = r.writes.map { (key: $0.key, value: records[$0.key]) }
+        write(r.writes)
+        let first = r.toasts.first ?? "Goals saved"
+        if r.rebuilt > 0 {
+            showToast("\(first), \(r.rebuilt) session\(r.rebuilt == 1 ? "" : "s") replanned", undo: { [weak self] in
+                self?.write(before); self?.showToast("Put back as it was")
+            }, long: true)
+        } else if r.result.contains("target") { showToast(r.result, long: true) }     // "2 targets set from your recent training."
+        else { showToast(first) }
     }
 
     /// About's line: "2026.11.30 · build 412".

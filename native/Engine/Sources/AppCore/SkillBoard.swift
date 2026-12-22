@@ -170,7 +170,15 @@ public struct SkillBoard {
     public static func goals(_ d: Draft, content: EngineContent) -> [JSONValue] {
         content.planLibraries["PROGRESSION_TREES"][d.category].keys.compactMap { k -> JSONValue? in
             guard let e = d.entries[k], e.active || e.levelIndex != nil else { return nil }
-            let li = e.levelIndex ?? 0
+            // Working on it with no rung ticked yet is not level 1 done: no level.
+            guard let li = e.levelIndex else {
+                var o = e.saved ?? JSONObject()
+                o["advancedOn"] = nil
+                o.setString("category", d.category); o.setString("skill", k)
+                o["levelIndex"] = PlanBridge.webRules ? .number(0) : .null
+                o.setBool("isMaintenance", !e.active)
+                return .object(o)
+            }
             var o = e.saved ?? JSONObject()
             if o.number("levelIndex") != Double(li) { o["advancedOn"] = nil }
             o.setString("category", d.category)

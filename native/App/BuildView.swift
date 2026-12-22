@@ -38,11 +38,7 @@ struct BuildView: View {
             ProgramView().keyboardDone().environment(app)
         }
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .goals }, set: { if !$0 { app.buildPage = nil } })) {
-            GoalsView().keyboardDone().environment(app)
-        }
-        // The weight sheet covers the tab bar, as the old app's planWeightSheet does.
-        .fullScreenCover(isPresented: Binding(get: { app.buildPage == .weight }, set: { if !$0 { app.buildPage = nil } })) {
-            WeightSheetView().keyboardDone().environment(app)
+            GoalsView().keyboardDone().toastsOver(app).environment(app)
         }
         // The guide covers the tab bar, as the old app's #s3guide does.
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .guide }, set: { if !$0 { app.buildPage = nil } })) {
@@ -371,7 +367,7 @@ struct BuildView: View {
                 finishLine(f, theme)
             } else if let fig = g.figure {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    CountUp(text: fig) { Text($0).studio(fig.count > 5 ? 92 : 112, 200, tracking: -6.5).fixedSize() }
+                    CountUp(text: fig) { Text($0).studio(fig.count > 6 ? 76 : fig.count > 5 ? 92 : 112, 200, tracking: -6.5).fixedSize() }
                     if let u = g.unit { Text(u).studio(24, 400) }
                 }
                 .frame(height: 92)
@@ -418,12 +414,7 @@ struct BuildView: View {
         let r = GoalSave.nextTarget(c, reachedOn: f.reachedOn, day: app.day, records: app.records, content: app.content)
         if r.refused { Haptics.play(.error); return }
         Haptics.play(.success)
-        app.write(r.writes)
-        app.showToast(r.toasts.first ?? "Goal saved")
-        if r.toasts.count > 1 {
-            let t = r.toasts[1]
-            Task { @MainActor in try? await Task.sleep(for: .milliseconds(900)); app.showToast(t, long: true) }
-        }
+        app.saveGoals(r)
     }
 
     /// No goal saved yet: the way in, in place of the figure.
@@ -532,7 +523,7 @@ private struct Line: Shape {
     func path(in r: CGRect) -> Path { var p = Path(); p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)); return p }
 }
 
-enum BuildPage: Equatable { case block, program, goals, guide, weight, goal, skills(String) }
+enum BuildPage: Equatable { case block, program, goals, guide, goal, skills(String) }
 
 // MARK: - Block
 
@@ -685,20 +676,6 @@ struct BlockWeekSheet: View {
 
 // MARK: - Weight
 
-/// Build › Weight (planWeightSheet): now, the last three weeks' trend and what this block wants,
-/// why, the last five weigh-ins, then the figure (nudged by ±0.1 and ±0.5) and Save.
-/// Plan's old weight page, kept as a frame round the weigh-in (Plan now opens Progress' Weight page).
-struct WeightSheetView: View {
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        let theme = app.theme
-        SheetPage(theme: theme, band: Tab.build.band, title: "Weight", back: { app.buildPage = nil }) {
-            WeighInForm { app.buildPage = nil }
-        }
-    }
-}
-
 /// The weigh-in: the guidance lines and notes, the number, ± steps and Save. On Progress' Weight page.
 struct WeighInForm: View {
     @Environment(AppModel.self) private var app
@@ -802,6 +779,8 @@ struct ProgramView: View {
     @State private var undo: (label: String, entries: [(key: String, value: JSONValue?)])? = nil
     /// Clear everything, asked first.
     @State private var confirmClear = false
+    /// Generate found every day planned already: plan the days ahead again?
+    @State private var askReplan = false
 
     var body: some View {
         let theme = app.theme
@@ -817,12 +796,12 @@ struct ProgramView: View {
                 .foregroundStyle(theme.ink).padding(.top, 16)
                 Rule(theme: theme).padding(.top, 12)
                 Text("Which days can you train?").studio(13, 500).foregroundStyle(theme.ink).padding(.top, 6)
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(84), spacing: 0, alignment: .leading), count: 4), alignment: .leading, spacing: 24) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 60, maximum: 84), spacing: 0, alignment: .leading), count: 4), alignment: .leading, spacing: 24) {
                     ForEach(ProgramSetup.weekdays, id: \.self) { d in
                         Button { edit { s in if s.days.contains(d) { s.days.removeAll { $0 == d } } else { s.days = ProgramSetup.weekdays.filter { s.days.contains($0) || $0 == d } } } } label: {
                             HStack(spacing: 14) {
                                 TickCircle(on: setup.days.contains(d), theme: theme)
-                                Text(d.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
+                                Text(d.uppercased()).studio(11, 500, tracking: 1.32).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(theme.ink)
                             }
                             .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
                         }
@@ -842,7 +821,7 @@ struct ProgramView: View {
                 }
                 .padding(.top, 36)
                 VStack(spacing: 0) {
-                    pillRow("Goals", setup.goalsSummary, theme) { app.buildPage = .goals }
+                    pillRow("Goals", setup.goalsSummary, theme) { app.goalsFromProgram = true; app.buildPage = .goals }
                     plainRow("Sport", setup.sportSummary, theme)
                 }
                 .padding(.top, 31)
@@ -856,7 +835,9 @@ struct ProgramView: View {
                                 HStack(spacing: 14) {
                                     TickCircle(on: setup.flags[o.key] ?? o.def, theme: theme)
                                     Text(o.label).studio(13, 500).foregroundStyle(theme.ink)
+                                    Spacer(minLength: 0)
                                 }
+                                .frame(minHeight: 28).tapArea(8)
                             }
                             .buttonStyle(.studio)
                             .accessibilityAddTraits(setup.flags[o.key] ?? o.def ? [.isSelected] : [])
@@ -871,7 +852,9 @@ struct ProgramView: View {
                         HStack(spacing: 14) {
                             TickCircle(on: setup.multiSessionOk, theme: theme)
                             Text("Two sessions on one day is fine").studio(13, 500).foregroundStyle(theme.ink)
+                            Spacer(minLength: 0)
                         }
+                        .frame(minHeight: 28).tapArea(8)
                     }
                     .buttonStyle(.studio)
                     .accessibilityLabel("Two sessions on one day is fine")
@@ -919,13 +902,17 @@ struct ProgramView: View {
             Button("Clear everything", role: .destructive) {
                 run(ProgramMore.clearAll(day: app.day, records: app.records, content: app.content), "clear")
             }
-        } message: { Text("Every planned session goes. You can undo it straight after.") }
+        } message: { Text("Every session from today on goes, except a coach\u{2019}s. You can undo it straight after.") }
+        .confirmationDialog("Your days are already planned. Plan them again?", isPresented: $askReplan, titleVisibility: .visible) {
+            Button("Replan the days ahead") { replan() }
+        } message: { Text("What you have logged, moved or swapped stays, and so do a coach\u{2019}s sessions. You can undo it.") }
         // Leaving with an Undo still offered: it goes with you, in the app's toast.
         .onDisappear { handUndo() }
         .onAppear {
             if p == nil {
                 var s = ProgramSetup(day: app.day, records: app.records, content: app.content)
-                if let sp = UserDefaults.standard.string(forKey: "program:split") { s.split = sp }
+                // The split was kept on the phone only until 2026-12-22; it moves into the setup with the next change.
+                if app.records.object("settings:trainingSetup")?["split"] == nil, let sp = UserDefaults.standard.string(forKey: "program:split") { s.split = sp }
                 let wk: Int = UserDefaults.standard.integer(forKey: "program:weeks")
                 if wk > 0 { s.weeks = wk }
                 p = s
@@ -957,7 +944,12 @@ struct ProgramView: View {
                 HStack(spacing: 6) {
                     Text("Unavailable:").studio(13, 500)
                     ForEach(off, id: \.self) { d in
-                        Button { app.write([("dayoff:\(d)", nil)]) } label: {
+                        Button {
+                            let was = app.records["dayoff:\(d)"]
+                            app.write([("dayoff:\(d)", nil)])
+                            undo = ("day off", [("dayoff:\(d)", was)])
+                            show("\(ProgramMore.dateWords(d, today: app.day.today)) can be trained again")
+                        } label: {
                             Text("\(ProgramMore.dateWords(d, today: app.day.today)) \u{00D7}").studio(13, 500)
                                 .padding(.horizontal, 10).frame(height: 28).overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1))
                                 .padding(.vertical, 8).contentShape(Rectangle()).padding(.vertical, -8)
@@ -1005,7 +997,7 @@ struct ProgramView: View {
     }
 
     private func run(_ o: ProgramMore.Outcome, _ label: String) {
-        if !o.writes.isEmpty { app.write(o.writes); undo = (label, o.undo) }
+        if !o.writes.isEmpty { app.write(o.writes); undo = (label, o.undo); refreshDeload() }
         show(o.message)
     }
 
@@ -1023,23 +1015,38 @@ struct ProgramView: View {
     /// to generate stay on the phone. Back loses nothing.
     private func edit(_ f: (inout ProgramSetup) -> Void) {
         var s = p ?? ProgramSetup(day: app.day, records: app.records, content: app.content)
+        // The box as the records have it, so only a tap on it changes the week.
+        s.deload = ProgramSetup.deload(app.records, today: app.day.today)
         f(&s); p = s
-        let w = s.saveWrites(day: app.day, records: app.records)
-        if !w.isEmpty { app.write(w) }
-        UserDefaults.standard.set(s.split, forKey: "program:split")
+        let w = s.saveWrites(day: app.day, records: app.records, content: app.content)
+        // An Undo from before this change would write the plan it was made from.
+        if !w.isEmpty { undo = nil; app.write(w) }
         UserDefaults.standard.set(s.weeks, forKey: "program:weeks")
     }
 
     private func generate(_ s: ProgramSetup) {
         let g = s.generate(day: app.day, records: app.records, content: app.content)
-        var w = g.writes
-        // The deload box is this week's weekmeta, as the old app keeps it.
-        let wk = "weekmeta:\(Day.weekStart(app.day.today))"
-        var meta = app.records.object(wk) ?? JSONObject()
-        if (meta.bool("deload") ?? false) != s.deload { meta.setBool("deload", s.deload); w.append((wk, .object(meta))) }
-        app.write(w)
+        if g.full { askReplan = true; return }
+        put(g, "generate")
+    }
+
+    private func replan() {
+        guard let s = p else { return }
+        put(s.replan(day: app.day, records: app.records, content: app.content), "replan")
+    }
+
+    /// Generate's or a replan's writes, with Undo.
+    private func put(_ g: ProgramSetup.Generated, _ label: String) {
+        if !g.writes.isEmpty {
+            let before: [(key: String, value: JSONValue?)] = g.writes.map { (key: $0.key, value: app.records[$0.key]) }
+            app.write(g.writes)
+            undo = g.placed > 0 ? (label, before) : nil
+            refreshDeload()
+        }
         show(g.message)
     }
+
+    private func refreshDeload() { p?.deload = ProgramSetup.deload(app.records, today: app.day.today) }
 
     private func show(_ t: String) {
         toast = t
@@ -1061,7 +1068,7 @@ struct ProgramView: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(d.name.uppercased()).studio(11, 500, tracking: 1.32).frame(width: 52, alignment: .leading)
                             .opacity(d.today ? 1 : 0.7)
-                        Text(d.sessions.isEmpty ? "Rest" : d.sessions.joined(separator: " \u{00B7} ")).studio(14, 500).opacity(d.sessions.isEmpty ? 0.5 : 1)
+                        Text(d.words).studio(14, 500).opacity(d.sessions.isEmpty ? 0.5 : 1)
                         Spacer()
                         RowChevron(theme: theme)
                     }
@@ -1083,10 +1090,10 @@ struct ProgramView: View {
                 Spacer()
                 Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).foregroundStyle(theme.ink).accessibilityHidden(true)
             }
-            .padding(.horizontal, 12).frame(height: 33)
+            .padding(.horizontal, 12).frame(height: 40)
             Rectangle().fill(theme.ink.opacity(0.45)).frame(height: 1)
         }
-        .frame(width: width)
+        .frame(width: width).contentShape(Rectangle())
     }
 
     private func pillRow(_ title: String, _ value: String, _ theme: Theme, action: @escaping () -> Void) -> some View {
@@ -1163,7 +1170,7 @@ struct GoalsView: View {
                     }
                 }
                 PillButton(title: "Save goals", theme: theme, size: .wide) {
-                    if saveAll(list, goalsToo: true) { app.buildPage = nil }
+                    if saveAll(list, goalsToo: true) { leave() }
                 }
                 .padding(.top, editing == nil ? 14 : 40)
             }
@@ -1191,14 +1198,40 @@ struct GoalsView: View {
     private func back() {
         if editing != nil { withAnimation(Motion.sectionSlide.animation) { open(nil) }; return }
         let list = goals ?? Goals.board(day: app.day, records: app.records)
-        if saveAll(list, goalsToo: goals != nil) { app.buildPage = nil }
+        // Half an answer about your running cannot be kept: Back leaves without it.
+        let saved = RunStart.picked(app.records)
+        let far: Double? = runFar ?? saved.far, often: Double? = runOften ?? saved.often
+        if (far == nil) != (often == nil) { runFar = nil; runOften = nil }
+        if saveAll(list, goalsToo: goals != nil) { leave() }
+    }
+
+    /// Back to Program when it was opened from there, else to Plan.
+    private func leave() {
+        let back = app.goalsFromProgram
+        app.goalsFromProgram = false
+        app.buildPage = nil
+        guard back else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(420))
+            if app.buildPage == nil, app.tab == .build { app.buildPage = .program }
+        }
+    }
+
+    /// A race time typed that is not one (or not one anybody runs that far in).
+    private func badTime(_ g: Goals.Goal) -> Bool {
+        guard g.type == "running", let t = drafts["\(g.id)time"], !t.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+        return Goals.raceTime(t, km: g.targetDistance) == nil
     }
 
     /// saveGoalsFromForm, with the running starting point when it was changed: the starting point
     /// first, then the goals with the skill goals standing today, first targets for goals without
     /// one, timelines, and the days ahead planned again. False when either is refused.
     private func saveAll(_ list: [Goals.Goal], goalsToo: Bool) -> Bool {
-        var said: [String] = []
+        if let bad = list.first(where: { badTime($0) }) {
+            if editing != bad.id { editing = bad.id }
+            Haptics.play(.error); app.showToast("That race time does not read as a time"); return false
+        }
+        var replanRuns = false
         if runFar != nil || runOften != nil {
             let saved = RunStart.picked(app.records)
             let far: Double? = runFar ?? saved.far
@@ -1207,20 +1240,26 @@ struct GoalsView: View {
             if rs.writes.isEmpty { Haptics.play(.error); app.showToast(rs.result); return false }
             app.write(rs.writes)
             runFar = nil; runOften = nil
-            said.append("Running starting point saved")
+            replanRuns = true
         }
         if goalsToo {
             let r = GoalSave.save(list, day: app.day, records: app.records, content: app.content)
             if r.refused { Haptics.play(.error); app.showToast(r.toasts.first ?? ""); return false }
-            app.write(r.writes)
+            app.saveGoals(r)
             goals = nil
-            said = r.toasts
+            if r.rebuilt > 0 { return true }
         }
-        if let first = said.first { app.showToast(first) }
-        if said.count > 1 {
-            let t = said[1]
-            Task { @MainActor in try? await Task.sleep(for: .milliseconds(900)); app.showToast(t, long: true) }
+        // A new starting point plans the days ahead again, as new goals do.
+        if replanRuns, list.contains(where: { $0.type == "running" }) {
+            let rb = GoalSave.rebuild(app.records, day: app.day, content: app.content)
+            if rb.generated {
+                let before: [(key: String, value: JSONValue?)] = rb.writes.map { (key: $0.key, value: app.records[$0.key]) }
+                app.write(rb.writes)
+                app.showToast("Starting point saved, \(rb.cleared) session\(rb.cleared == 1 ? "" : "s") replanned", undo: { [app] in app.write(before) }, long: true)
+                return true
+            }
         }
+        if replanRuns, !goalsToo { app.showToast("Running starting point saved") }
         return true
     }
 
@@ -1258,20 +1297,48 @@ struct GoalsView: View {
                 HStack(spacing: 0) {
                     Text("Type").studio(11.5, 500).frame(width: 122, alignment: .leading)
                     Menu {
-                        ForEach(Goals.formTypes, id: \.key) { t in Button(t.label) { Haptics.play(.tick); update(g.id, list) { $0.type = t.key } } }
+                        ForEach(Goals.formTypes, id: \.key) { t in Button(t.label) { Haptics.play(.tick); if t.key != g.type { drafts = [:]; update(g.id, list) { $0.changeType(t.key) } } } }
                     } label: {
                         HStack {
                             Text(Goals.types.first { $0.key == g.type }?.label ?? g.type).studio(16, 500).lineLimit(1).minimumScaleFactor(0.7)
                             Spacer(minLength: 4)
                             Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).accessibilityHidden(true)
                         }
-                        .foregroundStyle(theme.ink).padding(.horizontal, 14).frame(height: 27)
+                        .foregroundStyle(theme.ink).padding(.horizontal, 14).frame(height: 36)
                         .background(RoundedRectangle(cornerRadius: 14).fill(theme.paper))
                         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(theme.line, lineWidth: 1))
                     }
-                    .accessibilityLabel("Type")
+                    .accessibilityLabel("Type").accessibilityValue(Goals.types.first { $0.key == g.type }?.label ?? g.type)
                 }
                 .padding(.top, 30)
+                if fields.contains("lift") {
+                    HStack(spacing: 0) {
+                        Text("Lift").studio(11.5, 500).frame(width: 122, alignment: .leading)
+                        Menu {
+                            Button("Pick one for me") { drafts = [:]; update(g.id, list) { $0.targetExercise = ""; $0.targetWeight = nil } }
+                            ForEach(Goals.lifts(g.targetExercise), id: \.self) { l in
+                                Button(l) { if l != g.targetExercise { drafts = [:]; update(g.id, list) { $0.targetExercise = l; $0.targetWeight = nil } } }
+                            }
+                        } label: {
+                            HStack {
+                                Text(g.targetExercise.isEmpty ? "Pick one for me" : g.targetExercise).studio(16, 400).lineLimit(1).minimumScaleFactor(0.7)
+                                Spacer(minLength: 4)
+                                Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)).accessibilityHidden(true)
+                            }
+                            .foregroundStyle(theme.ink).frame(height: 44).contentShape(Rectangle())
+                            .overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.3)).frame(height: 1) }
+                        }
+                        .accessibilityLabel("Lift")
+                    }
+                    .padding(.top, 14)
+                    if !g.targetExercise.isEmpty {
+                        let u = app.units
+                        textRow(u.lb ? "Target weight (lb)" : "Target weight (kg)", "or leave blank", draft(g, "kg", g.targetWeight.map { JS.str(JS.round(u.shownWeight($0) * 10) / 10) } ?? ""), decimal: true) { v in
+                            drafts["\(g.id)kg"] = v; update(g.id, list) { $0.targetWeight = u.kg(fromInput: v, was: nil).flatMap { (1...600).contains($0) ? $0 : nil } }
+                        }
+                        .padding(.top, 6)
+                    }
+                }
                 if fields.contains("distance") {
                     // Typed in your unit (km or miles), kept in km.
                     let u = app.units
@@ -1282,9 +1349,12 @@ struct GoalsView: View {
                 }
                 if fields.contains("time") {
                     textRow("Target time", "h:mm:ss", draft(g, "time", g.targetTime.map(Goals.timeText) ?? "")) { v in
-                        drafts["\(g.id)time"] = v; update(g.id, list) { $0.targetTime = Goals.minutes(v) }
+                        drafts["\(g.id)time"] = v; update(g.id, list) { $0.targetTime = Goals.raceTime(v, km: $0.targetDistance) }
                     }
                     .padding(.top, 6)
+                    if badTime(g) {
+                        Text("Type it as 25:20, or 1:45:30").studio(12, 500).foregroundStyle(theme.bad).padding(.leading, 122).padding(.top, 5)
+                    }
                 }
                 if fields.contains("date") {
                     // A date picker, so the day can't be typed wrong (stored as yyyy-mm-dd, as before).
@@ -1348,7 +1418,7 @@ struct GoalsView: View {
         return HStack(spacing: 0) {
             Text(label).studio(11.5, 500).frame(width: 122, alignment: .leading)
             if let d = picked {
-                DatePicker("", selection: Binding(get: { d }, set: { set(f.string(from: $0)) }), displayedComponents: .date)
+                DatePicker("", selection: Binding(get: { d }, set: { set(f.string(from: $0)) }), in: min(d, Date())..., displayedComponents: .date)
                     .labelsHidden().tint(app.theme.ink)
                 Spacer(minLength: 8)
                 Button { set(nil) } label: { LinkLabel("Clear").foregroundStyle(app.theme.ink) }

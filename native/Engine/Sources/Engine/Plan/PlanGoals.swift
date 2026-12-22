@@ -27,8 +27,12 @@ extension Plan.Planner {
             let dates = weekDatesForOffset(w)
             let pos = getBlockPosition(dates[0])
             let weekNum = pos.weekInBlock
-            let isDeload = isDeloadPosition(weekNum, pos)
-            if isDeload {
+            // An easy week chosen by hand is planned easy too (the old app only said so).
+            let byHand = !webRules && !isDeloadPosition(weekNum, pos) && deloadByHand(dates[0])
+            let isDeload = isDeloadPosition(weekNum, pos) || byHand
+            if byHand {
+                // Its mark stays as it is.
+            } else if isDeload {
                 sset("weekmeta:\(dates[0])", ["deload": true, "auto": true])
             } else if let m = sget("weekmeta:\(dates[0])") {
                 let ahead = dates[0] > weekStartFor(today)
@@ -45,14 +49,29 @@ extension Plan.Planner {
         return out
     }
 
+    /// This week marked easy by hand: ticked in Program, taken from Train's card, or pulled forward.
+    func deloadByHand(_ monday: String) -> Bool {
+        guard let m = sget("weekmeta:\(monday)"), m["deload"].truthy else { return false }
+        return m["manual"].truthy || m["pulled"].truthy || (!m["auto"].truthy && monday <= weekStartFor(today))
+    }
+
+    /// The split and the mobility choice kept with the setup, for a replan that is not Generate's.
+    public func keptSplit() -> String { webRules ? "auto" : (setup()?["split"].str ?? "auto") }
+    public func keptOptions() -> Options {
+        var o = Options()
+        if !webRules, setup()?["includeMobility"] == .bool(false) { o.includeMobility = false }
+        return o
+    }
+
     func generateProgramFromGoals(_ week: [String], _ volumeWaveNote: String?, _ blockPhaseIn: String?, _ splitOverride: String?, _ options: Options) -> PV {
         // warmMobilityTargets: the assessment scores (none stored in what the port supports).
         var blockPhase = blockPhaseIn
         if blockPhase == nil {   // a deload week comes in as null and resolves to 'deload' here
             let pos = getBlockPosition(week[0])
-            let dl = isDeloadPosition(pos.weekInBlock, pos)
+            let byHand = !webRules && !isDeloadPosition(pos.weekInBlock, pos) && deloadByHand(week[0])
+            let dl = isDeloadPosition(pos.weekInBlock, pos) || byHand
             blockPhase = dl ? "deload" : blockPhaseFor(pos.weekInBlock, dl, pos.length)
-            if dl { sset("weekmeta:\(week[0])", ["deload": true, "auto": true]) }
+            if dl && !byHand { sset("weekmeta:\(week[0])", ["deload": true, "auto": true]) }
         }
         let includeStrength = options.includeStrength, includeMobility = options.includeMobility, includeRunning = options.includeRunning
         guard let setup = setup(), setup["availableDays"].count > 0 else { return ["error": "no-setup"] }
@@ -88,6 +107,16 @@ extension Plan.Planner {
             metconDays = min(metconWanted, plan!["strengthSessions"].number - 2)
             plan = plan!.with(["strengthSessions": PV(plan!["strengthSessions"].number - metconDays)])
         }
+        // Sessions kept through a replan (a coach's, or ones you moved or swapped) are part of the week.
+        if !webRules, let p = plan {
+            let kept = week.filter { $0 >= today }.flatMap { d in ["am", "pm"].compactMap { sget("weekplan:\(d):\($0)") } }
+                .filter { $0["details"]["yours"].truthy || $0["details"]["planSessionId"].truthy }
+            let lifts = Double(kept.filter { $0["type"] == "strength" }.count), runs = Double(kept.filter { $0["type"] == "run" }.count)
+            if lifts + runs > 0, p["strengthSessions"].number + p["runningSessions"].number > 0 {
+                plan = p.with(["strengthSessions": PV(max(0, p["strengthSessions"].number - lifts)), "runningSessions": PV(max(0, p["runningSessions"].number - runs))])
+                if plan!["strengthSessions"].number + plan!["runningSessions"].number == 0 { return ["weekFull": true, "goalsUsed": .arr(goalList.map { $0["type"] })] }
+            }
+        }
         let hasMobilityGoal = goalList.contains { $0["type"] == "mobility" }
         if plan != nil {
             if !includeStrength { plan = plan!.with(["strengthSessions": 0]) }
@@ -99,6 +128,8 @@ extension Plan.Planner {
             let training = (p["runnerLift"].truthy ? 0 : p["strengthSessions"].number) + p["runningSessions"].number
             if Double(weekDaysLeft) - training - 1 >= 1 {
                 mobilityDayWanted = 1
+            } else if !webRules && splitOverride == "ppl" && p["strengthSessions"].number >= 6 {
+                // Push, pull, legs twice round needs its sixth day: legs would drop to once a week.
             } else if training >= 4 {
                 mobilityDayWanted = 1
                 plan = p["strengthSessions"].number >= p["runningSessions"].number

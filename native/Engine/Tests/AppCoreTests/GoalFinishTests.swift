@@ -35,12 +35,12 @@ final class GoalFinishTests: XCTestCase {
         // Set on 1 Apr (both records hold it), first past 100 on 3 Jun: 63 days.
         XCTAssertEqual(f.line, "100 kg on 3 Jun, 9 weeks after setting it.")
         XCTAssertEqual(f.reachedOn, "2026-06-03")
-        // From 105 now: +5 and +10, to the nearest 2.5.
-        XCTAssertEqual(f.chips.map(\.label), ["110 kg", "115 kg"])
-        XCTAssertEqual(f.chips.map(\.sub), ["+5 kg", "+10 kg"])
+        // From 105 now: about 2.5 % and 5 % on, to the nearest 2.5; the hint counts from the old target.
+        XCTAssertEqual(f.chips.map(\.label), ["107.5 kg", "110 kg"])
+        XCTAssertEqual(f.chips.map(\.sub), ["+7.5 kg", "+10 kg"])
         XCTAssertEqual(f.chips.map(\.field), ["targetWeight", "targetWeight"])
-        // Rising about 2.9 kg a week: 10 kg is about 3 weeks.
-        XCTAssertEqual(f.forecast, "At your pace, 115 kg is about 3 weeks away.")
+        // Rising about 2.9 kg a week: 5 kg is under two weeks.
+        XCTAssertEqual(f.forecast, "At your pace, 110 kg is under two weeks away.")
         XCTAssertTrue(f.celebrate)
         XCTAssertEqual(f.key, "goal-reached:strength:bench press:100")
         XCTAssertEqual(f.alsoKey, "goal:bench press 100:100")
@@ -74,9 +74,10 @@ final class GoalFinishTests: XCTestCase {
     }
 
     func testNextTargets() {
-        XCTAssertEqual(PlanBoard.nextTargets(.lift, now: 120, target: 120).map(\.label), ["125 kg", "130 kg"])
-        XCTAssertEqual(PlanBoard.nextTargets(.lift, now: 121, target: 120).map(\.label), ["125 kg", "130 kg"])
-        XCTAssertEqual(PlanBoard.nextTargets(.lift, now: 122.5, target: 120).map(\.label), ["127.5 kg", "132.5 kg"])
+        XCTAssertEqual(PlanBoard.nextTargets(.lift, now: 120, target: 120).map(\.label), ["122.5 kg", "125 kg"])
+        XCTAssertEqual(PlanBoard.nextTargets(.lift, now: 121, target: 120).map(\.label), ["125 kg", "127.5 kg"])
+        XCTAssertEqual(PlanBoard.nextTargets(.lift, now: 20, target: 20).map(\.label), ["22.5 kg", "25 kg"])
+        XCTAssertEqual(PlanBoard.nextTargets(.lift, now: 200, target: 200).map(\.label), ["205 kg", "210 kg"])
         // A race time: 2 % and 4 % off the faster of now and the target, to the second.
         let t = PlanBoard.nextTargets(.time(10), now: 60, target: 60)
         XCTAssertEqual(t.map(\.label), ["58:48", "57:36"])
@@ -111,10 +112,10 @@ final class GoalFinishTests: XCTestCase {
         let f = try! XCTUnwrap(PlanBoard(day: Self.day, records: recs, content: Self.content).goals[0].finish)
         let s = GoalSave.nextTarget(f.chips[0], reachedOn: f.reachedOn, day: Self.day, records: recs, content: Self.content)
         XCTAssertFalse(s.refused)
-        XCTAssertEqual(s.toasts.first, "New target \u{00B7} 110 kg")
+        XCTAssertEqual(s.toasts.first, "New target \u{00B7} 107.5 kg")
         let w = try! XCTUnwrap(s.writes.first { $0.key == "goals:2026-06-17" }?.value?.object)
         let g = try! XCTUnwrap(w.objects("list")?.first)
-        XCTAssertEqual(g.number("targetWeight"), 110)
+        XCTAssertEqual(g.number("targetWeight"), 107.5)
         XCTAssertEqual(g.string("targetExercise"), "Bench Press")
         XCTAssertEqual(g["targetDate"], .null)
         XCTAssertNil(g["timeline"])
@@ -128,7 +129,7 @@ final class GoalFinishTests: XCTestCase {
         var after = recs
         for x in s.writes { after.set(x.key, x.value) }
         let g2 = PlanBoard(day: Self.day, records: after, content: Self.content).goals[0]
-        XCTAssertEqual(g2.title, "Bench Press 110 kg")
+        XCTAssertEqual(g2.title, "Bench Press 107.5 kg")
         XCTAssertNil(g2.finish)
     }
 
@@ -136,7 +137,7 @@ final class GoalFinishTests: XCTestCase {
         let b = PlanBoard(day: Self.day, records: RecoverFuelTests.records, content: Self.content)
         let f = try! XCTUnwrap(b.goals[0].finish)
         print("SAMPLE FINISH", f)
-        XCTAssertEqual(f.chips.map(\.label), ["127.5 kg", "132.5 kg"])
+        XCTAssertEqual(f.chips.map(\.label), ["125 kg", "127.5 kg"])
         XCTAssertNil(b.goals[1].finish)
     }
 }

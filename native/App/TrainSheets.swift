@@ -474,7 +474,7 @@ struct DayOptionsSheet: View {
         guard let slot = addSlot else { return }
         // Cardio other than a run is not planned: its form, on that day.
         if type == "cardio" { Haptics.play(.tick); close(); app.openLog(date: date, slot: slot, type: "cardio"); return }
-        let w = LogSheet.withMirrors([TrainMore.placeBlock(date: date, slot: slot, type: type)], records: app.records)
+        let w = LogSheet.withMirrors(PlanKeep.marking([TrainMore.placeBlock(date: date, slot: slot, type: type)]), records: app.records)
         let before: [RecordWrite] = w.map { (key: $0.key, value: app.records[$0.key]) }
         app.write(w)
         app.showToast(TrainMore.scheduledToast(type), undo: { app.logOpen = false; app.write(before) })

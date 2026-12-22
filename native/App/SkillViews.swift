@@ -108,14 +108,9 @@ struct SkillPageView: View {
         let sg = SkillBoard.goals(ex, content: app.content) + SkillBoard.goals(mob, content: app.content)
         let r = GoalSave.save(Goals.board(day: app.day, records: app.records), skillGoals: sg, day: app.day, records: app.records, content: app.content)
         if r.refused { Haptics.play(.error); app.showToast(r.toasts.first ?? ""); dirty = true; return }
-        app.write(r.writes)
         result = r.result
         Haptics.play(.success)
-        app.showToast(r.toasts[0])
-        if r.toasts.count > 1 {
-            let t = r.toasts[1]
-            Task { @MainActor in try? await Task.sleep(for: .milliseconds(900)); app.showToast(t, long: true) }
-        }
+        app.saveGoals(r)
     }
 
     private func lane(_ b: SkillBoard, _ l: SkillBoard.Lane, _ theme: Theme) -> some View {

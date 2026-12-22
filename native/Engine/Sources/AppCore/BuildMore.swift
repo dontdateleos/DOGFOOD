@@ -42,33 +42,30 @@ public struct BlockWeek: Equatable {
         let sessions = TrackSessions.all(records).map(\.sn).filter { dates.contains($0.string("date") ?? "") }
         let inp = Readings.inputs(day: day, records: records, content: content)
         let perf = Performance.forDates(dates, inp, plan: Readings.planLookup(records))
-        let kinds: [String: (String, String)] = ["strength": ("strength", "Lift"), "run": ("run", "Run"), "mobility": ("mobility", "Mobility")]
-        var planned = 0, kept = 0
+        let kinds: [String: (String, String)] = ["strength": ("strength", "Lift"), "run": ("run", "Run"), "cardio": ("run", "Cardio"), "mobility": ("mobility", "Mobility")]
+        // Planned and done are matched as Train and Plan's tile match them (WeekCount), so a lift
+        // done in place of a run does not count as the run.
+        let count = WeekCount(dates, today: today, records: records)
         var scores: [Int] = []
         var rows: [Row] = []
         for (i, d) in dates.enumerated() {
-            let plans = ["am", "pm"].compactMap { records.object("weekplan:\(d):\($0)")?.string("type") }.filter { $0 == "strength" || $0 == "run" }
-            let done = sessions.filter { $0.string("date") == d && ($0.string("type") == "strength" || $0.string("type") == "run") }
+            let done = sessions.filter { $0.string("date") == d }
                 .sorted { ($0.number("timestamp") ?? 0) < ($1.number("timestamp") ?? 0) }
             var sc = perf[d] ?? []
             let past = d < today, isToday = d == today
-            if d <= today {
-                planned += past || done.count >= plans.count ? plans.count : 0
-                kept += min(plans.count, done.count)
-            }
             var bits: [Bit] = []
             for sn in done {
                 let ty = sn.string("type") ?? "strength"
                 let k = kinds[ty] ?? kinds["strength"]!
                 var p: Performance.Score? = nil
-                if let j = sc.firstIndex(where: { $0.kind == (ty == "run" ? "run" : "lift") }) { p = sc.remove(at: j) }
+                if ty == "run" || ty == "strength", let j = sc.firstIndex(where: { $0.kind == (ty == "run" ? "run" : "lift") }) { p = sc.remove(at: j) }
                 if let p { scores.append(p.score) }
                 bits.append(Bit(kind: k.0, text: k.1, score: p?.score, tone: p.map { Self.tone($0.score) }, state: nil))
             }
-            var left = plans
-            for sn in done { if let j = left.firstIndex(of: sn.string("type") ?? "") { left.remove(at: j) } }
-            for t in left {
-                let k = kinds[t] ?? kinds["strength"]!
+            for w in count.watched(on: d) { bits.append(Bit(kind: "sport", text: SessionPlan.title(w.block), score: nil, tone: nil, state: nil)) }
+            for w in count.left(on: d) {
+                let sport = w.block.string("type") == "sport" || w.block.object("details")?.string("sport") != nil
+                let k = sport ? ("sport", SessionPlan.title(w.block)) : kinds[w.kind] ?? kinds["strength"]!
                 bits.append(Bit(kind: k.0, text: "\(k.1) \u{00B7} " + (past ? "missed" : isToday ? "today" : "planned"), score: nil, tone: nil, state: past ? "missed" : "ahead"))
             }
             let dn = Int(d.suffix(2)) ?? 0
@@ -79,7 +76,8 @@ public struct BlockWeek: Equatable {
         average = avg
         averageTone = avg.map(Self.tone)
         summary = avg != nil ? "average score, \(scores.count) session\(scores.count == 1 ? "" : "s")" : (first > today ? "Still to come" : "Fills in as you log sessions")
-        self.kept = planned > 0 ? "\(kept) of \(planned) planned done" : nil
+        let due = count.done + count.missed
+        self.kept = due > 0 ? "\(count.done) of \(due) planned done" : nil
         self.rows = rows
     }
 }
@@ -271,7 +269,7 @@ public struct WeightGuidance: Equatable {
             : "A fast change either way costs speed and power, so this block holds."
         func kgWeek(_ v: Double) -> String { (v > 0 ? "+" : v < 0 ? "\u{2212}" : "") + fw(abs(v)) }
         lines = [("Now", latest.map { "\(fw($0)) \(u.w)" } ?? "\u{2014}"),
-                 ("Last 3 weeks", per.map { "\(kgWeek($0)) \(u.w)/wk" } ?? "Too few weigh-ins"),
+                 ("Last 4 weeks", per.map { "\(kgWeek($0)) \(u.w)/wk" } ?? "Too few weigh-ins"),
                  ("This block wants", bandText.isEmpty ? "\u{2014}" : bandText)]
         let r5 = all.suffix(5).reversed()
         recent = r5.isEmpty ? nil : r5.map { "\(Self.shortDate($0.date)) \(fw($0.weight))" }.joined(separator: " \u{00B7} ")

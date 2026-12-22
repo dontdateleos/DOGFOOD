@@ -80,19 +80,25 @@ public enum ProgramMore {
     }
 
     /// Clear everything: every week Generate could have reached (PROGRAM_WEEKS_MAX from this
-    /// Monday), its mirrors, and the plan summaries.
+    /// Monday), from today on; the days gone by and a coach's sessions stay, its mirrors, and the plan summaries.
     public static func clearAll(day: AppDay, records: RecordBag, content: EngineContent) -> Outcome {
         let weeks = Int(content.planConstants["PROGRAM_WEEKS_MAX"].n0)
         let start = Day.weekStart(day.today)
         var writes: [(key: String, value: JSONValue?)] = []
-        var cleared = 0
+        var cleared = 0, coach = 0
         for i in 0..<(max(1, weeks) * 7) {
             let d = Day.shift(start, i)
-            for s in ["am", "pm"] where records["weekplan:\(d):\(s)"] != nil { writes.append(("weekplan:\(d):\(s)", nil)); cleared += 1 }
-            if records["planned_session:\(d)"] != nil { writes.append(("planned_session:\(d)", nil)) }
+            if d < day.today { continue }
+            var kept = false
+            for s in ["am", "pm"] {
+                guard let b = records["weekplan:\(d):\(s)"] else { continue }
+                if b.object?.object("details")?.string("planSessionId") != nil { kept = true; coach += 1; continue }
+                writes.append(("weekplan:\(d):\(s)", nil)); cleared += 1
+            }
+            if !kept, records["planned_session:\(d)"] != nil { writes.append(("planned_session:\(d)", nil)) }
         }
         for k in records.keys(prefix: "planSummary:") { writes.append((k, nil)) }
         return Outcome(writes: writes, undo: writes.map { ($0.key, records[$0.key]) },
-                       message: cleared > 0 ? "Cleared \(cleared) block\(cleared == 1 ? "" : "s")" : "Nothing to clear", isError: false)
+                       message: cleared > 0 ? "Cleared \(cleared) session\(cleared == 1 ? "" : "s")" + (coach > 0 ? ". The coach\u{2019}s stay" : "") : coach > 0 ? "Only the coach\u{2019}s sessions are left" : "Nothing to clear", isError: false)
     }
 }

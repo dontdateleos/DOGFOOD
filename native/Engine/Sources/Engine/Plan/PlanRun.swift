@@ -679,6 +679,20 @@ extension Plan.Planner {
         if let r = rw, r.f <= f { f = r.f; why = r.why }
         target *= f
         let tapering = rw?.taper ?? false
+        // Back from a race: the weeks after it start from three quarters of what came before the
+        // taper (and no more than a quarter over the last easy week), not from where eight weeks of growth would be.
+        if !webRules, rw == nil, let wk, wk < 0, let rk = raceKm {
+            let easy = c("RUN_RECOVERY_AFTER_RACE")[rk <= 10 ? "short" : "long"].arr.map(\.number)
+            let taper = c("RUN_TAPER_BY_DISTANCE")[rk >= 30 ? "marathon" : rk >= 15 ? "half" : "short"].count
+            let since = -wk - easy.count, toRace = weeksAhead + wk
+            if since >= 1, since <= 6, toRace >= 0 {
+                let ramp = 1 + cn("RUN_RAMP_WEEKLY")
+                let peak = base * pow(ramp, Double(max(0, toRace - taper)))
+                let lastEasy = base * pow(ramp, Double(toRace + easy.count)) * (easy.last ?? 1)
+                let back = min(0.75 * peak * pow(ramp, Double(since - 1)), lastEasy * pow(1.25, Double(since)))
+                if back < target { target = back; why = "building back after the race" }
+            }
+        }
         let longIdx = blocks.firstIndex { $0.blk["details"]["runType"] == "long" }
         let RP = c("RUN_REP_PLANS")
         let qualityIdx = blocks.indices.filter { $0 != longIdx && RP[blocks[$0].blk["details"]["runType"].text].truthy }
@@ -709,6 +723,10 @@ extension Plan.Planner {
             if let k = knownLong, k != 0 { longKm = min(longKm, k * pow(1.10, Double(weeksAhead + 1))) }
             if tapering { longKm = min(longKm, target * 0.35) }
             longKm = r05(min(longKm, longCapKm))
+            // Never far short of what you already run in one go: the other runs stay short instead.
+            if !webRules, !deload, !tapering, !(rw?.recovery ?? false), let k = longest30, k > 0 {
+                longKm = max(longKm, r05(min(k * 0.8, longCapKm)))
+            }
         }
         let rest = max(0, target - longKm - qualityKm)
         let otherSum = otherIdx.reduce(0.0) { $0 + dist($1) }
@@ -720,6 +738,12 @@ extension Plan.Planner {
         if let l = longIdx {
             let maxNow = (otherIdx + qualityIdx).reduce(0.0) { max($0, dist($1)) }
             blocks[l].blk["details"]["distanceKm"] = PV(max(longKm, min(r05(maxNow + 1), r05(longCapKm))))
+        }
+        // One run a week: no more than a tenth over the longest you have done, and an easy week is easy.
+        if !webRules, blocks.count == 1, let k = knownLong, k > 0, raceAdded == false {
+            var v = min(dist(0), k * pow(1.10, Double(weeksAhead + 1)))
+            if deload { v = min(v, min(k * pow(1.10, Double(weeksAhead)), budgetKm[blocks[0].i].flatMap { $0 > 0 ? $0 : nil } ?? .infinity) * cn("RUN_CUTBACK_KEEP")) }
+            if blocks[0].blk["details"]["reps"].isNullish || !blocks[0].blk["details"]["reps"].truthy { blocks[0].blk["details"]["distanceKm"] = PV(r05(v)) }
         }
         if qualityIdx.isEmpty && blocks.count <= 2 && tierKey != "consolidation" && !(rw?.recovery ?? false), let o = otherIdx.first {
             blocks[o].blk["details"]["strides"] = ["n": c("RUN_STRIDES")["n"], "sec": c("RUN_STRIDES")["sec"]]

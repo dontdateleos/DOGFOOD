@@ -565,6 +565,9 @@ public enum TrainMore {
             let p = PlanBridge.planner(bag, content: content, today: today)
             out.append(("weekmeta:\(Day.weekStart(today))", bag["weekmeta:\(Day.weekStart(today))"]))
             if p.endBlockNow() { out += PlanBridge.changes(from: bag, p).map { (key: $0.key, value: $0.value) } }
+            // The sessions still open this week come down with it.
+            let touched = Set(out.map(\.key))
+            out += EasyWeek.writes(on: true, day: AppDay(today: today, nowMs: nowMs, timeZone: .current), records: records, content: content).filter { !touched.contains($0.key) }
         }
         let dir: String? = c.type == "reduce" || c.type == "prescription_reduce" ? "reduce" : c.type == "add" || c.type == "prescription_add" ? "add" : nil
         if accepted, let dir, c.meta.bool("noAdjust") != true {
@@ -808,7 +811,13 @@ public enum TrainMore {
         case .clear, .off, .on: r = p.dayAct(act.rawValue, date: date, nowMs: day.nowMs)
         case .edit, .add: return nil
         }
-        return ProgramMore.outcome(records, p, r.message, error: !r.ok)
+        return yours(ProgramMore.outcome(records, p, r.message, error: !r.ok))
+    }
+    /// A day you changed yourself: a later replan leaves its sessions alone (PlanKeep).
+    static func yours(_ o: ProgramMore.Outcome) -> ProgramMore.Outcome {
+        var o = o
+        o.writes = PlanKeep.marking(o.writes)
+        return o
     }
     /// The toast after placing a session: its kind in words ("Run scheduled"), not the stored key.
     public static func scheduledToast(_ type: String) -> String {
@@ -846,12 +855,12 @@ public enum TrainMore {
                 }
                 put("weekplan:\(to):\(free)", .object(b.block)); put("weekplan:\(from):\(b.slot)", nil)
             }
-            let all = LogSheet.withMirrors(w, records: records)
+            let all = LogSheet.withMirrors(PlanKeep.marking(w), records: records)
             let name = toDo.map { SessionPlan.title($0.block) }.joined(separator: " and ")
             return .init(writes: all, undo: all.map { ($0.key, records[$0.key]) }, message: "\(name) moved to \(dayFull[Day.weekdayMon0(to)])", isError: false)
         }
         let p = PlanBridge.planner(records, content: content, today: day.today)
         let r = p.moveDay(from, to: to, nowMs: day.nowMs)
-        return ProgramMore.outcome(records, p, r.message, error: !r.ok)
+        return yours(ProgramMore.outcome(records, p, r.message, error: !r.ok))
     }
 }

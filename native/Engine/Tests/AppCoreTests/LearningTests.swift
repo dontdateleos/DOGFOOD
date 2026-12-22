@@ -89,12 +89,12 @@ final class ProgramMoreTests: XCTestCase {
                                                       "weekplan:2026-06-17:am", "weekplan:2026-06-22:am"])
         XCTAssertEqual(t.undo.count, t.writes.count)
         let r = ProgramMore.rebalance(day: TrainTests.day, records: recs, content: RecoverFuelTests.content)
-        XCTAssertEqual(r.message, "Upcoming sessions rebalanced")
+        XCTAssertEqual(r.message, "One session left, so nothing to spread")   // today's is under way, the match stays
         XCTAssertTrue(r.writes.isEmpty)     // already spread: nothing moves, as on the web
         XCTAssertEqual(ProgramMore.topUpLabel(RecordBag()), "Top up arms & shoulders")
         let c = ProgramMore.clearAll(day: TrainTests.day, records: recs, content: RecoverFuelTests.content)
-        let blocks = recs.keys.filter { $0.hasPrefix("weekplan:") && String($0.dropFirst(9).prefix(10)) >= "2026-06-15" }.count
-        XCTAssertEqual(c.message, "Cleared \(blocks) blocks")
+        let blocks = recs.keys.filter { $0.hasPrefix("weekplan:") && String($0.dropFirst(9).prefix(10)) >= "2026-06-17" }.count
+        XCTAssertEqual(c.message, "Cleared \(blocks) sessions")
         XCTAssertGreaterThan(blocks, 0)
     }
 }

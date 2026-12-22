@@ -86,9 +86,6 @@ public struct BuildScreen {
     }
     /// Nothing logged in eight weeks: the empty state (stEmpBuild) in place of the figure.
     public var isEmpty: Bool { lastFour == 0 && fourBefore == 0 }
-    public var emptyCaption: String {
-        (block.map { $0.title + ". " } ?? "") + "Fills in as you log sessions."
-    }
 
     /// blockInfo(date): the block's name and week, named after the plan you are actually on
     /// when most of this week's planned lifts carry another focus.
@@ -206,9 +203,10 @@ public struct ProgramSetup: Equatable {
         multiSessionOk = s?.bool("multiSessionOk") ?? false
         var f: [String: Bool] = [:]
         for o in Self.options {
-            f[o.key] = o.key == "includeMobility" ? true : s?.bool(o.key) ?? o.def
+            f[o.key] = s?.bool(o.key) ?? o.def
         }
         flags = f
+        split = s?.string("split") ?? "auto"
         let p = PlanBridge.planner(records, content: content, today: day.today)
         recommended = Words.sentence(p.recommendedSplitLabel())
         let named = p.goalList().map { Goals.short($0["type"].text) }.filter { !$0.isEmpty }
@@ -216,6 +214,9 @@ public struct ProgramSetup: Equatable {
         sportSummary = p.sportSummary()
         deload = records.object("weekmeta:\(Day.weekStart(day.today))")?.bool("deload") ?? false
     }
+
+    /// This week's deload box, as the records have it.
+    public static func deload(_ records: RecordBag, today: String) -> Bool { records.object("weekmeta:\(Day.weekStart(today))")?.bool("deload") ?? false }
 
     /// "4 days · ~60 min" (renderSettingsSummaries).
     public var summary: String {
@@ -236,18 +237,25 @@ public struct ProgramSetup: Equatable {
         o.setString("sessionLength", sessionLength)
         o.setBool("multiSessionOk", multiSessionOk)
         for k in ["bodyweightAll", "finishers"] { o.setBool(k, flags[k] ?? false) }
+        // Kept with the setup since 2026-12-22, so every replan uses them; not written while they
+        // are the planner's own choice.
+        if split != "auto" || o["split"] != nil { o.setString("split", split) }
+        if flags["includeMobility"] == false || o["includeMobility"] != nil { o.setBool("includeMobility", flags["includeMobility"] ?? true) }
         return .object(o)
     }
 
     /// The setup saved as it is changed, without planning: settings:trainingSetup and this week's
     /// deload box (weekmeta), only what differs from the records. Generate then only replans.
-    public func saveWrites(day: AppDay, records: RecordBag) -> [(key: String, value: JSONValue?)] {
+    public func saveWrites(day: AppDay, records: RecordBag, content: EngineContent? = nil) -> [(key: String, value: JSONValue?)] {
         var w: [(key: String, value: JSONValue?)] = []
         let rec = setupRecord(records)
         if records["settings:trainingSetup"] != rec { w.append(("settings:trainingSetup", rec)) }
         let wk = "weekmeta:\(Day.weekStart(day.today))"
         var meta = records.object(wk) ?? JSONObject()
-        if (meta.bool("deload") ?? false) != deload { meta.setBool("deload", deload); w.append((wk, .object(meta))) }
+        if (meta.bool("deload") ?? false) != deload { meta.setBool("deload", deload); if content != nil { meta["manual"] = deload ? .bool(true) : nil }; w.append((wk, .object(meta)))
+            // The week's open sessions come down with the box, and go back with it.
+            if let content { w += EasyWeek.writes(on: deload, day: day, records: records, content: content) }
+        }
         return w
     }
 
@@ -257,6 +265,20 @@ public struct ProgramSetup: Equatable {
         public var message: String
         public var placed: Int
         public var failed: Bool
+        /// Nothing placed because the days are planned already: a replan is offered.
+        public var full = false
+    }
+
+    /// The days ahead planned again from this setup. What is logged, a coach's, or moved or
+    /// swapped by you stays.
+    public func replan(day: AppDay, records: RecordBag, content: EngineContent) -> Generated {
+        var recs = records
+        recs.set("settings:trainingSetup", setupRecord(records))
+        let r = GoalSave.rebuild(recs, day: day, content: content)
+        guard r.generated else { return Generated(writes: [], message: "Everything ahead is logged, a coach\u{2019}s or yours, so it stays.", placed: 0, failed: true) }
+        var w = r.writes
+        if records["settings:trainingSetup"] != recs["settings:trainingSetup"], !w.contains(where: { $0.key == "settings:trainingSetup" }) { w.append(("settings:trainingSetup", recs["settings:trainingSetup"])) }
+        return Generated(writes: w, message: "\(r.cleared) session\(r.cleared == 1 ? "" : "s") replanned", placed: r.cleared, failed: false)
     }
 
     /// Saves the setup, then runs Generate for `weeks` weeks with the chosen split.
@@ -279,28 +301,39 @@ public struct ProgramSetup: Equatable {
         let newWeeks = Set(after.subtracting(before).compactMap { k -> String? in
             let parts = k.split(separator: ":"); return parts.count >= 2 ? Day.weekStart(String(parts[1])) : nil })
         let placed = newWeeks.count
+        let passed = res.first?.result["weekPassed"].truthy == true
         if placed == 0 {
             let gone = Self.weekdays.enumerated().allSatisfy { i, d in !days.contains(d) || Day.shift(Day.weekStart(day.today), i) < day.today }
             return Generated(writes: writes, message: gone
                 ? "Every training day you chose has already gone this week. Generate 4 or 8 weeks to plan ahead, or add a day you can still train."
-                : "Generate only fills days that are empty. Clear a day, or clear the week.", placed: 0, failed: true)
+                : "Your days are already planned.", placed: 0, failed: true, full: !gone)
         }
         let msg = placed == weeks ? "\(weeks) week\(weeks == 1 ? "" : "s") planned"
-            : "\(placed) of \(weeks) week\(weeks == 1 ? "" : "s") planned \u{00B7} the rest were already full"
+            : "\(placed) of \(weeks) week\(weeks == 1 ? "" : "s") planned \u{00B7} " + (passed && placed == weeks - 1 ? "this week\u{2019}s days have gone" : "the rest were already full")
         return Generated(writes: writes, message: msg, placed: placed, failed: false)
     }
 }
 
 /// The week as planned: a line a day, Monday to Sunday (the Week grid's days).
 public struct PlannedWeek: Equatable {
-    public struct Day: Equatable { public var date: String, name: String, sessions: [String]; public var today: Bool }
+    public struct Day: Equatable {
+        public var date: String, name: String, sessions: [String]; public var today: Bool
+        public var done = false, off = false
+        /// "Full body · done", "Day off", "Rest".
+        public var words: String {
+            if sessions.isEmpty { return done ? "Done" : off ? "Day off" : "Rest" }
+            return sessions.joined(separator: " \u{00B7} ") + (done ? " \u{00B7} done" : "")
+        }
+    }
     public var days: [Day]
     public init(day: AppDay, records: RecordBag, weekStart: String? = nil) {
         let ws = weekStart ?? Engine.Day.weekStart(day.today)
+        let count = WeekCount((0..<7).map { Engine.Day.shift(ws, $0) }, today: day.today, records: records)
         days = (0..<7).map { i in
             let d = Engine.Day.shift(ws, i)
             let s = ["am", "pm"].compactMap { records.object("weekplan:\(d):\($0)") }.map { PlannedWeek.title($0) }
-            return Day(date: d, name: ProgramSetup.weekdays[i], sessions: s, today: d == day.today)
+            let done = count.planned.contains { $0.date == d } ? count.left(on: d).isEmpty : !count.logged(on: d).isEmpty
+            return Day(date: d, name: ProgramSetup.weekdays[i], sessions: s, today: d == day.today, done: done, off: records["dayoff:\(d)"] != nil)
         }
     }
     /// sessionTitle for a planned block.
@@ -349,6 +382,33 @@ public enum Goals {
         let m = n.count >= 3 ? n[0] * 60 + n[1] + n[2] / 60 : n.count == 2 ? n[0] + n[1] / 60 : n[0]
         return m > 0 ? JS.round(m * 1000) / 1000 : nil
     }
+    /// What was typed for a race time, read with the distance: "1:45:30", "25:20", "1:45" (an hour
+    /// and three quarters for a half, not under two minutes), "1h45", "50". nil when it is not a
+    /// time, or not one anybody runs `km` in (2.5 to 15 minutes a kilometre).
+    public static func raceTime(_ v: String, km: Double?) -> Double? {
+        var t = v.trimmingCharacters(in: .whitespaces).lowercased().replacingOccurrences(of: " ", with: "")
+        var hours = false
+        if let h = t.firstIndex(of: "h") {
+            hours = true
+            let after = t[t.index(after: h)...].trimmingCharacters(in: CharacterSet(charactersIn: "m:"))
+            t = t[..<h] + ":" + (after.isEmpty ? "00" : after)
+        }
+        for u in ["minutes", "mins", "min", "m"] where t.hasSuffix(u) { t.removeLast(u.count); break }
+        let p = t.split(whereSeparator: { $0 == ":" || $0 == "." }).map(String.init)
+        guard !p.isEmpty, p.count <= 3, p.allSatisfy({ !$0.isEmpty && $0.count <= 3 && $0.allSatisfy { $0.isASCII && $0.isNumber } }) else { return nil }
+        let n = p.compactMap(Double.init)
+        guard n.dropFirst().allSatisfy({ $0 < 60 }), p.dropFirst().allSatisfy({ $0.count == 2 }) || t.contains(".") && p.count == 2 && p[1].count == 1 else { return nil }
+        func sane(_ m: Double) -> Bool { m > 0 && (km.map { $0 > 0 ? (2.5...15).contains(m / $0) : true } ?? (m <= 1440)) }
+        var ways: [Double]
+        switch n.count {
+        case 3: ways = [n[0] * 60 + n[1] + n[2] / 60]
+        case 2 where p[1].count == 1: ways = [n[0] + n[1] / 10]     // "4.5"
+        case 2: ways = hours ? [n[0] * 60 + n[1]] : [n[0] + n[1] / 60, n[0] * 60 + n[1]]
+        default: ways = [n[0]]
+        }
+        if km == nil && ways.count > 1 { ways = [ways[0]] }
+        return ways.first(where: sane).map { JS.round($0 * 1000) / 1000 }
+    }
     /// goalTimeText: minutes as m:ss or h:mm:ss.
     public static func timeText(_ min: Double) -> String {
         let s = Int(JS.round(min * 60)), h = s / 3600, m = (s % 3600) / 60, ss = s % 60
@@ -365,10 +425,14 @@ public enum Goals {
     public static var formRoles: [(key: String, label: String, ask: String)] { roles.filter { $0.key != "also" } }
     /// The Type select's choices (the old app's form offers these three).
     public static var formTypes: [(key: String, label: String)] { Array(types.prefix(3)) }
-    /// GOAL_TYPE_FIELDS: what the form shows for each type (exercise and weight stay hidden in the
-    /// Studio form, kept as they were; a race has a day).
+    /// The lifts a strength goal can name: the four the app follows, and the one named already.
+    public static func lifts(_ now: String) -> [String] {
+        let four = ["Back Squat", "Bench Press", "Deadlift", "Overhead Press"]
+        return now.isEmpty || four.contains(now) ? four : [now] + four
+    }
+    /// GOAL_TYPE_FIELDS: what the form shows for each type (a race has a day).
     public static func fields(_ type: String) -> [String] {
-        ["strength": ["power"], "hypertrophy": [], "running": ["distance", "time", "date"]][type] ?? []
+        ["strength": ["lift", "power"], "hypertrophy": [], "running": ["distance", "time", "date"]][type] ?? []
     }
 
     public struct Goal: Equatable, Identifiable {
@@ -382,6 +446,12 @@ public enum Goals {
         public var targetDate: String? = nil
         /// Train it explosively (a strength goal only).
         public var power = false
+        /// Another kind of goal: the old kind's target would be kept unseen, so it goes.
+        public mutating func changeType(_ t: String) {
+            type = t
+            targetExercise = ""; targetWeight = nil; targetDistance = nil; targetTime = nil; targetDate = nil; power = false
+            for k in ["timeline", "timelineUnit", "autoBenchmarked", "detail"] { rest[k] = nil }
+        }
         /// Fields the form does not show, kept as they were.
         public var rest = JSONObject()
         public init(type: String, role: String) { self.type = type; self.role = role }

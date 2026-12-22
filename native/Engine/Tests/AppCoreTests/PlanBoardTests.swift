@@ -12,7 +12,7 @@ final class PlanBoardTests: XCTestCase {
 
     func testSample() {
         let b = PlanBoard(day: Self.day, records: Self.records, content: Self.content)
-        print("PLANBOARD", b.goals, b.block as Any, b.gaps, b.muscleLine as Any, b.bests, b.tests)
+        print("PLANBOARD", b.goals, b.block as Any, b.tests)
         XCTAssertEqual(b.goals.map(\.role), ["Main", "Also"])
         XCTAssertEqual(b.goals[0].title, "Back Squat 120 kg")
         XCTAssertEqual(b.goals[0].figure, "122.5")
@@ -91,8 +91,6 @@ final class PlanBoardTests: XCTestCase {
     func testEmpty() {
         let b = PlanBoard(day: Self.day, records: RecordBag(), content: Self.content)
         XCTAssertTrue(b.goals.isEmpty)
-        XCTAssertTrue(b.bests.isEmpty)
-        XCTAssertNil(b.muscleLine)
     }
 
     func testBodyTrendLine() {
