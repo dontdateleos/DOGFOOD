@@ -319,9 +319,12 @@ public struct CardioPage: Equatable {
             .sorted { ($0.string("date") ?? "", $0.number("timestamp") ?? 0) < ($1.string("date") ?? "", $1.number("timestamp") ?? 0) }
         if let l = runs.last {
             let km = runs.map { u.shownDistance($0.number("distanceKm")!) }
-            let sum = JS.round(km.reduce(0, +) * 10) / 10
-            out.append(Row(key: "run", name: "Running", sub: u.text("Last: \(JS.str(l.number("distanceKm")!)) km") + (l.number("durationMin").map { $0 > 0 ? " \u{00B7} \(JS.str(JS.round($0))) min" : "" } ?? ""),
-                           change: "\(JS.str(sum)) \(u.d)", up: false, spark: km.count > 1 ? km : []))
+            // The change, as the machines' pills: these four weeks against the four before.
+            let mid = Day.shift(t, -28)
+            func total(_ on: (String) -> Bool) -> Double { JS.round(runs.filter { on($0.string("date") ?? "") }.reduce(0) { $0 + u.shownDistance($1.number("distanceKm")!) } * 10) / 10 }
+            let now = total { $0 > mid }, was = total { $0 <= mid }, d = JS.round((now - was) * 10) / 10
+            out.append(Row(key: "run", name: "Running", sub: u.text("Last: \(JS.str(JS.round(l.number("distanceKm")! * 100) / 100)) km") + (l.number("durationMin").map { $0 > 0 ? " \u{00B7} \(JS.str(JS.round($0))) min" : "" } ?? "") + " \u{00B7} \(JS.str(now)) \(u.d) in 4 weeks",
+                           change: was == 0 ? nil : d == 0 ? "Same" : (d > 0 ? "+" : "\u{2212}") + "\(JS.str(abs(d))) \(u.d)", up: d > 0, spark: km.count > 1 ? km : []))
         }
         let all = Cardio.all(records, upTo: t).filter { ($0.string("date") ?? "") >= from }
         for k in CardioKind.all {

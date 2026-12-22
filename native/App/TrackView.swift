@@ -75,7 +75,7 @@ struct TrackView: View {
                 if !h.prs.isEmpty { OutlinePill(title: "New bests", theme: theme) { app.pushTrack("prs") } }
             }
         } else if chip == 2 {
-            let m = app.musclesModel(peek: peek), aimed = m.rows.filter { $0.aim != nil }
+            let m = app.musclesModel(peek: peek), aimed = m.rows.filter { $0.aim != nil && $0.lifted }
             let good = aimed.filter { $0.word == "sets" }.count, low = aimed.filter { $0.word.hasSuffix("low") }.map(\.name)
             BandHero(theme: theme, label: "Muscles on target \u{00B7} 7 days", figure: "\(good)", beside: aimed.isEmpty ? nil : "/ \(aimed.count)",
                      line: aimed.isEmpty ? "Fills in as you log lifts." : low.isEmpty ? "None short on sets." : "Low: " + low.prefix(3).joined(separator: ", ") + (low.count > 3 ? " and \(low.count - 3) more." : ".")) {
@@ -117,9 +117,9 @@ struct TrackView: View {
         let h = s.hero(pick)
         return VStack(alignment: .leading, spacing: 0) {
             Text(h.label.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).heroIntro(3)
-            bars(h.bars, theme).padding(.top, 15.5)
+            bars(h.bars, fromZero: ![.weight, .bodyFat, .restingHR].contains(s.shown(pick)), theme).padding(.top, 15.5)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Self.chartSummary(h.label, Array(h.bars.suffix(28))))
+                .accessibilityLabel(Self.chartSummary(h.label, h.bars))
         }
         .padding(.horizontal, gutter).padding(.top, BandMetrics.gap)
     }
@@ -131,10 +131,12 @@ struct TrackView: View {
         return "\(label), \(v.count) readings, low \(n(lo)), high \(n(hi)), latest \(n(last))"
     }
 
-    /// The last 28 readings: from 0 (or the lowest, if below), the last in the band's colour.
-    private func bars(_ raw: [Double], _ theme: Theme) -> some View {
-        let v = Array(raw.suffix(28))
-        let lo = min(0, v.min() ?? 0), hi = max(lo + 1, v.max() ?? 1), H: CGFloat = 115
+    /// The readings: from 0, or for a figure that never comes near it (weight, resting HR) from just
+    /// under the lowest, so a change shows. The last in the band's colour.
+    private func bars(_ v: [Double], fromZero: Bool, _ theme: Theme) -> some View {
+        let least = v.min() ?? 0, most = v.max() ?? 1
+        let lo = fromZero ? min(0, least) : least - max((most - least) * 0.3, 0.5)
+        let hi = max(lo + 1, most), H: CGFloat = 115
         return HStack(alignment: .bottom, spacing: 2.6) {
             ForEach(v.indices, id: \.self) { i in
                 Rectangle().fill(theme.bar(.track, now: i == v.count - 1))
@@ -167,9 +169,15 @@ struct TrackView: View {
                     row(r, selected: r.key == shown, theme) {
                         // A Trends row picks the figure above and opens its page (#s2detail).
                         if let m = TrackScreen.Metric(rawValue: r.key) { withAnimation(.easeOut(duration: 0.2)) { pick = m }; app.pushTrack("metric:" + m.rawValue) }
-                        else if r.key == "cardio" { app.pushTrack("cardio") }
+                        else if r.key == "cardio" || r.key == "run" { app.pushTrack("cardio") }
+                        else if r.key == "strength" { app.pushTrack("lifts") }
+                        else if r.key == "skill" { app.switchTab(.build); app.buildPage = .skills }
                     }
                 }
+            }
+            if s.performance.contains(where: { $0.key == "strength" }) {
+                Text("Strength score: your best squat, bench, deadlift and overhead press against your body weight. 100 is very strong.")
+                    .studio(12.5, 500).foregroundStyle(theme.dim).lineSpacing(3).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
             }
         }
         .padding(.horizontal, gutter).padding(.top, 16.5)
@@ -200,14 +208,18 @@ struct TrackView: View {
                         .frame(width: 62, height: 24).padding(.trailing, 12)
                     }
                     if let d = r.delta {
-                        Text(d.text).studio(12, 500)
-                            .foregroundStyle(d.good ? theme.paper : theme.ink)
-                            .frame(width: 50, height: 25)
-                            .background(Capsule().fill(d.good ? theme.ink : .clear))
-                            .overlay(Capsule().strokeBorder(d.good ? .clear : theme.ink.opacity(0.4), lineWidth: 1))
+                        VStack(spacing: 4) {
+                            Text(d.text).studio(12, 500).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 4)
+                                .foregroundStyle(d.good ? theme.paper : theme.ink)
+                                .frame(width: 50, height: 25)
+                                .background(Capsule().fill(d.good ? theme.ink : .clear))
+                                .overlay(Capsule().strokeBorder(d.good ? .clear : theme.ink.opacity(0.4), lineWidth: 1))
+                            if let o = r.over { Text(o).studio(10.5, 500).foregroundStyle(theme.dim).fixedSize() }
+                        }
+                        .frame(width: 50)
                     }
                 }
-                .frame(height: big ? 77 : 69)
+                .frame(minHeight: big ? 77 : 69)
             }
             .overlay(alignment: .leading) { if selected { Rectangle().fill(theme.ink).frame(width: 4).padding(.vertical, 0).offset(x: -8) } }
             .contentShape(Rectangle())
@@ -215,13 +227,14 @@ struct TrackView: View {
         .buttonStyle(.studio)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.rowSpoken(r))
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : [.isButton])
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : r.key == "vo2" ? [] : [.isButton])
+        .allowsHitTesting(r.key != "vo2")     // from Apple Health, with no page of its own
     }
 
     static func rowSpoken(_ r: TrackScreen.Row) -> String {
         var s: String = r.title + ", " + r.value
         if let u = r.unit { s += " " + u }
-        if let d = r.delta { s += ", " + d.text }
+        if let d = r.delta { s += ", " + d.text + (r.over.map { " over " + $0 } ?? "") }
         return s
     }
 }
@@ -289,7 +302,7 @@ struct TrackHistoryView: View {
             }
             .frame(height: 90, alignment: .bottom).padding(.top, 10)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Sessions each week, last 12 weeks")
+            .accessibilityLabel("Sessions each week, last 12 weeks: " + h.counts.map(String.init).joined(separator: ", "))
             if !h.recent.isEmpty {
                 Text("RECENT SESSIONS").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).padding(.top, 34)
                 SessionStack(recent: h.recent, prs: h.prs, theme: theme).padding(.top, 14)

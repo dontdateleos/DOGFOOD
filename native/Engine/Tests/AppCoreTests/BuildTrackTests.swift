@@ -101,15 +101,14 @@ final class BuildTrackTests: XCTestCase {
         XCTAssertEqual(h.bars.last, 12)
         let rows = t.rows
         XCTAssertEqual(rows.map(\.title), ["Charge", "Resting HR", "Sleep", "Sleep debt \u{00B7} 14 days", "Weight", "Body fat"])
-        XCTAssertEqual(rows.map(\.value), ["12", "53", "7", "3.8", "65.6", "23.8"])
-        XCTAssertEqual(rows.map { $0.delta?.text }, ["\u{2191} 1.3", "\u{2191} 0.4", "\u{2013}", "\u{2191} 0.1", nil, nil])
+        XCTAssertEqual(rows.map(\.value), ["12", "53", "7", "4.4", "65.6", "23.8"])
+        XCTAssertEqual(rows.map { $0.delta?.text }, ["\u{2191} 1.3", "\u{2191} 0.4", "\u{2013}", "\u{2013}", nil, nil])
         XCTAssertEqual(rows.map { $0.delta?.good }, [true, false, false, false, nil, nil])
         XCTAssertEqual(t.performance.map(\.title), ["Strength score", "VO2 max", "Running", "Cardio", "Deep Squat"])
+        // The score was 91 against a man's figures; the sample is a woman's.
         // Cardio was 82 on the web: Tuesday's 31.5 min run, which only the watch saw, now counts (twice, as runs do).
-        XCTAssertEqual(t.performance.map(\.value), ["91", "44.6", "7.2", "145", "L3 / 5"])
+        XCTAssertEqual(t.performance.map(\.value), ["123", "44.6", "7.2", "145", "L3 / 5"])
         XCTAssertEqual(t.performance[2].delta?.text, "\u{2193} 2.3")
-        XCTAssertEqual(t.goals.map(\.label), ["Squat 120"])
-        XCTAssertEqual(t.goals.map(\.line), ["Reached"])
         let c = TrackScreen.goalChecks(day: Self.day, records: Self.records)
         XCTAssertEqual(c.map(\.id), ["goal:squat 120:120"])
         XCTAssertEqual(c.map(\.done), [true])

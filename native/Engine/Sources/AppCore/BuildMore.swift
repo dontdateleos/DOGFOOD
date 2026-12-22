@@ -213,6 +213,9 @@ public struct WeightGuidance: Equatable {
             let r = type.flatMap { Self.targets[$0] } ?? Self.hold
             t = Target(lo: r.lo, hi: r.hi, type: type)
         }
+        // Your own goal (Fuel's targets) wins over what the block would like: one verdict, not two.
+        let own = records.object("settings:bodyGoal")?.string("dir").flatMap { d in Pillars.goalBands[d].map { (dir: d, band: $0) } }
+        if let own { t = Target(lo: own.band.0, hi: own.band.1, type: type) }
         target = t
 
         // weightTrend.
@@ -230,8 +233,8 @@ public struct WeightGuidance: Equatable {
 
         // weightGuidance.
         let label = type.map { p.blockTypeDef($0) }.flatMap { $0.truthy ? $0["label"].text : nil } ?? ""
-        let name = t.deload ? (t.dietBreak ? "Easy week (diet break)" : "Easy week")
-            : type != nil ? "\(label) block" + (t.cut ? " (cut)" : t.recomp ? " (holding while a cut is due)" : "") : "This block"
+        let name = own.map { $0.dir == "maintain" ? "goal to hold" : "goal to \($0.dir)" } ?? (t.deload ? (t.dietBreak ? "Easy week (diet break)" : "Easy week")
+            : type != nil ? "\(label) block" + (t.cut ? " (cut)" : t.recomp ? " (holding while a cut is due)" : "") : "This block")
         // In kg or lb: a weight to 0.1.
         let u = Units(records)
         func fw(_ v: Double) -> String { u.lb ? Units.round1(u.shownWeight(v)) : exactFixed(v, 1) }
@@ -244,43 +247,59 @@ public struct WeightGuidance: Equatable {
                 : "steady to a loss of \(kg(t.lo)) \(u.w) a week"
         }
         band = bandText
-        let lname = name.lowercased()
+        // "the muscle block", "this block", "your goal to lose".
+        let lname = own != nil ? "your " + name : name == "This block" ? "this block" : "the " + name.lowercased()
         if let per, let w = latest {
             let pct = per / w * 100
             let st = pct < t.lo ? "low" : pct > t.hi ? "high" : "on"
             status = st
             let arrow = per > 0.05 ? "\u{2191}" : per < -0.05 ? "\u{2193}" : "\u{2192}"
             big = "\(fw(w)) \(u.w) \u{00B7} \(arrow) \(fw(abs(per)))/wk"
-            small = st == "on" ? "On target \u{2014} the \(lname) wants \(bandText)."
-                : st == "low" ? "Below target \u{2014} the \(lname) wants \(bandText). Eat a little more."
-                : "Above target \u{2014} the \(lname) wants \(bandText). Ease back a little."
+            small = st == "on" ? "On target \u{2014} \(lname) wants \(bandText)."
+                : st == "low" ? "Below target \u{2014} \(lname) wants \(bandText). Eat a little more."
+                : "Above target \u{2014} \(lname) wants \(bandText). Ease back a little."
         } else {
             status = "unknown"
             big = latest.map { "\(fw($0)) \(u.w)" } ?? "No weigh-ins yet"
-            small = latest != nil ? "Weigh in a few times a week to see if eating matches the \(lname)." : "Log your weight to see what this block wants."
+            small = latest != nil ? "Weigh in a few times a week to see if eating matches \(lname)." : "Log your weight to see what this block wants."
         }
 
         // paintPlanWeightSheet.
-        why = t.deload ? (t.dietBreak ? "A week at maintenance in the middle of the cut \u{2014} it keeps strength and lean mass and takes the edge off hunger." : "Easy weeks hold weight \u{2014} recovery, not a cut.")
+        why = own.map { o in
+                o.dir == "lose" ? "Your own goal leads here, not the block. Slow is what keeps muscle and strength: up to 1% of you a week."
+                    : o.dir == "gain" ? "Your own goal leads here, not the block. A small surplus is enough; faster is mostly fat."
+                    : "Your own goal leads here, not the block. A quarter of a percent a week either way is steady."
+            } ?? (t.deload ? (t.dietBreak ? "A week at maintenance in the middle of the cut \u{2014} it keeps strength and lean mass and takes the edge off hunger." : "Easy weeks hold weight \u{2014} recovery, not a cut.")
             : t.cut ? "A cut, because \(t.why ?? ""). Strength blocks are where a deficit costs least \u{2014} strength keeps climbing, only muscle gain slows. The easy week is a break at maintenance, and the block after goes straight back to maintenance."
             : t.recomp ? "Holding instead of gaining, because \(t.why ?? ""). The next Strength block is the cut."
             : t.type == "muscle" ? "A small surplus is where muscle grows; a deficit costs muscle gain."
             : t.type == "strength" ? "Strength holds up either way; steady or slowly up keeps the lifts climbing."
-            : "A fast change either way costs speed and power, so this block holds."
+            : "A fast change either way costs speed and power, so this block holds.")
         func kgWeek(_ v: Double) -> String { (v > 0 ? "+" : v < 0 ? "\u{2212}" : "") + fw(abs(v)) }
         lines = [("Now", latest.map { "\(fw($0)) \(u.w)" } ?? "\u{2014}"),
                  ("Last 4 weeks", per.map { "\(kgWeek($0)) \(u.w)/wk" } ?? "Too few weigh-ins"),
-                 ("This block wants", bandText.isEmpty ? "\u{2014}" : bandText)]
+                 (own != nil ? "Your goal wants" : "This block wants", bandText.isEmpty ? "\u{2014}" : bandText)]
         let r5 = all.suffix(5).reversed()
         recent = r5.isEmpty ? nil : r5.map { "\(Self.shortDate($0.date)) \(fw($0.weight))" }.joined(separator: " \u{00B7} ")
         start = latest.map { fw($0) }
     }
 
-    /// Save: today's bodymetrics record, keeping the height and body fat already true.
+    public enum Check: Equatable { case fine, refuse(String), sure(String) }
+    /// A typo caught before it is saved: nobody weighs 8 kg, and a tenth off your last is asked twice.
+    public static func check(_ kg: Double, last: Double?, units u: Units) -> Check {
+        guard kg.isFinite, kg >= 30, kg <= 300 else { return .refuse("That does not read as a body weight") }
+        if let last, last > 0, abs(kg / last - 1) > 0.1 {
+            return .sure("That is \(u.weight(JS.round(abs(kg - last) * 10) / 10)) \(kg > last ? "over" : "under") your last. Tap again to save it")
+        }
+        return .fine
+    }
+
+    /// Save: today's bodymetrics record, with the height already true. Body fat only when it was
+    /// read today: an old reading is not today's.
     public static func save(_ kg: Double, day: AppDay, records: RecordBag) -> (key: String, value: JSONValue) {
         let today = day.today
         let base = records.keys(prefix: "bodymetrics:").filter { String($0.dropFirst(12)) <= today }.last.flatMap { records.object($0) }
-        let o = JSONObject([("date", .string(today)), ("height", base?["height"] ?? .null), ("weight", .number(kg)), ("bodyFat", base?["bodyFat"] ?? .null)])
+        let o = JSONObject([("date", .string(today)), ("height", base?["height"] ?? .null), ("weight", .number(kg)), ("bodyFat", records.object("bodymetrics:\(today)")?["bodyFat"] ?? .null)])
         return ("bodymetrics:\(today)", .object(o))
     }
 }

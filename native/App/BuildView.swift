@@ -680,13 +680,15 @@ struct BlockWeekSheet: View {
 struct WeighInForm: View {
     @Environment(AppModel.self) private var app
     @State private var kg = ""
+    /// A weight far off the last one, asked about once: tapped again, it saves.
+    @State private var asked: Double? = nil
     @FocusState private var typing: Bool
     /// After a save.
     var onSaved: () -> Void = {}
 
     var body: some View {
         let theme = app.theme
-        let g = WeightGuidance(day: app.day, records: app.records, content: app.content)
+        let g = app.model("weighin") { inp in WeightGuidance(day: inp.day, records: inp.records, content: inp.content) }
         let v = Double(kg.replacingOccurrences(of: ",", with: "."))
         VStack(alignment: .leading, spacing: 0) {
             VStack(spacing: 6) {
@@ -756,10 +758,16 @@ struct WeighInForm: View {
     /// What was typed, in your unit, saved as kg.
     private func save(_ v: Double?, was: Double?) {
         guard v.map({ $0 > 0 }) == true, let w = app.units.kg(fromInput: kg, was: was), w > 0 else { Haptics.play(.error); app.showToast("Enter a weight"); return }
-        typing = false
+        switch WeightGuidance.check(w, last: was, units: app.units) {
+        case .refuse(let t): Haptics.play(.error); app.showToast(t); return
+        case .sure(let t) where asked != w: asked = w; Haptics.play(.error); app.showToast(t, long: true); return
+        default: break
+        }
+        typing = false; asked = nil
         let r = WeightGuidance.save(w, day: app.day, records: app.records)
+        let before = app.records[r.key]
         app.write([r])
-        app.showToast("Weight logged")
+        app.showToast("Weight logged", undo: { [app] in app.write([(key: r.key, value: before)]) })
         onSaved()
     }
 }

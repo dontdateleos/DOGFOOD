@@ -56,7 +56,7 @@ public struct ReviewPage: Equatable {
         km = JS.round(kmSum * 10) / 10
         tonnes = JS.round(kg / 100) / 10
         var best: [String: TrackHistory.PR] = [:], order: [String] = []
-        for p in TrackHistory.prEvents(all) where inWeek.contains(p.date) {
+        for p in TrackHistory.prEvents(all, records: records, content: content) where inWeek.contains(p.date) {
             let k = p.name.trimmingCharacters(in: .whitespaces).lowercased()
             if let b = best[k] {
                 if Self.rank[p.kind]! > Self.rank[b.kind]! || (Self.rank[p.kind] == Self.rank[b.kind] && p.e > b.e) { best[k] = p }
@@ -69,7 +69,7 @@ public struct ReviewPage: Equatable {
             return a.offset < b.offset
         }.map(\.element)
         bestCount = prs.count
-        bests = prs.prefix(3).map { Best(name: $0.name, weight: units.text("\(JS.str(JS.round($0.w * 10) / 10)) kg") + " \u{00D7} \(JS.str($0.n))", kind: Self.kindWord[$0.kind] ?? "") }
+        bests = prs.prefix(3).map { Best(name: $0.name, weight: $0.w > 0 ? units.text("\(JS.str(JS.round($0.w * 10) / 10)) kg") + " \u{00D7} \(JS.str($0.n))" : "\(JS.str($0.n)) reps", kind: Self.kindWord[$0.kind] ?? "") }
         first = !all.contains { $0.string("date")! < dates[0] }
         allDone = planned > 0 && done >= planned
         if allDone { band = "all" }

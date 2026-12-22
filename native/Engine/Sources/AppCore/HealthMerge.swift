@@ -133,11 +133,13 @@ public enum HealthMerge {
         }
         // Runs Health saw become logged runs.
         var sessions = bag.keys(prefix: "training:").compactMap { bag.object($0) }
+        let gone = Set(removedRuns(bag))
         for date in Array(NSOrderedSet(array: list.compactMap { $0.string("date") })) as! [String] {
             let runs = bag.object("entry:\(date)")?.objects("appleRuns") ?? []
             for r in runs {
                 guard let dur = r.number("durationMin"), dur > 0 else { continue }
                 let start = r.string("start")
+                if let start, gone.contains(start) { continue }     // you deleted it here
                 // Two runs that both came from Health are the same run only when they started at the
                 // same time (a morning and an evening run of the same length are two); a run logged
                 // here, with no start, is the same when its length is close.
@@ -177,6 +179,20 @@ public enum HealthMerge {
                 }
                 if date == day.today && bag["sessionSummary:\(date)"] == nil { put("sessionSummary:\(date)", .object(session)) }
             }
+        }
+        return out
+    }
+
+    /// The runs from Apple Health you deleted here, by when they started: they are still in Health,
+    /// and must not come back at the next check.
+    public static let removedKey = "settings:removedHealthRuns"
+    static func removedRuns(_ bag: RecordBag) -> [String] { bag.object(removedKey)?["starts"]?.array?.compactMap(\.string) ?? [] }
+    /// What deleting this session writes: the record gone, and a Health run remembered.
+    public static func deleting(_ key: String, records: RecordBag) -> [(key: String, value: JSONValue?)] {
+        var out: [(key: String, value: JSONValue?)] = [(key: key, value: nil)]
+        if let s = records.object(key)?.string("healthStart"), !s.isEmpty {
+            let list = (removedRuns(records).filter { $0 != s } + [s]).suffix(100)
+            out.append((key: removedKey, value: .object(JSONObject([("starts", .array(list.map { .string($0) }))]))))
         }
         return out
     }

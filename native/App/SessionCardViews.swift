@@ -47,7 +47,7 @@ struct SessionStack: View {
                 Text(w.name).studio(58, 300, tracking: -2.9).lineLimit(1).minimumScaleFactor(0.5).padding(.leading, -2).padding(.top, 14)
                 Spacer(minLength: 4)
                 Text(parts.dropFirst().joined(separator: " \u{00B7} ")).studio(14, 500)
-                if let p = prs.first(where: { $0.date == w.date }), w.type == "strength" {
+                if let p = prs.first(where: { $0.date == w.date && $0.timestamp == w.timestamp }), w.type == "strength" {
                     Text("New best: " + p.name).studio(14, 500).lineLimit(1).padding(.top, 5)
                 }
             } else { Spacer(minLength: 0) }

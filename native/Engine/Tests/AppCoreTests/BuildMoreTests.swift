@@ -46,7 +46,12 @@ final class BuildMoreTests: XCTestCase {
 extension BuildMoreTests {
     /// weightGuidance and Build › Weight's sheet.
     func testWeight() {
-        let g = WeightGuidance(day: Self.day, records: Self.records, content: Self.content)
+        // The sample has a goal of its own (hold), which leads; without it, the block does.
+        let mine = WeightGuidance(day: Self.day, records: Self.records, content: Self.content)
+        XCTAssertEqual(mine.band, "steady weight"); XCTAssertEqual(mine.lines[2].0, "Your goal wants")
+        var recs = Self.records
+        recs.set("settings:bodyGoal", nil)
+        let g = WeightGuidance(day: Self.day, records: recs, content: Self.content)
         XCTAssertEqual(g.target, WeightGuidance.Target(lo: 0, hi: 0.25, type: "strength"))
         XCTAssertEqual(g.status, "unknown")
         XCTAssertEqual(g.band, "steady to +0.2 kg a week")
@@ -60,7 +65,7 @@ extension BuildMoreTests {
         XCTAssertEqual(g.phaseWrite?.value["decided"]?["1"], .object(JSONObject([("due", .bool(false)), ("known", .bool(true))])))
         let s = WeightGuidance.save(66.2, day: Self.day, records: Self.records)
         XCTAssertEqual(s.key, "bodymetrics:2026-06-17")
-        XCTAssertEqual("\(s.value)", #"{"date":"2026-06-17","height":null,"weight":66.2,"bodyFat":23.8}"#)
+        XCTAssertEqual("\(s.value)", #"{"date":"2026-06-17","height":null,"weight":66.2,"bodyFat":null}"#)
         XCTAssertEqual([exactFixed(65.55, 1), exactFixed(0.25, 1), exactFixed(9.96, 1), exactFixed(-0.04, 1), exactFixed(1.005, 2), exactFixed(2.5, 0)],
                        ["65.5", "0.3", "10.0", "-0.0", "1.00", "3"])
     }

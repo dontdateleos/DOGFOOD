@@ -8,11 +8,11 @@ import StoreCore
    app.trackPage is the way here, pages joined by ">" (Back goes to the page you came from, as
    the web's stack does):
      all                 All workouts (See all ›), by month; a row opens its workout
-     prs                 PRs set in History's twelve weeks; a row opens its lift
+     prs                 new bests in History's twelve weeks; a row opens its lift
      metric:<key>        a Trends row's page: Daily / Weekly, the trend chart drawing itself in,
                          and for Charge what has been moving it
      workout:<date>:<ts> one workout against last time, with Edit (the log sheet on it) and Delete
-     lift:<key>|<name>   a lift's page: est. max, chart, PRs, recent sessions
+     lift:<key>|<name>   a lift's page: est. max, chart, new bests, recent sessions
      lifts / blocks      History's Lifts (with search) and Blocks rows
    From AppCore's MetricDetail, WorkoutPage, LiftPage, LiftIndex and BlockHistory. */
 struct TrackListPage: View {
@@ -169,7 +169,7 @@ private extension Theme {
     var lime: Color { Color(hex: 0xC6F333) }
 }
 
-// MARK: - All workouts and PRs
+// MARK: - All workouts and new bests
 
 private struct HistoryListPage: View {
     @Environment(AppModel.self) private var app
@@ -179,7 +179,7 @@ private struct HistoryListPage: View {
         let theme = app.theme
         let h = app.trackHistoryModel()
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(title: prs ? "PRs" : "All sessions", sub: prs ? "\(h.prRows.count) in 12 weeks" : "\(h.all.count) logged")
+            PageHeader(title: prs ? "New bests" : "All sessions", sub: prs ? "\(h.prRows.count) in 12 weeks" : "\(h.all.count) logged")
             if prs {
                 VStack(spacing: 0) {
                     ForEach(Array(h.prRows.enumerated()), id: \.offset) { i, r in
@@ -236,7 +236,7 @@ private struct MetricDetailPage: View {
     let metric: TrackScreen.Metric
     @State private var period: MetricDetail.Period = .daily
 
-    /// Today · Week: Week shows the weekly view.
+    /// Day · Week: Week shows the weekly view.
     private var weekly: Binding<Bool> {
         Binding(get: { period == .weekly }, set: { w in pickPeriod(w) })
     }
@@ -249,12 +249,12 @@ private struct MetricDetailPage: View {
 
     var body: some View {
         let theme = app.theme
-        let d = app.model("metric:\(metric.rawValue):\(period)") { [metric, period] inp in MetricDetail(day: inp.day, records: inp.records, content: inp.content, metric: metric, period: period) }
+        let d = app.model("metric:\(metric.rawValue):\(period)") { [metric, period] inp in MetricDetail(day: inp.day, records: inp.records, content: inp.content, metric: metric, period: period, readings: metric == .charge ? inp.readings : nil) }
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: d.title, sub: nil, size: 54)
             // Weight: the weigh-in first (Plan's Weight opens this page), then the chart.
             if metric == .weight { WeighInForm().padding(.bottom, 18) }
-            DaySeg(theme: theme, week: weekly)
+            DaySeg(theme: theme, week: weekly, day: "Day")
                 .padding(.horizontal, gutter)
             VStack(alignment: .leading, spacing: 0) {
                 if let big = d.big {
@@ -436,7 +436,8 @@ private struct WorkoutPageView: View {
 
     var body: some View {
         let theme = app.theme
-        if let w = WorkoutPage(records: app.records, date: date, timestamp: timestamp) {
+        let found = app.model("workout:\(date):\(timestamp ?? "")") { [date, timestamp] inp in WorkoutPage(records: inp.records, date: date, timestamp: timestamp, content: inp.content) }
+        if let w = found {
             VStack(alignment: .leading, spacing: 0) {
                 PageHeader(title: w.title, sub: w.sub)
                 HStack(spacing: 0) {
@@ -499,8 +500,11 @@ private struct WorkoutPageView: View {
     private func delete(_ w: WorkoutPage) {
         let key: String = w.key
         let old: JSONValue? = app.records[key]
-        app.write([(key: key, value: nil)])
-        app.showToast("Session deleted", undo: { [app] in app.write([(key: key, value: old)]) })
+        let writes = HealthMerge.deleting(key, records: app.records)
+        // Undo puts the session back and forgets that it went.
+        let before: [(key: String, value: JSONValue?)] = writes.map { (key: $0.key, value: $0.key == key ? old : app.records[$0.key]) }
+        app.write(writes)
+        app.showToast("Session deleted", undo: { [app] in app.write(before) })
         app.popTrack()
     }
 }
@@ -516,9 +520,9 @@ private struct LiftPageView: View {
     var body: some View {
         let theme = app.theme
         // Through the model cache, as the other pages: not built again on every redraw.
-        let l = app.model("liftpage:\(key)|\(name)") { [key, name] inp in LiftPage(day: inp.day, records: inp.records, key: key, name: name) }
+        let l = app.model("liftpage:\(key)|\(name)") { [key, name] inp in LiftPage(day: inp.day, records: inp.records, key: key, name: name, content: inp.content) }
         VStack(alignment: .leading, spacing: 0) {
-            PageHeader(title: l.title, sub: l.big == nil ? EmptyText.lift : nil)
+            PageHeader(title: l.title, sub: l.why)
             VStack(alignment: .leading, spacing: 0) { page(l, theme) }.padding(.horizontal, gutter).rise(0)
         }
     }
@@ -553,7 +557,7 @@ private struct LiftPageView: View {
                         .padding(.top, 10)
                 }
             }
-            if !l.prs.isEmpty { section("PRs", l.prs, theme).padding(.top, 20) }
+            if !l.prs.isEmpty { section("New bests", l.prs, theme).padding(.top, 20) }
             if !l.recent.isEmpty { section("Recent sessions", l.recent, theme).padding(.top, 20) }
     }
 
@@ -699,12 +703,13 @@ private struct CardioPageView: View {
 private struct LiftsPageView: View {
     @Environment(AppModel.self) private var app
     @State private var query = ""
+    @State private var showAll = false
 
     var body: some View {
         let theme = app.theme
         // Built once per change to the records, not on every key typed in the search.
         let idx = app.model("liftindex") { inp in LiftIndex(records: inp.records, content: inp.content) }
-        let rows = query.trimmingCharacters(in: .whitespaces).isEmpty ? Array(idx.rows.prefix(LiftIndex.max)) : idx.search(query)
+        let rows = query.trimmingCharacters(in: .whitespaces).isEmpty ? (showAll ? idx.rows : Array(idx.rows.prefix(LiftIndex.max))) : idx.search(query)
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: "Lifts", sub: nil)
             VStack(spacing: 0) {
@@ -725,9 +730,13 @@ private struct LiftsPageView: View {
                             Spacer()
                             Text(r.sub.uppercased()).kicker()
                         }
-                        .foregroundStyle(theme.ink).frame(height: 39).contentShape(Rectangle())
+                        .foregroundStyle(theme.ink).frame(minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.studio)
+                }
+                if !showAll, query.trimmingCharacters(in: .whitespaces).isEmpty, idx.rows.count > LiftIndex.max {
+                    OutlinePill(title: "Show all \(idx.rows.count)", theme: theme) { showAll = true }
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 16)
                 }
             }
             .padding(.horizontal, gutter).rise(0)

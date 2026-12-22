@@ -40,15 +40,17 @@ struct DaySeg: View {
     @Environment(AppModel.self) private var app
     let theme: Theme
     @Binding var week: Bool
+    /// What the first half is called: a chart by the day is not "Today".
+    var day = "Today"
     var body: some View {
         let edge = theme.ink
         HStack(spacing: 0) {
-            ForEach(["Today", "Week"], id: \.self) { w in
+            ForEach([day, "Week"], id: \.self) { w in
                 let on = (w == "Week") == week
                 Button { week = (w == "Week"); app.markFresh() } label: {
                     Text(w.uppercased()).studio(10, 500, tracking: 1)
                         .foregroundStyle(on ? theme.paper : theme.ink)
-                        .frame(width: w == "Today" ? 57 : 51, height: 20)
+                        .frame(width: w == "Week" ? 51 : 57, height: 20)
                         .background(Capsule().fill(on ? edge : .clear))
                         // A 44 pt tall target round the 20 pt pill.
                         .padding(.vertical, 12).contentShape(Rectangle()).padding(.vertical, -12)
@@ -62,7 +64,7 @@ struct DaySeg: View {
         .overlay(Capsule().strokeBorder(edge, lineWidth: 1))
         .dynamicTypeSize(.large)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Today or week")
+        .accessibilityLabel("\(day) or week")
     }
 }
 

@@ -362,7 +362,7 @@ public enum Signal {
         return max(lastNightMinZ, min(lastNightMaxZ, (h - need) / lastNightScaleH))
     }
     /// sleepDebtOf: `hrs` newest first.
-    static func sleepDebt(_ hrs: [Double?], _ need: Double) -> (debt: Double, n: Int, z: Double)? {
+    public static func sleepDebt(_ hrs: [Double?], _ need: Double) -> (debt: Double, n: Int, z: Double)? {
         var wSum = 0.0
         for i in 0..<debtDays { wSum += pow(debtDecay, Double(i)) }
         let scale = Double(debtDays) / wSum

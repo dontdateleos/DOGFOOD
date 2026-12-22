@@ -275,8 +275,27 @@ public struct Pillars {
             if let b = records.object(k)?.number("bodyFat"), b > 0 { vals.append(b) }
         }
         if vals.count >= 3 { return JS.round(JS.median(vals)! * 10) / 10 }
-        guard let k = records.keys(prefix: "bodymetrics:").filter({ String($0.dropFirst(12)) <= d }).last else { return nil }
-        return records.object(k)?.number("bodyFat")
+        // The latest reading there is: a day with only a weigh-in has none.
+        for k in records.keys(prefix: "bodymetrics:").reversed() where String(k.dropFirst(12)) <= d {
+            if let b = records.object(k)?.number("bodyFat"), b > 0 { return b }
+        }
+        return nil
+    }
+    /// Hours of sleep owed on each night with hours, as Charge counts them (Signal.sleepDebt): two
+    /// weeks, the recent nights more, half paid back by a long one, a night not recorded taken as
+    /// your usual.
+    static func sleepDebts(_ nights: [String: Double], need: Double) -> [(date: String, hours: Double)] {
+        let dates = nights.keys.sorted()
+        guard let first = dates.first, let last = dates.last else { return [] }
+        let usual = JS.median(dates.filter { $0 > Day.shift(last, -60) }.compactMap { nights[$0] }) ?? need
+        return dates.map { d in
+            let hrs: [Double?] = (0..<Signal.debtDays).map { i in
+                let at = Day.shift(d, -i)
+                return nights[at] ?? (at > first ? usual : nil)
+            }
+            let owed = Signal.sleepDebt(hrs, need)?.debt ?? 0
+            return (d, JS.round(max(0, owed) * 10) / 10)
+        }
     }
     public var sex: String { records.string("settings:strengthStandardSex") == "female" ? "female" : "male" }
     /// fuelBodyFacts: sex, the latest height, and age from the birth year.
