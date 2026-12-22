@@ -165,10 +165,10 @@ struct StudioSplashView: View {
 
 extension StudioArt.Head {
     /// The head in its 512 box: the outline in its ink, then the eyes (a wide eye is a bar, the rest dots).
-    func draw(_ c: inout GraphicsContext, eye: Color, eyeScale: Double = 1, overprint: Bool) {
+    func draw(_ c: inout GraphicsContext, eye: Color, eyeScale: Double = 1, overprint: Bool, ink: Color? = nil) {
         var h = c
         if overprint { h.blendMode = .multiply }
-        h.fill(outline, with: .color(Color(hex: colour)))
+        h.fill(outline, with: .color(ink ?? Color(hex: colour)))
         for r in eyes {
             let wide = r.width > 1.6 * r.height
             let box = wide ? r : CGRect(x: r.midX - max(r.width, r.height) / 2, y: r.midY - max(r.width, r.height) / 2,
@@ -186,9 +186,9 @@ private final class SplashClockBox {
     func tick(_ date: Date) -> Double { clock.tick(nowMs: date.timeIntervalSinceReferenceDate * 1000) }
 }
 
-/// The studio's crest: the three heads behind a shield that carries the year, in a 400 x 520 box.
-/// On a white page the shield is the studio's ink and the heads overprint; on a black one the shield
-/// takes the page's ink (cream) so it stands out.
+/// The studio's crest: the three heads behind a shield that carries the year, in a 400 x 520 box,
+/// all in one ink with orange eyes (the owner's call, 2026-12-22): the studio's ink on a white page,
+/// the page's ink (cream) on a black one so it stands out.
 struct StudioCrest: View {
     let theme: Theme
     private static let places: [CGPoint] = [CGPoint(x: -10, y: 78), CGPoint(x: 98, y: -6), CGPoint(x: 206, y: 62)]
@@ -198,14 +198,14 @@ struct StudioCrest: View {
             let k = size.width / 400
             var g = gc
             g.scaleBy(x: k, y: k)
-            let dark = theme.mode == .black
+            let one = theme.mode == .black ? theme.ink : Color(hex: StudioArt.ink)
             for (i, head) in StudioArt.heads.enumerated() where i < Self.places.count {
                 var c = g
                 c.translateBy(x: Self.places[i].x, y: Self.places[i].y)
                 c.scaleBy(x: 0.44, y: 0.44)
-                head.draw(&c, eye: theme.paper, overprint: !dark)
+                head.draw(&c, eye: Color(hex: StudioArt.heads[0].colour), overprint: false, ink: one)
             }
-            g.fill(StudioArt.shield, with: .color(dark ? theme.ink : Color(hex: StudioArt.ink)))
+            g.fill(StudioArt.shield, with: .color(one))
             var a = g
             a.translateBy(x: 200, y: 330)
             a.scaleBy(x: 0.46, y: 0.46)
