@@ -7,7 +7,7 @@ import StoreCore
 /* Two sessions on one day, against spec/golden-slots.json: the made-up sample with an upper-body
    lift added in today's evening slot. Each case changes a few records on top of the sample, then
    asks which session each way in finds (findLoggedSession, todaysBlockAnySlot, freeSlotOn, the
-   floating button and the strip), or opens one slot in the log sheet and saves it, and must write
+   floating button), or opens one slot in the log sheet and saves it, and must write
    exactly what the old app wrote. The web's answers come from the running app (tools/spec-cases.js
    via tools/spec-dump.mjs), never by hand. */
 final class SlotTests: XCTestCase {
@@ -57,13 +57,10 @@ final class SlotTests: XCTestCase {
         let card = Self.today(r, type: "strength")
         XCTAssertEqual(card.block != nil ? card.slot : nil, s(w["typeSlot"]), "\(name) getTodaysBlockAndSlotForType", file: file, line: line)
         XCTAssertEqual(Today.freeSlot(r, date: Self.T), s(w["freeSlot"]), "\(name) freeSlotOn", file: file, line: line)
-        XCTAssertEqual(card.fabSlot, s(w["anySlot"]) ?? s(w["freeSlot"]), "\(name) the floating button's slot", file: file, line: line)
+        XCTAssertEqual(card.slot, s(w["anySlot"]) ?? s(w["freeSlot"]), "\(name) the floating button's slot", file: file, line: line)
         let fab = w.object("fab")!
         XCTAssertEqual(TrainMore.fabWord(card), fab.string("word"), "\(name) fab word", file: file, line: line)
         XCTAssertEqual(TrainMore.holdArmed(card), fab.bool("armed"), "\(name) hold armed", file: file, line: line)
-        // The strip only shows once logging has started or a lift is saved; before that the web's
-        // (hidden) strip reads "Swipe down to log workout".
-        XCTAssertEqual(TrainMore.strip(card) ?? "Swipe down to log workout", w.string("strip"), "\(name) strip", file: file, line: line)
         // The log sheet opened on each slot edits that slot's own session.
         for sl in ["am", "pm"] where r.object("weekplan:\(Self.T):\(sl)")?.string("type") == "strength" {
             XCTAssertEqual(Self.today(r, slot: sl).loggedKey, s(f[sl]), "\(name) sheet on \(sl)", file: file, line: line)
@@ -121,7 +118,7 @@ final class SlotTests: XCTestCase {
         let c = Self.cases("hold to log"), r = Self.records(c)
         let card = Self.today(r)
         XCTAssertTrue(TrainMore.holdArmed(card))
-        let t = Self.today(r, slot: TrainMore.fabTarget(card)!.slot)
+        let t = Self.today(r, slot: card.slot)
         let want = c.object("writes")!
         let ms = want.first { $0.key.hasPrefix("training:") }?.value.string.flatMap { try? JSONParser.parse($0).object?.number("morningScore") }
         checkWrites(LogSheet(t).saveRecords(nowMs: Self.nowMs, morningScore: ms), over: r, want: Self.now(want, reps: ["Back Squat": 6]), "hold to log")

@@ -155,7 +155,7 @@ struct OutlinePill: View {
                 .padding(.horizontal, pad).frame(height: 42)
                 .background(Capsule().fill(fill))
                 .overlay(Capsule().strokeBorder(edge, lineWidth: 1))
-                .contentShape(Capsule())
+                .tapArea(1)
         }
         .buttonStyle(.studioPill)
         .accessibilityLabel(title)

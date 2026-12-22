@@ -135,6 +135,14 @@ public struct CardioLog: Equatable {
     let kg: Double
     /// The saved session this writes back to, and what it held.
     public private(set) var editKey: String?
+    /// Opened from Progress to correct that one session: another machine corrects it. From Train,
+    /// another machine is another session.
+    let correcting: Bool
+    /// The warm-up, main and cool-down as filled in, to tell what was typed since.
+    var filled: [String] = []
+    let draftKey: String
+    /// Everything filled in, to tell a change that is worth keeping.
+    public var typed: [String] { [machine, warm, main, cool, level, effort, distance, kcalText, notes] }
     public private(set) var last: JSONObject?
     let past: [JSONObject]
     let records: RecordBag
@@ -142,33 +150,78 @@ public struct CardioLog: Equatable {
 
     public var kind: CardioKind { .of(machine) }
 
-    /// `machine` nil: the session being edited, the day's last one logged, else the machine used last.
+    /// `machine` nil: the session being edited, the one left half filled in, the day's last one
+    /// logged, else the machine used last.
     public init(_ t: Today, machine: String? = nil) {
         date = t.day.today; slot = t.slot; records = t.records
         units = Units(t.records); kg = HealthWorkout.weight(t.records, today: t.day.today)
         past = Cardio.all(t.records, upTo: t.day.today)
         warm = ""; main = ""; cool = ""; level = ""; effort = "steady"; distance = ""; kcalText = ""; notes = ""
         self.machine = "stairs"; editKey = nil
+        correcting = t.editKey != nil; draftKey = t.draftKey
+        if !correcting, let f = t.records.object(t.draftKey)?.object("form"), f.string("kind") == "cardio",
+           let m = f.string("machine"), machine == nil || machine == m {
+            start(m)
+            editKey = f.string("editKey").flatMap { t.records.object($0) != nil ? $0 : nil }
+            last = lastOne(m)
+            func box(_ k: String) -> String { f.string(k) ?? "" }
+            warm = box("warm"); main = box("main"); cool = box("cool"); level = box("level"); effort = f.string("effort") ?? "steady"
+            distance = box("distance"); kcalText = box("kcal"); notes = box("notes")
+            filled = f.strings("filled") ?? filled
+            return
+        }
         let today = Cardio.logged(t.records, on: t.day.today)
         let again = machine.map { m in today.last { CardioKind.of($0.sn.string("machine")).key == m } } ?? today.last
         if let k = t.editKey ?? again?.key, let s = t.records.object(k), isCardio(s) {
             self.machine = CardioKind.of(s.string("machine")).key
             editKey = k; last = nil
             fill(s, whole: true)
+            filled = [warm, main, cool]
         } else { start(machine ?? past.last.map { CardioKind.of($0.string("machine")).key } ?? "stairs") }
     }
 
-    /// Another machine: its boxes as you last did it, so a usual session is one tap to save. The
-    /// session already saved today on it is opened again.
+    /// Another machine: the session already saved today on it, else a new one, its boxes as you last
+    /// did it (minutes already typed stay). The session that was open is left as it was saved.
     public mutating func pick(_ m: String) {
         guard m != machine else { return }
-        if editKey != nil { machine = m; last = lastOne(m); return }   // a correction keeps its numbers
+        if correcting { machine = m; last = lastOne(m); return }   // a correction keeps its numbers
+        let typed = [warm, main, cool], old = filled
+        editKey = nil
+        if let k = Cardio.logged(records, on: date).last(where: { CardioKind.of($0.sn.string("machine")).key == m })?.key, let s = records.object(k) {
+            machine = m; editKey = k; last = nil
+            fill(s, whole: true); filled = [warm, main, cool]
+            return
+        }
         start(m)
+        if old.count == 3 {
+            if typed[0] != old[0] { warm = typed[0] }
+            if typed[1] != old[1] { main = typed[1] }
+            if typed[2] != old[2] { cool = typed[2] }
+        }
+    }
+    /// The same machine a second time today: a new session beside the saved one.
+    public var canStartAnother: Bool { editKey != nil && !correcting }
+    public mutating func another() {
+        guard canStartAnother else { return }
+        editKey = nil; notes = ""
+        start(machine)
     }
     mutating func start(_ m: String) {
         machine = CardioKind.of(m).key
         last = lastOne(machine)
         if let l = last { fill(l, whole: false) } else { warm = "5"; main = "20"; cool = "5"; level = ""; effort = "steady"; distance = ""; kcalText = "" }
+        filled = [warm, main, cool]
+    }
+
+    /// The form as it stands, kept until it is saved. A correction keeps no draft.
+    public func draftRecords(nowMs: Double, records: RecordBag) -> [RecordWrite] {
+        guard !correcting else { return [] }
+        var f = JSONObject([("kind", .string("cardio")), ("machine", .string(machine)), ("warm", .string(warm)), ("main", .string(main)), ("cool", .string(cool)),
+                            ("level", .string(level)), ("effort", .string(effort)), ("distance", .string(distance)), ("kcal", .string(kcalText)), ("notes", .string(notes)),
+                            ("filled", .array(filled.map { .string($0) }))])
+        if let k = editKey { f["editKey"] = .string(k) }
+        return [(draftKey, .object(JSONObject([("rows", .array([])), ("runMin", .string("")),
+                                               ("form", .object(FormDraft.start(f, key: draftKey, records: records, begun: true, nowMs: nowMs)))])))]
     }
     func lastOne(_ m: String) -> JSONObject? {
         past.last { CardioKind.of($0.string("machine")).key == m && $0.number("timestamp") != editKey.flatMap { records.object($0)?.number("timestamp") } }
@@ -227,6 +280,7 @@ public struct CardioLog: Equatable {
         let key = editKey ?? "training:\(date):\(JS.str(ts))"
         var out: [RecordWrite] = [(key, .object(s))]
         if old == nil || records.object("sessionSummary:\(date)")?.number("timestamp") == ts { out.append(("sessionSummary:\(date)", .object(s))) }
+        if !correcting, records[draftKey] != nil { out.append((draftKey, nil)) }
         return FormSave(writes: out, toast: old != nil ? "\(kind.label) updated" : "Saved & logged", isError: false, logged: true)
     }
     public static func == (a: CardioLog, b: CardioLog) -> Bool {

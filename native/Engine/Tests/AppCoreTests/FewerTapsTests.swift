@@ -198,6 +198,8 @@ final class FewerTapsTests: XCTestCase {
         XCTAssertTrue(saved.logged)
         let session = try XCTUnwrap(saved.writes.first { $0.key.hasPrefix("training:") }?.value?.object)
         XCTAssertEqual(session.objects("stretches")?.first?.string("skill"), "pike")
-        XCTAssertEqual(session.number("totalHoldSeconds"), 60)
+        // The one tick is all the sets asked for (the web counted one).
+        XCTAssertEqual(session.objects("stretches")?.first?.number("sets"), row.number("sets"))
+        XCTAssertEqual(session.number("totalHoldSeconds"), 60 * (row.number("sets") ?? 0))
     }
 }

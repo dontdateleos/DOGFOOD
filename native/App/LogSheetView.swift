@@ -132,9 +132,12 @@ struct LogSheetView: View {
         .onChange(of: runLog.map { [$0.distance, $0.runType, $0.notes] }) { old, _ in
             if old != nil, runLog != nil { draftSoon(minutesTyped: false) }
         }
-        .onChange(of: stretchLog.map { $0.rows.map { "\($0.name)|\($0.area)|\($0.sets)|\($0.value)" } }) { old, new in
-            // A typed change to a row (not a tick, an added or a removed row).
-            if let old, let new, old.count == new.count, old != new, stretchLog != nil { draftSoon(minutesTyped: false) }
+        // Any change to a stretch row, a tick too, and to the cardio form: the whole form is kept.
+        .onChange(of: stretchLog?.rows) { old, new in
+            if old != nil, new != nil { draftSoon(minutesTyped: false) }
+        }
+        .onChange(of: cardioLog?.typed) { old, new in
+            if old != nil, new != nil { draftSoon(minutesTyped: false) }
         }
         .onDisappear {
             flushDraft()
@@ -177,8 +180,13 @@ struct LogSheetView: View {
                                 .bandTop(theme.band(.train), paper: theme.paper, inset: geo.safeAreaInsets.top)
                                 .padding(.bottom, 20)
                             if runLog != nil, let b = Binding($runLog) {
-                                Rule(theme: theme).padding(.horizontal, gutter).padding(.top, 22)
-                                RunLogPanel(theme: theme, log: b)
+                                // The run's own warm-up and cooldown, as the lifts have theirs.
+                                let own: Bool = isToday && !isEditing && (s.warmup != nil || s.cooldown != nil)
+                                if own { stages(s, theme).padding(.top, 19) }
+                                else { Rule(theme: theme).padding(.horizontal, gutter).padding(.top, 22) }
+                                if own, app.logStage == .warmup, let w = s.warmup { prep(w, theme, list: "warmup") }
+                                else if own, app.logStage == .cooldown, let c = s.cooldown { prep(c, theme, list: "cooldown") }
+                                else { RunLogPanel(theme: theme, log: b) }
                             } else if cardioLog != nil, let b = Binding($cardioLog) {
                                 Rule(theme: theme).padding(.horizontal, gutter).padding(.top, 22)
                                 CardioLogPanel(theme: theme, log: b)
@@ -237,17 +245,26 @@ struct LogSheetView: View {
     @ViewBuilder private func bars(_ s: LogSheet, _ theme: Theme) -> some View {
                     // The paper behind the bar, so rows scrolling under it never show round it.
                     if hasBar(s), !(cards && app.logStage == .lifts) { BottomScrim(theme: theme, height: 150) }
-                    if let r = runLog {
+                    if runLog != nil, app.logStage != .lifts {
+                        // The run's warm-up or cooldown: its Save waits on the form.
+                        EmptyView()
+                    } else if let r = runLog {
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
-                            FormBar(theme: theme, title: "Run", line: r.barLine(clock: elapsed()), button: "Save run") { saveForm(r.save(nowMs: nowMs)) }
+                            FormBar(theme: theme, title: "Run", line: r.barLine(clock: isToday ? elapsed() : nil), button: isAhead ? "Save plan" : "Save run") { saveForm(r.save(nowMs: nowMs, planOnly: isAhead)) }
                         }
                         .padding(.bottom, 22).padding(.horizontal, gutter)
                     } else if let c = cardioLog {
-                        FormBar(theme: theme, title: c.kind.label, line: c.barLine(), button: "Save") { saveForm(c.save(nowMs: nowMs)) }
+                        FormBar(theme: theme, title: c.kind.label, line: c.barLine(), button: "Save") {
+                            // A machine has no place in the plan: it is logged on its day.
+                            if isAhead { note = "Log this on the day"; Haptics.play(.warning) } else { saveForm(c.save(nowMs: nowMs)) }
+                        }
                             .padding(.bottom, 22).padding(.horizontal, gutter)
                     } else if let st = stretchLog {
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
-                            if let b = st.bar(clock: elapsed()) {
+                            if isAhead {
+                                let n: Int = st.rows.count
+                                FormBar(theme: theme, title: "Mobility", line: "\(n) stretch\(n == 1 ? "" : "es")", button: "Save plan") { flow.mode = .idle; saveForm(st.save(nowMs: nowMs, planOnly: true)) }
+                            } else if let b = st.bar(clock: isToday ? elapsed() : nil) {
                                 FormBar(theme: theme, title: b.title, line: b.line, button: "Save") { flow.mode = .idle; saveForm(st.save(nowMs: nowMs)) }
                             }
                         }
@@ -314,7 +331,7 @@ struct LogSheetView: View {
                 } else if let r = removedStretch {
                     ToastPill(text: "\(r.row.displayName) removed", theme: theme) {
                         Button {
-                            if var st = stretchLog { st.rows.insert(r.row, at: min(r.at, st.rows.count)); stretchLog = st }
+                            if var st = stretchLog { let at = min(r.at, st.rows.count); st.rows.insert(r.row, at: at); flow.rowInserted(at); stretchLog = st }
                             removedStretch = nil
                         } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper).padding(14).contentShape(Rectangle()).padding(-14) }
                         .buttonStyle(.studio)
@@ -363,7 +380,7 @@ struct LogSheetView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
                 RoundIconButton(kind: .back, theme: theme) { app.logOpen = false }
-                    .padding(.leading, 13).padding(.top, 11)
+                    .padding(.leading, 14).padding(.top, 12)
                 Spacer()
                 // #pickInjury: the sheet goes down (the session stays on the bar, its draft kept), then Log an injury comes up.
                 Button {
@@ -380,22 +397,23 @@ struct LogSheetView: View {
                 }
                 .buttonStyle(.studio)
             }
-            .frame(height: 54, alignment: .top)
-            Text(headTitle(s)).studio(46, 300, tracking: -0.92).foregroundStyle(theme.ink).padding(.leading, gutter)
-                .accessibilityAddTraits(.isHeader)
+            // The title as every page has it (BigPageTop's height, then BigPageTitle).
+            .frame(height: 58, alignment: .top)
+            BigPageTitle(theme: theme, title: headTitle(s)).padding(.bottom, 4)
             if isEditing {
                 // A saved session corrected: no clock, the day it was.
                 Text(editLine).studio(14, 500, tracking: 0.56).foregroundStyle(theme.dim)
                     .padding(.leading, gutter)
             } else {
             HStack(spacing: 9) {
-                BreathingDot(color: theme.ink).accessibilityHidden(true)
-                TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    Text(elapsed()).studio(14, 500, tracking: 0.56).foregroundStyle(theme.dim)
-                }
-                // Another day's session says which day (the old app's date row).
-                if let d = app.logDate, d != app.day.today {
-                    Text("\u{00B7} " + ProgramMore.dateWords(d, today: app.day.today)).studio(14, 500, tracking: 0.56).foregroundStyle(theme.dim)
+                // The clock until a time is typed; another day's session says which day instead.
+                if isToday, runLog?.mins == nil {
+                    BreathingDot(color: theme.ink).accessibilityHidden(true)
+                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                        Text(elapsed()).studio(14, 500, tracking: 0.56).foregroundStyle(theme.dim)
+                    }
+                } else {
+                    Text(ProgramMore.dateWords(app.logDate ?? app.day.today, today: app.day.today)).studio(14, 500, tracking: 0.56).foregroundStyle(theme.dim)
                 }
             }
             .padding(.leading, gutter).padding(.top, 0)
@@ -439,8 +457,8 @@ struct LogSheetView: View {
         if let k = clockKey, app.logOpenedAt[k] == nil { app.logOpenedAt[k] = app.clock.now }
         runLog = t.sessionType == "run" ? RunLog(t) : nil
         stretchLog = t.sessionType == "mobility" ? StretchLog(t) : nil
-        cardioLog = nil
-        if t.sessionType == "strength", app.logStage != .lifts { app.logStage = .lifts }
+        cardioLog = t.sessionType == "cardio" ? CardioLog(t) : nil
+        if t.sessionType != "strength" || app.logStage != .lifts { app.logStage = .lifts }
         Haptics.play(.tick)
     }
 
@@ -450,6 +468,9 @@ struct LogSheetView: View {
         let key: String = "logdraft:\(s.today.day.today):\(s.today.slot)"
         if app.records[key] != nil { app.write([(key: key, value: nil)]) }
     }
+    /// The sheet is on today, or on a day still ahead (its Save keeps the plan alone).
+    private var isToday: Bool { (app.logDate ?? app.day.today) == app.day.today }
+    private var isAhead: Bool { !isEditing && (app.logDate ?? app.day.today) > app.day.today }
     /// Correcting a saved session (Progress' Edit).
     private var isEditing: Bool { app.logEditKey != nil }
     /// "Editing · 15 Jun"
@@ -474,7 +495,7 @@ struct LogSheetView: View {
     }
 
     private func stages(_ s: LogSheet, _ theme: Theme) -> some View {
-        let list: [(AppModel.LogStage, String)] = [(.warmup, s.warmup.map { _ in "Warm-up" + (isPrepDone("warmup") ? " ✓" : "") }), (.lifts, "Lifts"),
+        let list: [(AppModel.LogStage, String)] = [(.warmup, s.warmup.map { _ in "Warm-up" + (isPrepDone("warmup") ? " ✓" : "") }), (.lifts, runLog != nil ? "Run" : "Lifts"),
                                                     (.cooldown, s.cooldown.map { _ in "Cooldown" + (isPrepDone("cooldown") ? " ✓" : "") })]
             .compactMap { st, t in t.map { (st, $0) } }
         let labels: [String] = list.map { $0.1 }
@@ -639,7 +660,7 @@ struct LogSheetView: View {
             .overlay(alignment: .bottom) { Rule(theme: theme) }
             .padding(.top, 30)
             restRow(theme).padding(.top, 24)
-            PillButton(title: "Save", theme: theme, size: .wide) { save() }
+            PillButton(title: isAhead ? "Save plan" : "Save", theme: theme, size: .wide) { save() }
                 .padding(.top, 28)
         }
         .padding(.horizontal, gutter)
@@ -1003,7 +1024,8 @@ struct LogSheetView: View {
     }
     /// Whether a bar floats at the bottom (the run's, the stretch session's, Log set or Finish).
     private func hasBar(_ s: LogSheet) -> Bool {
-        if runLog != nil || stretchLog != nil || cardioLog != nil { return true }
+        if stretchLog != nil || cardioLog != nil { return true }
+        if runLog != nil { return app.logStage == .lifts }
         return app.logStage == .lifts && (barSet(s) != nil || s.totalSets > 0)
     }
 
@@ -1060,7 +1082,7 @@ struct LogSheetView: View {
     }
     private func finishWords(_ s: LogSheet) -> String {
         let n: String = "\(s.doneSets) OF \(s.totalSets)"
-        let lead: String = isEditing ? "SAVE CHANGES" : "FINISH"
+        let lead: String = isEditing ? "SAVE CHANGES" : isAhead ? "SAVE PLAN" : "FINISH"
         return lead + " \u{00B7} " + n
     }
 
@@ -1234,7 +1256,8 @@ struct LogSheetView: View {
         guard let typed = draftMinutes else { return }
         draftTask?.cancel(); draftTask = nil; draftMinutes = nil
         if let r = runLog { app.write(r.draftRecords(nowMs: nowMs, records: app.records, minutesTyped: typed)) }
-        else if let st = stretchLog { app.write(st.draftRecords()) }
+        else if let st = stretchLog { app.write(st.draftRecords(nowMs: nowMs, records: app.records)) }
+        else if let c = cardioLog { app.write(c.draftRecords(nowMs: nowMs, records: app.records)) }
     }
     /// Saved: nothing pending is written after the save.
     private func dropPendingDraft() { draftTask?.cancel(); draftTask = nil; draftMinutes = nil }
@@ -1247,16 +1270,22 @@ struct LogSheetView: View {
     /// sheet goes, and a logged session gets the Session done page.
     private func saveForm(_ r: FormSave) {
         if r.isError { note = r.toast; Haptics.play(.warning); return }
+        let dayWas: String = app.logDate ?? app.day.today
+        let kind: String = runLog != nil ? "run" : cardioLog != nil ? "cardio" : "mobility"
         dropPendingDraft()
-        let editing: Bool = isEditing
+        let editing: Bool = isEditing, here: Bool = isToday
         app.write(r.writes)
         app.logOpen = false
         if editing { app.showToast(r.toast); return }
-        endSessionClock()
-        LiveSession.end()
-        app.showToast(r.toast)
+        // Another day's session leaves today's clock and rest alone, and is said in a line, not
+        // with today's Session done page.
+        if here { endSessionClock(); LiveSession.end() }
+        app.showToast(r.logged && !here ? "Saved to " + ProgramMore.dateWords(dayWas, today: app.day.today) : r.toast)
         if r.logged {
-            app.showSessionDone()
+            if here {
+                app.trainAfterSave(kind)
+                app.showSessionDone(r.writes.first { $0.key.hasPrefix("training:") }?.key)
+            }
             if let monday = TrainWeek.weekDone(day: app.day, records: app.records) {
                 app.celebrateOnce(Celebration.weekKey(monday: monday), say: "Every planned session done this week")
             }
@@ -1273,13 +1302,26 @@ struct LogSheetView: View {
         guard let s = sheet else { return }
         let sr = app.readings.sr
         let editing: Bool = isEditing
-        app.write(s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: sr.available ? sr.shown : nil, live: app.records))
+        let writes = s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: sr.available ? sr.shown : nil, live: app.records)
+        if isAhead {
+            // A day still ahead: its plan, and nothing logged.
+            let d: String = s.today.day.today
+            app.write(writes.filter { $0.key.hasPrefix("weekplan:\(d):") || $0.key == "planned_session:\(d)" || $0.key.hasPrefix("logdraft:\(d):") || $0.key == "logging:\(d)" })
+            app.logOpen = false
+            app.showToast("Plan saved")
+            return
+        }
+        let here: Bool = isToday, dayWas: String = app.logDate ?? app.day.today
+        app.write(writes)
         app.logOpen = false
         // A correction: back to the session's page, which reads the record again.
         if editing { app.showToast("Session updated"); return }
-        endSessionClock()
-        LiveSession.end()
-        app.showSessionDone()
+        if here {
+            endSessionClock()
+            LiveSession.end()
+            app.trainAfterSave("strength")
+            app.showSessionDone(writes.first { $0.key.hasPrefix("training:") }?.key)
+        } else { app.showToast("Saved to " + ProgramMore.dateWords(dayWas, today: app.day.today)) }
         // CELEBRATE: the last planned session of the week, once a week.
         if let monday = TrainWeek.weekDone(day: app.day, records: app.records) {
             app.celebrateOnce(Celebration.weekKey(monday: monday), say: "Every planned session done this week")

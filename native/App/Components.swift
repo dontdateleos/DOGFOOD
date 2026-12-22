@@ -132,9 +132,17 @@ struct PillButton: View {
                 .frame(maxWidth: maxWidth)
                 .frame(height: size.height)
                 .background(Capsule().fill(theme.pill).aboveLines())
+                .tapArea(max(0, (44 - size.height) / 2))
         }
         .buttonStyle(.studioPill)
         .accessibilityLabel(title)
+    }
+}
+
+extension View {
+    /// More room for the finger above and below, without changing the layout (inside a button's label).
+    func tapArea(_ extra: CGFloat) -> some View {
+        padding(.vertical, extra).contentShape(Rectangle()).padding(.vertical, -extra)
     }
 }
 
@@ -204,7 +212,7 @@ struct ChipLabel: View {
             .padding(.horizontal, pad).frame(maxWidth: maxW).frame(height: 36)
             .background(Capsule().fill(back))
             .overlay(Capsule().strokeBorder(edge, lineWidth: edgeWidth))
-            .contentShape(Capsule())
+            .tapArea(4)
     }
 }
 

@@ -11,8 +11,8 @@ public struct TrainScreen: Equatable {
         public var name: String, dose: String, sub: String?
     }
     public struct Line: Equatable {
-        /// One tick per set; `tall` starts each exercise.
-        public var tall: [Bool]
+        /// One tick per set.
+        public var ticks: Int
         public var left: String, right: String
     }
 
@@ -37,7 +37,7 @@ public struct TrainScreen: Equatable {
         title = t.title
         let empty = t.block == nil
         let done = t.anyLoggedKey != nil
-        let resume = !done && !empty ? t.startedAtMs.map { t.day.clock($0) } : nil
+        let resume = !done && !empty ? t.underWayAtMs.map { t.day.clock($0) } : nil
         state = done ? .done : resume != nil ? .inProgress : empty ? .empty : .planned
         label = done ? "Today \u{00B7} done" : resume != nil ? "Today \u{00B7} in progress"
             : empty ? "Today \u{00B7} nothing planned" : "Today\u{2019}s session"
@@ -51,9 +51,8 @@ public struct TrainScreen: Equatable {
         if state == .planned, let m = mins {
             bigMinutes = m
             let ex = t.plannedExercises
-            var tall: [Bool] = []
-            for e in ex { let k = max(1, min(10, Int(e.number("sets") ?? 1))); for q in 0..<k where tall.count < 80 { tall.append(q == 0) } }
-            line = ex.isEmpty ? nil : Line(tall: tall, left: "\(ex.count) exercise\(ex.count == 1 ? "" : "s")", right: "\(tall.count) set\(tall.count == 1 ? "" : "s")")
+            let n = min(80, ex.reduce(0) { $0 + max(1, min(10, Int($1.number("sets") ?? 1))) })
+            line = ex.isEmpty ? nil : Line(ticks: n, left: "\(ex.count) exercise\(ex.count == 1 ? "" : "s")", right: "\(n) set\(n == 1 ? "" : "s")")
         }
         switch state {
         case .done: caption = "Saved. Nice work."; button = "Edit"
@@ -82,13 +81,41 @@ public struct TrainScreen: Equatable {
                     let tw = u.liftKg(tw0)
                     let arr = s.pg.action == "add_weight" ? " \u{2191}" : s.pg.action == "reset" ? " \u{2193}" : ""
                     let dl = lastW.map { u.lb ? JS.round((u.shownWeight(tw) - u.shownWeight($0)) * 10) / 10 : JS.round((tw - $0) * 100) / 100 }
-                    let tail = s.injuryLighter ? " \u{00B7} lighter for injury"
+                    let tail = e.number("todayKg") != nil ? " \u{00B7} today only" : s.injuryLighter ? " \u{00B7} lighter for injury"
                         : dl == nil ? "" : dl == 0 ? " \u{00B7} same as last" : " \u{00B7} \(dl! > 0 ? "+" : "\u{2212}")\(JS.str(abs(dl!))) vs last"
                     sub = "\(u.lb ? u.weight(tw) : JS.str(tw) + " kg")\(arr)\(tail)"
                 } else if s.pg.bodyweight { sub = "Bodyweight" }
                 else if let l = lastW { sub = u.text("last \(JS.str(l)) kg") }
                 rows.append(Row(name: e.string("name") ?? "", dose: dose, sub: sub))
             }
+        } else if let b = t.block, state != .done, b.string("type") == "run" {
+            rows = Self.runRows(t.details, Units(t.records))
+        } else if let b = t.block, state != .done, b.string("type") == "mobility" {
+            let all = (t.details.objects("stretches") ?? []).filter { !($0.string("name") ?? "").isEmpty }
+            // A match brings its whole warm-up and wind-down: the first few, and how many more.
+            let shown = all.count > 8 ? 7 : all.count
+            rows = all.prefix(shown).map { Row(name: $0.string("name") ?? "", dose: Self.stretchDose($0), sub: nil) }
+            if all.count > shown { rows.append(Row(name: "\(all.count - shown) more", dose: "", sub: nil)) }
         }
+    }
+
+    /// A planned run: how far, how fast, and its efforts or strides.
+    static func runRows(_ d: JSONObject, _ u: Units) -> [Row] {
+        var out: [Row] = []
+        if let km = d.number("distanceKm"), km > 0 { out.append(Row(name: "Distance", dose: u.text("\(JS.str(km)) km"), sub: nil)) }
+        if let r = d.object("reps"), let n = r.number("n"), n > 0 {
+            let on = r.number("onSec") ?? 0
+            let each = on > 0 ? " \u{00D7} " + (on.truncatingRemainder(dividingBy: 60) == 0 ? "\(JS.str(on / 60)) min" : "\(JS.str(on)) s") : ""
+            out.append(Row(name: r.string("kind") == "hills" ? "Hills" : "Efforts", dose: JS.str(n) + each, sub: nil))
+            if let p = r.number("onPace"), p > 0 { out.append(Row(name: "Effort pace", dose: u.text(HealthMerge.pace(1, p)), sub: nil)) }
+        } else if let p = d.number("targetPace"), p > 0 { out.append(Row(name: "Pace", dose: u.text(HealthMerge.pace(1, p)), sub: nil)) }
+        if let s = d.object("strides"), let n = s.number("n"), n > 0 { out.append(Row(name: "Strides", dose: "\(JS.str(n)) \u{00D7} \(JS.str(s.number("sec") ?? 20)) s", sub: nil)) }
+        return out
+    }
+    static func stretchDose(_ x: JSONObject) -> String {
+        let n = JS.str(max(1, x.number("sets") ?? 1)), side = x.bool("perSide") == true ? "/side" : ""
+        if let r = x.number("reps"), r > 0 { return "\(n) \u{00D7} \(JS.str(r))" + side }
+        if let h = x.number("holdSeconds"), h > 0 { return "\(n) \u{00D7} \(JS.str(h)) s" + side }
+        return ""
     }
 }

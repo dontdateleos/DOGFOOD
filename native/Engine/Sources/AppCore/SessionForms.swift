@@ -16,6 +16,20 @@ public struct FormSave {
     public var logged: Bool
 }
 
+/// A form's draft: the whole form under "form", with when it was begun (kept from the first).
+enum FormDraft {
+    static func start(_ form: JSONObject, key: String, records: RecordBag, begun: Bool, nowMs: Double) -> JSONObject {
+        var f = form
+        if begun { f["at"] = .number(JSONNumber(records.object(key)?.object("form")?.number("at") ?? nowMs)) }
+        return f
+    }
+    /// A day still ahead: its plan, and nothing logged.
+    static func planned(_ plan: [RecordWrite], _ t: Today) -> FormSave {
+        guard !plan.isEmpty else { return FormSave(writes: [], toast: "Both sessions that day are planned. Edit one of them", isError: true, logged: false) }
+        return FormSave(writes: LogSheet.withMirrors(plan, records: t.records) + [LogSheet.startClear(t.records, date: t.day.today, slot: t.slot), (t.draftKey, nil)], toast: "Plan saved", isError: false, logged: false)
+    }
+}
+
 // MARK: a run
 
 public struct RunLog {
@@ -55,17 +69,25 @@ public struct RunLog {
             if let v = s.number("durationMin") { minutes = JS.str(v) }
             if let n = s.string("notes") { notes = n }
         }
-        // Then the draft (applyLogDraft): the run's draft keeps its minutes only. A correction
+        // Then the draft, the whole form (one from before kept its minutes only). A correction
         // starts from the saved run.
-        if t.editKey == nil, let m = t.records.object("logdraft:\(t.day.today):\(t.slot)")?.string("runMin"), !m.isEmpty { minutes = m }
+        guard t.editKey == nil, let dr = t.records.object(t.draftKey) else { return }
+        if let f = dr.object("form"), f.string("kind") == "run" {
+            minutes = f.string("minutes") ?? ""; runType = f.string("runType") ?? ""
+            distance = f.string("distance") ?? ""; notes = f.string("notes") ?? ""
+        } else if let m = dr.string("runMin"), !m.isEmpty { minutes = m }
     }
 
-    /// saveLogDraftSoon on any change to the form: logdraft keeps the minutes (collectLogDraft has
-    /// no rows for a run); typing the minutes starts the session's clock (markLoggingStarted).
+    /// Any change to the form: its draft, everything typed; typing the minutes starts the session's
+    /// clock (markLoggingStarted). A correction keeps no draft.
     public func draftRecords(nowMs: Double, records: RecordBag, minutesTyped: Bool) -> [RecordWrite] {
+        guard today.editKey == nil else { return [] }
         let t = today.day.today
-        var out: [RecordWrite] = [("logdraft:\(t):\(today.slot)", .object(JSONObject([("rows", .array([])), ("runMin", .string(minutes))])))]
-        if minutesTyped && today.editKey == nil && records["logging:\(t)"] == nil { out.append(("logging:\(t)", .object(JSONObject([("at", .number(nowMs))])))) }
+        let begun = !minutes.isEmpty || (!distance.isEmpty && km != kmWas)
+        let f = FormDraft.start(JSONObject([("kind", .string("run")), ("minutes", .string(minutes)), ("distance", .string(distance)), ("runType", .string(runType)), ("notes", .string(notes))]),
+                                key: today.draftKey, records: records, begun: begun, nowMs: nowMs)
+        var out: [RecordWrite] = [(today.draftKey, .object(JSONObject([("rows", .array([])), ("runMin", .string(minutes)), ("form", .object(f))])))]
+        if minutesTyped && records["logging:\(t)"] == nil { out.append(("logging:\(t)", .object(JSONObject([("at", .number(nowMs)), (today.slot, .number(nowMs))])))) }
         return out
     }
 
@@ -77,9 +99,17 @@ public struct RunLog {
 
     static func num(_ s: String) -> Double? { plainDecimal(s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")) }
     /// Minutes as typed: "27.5", or a clock "27:30" (mm:ss) or "1:05:30" (h:mm:ss); seconds and
-    /// minutes after the first part must be under 60. Kept to two decimals.
+    /// minutes after the first part must be under 60. Also "1h05", "65 min", "65'30", "1.05.30".
+    /// Kept to two decimals.
     public static func minutesText(_ s: String) -> Double? {
-        let t = s.trimmingCharacters(in: .whitespaces)
+        var t = s.trimmingCharacters(in: .whitespaces).lowercased()
+        if t.filter({ $0 == "." }).count == 2 { t = t.replacingOccurrences(of: ".", with: ":") }
+        let ns = t as NSString
+        if let m = wordTime.firstMatch(in: t, range: NSRange(location: 0, length: ns.length)) {
+            func part(_ i: Int) -> Double? { m.range(at: i).location == NSNotFound ? nil : Double(ns.substring(with: m.range(at: i))) }
+            let h = part(1), mi = part(2), se = part(3)
+            if h != nil || mi != nil, (se ?? 0) < 60, h == nil || (mi ?? 0) < 60 { return JS.round(((h ?? 0) * 60 + (mi ?? 0) + (se ?? 0) / 60) * 100) / 100 }
+        }
         guard t.contains(":") else { return num(t) }
         let parts = t.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
         guard parts.count == 2 || parts.count == 3, parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } }) else { return nil }
@@ -90,7 +120,15 @@ public struct RunLog {
     }
     /// The distance box in km (typed or dialed in your unit).
     public var km: Double? { units.mi ? units.km(fromInput: distance, was: kmWas) : Self.num(distance) }
-    public var mins: Double? { Self.minutesText(minutes) }
+    /// The time in minutes. "1:05" over a distance no one runs that fast is an hour and five.
+    public var mins: Double? {
+        guard let m = Self.minutesText(minutes) else { return nil }
+        let p = minutes.trimmingCharacters(in: .whitespaces).split(separator: ":")
+        if p.count == 2, let k = km, k > 0, m / k < 2.5, let h = Double(p[0]), let mi = Double(p[1]), h > 0 { return h * 60 + mi }
+        return m
+    }
+    /// Hours, minutes and seconds with their letters or marks.
+    static let wordTime = try! NSRegularExpression(pattern: #"^(?:(\d+)\s*h(?:rs?|ours?)?)?\s*(?:(\d+)\s*(?:m(?:ins?|inutes?)?|['\u2019\u2032]|$))?\s*(?:(\d+)\s*(?:s(?:ecs?|econds?)?|["\u201D\u2033]|$)?)?$"#)
 
     /// paceLabel: "5:30/km", or nil until both are in.
     public static func paceLabel(_ km: Double?, _ min: Double?) -> String? {
@@ -146,58 +184,71 @@ public struct RunLog {
         let date = r.string("date") ?? ""
         let parts = date.split(separator: "-")
         let stamp = parts.count == 3 ? "\(Int(parts[2]) ?? 0) \(months[max(0, min(11, (Int(parts[1]) ?? 1) - 1))])" : date
-        var s = (same.isEmpty ? "Last run: " : "Last \(wanted) run: ") + "\(stamp) \(JS.str(r.number("distanceKm")!)) km"
+        let far = r.number("distanceKm")!
+        var s = (same.isEmpty ? "Last run: " : "Last \(wanted) run: ") + "\(stamp) \(JS.str(Double(toFixed(far, 2)) ?? far)) km"
         if let m = r.number("durationMin"), m > 0 { s += " \u{00B7} \(JS.str(JS.round(m))) min" }
         if let p = Self.paceLabel(r.number("distanceKm"), r.number("durationMin")) { s += " \u{00B7} " + p }
         return units.text(s)
     }
 
-    /// The bar under the form: "0:00 · 5 km · 27:30" (the distance in your unit, the time as m:ss).
-    public func barLine(clock: String) -> String {
+    /// The bar under the form: "5 km · 27:30" (the distance in your unit, the time as m:ss). The
+    /// running clock is there only until a time is typed, and never on another day (nil).
+    public func barLine(clock: String?) -> String {
         let time: String = mins.map { Dose.clock(minutes: $0) } ?? "\u{2013} min"
-        return clock + " \u{00B7} " + (distance.isEmpty ? "\u{2013} \(units.d)" : "\(distance) \(units.d)") + " \u{00B7} " + time
+        return (mins == nil ? clock.map { $0 + " \u{00B7} " } ?? "" : "") + (distance.isEmpty ? "\u{2013} \(units.d)" : "\(distance) \(units.d)") + " \u{00B7} " + time
     }
 
-    /// Save run.
-    public func save(nowMs: Double) -> FormSave {
+    /// Save run. `planOnly`: a day still ahead, so the plan alone.
+    public func save(nowMs: Double, planOnly: Bool = false) -> FormSave {
         let km = self.km ?? 0, min = self.mins ?? 0
-        if !(km > 0) && !(min > 0) { return FormSave(writes: [], toast: "Add the distance or the time first", isError: true, logged: false) }
+        if !planOnly, !minutes.trimmingCharacters(in: .whitespaces).isEmpty && !(min > 0) {
+            return FormSave(writes: [], toast: "Time not read. Try 27:30 or 1:05:30", isError: true, logged: false)
+        }
+        if !planOnly, !(km > 0) && !(min > 0) { return FormSave(writes: [], toast: "Add the distance or the time first", isError: true, logged: false) }
         let t = today.day.today, slot = today.slot
         // The plan underneath kept; the type, distance and note from the form (saveBlockPlanEdits).
         let prev = today.details
         var details = prev
         details["runType"] = .string(runType)
-        details["distanceKm"] = km > 0 ? .number(km) : .null
+        // Another kind of run than planned: the plan's efforts and pace were not for it.
+        let was = prev.string("runType") ?? "", swapped = !was.isEmpty && !runType.isEmpty && was != runType
+        if swapped { for k in ["reps", "strides", "targetPace", "warmup"] { details[k] = nil } }
+        // Minutes alone say nothing about the distance planned.
+        if km > 0 || !(min > 0) || prev["distanceKm"] == nil { details["distanceKm"] = km > 0 ? .number(km) : .null }
         details["notes"] = .string(notes.isEmpty && Self.isGeneratedNote(prev.string("notes")) ? prev.string("notes")! : notes)
         // A correction writes the week's block only over a run planned in its slot.
         let editing = today.editKey != nil
-        let plan: [RecordWrite] = editing && today.block == nil ? [] : [("weekplan:\(t):\(slot)", .object(JSONObject([("type", .string("run")), ("details", .object(details))])))]
+        // Both slots planned with something else: their plans stay.
+        let plan: [RecordWrite] = (editing && today.block == nil) || today.leavesPlan ? [] : [("weekplan:\(t):\(slot)", .object(JSONObject([("type", .string("run")), ("details", .object(details))])))]
+        if planOnly { return FormDraft.planned(plan, today) }
         let old = today.loggedKey.flatMap { today.records.object($0) }
         let walkRun = prev.bool("walkRun") == true || old?.bool("walkRun") == true
-        if !(min > 0) || (!(km > 0) && !walkRun) {
-            if editing { return FormSave(writes: [], toast: min > 0 ? "Add the distance first" : "Add the time first", isError: true, logged: false) }
+        // The time makes it a run done (a treadmill may give no distance); a distance alone is the plan.
+        if !(min > 0) {
+            if editing || plan.isEmpty { return FormSave(writes: [], toast: "Add the time first", isError: true, logged: false) }
             return FormSave(writes: LogSheet.withMirrors(plan, records: today.records), toast: today.loggedKey != nil
-                            ? "Plan saved \u{2014} the logged run is unchanged while a number is missing"
-                            : "Saved \u{2014} add distance and duration to also log it to history", isError: false, logged: false)
+                            ? "Plan saved. The logged run is unchanged without a time"
+                            : "Plan saved. Add the time to log it", isError: false, logged: false)
         }
         let ts = old?.number("timestamp") ?? nowMs
         var s = JSONObject([("date", .string(t)), ("slot", .string(slot)), ("type", .string("run")), ("timestamp", .number(ts)),
                             ("runType", .string(runType.isEmpty ? "easy" : runType)), ("distanceKm", km > 0 ? .number(km) : .null), ("durationMin", .number(min))])
         if walkRun { s["walkRun"] = .bool(true) }
-        if let p = Self.planText(prev) { s["plan"] = .string(p) }
-        if let r = prev.object("reps"), (r.number("n") ?? 0) > 0 { s["planReps"] = .object(r) }
+        if let p = Self.planText(details) { s["plan"] = .string(p) }
+        if let r = details.object("reps"), (r.number("n") ?? 0) > 0 { s["planReps"] = .object(r) }
         s["notes"] = .string(notes)
         s["pace"] = .string(Self.paceLabel(km, min) ?? "")
         // A saved run corrected keeps every field the form does not write (the watch's heart rate,
         // splits, start time, route), its slot as saved, and its planned shape when the plan is gone.
         if let old {
             if editing { s = LogSheet.overSaved(s, old) } else { for k in old.keys where s[k] == nil { s[k] = old[k] } }
+            if let o = old.string("runType"), !runType.isEmpty, o != runType { s["plan"] = nil; s["planReps"] = nil }
         }
         let key = today.loggedKey ?? "training:\(t):\(JS.str(ts))"
         // showSessionComplete keeps the session as the day's summary (a correction: only when it is this run's).
         var out = LogSheet.withMirrors(plan, records: today.records) + [(key, .object(s))]
         if !editing || today.records.object("sessionSummary:\(t)")?.number("timestamp") == ts { out.append(("sessionSummary:\(t)", .object(s))) }
-        out += editing ? [("logdraft:\(t):\(slot)", nil)] : [("logging:\(t)", nil), ("logdraft:\(t):\(slot)", nil)]
+        out += editing ? [("logdraft:\(t):\(slot)", nil)] : [LogSheet.startClear(today.records, date: t, slot: slot), (today.draftKey, nil)]
         return FormSave(writes: out, toast: today.loggedKey != nil ? "Run updated" : "Saved & logged", isError: false, logged: true)
     }
 }
@@ -218,8 +269,7 @@ public struct StretchLog {
         /// The set ticks.
         public var ticks: [Bool]
         public var done: Int { ticks.filter { $0 }.count }
-        /// The row as the flow reads it (info): a skill row has one tick and no hold box.
-        public var flowSets: Int { skill != nil ? 1 : max(1, sets) }
+        /// The row as the flow reads it (info): a skill row has one tick, for all its sets, and no hold box.
         public var flowHold: Int { skill != nil ? 0 : value }
         public var secs: Bool { skill == nil && !isReps }
         public var displayName: String { (skill?.string("name") ?? name).isEmpty ? "Stretch" : (skill?.string("name") ?? name) }
@@ -227,6 +277,10 @@ public struct StretchLog {
         /// read then: a row still reading so saves that stretch exactly as it was.
         public var saved: JSONObject? = nil
         var savedSig: String? = nil
+        /// The planned stretch as the plan has it: its other fields (each side, the words of its dose) stay.
+        var source: JSONObject? = nil
+        /// Each side in turn, so the time held counts twice.
+        var perSide: Bool { source?.bool("perSide") == true }
         var sig: String { "\(displayName)|\(area)|\(done)|\(value)|\(isReps)|\(skill?.bool("passed").map { $0 ? "y" : "n" } ?? "-")" }
     }
 
@@ -241,13 +295,13 @@ public struct StretchLog {
         func row(_ st: JSONObject) -> Row {
             if st.string("skill").map({ !$0.isEmpty }) == true {
                 return Row(name: st.string("name") ?? "", area: "", sets: st.int("sets") ?? 0, value: 0, isReps: false,
-                           category: st.string("category") ?? "goal", skill: st, ticks: [false])
+                           category: st.string("category") ?? "goal", skill: st, ticks: [false], source: st)
             }
             let reps = st.number("reps")
             let sets = st.number("sets").map { Int($0) } ?? 2
             return Row(name: st.string("name") ?? "", area: st.string("area") ?? "", sets: sets,
                        value: Int(reps ?? st.number("holdSeconds") ?? 30), isReps: reps != nil,
-                       category: st.string("category") ?? "goal", skill: nil, ticks: Array(repeating: false, count: max(1, sets)))
+                       category: st.string("category") ?? "goal", skill: nil, ticks: Array(repeating: false, count: max(1, sets)), source: st)
         }
         let list = t.details.objects("stretches") ?? []
         let saved = t.loggedKey.flatMap { t.records.object($0)?.objects("stretches") } ?? []
@@ -273,6 +327,7 @@ public struct StretchLog {
             }
             for x in left {
                 var r = row(x)
+                if r.skill == nil { r.source = x.bool("perSide") == true ? JSONObject([("name", x["name"] ?? .null), ("perSide", .bool(true))]) : nil }
                 if r.skill == nil, x.number("reps").map({ $0 > 0 }) == true, (x.number("holdSeconds") ?? 0) == 0 { r.isReps = true; r.value = Int(x.number("reps")!) }
                 Self.tick(&r, as: x)
                 out.append(r)
@@ -301,6 +356,34 @@ public struct StretchLog {
             if out.isEmpty { out = [Self.blank] }
         }
         rows = out
+        restoreDraft()
+    }
+
+    /// The rows as the sheet was left (a correction starts from the saved session). A draft from
+    /// before held no rows.
+    private mutating func restoreDraft() {
+        guard today.editKey == nil, let f = today.records.object(today.draftKey)?.object("form"), f.string("kind") == "stretch",
+              let list = f.objects("rows"), !list.isEmpty else { return }
+        rows = list.map { o in
+            Row(name: o.string("name") ?? "", area: o.string("area") ?? "", sets: o.int("sets") ?? 2, value: o.int("value") ?? 30, isReps: o.bool("isReps") == true,
+                category: o.string("category") ?? "goal", skill: o.object("skill"), ticks: (o["ticks"]?.array ?? []).map { $0 == .bool(true) },
+                saved: o.object("saved"), savedSig: o.string("savedSig"), source: o.object("source"))
+        }
+    }
+    /// Any change, a tick too: every row as it stands.
+    public func draftRecords(nowMs: Double, records: RecordBag) -> [RecordWrite] {
+        guard today.editKey == nil else { return [] }
+        let list: [JSONValue] = rows.map { r in
+            var o = JSONObject([("name", .string(r.name)), ("area", .string(r.area)), ("sets", .number(Double(r.sets))), ("value", .number(Double(r.value))), ("isReps", .bool(r.isReps)),
+                                ("category", .string(r.category)), ("ticks", .array(r.ticks.map { .bool($0) }))])
+            if let x = r.skill { o["skill"] = .object(x) }
+            if let x = r.source { o["source"] = .object(x) }
+            if let x = r.saved { o["saved"] = .object(x) }
+            if let x = r.savedSig { o["savedSig"] = .string(x) }
+            return .object(o)
+        }
+        let f = FormDraft.start(JSONObject([("kind", .string("stretch")), ("rows", .array(list))]), key: today.draftKey, records: records, begun: doneSets > 0, nowMs: nowMs)
+        return [(today.draftKey, .object(JSONObject([("rows", .array([])), ("runMin", .string("")), ("form", .object(f))])))]
     }
 
     /// A row ticked as its saved stretch: the sets saved (a skill row: its one tick), the hold or
@@ -331,17 +414,18 @@ public struct StretchLog {
     public mutating func setSets(_ i: Int, _ n: Int) {
         guard rows.indices.contains(i), rows[i].skill == nil else { return }
         let on = rows[i].done, m = max(1, n)
-        rows[i].sets = n
+        rows[i].sets = m
         rows[i].ticks = (0..<m).map { $0 < on }
     }
     public mutating func toggleTick(_ i: Int, _ j: Int) {
         guard rows.indices.contains(i), rows[i].ticks.indices.contains(j) else { return }
         rows[i].ticks[j].toggle()
     }
-    /// A readiness test row's answer: Held it (true) or Not yet (false), kept on the row as the web's dataset.passed.
+    /// A readiness test row's answer: Held it (true) or Not yet (false). The answer is the tick.
     public mutating func setPassed(_ i: Int, _ p: Bool) {
         guard rows.indices.contains(i), rows[i].skill?.bool("isReadinessTest") == true else { return }
         rows[i].skill?["passed"] = .bool(p)
+        rows[i].ticks = rows[i].ticks.map { _ in true }
     }
     /// mobilityDoseLabel.
     public static func dose(_ st: JSONObject) -> String {
@@ -374,21 +458,21 @@ public struct StretchLog {
     public func areaLabel(_ k: String) -> String? { k.isEmpty ? nil : areaLabels.first { $0.key == k }?.label }
 
     /// The bar: shown once a set is ticked (nil before).
-    public func bar(clock: String) -> (title: String, line: String)? {
+    public func bar(clock: String?) -> (title: String, line: String)? {
         let d = doneSets, n = total
         guard d > 0 else { return nil }
-        return (d >= n ? "All sets done" : "Save your session", "\(clock) \u{00B7} \(d) of \(n) sets")
+        return (d >= n ? "All sets done" : "Save your session", (clock.map { $0 + " \u{00B7} " } ?? "") + "\(d) of \(n) sets")
     }
 
-    /// Save: each row set to the sets ticked (applyTicks), the week's block rebuilt from the rows,
-    /// and the session of what was ticked.
-    public func save(nowMs: Double) -> FormSave {
+    /// Save: the week's block rebuilt from the rows (the sets asked for, not the ones done), and
+    /// the session of what was ticked. A skill row's one tick is all its planned sets.
+    public func save(nowMs: Double, planOnly: Bool = false) -> FormSave {
         let t = today.day.today, slot = today.slot
         var plan: [JSONValue] = [], logged: [JSONValue] = []
         var totalHold = 0.0, any = false
         var verbatim = 0
         for r in rows {
-            let d = r.done
+            let d = r.skill != nil ? (r.done > 0 ? max(1, r.sets) : 0) : r.done
             // A correction: a row still as saved logs its saved stretch exactly.
             let keep: JSONObject? = today.editKey != nil && r.savedSig == r.sig ? r.saved : nil
             if let sk = r.skill {
@@ -396,7 +480,7 @@ public struct StretchLog {
                 var o = JSONObject([("name", .string(sk.string("name") ?? "")), ("area", .string("")), ("skill", .string(sk.string("skill") ?? "")),
                                     ("skillLabel", .string(sk.string("skillLabel") ?? "")), ("levelIndex", sk.number("levelIndex").map { .number($0) } ?? .null)])
                 put(&o, "levelCount", sk.number("levelCount").map { .number($0) })
-                o["sets"] = .number(Double(d))
+                o["sets"] = .number(Double(max(1, r.sets)))
                 o["holdSeconds"] = (sk.number("holdSeconds") ?? 0) > 0 ? .number(sk.number("holdSeconds")!) : .null
                 o["reps"] = (sk.number("reps") ?? 0) > 0 ? .number(sk.number("reps")!) : .null
                 o["perSide"] = .bool(sk.bool("perSide") == true)
@@ -421,24 +505,35 @@ public struct StretchLog {
             } else {
                 let name = r.name.trimmingCharacters(in: .whitespaces)
                 guard !name.isEmpty else { continue }
-                plan.append(.object(JSONObject([("name", .string(name)), ("area", .string(r.area)), ("sets", .number(Double(d > 0 ? d : 2))),
-                                                ("holdSeconds", r.isReps ? .null : .number(Double(r.value > 0 ? r.value : 30))),
-                                                ("reps", r.isReps ? .number(Double(r.value > 0 ? r.value : 8)) : .null), ("category", .string(r.category))])))
+                let dose = r.value > 0 ? r.value : r.isReps ? 8 : 30
+                var p = JSONObject([("name", .string(name)), ("area", .string(r.area)), ("sets", .number(Double(max(1, r.sets)))),
+                                    ("holdSeconds", r.isReps ? .null : .number(Double(dose))),
+                                    ("reps", r.isReps ? .number(Double(dose)) : .null), ("category", .string(r.category))])
+                if let was = r.source, Today.histKey(was.string("name") ?? "") == Today.histKey(name) {
+                    // Its other fields as planned; the dose in words only while it still says this dose.
+                    let same = was.number("sets").map { $0 == Double(r.sets) } ?? true && (r.isReps ? was.number("reps") : was.number("holdSeconds")).map { $0 == Double(dose) } ?? true
+                    for m in was where p[m.key] == nil && (same || m.key != "doseText") { p[m.key] = m.value }
+                }
+                plan.append(.object(p))
                 guard d > 0 else { continue }
                 any = true
-                if let keep { logged.append(.object(keep)); verbatim += 1; totalHold += Double(d * r.value); continue }
-                // The second box goes in as holdSeconds whatever it holds, as the old app's save reads it.
-                logged.append(.object(JSONObject([("name", .string(name)), ("sets", .number(Double(d))), ("holdSeconds", .number(Double(r.value))), ("area", .string(r.area)),
-                                                  ("skill", .null), ("levelIndex", .null), ("isReadinessTest", .bool(false)), ("perSide", .bool(false))])))
-                totalHold += Double(d * r.value)
+                if let keep { logged.append(.object(keep)); verbatim += 1; if !r.isReps { totalHold += Double(d * r.value) }; continue }
+                // Reps are kept as reps, seconds as a hold.
+                var l = JSONObject([("name", .string(name)), ("sets", .number(Double(d))), ("holdSeconds", r.isReps ? .null : .number(Double(r.value))), ("area", .string(r.area)),
+                                    ("skill", .null), ("levelIndex", .null), ("isReadinessTest", .bool(false)), ("perSide", .bool(r.perSide))])
+                if r.isReps { l["reps"] = .number(Double(r.value)) }
+                logged.append(.object(l))
+                if !r.isReps { totalHold += Double(d * r.value) }
             }
         }
         // A correction writes the week's block only over a stretch session planned in its slot.
         let editing = today.editKey != nil
-        let planW: [RecordWrite] = editing && today.block == nil ? [] : [("weekplan:\(t):\(slot)", .object(JSONObject([("type", .string("mobility")), ("details", .object(JSONObject([("stretches", .array(plan))])))])))]
+        // Both slots planned with something else: their plans stay.
+        let planW: [RecordWrite] = (editing && today.block == nil) || today.leavesPlan ? [] : [("weekplan:\(t):\(slot)", .object(JSONObject([("type", .string("mobility")), ("details", .object(JSONObject([("stretches", .array(plan))])))])))]
+        if planOnly { return FormDraft.planned(planW, today) }
         guard any else {
-            if editing { return FormSave(writes: [], toast: "Tick a set first", isError: true, logged: false) }
-            return FormSave(writes: LogSheet.withMirrors(planW, records: today.records), toast: "Saved \u{2014} add sets/hold time to also log it to history", isError: false, logged: false)
+            if editing || planW.isEmpty { return FormSave(writes: [], toast: "Tick a set first", isError: true, logged: false) }
+            return FormSave(writes: LogSheet.withMirrors(planW, records: today.records), toast: "Plan saved. Tick a set to log it", isError: false, logged: false)
         }
         let old = today.loggedKey.flatMap { today.records.object($0) }
         let ts = old?.number("timestamp") ?? nowMs
@@ -455,14 +550,8 @@ public struct StretchLog {
         let key = today.loggedKey ?? "training:\(t):\(JS.str(ts))"
         var out = LogSheet.withMirrors(planW, records: today.records) + [(key, .object(s))]
         if !editing || today.records.object("sessionSummary:\(t)")?.number("timestamp") == ts { out.append(("sessionSummary:\(t)", .object(s))) }
-        if editing { out.append(("logdraft:\(t):\(slot)", nil)) }
+        out.append((editing ? "logdraft:\(t):\(slot)" : today.draftKey, nil))
         return FormSave(writes: out, toast: today.loggedKey != nil ? "Session updated" : "Session logged", isError: false, logged: true)
-    }
-
-    /// A change typed into a stretch row (an input event in the old sheet) writes the draft,
-    /// which for a stretch session holds nothing but the empty minutes. Ticks write nothing.
-    public func draftRecords() -> [RecordWrite] {
-        [("logdraft:\(today.day.today):\(today.slot)", .object(JSONObject([("rows", .array([])), ("runMin", .string(""))])))]
     }
 }
 
@@ -476,8 +565,10 @@ public struct StretchFlow: Equatable {
     public var mode: Mode = .idle
     public var endAt: Double = 0
     public var total: Double = 0
-    /// Seconds left when paused.
+    /// Seconds left when paused, and what was paused: a hold, or the get-ready before one.
     public var left: Double = 0
+    var paused: Mode = .hold
+    /// The rows skipped, by their place in the list.
     public var skip: Set<Int> = []
     public var auto = true
     public init(auto: Bool = true) { self.auto = auto }
@@ -497,7 +588,7 @@ public struct StretchFlow: Equatable {
     /// The stretch on now: the first live row with a set to tick that was not skipped.
     public func current(_ log: StretchLog) -> Int? {
         let live = log.live
-        for (i, r) in live.enumerated() where !skip.contains(i) && log.rows[r].done < log.rows[r].ticks.count { return i }
+        for (i, r) in live.enumerated() where !skip.contains(r) && log.rows[r].done < log.rows[r].ticks.count { return i }
         return nil
     }
 
@@ -518,11 +609,11 @@ public struct StretchFlow: Equatable {
         let n = r.ticks.count
         var kk = "Stretch \(ci + 1) of \(live.count)"
         if let a = log.areaLabel(r.area) { kk += " \u{00B7} " + a }
-        let later = (ci + 1..<live.count).filter { !skip.contains($0) }
+        let later = (ci + 1..<live.count).filter { !skip.contains(live[$0]) }
         let next = r.done + 1 < n ? "Next: set \(setNo + 1)" : later.first.map { "Next: " + log.rows[live[$0]].displayName } ?? "Last one"
         let hold = r.flowHold
         // The reps are the big figure below, so the line says only which set (a hold keeps its length).
-        let detail = "Set \(setNo) of \(n)" + (hold > 0 && r.secs ? " \u{00B7} \(hold) s hold" : "")
+        let detail = r.skill.map { StretchLog.dose($0) } ?? "Set \(setNo) of \(n)" + (hold > 0 && r.secs ? " \u{00B7} \(hold) s hold" : "")
         let left = secondsLeft(nowMs)
         let frac = total > 0 ? min(1, max(0, 1 - left / total)) : 0
         switch mode {
@@ -531,14 +622,14 @@ public struct StretchFlow: Equatable {
                         buttons: [.init(act: "pause", title: "Pause", main: false), .init(act: "skip", title: "Skip", main: false),
                                   mode == .hold ? .init(act: "done", title: "Done early", main: true) : .init(act: "now", title: "Start now", main: true)], next: next)
         case .paused:
-            return Card(kicker: kk, name: r.displayName, detail: detail, clock: Self.fmt(left), bar: frac,
+            return Card(kicker: (paused == .rest ? "Get ready \u{00B7} " : "") + kk, name: r.displayName, detail: detail, clock: Self.fmt(left), bar: frac,
                         buttons: [.init(act: "resume", title: "Resume", main: true), .init(act: "skip", title: "Skip", main: false)], next: next)
         case .idle where r.secs:
             return Card(kicker: kk, name: r.displayName, detail: detail, clock: Self.fmt(Double(hold > 0 ? hold : 30)), bar: 0,
                         buttons: [.init(act: "start", title: "Start hold", main: true), .init(act: "skip", title: "Skip", main: false)], next: next)
         case .idle:
             return Card(kicker: kk, name: r.displayName, detail: detail, clock: hold > 0 ? "\(hold) reps" : "", bar: Double(dn) / Double(max(1, tot)),
-                        buttons: [.init(act: "done", title: "Set done", main: true), .init(act: "skip", title: "Skip", main: false)], next: next)
+                        buttons: [.init(act: "done", title: r.skill != nil ? "Done" : "Set done", main: true), .init(act: "skip", title: "Skip", main: false)], next: next)
         }
     }
 
@@ -554,14 +645,22 @@ public struct StretchFlow: Equatable {
         switch a {
         case "start": if let ci { startHold(log, ci, nowMs: nowMs) }
         case "now": if let ci, log.rows[log.live[ci]].secs { startHold(log, ci, nowMs: nowMs) }
-        case "pause": left = (endAt - nowMs) / 1000; mode = .paused
-        case "resume": mode = .hold; endAt = nowMs + left * 1000
+        case "pause": if mode == .hold || mode == .rest { paused = mode; left = max(0, (endAt - nowMs) / 1000); mode = .paused }
+        case "resume": mode = paused; endAt = nowMs + left * 1000
         case "done": if let ci { mode = .idle; log.tickNext(log.live[ci]); return true }
-        case "skip": if let ci { mode = .idle; skip.insert(ci) }
+        case "skip": if let ci { mode = .idle; skip.insert(log.live[ci]) }
         default: break
         }
         return false
     }
+
+    /// A row taken out of the list, or put back: the skips keep to their rows, and the clock of the
+    /// one taken out stops. Call `rowRemoved` with the list as it was.
+    public mutating func rowRemoved(_ i: Int, from log: StretchLog) {
+        if let ci = current(log), log.live[ci] == i { mode = .idle }
+        skip = Set(skip.compactMap { $0 == i ? nil : $0 > i ? $0 - 1 : $0 })
+    }
+    public mutating func rowInserted(_ i: Int) { skip = Set(skip.map { $0 >= i ? $0 + 1 : $0 }) }
 
     /// The quarter-second step while a hold or a get-ready runs. Returns true when a hold ended
     /// and ticked its set.

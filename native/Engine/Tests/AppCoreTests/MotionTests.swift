@@ -132,6 +132,9 @@ final class MotionTests: XCTestCase {
         XCTAssertEqual(b[1].width, 13.8, accuracy: 1e-9); XCTAssertEqual(b[1].dx, -30); XCTAssertEqual(b[1].rotation, -321)
         let f = Confetti.bannerFrame(b[0], atS: b[0].delayS)
         XCTAssertEqual(f.y, -30, accuracy: 1e-9)
+        // Solid at the top, gone before the fall ends.
+        XCTAssertEqual(Confetti.bannerOpacity(f), 1)
+        XCTAssertEqual(Confetti.bannerOpacity(.init(x: 0, y: 290, rotation: 0, opacity: 1)), 0)
     }
 
     func testCelebrationRules() {
@@ -142,9 +145,6 @@ final class MotionTests: XCTestCase {
         XCTAssertTrue(Celebration.fuelTargetHit(cal: 2000, protein: 0, hasProtein: false, targetCal: 2100, targetProtein: 150))
         XCTAssertFalse(Celebration.fuelTargetHit(cal: 2000, protein: 100, hasProtein: true, targetCal: 2100, targetProtein: 150))
         XCTAssertFalse(Celebration.fuelTargetHit(cal: 1800, protein: 0, hasProtein: false, targetCal: 2100, targetProtein: 0))
-        XCTAssertTrue(Celebration.weekAllPlannedDone(planned: ["a", "b"], done: ["a", "b"], today: "b", yesterday: "x"))
-        XCTAssertFalse(Celebration.weekAllPlannedDone(planned: ["a", "b"], done: ["a", "b"], today: "c", yesterday: "x"))
-        XCTAssertFalse(Celebration.weekAllPlannedDone(planned: [], done: ["a"], today: "a", yesterday: "x"))
         XCTAssertEqual(Celebration.goalStep(prev: nil, done: true).celebrate, false)
         XCTAssertEqual(Celebration.goalStep(prev: "open", done: true).celebrate, true)
         XCTAssertEqual(Celebration.goalStep(prev: "done", done: false).next, "done")

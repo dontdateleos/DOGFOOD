@@ -52,14 +52,22 @@ enum ShareCardArt {
                 let a = fit(name, 180, 64, 0.05), b = fit([figure], 400, 120, 0.06)
                 for t in name { text(t, font("Inter-Light", a), ink, kern: -a * 0.05, x: 60, baseline: 420) }
                 text(figure, font("Inter-Light", b), ink, kern: -b * 0.06, x: 46, baseline: 860)
-                text(tail, font("Inter-Medium", 50), ink, kern: 0, x: 64, baseline: 960)
+                var ts: CGFloat = 50
+                while ts > 28, width(tail, font("Inter-Medium", ts), kern: 0) > W - 128 { ts -= 2 }
+                text(tail, font("Inter-Medium", ts), ink, kern: 0, x: 64, baseline: 960)
             } else {
                 let a = fit(head, 230, 64, 0.05)
                 var y: CGFloat = 480
                 for t in head { text(t, font("Inter-Light", a), ink, kern: -a * 0.05, x: 60, baseline: y); y += a * 1.02 }
             }
             var y: CGFloat = figure == nil ? 1130 - CGFloat(min(c.lines.count, 4) - 1) * 62 : 1040
-            for t in c.lines.prefix(figure == nil ? 4 : 2) { text(t, font("Inter-Medium", 44), ink, kern: 0, x: 64, baseline: y); y += 62 }
+            for t in c.lines.prefix(figure == nil ? 4 : 2) {
+                // A long line is drawn smaller rather than off the card, then cut with dots.
+                var size: CGFloat = 44, s: String = t
+                while size > 30, width(s, font("Inter-Medium", size), kern: 0) > W - 128 { size -= 2 }
+                while s.count > 4, width(s, font("Inter-Medium", size), kern: 0) > W - 128 { s = String(s.dropLast(2)).trimmingCharacters(in: .whitespaces) + "\u{2026}" }
+                text(s, font("Inter-Medium", size), ink, kern: 0, x: 64, baseline: y); y += 62
+            }
             // Under the dashed line: the mark and the name, the day at the right.
             g.saveGState()
             g.setStrokeColor(ink.withAlphaComponent(0.7).cgColor); g.setLineWidth(3); g.setLineDash(phase: 0, lengths: [10, 10])

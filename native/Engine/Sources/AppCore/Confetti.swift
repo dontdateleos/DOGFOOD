@@ -15,10 +15,10 @@ import Engine
    The Session done banner has its own endless fall (confettiPiecesHTML, seed 41, 18 pieces,
    5 to 10 s each), kept here as `bannerPieces`. */
 public enum Confetti {
-    /// The app's yellow, pink and lime (CELEBRATE_PALETTE).
-    public static let yellow: UInt32 = 0xFFC24D, pink: UInt32 = 0xFF3E9E, lime: UInt32 = 0xC8F031
-    /// The rain's colours: the tab's tone, yellow, ink, pink, lime (celebrateColours).
-    public static func colours(tone: UInt32, ink: UInt32) -> [UInt32] { [tone, yellow, ink, pink, lime] }
+    /// Train's poster pair.
+    public static let violet: UInt32 = 0xD739EE, mint: UInt32 = 0x76F6CD
+    /// The rain's colours: the pair, ink and white (the old app's were yellow, pink and lime).
+    public static func colours(ink: UInt32) -> [UInt32] { [violet, mint, ink, 0xFFFFFF] }
     public static let defaultCount = 40
     public static let fall = CubicBezier.fall
 
@@ -92,8 +92,8 @@ public enum Confetti {
         public let left: Double, width: Double, height: Double, round: Bool, colour: UInt32
         public let durationS: Double, delayS: Double, dx: Double, rotation: Double, y0: Double
     }
-    /// The banner's colours: white, ink, yellow, pink.
-    public static let bannerColours: [UInt32] = [0xFFFFFF, 0x151515, 0xFFC24D, 0xFF3E9E]
+    /// The banner's colours, on the violet page: white, ink, mint (the old app's had yellow and pink).
+    public static let bannerColours: [UInt32] = [0xFFFFFF, 0x151515, mint]
     public static func bannerPieces(count: Int = 18, seed: Double = 41, colours: [UInt32] = bannerColours) -> [BannerPiece] {
         var r = Random(seed: seed - 1)
         var out: [BannerPiece] = []
@@ -117,6 +117,11 @@ public enum Confetti {
         let f = (k - 0.5) / 0.5
         return Frame(x: p.dx * 0.5 + p.dx * 0.5 * f, y: 130 + 160 * f, rotation: p.rotation * 0.5 * (1 + f), opacity: 1)
     }
+
+    /// How far the banner's pieces fall, and how solid one is on the way: it fades out over the
+    /// last of it, so none is cut off by a line.
+    public static let bannerHeight: Double = 320
+    public static func bannerOpacity(_ f: Frame) -> Double { min(1, max(0, (250 - f.y) / 90)) }
 
     /// With Reduce Motion the banner's pieces stand still where their fall starts (translate(0, y0)).
     public static func bannerRest(_ p: BannerPiece) -> Frame { Frame(x: 0, y: p.y0, rotation: 0, opacity: 1) }
@@ -151,11 +156,6 @@ public enum Celebration {
         guard targetCal > 0, cal > 0 else { return false }
         if cal < targetCal * 0.9 || cal > targetCal * 1.1 { return false }
         return !(targetProtein > 0 && hasProtein && protein < targetProtein)
-    }
-    /// Every planned day of the week has a session on it, and the last of them is today or
-    /// yesterday (said when it happens, not weeks later).
-    public static func weekAllPlannedDone(planned: Set<String>, done: Set<String>, today: String, yesterday: String) -> Bool {
-        !planned.isEmpty && planned.allSatisfy { done.contains($0) } && (done.contains(today) || done.contains(yesterday))
     }
     /// A goal is celebrated when it goes from seen-not-reached to reached; one already reached the
     /// first time it is seen is noted, not celebrated (goalCelebrationStep).

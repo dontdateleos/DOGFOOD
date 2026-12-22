@@ -201,11 +201,17 @@ struct InjuryCheckSheet: View {
             PillButton(title: TrainMore.injuryButton(items, picks: picks.isEmpty ? items.map(\.last) : picks), theme: theme, size: .wide) {
                 let r = TrainMore.saveInjuryCheck(items, picks: picks, flags: flags, records: app.records, day: app.day)
                 app.write(r.writes)
+                // Opened from its card on Train: the card is answered now.
+                if let c = app.injuryCard {
+                    app.write(TrainMore.decide(c, accepted: true, today: app.day.today, nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(),
+                                               records: app.records, content: app.content))
+                }
                 close()
                 app.showToast(r.toast)
             }
             .padding(.top, 22)
         }
+        .onDisappear { app.injuryCard = nil }
         .onAppear {
             picks = items.map(\.last)
             flags = items.map { $0.chips.filter(\.on).map(\.key) }
@@ -402,7 +408,7 @@ struct DayOptionsSheet: View {
                     }
                     if o.startAsPlanned {
                         PillButton(title: "Start as planned", theme: theme, size: .wide) {
-                            close(); app.openLogAnySlot()
+                            close(); startPlanned()
                         }
                         .padding(.top, 18)
                     }
@@ -416,7 +422,7 @@ struct DayOptionsSheet: View {
     private func moveStrip(_ o: TrainMore.DayOptions, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("MOVE TO").studio11dim(theme)
-            HStack(spacing: 6) {
+            HStack(spacing: o.strip.count > 6 ? 4 : 6) {
                 ForEach(o.strip, id: \.date) { c in
                     Button { move(to: c.date) } label: {
                         VStack(spacing: 2) {
@@ -441,9 +447,13 @@ struct DayOptionsSheet: View {
 
     private func typePick(_ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("WHAT DID YOU DO?").studio11dim(theme)
+            // A day still ahead is planned (a machine is not: it is logged on its day).
+            let ahead: Bool = date > app.day.today
+            let kinds: [(String, String)] = ahead ? [("strength", "Lift"), ("run", "Run"), ("mobility", "Stretch")]
+                : [("strength", "Lifted"), ("run", "Ran"), ("cardio", "Cardio"), ("mobility", "Stretched")]
+            Text(ahead ? "WHAT WILL YOU DO?" : "WHAT DID YOU DO?").studio11dim(theme)
             HStack(spacing: 8) {
-                ForEach([("strength", "Lifted"), ("run", "Ran"), ("cardio", "Cardio"), ("mobility", "Stretched")], id: \.0) { t in
+                ForEach(kinds, id: \.0) { t in
                     Button { place(t.0) } label: {
                         Text(t.1).studio(15, 500).lineLimit(1).minimumScaleFactor(0.8).foregroundStyle(theme.ink)
                             .frame(maxWidth: .infinity).frame(height: 48)
@@ -462,14 +472,27 @@ struct DayOptionsSheet: View {
         guard let slot = addSlot else { return }
         // Cardio other than a run is not planned: its form, on that day.
         if type == "cardio" { Haptics.play(.tick); close(); app.openLog(date: date, slot: slot, type: "cardio"); return }
-        app.write(LogSheet.withMirrors([TrainMore.placeBlock(date: date, slot: slot, type: type)], records: app.records))
-        app.showToast(TrainMore.scheduledToast(type))
+        let w = LogSheet.withMirrors([TrainMore.placeBlock(date: date, slot: slot, type: type)], records: app.records)
+        let before: [RecordWrite] = w.map { (key: $0.key, value: app.records[$0.key]) }
+        app.write(w)
+        app.showToast(TrainMore.scheduledToast(type), undo: { app.logOpen = false; app.write(before) })
         Haptics.play(.tick)
         close()
         // placeBlock then openBlockEditor(date, slot, block): the sheet on the session just placed,
         // in its own slot (a second session does not open the first).
         app.openLog(date: date, slot: slot)
         if type == "strength" { app.logStage = .lifts }
+    }
+
+    /// The first session planned that day and not yet logged.
+    private func startPlanned() {
+        for s in ["am", "pm"] {
+            guard let type = app.records.object("weekplan:\(date):\(s)")?.string("type"),
+                  Today.findLoggedSession(app.records, date: date, slot: s, type: type) == nil else { continue }
+            app.openLog(date: date, slot: s)
+            return
+        }
+        app.openLogAnySlot()
     }
 
     private func tapRow(_ r: TrainMore.DayOptions.OptRow, _ o: TrainMore.DayOptions) {
@@ -484,9 +507,7 @@ struct DayOptionsSheet: View {
             close()
             // The log sheet logs today, so today's sessions open there, on the picked session.
             // Another day opens there too, on that day's session (openBlockEditor(date, slot, block)).
-            if let slot = s.slot, app.records.object("weekplan:\(date):\(slot)") != nil {
-                app.openLog(date: date, slot: slot)
-            } else { app.openBuildDay(date) }
+            if let slot = s.slot { app.openLog(date: date, slot: slot) }
             return
         }
         guard let out = TrainMore.dayAction(s.act, date: date, slot: s.slot, sessionType: app.trainType, day: app.day, records: app.records, content: app.content, charge: app.chargeNow) else { return }
@@ -631,6 +652,7 @@ struct InjuryLogSheet: View {
     private func add() {
         let r = InjuryLog.save(form, today: app.day.today, nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded())
         if let e = r.error { app.showToast(e); Haptics.play(.warning); return }
+        let before: [RecordWrite] = r.writes.map { (key: $0.key, value: app.records[$0.key]) }
         app.write(r.writes)
         Haptics.play(.success)
         close()
@@ -639,8 +661,9 @@ struct InjuryLogSheet: View {
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 320_000_000)
             if let o = InjuryLog.offer(part: part, records: app.records, content: app.content, today: app.day.today) {
+                app.injuryUndo = before
                 app.trainSheet = .injuryPlan(o)
-            } else { app.showToast(InjuryLog.nothingToast) }
+            } else { app.showToast(InjuryLog.nothingToast, undo: { app.write(before) }) }
         }
     }
 }
@@ -702,13 +725,23 @@ struct InjuryPlanSheet: View {
         }
     }
 
+    /// Takes back the injury just logged.
+    private var undoInjury: () -> Void {
+        let before = app.injuryUndo
+        return { app.write(before) }
+    }
+
     /// apply: the swaps go in; ok: the lifts only go lighter; no: unchanged (Close says nothing).
     private func finish(_ a: String) {
         close()
         switch a {
-        case "apply": app.write(offer.writes); app.showToast(offer.appliedToast)
-        case "ok": app.showToast(InjuryLog.Offer.gotItToast)
-        default: app.showToast(InjuryLog.Offer.notNowToast)
+        case "apply":
+            // Undo takes the swaps back; the injury stays logged.
+            let before: [RecordWrite] = offer.writes.map { (key: $0.key, value: app.records[$0.key]) }
+            app.write(offer.writes)
+            app.showToast(offer.appliedToast, undo: { app.write(before) })
+        case "ok": app.showToast(InjuryLog.Offer.gotItToast, undo: undoInjury)
+        default: app.showToast(InjuryLog.Offer.notNowToast, undo: undoInjury)
         }
     }
 }

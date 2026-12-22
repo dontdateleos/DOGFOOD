@@ -28,7 +28,6 @@ final class TrainMoreTests: XCTestCase {
         XCTAssertEqual(TrainMore.alertRow(t), .init(title: "\u{2212}1 rep", sub: "You accepted this today", meta: ""))
         XCTAssertEqual(TrainMore.fabWord(t), "Resume")
         XCTAssertFalse(TrainMore.holdArmed(t))
-        XCTAssertEqual(TrainMore.strip(t), "Swipe down to resume logging")
     }
 
     func testChargeOfSample() {
@@ -171,7 +170,7 @@ final class TrainMoreTests: XCTestCase {
         XCTAssertEqual(o.message, "Trimmed to the main lifts")
         XCTAssertEqual(keys(o)["weekplan:2026-06-17:am"], "strength|full_body|Back Squat")
         o = TrainMore.dayAction(.skip, date: "2026-06-17", day: d, records: r, content: c, charge: 12)!
-        XCTAssertEqual(o.message, "Skipped today \u{2014} undo is available in Weekly")
+        XCTAssertEqual(o.message, "Full body skipped")
         XCTAssertEqual(keys(o), ["weekplan:2026-06-17:am": String?.none, "planned_session:2026-06-17": String?.none])
     }
 }

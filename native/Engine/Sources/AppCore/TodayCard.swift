@@ -6,10 +6,10 @@ public struct TodayCard: Equatable {
     public struct Line: Equatable { public var name: String, dose: String }
     /// "strength", "run" (all cardio) or "mobility".
     public let kind: String
-    public let word: String, title: String, status: String, action: String
+    public let word: String, title: String, status: String
     public let lines: [Line]
-    /// "49 min", at the right of the words (the status when there is none), and "4 lifts", spoken.
-    public let left: String, right: String
+    /// "49 min", at the right of the words (the status when there is none).
+    public let left: String
     /// A lift under way: "4 of 13 sets done."
     public let progress: String?
 
@@ -20,10 +20,10 @@ public struct TodayCard: Equatable {
         kind = Self.kind(t.sessionType)
         word = ["strength": "Strength", "run": "Cardio", "mobility": "Mobility"][kind] ?? "Session"
         switch s.state {
-        case .planned: status = "Today"; action = "Start"
-        case .inProgress: status = "In progress"; action = "Resume"
-        case .done: status = "Done"; action = "Edit"
-        case .empty: status = "Not planned"; action = "Start"
+        case .planned: status = "Today"
+        case .inProgress: status = "In progress"
+        case .done: status = "Done"
+        case .empty: status = "Not planned"
         }
         // A kind with nothing planned names what a tap opens.
         title = s.state == .empty ? (["strength": "Lift", "run": "Run", "mobility": "Stretch"][kind] ?? s.title) : s.title
@@ -34,7 +34,6 @@ public struct TodayCard: Equatable {
             let l = LogSheet(t)
             progress = l.totalSets > 0 ? "\(l.doneSets) of \(l.totalSets) sets done." : nil
         } else { progress = nil }
-        right = rows.isEmpty ? "" : "\(rows.count) lift\(rows.count == 1 ? "" : "s")"
     }
 
     /// The three, always in the same order: the page opens on the kind planned.

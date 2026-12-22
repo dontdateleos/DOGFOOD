@@ -69,8 +69,9 @@ struct WeekReviewView: View {
         .overlay { if UserDefaults.standard.string(forKey: "PMScreen") == "sharecard" { ShareCardPreview(card: .week(m)) } }
         #endif
         .onAppear {
-            // Every planned session done: confetti, once a week.
-            if m.allDone && !MotionShots.still { app.celebrateOnce("week-all-done:\(m.start)") }
+            // Every planned session done: confetti, once a week (the save's own celebration counts).
+            let old: String = Celebration.storageKey("week-all-done:\(m.start)")
+            if m.allDone && !MotionShots.still && app.records[old] == nil { app.celebrateOnce(Celebration.weekKey(monday: m.start)) }
         }
     }
 

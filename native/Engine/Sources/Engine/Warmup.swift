@@ -172,6 +172,8 @@ public enum Warmup {
         public var openerWorkingKg: Double? = nil
         /// Twice the smallest plate (lfPlateJump): 2.5 in a gym, 5 at home.
         public var plateJump = 2.5
+        /// Weights in lb: the ramp goes on plates that make lb.
+        public var lb = false
 
         public init(today: String, timeZone: TimeZone, sessionType: String, plannedExercises: [Exercise], blocks: [DayBlock],
                     sessionLength: String?, sessions: [LoggedSession]) {
@@ -680,7 +682,10 @@ public enum Warmup {
         else if runType == nil {
             var ramp: String? = nil
             if let op = A.opener, !A.openerIsPower, !op.isSkillWork, let w = d.openerWorkingKg, w > 20 {
-                ramp = rampUpSets(w, op.repLow, plateJump: d.plateJump).filter { $0.kg < w }.map { "\(JS.str($0.kg))kg×\(JS.str($0.reps))" }.joined(separator: ", ")
+                let id = (op.exerciseId?.isEmpty == false ? op.exerciseId : nil) ?? C.guess?(op.name ?? "")?.exerciseId
+                let eq = C.library[id]?.equipment ?? []
+                ramp = rampUpSets(w, op.repLow, plateJump: d.plateJump, bar: eq.isEmpty || eq.contains("barbell"), lb: d.lb)
+                    .filter { $0.kg < w }.map { "\(JS.str(JS.round($0.kg * 100) / 100))kg×\(JS.str($0.reps))" }.joined(separator: ", ")
             }
             prime = primeForOpener(A.opener, A.openerIsPower, ramp, C.library, guess: C.guess)
         }
@@ -704,11 +709,18 @@ public enum Warmup {
         return items
     }
 
-    /// rampUpSets: the ramp by the work it leads into, lightest first.
-    static func rampUpSets(_ workKg: Double, _ workReps: Double?, plateJump: Double) -> [(kg: Double, reps: Double)] {
+    /// rampUpSets: the ramp by the work it leads into, lightest first. Never under the bar for a
+    /// barbell lift; in lb on 5 lb steps (45 lb bar); a weight once, at its first and highest reps.
+    static func rampUpSets(_ workKg: Double, _ workReps: Double?, plateJump: Double, bar: Bool = true, lb: Bool = false) -> [(kg: Double, reps: Double)] {
         let r = (workReps ?? 0) != 0 && !(workReps!.isNaN) ? workReps! : 8
         let plan = r >= 8 ? rampUpSets["light"]! : r <= 5 ? rampUpSets["heavy"]! : rampUpSets["middle"]!
-        return plan.map { (Swift.max(20, JS.round(workKg * $0[0] / plateJump) * plateJump), $0[1]) }
+        let step = lb ? 5 * 0.45359237 : plateJump, floor = bar ? (lb ? 45 * 0.45359237 : 20) : step
+        var out: [(kg: Double, reps: Double)] = []
+        for p in plan {
+            let kg = Swift.max(floor, JS.round(workKg * p[0] / step) * step)
+            if out.last.map({ abs($0.kg - kg) < 0.001 }) != true { out.append((kg, p[1])) }
+        }
+        return out
     }
     /// primeForOpener: the ramp names the lift, and knows whether it has a weight.
     static func primeForOpener(_ opener: Exercise?, _ isPower: Bool, _ ramp: String?, _ L: ExerciseLibrary, guess: LibraryGuess? = nil) -> String {
