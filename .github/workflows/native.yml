@@ -37,7 +37,7 @@ jobs:
         working-directory: native/Engine
         run: |
           set -o pipefail
-          swift test 2>&1 | tee ../../engine-test.log | tail -120
+          swift test 2>&1 | tee ../../engine-test.log | tail -120 || { echo "FAILURES:"; grep -E "error:|' failed \\(" ../../engine-test.log | head -80; exit 1; }
       - name: Keep the log
         if: always()
         uses: actions/upload-artifact@v4

@@ -133,7 +133,7 @@ final class StoreTests: XCTestCase {
         XCTAssertEqual(recs.first { $0.key == "entry:2026-06-16" }?.payload, #"{"durationHrs":8}"#)
         XCTAssertEqual(Set(recs.map(\.key)), ["settings:nativeHealth", "entry:2026-06-16"])
         XCTAssertNil(try StoreImporter(context: used).importFromOldAppOnFirstLaunch(library: library), "imported twice")
-        // The old app's files may go thirty days after the import, never before one.
+        // The old app's files may go thirty days after the import, and never before one.
         XCTAssertNotNil(try StoreImporter(context: used).oldAppImportedAt())
         XCTAssertFalse(StoreImporter(context: used).oldAppFilesDue(now: Date()))
         XCTAssertTrue(StoreImporter(context: used).oldAppFilesDue(now: Date().addingTimeInterval(31 * 86_400)))
