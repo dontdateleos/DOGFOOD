@@ -175,7 +175,10 @@ final class SyncClient {
             let bg = UIApplication.shared.beginBackgroundTask(withName: "session-refresh")
             defer { if bg != .invalid { UIApplication.shared.endBackgroundTask(bg) } }
             do {
-                guard let n = self.keep(try await self.auth("token?grant_type=refresh_token", ["refresh_token": token], doing: .refresh), email: nil) else {
+                let answer = try await self.auth("token?grant_type=refresh_token", ["refresh_token": token], doing: .refresh)
+                // Signed out (or signed in afresh) while this was in the air: its answer is not kept.
+                guard self.session?.refresh_token == token else { throw SyncError.message("Signed out") }
+                guard let n = self.keep(answer, email: nil) else {
                     throw SyncError.message("Could not refresh the session")
                 }
                 return n
