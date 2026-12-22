@@ -315,7 +315,7 @@ final class AppModel {
                 tab = .train
                 write(MomentDemo.best(records: records, day: day), quiet: true)
                 momentDone = SessionDone(day: day, records: records, content: content, charge: chargeNow)
-                moment = Moment(bestIn: records, day: day)
+                moment = Moment(bestIn: records, content: content, day: day)
             case "momentfuel":
                 tab = .fuel
                 write(MomentDemo.fuel(day: day, target: FuelScreen(day: day, records: records, content: content).targets), quiet: true)
@@ -392,7 +392,7 @@ final class AppModel {
             try? await Task.sleep(for: .milliseconds(Int(Motion.doneShowMs)))
             let done = SessionDone(day: self.day, records: self.records, content: self.content, charge: self.chargeNow)
             // A new best in the session just saved has its own screen first.
-            if let done, let best = Moment(bestIn: self.records, day: self.day) { self.momentDone = done; self.moment = best }
+            if let done, let best = Moment(bestIn: self.records, content: self.content, day: self.day) { self.momentDone = done; self.moment = best }
             else { self.sessionDone = done }
         }
     }

@@ -80,12 +80,12 @@ public struct Moment: Equatable, Sendable {
     // MARK: New best
 
     /// The session just saved, when it holds a new best (SessionDone.bestLift).
-    public init?(bestIn records: RecordBag, day: AppDay) {
+    public init?(bestIn records: RecordBag, content: EngineContent, day: AppDay) {
         let all = records.keys(prefix: "training:").compactMap { records.object($0) }
         guard let x = all.filter({ $0.string("date") == day.today }).max(by: { ($0.number("timestamp") ?? 0) < ($1.number("timestamp") ?? 0) }),
-              let b = SessionDone.bestLift(x, all: all) else { return nil }
+              let b = SessionDone.bestLift(x, all: all, body: .init(records, content)) else { return nil }
         let u = Units(records)
-        kind = .best; label = "New best \u{00B7} \(b.name)"; figure = u.weight(b.weight); button = "Done"
+        kind = .best; label = "New best \u{00B7} \(b.name)"; figure = b.weight > 0 ? u.weight(b.weight) : "\(JS.str(b.reps)) reps"; button = "Done"
         // Against the heaviest set the last time this lift was done.
         let key = b.name.lowercased(), at = x.number("timestamp") ?? 0
         let last = all.filter { ($0.number("timestamp") ?? 0) < at && $0.string("type") == "strength" }
@@ -94,14 +94,14 @@ public struct Moment: Equatable, Sendable {
                 (s.objects("exercises") ?? []).filter { ($0.string("name") ?? "").trimmingCharacters(in: .whitespaces).lowercased() == key }
                     .flatMap(SessionDone.sets).max { ($0.weight, $0.reps) < ($1.weight, $1.reps) }
             }.first
-        var more = "Your strongest set yet."
-        if let l = last {
+        var more = b.kind.words + "."
+        if let l = last, b.weight > 0 {
             if b.weight > l.weight { more = "\(Units.round1(u.shownWeight(b.weight) - u.shownWeight(l.weight))) \(u.w) more than last time." }
             else if b.weight == l.weight, b.reps > l.reps { more = "\(JS.str(b.reps - l.reps)) more \(b.reps - l.reps == 1 ? "rep" : "reps") than last time." }
         }
         let sets = (x.objects("exercises") ?? []).reduce(0.0) { $0 + ($1.number("sets") ?? 0) }, min = x.number("durationMin") ?? 0
         let session = sets <= 0 ? "" : "\(JS.str(sets)) \(sets == 1 ? "set" : "sets")" + (min > 0 ? " in \(JS.str(min)) minutes." : ".")
-        lines = ["For \(JS.str(b.reps)) \(b.reps == 1 ? "rep" : "reps"). \(more)", session].filter { !$0.isEmpty }
+        lines = [(b.weight > 0 ? "For \(JS.str(b.reps)) \(b.reps == 1 ? "rep" : "reps"). " : "") + more, session].filter { !$0.isEmpty }
     }
 }
 

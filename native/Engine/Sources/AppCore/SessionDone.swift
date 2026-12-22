@@ -81,7 +81,7 @@ public struct SessionDone: Equatable {
             }
             if let pr = Self.bestLift(x, all: all, body: BodyLoad(records, content)) {
                 best = true
-                rows.append(Row(kind: .best, small: "New best", text: "\(pr.name) \u{00B7} \(u.weight(pr.weight)) \u{00D7} \(JS.str(pr.reps))", tag: "PR"))
+                rows.append(Row(kind: .best, small: "New best", text: "\(pr.name) \u{00B7} " + (pr.weight > 0 ? "\(u.weight(pr.weight)) \u{00D7} \(JS.str(pr.reps))" : "\(JS.str(pr.reps)) reps"), tag: "PR"))
             }
             let label = "Score" + (many ? " \u{00B7} \(kindWord)" : "")
             guard type == "strength" || type == "run" else { continue }

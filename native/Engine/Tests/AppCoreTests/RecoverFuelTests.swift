@@ -120,10 +120,10 @@ final class RecoverFuelTests: XCTestCase {
         t.addThirty()
         XCTAssertEqual(t.totalText, "2:00"); XCTAssertEqual(t.clock(0), "2:00")
         XCTAssertFalse(t.running(120_000))
-        // Smart rest on: a main lift on a strength day rests 4 min, isolation 75 s, failure adds 30 s.
-        XCTAssertEqual(RestTimer.seconds(name: "Back Squat", rir: nil, focus: "strength", main: true, smartRest: true, content: Self.content), 240)
-        XCTAssertEqual(RestTimer.seconds(name: "Back Squat", rir: nil, focus: nil, main: false, smartRest: true, content: Self.content), 180)
-        XCTAssertEqual(RestTimer.seconds(name: "Back Squat", rir: 0, focus: "hypertrophy", main: false, smartRest: true, content: Self.content), 180)
+        // Smart rest on: as planned (RestTable): a main lift on a strength day rests 3 min, isolation 75 s, failure adds 30 s.
+        XCTAssertEqual(RestTimer.seconds(name: "Back Squat", rir: nil, focus: "strength", main: true, smartRest: true, content: Self.content), 180)
+        XCTAssertEqual(RestTimer.seconds(name: "Back Squat", rir: nil, focus: nil, main: false, smartRest: true, content: Self.content), 120)
+        XCTAssertEqual(RestTimer.seconds(name: "Back Squat", rir: 0, focus: "hypertrophy", main: false, smartRest: true, content: Self.content), 150)
         XCTAssertEqual(RestTimer.seconds(name: "Lateral Raise", rir: nil, focus: nil, main: false, smartRest: true, content: Self.content), 75)
     }
 }

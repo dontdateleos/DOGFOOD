@@ -31,15 +31,15 @@ final class MomentTests: XCTestCase {
     }
 
     func testBest() throws {
-        XCTAssertNil(Moment(bestIn: TrainTests.records, day: TrainTests.day), "nothing saved today")
-        let m = try XCTUnwrap(Moment(bestIn: bag(MomentDemo.best(records: TrainTests.records, day: day)), day: day))
+        XCTAssertNil(Moment(bestIn: TrainTests.records, content: TrainTests.content, day: TrainTests.day), "nothing saved today")
+        let m = try XCTUnwrap(Moment(bestIn: bag(MomentDemo.best(records: TrainTests.records, day: day)), content: TrainTests.content, day: day))
         XCTAssertEqual(m.label, "New best \u{00B7} Back Squat"); XCTAssertEqual(m.figure, "107.5 kg")
         XCTAssertTrue(m.lines[0].hasPrefix("For 5 reps. ") && m.lines[0].hasSuffix(" kg more than last time."), m.lines[0])
         XCTAssertEqual(m.lines[1], "5 sets in 52 minutes.")
         // A plain session saved after it the same day is not a best.
         let later = bag([("training:2026-06-17:9", .object(JSONObject([("date", .string(day.today)), ("type", .string("mobility")), ("timestamp", .number(day.nowMs + 9))])))],
                         bag(MomentDemo.best(records: TrainTests.records, day: day)))
-        XCTAssertNil(Moment(bestIn: later, day: day))
+        XCTAssertNil(Moment(bestIn: later, content: TrainTests.content, day: day))
     }
 
     func testBestWords() throws {
@@ -50,14 +50,22 @@ final class MomentTests: XCTestCase {
         func first(_ w: Double, _ r: Double, lb: Bool = false) -> [String]? {
             var b = RecordBag(); for x in [lift(1, "2026-06-10", 60, 5), lift(2, "2026-06-17", w, r)] { b.set(x.key, x.value) }
             if lb { b.set("settings:units", .object(JSONObject([("w", .string("lb"))]))) }
-            return Moment(bestIn: b, day: day)?.lines
+            return Moment(bestIn: b, content: TrainTests.content, day: day)?.lines
         }
         XCTAssertEqual(first(62.5, 5), ["For 5 reps. 2.5 kg more than last time.", "1 set."])
         XCTAssertEqual(first(60, 6)?.first, "For 6 reps. 1 more rep than last time.")
-        XCTAssertEqual(first(55, 10)?.first, "For 10 reps. Your strongest set yet.")
+        XCTAssertEqual(first(55, 10)?.first, "For 10 reps. Best estimated max.")
         XCTAssertNil(first(55, 12))     // past ten reps an estimated max is a guess, and 55 is no record weight
         XCTAssertEqual(first(80, 1)?.first, "For 1 rep. 20 kg more than last time.")
         XCTAssertNil(first(60, 5))
+        // Pull-ups with no weight: the reps are the figure.
+        func ups(_ ts: Double, _ d: String, _ n: Double) -> RecordWrite {
+            ("training:\(d):\(JS.str(ts))", .object(JSONObject([("date", .string(d)), ("type", .string("strength")), ("timestamp", .number(ts)),
+                ("exercises", .array([.object(JSONObject([("name", .string("Pull-Up")), ("sets", .number(1)), ("reps", .number(n)), ("repsPerSet", .array([.number(n)]))]))]))])))
+        }
+        var pulls = RecordBag(); for x in [ups(1, "2026-06-10", 8), ups(2, "2026-06-17", 11)] { pulls.set(x.key, x.value) }
+        let m = Moment(bestIn: pulls, content: TrainTests.content, day: day)
+        XCTAssertEqual(m?.figure, "11 reps"); XCTAssertEqual(m?.lines, ["Most reps.", "1 set."])
         XCTAssertEqual(first(62.5, 5, lb: true)?.first, "For 5 reps. 5.5 lb more than last time.")
     }
 
