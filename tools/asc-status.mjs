@@ -38,6 +38,7 @@ for (const info of (await tryGet("app info", `/v1/apps/${app.id}/appInfos`)) || 
 const versions = (await get(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=6`)).data || [];
 for (const v of versions) {
   console.log(`  VERSION ${v.attributes.versionString}: ${v.attributes.appStoreState}, release ${v.attributes.releaseType || "-"}, created ${String(v.attributes.createdDate).slice(0, 10)}`);
+  show(`version ${v.attributes.versionString}`, "copyright", v.attributes.copyright);
   for (const l of (await tryGet("version text", `/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)) || []) {
     const w = `version ${v.attributes.versionString} ${l.attributes.locale}`; console.log(`   ${l.attributes.locale}`);
     show(w, "support address", l.attributes.supportUrl); show(w, "marketing address", l.attributes.marketingUrl);
