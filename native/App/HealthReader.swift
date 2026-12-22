@@ -73,8 +73,10 @@ final class HealthReader {
         guard UIApplication.shared.isProtectedDataAvailable else { lastFailed = true; return nil }
         busy = true; defer { busy = false }
         let reader = Reader()
+        // Once: the last 60 days again, for the days whose steps and sleep were kept half read.
+        let mended = "pm.healthMended", whole = UserDefaults.standard.string(forKey: mended) != "1"
         let raw = await withCheckedContinuation { (c: CheckedContinuation<[[String: Any]], Never>) in
-            reader.readDays(days) { c.resume(returning: $0) }
+            reader.readDays(whole ? 60 : days) { c.resume(returning: $0) }
         }
         if reader.failed { lastFailed = true; return nil }
         lastFailed = false
@@ -91,6 +93,7 @@ final class HealthReader {
         }
         if let seen = r.weightSeen { weightSeen = seen }
         if !writes.isEmpty { app.write(writes, quiet: true) }
+        if whole, !raw.isEmpty { UserDefaults.standard.set("1", forKey: mended) }
         lastSync = Date().timeIntervalSince1970 * 1000
         // Nothing at all for the days asked: read again on coming back, as after a failed read.
         lastEmpty = raw.isEmpty
@@ -225,7 +228,8 @@ private final class Reader: @unchecked Sendable {
             firstSample(.bodyFatPercentage, HKUnit.percent(), dayStart, dayEnd, group) { v in
                 if let v = v { set(key, "bodyFatPct", (v * 1000).rounded() / 10) }
             }
-            readSleep(nightStart, nightEnd, group, { fields in
+            // To 6 pm: after a night shift, sleep can run past 2 pm (HealthMerge.night leaves naps out).
+            readSleep(nightStart, nightStart.addingTimeInterval(86400), group, { fields in
                 for (field, value) in fields {
                     if field == "bedStart" || field == "wakeAt", let d = value as? Date {
                         set(key, field, iso.string(from: d))

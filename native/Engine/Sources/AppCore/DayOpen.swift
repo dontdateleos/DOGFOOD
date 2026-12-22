@@ -14,6 +14,8 @@ public enum DayOpen {
     public static let todayOnlyPrefixes = ["chargeWoke:", "morningAsked:", "logdraft:", "logging:"]
     /// Today-only records are kept this many days back from today.
     public static let keepDays = 3
+    /// Each morning's Charge stays for the week's bars.
+    public static let keepCharge = 14
 
     public static func writes(day: AppDay, records: RecordBag) -> [(key: String, value: JSONValue?)] {
         var out: [(key: String, value: JSONValue?)] = []
@@ -42,7 +44,7 @@ public enum DayOpen {
         for p in todayOnlyPrefixes {
             for k in records.keys(prefix: p) {
                 let d = String(k.dropFirst(p.count).prefix(10))
-                if !KeyCatalog.isRealDate(d) || d < cutoff { out.append((k, nil)) }
+                if !KeyCatalog.isRealDate(d) || d < (p == "chargeWoke:" ? Day.shift(day.today, -keepCharge) : cutoff) { out.append((k, nil)) }
             }
         }
         return out

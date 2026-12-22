@@ -6,6 +6,10 @@ public enum Illness {
     public static let cusumK = 0.5, cusumH = 4.0, cusumCap = 2.0
     public static let minChannels = 2, persistDays = 2
     public static let gate = 0.4         // ILLNESS_GATE: the score is held to 40%
+    /// The app's own: two readings a little up at once, as in the second half of a menstrual cycle or a
+    /// warm week, is not what being ill looks like (a fever adds most of a degree).
+    public static let mildGate = 0.7
+    static let mildLimits = ["resting HR": 5.0, "respiratory rate": 1.0, "skin temperature": 0.5]
     public static let unwellGate = 0.6   // UNWELL_GATE: you said unwell and the sensors do not agree
     public static let sigmaFloor: [String: Double] = ["rhr": 1, "hrv": 0.03, "resp": 0.3, "temp": 0.05, "spo2": 0.5]
     public static let minObservations = 10
@@ -80,11 +84,25 @@ public enum Illness {
                      firingChannels: ch.filter { $0.alarms[n - 1] }.map(\.name))
     }
 
+    /// Whether everything that alarmed today is only a little up: the last three readings against the
+    /// week-old month before them.
+    public static func isMild(_ w: Window, _ r: Radar) -> Bool {
+        guard let firing = r.firingChannels, !firing.isEmpty else { return false }
+        return firing.allSatisfy { name in
+            guard let most = mildLimits[name] else { return false }
+            let v: [Double?] = w.entries.map { e in name == "resting HR" ? e?.restingHR : name == "respiratory rate" ? e?.respiratoryRate : e?.temperatureDeviation }
+            let last = v.suffix(7).compactMap { $0 }.suffix(3)
+            let before = v.dropLast(7).suffix(28).enumerated().compactMap { $0.element }
+            guard !last.isEmpty, before.count >= 7, let m = JS.median(before) else { return false }
+            return last.reduce(0, +) / Double(last.count) - m < most
+        }
+    }
+
     /// The gate the score takes: the radar, then what you said, then a bad injury.
-    public static func scoreGate(radarFiring: Bool, unwell: Double, severeInjury: Bool) -> (gate: Double, reason: String?) {
+    public static func scoreGate(radarFiring: Bool, unwell: Double, severeInjury: Bool, mild: Bool = false) -> (gate: Double, reason: String?) {
         var g = 1.0, reason: String? = nil
         if radarFiring {
-            g = gate
+            g = mild ? mildGate : gate
             reason = "Something is disturbing your physiology. If you have been drinking or travelling that is probably it; otherwise consider that you may be getting ill. Either way this is not a training-load reading."
         }
         if unwell > 0 {

@@ -805,7 +805,7 @@ struct CheckInView: View {
                     else if let h = MorningCheckIn.hours(bed: b, wake: w) { Text(MorningCheckIn.hm(h) + (moved ? "" : ", your usual night")) }
                     else { Text("That is under 1 hour or over 16. Check the two times.").foregroundStyle(theme.bad) }
                 }
-                .studio(13, 500).foregroundStyle(theme.ink).padding(.top, 6)
+                .font(Inter.font(13, 500)).foregroundStyle(theme.ink).padding(.top, 6)
                 if editNight, m.entry?.number("durationHrs") != nil {
                     Button { removeNight() } label: { LinkLabel("Remove this night").foregroundStyle(theme.ink) }.buttonStyle(.studio).padding(.top, 14)
                 }

@@ -46,9 +46,15 @@ public enum Readiness {
     /// sleepDebtZ, as it stood on day i (the last day when nil).
     static func sleepDebtZ(_ win: SignalWindow, _ i: Int? = nil) -> Double? {
         let end = i.map { $0 + 1 } ?? win.entries.count
-        let hrs = win.entries[max(0, end - Signal.debtDays)..<end].reversed().map { $0?.durationHrs }
+        var hrs = win.entries[max(0, end - Signal.debtDays)..<end].reversed().map { $0?.durationHrs }
+        if win.ownRules, hrs.contains(where: { $0 != nil }), let usual = JS.median(win.entries.compactMap { $0?.durationHrs }) {
+            // Nights before the first one on record stay out.
+            let first = win.entries.firstIndex { $0?.durationHrs != nil } ?? 0
+            for k in hrs.indices where hrs[k] == nil && end - 1 - k > first { hrs[k] = usual }
+        }
         return Signal.sleepDebt(Array(hrs), win.sleepNeed)?.z
     }
+    public static func sleepDebtNow(_ win: SignalWindow) -> Double? { sleepDebtZ(win) }
     /// circadianZ: hours since waking at the hour you usually train.
     static func circadianZ(_ win: SignalWindow, _ i: Int) -> Double? {
         guard let th = win.trainHour, let wm = win.wakeMinutes[i] else { return nil }
@@ -351,8 +357,19 @@ public enum Readiness {
             if let k = kind { return learned?.byKind[k] ?? kindPriors(k) }
             return nil
         }()
-        let partsSeries: [Parts?] = (0..<n).map { i in win.entries[i] == nil ? nil : components(win, i, debt: i == n - 1 ? debtZ : sleepDebtZ(win, i)) }
-        let partsToday = partsSeries[n - 1] ?? components(win, n - 1, debt: debtZ)
+        var partsSeries: [Parts?] = (0..<n).map { i in win.entries[i] == nil ? nil : components(win, i, debt: i == n - 1 ? debtZ : sleepDebtZ(win, i)) }
+        var partsToday = partsSeries[n - 1] ?? components(win, n - 1, debt: debtZ)
+        if win.ownRules {
+            // Left out, a reading would count as a perfect one: it stands at your own middle instead.
+            var mid: Parts = [:]
+            for k in ["sleep", "rhrTrend", "rhrAcute", "illnessCh", "nadir", "bedtime", "activity"] {
+                let v = partsSeries.compactMap { $0?[k] }.filter { !$0.isNaN }
+                if v.count >= 7, let m = JS.median(v) { mid[k] = m }
+            }
+            func filled(_ p: Parts) -> Parts { var q = p; for (k, m) in mid where !has(p, k) { q[k] = m }; return q }
+            partsSeries = partsSeries.map { $0.map(filled) }
+            partsToday = filled(partsToday)
+        }
         var budget = 0.0
         var measured: [String] = []
         for (k, w) in weights where partsSeries.contains(where: { $0.map { has($0, k) } ?? false }) { budget += w; measured.append(k) }
@@ -388,7 +405,8 @@ public enum Readiness {
 
         let illness = Illness.radar(win.illnessWindow)
         let unwell = win.entries[n - 1].map { e in (e.unwell ?? 0).isNaN ? 0 : (e.unwell ?? 0) } ?? 0
-        let gated = Illness.scoreGate(radarFiring: illness.firing, unwell: unwell, severeInjury: inp.injurySeverities.contains { $0 >= injurySevereBlock })
+        let gated = Illness.scoreGate(radarFiring: illness.firing, unwell: unwell, severeInjury: inp.injurySeverities.contains { $0 >= injurySevereBlock },
+                                       mild: win.ownRules && Illness.isMild(win.illnessWindow, illness))
         let gate = gated.gate
 
         let adaptCal = kind.flatMap { learned?.calib[$0] }

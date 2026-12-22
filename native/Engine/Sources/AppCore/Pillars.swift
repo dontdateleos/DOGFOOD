@@ -521,7 +521,9 @@ public struct Pillars {
 
     public struct Balance: Equatable { public var acwr: Double? = nil; public var sleepAvg: Double? = nil; public var score: Double? = nil; public var nights = 0 }
     /// pillarBalance: this week's training against your usual week, and the week's sleep.
-    public func balance() -> Balance {
+    /// `load`: each day's training in units of your typical session (SignalWindow.loadByDate), so a run
+    /// and a lift weigh the same; the usual week is over the weeks you have been training, up to four.
+    public func balance(load: [String: Double]? = nil) -> Balance {
         var o = Balance()
         let sessions = Readings.sessions(records)
         let line = Self.weighIns(records)
@@ -537,6 +539,15 @@ public struct Pillars {
         let acute = within(Day.shift(t, -6), t), chronic = within(Day.shift(t, -27), t)
         let a = acute.reduce(0, +), c = chronic.reduce(0, +) / 4
         if chronic.count >= 3 && c > 0 { o.acwr = a / c }
+        if let load {
+            o.acwr = nil
+            let days = load.filter { $0.key >= Day.shift(t, -27) && $0.key <= t && $0.value > 0 }
+            if let first = load.filter({ $0.value > 0 }).keys.min(), days.count >= 3 {
+                let weeks = min(4, Double(Day.between(first, t) + 1) / 7)
+                let usual = days.values.reduce(0, +) / max(1, weeks)
+                if weeks >= 2, usual > 0 { o.acwr = days.filter { $0.key >= Day.shift(t, -6) }.values.reduce(0, +) / usual }
+            }
+        }
         let hrs = (0..<7).compactMap { records.object("entry:\(Day.shift(t, -$0))")?.number("durationHrs") }.filter { $0.isFinite && $0 > 0 }
         o.nights = hrs.count
         if hrs.count >= 3 {
@@ -561,9 +572,11 @@ public struct Pillars {
         let p = scores(d)
         if !p.early && p.eff.logged {
             let fs = max(0, 1 - p.calR)
-            if p.eff.cal > 0 && fs > 0.1 && p.hour >= Self.drainFromHour { parts.append(.init(label: "low fuel", pts: JS.round(min(Self.fuelMax, (fs - 0.1) * 10)))) }
+            if p.eff.cal > 0 && fs > 0.1 && p.hour >= Self.drainFromHour { // Little logged by now is more often not written down than not eaten, so it counts in
+                // full only from most of what the day should hold: a first snack costs nothing.
+                parts.append(.init(label: "low fuel", pts: JS.round(min(Self.fuelMax, (fs - 0.1) * 10) * Self.clamp((p.calR - 0.4) / 0.2, 0, 1)))) }
             let okR = Self.waterClose / 100 * 0.9, ws = max(0, okR - p.waterR)
-            if p.eff.water > 0, let h = p.hydration, h < Self.waterClose { parts.append(.init(label: "low water", pts: JS.round(min(Self.waterMax, ws * 6)))) }
+            if p.eff.water > 0, let h = p.hydration, h < Self.waterClose { parts.append(.init(label: "low water", pts: JS.round(min(Self.waterMax, ws * 6) * Self.clamp((p.waterR - 0.3) / 0.2, 0, 1)))) }
         }
         let ea = energyAvail7(d)
         if let e = ea.ea, e < ea.low { parts.append(.init(label: "underfuelled", pts: JS.round(min(Self.eaMax, (ea.low - e) / 6)))) }

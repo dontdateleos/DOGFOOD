@@ -19,7 +19,7 @@ final class TrackPagesTests: XCTestCase {
 
     func testChargeDetail() {
         let d = detail(.charge, .daily)
-        XCTAssertEqual(d.spoken, "Charge over 55 points: 57, 43, 64, 60, 66, 55, 59, 46, 60, 56, 60, 56, 53, 49, 54, 40, 53, 49, 50, 39, 44, 29, 51, 47, 47, 43, 46, 42, 47, 33, 36, 32, 44, 33, 37, 23, 26, 22, 35, 31, 41, 37, 50, 46, 51, 47, 58, 54, 60, 43, 29, 15, 15, 1, 12")
+        XCTAssertEqual(d.spoken, "Charge over 55 points: 57, 43, 64, 60, 66, 55, 59, 46, 60, 56, 60, 56, 53, 49, 54, 40, 53, 49, 50, 39, 44, 29, 51, 47, 47, 43, 46, 42, 47, 33, 36, 32, 44, 33, 37, 23, 26, 22, 35, 31, 41, 37, 50, 46, 51, 47, 58, 54, 60, 43, 29, 15, 15, 0, 12")
         XCTAssertEqual(d.big, "12 / 100")
         XCTAssertEqual(d.delta, TrackScreen.Delta(text: "\u{2191} 1.3", good: true))
         XCTAssertEqual(d.captions, ["Charge \u{00B7} vs last week"])
@@ -28,7 +28,7 @@ final class TrackPagesTests: XCTestCase {
         XCTAssertEqual(c.ticks.map(\.y), [10, 51.5, 93, 134.5, 176])
         XCTAssertEqual(c.labels.map { "\($0.text)@\($0.x):\($0.anchor)" },
                        ["23 May@63.8:middle", "28 May@112.8:middle", "1 Jun@165.1:middle", "6 Jun@214.1:middle", "10 Jun@266.5:middle", "17 Jun@338.0:end"])
-        XCTAssertEqual(Array(c.line.prefix(4)).map { [$0.x, $0.y] }, [[34, 47.8], [41.3, 79.3], [45.3, 32], [52.5, 41]])
+        XCTAssertEqual(Array(c.line.prefix(4)).map { [$0.x, $0.y] }, [[34, 48], [41.3, 79.4], [45.3, 32.3], [52.5, 41.3]])
         let w = detail(.charge, .weekly)
         XCTAssertEqual(w.spoken, "Charge over 5 points: 61.5, 53.4, 44, 45.9, 18.7")
         let wc = w.chart(width: 346)!

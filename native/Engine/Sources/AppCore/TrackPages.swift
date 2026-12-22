@@ -295,8 +295,7 @@ public struct MetricDetail {
         guard let at = TrackFmt.localMs(d, 22, 30, tz) else { return nil }
         let inp = r.inputs
         let e = inp.entries[d]
-        let entry = e.map { e in Charge.Entry(wakeClock: e.wakeClock, steps: e.steps, appleRuns: e.appleRuns?.map {
-            Charge.HealthRun(durationMin: $0.durationMin, distanceKm: $0.distanceKm, runType: nil, avgHR: $0.avgHR, startMs: $0.startMs) }) }
+        let entry = e.map { Readings.chargeEntry($0, d, inp.sessions) }
         let usual = (1...14).compactMap { inp.entries[Day.shift(d, -$0)]?.steps }.filter { $0 > 0 }
         let conds = records.keys(prefix: "condresult:").compactMap { records.decode($0, as: Charge.CondResult.self) }
         let g = content.guess

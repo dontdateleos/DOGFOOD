@@ -50,7 +50,7 @@ public struct RecoverScreen {
         var recs = records
         let r0 = readings ?? Readings(day: day, records: records, content: content)
         var writes: [(String, JSONValue)] = []
-        if let v = r0.chargeWokeWrite { writes.append(("chargeWoke:\(day.today)", .object(JSONObject([("v", .number(v))])))) }
+        if let v = r0.chargeWokeWrite { writes.append(("chargeWoke:\(day.today)", .object(JSONObject([("v", .number(v)), ("night", .string(r0.nightNow))])))) }
         // Tonight, from your own nights (nightPlan): it can learn a new sleep need, which the
         // scores below then read.
         let np = NightPlan(day: day, records: records, sr: r0.sr, content: content)
@@ -64,7 +64,7 @@ public struct RecoverScreen {
         self.readings = r0
         let P = Pillars(day: day, records: recs, content: content)
         pillars = P.scores()
-        balance = P.balance()
+        balance = P.balance(load: r0.sr.available ? r0.sr.win.loadByDate : [:])
         var sw: [Double] = [], rhr: Double? = nil, rhrDate: String? = nil
         for d in day.lastSevenDays {
             let e = recs.object("entry:\(d)")
@@ -73,7 +73,7 @@ public struct RecoverScreen {
         }
         sleepWeek = sw; self.rhr = rhr; self.rhrDate = rhrDate
         night = recs.object("entry:\(day.today)")
-        let drivers = ChargeWhy.drivers(r0.sr)
+        let drivers = ChargeWhy.driversNow(r0)
         help = Self.help(drivers: drivers, plan: np, sessionDone: r0.sessionDone)
         timing = Self.timing(recs, day: day)
         let ch = r0.charge.map { JS.round($0.charge) }
@@ -120,6 +120,7 @@ public struct RecoverScreen {
             }
             if last == 0 { return ("", "Before last night\u{2019}s sleep, which isn\u{2019}t in yet.") }
             if readings.early { return ("", "Still learning your normal.") }
+            if readings.shortOnSleep, let c = charge, c >= 45 { return ("", "Normal for you, but short on sleep.") }
             return ("", Band.say("charge", charge)?.p ?? "")
         }
     }

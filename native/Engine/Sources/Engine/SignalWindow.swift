@@ -21,9 +21,11 @@ public struct SignalEntry: Decodable {
     public var wakeClock: String?, bedClock: String?
     /// Runs and other workouts Apple Health recorded that morning's day (appleRuns, appleWorkouts).
     public var appleRuns: [HealthWorkout]?, appleWorkouts: [HealthWorkout]?
+    /// The watch or ring the night came from.
+    public var sleepSource: String?
     public init() {}
     enum K: String, CodingKey {
-        case appleRuns, appleWorkouts
+        case appleRuns, appleWorkouts, sleepSource
         case durationHrs, wakeTimeOura, wakeTimeGarmin, awakeMin, restingHR, respiratoryRate, temperatureDeviation, spo2
         case hrvApple, hrvGarmin, hrvOura, unwell, alcohol, tagStress, tagTravel, tagCaffeine, steps, hrNadirFrac, wakeClock, bedClock
     }
@@ -37,6 +39,7 @@ public struct SignalEntry: Decodable {
         // typeof x === 'string' in the app: a number here is not a clock.
         wakeClock = try? c.decodeIfPresent(String.self, forKey: .wakeClock)
         bedClock = try? c.decodeIfPresent(String.self, forKey: .bedClock)
+        sleepSource = c.str(.sleepSource)
         appleRuns = HealthWorkout.list(c, .appleRuns); appleWorkouts = HealthWorkout.list(c, .appleWorkouts)
     }
     /// awakeOf: the ring, then the watch, then Health's sleep stages.
@@ -182,6 +185,12 @@ public struct SignalInputs {
     public mutating func useGuess(_ g: LibraryGuess) { guess = { n in g(n).map { ($0.exerciseId, $0.primary) } } }
     /// The calendar day the app thinks is today (todayStr), for an age from the birth year.
     public var today: String
+    /// The app's own rules where they part from the web app's (the web's answers are still checked
+    /// without them): a night with nothing recorded counts as your usual, not as perfect; a new
+    /// watch is lined up with the old one; jet lag goes the short way round and wears off; cool skin
+    /// or slow breathing is not strain; a very steady heart rate does not make one beat matter; small
+    /// shifts in the strain check hold the score back less.
+    public var ownRules = false
     public var library: ExerciseLibrary
     public init(today: String, library: ExerciseLibrary) { self.today = today; self.library = library }
 }
@@ -216,6 +225,9 @@ public struct SignalWindow {
     public var observedNights: Int
     public var windowNights: Int
     public var completeness: Double
+    /// Each day's training, every session in units of your typical one of its kind.
+    public var loadByDate: [String: Double] = [:]
+    public var ownRules = false
 
     /// The part the illness radar reads.
     public var illnessWindow: Illness.Window {
@@ -276,7 +288,8 @@ public enum Signal {
 
     /// normaliseChannel.
     static func normalise(_ values: [Double?], log: Bool = false, mask: [Bool]? = nil, twoSided: Bool = false,
-                          upperOnly: Bool = false, negativeOnly: Bool = false, invert: Bool = false, deadband: Double? = nil) -> SignalChannel {
+                          upperOnly: Bool = false, negativeOnly: Bool = false, invert: Bool = false, deadband: Double? = nil,
+                          leastSpread: Double? = nil) -> SignalChannel {
         guard values.contains(where: { $0 != nil && !$0!.isNaN }) else { return .off }
         let t: [Double?] = values.map { v in v.flatMap { $0.isNaN ? nil : (log ? Foundation.log($0) : $0) } }
         let tObs = t.enumerated().compactMap { i, v in v != nil && !(mask?[i] ?? false) ? v : nil }
@@ -288,6 +301,7 @@ public enum Signal {
             let s = (tObs.reduce(0) { $0 + ($1 - m) * ($1 - m) } / Double(max(1, tObs.count - 1))).squareRoot()
             sigma = (s == 0 || s.isNaN) ? nil : s
         }
+        if let least = leastSpread { sigma = max(sigma ?? 0, least) }
         guard let sigma, let mu, !tObs.isEmpty else { var c = SignalChannel.off; c.n = tObs.count; return c }
         let last = t.last { $0 != nil }!!
         let rho = lag1Autocorr(tObs)
@@ -325,11 +339,11 @@ public enum Signal {
         return SignalChannel(n: obs.count, nEff: Double(obs.count), M: M, z: last, zAcute: last, available: true, zSeries: series, zAcuteSeries: series)
     }
     /// bandedChannel: anything inside the band reads zero; each `scale` beyond it one unit down.
-    static func banded(_ values: [Double?], band: Double, scale: Double, mask: [Bool], centre: Double? = nil) -> SignalChannel {
+    static func banded(_ values: [Double?], band: Double, scale: Double, mask: [Bool], centre: Double? = nil, upper: Bool = false) -> SignalChannel {
         let obs = values.enumerated().compactMap { i, v in v != nil && !v!.isNaN && !mask[i] ? v : nil }
         guard obs.count >= 5 else { var c = SignalChannel.off; c.n = obs.count; return c }
         let mu = centre ?? JS.median(obs)!
-        let shaped: [Double?] = values.map { v in v.flatMap { $0.isNaN ? nil : max(-clampZ, -max(0, abs($0 - mu) - band) / scale) } }
+        let shaped: [Double?] = values.map { v in v.flatMap { $0.isNaN ? nil : max(-clampZ, -max(0, (upper ? $0 - mu : abs($0 - mu)) - band) / scale) } }
         let last = shaped.last { $0 != nil } ?? nil
         let M = min(1, Double(obs.count) / 14)
         return SignalChannel(n: obs.count, nEff: Double(obs.count), M: M, z: last ?? 0, zAcute: last ?? 0, available: true, zSeries: shaped, zAcuteSeries: shaped)
@@ -390,7 +404,7 @@ public enum Signal {
     }
     /// outsideWorkouts: Health workouts that are not a logged session or a Health run recorded twice
     /// (overlapping more than half the shorter of the two).
-    static func outsideWorkouts(_ entries: [SignalEntry?], _ sessions: [TrainingRecord]) -> [(date: String, workout: HealthWorkout)] {
+    public static func outsideWorkouts(_ entries: [SignalEntry?], _ sessions: [TrainingRecord]) -> [(date: String, workout: HealthWorkout)] {
         func over(_ as_: Double, _ ae: Double, _ bs: Double, _ be: Double) -> Bool { min(ae, be) - max(as_, bs) > 0.5 * min(ae - as_, be - bs) }
         func endOf(_ start: Double, _ w: HealthWorkout) -> Double {
             if let e = HealthWorkout.parseMs(w.end), e != 0 { return e }
@@ -714,12 +728,33 @@ public enum Signal {
         return out
     }
 
+    /// Nights from another watch or ring moved by the gap between the two devices' middles, so a new
+    /// one that reads four beats higher is not four beats of strain.
+    static func oneDevice(_ entries: [SignalEntry?]) -> [SignalEntry?] {
+        guard let now = entries.last(where: { $0?.sleepSource != nil })??.sleepSource else { return entries }
+        let others = Set(entries.compactMap { $0?.sleepSource }).subtracting([now])
+        guard !others.isEmpty else { return entries }
+        var out = entries
+        func line(_ f: WritableKeyPath<SignalEntry, Double?>) {
+            let mine = entries.compactMap { e in e?.sleepSource == now ? e?[keyPath: f] : nil }
+            guard let m = JS.median(mine) else { return }
+            for o in others {
+                let theirs = entries.compactMap { e in e?.sleepSource == o ? e?[keyPath: f] : nil }
+                guard theirs.count >= 3, let t = JS.median(theirs) else { continue }
+                for i in out.indices where out[i]?.sleepSource == o { out[i]![keyPath: f] = out[i]![keyPath: f].map { $0 + m - t } }
+            }
+        }
+        line(\.restingHR); line(\.respiratoryRate); line(\.spo2)
+        return out
+    }
+
     // MARK: the window
 
     public static func build(asOf: String, span: Int = baseDays, _ inp: SignalInputs) -> SignalWindow {
         let need = sleepNeed(inp.sleepNeedLearned)
         let dates = (0..<span).map { Day.shift(asOf, -(span - 1 - $0)) }
-        let entries: [SignalEntry?] = dates.map { d in inp.entries[d].map { var e = $0; e.date = d; return e } }
+        var entries: [SignalEntry?] = dates.map { d in inp.entries[d].map { var e = $0; e.date = d; return e } }
+        if inp.ownRules { entries = oneDevice(entries) }
         let n = dates.count
         let presentCount = entries.filter { $0 != nil }.count
         func pick(_ f: (SignalEntry) -> Double?) -> [Double?] { entries.map { $0.flatMap(f) } }
@@ -897,6 +932,14 @@ public enum Signal {
             var change: (at: String, h: Double)? = nil
             for k in 1..<known.count where inp.tzLog[known[k]] != inp.tzLog[known[k - 1]] {
                 change = (known[k], abs(inp.tzLog[known[k]]! - inp.tzLog[known[k - 1]]!) / 60)
+                if inp.ownRules {
+                    // The short way round. The clock moves about an hour a day after flying east,
+                    // an hour and a half after flying west (Eastman and Burgess 2009).
+                    var by = (inp.tzLog[known[k]]! - inp.tzLog[known[k - 1]]!) / 60
+                    if by > 12 { by -= 24 } else if by < -12 { by += 24 }
+                    let days = Double(Day.between(known[k], d)), left = max(0, abs(by) - days * (by > 0 ? 1 : 1.5))
+                    change = (d, left)
+                }
             }
             guard let c = change else { return nil }
             let left = max(0, c.h - Double(Day.between(c.at, d)))
@@ -970,7 +1013,7 @@ public enum Signal {
         }()
         let channels: [String: SignalChannel] = [
             "hrv": hrv,
-            "rhr": hrv.available ? normalise(rhrSeries, mask: mask, twoSided: true) : normalise(rhrSeries, mask: mask, upperOnly: true),
+            "rhr": hrv.available ? normalise(rhrSeries, mask: mask, twoSided: true) : normalise(rhrSeries, mask: mask, upperOnly: true, leastSpread: inp.ownRules ? 1.5 : nil),
             "load": normalise(loadSeries, mask: mask, invert: true),
             "fitFatigue": normalise(ffSeries, mask: mask),
             "activity": normalise(activitySeries, mask: mask, invert: true),
@@ -982,8 +1025,8 @@ public enum Signal {
             "form": normalise(formSeries, mask: mask),
             "sleep": absolute(pick { lastNightZ($0.durationHrs, need) }),
             "wake": normalise(pick { $0.awake }, invert: true),
-            "resp": banded(pick { $0.respiratoryRate }, band: 1.0, scale: 1.0, mask: mask),
-            "temp": banded(pick { $0.temperatureDeviation }, band: 0.20, scale: 0.30, mask: mask, centre: 0),
+            "resp": banded(pick { $0.respiratoryRate }, band: 1.0, scale: 1.0, mask: mask, upper: inp.ownRules),
+            "temp": banded(pick { $0.temperatureDeviation }, band: 0.20, scale: 0.30, mask: mask, centre: 0, upper: inp.ownRules),
             "regularity": regularity,
         ]
         let firstIdx = entries.firstIndex { $0 != nil }
@@ -992,6 +1035,6 @@ public enum Signal {
                             trainHour: trainHour, hrRefs: refs, wakeMinutes: wakeMin, drinkMask: drinkMask, unwellMask: unwellMask, baselineMask: mask,
                             planKind: planKind, planAreas: planAreas, drankLastNight: drinkMask[n - 1],
                             observedNights: presentCount, windowNights: possible,
-                            completeness: min(1, Double(presentCount) / Double(possible)))
+                            completeness: min(1, Double(presentCount) / Double(possible)), loadByDate: loadByDate, ownRules: inp.ownRules)
     }
 }

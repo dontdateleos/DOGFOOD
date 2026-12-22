@@ -187,7 +187,7 @@ public enum HealthMerge {
         return abs(h * 4 - (h * 4).rounded()) > 0.01 && abs(h * 100 - (h * 100).rounded()) < 0.0001
     }
 
-    /// The night among everything slept between 6 pm and 2 pm: the longest stretch, and any other
+    /// The night among everything slept from 6 pm to 6 pm: the longest stretch, and any other
     /// that belongs to the night. A gap under 90 minutes is lying awake; a separate sleep that ends
     /// before 9 pm or starts after 10 am is a nap, not when you went to bed or woke.
     /// Seconds from midnight (the evening before is negative).
@@ -198,7 +198,9 @@ public enum HealthMerge {
         }
         func from(_ b: [(Double, Double)]) -> Double { b.map(\.0).min() ?? 0 }
         func to(_ b: [(Double, Double)]) -> Double { b.map(\.1).max() ?? 0 }
-        guard let main = blocks.indices.max(by: { to(blocks[$0]) - from(blocks[$0]) < to(blocks[$1]) - from(blocks[$1]) }) else { return [] }
+        // The night when there was one, even beside a longer sleep in the day.
+        let nights = blocks.indices.filter { to(blocks[$0]) > -3 * 3600 && from(blocks[$0]) < 10 * 3600 && to(blocks[$0]) - from(blocks[$0]) >= 3 * 3600 }
+        guard let main = (nights.isEmpty ? Array(blocks.indices) : nights).max(by: { to(blocks[$0]) - from(blocks[$0]) < to(blocks[$1]) - from(blocks[$1]) }) else { return [] }
         return blocks.indices.filter { $0 == main || to(blocks[$0]) > -3 * 3600 && from(blocks[$0]) < 10 * 3600 }.flatMap { blocks[$0] }
     }
 

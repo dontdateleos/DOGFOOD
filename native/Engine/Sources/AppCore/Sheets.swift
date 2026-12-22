@@ -330,20 +330,51 @@ public struct ChargeWhy {
                 + ch.parts.map { p in Row(icon: Self.partIcon[p.label] ?? "drain", label: (Self.partName[p.label] ?? p.label) + (p.at.map { " \u{00B7} " + clock($0) } ?? ""),
                                           value: "\u{2212}" + JS.str(p.pts)) }
         } else { rows = [] }
-        let d = Self.drivers(r.sr).filter { JS.round($0.pts) != 0 }
-        down = Array(d.filter { $0.pts < 0 }.prefix(2))
-        up = Array(d.filter { $0.pts > 0 }.reversed().prefix(2))
+        // A gate (unwell, strain, an injury) first: it is usually most of it.
+        let all = Self.driversNow(r), gate = Self.gate(r)
+        let d = all.filter { JS.round($0.pts) != 0 && $0.k != gate?.k }
+        var dn = (gate.map { [$0] } ?? []) + d.filter { $0.pts < 0 }.prefix(gate == nil ? 3 : 2)
+        var u = Array(d.filter { $0.pts > 0 }.reversed().prefix(3))
+        // What is not listed, so the columns add up to how far you woke from 50.
+        if r.sr.available {
+            let rest = JS.round(JS.round(r.sr.shown) - 50 - (dn + u).reduce(0) { $0 + JS.round($1.pts) })
+            if rest <= -2 { dn.append(Driver(k: "rest", label: "Everything else", pts: rest)) } else if rest >= 2 { u.append(Driver(k: "rest", label: "Everything else", pts: rest)) }
+        }
+        down = dn; up = u
         let names = [("tagStress", "stress"), ("tagTravel", "travel"), ("tagCaffeine", "late caffeine")]
         var tags: [String] = []
         if r.sr.available, let i = r.sr.win.dates.lastIndex(of: r.day.today), let e = r.sr.win.entries[i] {
             let v = ["tagStress": e.tagStress, "tagTravel": e.tagTravel, "tagCaffeine": e.tagCaffeine]
             tags = names.filter { (v[$0.0] ?? nil).map { $0 > 0 } ?? false }.map(\.1)
         }
-        tagNote = tags.isEmpty ? nil : "Tagged \(tags.joined(separator: ", ")). A day like this does not set your normal."
+        let notes = [r.shortOnSleep ? "You have slept well under your need for a while. Charge compares you with yourself, so a normal score here is not a rested one." : nil,
+                     tags.isEmpty ? nil : "Tagged \(tags.joined(separator: ", ")). A day like this does not set your normal."]
+        tagNote = notes.contains { $0 != nil } ? notes.compactMap { $0 }.joined(separator: " ") : nil
     }
 
     /// Nothing to say: the web hides the block.
     public var hasWhy: Bool { !up.isEmpty || !down.isEmpty || tagNote != nil }
+
+    /// What holds the whole score back this morning, and by how much.
+    static func gate(_ r: Readings) -> Driver? {
+        guard r.sr.available, r.sr.gate < 1, r.sr.gate > 0 else { return nil }
+        let e = r.sr.win.entries.last ?? nil
+        let k = (e?.unwell ?? 0) > 0 ? "unwell" : r.sr.illness.firing ? "strain" : "injury"
+        let words = ["unwell": "You said unwell", "strain": "Body under strain", "injury": "Injury"]
+        return Driver(k: k, label: words[k]!, pts: r.sr.shown - min(100, r.sr.shown / r.sr.gate))
+    }
+    /// What holds the score back, then today's inputs, lowest first.
+    public static func driversNow(_ r: Readings) -> [Driver] {
+        // The score is how far today sits from your own middle, so the parts are stretched to that
+        // distance: what is listed then adds up to the number shown.
+        var d = drivers(r.sr)
+        let g = gate(r), sum = d.reduce(0) { $0 + $1.pts }, far = r.sr.shown - (g?.pts ?? 0) - 50
+        if abs(sum) >= 3, sum * far > 0 {
+            let f = max(0.5, min(2.5, far / sum))
+            for i in d.indices { d[i].pts *= f }
+        }
+        return (g.map { [$0] } ?? []) + d
+    }
 
     /// srDriversToday: each input's share of today's number, in points, lowest first.
     public static func drivers(_ sr: Readiness.Result) -> [Driver] {

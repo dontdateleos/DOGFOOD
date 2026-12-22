@@ -32,6 +32,8 @@ public enum Charge {
         public init(durationMin: Double?, distanceKm: Double?, runType: String?, avgHR: Double?, startMs: Double?) { self.durationMin = durationMin; self.distanceKm = distanceKm; self.runType = runType; self.avgHR = avgHR; self.startMs = startMs } }
     /// The morning entry fields Charge reads.
     public struct Entry { public var wakeClock: String?; public var steps: Double?; public var appleRuns: [HealthRun]?
+        /// Rides, classes and other training a watch recorded that was not logged here.
+        public var others: [HealthWorkout] = []
         public init(wakeClock: String? = nil, steps: Double? = nil, appleRuns: [HealthRun]? = nil) { self.wakeClock = wakeClock; self.steps = steps; self.appleRuns = appleRuns } }
 
     public static let condChargeCostTable: [String: Double] = ["l": 2, "m": 4, "h": 6]   // COND_CHARGE_COST
@@ -112,6 +114,10 @@ public enum Charge {
                 let load = runLoad(durationMin: r.durationMin, distanceKm: r.distanceKm, runType: r.runType, avgHR: r.avgHR, hrRefs: hrRefs)
                 if load > 0 { var p = Part(label: "run", pts: drain("run", load), at: r.startMs, size: typical["run"].map { load / $0 }); p.health = true; parts.append(p) }
             }
+        }
+        for w in before == nil ? entry?.others ?? [] : [] where w.kind != "walk" && w.kind != "mobility" {   // walks are in the steps
+            let load = Signal.extRawLoad(w, hrRefs)
+            if load > 0 { var p = Part(label: w.kind == "strength" ? "lift" : "cardio", pts: drain("cardio", load), at: w.startMs); p.health = true; parts.append(p) }
         }
         if before == nil, let e = entry {
             let wake = e.wakeClock?.split(separator: ":").map { Double($0) ?? .nan }

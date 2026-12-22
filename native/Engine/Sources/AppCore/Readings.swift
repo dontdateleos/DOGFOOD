@@ -16,6 +16,8 @@ public struct Readings {
     /// What chargeWoke:<today> should hold after this read (the app keeps it while nothing is
     /// logged today), when that differs from what is stored.
     public let chargeWokeWrite: Double?
+    /// The night that value was worked out from, kept beside it: a corrected night works it out again.
+    public let nightNow: String
 
     /// Every logged session (Readings.sessions), kept for a clock tick to reuse.
     private let allSessions: [Session]?
@@ -40,6 +42,7 @@ public struct Readings {
         inputs = inp
         self.sr = sr
         reusedWindow = reused
+        nightNow = Self.night(records, day.today)
         guard sr.available else { charge = nil; chargeWokeWrite = nil; allSessions = nil; return }
         let t = day.today
         let sessions = (reused ? prev?.allSessions : nil) ?? Readings.sessions(records)
@@ -47,14 +50,23 @@ public struct Readings {
         // What you woke with stays what you woke with: kept from before the day's first session.
         var start = sr.shown
         var wokeWrite: Double? = nil
-        let kept = records.object("chargeWoke:\(t)")?.number("v")
+        let kept = records.object("chargeWoke:\(t)")?.number("v"), keptNight = records.object("chargeWoke:\(t)")?.string("night")
         if sessions.contains(where: { $0.date == t && ($0.type == "strength" || $0.type == "run" || $0.type == "cardio") }) {
-            if let k = kept, k.isFinite { start = k }
-        } else if kept != sr.shown { wokeWrite = sr.shown }
+            if let k = kept, k.isFinite {
+                start = k
+                if let was = keptNight, was != nightNow {
+                    // Last night was put right after training: the morning again, without today's sessions.
+                    var m = inp
+                    m.sessions = m.sessions.filter { $0.date != t }
+                    m.entries[t]?.appleRuns = nil; m.entries[t]?.appleWorkouts = nil
+                    let again = Readiness.compute(asOf: t, m)
+                    if again.available { start = again.shown; wokeWrite = again.shown }
+                }
+            }
+        } else if kept != sr.shown || keptNight != nightNow { wokeWrite = sr.shown }
         chargeWokeWrite = wokeWrite
         let e = inp.entries[t]
-        let entry = e.map { e in Charge.Entry(wakeClock: e.wakeClock, steps: e.steps, appleRuns: e.appleRuns?.map {
-            Charge.HealthRun(durationMin: $0.durationMin, distanceKm: $0.distanceKm, runType: nil, avgHR: $0.avgHR, startMs: $0.startMs) }) }
+        let entry = e.map { Self.chargeEntry($0, t, inp.sessions) }
         let usual = (1...14).compactMap { inp.entries[Day.shift(t, -$0)]?.steps }.filter { $0 > 0 }
         let conds = records.keys(prefix: "condresult:").compactMap { records.decode($0, as: Charge.CondResult.self) }
         let pillars = Pillars(day: day, records: records, content: content)
@@ -68,10 +80,25 @@ public struct Readings {
                                 library: content.library, guessId: { g($0)?.exerciseId })
     }
 
+    /// A day's entry as Charge reads it, with what a watch recorded that is not logged here.
+    static func chargeEntry(_ e: SignalEntry, _ d: String, _ sessions: [TrainingRecord]) -> Charge.Entry {
+        var out = Charge.Entry(wakeClock: e.wakeClock, steps: e.steps, appleRuns: e.appleRuns?.map {
+            Charge.HealthRun(durationMin: $0.durationMin, distanceKm: $0.distanceKm, runType: nil, avgHR: $0.avgHR, startMs: $0.startMs) })
+        var dated = e; dated.date = d
+        out.others = Signal.outsideWorkouts([dated], sessions).map(\.workout)
+        return out
+    }
+    /// What the night and the morning's answers were, as one line.
+    static func night(_ records: RecordBag, _ d: String) -> String {
+        let e = records.object("entry:\(d)")
+        return ["durationHrs", "restingHR", "unwell", "wakeClock"].map { k in e?[k].flatMap { $0 == .null ? nil : $0.lenientString } ?? "" }.joined(separator: "|")
+    }
+
     /// Everything the readiness window reads, from the records.
     public static func inputs(day: AppDay, records: RecordBag, content: EngineContent) -> SignalInputs {
         var inp = SignalInputs(today: day.today, library: content.library)
         inp.timeZone = day.timeZone
+        inp.ownRules = true
         for k in records.keys(prefix: "entry:") {
             if let e: SignalEntry = records.decode(k) { inp.entries[String(k.dropFirst(6))] = e }
         }
@@ -143,8 +170,13 @@ public struct Readings {
     public func chargeOn(_ d: String) -> Double? {
         guard sr.available else { return nil }
         if d == day.today { return charge?.start ?? sr.shown }
+        // What that morning said, when it was kept and its night has not changed since: training
+        // later that day, or today's plan, would otherwise move it.
+        if let w = records.object("chargeWoke:\(d)"), let v = w.number("v"), v.isFinite, w.string("night") == Self.night(records, d) { return JS.round(v) }
         return sr.shownSeries[d].map(JS.round)
     }
+    /// Nights well under your need for a fortnight: a normal score here is normal for you, not rested.
+    public var shortOnSleep: Bool { sr.available && (Readiness.sleepDebtNow(sr.win) ?? 0) <= -1.5 }
 
     /// chargeNormal: the median of the last 28 mornings before today, with seven or more.
     public var normal: Double? {

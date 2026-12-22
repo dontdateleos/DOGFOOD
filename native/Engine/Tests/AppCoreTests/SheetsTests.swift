@@ -64,8 +64,8 @@ final class SheetsTests: XCTestCase {
         XCTAssertEqual(w.band?.label, "Low")
         XCTAssertEqual(w.rows, [.init(icon: "sleep", label: "Woke with", value: "12")])
         XCTAssertEqual(w.up, [])
-        XCTAssertEqual(w.down.map(\.label), ["Training load high", "Muscles still recovering"])
-        XCTAssertEqual(w.down.map { ChargeWhy.points($0.pts) }, ["\u{2212}10", "\u{2212}5"])
+        XCTAssertEqual(w.down.map(\.label), ["Training load high", "Muscles still recovering", "Sessions below your trend", "Everything else"])
+        XCTAssertEqual(w.down.map { ChargeWhy.points($0.pts) }, ["\u{2212}17", "\u{2212}9", "\u{2212}8", "\u{2212}4"])
         XCTAssertNil(w.tagNote)
         XCTAssertTrue(w.hasWhy)
     }

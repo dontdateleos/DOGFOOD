@@ -38,4 +38,23 @@ watch's (7.43, not 7.5) and Health now has more.
 
 ## 3. Formulas
 
-To come.
+All fixed, with tests in `ChargeRulesTests`. Where the app parts from the web app it does so behind
+`SignalInputs.ownRules`, so the web's answer files are still checked exactly.
+
+1. Days older than two weeks kept half-read steps, so normal days read as busy: 60 days are read once after updating.
+2. A class or ride only the watch saw cost Charge nothing: it now counts (walks are in the steps).
+3. A new watch, or the warmer half of a cycle, was held to 40%: devices are lined up, and small shifts hold to 70%.
+4. A first snack or glass in the afternoon lowered Charge: little logged is no longer read as little eaten.
+5. Why left out the biggest reason: "You said unwell", "Body under strain" or "Injury" comes first, here and in What would help.
+6. Always sleeping short read as well recovered: it now says "Normal for you, but short on sleep."
+7. A night not recorded counted as a perfect one: it counts as your usual.
+8. "Of your usual week" was wrong for the first month and barely saw runs: weeks lived, every session in its own units.
+9. Jet lag over the date line counted 23 hours: the short way round, and faster going west.
+10. Putting a night right after training changed nothing: the morning is worked out again.
+11. Cool skin and slow breathing counted as strain: only the high side does.
+12. Past mornings moved later on: the week shows each morning as it was.
+13. Why's parts did not add up to the number: they do, with "Everything else" for what is not listed.
+14. One beat mattered too much with a very steady heart rate: the spread has a floor of 1.5.
+15. Sleep after 2 pm was cut off (night shifts): read to 6 pm, the night still chosen over a nap.
+
+Left: Charge refills at midnight with no sleep; a 3 h run with fewer than three on record costs little.

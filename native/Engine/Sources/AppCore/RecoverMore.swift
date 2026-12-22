@@ -58,6 +58,9 @@ extension RecoverScreen {
         let breathe = "A few minutes of slow breathing before bed helps you settle."
         let train = sessionDone ? nil : "Open Train"
         switch d.k {
+        case "unwell": return h("Rest today", "You said you feel unwell. Rest, or keep it very easy.", train, train == nil ? nil : .train)
+        case "strain": return h("Take it easy", "Your heart rate, breathing or temperature is off your normal. Rest is the fast way back.", train, train == nil ? nil : .train)
+        case "injury": return h("Mind the injury", "Work round it today. A mobility routine keeps the rest moving.", "Mobility", .mobility)
         case "sleep": return h("An earlier night", "Last night was short. " + bed, "Sleep", .sleep)
         case "sleepDebt": return h("Pay back sleep", "Short nights are adding up. 30 to 45 minutes extra a night for four nights pays most of it back.", "Sleep", .sleep)
         case "bedtime": return h("Your usual bedtime", "You went to bed late. " + bed, "Sleep", .sleep)

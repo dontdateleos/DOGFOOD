@@ -72,7 +72,7 @@ public struct Moment: Equatable, Sendable {
         var out = ["\(r.hm(r.last)). \(say)"]
         // Only when Charge says so too, and it knows your normal.
         if score >= 70, !r.readings.early, !r.readings.sessionDone, let c = r.charge {
-            if c >= 56 { out.append("A good day to train hard.") } else if c < 31 { out.append("Go easy today all the same.") }
+            if c >= 56, !r.readings.shortOnSleep { out.append("A good day to train hard.") } else if c < 31 { out.append("Go easy today all the same.") }
         }
         lines = out
     }
