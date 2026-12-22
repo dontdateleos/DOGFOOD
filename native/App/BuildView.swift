@@ -40,6 +40,8 @@ struct BuildView: View {
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .goals }, set: { if !$0 { app.buildPage = nil } })) {
             GoalsView().keyboardDone().toastsOver(app).environment(app)
         }
+        // A next target or a skill that asks for another week: the replan is read first.
+        .replanCover(app, host: .plan)
         // The guide covers the tab bar, as the old app's #s3guide does.
         .fullScreenCover(isPresented: Binding(get: { app.buildPage == .guide }, set: { if !$0 { app.buildPage = nil } })) {
             GuideView(topInset: 0).environment(app)
@@ -787,8 +789,6 @@ struct ProgramView: View {
     @State private var undo: (label: String, entries: [(key: String, value: JSONValue?)])? = nil
     /// Clear everything, asked first.
     @State private var confirmClear = false
-    /// Generate found every day planned already: plan the days ahead again?
-    @State private var askReplan = false
 
     var body: some View {
         let theme = app.theme
@@ -819,12 +819,15 @@ struct ProgramView: View {
                     }
                 }
                 .padding(.top, 30)
-                HStack(spacing: 18) {
-                    Text("SESSION LENGTH").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink)
-                    Menu {
-                        ForEach(ProgramSetup.lengths, id: \.value) { l in Button(l.label) { edit { $0.sessionLength = l.value } } }
-                    } label: {
-                        selectBox(ProgramSetup.lengthLabel(setup.sessionLength), width: 180, theme)
+                // One length for every day, or (ticked) a length for each day you train.
+                SessionLengthRows(setup: setup, theme: theme, edit: { f in edit(f) }) {
+                    HStack(spacing: 18) {
+                        Text("SESSION LENGTH").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink)
+                        Menu {
+                            ForEach(ProgramSetup.lengths, id: \.value) { l in Button(l.label) { edit { $0.sessionLength = l.value } } }
+                        } label: {
+                            selectBox(ProgramSetup.lengthLabel(setup.sessionLength), width: 180, theme)
+                        }
                     }
                 }
                 .padding(.top, 36)
@@ -911,9 +914,8 @@ struct ProgramView: View {
                 run(ProgramMore.clearAll(day: app.day, records: app.records, content: app.content), "clear")
             }
         } message: { Text("Every session from today on goes, except a coach\u{2019}s. You can undo it straight after.") }
-        .confirmationDialog("Your days are already planned. Plan them again?", isPresented: $askReplan, titleVisibility: .visible) {
-            Button("Replan the days ahead") { replan() }
-        } message: { Text("What you have logged, moved or swapped stays, and so do a coach\u{2019}s sessions. You can undo it.") }
+        // Generate on a week already planned: the replan is read first, then taken or left.
+        .replanCover(app, host: .program)
         // Leaving with an Undo still offered: it goes with you, in the app's toast.
         .onDisappear { handUndo() }
         .onAppear {
@@ -1034,13 +1036,27 @@ struct ProgramView: View {
 
     private func generate(_ s: ProgramSetup) {
         let g = s.generate(day: app.day, records: app.records, content: app.content)
-        if g.full { askReplan = true; return }
+        if g.full { previewReplan(s); return }
         put(g, "generate")
     }
 
-    private func replan() {
-        guard let s = p else { return }
-        put(s.replan(day: app.day, records: app.records, content: app.content), "replan")
+    /// Every day is planned already: the days ahead planned again, shown before anything is saved.
+    private func previewReplan(_ s: ProgramSetup) {
+        let r = s.replan(day: app.day, records: app.records, content: app.content)
+        if r.failed || r.writes.isEmpty { show(r.message); return }
+        app.offerReplan(r.writes, host: .program, use: { put(r, "replan") })
+    }
+
+    /// A day held: locked, or unlocked if it was.
+    private func lock(_ date: String) {
+        let o = PlanLock.toggle(date, day: app.day, records: app.records)
+        if o.refused { Haptics.play(.error) } else {
+            Haptics.play(.success)
+            // An Undo from before the lock would write the day without it.
+            undo = nil
+            app.write(o.writes)
+        }
+        show(o.message)
     }
 
     /// Generate's or a replan's writes, with Undo.
@@ -1078,16 +1094,22 @@ struct ProgramView: View {
                             .opacity(d.today ? 1 : 0.7)
                         Text(d.words).studio(14, 500).opacity(d.sessions.isEmpty ? 0.5 : 1)
                         Spacer()
+                        if d.locked { LockedTag(theme: theme) }
                         RowChevron(theme: theme)
                     }
                     .foregroundStyle(theme.ink).frame(minHeight: 44).contentShape(Rectangle())
                     .onTapGesture { openDay(d.date) }
+                    // Held: the day is locked (a replan, Rebalance and Clear leave it), or unlocked.
+                    .onLongPressGesture(minimumDuration: 0.45) { lock(d.date) }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityHint("Day options")
+                    .accessibilityAction(named: Text(verbatim: d.locked ? "Unlock" : "Lock")) { lock(d.date) }
                 }
             }
             Rule(theme: theme)
+            Text(PlanLock.hint).studio(13, 500).foregroundStyle(theme.ink.opacity(0.75))
+                .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 12)
         }
     }
 
@@ -1185,6 +1207,7 @@ struct GoalsView: View {
             .padding(.horizontal, gutter).padding(.top, 12)
             .animation(Motion.sectionSlide.animation, value: editing)
         }
+        .replanCover(app, host: .goals)
         #if DEBUG
         .onAppear {
             // -PMScreen goaledit: the main goal open in the editor.
@@ -1253,18 +1276,19 @@ struct GoalsView: View {
         if goalsToo {
             let r = GoalSave.save(list, day: app.day, records: app.records, content: app.content)
             if r.refused { Haptics.play(.error); app.showToast(r.toasts.first ?? ""); return false }
-            app.saveGoals(r)
+            // Goals that ask for another week: the replan is read here first, and the page leaves
+            // once it is taken or left.
+            let offered = app.saveGoals(r, host: .goals, after: { leave() })
             goals = nil
-            if r.rebuilt > 0 { return true }
+            if offered { return false }
         }
         // A new starting point plans the days ahead again, as new goals do.
         if replanRuns, list.contains(where: { $0.type == "running" }) {
             let rb = GoalSave.rebuild(app.records, day: app.day, content: app.content)
             if rb.generated {
-                let before: [(key: String, value: JSONValue?)] = rb.writes.map { (key: $0.key, value: app.records[$0.key]) }
-                app.write(rb.writes)
-                app.showToast("Starting point saved, \(rb.cleared) session\(rb.cleared == 1 ? "" : "s") replanned", undo: { [app] in app.write(before) }, long: true)
-                return true
+                app.showToast("Running starting point saved")
+                app.offerReplan(rb.writes, host: .goals, after: { leave() })
+                return false
             }
         }
         if replanRuns, !goalsToo { app.showToast("Running starting point saved") }

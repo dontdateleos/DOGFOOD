@@ -488,18 +488,46 @@ final class AppModel {
         }
     }
 
-    /// A goals or skills save: written, and said in one line, with Undo when the days ahead were
-    /// planned again.
-    func saveGoals(_ r: GoalSave.Saved) {
-        let before: [(key: String, value: JSONValue?)] = r.writes.map { (key: $0.key, value: records[$0.key]) }
-        write(r.writes)
+    /// A goals or skills save: the goals written and said in one line. When they ask for another
+    /// week, the days ahead are not written: the replan is shown first (ReplanPreviewView, on the
+    /// page named by `host`) and written only if taken. True when a replan was offered.
+    @discardableResult
+    func saveGoals(_ r: GoalSave.Saved, host: ReplanOffer.Host = .plan, after: (() -> Void)? = nil) -> Bool {
+        write(r.goalWrites)
         let first = r.toasts.first ?? "Goals saved"
-        if r.rebuilt > 0 {
-            showToast("\(first), \(r.rebuilt) session\(r.rebuilt == 1 ? "" : "s") replanned", undo: { [weak self] in
+        if r.rebuilt > 0, !r.planWrites.isEmpty {
+            showToast(first)
+            offerReplan(r.planWrites, host: host, after: after)
+            return true
+        }
+        if r.result.contains("target") { showToast(r.result, long: true) }     // "2 targets set from your recent training."
+        else { showToast(first) }
+        return false
+    }
+
+    /// A replan held until it has been read: what it would change, and who shows it.
+    var replanOffer: ReplanOffer? = nil
+
+    func offerReplan(_ writes: [(key: String, value: JSONValue?)], host: ReplanOffer.Host, use: (() -> Void)? = nil, after: (() -> Void)? = nil) {
+        replanOffer = ReplanOffer(host: host, preview: ReplanPreview(day: day, records: records, writes: writes), writes: writes, use: use, after: after)
+    }
+
+    /// "Use this week" writes what was shown, with Undo; "Keep what I have" drops it.
+    func settleReplan(use: Bool) {
+        guard let o = replanOffer else { return }
+        replanOffer = nil
+        if use, let own = o.use { own() }
+        else if use {
+            let before: [(key: String, value: JSONValue?)] = o.writes.map { (key: $0.key, value: records[$0.key]) }
+            write(o.writes)
+            let n = o.preview.changed
+            showToast(n == 1 ? "1 day replanned" : "\(n) days replanned", undo: { [weak self] in
                 self?.write(before); self?.showToast("Put back as it was")
             }, long: true)
-        } else if r.result.contains("target") { showToast(r.result, long: true) }     // "2 targets set from your recent training."
-        else { showToast(first) }
+        } else { showToast("Your week stays as it was") }
+        if let a = o.after {
+            Task { @MainActor in try? await Task.sleep(for: .milliseconds(450)); a() }
+        }
     }
 
     /// About's line: "2026.11.30 · build 412".
