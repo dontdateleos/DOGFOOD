@@ -50,7 +50,8 @@ struct WeightPageView: View {
     private var range: WeightPage.Range { WeightPage.Range(rawValue: rangeRaw) ?? .standard }
 
     var body: some View {
-        let theme = app.theme, range = range
+        let theme = app.theme
+        let range: WeightPage.Range = self.range
         let p = app.model("weightpage:\(range.rawValue)") { [range] inp in WeightPage(day: inp.day, records: inp.records, content: inp.content, range: range) }
         VStack(alignment: .leading, spacing: 0) {
             PageHeader(title: "Weight", sub: nil, size: 54)

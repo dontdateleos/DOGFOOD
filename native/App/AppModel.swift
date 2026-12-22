@@ -273,7 +273,7 @@ final class AppModel {
             // The Weight page at its chart, and with a day tapped (three months of made-up weigh-ins);
             // Progress › Running (eight weeks of made-up runs with heart rate).
             case "weightchart", "weighttap":
-                let demo = ProgressDemo.weighIns(day: day), keep = Set(demo.map(\.key))
+                let demo = ProgressDemo.weighIns(day: day), keep = Set(demo.map { $0.key })
                 let gone: [RecordWrite] = records.keys(prefix: "bodymetrics:").filter { !keep.contains($0) }.map { (key: $0, value: nil) }
                 write(gone + demo, quiet: true); tab = .track; trackPage = "metric:weight"
             case "running": write(ProgressDemo.runs(day: day), quiet: true); tab = .track; trackPage = "running"
