@@ -1,7 +1,10 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import AppCore
 
-/* The first run (the old app's fr-steps), on Train while nothing is set up: what you train for,
+/* The first run (the old app's fr-steps), on Train while nothing is set up. First the first
+   screen (FirstScreen, below): the name, kg or lb as the phone's region has it, Get started, and
+   "I have an account or a backup" for someone who is not new. Then the questions: what you train for,
    how far you can run or which muscles to bring up, how often (the days it picks, which you can
    change, and two a day), how long, then your weight (optional) and Build my first week. The
    steps and the records they write are AppCore's Onboarding; the week comes from the planner. */
@@ -17,15 +20,13 @@ struct OnboardingPanel: View {
             HStack {
                 Text(o.progress.uppercased()).kicker().foregroundStyle(theme.ink)
                 Spacer()
-                if o.step != .goal {
-                    // A 44 pt target round the small word.
-                    Button { o.back() } label: {
-                        Text("\u{2039} BACK").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).accessibilityLabel("Back")
-                            .padding(.vertical, 14).padding(.horizontal, 12).contentShape(Rectangle())
-                            .padding(.vertical, -14).padding(.horizontal, -12)
-                    }
-                    .buttonStyle(.studio)
+                // A 44 pt target round the small word. From the first question it goes back to the first screen.
+                Button { if o.step == .goal { app.firstRunStarted = false } else { o.back() } } label: {
+                    Text("\u{2039} BACK").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).accessibilityLabel("Back")
+                        .padding(.vertical, 14).padding(.horizontal, 12).contentShape(Rectangle())
+                        .padding(.vertical, -14).padding(.horizontal, -12)
                 }
+                .buttonStyle(.studio)
             }
             if o.step == .done { done(theme) } else { question(theme) }
         }
@@ -102,7 +103,7 @@ struct OnboardingPanel: View {
             Text("That is everything.").studio(27, 300, tracking: -0.4).foregroundStyle(theme.ink).padding(.top, 34)
             Text("And roughly what do you weigh?").studio(15, 500).foregroundStyle(theme.ink).padding(.top, 26)
             HStack(spacing: 12) {
-                TextField("", text: $weight, prompt: Text(app.units.w).foregroundStyle(theme.dim)).keyboardType(.decimalPad).font(Inter.font(16, 500)).foregroundStyle(theme.ink).tint(theme.ink).frame(width: 90)
+                TextField("", text: $weight, prompt: Text(units.w).foregroundStyle(theme.dim)).keyboardType(.decimalPad).font(Inter.font(16, 500)).foregroundStyle(theme.ink).tint(theme.ink).frame(width: 90)
                     .padding(.horizontal, 12).frame(height: 40).overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.line))
                 Text("optional, for strength standards").studio(12.5, 500).foregroundStyle(theme.dim)
             }
@@ -114,11 +115,157 @@ struct OnboardingPanel: View {
         }
     }
 
+    /// kg or lb as the first screen has it (saved with the week, so not in the records yet).
+    private var units: Units { var u = app.units; u.lb = app.firstRunWeightsLb; return u }
+
     private func build() {
         var x = o
-        x.weight = app.units.kg(fromInput: weight)
+        x.lb = app.firstRunWeightsLb
+        x.weight = units.kg(fromInput: weight)
         let b = x.build(day: app.day, records: app.records, content: app.content)
         result = b.message
         if !b.writes.isEmpty { app.write(b.writes) }
+    }
+}
+
+// MARK: - The very first screen
+
+extension AppModel {
+    /// "Weights in" on the first screen: what was tapped, else the unit already saved, else the
+    /// phone's region (pounds where it measures the American way).
+    var firstRunWeightsLb: Bool {
+        firstRunLb ?? Onboarding.presetLb(usMeasure: Locale.current.measurementSystem == .us, records: records)
+    }
+
+    /// The first run is over (a week built, a backup restored, an account's data pulled). If the
+    /// first screen had opened Account, Settings closes and Train shows.
+    func firstRunEnded() {
+        firstRunStarted = false; firstRunLb = nil
+        guard firstRunDoor else { return }
+        firstRunDoor = false
+        settingsOpen = false; settingsShortcut = false; settingsPath = []
+        tab = .train; trainWeek = false
+    }
+}
+
+/// The first screen of the first run, in the launch screen's cream on ink whatever the theme:
+/// the name, "Weights in" KG or LB, Get started, and a second, outlined way in for someone with
+/// an account or a backup file (Settings' own sign-in page, and its Restore).
+struct FirstScreen: View {
+    @Environment(AppModel.self) private var app
+    @State private var choosing = false
+    @State private var importing = false
+    @State private var restoreURL: URL? = nil
+    @State private var restoring = false
+    /// Cream on ink, as Studio Black draws its buttons.
+    private let theme = Theme(mode: .black)
+
+    var body: some View {
+        let lb = app.firstRunWeightsLb
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer(minLength: 24)
+            UptempoLogo()
+            Text("At a quicker pace than before.").studio(17, 400).padding(.top, 20)
+            Spacer(minLength: 24)
+            weights(lb)
+            Spacer(minLength: 24)
+            PillButton(title: "Get started", theme: theme, size: .wide) { start() }
+            haveButton.padding(.top, 12)
+        }
+        .foregroundStyle(theme.ink)
+        .padding(.horizontal, gutter).padding(.top, 60).padding(.bottom, 44)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(Color(hex: UptempoMark.ink).ignoresSafeArea())
+        .overlay { if restoring { BusyOverlay(text: "Restoring\u{2026}", theme: theme) } }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        // A backup file to restore: Settings \u{203A} Backup's own Restore.
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .plainText]) { r in
+            importing = false
+            guard case .success(let url) = r else { return }
+            // An empty phone has nothing to replace, so nothing to ask.
+            if SampleData.offered(app.records) { restore(url) } else { restoreURL = url }
+        }
+        .confirmationDialog(RestoreUndo.title, isPresented: Binding(get: { restoreURL != nil }, set: { if !$0 { restoreURL = nil } }), titleVisibility: .visible) {
+            Button("Restore") { if let u = restoreURL { restoreURL = nil; restore(u) } }
+            Button("Cancel", role: .cancel) { restoreURL = nil }
+        } message: { Text(RestoreUndo.message) }
+        .onAppear { if app.firstRunHaveDemo { app.firstRunHaveDemo = false; choosing = true } }
+    }
+
+    private func weights(_ lb: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("WEIGHTS IN").kicker().opacity(0.7).accessibilityAddTraits(.isHeader)
+            HStack(spacing: 8) {
+                unit("kg", "Kilograms", on: !lb) { pick(false) }
+                unit("lb", "Pounds", on: lb) { pick(true) }
+            }
+            .padding(.top, 14)
+            Text(app.firstRunLb == nil ? "Set from your phone\u{2019}s region. Change it any time in Settings." : "Change it any time in Settings.")
+                .studio(13, 500).opacity(0.7).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+        }
+    }
+
+    private func unit(_ word: String, _ spoken: String, on: Bool, _ tap: @escaping () -> Void) -> some View {
+        Button(action: tap) {
+            Text(word.uppercased()).studio(12, 500, tracking: 1.4)
+                .foregroundStyle(on ? theme.paper : theme.ink)
+                .frame(width: 76, height: 48)
+                .background(Capsule().fill(on ? theme.ink : .clear))
+                .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.studioPill)
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+    }
+
+    /// The second way in, outlined, the main button's size.
+    private var haveButton: some View {
+        Button { Haptics.play(.tap); choosing = true } label: {
+            Text("I HAVE AN ACCOUNT OR A BACKUP").studio(13, 500, tracking: 1.56).lineLimit(1).minimumScaleFactor(0.7)
+                .foregroundStyle(theme.ink)
+                .padding(.horizontal, 16).frame(maxWidth: .infinity).frame(height: 54)
+                .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.studioPill)
+        .accessibilityLabel("I have an account or a backup")
+        .confirmationDialog("Bring your data back", isPresented: $choosing, titleVisibility: .visible) {
+            Button("Sign in") { signIn() }
+            Button("Restore a backup file") { importing = true }
+            Button("Cancel", role: .cancel) {}
+        } message: { Text("Sign in to the account you back up to, or choose a backup file you exported.") }
+    }
+
+    private func pick(_ lb: Bool) {
+        Haptics.play(.tick)
+        app.firstRunLb = lb
+    }
+
+    private func start() {
+        if UIAccessibility.isReduceMotionEnabled { app.firstRunStarted = true }
+        else { withAnimation(.easeOut(duration: 0.25)) { app.firstRunStarted = true } }
+        app.markFresh()
+    }
+
+    /// Settings \u{203A} Backup \u{203A} Account, opened straight on its sign-in. When the account's data
+    /// lands the first run is over and AppModel.firstRunEnded closes Settings.
+    private func signIn() {
+        app.firstRunDoor = true
+        app.settingsPath = ["account"]; app.settingsShortcut = true; app.settingsOpen = true
+    }
+
+    /// Restore, as Settings does it: the spinner is drawn first, then the file goes in. Said in a
+    /// line; with the file's data here the first run is over and Train shows.
+    private func restore(_ u: URL) {
+        guard !restoring else { return }
+        restoring = true
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(80))
+            let say = app.importBackup(u)
+            restoring = false
+            app.showToast(say)
+        }
     }
 }

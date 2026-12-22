@@ -40,7 +40,25 @@ public struct Onboarding: Equatable {
     public var days: [String] = []
     public var twoSessionOk = false
     public var weight: Double? = nil
+    /// The first screen's "Weights in": true for lb, false for kg; nil when it was never shown.
+    /// Saved with the first week (settings:units, as Settings › Display writes it), not before:
+    /// until then the phone holds nothing of its own, so sample data, a restore and an account's
+    /// backup all still see an empty phone.
+    public var lb: Bool? = nil
     public init() {}
+
+    /// What "Weights in" starts on: the unit already saved, else pounds where the phone's region
+    /// measures the American way (Locale's measurement system), kilos everywhere else.
+    public static func presetLb(usMeasure: Bool, records: RecordBag) -> Bool {
+        records.object("settings:units")?.string("w").map { $0 == "lb" } ?? usMeasure
+    }
+    /// settings:units with the weight unit chosen; the distance unit stays as it was (km at first).
+    public static func unitsWrite(lb: Bool, records: RecordBag) -> (key: String, value: JSONValue) {
+        var o = records.object("settings:units") ?? JSONObject()
+        o.setString("w", lb ? "lb" : "kg")
+        o.setString("d", o.string("d") == "mi" ? "mi" : "km")
+        return ("settings:units", .object(o))
+    }
 
     public var isRun: Bool { picked[.goal] == "running" }
     public var order: [Step] { isRun ? [.goal, .runfar, .often, .time, .done] : [.goal, .muscles, .often, .time, .done] }
@@ -84,6 +102,7 @@ public struct Onboarding: Equatable {
         if !missing.isEmpty { return Built(writes: [], message: "Still need \(missing.joined(separator: " and ")).", failed: true) }
         let t = day.today
         var w: [(String, JSONValue)] = []
+        if let lb { let u = Self.unitsWrite(lb: lb, records: records); w.append((u.key, u.value)) }
         if let bw = weight, bw > 0 { w.append(("bodymetrics:\(t)", .object(JSONObject([("date", .string(t)), ("weight", .number(bw))])))) }
         if isRun, let far = picked[.runfar], let km = Double(far) {
             let per = km >= 5 ? 3 : km > 0 ? 1 : 0

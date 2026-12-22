@@ -149,6 +149,14 @@ final class AppModel {
     var askClear = false
     /// Settings opened straight on a page from Train: Back goes back there.
     var settingsShortcut = false
+    /// The first run: Get started was tapped (the first screen gives way to the questions).
+    var firstRunStarted = false
+    /// The first screen's "Weights in", once tapped (nil: as the phone's region has it).
+    var firstRunLb: Bool? = nil
+    /// The first screen opened Account: once data arrives, Settings closes and Train shows.
+    var firstRunDoor = false
+    /// Screenshots: the first screen with its account-or-backup choice open.
+    var firstRunHaveDemo = false
     /// A reminder or the widget opened Recover: it shows Charge, today, whatever it showed last.
     var recoverOpens = 0
     /// Where a view swipes sideways itself (Track's hero), so the tab swipe leaves it alone.
@@ -277,6 +285,8 @@ final class AppModel {
             case "lifts": tab = .track; trackView = "history"; trackPage = "lifts"
             case "blocks": tab = .track; trackView = "history"; trackPage = "blocks"
             case "onboarding": tab = .train
+            case "firsthave": tab = .train; firstRunHaveDemo = true
+            case "firstgoal": tab = .train; firstRunStarted = true
             // Try with sample data, loaded as the first run's link does (launched with -PMInMemory).
             case "sampledemo": loadSample()
             case "meal": tab = .fuel; sheet = .meal

@@ -236,4 +236,35 @@ final class ProgressGroupTests: XCTestCase {
         XCTAssertTrue(r.line.contains("quicker"), r.line)
         XCTAssertTrue(r.races.allSatisfy { $0.time != nil })
     }
+
+    // MARK: T, the first screen
+
+    func testWeightsInStartsFromTheRegionAndIsSavedWithTheFirstWeek() {
+        let empty = RecordBag()
+        XCTAssertTrue(Onboarding.presetLb(usMeasure: true, records: empty))
+        XCTAssertFalse(Onboarding.presetLb(usMeasure: false, records: empty))
+        // A unit already saved wins over the region.
+        let kg = Self.bag([("settings:units", #"{"w":"kg","d":"mi"}"#)])
+        XCTAssertFalse(Onboarding.presetLb(usMeasure: true, records: kg))
+        // The write is Settings' own record, and leaves miles alone.
+        XCTAssertEqual(Units(RecordBag([(key: "settings:units", value: Onboarding.unitsWrite(lb: true, records: empty).value)])), Units(lb: true, mi: false))
+        XCTAssertEqual(Units(RecordBag([(key: "settings:units", value: Onboarding.unitsWrite(lb: true, records: kg).value)])), Units(lb: true, mi: true))
+        // Nothing is written before the week is built, so the phone still counts as empty.
+        var o = Onboarding()
+        o.lb = true
+        XCTAssertTrue(SampleData.offered(empty))
+        o.pick("strength", today: Self.day.today); o.pick("none", today: Self.day.today); o.pick("3", today: Self.day.today); o.next(); o.pick("60", today: Self.day.today)
+        o.weight = Units(lb: true).kg(fromInput: "176")
+        let b = o.build(day: Self.day, records: empty, content: Self.content)
+        XCTAssertFalse(b.failed)
+        var after = empty
+        for w in b.writes { after.set(w.key, w.value) }
+        XCTAssertTrue(Units(after).lb); XCTAssertFalse(Units(after).mi)
+        XCTAssertEqual(after.object("bodymetrics:\(Self.day.today)")!.number("weight")!, 79.8, accuracy: 0.05)
+        XCTAssertTrue(Onboarding.isSetUp(after))
+        // Never shown (an old path): no units record is made up.
+        var plain = Onboarding()
+        plain.pick("strength", today: Self.day.today); plain.pick("none", today: Self.day.today); plain.pick("3", today: Self.day.today); plain.next(); plain.pick("60", today: Self.day.today)
+        XCTAssertFalse(plain.build(day: Self.day, records: empty, content: Self.content).writes.contains { $0.key == "settings:units" })
+    }
 }
