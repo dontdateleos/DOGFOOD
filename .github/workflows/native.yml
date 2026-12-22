@@ -47,7 +47,7 @@ jobs:
 
   screens:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[shot ')
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     env:
       PUSHED: ${{ github.event.head_commit.message }}
@@ -146,7 +146,7 @@ jobs:
   # and the strips are printed into the log like the screenshots (under tabs/).
   tabs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[tabs]')
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -217,7 +217,7 @@ jobs:
   # before the fix (-PMOldPress, a TapGesture beside each button), which should fail.
   taps:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[taps]')
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -314,7 +314,7 @@ jobs:
   # docs/swift/screens/curtain/; tools/curtain-sheet.py makes the contact sheet).
   curtain:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[curtain]')
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
