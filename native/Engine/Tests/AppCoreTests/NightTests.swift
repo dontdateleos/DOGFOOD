@@ -78,4 +78,29 @@ final class NightTests: XCTestCase {
         let e = MorningCheckIn(day: d, records: b, content: RecoverFuelTests.content, editNight: true)
         XCTAssertEqual(e.times.bed, 1400); XCTAssertEqual(e.times.wake, 430)
     }
+    /// Tonight's bedtime on Recover is the evening reminder's.
+    func testOneBedtime() {
+        var b = RecoverFuelTests.records
+        for i in 0...40 {
+            let x = Day.shift(d.today, -i), we = Day.weekdayMon0(x) >= 5
+            b.set("entry:\(x)", .object(JSONObject([("date", .string(x)), ("durationHrs", .number(7.5 + Double(i % 3) * 0.2)), ("restingHR", .number(52)),
+                ("wakeClock", .string(we ? "08:30" : "06:30")), ("bedClock", .string(we ? "00:20" : "22:20"))])))
+        }
+        b.set("weekplan:\(Day.shift(d.today, 1)):am", .object(JSONObject([("type", .string("strength"))])))
+        let s = RecoverScreen(day: d, records: b, content: RecoverFuelTests.content)
+        let a = BedtimeAdvice(day: d, records: s.records, sr: s.readings.sr)
+        XCTAssertNotNil(a); XCTAssertEqual(s.plan.bed, a?.bed); XCTAssertEqual(s.plan.wake, "06:30")
+    }
+    /// Without a watch: when you fell asleep comes from the wake time and the hours.
+    func testTimingWithoutAWatch() {
+        var b = RecordBag()
+        for i in 0..<8 { b.set("entry:\(Day.shift(d.today, -i))", .object(JSONObject([("durationHrs", .number(7.5)), ("wakeClock", .string("06:30"))]))) }
+        XCTAssertEqual(RecoverScreen.timing(b, day: d)?.bed, "23:00")
+        XCTAssertEqual(RecoverScreen.timedNights(b, d), 8)
+    }
+    func testBeforeLastNightIsIn() {
+        var b = RecoverFuelTests.records; b.set(key, nil)
+        let s = RecoverScreen(day: d, records: b, content: RecoverFuelTests.content)
+        XCTAssertNotNil(s.charge); XCTAssertEqual(s.hero(.charge).button, "Check in"); XCTAssertTrue(s.insight(.charge).hasPrefix("Before last night"))
+    }
 }

@@ -183,8 +183,8 @@ final class RecoverRecapTests: XCTestCase {
         let s = RecoverScreen(day: RecoverFuelTests.day, records: RecoverFuelTests.records, content: RecoverFuelTests.content)
         let c = s.recap(.charge)!, sl = s.recap(.sleep)!
         XCTAssertEqual(c.rows.map(\.value), ["Training load balanced +7", "Sessions below your trend \u{2212}8"])
-        XCTAssertEqual(c.tip, "An easy week usually turns this around.")
-        XCTAssertEqual(sl.rows.first?.value, "0 of 3")
+        XCTAssertEqual(c.tip, "Recent sessions came in under your trend. An easy week usually turns this around.")
+        XCTAssertEqual(sl.rows.first?.value, "2 of 3")
     }
 }
 

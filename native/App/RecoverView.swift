@@ -86,6 +86,7 @@ struct RecoverView: View {
             }
         }
         .background(theme.paper)
+        .onChange(of: app.recoverOpens) { chip = 0; week = false; app.markFresh() }
         .task(id: "\(app.day.today)|\(app.recordsVersion)|\(app.modelsTick)|\(peek)") {
             // What the panel keeps as it is drawn: the charge you woke with, a learned sleep need.
             // Only from a model of the records as they are, and as the app's own change.

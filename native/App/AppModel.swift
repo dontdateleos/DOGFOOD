@@ -141,6 +141,8 @@ final class AppModel {
     var formDemo = false
     /// Ticks when the launch curtain splits: the launch-in (band, lines, rows, tab bar) plays on it.
     var launchToken = 0
+    /// A reminder or the widget opened Recover: it shows Charge, today, whatever it showed last.
+    var recoverOpens = 0
     /// Where a view swipes sideways itself (Track's hero), so the tab swipe leaves it alone.
     @ObservationIgnored var ownSwipe: CGRect? = nil
 

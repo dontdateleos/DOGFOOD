@@ -644,7 +644,7 @@ struct CheckInView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         HStack { Spacer(); CloseButton(theme: theme.on(.recover)) { close() } }
                             .padding(.top, 14)
-                        Text("This morning").studio(30, 300, tracking: -1.5).foregroundStyle(theme.on(.recover).ink).padding(.top, 1)
+                        Text(editNight ? "Last night" : "This morning").studio(30, 300, tracking: -1.5).foregroundStyle(theme.on(.recover).ink).padding(.top, 1)
                     }
                     .bandTop(theme.band(.recover), paper: theme.paper, inset: geo.safeAreaInsets.top, bleed: 22)
                     .padding(.bottom, 20)
@@ -761,7 +761,7 @@ struct CheckInView: View {
     @ViewBuilder private func night(_ m: MorningCheckIn, _ theme: Theme) -> some View {
         let health = HealthReader.shared
         VStack(alignment: .leading, spacing: 0) {
-            q("Last night", theme).padding(.top, 18)
+            if !editNight { q("Last night", theme).padding(.top, 18) }
             if !editNight {
                 Text(health.connected
                      ? "Last night isn\u{2019}t in Apple Health yet. Your watch or ring app puts it there when it syncs: open that app, then come back and this fills itself in."

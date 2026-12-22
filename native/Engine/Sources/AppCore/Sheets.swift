@@ -458,7 +458,7 @@ public struct MorningCheckIn {
         usualHours = med(hrs).map { JS.round($0 * 4) / 4 }
         usualWake = med(wake).map { m in let r = Int(JS.round(m / 5) * 5); return String(format: "%02d:%02d", r / 60, r % 60) }
         // The summary: only when last night is in and is not a guess.
-        if let e, let h = e.number("durationHrs"), !blank("durationHrs"), (e.number("sleepEst") ?? 0) == 0 {
+        if !editNight, let e, let h = e.number("durationHrs"), !blank("durationHrs"), (e.number("sleepEst") ?? 0) == 0 {
             let r = Readings(day: day, records: records, content: content)
             var charge: Double? = nil, early = true
             if r.sr.available {

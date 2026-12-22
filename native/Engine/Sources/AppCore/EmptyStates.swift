@@ -43,11 +43,11 @@ extension RecoverScreen {
     /// Resting heart rate with nothing read: it comes from what is worn overnight.
     public static let rhrWait = "Needs a watch or ring worn to bed"
 
-    /// Nights with both a bed and a wake time in the last fourteen.
+    /// Nights whose bed and wake times are known in the last fourteen.
     public static func timedNights(_ r: RecordBag, _ day: AppDay) -> Int {
         (0..<14).filter { i in
             guard let e = r.object("entry:\(Day.shift(day.today, -i))") else { return false }
-            return clockMin(e["bedClock"]) != nil && clockMin(e["wakeClock"]) != nil
+            return clockMin(e["wakeClock"]).flatMap { bedTime(e, wake: $0) } != nil
         }.count
     }
     static func timingWait(nights: Int) -> String {

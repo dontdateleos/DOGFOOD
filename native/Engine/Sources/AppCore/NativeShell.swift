@@ -200,6 +200,8 @@ public struct BedtimeAdvice: Equatable {
     public var kind: String
     public var title: String
 
+    static func weekend(_ d: String) -> Bool { Day.weekdayMon0(d) >= 5 }
+
     public init?(day: AppDay, records: RecordBag, sr: Readiness.Result) {
         guard sr.available else { return nil }
         let series = sr.shownSeries
@@ -216,11 +218,7 @@ public struct BedtimeAdvice: Equatable {
             guard let h = a.first ?? nil else { return nil }
             return h * 60 + ((a.count > 1 ? a[1] : nil) ?? 0)
         }
-        func weekend(_ d: String) -> Bool {
-            var cal = Calendar(identifier: .gregorian); cal.timeZone = day.timeZone
-            let w = cal.component(.weekday, from: Date(timeIntervalSince1970: day.midnightMs(d) / 1000))
-            return w == 1 || w == 7
-        }
+        func weekend(_ d: String) -> Bool { Self.weekend(d) }
         var pairs: [(h: Double, s: Double)] = [], wakes: [Double] = [], wakesSame: [Double] = [], over: [Double] = []
         for i in 0...60 {
             let d = Day.shift(day.today, -i)

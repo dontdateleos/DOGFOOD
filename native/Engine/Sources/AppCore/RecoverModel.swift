@@ -93,7 +93,7 @@ public struct RecoverScreen {
         switch c {
         case .charge:
             let band = readings.sessionDone ? Band.Mark(k: "early", label: "Session done") : Band.of(charge, early: readings.early, target: false)
-            return Hero(title: "Charge", figure: charge.map { "\(JS.str($0)) / 100" } ?? "Not set", button: charge != nil ? "See why" : "Check in", band: band)
+            return Hero(title: "Charge", figure: charge.map { "\(JS.str($0)) / 100" } ?? "Not set", button: charge != nil && (last > 0 || readings.sessionDone) ? "See why" : "Check in", band: band)
         case .sleep:
             return Hero(title: "Sleep", figure: last > 0 ? hm(last) : "Not logged", button: last > 0 ? "Edit night" : "Check in",
                         band: Band.of(pillars.sleep, early: false, target: true))
@@ -116,8 +116,9 @@ public struct RecoverScreen {
             guard charge != nil else { return ("", Self.chargeWaitLine(records: records, day: day, health: health)) }
             if readings.sessionDone {
                 let woke = readings.charge.map { JS.str($0.start) } ?? ""
-                return ("Woke with \(woke)", plan.pred.map { "Back to about \(JS.str($0)) by morning if you sleep \(hm(plan.need))." } ?? "It refills overnight.")
+                return ("Woke with \(woke)", (plan.predSure ? plan.pred : nil).map { "Back to about \(JS.str($0)) by morning if you sleep \(hm(plan.need))." } ?? "It refills overnight.")
             }
+            if last == 0 { return ("", "Before last night\u{2019}s sleep, which isn\u{2019}t in yet.") }
             if readings.early { return ("", "Still learning your normal.") }
             return ("", Band.say("charge", charge)?.p ?? "")
         }
@@ -165,7 +166,7 @@ public struct RecoverScreen {
             let vals = dates.map { $0 > day.today ? nil : readings.chargeOn($0) }
             let cv = vals.compactMap { $0 }
             let avg = cv.isEmpty ? nil : JS.round(cv.reduce(0, +) / Double(cv.count))
-            return Bars(title: "Charge", note: avg.map { "Average \(JS.str($0))" } ?? "Each morning", values: vals, labels: weekLabels, line: 50, lineLabel: "Your normal",
+            return Bars(title: "Charge", note: avg.map { "Average \(JS.str($0))" } ?? "Each morning", values: vals, labels: weekLabels, line: readings.early ? 50 : readings.normal ?? 50, lineLabel: readings.early || readings.normal == nil ? "Halfway" : "Your normal",
                         text: vals.map { v in v.flatMap { $0 > 0 ? JS.str(JS.round($0)) : nil } ?? "" }, today: todayIndex)
         case .sleep:
             let vals = dates.map { d -> Double? in d > day.today ? 0 : (records.object("entry:\(d)")?.number("durationHrs") ?? 0) }
@@ -212,9 +213,9 @@ public struct RecoverScreen {
         "hydration": "This morning\u{2019}s weight is under your trend. Drink before you train."]
     public func recap(_ c: Chip) -> Recap? {
         let sleep = day.weekDates.map { d -> Double in d > day.today ? 0 : (records.object("entry:\(d)")?.number("durationHrs") ?? 0) }
-        let lg = sleep.filter { $0 > 0 }, under = lg.filter { $0 < 7 }.count
+        let lg = sleep.filter { $0 > 0 }, under = lg.filter { $0 < plan.need - 0.5 }.count   // over half an hour short of your need
         switch c {
-        case .sleep: return Recap(rows: [.init(key: "Nights under 7 h", value: "\(under) of \(lg.count)")], tip: nil)
+        case .sleep: return Recap(rows: [.init(key: "Short nights", value: "\(under) of \(lg.count)")], tip: nil)
         case .charge:
             let dw = ChargeWhy.driversWeek(readings.sr, days: 7)
             let worst = dw.first { $0.pts <= -0.75 }, best = dw.last { $0.pts >= 0.75 }
@@ -223,8 +224,8 @@ public struct RecoverScreen {
             if let w = worst { rows.append(.init(key: "Cost most", value: w.label + " " + ChargeWhy.points(w.pts))) }
             let tip: String
             if let w = worst, let fix = Self.driverFix[w.k] {
-                tip = fix.replacingOccurrences(of: #"^.*\.\s"#, with: "", options: .regularExpression)
-            } else { tip = under >= 2 ? "More nights of 7 h or more would lift it." : "A steady week. Keep it going." }
+                tip = fix
+            } else { tip = under >= 2 ? "More nights of \(hm(plan.need)) or more would lift it." : "A steady week. Keep it going." }
             return Recap(rows: rows, tip: tip)
         }
     }
@@ -374,19 +375,25 @@ public struct NightPlan {
 
     init(day: AppDay, records: RecordBag, sr: Readiness.Result, content: EngineContent? = nil) {
         let ser = sr.available ? sr.shownSeries : [:]
-        var pairs: [(h: Double, s: Double)] = [], wakes: [Double] = []
+        var pairs: [(h: Double, s: Double)] = [], wakes: [Double] = [], wakesSame: [Double] = [], over: [Double] = []
+        let tomorrow = BedtimeAdvice.weekend(Day.shift(day.today, 1))
         func toMin(_ c: String?) -> Double? {
             guard let c else { return nil }
             let a = c.split(separator: ":", omittingEmptySubsequences: false).map { Double($0) }
             guard let h = a.first ?? nil else { return nil }
             return h * 60 + ((a.count > 1 ? a[1] : nil) ?? 0)
         }
-        for i in 1...60 {
+        for i in 0...60 {
             let d = Day.shift(day.today, -i)
             guard let e = records.object("entry:\(d)") else { continue }
             let h = e.number("durationHrs") ?? .nan
-            if i <= 28, h > 0, let s = ser[d], !(e.bool("sleepEst") ?? false) { pairs.append((h, s)) }
-            if i <= 28, let w = toMin(e["wakeClock"]?.string) { wakes.append(w) }
+            if i > 0, i <= 28, h > 0, let s = ser[d], !(e.bool("sleepEst") ?? false) { pairs.append((h, s)) }
+            let w = toMin(e["wakeClock"]?.string)
+            if i <= 28, let w { wakes.append(w); if BedtimeAdvice.weekend(d) == tomorrow { wakesSame.append(w) } }
+            if let w, let b = toMin(e["bedClock"]?.string), h > 0 {
+                let o = (w - b + 1440).truncatingRemainder(dividingBy: 1440) - h * 60
+                if o >= 0, o <= 180 { over.append(o) }
+            }
         }
         learnedWrite = Self.look(day: day, records: records, sr: sr, content: content)
         let need = Signal.sleepNeed(learnedWrite?.h ?? records.object("settings:sleepNeed")?.number("h"))
@@ -401,10 +408,13 @@ public struct NightPlan {
             predSure = sxx > 0 && syy > 0 && sxy > 0 && sxy / (sxx * syy).squareRoot() > 0.15
         }
         self.pred = pred
-        let wake = JS.median(wakes)
+        // Tomorrow's kind of day (a weekday or the weekend) has its own wake time, and time in bed
+        // is the hours plus what you usually lie awake: as the evening reminder has it (BedtimeAdvice).
+        let wake = JS.median(wakesSame.count >= 3 ? wakesSame : wakes)
+        let awake = over.count >= 5 ? max(0, min(90, JS.median(over)!)) : 20
         func clk(_ m: Double) -> String { String(format: "%02d:%02d", Int(m) / 60, Int(m) % 60) }
         if let w = wake {
-            let bedMin = Double(Int(JS.round(((w - need * 60 - 15).truncatingRemainder(dividingBy: 1440) + 1440).truncatingRemainder(dividingBy: 1440) / 5) * 5) % 1440)
+            let bedMin = Double(Int(JS.round(((w - need * 60 - awake).truncatingRemainder(dividingBy: 1440) + 1440).truncatingRemainder(dividingBy: 1440) / 5) * 5) % 1440)
             bed = clk(bedMin)
             self.wake = clk(Double(Int(JS.round(w / 5) * 5) % 1440))
         } else { bed = nil; self.wake = nil }

@@ -145,7 +145,7 @@ enum NativeBridge {
         app.sheet = nil
         switch link {
         case .recover:
-            app.switchTab(.recover)
+            app.switchTab(.recover); app.recoverOpens += 1
         case .today, .session, .review:
             app.switchTab(.train)
             if link == .review {

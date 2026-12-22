@@ -1,7 +1,8 @@
 # Train audit
 
 Every function, formula and screen behind the Train tab, reviewed on 22 Dec 2026 (app code as in 2.0 build 1300, plus
-the readiness-learning change). Nothing in the app was changed by the audit. Four reviews: the page and week, logging a
+the readiness-learning change). The "Status" columns in sections 1 to 4 say how each was
+found; all of it was then fixed the same day (merged from three branches), except where a line says it was left. Four reviews: the page and week, logging a
 lift, the other forms and finish screens, and the training formulas (run on made-up people for 26 weeks).
 
 "Read" = checked a second time in the code. "Reported" = found by one review and not yet checked again: check before fixing.
@@ -98,13 +99,13 @@ were caught in neither, so they are still to be looked at. The picture job now w
 | # | Seen | Status |
 |---|---|---|
 | V1 | The clock is black over white words on every tab and some pages in White | Fixed, to check on a Mac |
-| V2 | New best: the confetti is cut off in a straight line under the title | To fix |
-| V3 | Confetti is orange, pink and lime, not Train's magenta and mint; it falls over the title | To fix |
+| V2 | New best: the confetti is cut off in a straight line under the title | Fixed: it fades behind the figures, to check on a Mac |
+| V3 | Confetti is orange, pink and lime, not Train's magenta and mint; it falls over the title | Fixed: Train's own colours, to check on a Mac |
 | V4 | Scrolled down, "Train" sits right on the bottom edge of its bar | Fixed |
 | V5 | Workout card: the line under the figure runs off to the right, not centred under it | Fixed |
-| V6 | Today: an empty row and a second line above the tab bar | To fix |
-| V7 | Run form: the running clock (30:00) sits next to the typed time (27:30), and the future run shows 0:00 twice | To fix |
-| V8 | Forms: the title sits closer to the back button than on Progress and Plan pages | To fix |
+| V6 | Today: an empty row and a second line above the tab bar | Fixed, to check on a Mac |
+| V7 | Run form: the running clock (30:00) sits next to the typed time (27:30), and the future run shows 0:00 twice | Fixed: the clock hides once a time is typed, to check on a Mac |
+| V8 | Forms: the title sits closer to the back button than on Progress and Plan pages | Fixed, to check on a Mac |
 | V9 | Contour lines pass over the solid buttons | Built (`LineHoles.swift`) |
 | V10 | Day options, the rows under Today and Week in review still have icons; a bolt is used for two things | Built: no icons |
 | V11 | The share card's corner is Plan's lime, not mint | Left as it is (owner) |

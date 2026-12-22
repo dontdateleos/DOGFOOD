@@ -108,11 +108,18 @@ extension RecoverScreen {
         return String(format: "%02d:%02d", x / 60, x % 60)
     }
 
+    /// When you fell asleep: Health's or your own time, else the wake time less the hours. Not from a guess.
+    static func bedTime(_ e: JSONObject, wake: Double) -> Double? {
+        if let b = clockMin(e["bedClock"]) { return b }
+        guard e.bool("sleepEst") != true, let h = e.number("durationHrs"), h > 1, h < 16 else { return nil }
+        return (wake - h * 60 + 1440).truncatingRemainder(dividingBy: 1440)
+    }
+
     public static func timing(_ records: RecordBag, day: AppDay) -> Timing? {
         var beds: [Double] = [], wakes: [Double] = [], last: Double? = nil
         for i in 0..<14 {
             let d = Day.shift(day.today, -i)
-            guard let e = records.object("entry:\(d)"), let b = clockMin(e["bedClock"]), let w = clockMin(e["wakeClock"]) else { continue }
+            guard let e = records.object("entry:\(d)"), let w = clockMin(e["wakeClock"]), let b = bedTime(e, wake: w) else { continue }
             let bn = b < 720 ? b + 1440 : b
             if i == 0 { last = bn }
             beds.append(bn); wakes.append(w)
