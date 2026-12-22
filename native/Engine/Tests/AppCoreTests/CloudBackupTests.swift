@@ -290,7 +290,14 @@ final class CloudBackupTests: XCTestCase {
         XCTAssertTrue(CloudBackup.heldWords(40).hasPrefix("Your account has deleted 40 records that are still on this phone."))
     }
 
-    private func days(_ n: Int) -> [String] { (1...n).map { String(format: "entry:2026-%02d-%02d", 1 + ($0 - 1) / 28, 1 + ($0 - 1) % 28) } }
+    private func days(_ n: Int) -> [String] {
+        var out: [String] = []
+        for i in 0..<n {
+            let m: Int = 1 + i / 28, d: Int = 1 + i % 28
+            out.append("entry:2026-" + (m < 10 ? "0" : "") + String(m) + "-" + (d < 10 ? "0" : "") + String(d))
+        }
+        return out
+    }
 
     // Too many deletes in one pull are not made: they wait, everything else goes on.
     func testMassDeleteWaits() {
