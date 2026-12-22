@@ -48,7 +48,7 @@ jobs:
   screens:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[shots]') || contains(github.event.head_commit.message, '[shot ')
     runs-on: macos-15-intel
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       PUSHED: ${{ github.event.head_commit.message }}
     steps:
@@ -104,6 +104,11 @@ jobs:
                 sleep 2; xcrun simctl io "$DEV" screenshot "native-screens/$SCREEN-$THEME.png"
               done
               rm -f try.png
+              # The artifact store may be out of reach for whoever reads this run, so every shot is also
+              # printed, 780 wide, as it is taken: a run cut short keeps what it had.
+              sips -Z 1688 "native-screens/$SCREEN-$THEME.png" --out half.png >/dev/null
+              echo "----- SCREENSHOT native-screens/$SCREEN-$THEME BEGIN -----"; base64 -i half.png | fold -w 76; echo "----- SCREENSHOT native-screens/$SCREEN-$THEME END -----"
+              rm -f half.png
               xcrun simctl spawn "$DEV" launchctl list | grep -q com.touringgroup.dogfood || echo "NOT RUNNING after $SCREEN $THEME"
             done
           # A crash behind any of them: the reason and the top of its report.
@@ -111,13 +116,6 @@ jobs:
             if grep -q com.touringgroup.dogfood "$F"; then echo "CRASH REPORT $F"; head -c 6000 "$F"; echo; fi
           done
           done
-          # The artifact store may be out of reach for whoever reads this run, so every shot is also
-          # printed here, 780 wide like the web reference shots.
-          for f in native-screens/*.png; do
-            sips -Z 1688 "$f" --out half.png >/dev/null
-            echo "----- SCREENSHOT ${f%.png} BEGIN -----"; base64 -i half.png | fold -w 76; echo "----- SCREENSHOT ${f%.png} END -----"
-          done
-          rm -f half.png
       # The exercise figures' contact sheets (FigureSheet.swift): the app draws every figure into
       # Documents/figures, 6 pages per theme; printed here like the shots, under figures/, for
       # tools/screens-from-log.py (it writes them into docs/swift/screens/figures/).
