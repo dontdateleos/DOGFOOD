@@ -42,7 +42,7 @@ struct TrainView: View {
                     OnboardingPanel()
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
-                        TabHeader(theme: on, tab: .train) { Text(s.dateLine).studio(13, 500, tracking: 0.13).lineBox(15.6).foregroundStyle(on.ink) }
+                        TabHeader(theme: on, tab: .train) { dateWords(s.dateLine, on) }
                         if app.trainWeek { weekHero(app.trainWeekModel, on).rise(1) } else { hero(s, on).rise(1) }
                     }
                     .tabTop(theme, .train, inset: topInset)
@@ -499,6 +499,17 @@ struct TrainView: View {
                 OutlinePill(title: "Quick log", theme: theme, pad: pad) { app.trainSheet = .quickLog }
             }
         }
+    }
+
+    /// "Wednesday 17 Jun" as "Wed" and, softer, "17 Jun".
+    private func dateWords(_ line: String, _ theme: Theme) -> some View {
+        let parts = line.split(separator: " ", maxSplits: 1).map(String.init)
+        return HStack(spacing: 8) {
+            Text(String((parts.first ?? "").prefix(3))).studio(13, 500, tracking: 0.13)
+            Text(parts.count > 1 ? parts[1] : "").studio(13, 500, tracking: 0.13).opacity(0.72)
+        }
+        .frame(height: 15.6).foregroundStyle(theme.ink)
+        .accessibilityElement(children: .ignore).accessibilityLabel(line)
     }
 
     /// How far down what starts the session ends: the floating button shows once it has scrolled away.
