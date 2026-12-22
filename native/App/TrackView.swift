@@ -169,7 +169,8 @@ struct TrackView: View {
                     row(r, selected: r.key == shown, theme) {
                         // A Trends row picks the figure above and opens its page (#s2detail).
                         if let m = TrackScreen.Metric(rawValue: r.key) { withAnimation(.easeOut(duration: 0.2)) { pick = m }; app.pushTrack("metric:" + m.rawValue) }
-                        else if r.key == "cardio" || r.key == "run" { app.pushTrack("cardio") }
+                        else if r.key == "run" { app.pushTrack("running") }
+                        else if r.key == "cardio" { app.pushTrack("cardio") }
                         else if r.key == "strength" { app.pushTrack("lifts") }
                         else if r.key.hasPrefix("skill:") { app.switchTab(.build); app.buildPage = .skills(String(r.key.dropFirst(6))) }
                     }
@@ -338,41 +339,20 @@ struct TrackHistoryView: View {
     }
 }
 
-/// Track › Muscles: each muscle's sets in the last 7 days against its productive range.
+/// Track › Muscles: each muscle's sets in the last 7 days against its productive range. A muscle
+/// with lifts in the week opens in place to list them with their sets; each goes to that lift's page.
 struct MusclesView: View {
     @Environment(AppModel.self) private var app
     let m: MusclesScreen
     @State private var showIdle = false
+    /// The muscle whose lifts are listed (-PMScreen musclesopen: the first with any).
+    @State private var open: String? = nil
     var body: some View {
         let theme = app.theme
         VStack(alignment: .leading, spacing: 0) {
             Rule(theme: theme).padding(.top, BandMetrics.gap)
             ForEach(m.rows, id: \.area) { r in
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .firstTextBaseline) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(r.name).studio(15, 500)
-                            if let s = r.stretched { Text(s).studio(12, 500) }
-                        }
-                        Spacer()
-                        Text(r.sets).studio(20, 400)
-                        Text(r.word.uppercased()).studio(9, 500, tracking: 1.1).opacity(0.62)
-                    }
-                    .foregroundStyle(theme.ink)
-                    if let b = r.band {
-                        GeometryReader { g in
-                            ZStack(alignment: .leading) {
-                                Rectangle().fill(theme.line).frame(height: 1)
-                                Capsule().fill(theme.ink.opacity(0.3)).frame(width: g.size.width * (b.upperBound - b.lowerBound), height: 7)
-                                    .offset(x: g.size.width * b.lowerBound)
-                                Capsule().fill(theme.ink).frame(width: 3, height: 14).offset(x: g.size.width * r.mark)
-                            }
-                            .frame(height: 14)
-                        }
-                        .frame(height: 14).padding(.top, 8)
-                    }
-                }
-                .padding(.top, 13).padding(.bottom, 12)
+                muscle(r, theme)
                 Rule(theme: theme)
             }
             if !m.idle.isEmpty {
@@ -387,6 +367,93 @@ struct MusclesView: View {
             }
         }
         .padding(.horizontal, gutter)
+        .onAppear {
+            if UserDefaults.standard.string(forKey: "PMScreen") == "musclesopen" { open = m.rows.first { !$0.lifts.isEmpty }?.area }
+        }
+    }
+
+    /// One muscle: its row (a button when lifts counted this week), and under it the lifts.
+    @ViewBuilder private func muscle(_ r: MusclesScreen.Row, _ theme: Theme) -> some View {
+        let isOpen = open == r.area && !r.lifts.isEmpty
+        if r.lifts.isEmpty {
+            head(r, theme)
+                .accessibilityElement(children: .ignore).accessibilityLabel(Self.spoken(r))
+        } else {
+            Button { toggle(r.area) } label: { head(r, theme).contentShape(Rectangle()) }
+                .buttonStyle(.studio)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Self.spoken(r))
+                .accessibilityValue(isOpen ? "Lifts shown" : "Lifts hidden")
+                .accessibilityHint(isOpen ? "Hides the lifts" : "Shows the lifts that counted")
+        }
+        if isOpen { lifts(r, theme) }
+    }
+
+    private func toggle(_ area: String) {
+        Haptics.play(.tick)
+        if UIAccessibility.isReduceMotionEnabled { open = open == area ? nil : area }
+        else { withAnimation(Motion.collapse.animation) { open = open == area ? nil : area } }
+    }
+
+    static func spoken(_ r: MusclesScreen.Row) -> String {
+        var s = r.name + ", " + r.sets + " " + r.word.replacingOccurrences(of: " \u{00B7} ", with: ", ")
+        if let st = r.stretched { s += ", " + st }
+        return s
+    }
+
+    private func head(_ r: MusclesScreen.Row, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(r.name).studio(15, 500)
+                    if let s = r.stretched { Text(s).studio(12, 500) }
+                }
+                Spacer()
+                Text(r.sets).studio(20, 400)
+                Text(r.word.uppercased()).studio(9, 500, tracking: 1.1).opacity(0.62)
+            }
+            .foregroundStyle(theme.ink)
+            if let b = r.band {
+                GeometryReader { g in
+                    ZStack(alignment: .leading) {
+                        Rectangle().fill(theme.line).frame(height: 1)
+                        Capsule().fill(theme.ink.opacity(0.3)).frame(width: g.size.width * (b.upperBound - b.lowerBound), height: 7)
+                            .offset(x: g.size.width * b.lowerBound)
+                        Capsule().fill(theme.ink).frame(width: 3, height: 14).offset(x: g.size.width * r.mark)
+                    }
+                    .frame(height: 14)
+                }
+                .frame(height: 14).padding(.top, 8)
+            }
+        }
+        .padding(.top, 13).padding(.bottom, 12)
+        .frame(minHeight: 44)
+    }
+
+    /// The lifts that made the total, most sets first, behind a rule down the side.
+    private func lifts(_ r: MusclesScreen.Row, _ theme: Theme) -> some View {
+        VStack(spacing: 0) {
+            ForEach(r.lifts, id: \.key) { l in
+                Button { app.pushTrack("lift:\(l.key)|\(l.name)") } label: {
+                    HStack(spacing: 8) {
+                        Text(l.name).studio(14, 500).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(l.sets).studio(14, 500)
+                        RowChevron(theme: theme).scaleEffect(0.8)
+                    }
+                    .foregroundStyle(theme.ink)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.studio)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(l.name + ", " + l.sets)
+                .accessibilityHint("Opens the lift")
+            }
+        }
+        .padding(.leading, 16)
+        .overlay(alignment: .leading) { Rectangle().fill(theme.ink).frame(width: 1.5) }
+        .padding(.bottom, 12)
+        .transition(.opacity)
     }
 }
-

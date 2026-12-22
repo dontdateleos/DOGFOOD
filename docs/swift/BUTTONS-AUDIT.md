@@ -21,3 +21,15 @@ model changed.
 ## Removed (nothing on screen)
 Old settings icon, old insight line, a second password-reset call, an unused wheel, the widget's old
 battery drawing and palette, the sheets' second toast.
+
+## The first screen (22 December 2026)
+- The first run opens on its own screen, cream on ink: the name, Weights in KG or LB, Get started, and
+  "I have an account or a backup".
+- Weights in starts on pounds where the phone's region measures the American way, kilos elsewhere. It is
+  saved with the first week as Settings' own units record, not before, so the phone still counts as
+  empty for sample data, a restore and an account's backup.
+- I have an account or a backup offers Sign in (Settings' Account page) and Restore a backup file
+  (Settings' Restore). When the data lands the first run is over: Settings closes and Train shows.
+- Back on the first question returns to this screen.
+
+Screens: `onboarding` (the first screen), `firsthave`, `firstgoal`. Tests: `ProgressGroupTests`.

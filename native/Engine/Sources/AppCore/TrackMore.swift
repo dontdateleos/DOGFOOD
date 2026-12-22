@@ -176,6 +176,17 @@ public struct MusclesScreen {
         public var aim: ClosedRange<Double>? = nil
         /// Lifted at all (not only stretched).
         public var lifted = false
+        /// The lifts that counted toward the week's sets, most sets first: the same credit the
+        /// total is made of (all of a set for the main muscle, half for the second), so they add up to it.
+        public var lifts: [Lift] = []
+    }
+    /// One lift's share of a muscle's week.
+    public struct Lift: Equatable {
+        /// The lift's page key (TrackSessions.liftKey) and its name as logged.
+        public var key: String, name: String
+        public var setsValue: Double
+        /// "6 sets", "1 set", "1.5 sets".
+        public var sets: String
     }
     public let rows: [Row]
     public let idle: [String]
@@ -190,6 +201,8 @@ public struct MusclesScreen {
         let from = Day.shift(day.today, -56)
         func recent(_ d: String) -> Bool { d > from && d <= day.today }
         var sets: [String: Double] = [:], exCount: [String: Set<String>] = [:], secs: [String: Double] = [:], hasM = Set<String>()
+        // Each muscle's week by lift, in the order first met.
+        var byLift: [String: [(key: String, name: String, sets: Double)]] = [:]
         let planner = PlanBridge.planner(records, content: content, today: day.today)
         for k in records.keys(prefix: "training:") {
             guard let sn = records.object(k), let date = sn.string("date"), !date.isEmpty else { continue }
@@ -199,7 +212,12 @@ public struct MusclesScreen {
                     var pa = ex.string("area") ?? "", sa = ex.string("secondaryArea") ?? ""
                     if pa.isEmpty, let g = content.guess(nm) { pa = g.primary ?? ""; if sa.isEmpty { sa = g.secondary ?? "" } }
                     for (a, f) in [(pa, 1.0), (sa, 0.5)] where !a.isEmpty {
-                        if week(date) { sets[a, default: 0] += s * f }
+                        if week(date) {
+                            sets[a, default: 0] += s * f
+                            let lk = TrackSessions.liftKey(nm)
+                            if let i = byLift[a]?.firstIndex(where: { $0.key == lk }) { byLift[a]![i].sets += s * f }
+                            else { byLift[a, default: []].append((lk, nm.trimmingCharacters(in: .whitespaces), s * f)) }
+                        }
                         // Counted as trained only while you still do it: once in the last eight weeks.
                         if recent(date) { exCount[a, default: []].insert(nm.trimmingCharacters(in: .whitespaces).lowercased()) }
                     }
@@ -230,14 +248,18 @@ public struct MusclesScreen {
             let sc = secs[a] ?? 0
             let lm = C["VOLUME_LANDMARKS"][a]
             let stretched = sc > 0 ? Self.mins(sc) + " stretched" : nil
+            let lifts = (byLift[a] ?? []).map { l -> Lift in
+                let v = JS.round(l.sets * 10) / 10
+                return Lift(key: l.key, name: l.name, setsValue: v, sets: JS.str(v) + (v == 1 ? " set" : " sets"))
+            }.sorted { ($1.setsValue, $0.name) < ($0.setsValue, $1.name) }
             if let lo = lm["mavLow"].num, let hi = lm["mavHigh"].num, hi > 0 {
                 let band = s1 < lo ? "low" : s1 > hi ? "high" : "good"
                 let mx = max(lm["mrv"].num ?? hi * 1.25, s1) * 1.08
                 func pc(_ v: Double) -> Double { max(0, min(1, v / mx)) }
                 rows.append(Row(area: a, name: name(a), stretched: stretched, sets: JS.str(s1), word: band == "good" ? "sets" : "sets \u{00B7} \(band)",
-                                band: pc(lo)...pc(hi), mark: pc(s1), setsValue: s1, aim: lo <= hi ? lo...hi : nil, lifted: n > 0))
+                                band: pc(lo)...pc(hi), mark: pc(s1), setsValue: s1, aim: lo <= hi ? lo...hi : nil, lifted: n > 0, lifts: lifts))
             } else {
-                rows.append(Row(area: a, name: name(a), stretched: stretched, sets: JS.str(s1), word: "sets", band: nil, mark: 0, setsValue: s1, lifted: n > 0))
+                rows.append(Row(area: a, name: name(a), stretched: stretched, sets: JS.str(s1), word: "sets", band: nil, mark: 0, setsValue: s1, lifted: n > 0, lifts: lifts))
             }
         }
         self.rows = rows; self.idle = idle

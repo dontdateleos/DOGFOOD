@@ -149,6 +149,14 @@ final class AppModel {
     var askClear = false
     /// Settings opened straight on a page from Train: Back goes back there.
     var settingsShortcut = false
+    /// The first run: Get started was tapped (the first screen gives way to the questions).
+    var firstRunStarted = false
+    /// The first screen's "Weights in", once tapped (nil: as the phone's region has it).
+    var firstRunLb: Bool? = nil
+    /// The first screen opened Account: once data arrives, Settings closes and Train shows.
+    var firstRunDoor = false
+    /// Screenshots: the first screen with its account-or-backup choice open.
+    var firstRunHaveDemo = false
     /// A reminder or the widget opened Recover: it shows Charge, today, whatever it showed last.
     var recoverOpens = 0
     /// Where a view swipes sideways itself (Track's hero), so the tab swipe leaves it alone.
@@ -262,6 +270,13 @@ final class AppModel {
             // Track's pages (TrackPages.swift): Charge's, the 15 Jun workout and its Edit (the log sheet on it), Back Squat, Lifts, Blocks.
             case "metric": tab = .track; trackPage = "metric:charge"
             case "metricweight": tab = .track; trackPage = "metric:weight"
+            // The Weight page at its chart, and with a day tapped (three months of made-up weigh-ins);
+            // Progress › Running (eight weeks of made-up runs with heart rate).
+            case "weightchart", "weighttap":
+                let demo = ProgressDemo.weighIns(day: day), keep = Set(demo.map { $0.key })
+                let gone: [RecordWrite] = records.keys(prefix: "bodymetrics:").filter { !keep.contains($0) }.map { (key: $0, value: nil) }
+                write(gone + demo, quiet: true); tab = .track; trackPage = "metric:weight"
+            case "running": write(ProgressDemo.runs(day: day), quiet: true); tab = .track; trackPage = "running"
             case "workout": tab = .track; trackView = "history"; trackPage = "workout:2026-06-15:"
             case "workoutedit":
                 tab = .track; trackView = "history"; trackPage = "workout:2026-06-15:"
@@ -270,6 +285,8 @@ final class AppModel {
             case "lifts": tab = .track; trackView = "history"; trackPage = "lifts"
             case "blocks": tab = .track; trackView = "history"; trackPage = "blocks"
             case "onboarding": tab = .train
+            case "firsthave": tab = .train; firstRunHaveDemo = true
+            case "firstgoal": tab = .train; firstRunStarted = true
             // Try with sample data, loaded as the first run's link does (launched with -PMInMemory).
             case "sampledemo": loadSample()
             case "meal": tab = .fuel; sheet = .meal
@@ -292,7 +309,7 @@ final class AppModel {
             case "fuelweek": tab = .fuel
             case "recoverweek": tab = .recover
             case "history": tab = .track; trackView = "history"
-            case "muscles": tab = .track; trackView = "muscles"
+            case "muscles", "musclesopen": tab = .track; trackView = "muscles"
             case "bodyguide": tab = .build; buildPage = .guide
             // Plan's Skills tab and its Body tab.
             case "planmid": tab = .build; planTab = 1

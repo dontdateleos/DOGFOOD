@@ -160,6 +160,7 @@ public enum BodyMetrics {
         var o = JSONObject([("date", .string(today)), ("height", h.map { .number($0) } ?? .null),
                             ("weight", own?.number("weight").map { .number($0) } ?? .null), ("bodyFat", bf.map { .number($0) } ?? .null)])
         if let s = own?["source"] { o["source"] = s }
+        if own?.bool(WeightPage.removedFlag) == true { o[WeightPage.removedFlag] = .bool(true) }
         return ("bodymetrics:\(today)", .object(o))
     }
 }

@@ -102,6 +102,9 @@ struct TrainView: View {
         .overlay(alignment: .bottom) { if firstRun { Colophon(theme: on).padding(.bottom, 40) } }
         .overlay(alignment: .top) { if !firstRun { ScrollGated(sc: sc) { stickyBar(theme, scrolled: $0.y) } } }
         .overlay(alignment: .bottom) { if !firstRun && !app.trainWeek { ScrollGated(sc: sc) { fabLayer(theme, heroButtonY: $0.heroY) } } }
+        // The very first screen, over the questions until Get started (OnboardingView.swift).
+        .overlay { if firstRun && !app.firstRunStarted { FirstScreen() } }
+        .onChange(of: firstRun) { if !firstRun { app.firstRunEnded() } }
     }
 
     // MARK: the sticky bar, the floating button and the strip

@@ -8,6 +8,8 @@ import AppCore
      -PMTimeZone Australia/Brisbane     the zone "today" and times are read in
      -PMTheme white|black          the Studio theme, whatever studio:mode says
      -PMScreen train|fuel|recover|build|track|log|loglifts|logcooldown|rest|settings|backup|program|block|onboarding
+                                   (onboarding: the first screen; firsthave: its account-or-backup
+                                   choice open; firstgoal: the first question after Get started)
                                    open on this screen (onboarding: Train, launched without -PMSample
                                    and with -PMInMemory, so the store is empty and the first run shows)
                                    launch: the launch curtain held on one frame (the launch image's picture)
@@ -55,6 +57,8 @@ struct Launch {
         l.inMemory = d.bool(forKey: "PMInMemory")
         l.theme = d.string(forKey: "PMTheme").flatMap(StudioMode.init(rawValue:))
         l.screen = d.string(forKey: "PMScreen")
+        // The first run's own screens: an empty store that is not kept, whatever else was passed.
+        if ["firsthave", "firstgoal"].contains(l.screen ?? "") { l.sample = false; l.inMemory = true }
         if let tz = d.string(forKey: "PMTimeZone").flatMap(TimeZone.init(identifier:)) { l.clock.fixedZone = tz }
         if let s = d.string(forKey: "PMNow") { l.clock.fixed = ISO8601DateFormatter().date(from: s) }
         let shotRun = l.screen != nil || l.sample || l.inMemory

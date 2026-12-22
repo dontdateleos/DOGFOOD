@@ -147,12 +147,8 @@ public struct WeightGuidance: Equatable {
         let from = Day.shift(today, -cutLookbackDays)
         let pts = weighIns.filter { $0.date >= from && $0.date <= today }
         if pts.count >= 6 {
-            // rollingWeights: the seven-day average around each weigh-in.
-            let roll = pts.indices.map { i -> (date: String, weight: Double) in
-                let f = Day.shift(pts[i].date, -6)
-                let win = pts[0...i].filter { $0.date >= f }
-                return (pts[i].date, win.reduce(0) { $0 + $1.weight } / Double(win.count))
-            }
+            // rollingWeights: the seven-day average on the day of each weigh-in (WeightTrend, the one definition).
+            let roll = WeightTrend.rolling(pts)
             var low = roll[0]
             for r in roll where r.weight < low.weight { low = r }
             let up = (roll[roll.count - 1].weight / low.weight - 1) * 100
@@ -172,6 +168,16 @@ public struct WeightGuidance: Equatable {
         guard sxx > 0 else { return (span, nil) }
         let b = zip(xs, ys).reduce(0) { $0 + ($1.0 - mx) * ($1.1 - my) } / sxx
         return (span, b * 7)
+    }
+
+    /// weightTrend: kg a week over the last four weeks, from four weigh-ins or more spanning ten
+    /// days or more; nil with fewer. The Weight page's "Down 0.3 a week" reads it too.
+    public static func perWeek(_ all: [(date: String, weight: Double)], today: String) -> Double? {
+        let from = Day.shift(today, -fitDays)
+        let pts = all.filter { $0.date >= from && $0.date <= today }
+        guard pts.count >= fitMinPoints else { return nil }
+        let f = fit(pts)
+        return f.span >= fitMinSpan ? f.perWeek ?? 0 : nil
     }
 
     public init(day: AppDay, records: RecordBag, content: EngineContent) {
@@ -219,15 +225,9 @@ public struct WeightGuidance: Equatable {
         target = t
 
         // weightTrend.
-        let from = Day.shift(today, -Self.fitDays)
-        let pts = all.filter { $0.date >= from && $0.date <= today }
         let last = all.last
         latest = last?.weight
-        var per: Double? = nil
-        if pts.count >= Self.fitMinPoints {
-            let f = Self.fit(pts)
-            if f.span >= Self.fitMinSpan { per = f.perWeek ?? 0 }
-        }
+        let per = Self.perWeek(all, today: today)
         enough = per != nil
         perWeek = per
 
