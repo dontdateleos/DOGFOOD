@@ -154,6 +154,11 @@ struct CardioLogPanel: View {
                 ForEach(CardioKind.all, id: \.key) { k in chip(k.label, log.machine == k.key) { log.pick(k.key) } }
             }
             .padding(.top, 28)
+            // Saved already: this corrects it. A second go on the same machine is its own session.
+            if log.canStartAnother {
+                Button { log.another(); Haptics.play(.tick) } label: { LinkLabel("Log another").foregroundStyle(theme.ink) }
+                    .buttonStyle(.studio).padding(.top, 18)
+            }
             Text("MINUTES").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).padding(.top, 40)
             Text(JS.str(JS.round(log.minutes))).studio(96, 200, tracking: -4).foregroundStyle(theme.ink)
                 .padding(.top, 2).padding(.leading, -3)
@@ -294,6 +299,7 @@ struct StretchLogPanel: View {
                                 .frame(width: 20, height: 20)
                                 Text("Auto-start next".uppercased()).studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink)
                             }
+                            .tapArea(12)
                         }
                         .buttonStyle(.studio)
                         .accessibilityAddTraits(flow.auto ? .isSelected : [])
@@ -324,6 +330,8 @@ struct StretchLogPanel: View {
                 Spacer(minLength: 8)
                 Button {
                     let gone = log.rows[safe: i]
+                    // The guided card's skips move up with the rows.
+                    flow.rowRemoved(i, from: log)
                     log.removeRow(i)
                     if let gone { onRemove?(gone, i) }
                 } label: {
@@ -352,6 +360,7 @@ struct StretchLogPanel: View {
                             Text((log.areaLabel(r.area) ?? "area").uppercased()).studio(11, 500, tracking: 1.1).foregroundStyle(theme.dim)
                             Image(systemName: "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(theme.ink).accessibilityHidden(true)
                         }
+                        .tapArea(15)
                     }
                     .buttonStyle(.studio)
                 }
@@ -396,6 +405,7 @@ struct StretchLogPanel: View {
                 .padding(.horizontal, 16).frame(height: 36)
                 .background(Capsule().fill(on ? theme.ink : Color.clear))
                 .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
+                .tapArea(4)
         }
         .buttonStyle(.studio)
         .accessibilityAddTraits(on ? .isSelected : [])
@@ -409,7 +419,9 @@ struct StretchLogPanel: View {
                     .overlay(alignment: .bottom) { Rectangle().fill(theme.line).frame(height: 1) }
                 Text(unit.uppercased()).studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink)
             }
+            .tapArea(6)
         }
+        .accessibilityLabel(unit).accessibilityValue(v)
         .buttonStyle(.studio)
     }
 }

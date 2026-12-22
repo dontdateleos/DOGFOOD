@@ -14,10 +14,14 @@ struct TodayPlan<Machines: View>: View {
     /// The kind on the colour above (Today.sessionType).
     let type: String
     let theme: Theme
+    /// What follows starts with a hairline of its own, which closes the list.
+    var open = false
     /// Under Cardio: the run and the machines.
     @ViewBuilder let machines: () -> Machines
     @State private var at: String?
     @State private var place: CGRect = .zero
+    /// How tall each kind's page is: the row is as tall as the one shown, not the tallest.
+    @State private var heights: [String: CGFloat] = [:]
 
     private var kind: String { at ?? TodayCard.kind(type) }
 
@@ -28,18 +32,23 @@ struct TodayPlan<Machines: View>: View {
                 HStack(alignment: .top, spacing: 0) {
                     ForEach(plans, id: \.kind) { p in
                         page(p).padding(.horizontal, gutter).containerRelativeFrame(.horizontal, alignment: .topLeading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[p.kind] = $0 }
                             .accessibilityHidden(p.kind != kind)
                     }
                 }
                 .scrollTargetLayout()
+                .frame(height: heights[kind], alignment: .top)
             }
+            .frame(height: heights[kind], alignment: .top)
+            .animation(reduce ? nil : .easeInOut(duration: 0.3), value: kind)
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: $at, anchor: .leading)
             .scrollIndicators(.hidden)
         }
         // The tab swipe keeps off the plan until the last kind, where it carries on to the next tab.
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place = $0; claim() }
-        .onChange(of: peek) { claim() }
+        .onChange(of: peek) { if peek { app.todaySwipe = nil } else { claim() } }
         // Set once the pages are there: a place given before they are laid out is not scrolled to.
         .onAppear { if at == nil { at = TodayCard.kind(type) } }
         .onChange(of: at) { was, _ in claim(); if was != nil { front() } }
@@ -96,18 +105,21 @@ struct TodayPlan<Machines: View>: View {
             if !p.lines.isEmpty {
                 ForEach(Array(p.lines.enumerated()), id: \.offset) { _, l in
                     Rule(theme: theme)
-                    if p.kind == "strength" {
+                    if p.kind == "strength", !Self.isMore(l) {
                         Button { app.sheet = .howTo(l.name) } label: { row(l) }
                             .buttonStyle(.studio)
                             .accessibilityLabel(voice(l.name, l.dose)).accessibilityHint("Opens how to do it")
                     } else { row(l).accessibilityElement(children: .combine) }
                 }
-                Rule(theme: theme)
+                if !open || p.kind == "run" { Rule(theme: theme) }
             }
             if p.kind == "run" { machines().padding(.top, p.lines.isEmpty ? 4 : 16) }
         }
         .foregroundStyle(theme.ink)
     }
+
+    /// "2 more": a count, not a lift.
+    private static func isMore(_ l: TodayCard.Line) -> Bool { l.dose.isEmpty && l.name.hasSuffix(" more") }
 
     private func row(_ l: TodayCard.Line) -> some View {
         HStack(spacing: 10) {

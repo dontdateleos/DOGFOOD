@@ -70,6 +70,7 @@ struct BandHero<Actions: View>: View {
     /// What VoiceOver reads for the label and the figure.
     var spoken: String? = nil
     @ViewBuilder let actions: () -> Actions
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -86,7 +87,8 @@ struct BandHero<Actions: View>: View {
             }
             .frame(minHeight: 58).heroIntro(2)
             .accessibilityElement(children: .combine)
-            HStack(spacing: 8) { actions() }
+            // Larger text: the buttons go on to a second row rather than squeeze.
+            Group { if textSize > .large { ChipFlow(spacing: 8) { actions() } } else { HStack(spacing: 8) { actions() } } }
                 .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading).heroIntro(3)
         }
         .foregroundStyle(theme.ink)

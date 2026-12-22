@@ -136,6 +136,19 @@ final class TrainFixTests: XCTestCase {
         f.distance = "0.2"; XCTAssertEqual(try XCTUnwrap(f.mins), 1.08, accuracy: 0.01)
     }
 
+    /// A day still ahead: its plan is kept, nothing is logged. Minutes alone leave the planned distance.
+    func testPlanOnly() {
+        let r = bag([plan("2026-06-19", "am", "run", #"{"runType":"easy","distanceKm":8}"#)])
+        var f = RunLog(today(r, "run", on: "2026-06-19")); f.distance = "10"
+        let s = f.save(nowMs: Self.now, planOnly: true)
+        XCTAssertFalse(s.logged); XCTAssertFalse(s.writes.contains { $0.key.hasPrefix("training:") })
+        XCTAssertEqual(s.writes.first { $0.key == "weekplan:2026-06-19:am" }?.value?.object?.object("details")?.number("distanceKm"), 10)
+        var st = StretchLog(today(RecordBag(), "mobility", on: "2026-06-19")); st.rows = [StretchLog.Row(name: "Pigeon", area: "hips", sets: 2, value: 30, isReps: false, category: "goal", skill: nil, ticks: [true, true])]
+        XCTAssertFalse(st.save(nowMs: Self.now, planOnly: true).writes.contains { $0.key.hasPrefix("training:") })
+        var m = RunLog(today(r, "run", on: "2026-06-19")); m.distance = ""; m.minutes = "40"
+        XCTAssertEqual(m.save(nowMs: Self.now).writes.first { $0.key == "weekplan:2026-06-19:am" }?.value?.object?.object("details")?.number("distanceKm"), 8)
+    }
+
     /// Another kind of run than planned: the plan's efforts are not said to have been done.
     func testOtherRunType() {
         let r = bag([plan(Self.T, "am", "run", #"{"runType":"interval","distanceKm":8,"reps":{"n":6,"onSec":90,"offSec":90}}"#)])

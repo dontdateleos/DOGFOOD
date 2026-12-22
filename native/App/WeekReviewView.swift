@@ -83,8 +83,8 @@ struct WeekReviewView: View {
         HStack(spacing: 14) {
             ZStack {
                 if m.allDone {
-                    Circle().fill(Color(hex: 0x1F9D5C))
-                    TickMark().stroke(.white, style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round)).frame(width: 24, height: 24)
+                    Circle().fill(Tab.train.pop)
+                    TickMark().stroke(Tab.train.onPop, style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round)).frame(width: 24, height: 24)
                 } else {
                     Circle().strokeBorder(theme.paper, lineWidth: 1)
                     Flame().stroke(theme.paper, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round)).frame(width: 24, height: 24)

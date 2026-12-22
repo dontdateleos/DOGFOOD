@@ -17,8 +17,8 @@ struct TrainView: View {
     /// not the page (which builds the log sheet and the cards).
     @State private var sc = TrainScrollState()
     @State private var holding = false
-    /// Week and block reviews closed with Done (the web's queue index: they come back on the next build).
-    @State private var doneReviews: Set<String> = []
+    /// Week and block reviews closed with Done: gone for the rest of the week.
+    @State private var doneReviews: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "train:doneReviews") ?? [])
     @State private var retesting = false
     /// The card stack, built off the main thread once per change to the records (it reads the whole
     /// history). Kept on the app, so coming back to Train shows it at once.
@@ -47,7 +47,7 @@ struct TrainView: View {
                     .tabTop(theme, .train, inset: topInset)
                     if app.trainWeek { weekView(app.trainWeekModel, theme) } else {
                 if textSize.isAccessibilitySize { typePills(s, theme).padding(.top, BandMetrics.gap).rise(2) }
-                else { TodayPlan(plans: app.todayCards, type: s.sessionType, theme: theme) { cardioChips(s, theme) }.padding(.top, BandMetrics.gap - 6).rise(2) }
+                else { TodayPlan(plans: app.todayCards, type: s.sessionType, theme: theme, open: rowsFollow) { cardioChips(s, theme) }.padding(.top, BandMetrics.gap - 6).rise(2) }
                 if textSize.isAccessibilitySize, s.sessionType == "run" || s.sessionType == "cardio" { cardioChips(s, theme).padding(.horizontal, gutter).padding(.top, 12) }
                 coachCard(theme)
                 bedtimeNote(theme)
@@ -72,11 +72,8 @@ struct TrainView: View {
                     .rise(3)
                 }
                 trainRows(theme).rise(4)
-                logStrip(theme)
                     }
                 }
-                // The strip sits on the floating button's line once the page is at its end (.log-strip runs to the foot);
-                // without it, room for the floating button under the last row.
                 Spacer(minLength: footRoom)
             }
             .padding(.top, topInset)
@@ -121,8 +118,8 @@ struct TrainView: View {
         }
     }
 
-    /// Space under the page: the strip's line, or enough that the floating button never covers the last row.
-    private var footRoom: CGFloat { TrainMore.strip(app.today) != nil ? 68 : 180 }
+    /// Space under the page, so the floating button never covers the last row.
+    private var footRoom: CGFloat { 180 }
 
     /// The floating button with the paper fading in behind it over the tab bar, so the row under it
     /// (Change today's plan) never shows round it.
@@ -169,26 +166,11 @@ struct TrainView: View {
         .animation(Motion.collapse.animation, value: show)
     }
 
-    /// The strip past the end of Today: a tap or a pull up opens the log sheet.
-    @ViewBuilder private func logStrip(_ theme: Theme) -> some View {
-        if let strip = TrainMore.strip(app.today) {
-            // On the left, clear of the floating button on the same line (.log-strip-word).
-            Text(strip.uppercased()).kicker().foregroundStyle(theme.ink)
-                .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading).contentShape(Rectangle())
-                .onTapGesture { app.openLogAnySlot() }
-                .accessibilityLabel(strip).accessibilityAddTraits(.isButton)
-                // Alongside the scroll (never instead of it): a pull up past the end opens the log; a
-                // drag down from here just scrolls back up.
-                .simultaneousGesture(DragGesture(minimumDistance: 10).onEnded { g in if g.translation.height < -46 { Haptics.play(.thud); app.openLogAnySlot() } })
-                .padding(.horizontal, gutter).padding(.top, 40)
-        }
-    }
-
     /// logTodayAsPlanned: the sheet opened silently on today's session and saved as it stands
     /// (Save logs an untouched lift as planned).
     private func logAsPlanned() {
-        // logTodayAsPlanned opens todaysBlockAnySlot's session, which is the lift Hold is armed on.
-        guard let slot = TrainMore.fabTarget(app.today)?.slot else { return }
+        guard TrainMore.holdArmed(app.today) else { return }
+        let slot: String = app.today.slot, was: String? = app.trainType
         var t = Today(day: app.day, records: app.records, content: app.content, sessionType: app.trainType, slot: slot)
         t.charge = app.chargeNow; t.readiness = app.srNow; t.learned = app.learned
         let s = LogSheet(t)
@@ -197,7 +179,8 @@ struct TrainView: View {
         // Undo puts back what each key held before (training:, logging: and the rest the save wrote).
         let before: [(key: String, value: JSONValue?)] = writes.map { w in (key: w.key, value: app.records[w.key]) }
         app.write(writes)
-        app.showToast("Logged as planned", undo: { [app] in app.write(before) })
+        app.trainAfterSave("strength")
+        app.showToast("Logged as planned", undo: { [app] in app.write(before); app.trainType = was })
     }
 
     // MARK: the rows under the session
@@ -210,35 +193,21 @@ struct TrainView: View {
         let prompts = app.trainPrompts(peek: peek)
         VStack(alignment: .leading, spacing: 0) {
             if let w = prompts.watch { watchCard(w, theme).padding(.bottom, 30) }
-            if let c = stackCards.first(where: { !($0.isReview && doneReviews.contains($0.title)) }) { card(c, theme).padding(.bottom, 30) }
+            if let c = topCard { card(c, theme).padding(.bottom, 30) }
             if let d = prompts.test { testCard(d, theme).padding(.bottom, 30) }
             if let a = rows[0] {
-                Button {
-                    if let r = a.undoRule { app.write(AutoAdjust.undo(r, date: app.day.today, records: app.records)) }
-                    else { app.write(TrainMore.revertAdjustment(today: app.day.today)) }
-                    app.showToast("Back to as planned")
-                } label: {
-                    // A callout with the thin left rule, as every note in the app.
-                    HStack(spacing: 14) {
-                        Image(systemName: "bolt.fill").font(.system(size: 18)).frame(width: 22).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(a.title).studio(16, 500)
-                            Text(Dose.tidy(a.sub)).studio(13, 500).fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 8)
-                        // The row's action, said as one.
-                        LinkLabel("Undo")
-                    }
-                    .foregroundStyle(theme.ink)
-                    .padding(.vertical, 6).frame(minHeight: 44)
-                    .calloutRule(theme)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.studio)
-                .accessibilityHint("Back to as planned")
+                if a.canUndo {
+                    Button {
+                        if let r = a.undoRule { app.write(AutoAdjust.undo(r, date: app.day.today, records: app.records)) }
+                        else { app.write(TrainMore.revertAdjustment(today: app.day.today, records: app.records)) }
+                        app.showToast("Back to as planned")
+                    } label: { adjustRow(a, theme) }
+                    .buttonStyle(.studio)
+                    .accessibilityHint("Back to as planned")
+                } else { adjustRow(a, theme).accessibilityElement(children: .combine) }
             }
-            if app.today.sessionType != "cardio", let w = rows[1] { stageRow(w, icon: "bolt.fill", theme) { app.logStage = .warmup; app.logOpen = true } }
-            if app.today.sessionType != "cardio", let c = rows[2] { stageRow(c, icon: "heart.fill", theme) { app.logStage = .cooldown; app.logOpen = true } }
+            if app.today.sessionType != "cardio", let w = rows[1] { stageRow(w, icon: "bolt.fill", theme) { app.openLog(); app.logStage = .warmup } }
+            if app.today.sessionType != "cardio", let c = rows[2] { stageRow(c, icon: "heart.fill", theme) { app.openLog(); app.logStage = .cooldown } }
             Rule(theme: theme)
             Button { app.trainSheet = .dayOptions(app.day.today) } label: {
                 HStack(spacing: 22) {
@@ -252,8 +221,47 @@ struct TrainView: View {
             .buttonStyle(.studio)
         }
         .padding(.horizontal, gutter)
-        .padding(.top, 36)
+        .padding(.top, rowsFollow && TodayCard.kind(app.today.sessionType) != "run" && !textSize.isAccessibilitySize ? 0 : 36)
         .id("train-rows")
+    }
+
+    /// The card on top of the stack, without the reviews closed with Done.
+    private var topCard: TrainMore.Card? {
+        stackCards.first { !($0.isReview && doneReviews.contains(reviewKey($0))) }
+    }
+    private func reviewKey(_ c: TrainMore.Card) -> String { Day.weekStart(app.day.today) + "|" + c.title }
+    private func closeReview(_ c: TrainMore.Card) {
+        withAnimation(Motion.sheetOut.animation) { _ = doneReviews.insert(reviewKey(c)) }
+        // This week's and last week's are all that can come back.
+        UserDefaults.standard.set(Array(doneReviews.sorted().suffix(12)), forKey: "train:doneReviews")
+    }
+
+    /// The rows come straight after the plan and start with a hairline, which closes the plan's list
+    /// (else the page showed two with an empty row between).
+    private var rowsFollow: Bool {
+        guard coachCardWords == nil, app.bedtime == nil else { return false }
+        let prompts = app.trainPrompts(peek: peek)
+        if prompts.watch != nil || topCard != nil || prompts.test != nil { return true }
+        let rows = app.trainRows(peek: peek)
+        return rows[0] == nil && (app.today.sessionType == "cardio" || (rows[1] == nil && rows[2] == nil))
+    }
+
+    /// The change made to today: a callout with the thin left rule, as every note in the app.
+    private func adjustRow(_ a: TrainMore.Row, _ theme: Theme) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: "bolt.fill").font(.system(size: 18)).frame(width: 22).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(a.title).studio(16, 500)
+                Text(Dose.tidy(a.sub)).studio(13, 500).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            // The row's action, said as one.
+            if a.canUndo { LinkLabel("Undo") }
+        }
+        .foregroundStyle(theme.ink)
+        .padding(.vertical, 6).frame(minHeight: 44)
+        .calloutRule(theme)
+        .contentShape(Rectangle())
     }
 
     private func stageRow(_ r: TrainMore.Row, icon: String, _ theme: Theme, _ tap: @escaping () -> Void) -> some View {
@@ -289,7 +297,7 @@ struct TrainView: View {
             }
             if c.profileLink {
                 // "These limits are yours": Change it opens the effort setting.
-                Button { app.tab = .build; app.settingsOpen = true; app.settingsPath = ["push"] } label: {
+                Button { app.settingsPath = ["push"]; app.settingsOpen = true } label: {
                     LinkLabel("Change it").foregroundStyle(theme.ink)
                 }
                 .buttonStyle(.studio).padding(.top, 6)
@@ -297,13 +305,13 @@ struct TrainView: View {
             HStack(spacing: 10) {
                 if c.isReview {
                     // A report is not a recommendation: Done closes it and keeps nothing.
-                    PillButton(title: "Done", theme: theme, size: .compact) { withAnimation(Motion.sheetOut.animation) { _ = doneReviews.insert(c.title) } }
+                    PillButton(title: "Done", theme: theme, size: .compact) { closeReview(c) }
                 } else {
                 PillButton(title: Self.yesWord(c.type), theme: theme, size: .compact) { decide(c, accepted: true) }
                 Button { decide(c, accepted: false) } label: {
                     Text(Self.noWord(c.type).uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
                         .padding(.horizontal, 22).frame(height: 38)
-                        .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).contentShape(Capsule())
+                        .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).tapArea(3)
                 }
                 .buttonStyle(.studio)
                 }
@@ -334,7 +342,7 @@ struct TrainView: View {
                 Button(action: onSecondary) {
                     Text(secondary.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
                         .padding(.horizontal, 22).frame(height: 38)
-                        .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).contentShape(Capsule())
+                        .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1)).tapArea(3)
                 }
                 .buttonStyle(.studio)
             }
@@ -423,14 +431,15 @@ struct TrainView: View {
 
     /// logRecDecision: the answer kept for today, with Undo; accepting the injury check opens it.
     private func decide(_ c: TrainMore.Card, accepted: Bool) {
+        // The check answers its card when it is saved, not when it is opened.
+        if accepted && c.type == "injury_check" { app.injuryCard = c; app.trainSheet = .injuryCheck; return }
         let w = TrainMore.decide(c, accepted: accepted, today: app.day.today, nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(),
-                                 sessionType: app.today.sessionType, records: app.records, content: app.content)
-        // Undo takes back the answer and the day's adjustment, as the web's does; a return reason
-        // or a deload it marked stays.
-        let before: [RecordWrite] = w.filter { $0.key.hasPrefix("rec:") || $0.key.hasPrefix("todayAdjustment:") }.map { (key: $0.key, value: app.records[$0.key]) }
+                                 sessionType: app.today.sessionType, records: app.records, content: app.content, on: app.today)
+        // Undo puts back everything the answer wrote.
+        let before: [RecordWrite] = w.map { (key: $0.key, value: app.records[$0.key]) }
         app.write(w)
-        app.showToast(accepted ? "Accepted" : "Dismissed", undo: { app.write(before) })
-        if accepted && c.type == "injury_check" { app.trainSheet = .injuryCheck }
+        let changed: Bool = w.contains { $0.key.hasPrefix("weekplan:") }
+        app.showToast(TrainMore.decidedToast(c, accepted: accepted, changed: changed), undo: { app.write(before) })
         if accepted && c.type == "mobility_retest" { retesting = true }
     }
 
@@ -476,11 +485,8 @@ struct TrainView: View {
     private func hero(_ s: TrainScreen, _ theme: Theme) -> some View {
         let planned = TrainMore.holdArmed(app.today), lifts = s.sessionType == "strength"
         let pad: CGFloat = planned && lifts ? 18 : 22
-        return BandHero(theme: theme, label: s.label, figure: s.title, words: true, logo: true, week: weekOn, line: heroSays(s), spoken: s.label + ", " + s.title) {
-            PillButton(title: s.button, theme: theme, pad: pad) {
-                if let n = TrainMore.bothTakenNote(app.today) { app.showToast(n) }
-                app.openLog()
-            }
+        return BandHero(theme: theme, label: s.label, figure: s.title, words: true, logo: !textSize.isAccessibilitySize, week: weekOn, line: heroSays(s), spoken: s.label + ", " + s.title) {
+            PillButton(title: s.button, theme: theme, pad: pad) { app.openLog() }
             .background(buttonFoot)
             // A planned lift not yet started logs as planned in one tap (the floating button's hold does the same).
             if planned {
@@ -570,7 +576,7 @@ struct TrainView: View {
                                 Text("Remind me at \(at)".uppercased()).kicker().foregroundStyle(theme.ink)
                                     .padding(.horizontal, 18).frame(height: 40)
                                     .overlay(Capsule().strokeBorder(theme.ink.opacity(0.35), lineWidth: 1))
-                                    .contentShape(Capsule())
+                                    .tapArea(2)
                             }
                             .buttonStyle(.studio)
                             .padding(.top, 14)
@@ -590,16 +596,8 @@ struct TrainView: View {
             WeekList(week: w, theme: theme).padding(.top, BandMetrics.gap - 4)
             VStack(spacing: 0) {
                 Rule(theme: theme)
-                // The week's count opens the week in review (s2-wkstats).
-                Button { app.reviewOpen = true } label: {
-                    HStack {
-                        Text(w.statsLine).studio(20, 500, tracking: -0.4).lineLimit(1).minimumScaleFactor(0.8)
-                        Spacer()
-                        RowChevron(theme: theme)
-                    }
-                    .foregroundStyle(theme.ink).frame(height: 56).contentShape(Rectangle())
-                }
-                .buttonStyle(.studio)
+                Text(w.statsLine).studio(20, 500, tracking: -0.4).lineLimit(1).minimumScaleFactor(0.8)
+                    .foregroundStyle(theme.ink).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
                 Rule(theme: theme)
                 Rule(theme: theme).padding(.top, 36)
                 Button { app.tab = .build; app.buildPage = .block } label: {
@@ -666,42 +664,38 @@ struct TrainView: View {
             .padding(.horizontal, gutter).padding(.top, 25)
     }
 
-    /// A day on the week strip as VoiceOver says it: "Tue, today, strength planned, score 82".
-    static func spokenDay(_ d: TrainWeek.Day) -> String {
+    /// A day of the week as VoiceOver says it: "Tue, today, Full body planned, score 82".
+    static func spokenDay(_ d: TrainWeek.Day, _ on: [TrainWeek.Session], off: Bool) -> String {
         var parts = [d.name.capitalized]
         if d.today { parts.append("today") }
-        let kinds = d.kinds.joined(separator: " and ")
-        switch d.state {
-        case .done: parts.append(kinds.isEmpty ? "done" : kinds + ", done")
-        case .rest: parts.append(kinds.isEmpty ? "rest" : kinds + " planned")
-        case .now, .plan: parts.append(kinds.isEmpty ? "rest" : kinds + " planned")
-        }
+        if on.isEmpty { parts.append(off ? "day off" : "rest") }
+        for c in on { parts.append(c.title + (c.state == .done ? " done" : c.state == .missed ? " missed" : " planned")) }
         if let sc = d.score { parts.append("score \(sc)") }
         return parts.joined(separator: ", ")
     }
 
     private func typePills(_ s: TrainScreen, _ theme: Theme) -> some View {
-        HStack(spacing: 6) {
+        ChipFlow(spacing: 8) {
             ForEach([("strength", "Strength"), ("run", "Cardio"), ("mobility", "Mobility")], id: \.0) { type, label in
                 let on = type == (s.sessionType == "cardio" ? "run" : s.sessionType)
                 // todaySessionType: the pills switch what today shows and logs.
                 Button { app.trainType = type == "run" ? Cardio.pillType(app.records, today: app.day.today) : type; Haptics.play(.tick) } label: {
                     HStack(spacing: 7) {
                         TypeIcon(type: type).frame(width: 18, height: 18)
-                        Text(label).studio(15, 500)
+                        Text(label).studio(15, 500).lineLimit(1)
                     }
                     .foregroundStyle(on ? theme.paper : theme.ink)
                     .padding(.horizontal, 14)
                     .frame(height: 40)
                     .background(Capsule().fill(on ? theme.ink : .clear))
                     .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
-                    .contentShape(Capsule())
+                    .tapArea(2)
                 }
                 .buttonStyle(.studio)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .padding(.leading, gutter)
+        .padding(.horizontal, gutter)
     }
 
     /// Under Cardio: the run first (what the plan trains), then the machines, each opening its
@@ -710,12 +704,14 @@ struct TrainView: View {
         let done = s.sessionType == "cardio" ? Cardio.logged(app.records, on: app.day.today).last?.sn.string("machine") : nil
         // Wrapped, so every machine shows and nothing sideways fights the swipe between kinds.
         return ChipFlow(spacing: 8) {
-            cardioChip("Run", s.sessionType == "run", theme) { app.trainType = "run"; Haptics.play(.tick) }
+            cardioChip("Run", s.sessionType == "run", theme) {
+                // Already on the run: the chip opens its form, as a machine's does.
+                if s.sessionType == "run" { Haptics.play(.tap); app.openLog() } else { app.trainType = "run"; Haptics.play(.tick) }
+            }
             ForEach(CardioKind.all, id: \.key) { k in
                 cardioChip(k.label, done == k.key, theme) {
-                    app.trainType = "cardio"; app.cardioMachine = k.key
                     Haptics.play(.tap)
-                    app.openLog()
+                    app.openCardio(k.key)
                 }
             }
         }

@@ -69,11 +69,6 @@ struct SessionDoneView: View {
         let h = 206 + topInset
         let hop = reduce ? (dy: 0.0, sx: 1.0, sy: 1.0) : Motion.doneHopFrame((ms - Motion.doneHop.delayMs) / Motion.doneHop.ms)
         return ZStack(alignment: .topLeading) {
-            // Its own clock: the candy keeps falling after the page has stopped redrawing.
-            TimelineView(.animation(minimumInterval: nil, paused: reduce || MotionShots.still)) { c in
-                BannerCandy(seconds: candySeconds(c.date), still: reduce)
-            }
-            .frame(height: h).clipped()
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(done.headline.split(separator: "\n").enumerated()), id: \.offset) { _, l in
                     Text(String(l)).studio(64, 300, tracking: -3.84).fixedSize().frame(height: 60.8)
@@ -85,6 +80,14 @@ struct SessionDoneView: View {
                 .padding(.leading, gutter).padding(.top, 56 + topInset)
         }
         .frame(maxWidth: .infinity, minHeight: h, maxHeight: h, alignment: .topLeading)
+        // Its own clock: the candy keeps falling after the page has stopped redrawing. It falls
+        // past the title and fades out behind the figures, never cut in a line.
+        .background(alignment: .top) {
+            TimelineView(.animation(minimumInterval: nil, paused: reduce || MotionShots.still)) { c in
+                BannerCandy(seconds: candySeconds(c.date), still: reduce)
+            }
+            .frame(height: CGFloat(Confetti.bannerHeight))
+        }
     }
 
     private func candySeconds(_ now: Date) -> Double {
@@ -248,6 +251,7 @@ private struct BannerCandy: View {
                 var l = g
                 l.translateBy(x: cx, y: cy)
                 l.rotate(by: .degrees(f.rotation))
+                l.opacity = Confetti.bannerOpacity(f)
                 let r = CGRect(x: -p.width / 2, y: -p.height / 2, width: p.width, height: p.height)
                 l.fill(p.round ? Path(ellipseIn: r) : Path(roundedRect: r, cornerRadius: 2), with: .color(Color(hex: p.colour)))
             }

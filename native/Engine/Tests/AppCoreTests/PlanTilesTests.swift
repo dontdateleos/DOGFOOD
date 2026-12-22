@@ -19,9 +19,7 @@ final class PlanTilesTests: XCTestCase {
         XCTAssertEqual(t[3].sub, "Mobility test due")
         XCTAssertFalse(t.contains { $0.value.isEmpty || $0.sub.isEmpty })
         let pt = PlanTiles(screen: s, records: PlanBoardTests.records)
-        print("PLANTABS", pt.nextUp as Any, pt.injuries, pt.weights.count)
         XCTAssertEqual(pt.overview.map(\.key), [.goal, .week, .block, .weight])
-        XCTAssertEqual(pt.nextUp, "Mobility test due \u{00B7} Deep Squat L3/5")
         XCTAssertEqual(pt.injuries.count, 1)
         XCTAssertTrue(pt.injuries[0].value.hasSuffix("/10"))
     }

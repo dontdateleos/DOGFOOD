@@ -116,12 +116,20 @@ final class AppModel {
     @ObservationIgnored var srNow: Readiness.Result?
     /// Train's session-type pills: the type picked today (nil: the plan's).
     var trainType: String? = nil
+    /// The day `trainType` was picked on.
+    @ObservationIgnored private var trainDay: String? = nil
+    /// The injury check card whose sheet is open: answered when the sheet saves.
+    var injuryCard: TrainMore.Card? = nil
+    /// What the injury just logged replaced, for Undo after its plan question.
+    @ObservationIgnored var injuryUndo: [RecordWrite] = []
     /// The machine picked under Train's Cardio pill, for the log sheet to open on.
     var cardioMachine: String? = nil
     /// Train's own sheets (day options, injury check), over the tab bar.
     var trainSheet: TrainSheet? = nil
     /// Quick log's note, kept while the app is open so closing the sheet loses nothing.
-    var quickNote = ""
+    var quickNote: String = UserDefaults.standard.string(forKey: "train:quickNote") ?? "" {
+        didSet { UserDefaults.standard.set(quickNote.isEmpty ? nil : quickNote, forKey: "train:quickNote") }
+    }
     /// Screenshots: Train scrolled to the rows under the session; the log sheet's first ⋯ open.
     var trainScrollDemo = false
     var logCardDemo: String? = nil
@@ -384,12 +392,13 @@ final class AppModel {
         }
     }
     /// Session done comes up half a second after a save (the web's setTimeout(show, 500)).
-    func showSessionDone() {
+    /// `saved`: the training record just written, so the page is about that session.
+    func showSessionDone(_ saved: String? = nil) {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(Int(Motion.doneShowMs)))
-            let done = SessionDone(day: self.day, records: self.records, content: self.content, charge: self.chargeNow)
+            let done = SessionDone(day: self.day, records: self.records, content: self.content, charge: self.chargeNow, saved: saved)
             // A new best in the session just saved has its own screen first.
-            if let done, let best = Moment(bestIn: self.records, day: self.day) { self.momentDone = done; self.moment = best }
+            if let done, let best = Moment(bestIn: self.records, day: self.day, saved: saved) { self.momentDone = done; self.moment = best }
             else { self.sessionDone = done }
         }
     }
@@ -598,6 +607,8 @@ final class AppModel {
     /// read beside their models (Charge, the contour swell, the bedtime note), then every kept model:
     /// the open tab's first, the rest after. Nothing here runs on the main thread but the landing.
     func refreshModels(recordsChanged: Bool = false, also: [String] = []) {
+        // A new day opens on what it holds, not on the kind picked yesterday.
+        if trainDay != day.today, !logOpen { if trainDay != nil { trainType = nil }; trainDay = day.today }
         let d = day, recs = records, content = content, v = recordsVersion
         let stamp = ModelStamp(version: v, day: d)
         if !recordsChanged, let r = refreshStamp, r >= stamp {
@@ -827,7 +838,7 @@ final class AppModel {
     /// charge or readiness: those are today's).
     var logToday: Today {
         let d = logDate ?? day.today
-        if d == day.today && logSlot == nil { return today }
+        if d == day.today && logSlot == nil && logType == nil { return today }
         var t = Today(day: AppDay(today: d, nowMs: day.nowMs, timeZone: day.timeZone), records: records, content: content,
                       sessionType: logType ?? trainType, slot: logSlot, editing: logEditKey)
         t.learned = learned
@@ -874,7 +885,10 @@ final class AppModel {
     /// Where the log opens: the lifts once the warm-up is marked done, a set is ticked, or there is no
     /// warm-up; else the warm-up.
     func firstLogStage() -> LogStage {
-        let s = LogSheet(logToday)
+        let t = logToday
+        // A run, a stretch session and a machine open on their form.
+        guard t.sessionType == "strength" else { return .lifts }
+        let s = LogSheet(t)
         if s.warmup == nil { return .lifts }
         if records.object("prepDone:\(day.today):warmup") != nil { return .lifts }
         for l in s.lifts {
@@ -882,12 +896,19 @@ final class AppModel {
         }
         return .warmup
     }
-    /// The floating button and the strip (openLogFromAnywhere): today's session of the card's kind,
-    /// else any session today, else a free slot.
-    func openLogAnySlot() {
-        // Cardio other than a run has no planned slot: the sheet is its own form.
-        if today.sessionType == "cardio" { openLog(); return }
-        logDate = nil; logType = nil; logSlot = today.fabSlot; logEditKey = nil; logStage = firstLogStage(); logOpen = true
+    /// The floating button, the widget and the reminders: the session Train shows.
+    func openLogAnySlot() { openLog() }
+    /// A machine's form. Train keeps the kind it shows until the session is saved.
+    func openCardio(_ machine: String) {
+        logDate = nil; logType = "cardio"; logSlot = nil; logEditKey = nil
+        cardioMachine = machine
+        logStage = .lifts; logOpen = true
+    }
+    /// A session of today's saved: Train goes to what is still to do, else stays on the kind done.
+    func trainAfterSave(_ type: String) {
+        let next = Today(day: day, records: records, content: content)
+        if next.block != nil, next.anyLoggedKey == nil { trainType = nil }
+        else { trainType = type == "run" || type == "cardio" ? Cardio.pillType(records, today: day.today) : type }
     }
     /// One day's one slot (the day options' Edit and Add a session).
     func openLog(date: String, slot: String) {
@@ -914,8 +935,6 @@ final class AppModel {
         logOpen = true
     }
     func openLog(date: String, type: String) { logDate = date; logType = type; logSlot = nil; logEditKey = nil; logStage = firstLogStage(); logOpen = true }
-    /// Edit or add a session on a day: Build's plan for the week.
-    func openBuildDay(_ date: String) { tab = .build; buildPage = .program }
 
     /// studio:mode as the old app stored it, unless a launch argument says otherwise.
     /// kg or lb, km or miles (settings:units): every weight and distance shown or typed goes

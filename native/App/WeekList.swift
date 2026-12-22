@@ -31,7 +31,7 @@ struct WeekList: View {
                     .frame(width: 54, alignment: .leading).frame(minHeight: d.today ? 60 : 44).contentShape(Rectangle())
             }
             .buttonStyle(.studio)
-            .accessibilityLabel(TrainView.spokenDay(d)).accessibilityHint("Change this day")
+            .accessibilityLabel(TrainView.spokenDay(d, on, off: isOff(d))).accessibilityHint("Change this day")
             .accessibilityIdentifier("week-\(d.name.lowercased())")
             VStack(alignment: .leading, spacing: 0) {
                 if on.isEmpty {
@@ -54,8 +54,10 @@ struct WeekList: View {
             isTargeted: { on in if on { over = d.date } else if over == d.date { over = nil } }
     }
 
+    private func isOff(_ d: TrainWeek.Day) -> Bool { app.records["dayoff:\(d.date)"] != nil }
+
     private func rest(_ d: TrainWeek.Day) -> some View {
-        Text(week.cards.isEmpty ? "Nothing planned" : "Rest").studio(d.today ? 26 : 15, d.today ? 300 : 500, tracking: d.today ? -0.8 : 0)
+        Text(isOff(d) ? "Day off" : week.cards.isEmpty ? "Nothing planned" : "Rest").studio(d.today ? 26 : 15, d.today ? 300 : 500, tracking: d.today ? -0.8 : 0)
             .opacity(d.today ? 1 : 0.62)
             .frame(maxWidth: .infinity, minHeight: d.today ? 60 : 44, alignment: .leading).contentShape(Rectangle())
     }
@@ -88,7 +90,8 @@ struct WeekList: View {
     private func open(_ c: TrainWeek.Session) {
         Haptics.play(.tap)
         switch c.state {
-        case .done: if let t = c.timestamp { app.pushTrack("workout:\(c.date):\(t)") }
+        // An old record with no time has no page: its day's options.
+        case .done: if let t = c.timestamp { app.pushTrack("workout:\(c.date):\(t)") } else { app.trainSheet = .dayOptions(c.date) }
         case .now: if let s = c.slot { app.openLog(date: c.date, slot: s) }
         case .ahead, .missed: app.trainSheet = .dayOptions(c.date)
         }

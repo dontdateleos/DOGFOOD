@@ -27,7 +27,11 @@ final class SessionFormTests: XCTestCase {
         XCTAssertTrue(r.save(nowMs: Self.now).isError)
         r.pick("tempo"); r.distance = "5"; r.minutes = "27.5"; r.notes = "windy"
         XCTAssertEqual(r.pace, "5:30/km")
-        XCTAssertEqual(r.barLine(clock: "0:00"), "0:00 \u{00B7} 5 km \u{00B7} 27:30")
+        // The web's bar kept its running clock beside the time typed.
+        XCTAssertEqual(r.barLine(clock: "0:00"), "5 km \u{00B7} 27:30")
+        var untimed = r; untimed.minutes = ""
+        XCTAssertEqual(untimed.barLine(clock: "0:42"), "0:42 \u{00B7} 5 km \u{00B7} \u{2013} min")
+        XCTAssertEqual(untimed.barLine(clock: nil), "5 km \u{00B7} \u{2013} min")
         let s = r.save(nowMs: Self.now)
         XCTAssertEqual(s.toast, "Saved & logged")
         XCTAssertTrue(s.logged)

@@ -170,7 +170,8 @@ struct QuickLogSheet: View {
         typing = false
         let sr = app.readings.sr
         let live = !yesterday
-        app.write(q.save(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: live && sr.available ? sr.shown : nil))
+        let writes = q.save(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: live && sr.available ? sr.shown : nil)
+        app.write(writes)
         Haptics.play(.success)
         if live { app.logRest = nil; app.logRestPicked = nil; app.logOpenedAt = [:]; LiveSession.end() }
         // What could not be read stays in the note, to fix and save.
@@ -184,7 +185,7 @@ struct QuickLogSheet: View {
         }
         app.quickNote = ""
         close()
-        if live { app.showSessionDone() } else { app.showToast("Saved to yesterday") }
+        if live { app.trainAfterSave("strength"); app.showSessionDone(writes.first { $0.key.hasPrefix("training:") }?.key) } else { app.showToast("Saved to yesterday") }
         if let monday = TrainWeek.weekDone(day: app.day, records: app.records) {
             app.celebrateOnce(Celebration.weekKey(monday: monday), say: "Every planned session done this week")
         }

@@ -24,8 +24,6 @@ public struct PlanTiles {
     public let tiles: [Tile]
     /// Overview's four: Goal, This week, Block, Weight.
     public var overview: [Tile] { tiles.filter { [.goal, .week, .block, .weight].contains($0.key) } }
-    /// "Mobility test due · Pull-up L2/6": what to look at on Skills, or nil.
-    public let nextUp: String?
     /// Next up as a tile: the first skill's level, or what to pick.
     public let nextTile: Tile
     /// The open injuries, worst first, as Recover's Body lists them (title, how bad now, a line).
@@ -95,15 +93,11 @@ public struct PlanTiles {
         }
         tiles = out
 
-        let due = retest.map { "\($0.title) due" }
-        let first = b.skills.first.map { "\($0.label) \($0.level)" }
-        let next = [due, first].compactMap { $0 }
         if let k = b.skills.first {
             nextTile = Tile(key: .skills, label: "Next up", value: k.level, sub: k.label + (retest != nil ? " \u{00B7} test due" : ""), dark: false)
         } else {
             nextTile = Tile(key: .skills, label: "Next up", value: retest != nil ? "Test" : "Pick", sub: retest.map { "\($0.title) due" } ?? "A skill to work on", dark: false)
         }
-        nextUp = next.isEmpty ? nil : next.joined(separator: " \u{00B7} ")
         injuries = RecoverScreen.body(records: records, day: s.day, muscleFatigue: false).filter { $0.key.hasPrefix("injury:") }
         let from = Day.shift(t, -60)
         weights = line.points.filter { $0.date >= from && $0.date <= t }.map { u.shownWeight($0.weight) }

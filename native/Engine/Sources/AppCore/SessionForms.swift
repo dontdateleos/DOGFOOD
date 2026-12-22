@@ -23,6 +23,11 @@ enum FormDraft {
         if begun { f["at"] = .number(JSONNumber(records.object(key)?.object("form")?.number("at") ?? nowMs)) }
         return f
     }
+    /// A day still ahead: its plan, and nothing logged.
+    static func planned(_ plan: [RecordWrite], _ t: Today) -> FormSave {
+        guard !plan.isEmpty else { return FormSave(writes: [], toast: "Both sessions that day are planned. Edit one of them", isError: true, logged: false) }
+        return FormSave(writes: LogSheet.withMirrors(plan, records: t.records) + [startClear(t.records, date: t.day.today, slot: t.slot), (t.draftKey, nil)], toast: "Plan saved", isError: false, logged: false)
+    }
     /// Saved: this slot's own start goes; the other slot's stays (logging:<date> is {at, am, pm}).
     /// The lift sheet's LogSheet.startClear does the same: one of the two is enough once both are here.
     static func startClear(_ records: RecordBag, date: String, slot: String) -> RecordWrite {
@@ -193,19 +198,20 @@ public struct RunLog {
         return units.text(s)
     }
 
-    /// The bar under the form: "0:00 · 5 km · 27:30" (the distance in your unit, the time as m:ss).
-    public func barLine(clock: String) -> String {
+    /// The bar under the form: "5 km · 27:30" (the distance in your unit, the time as m:ss). The
+    /// running clock is there only until a time is typed, and never on another day (nil).
+    public func barLine(clock: String?) -> String {
         let time: String = mins.map { Dose.clock(minutes: $0) } ?? "\u{2013} min"
-        return clock + " \u{00B7} " + (distance.isEmpty ? "\u{2013} \(units.d)" : "\(distance) \(units.d)") + " \u{00B7} " + time
+        return (mins == nil ? clock.map { $0 + " \u{00B7} " } ?? "" : "") + (distance.isEmpty ? "\u{2013} \(units.d)" : "\(distance) \(units.d)") + " \u{00B7} " + time
     }
 
-    /// Save run.
-    public func save(nowMs: Double) -> FormSave {
+    /// Save run. `planOnly`: a day still ahead, so the plan alone.
+    public func save(nowMs: Double, planOnly: Bool = false) -> FormSave {
         let km = self.km ?? 0, min = self.mins ?? 0
-        if !minutes.trimmingCharacters(in: .whitespaces).isEmpty && !(min > 0) {
+        if !planOnly, !minutes.trimmingCharacters(in: .whitespaces).isEmpty && !(min > 0) {
             return FormSave(writes: [], toast: "Time not read. Try 27:30 or 1:05:30", isError: true, logged: false)
         }
-        if !(km > 0) && !(min > 0) { return FormSave(writes: [], toast: "Add the distance or the time first", isError: true, logged: false) }
+        if !planOnly, !(km > 0) && !(min > 0) { return FormSave(writes: [], toast: "Add the distance or the time first", isError: true, logged: false) }
         let t = today.day.today, slot = today.slot
         // The plan underneath kept; the type, distance and note from the form (saveBlockPlanEdits).
         let prev = today.details
@@ -214,12 +220,14 @@ public struct RunLog {
         // Another kind of run than planned: the plan's efforts and pace were not for it.
         let was = prev.string("runType") ?? "", swapped = !was.isEmpty && !runType.isEmpty && was != runType
         if swapped { for k in ["reps", "strides", "targetPace", "warmup"] { details[k] = nil } }
-        details["distanceKm"] = km > 0 ? .number(km) : .null
+        // Minutes alone say nothing about the distance planned.
+        if km > 0 || !(min > 0) || prev["distanceKm"] == nil { details["distanceKm"] = km > 0 ? .number(km) : .null }
         details["notes"] = .string(notes.isEmpty && Self.isGeneratedNote(prev.string("notes")) ? prev.string("notes")! : notes)
         // A correction writes the week's block only over a run planned in its slot.
         let editing = today.editKey != nil
         // Both slots planned with something else: their plans stay.
         let plan: [RecordWrite] = (editing && today.block == nil) || today.leavesPlan ? [] : [("weekplan:\(t):\(slot)", .object(JSONObject([("type", .string("run")), ("details", .object(details))])))]
+        if planOnly { return FormDraft.planned(plan, today) }
         let old = today.loggedKey.flatMap { today.records.object($0) }
         let walkRun = prev.bool("walkRun") == true || old?.bool("walkRun") == true
         // The time makes it a run done (a treadmill may give no distance); a distance alone is the plan.
@@ -457,15 +465,15 @@ public struct StretchLog {
     public func areaLabel(_ k: String) -> String? { k.isEmpty ? nil : areaLabels.first { $0.key == k }?.label }
 
     /// The bar: shown once a set is ticked (nil before).
-    public func bar(clock: String) -> (title: String, line: String)? {
+    public func bar(clock: String?) -> (title: String, line: String)? {
         let d = doneSets, n = total
         guard d > 0 else { return nil }
-        return (d >= n ? "All sets done" : "Save your session", "\(clock) \u{00B7} \(d) of \(n) sets")
+        return (d >= n ? "All sets done" : "Save your session", (clock.map { $0 + " \u{00B7} " } ?? "") + "\(d) of \(n) sets")
     }
 
     /// Save: the week's block rebuilt from the rows (the sets asked for, not the ones done), and
     /// the session of what was ticked. A skill row's one tick is all its planned sets.
-    public func save(nowMs: Double) -> FormSave {
+    public func save(nowMs: Double, planOnly: Bool = false) -> FormSave {
         let t = today.day.today, slot = today.slot
         var plan: [JSONValue] = [], logged: [JSONValue] = []
         var totalHold = 0.0, any = false
@@ -529,6 +537,7 @@ public struct StretchLog {
         let editing = today.editKey != nil
         // Both slots planned with something else: their plans stay.
         let planW: [RecordWrite] = (editing && today.block == nil) || today.leavesPlan ? [] : [("weekplan:\(t):\(slot)", .object(JSONObject([("type", .string("mobility")), ("details", .object(JSONObject([("stretches", .array(plan))])))])))]
+        if planOnly { return FormDraft.planned(planW, today) }
         guard any else {
             if editing || planW.isEmpty { return FormSave(writes: [], toast: "Tick a set first", isError: true, logged: false) }
             return FormSave(writes: LogSheet.withMirrors(planW, records: today.records), toast: "Plan saved. Tick a set to log it", isError: false, logged: false)

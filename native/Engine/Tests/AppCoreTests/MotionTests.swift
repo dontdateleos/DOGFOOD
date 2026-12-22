@@ -132,6 +132,9 @@ final class MotionTests: XCTestCase {
         XCTAssertEqual(b[1].width, 13.8, accuracy: 1e-9); XCTAssertEqual(b[1].dx, -30); XCTAssertEqual(b[1].rotation, -321)
         let f = Confetti.bannerFrame(b[0], atS: b[0].delayS)
         XCTAssertEqual(f.y, -30, accuracy: 1e-9)
+        // Solid at the top, gone before the fall ends.
+        XCTAssertEqual(Confetti.bannerOpacity(f), 1)
+        XCTAssertEqual(Confetti.bannerOpacity(.init(x: 0, y: 290, rotation: 0, opacity: 1)), 0)
     }
 
     func testCelebrationRules() {

@@ -113,6 +113,8 @@ public struct CardioLog: Equatable {
     /// The warm-up, main and cool-down as filled in, to tell what was typed since.
     var filled: [String] = []
     let draftKey: String
+    /// Everything filled in, to tell a change that is worth keeping.
+    public var typed: [String] { [machine, warm, main, cool, level, effort, distance, kcalText, notes] }
     public private(set) var last: JSONObject?
     let past: [JSONObject]
     let records: RecordBag
