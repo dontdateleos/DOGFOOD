@@ -325,7 +325,7 @@ extension Plan.Planner {
             let pct = exp["pct"].number, weeks = exp["weeks"].number
             let e1 = data["e1RM"].number
             return ["phase": "suggested", "exerciseName": .str(name), "currentValue": data["e1RM"], "tier": data["tier"],
-                    "targetWeight": PV(JS.round(e1 * (1 + pct) * 2) / 2), "targetDate": .str(shift(today, Int(weeks * 7))),
+                    "targetWeight": PV(JS.round(e1 * (1 + pct) * 2) / 2), "targetDate": .str(shift(today, JS.int(weeks * 7))),
                     "reason": .str("Estimated from your current \(name) (\(JS.str(e1))kg e1RM, \(data["tier"].text) tier) — a \(JS.str(JS.round(pct * 100)))% increase over \(JS.str(weeks)) weeks is a reasonable, evidence-informed starting expectation for that tier, not a guarantee.")]
         }
         if goalType == "running" {
@@ -336,7 +336,7 @@ extension Plan.Planner {
             let R = c("RUNNING_PROGRESS_EXPECTATION"), pct = R["pct"].number, weeks = R["weeks"].number
             let t = b["time"].number
             return ["phase": "suggested", "targetDistance": 5, "currentValue": PV(JS.round(t * 10) / 10), "targetTime": PV(JS.round(t * (1 - pct) * 10) / 10),
-                    "targetDate": .str(shift(today, Int(weeks * 7))),
+                    "targetDate": .str(shift(today, JS.int(weeks * 7))),
                     "reason": .str("Projected from your best recent hard effort (\(b["method"] == "direct" ? "run at" : "Riegel-projected from") \(b["fromDistance"].text)km on \(b["fromDate"].text)) — a \(JS.str(JS.round(pct * 100)))% improvement over \(JS.str(weeks)) weeks is a reasonable general starting expectation, not tier-specific (no age-graded running-tier system exists here) or a guarantee.")]
         }
         return nil

@@ -232,7 +232,7 @@ public struct RunningPage: Equatable {
         return (b, my - b * mx)
     }
 
-    static func clock(_ seconds: Double) -> String { let t = Int(JS.round(seconds)); return "\(t / 60):" + String(format: "%02d", t % 60) }
+    static func clock(_ seconds: Double) -> String { let t = Whole.int(JS.round(seconds)); return "\(t / 60):" + String(format: "%02d", t % 60) }
 
     public init(day: AppDay, records: RecordBag) {
         let today = day.today, u = Units(records)
@@ -285,7 +285,7 @@ public struct RunningPage: Equatable {
         var ch: Double? = nil
         if let f, spanDays >= 7 { ch = JS.round(f.slope * spanDays) }
         change = ch
-        let weeks = max(1, Int(JS.round(spanDays / 7)))
+        let weeks = max(1, Whole.int(JS.round(spanDays / 7)))
         let over = "\(weeks) week\(weeks == 1 ? "" : "s")"
         let moved = ch.map { $0 == 0 ? "level over \(over)" : "\(JS.str(abs($0))) s \($0 < 0 ? "quicker" : "slower") in \(over)" }
         if mode == .heartRate {

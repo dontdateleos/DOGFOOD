@@ -55,7 +55,7 @@ extension Plan.Planner {
     func heavyUpperEveSet(_ sportDays: [SportDay]) -> Set<String> {
         var eve = Set<String>()
         for sd in sportDays {
-            let n = sd.kind == "game" ? Int(c("SPORTS")[sd.key]["heavyUpperClearDays"].n0) : 0
+            let n = sd.kind == "game" ? JS.int(c("SPORTS")[sd.key]["heavyUpperClearDays"].n0) : 0
             if n >= 1 { for k in 1...n { eve.insert(shift(sd.date, -k)) } }
         }
         return eve
@@ -64,7 +64,7 @@ extension Plan.Planner {
         var eve = Set<String>()
         for sd in sportDays where sd.kind == "game" {
             let v = c("SPORTS")[sd.key]["heavyLegsClearDays"]
-            let n = max(1, v.truthy ? Int(v.number) : 1)
+            let n = max(1, v.truthy ? JS.int(v.number) : 1)
             for k in 1...n { eve.insert(shift(sd.date, -k)) }
         }
         return eve
@@ -73,7 +73,7 @@ extension Plan.Planner {
     func isGameEve(_ date: String, _ sports: [SportEntry]) -> Bool {
         sports.contains { sp in
             let v = sp.def["heavyLegsClearDays"]
-            let n = max(1, v.truthy ? Int(v.number) : 1)
+            let n = max(1, v.truthy ? JS.int(v.number) : 1)
             for k in 1...n where sp.gameDays.contains(weekdayOf(shift(date, k))) { return true }
             return false
         }

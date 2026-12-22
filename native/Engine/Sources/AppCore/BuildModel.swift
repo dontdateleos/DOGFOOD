@@ -463,7 +463,7 @@ public enum Goals {
     }
     /// goalTimeText: minutes as m:ss or h:mm:ss.
     public static func timeText(_ min: Double) -> String {
-        let s = Int(JS.round(min * 60)), h = s / 3600, m = (s % 3600) / 60, ss = s % 60
+        let s = Whole.int(JS.round(min * 60)), h = s / 3600, m = (s % 3600) / 60, ss = s % 60
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, ss) : String(format: "%d:%02d", m, ss)
     }
 
@@ -604,7 +604,7 @@ public enum Body {
             let cat = sg["category"] == "exercise" ? "exercise" : "mobility"
             let tree = content.planLibraries["PROGRESSION_TREES"][cat][sg["skill"].text]
             guard tree.truthy else { return nil }
-            return Skill(label: tree["label"].text, category: sg["category"].text, now: Int(sg["levelIndex"].n0) + 1, of: tree["levels"].count)
+            return Skill(label: tree["label"].text, category: sg["category"].text, now: Whole.int(sg["levelIndex"].n0, 0...1000) + 1, of: tree["levels"].count)
         }
     }
 

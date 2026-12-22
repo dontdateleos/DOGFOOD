@@ -350,7 +350,7 @@ struct QuickNumbers {
         for t in Two.allCases { for h in Three.allCases { for f in [true, false] {
             let m = Mode(two: t, three: h, firstIsWeight: f)
             guard let g = read(lines, m, units: units) else { continue }
-            let rows = g.flatMap { x in Array(repeating: LogSheet.SetRow(reps: x.reps, weight: x.kg, done: true), count: Int(x.sets)) }
+            let rows = g.flatMap { x in Array(repeating: LogSheet.SetRow(reps: x.reps, weight: x.kg, done: true), count: Whole.int(x.sets, 0...100)) }
             let c = cost(g, m, lastKg: lastKg, bodyweight: bodyweight, units: units) + (light && f ? 1.5 : 0) - (odd && f ? 2 : 0)
             if let i = all.firstIndex(where: { $0.sets == rows }) { all[i].cost = min(all[i].cost, c) } else { all.append((rows, c)) }
         } } }
@@ -516,7 +516,7 @@ public struct QuickLog {
                 // Not certain (a pull-up, "10x10 @8"): the other way is offered.
                 if body || b.dropFirst().contains(where: { $0.cost - b[0].cost < 1.6 }) { alt = ways(data).first?.sets }
                 let at = data.compactMap { QuickText.groups(QuickText.atEffort + "(?!.*@)", $0)?[1] }.last.flatMap { Double($0) }
-                if e.rir == nil, let at { e.rir = min(4, Int((10 - at).rounded(.down))) }
+                if e.rir == nil, let at { e.rir = min(4, Whole.int((10 - at).rounded(.down))) }
                 data = bare; w = b
             }
         }
@@ -594,7 +594,7 @@ public struct QuickLog {
                          ("@?\\s*\\brir\\s*[:@]?\\s*(\\d+)(?:\\s*-\\s*\\d+)?", false)] {
             guard let g = QuickText.groups(p, s), let r = s.range(of: g[0]) else { continue }
             let n = Double(g[1]) ?? 0
-            let v = Int((rpe ? 10 - n : n).rounded(.down))
+            let v = Whole.int((rpe ? 10 - n : n).rounded(.down))
             return (s.replacingCharacters(in: r, with: " "), v >= 0 && v <= 10 ? min(4, v) : nil)
         }
         return (s, nil)

@@ -129,7 +129,7 @@ extension Plan.Planner {
         let list = currentGoals()?["list"].arr ?? []
         if let idx = list.firstIndex(where: { $0["type"] == "running" }) {
             let outranking = list.prefix(idx).filter { !$0["isMaintenance"].truthy }.count
-            let demote = min(Int(cn("RUN_QUALITY_DEMOTE_MAX")), outranking + (list[idx]["isMaintenance"].truthy ? 1 : 0))
+            let demote = min(JS.int(cn("RUN_QUALITY_DEMOTE_MAX")), outranking + (list[idx]["isMaintenance"].truthy ? 1 : 0))
             if demote > 0 && tier["qualityCount"].number > 0 {
                 tier["qualityCount"] = PV(max(0, tier["qualityCount"].number - Double(demote)))
                 var why: [String] = []
@@ -158,8 +158,8 @@ extension Plan.Planner {
         let t = runTier(tierKey, n, blockType)
         var slots: [PV] = []
         if t.tier["longCount"].number > 0 { slots.append(["kind": "run", "runType": "long", "stressType": "long_run"]) }
-        for q in 0..<Int(t.tier["qualityCount"].number) { slots.append(["kind": "run", "runType": .str(t.rotation[q % t.rotation.count]), "stressType": "quality_run"]) }
-        let easy = Int(t.tier["runsPerWeek"].number) - slots.count
+        for q in 0..<JS.int(t.tier["qualityCount"].number) { slots.append(["kind": "run", "runType": .str(t.rotation[q % t.rotation.count]), "stressType": "quality_run"]) }
+        let easy = JS.int(t.tier["runsPerWeek"].number) - slots.count
         if easy > 0 { for _ in 0..<easy { slots.append(["kind": "run", "runType": "easy", "stressType": "easy_run"]) } }
         return (slots, t.goalNote)
     }
@@ -205,7 +205,7 @@ extension Plan.Planner {
         let targetCount = min(units.count, dates.count)
         var used: [Int] = []
         for k in 0..<targetCount {
-            let v = Int(jsRoundD(Double(k * (dates.count - 1)) / Double(max(1, targetCount - 1))))
+            let v = JS.int(jsRoundD(Double(k * (dates.count - 1)) / Double(max(1, targetCount - 1))))
             if !used.contains(v) { used.append(v) }
         }
         while used.count < targetCount && used.count < dates.count {
@@ -238,7 +238,7 @@ extension Plan.Planner {
             return w
         }
         func adjacentCost(_ x: [Int], _ y: [Int]) -> Double { worstOverlap(x, y) + (unitKind(x) == unitKind(y) ? penalty : 0) }
-        let dayNo = dates.map { Int(jsRoundD(localMs($0) / 864e5)) }
+        let dayNo = dates.map { JS.int(jsRoundD(localMs($0) / 864e5)) }
         func calAdj(_ i: Int?, _ j: Int?) -> Bool { guard let i, let j else { return false }; return abs(dayNo[i] - dayNo[j]) == 1 }
         var ordered: [[Int]] = []
         var pool = placedUnits
@@ -313,7 +313,7 @@ extension Plan.Planner {
         let tree = L["PROGRESSION_TREES"]["run"]["c25k"]
         let top = tree["levels"].count - 1
         var start: (date: String, startLevel: Int)
-        if let v = sget("settings:runProgressionStart") { start = (v["date"].text, Int(v["startLevel"].n0)) }
+        if let v = sget("settings:runProgressionStart") { start = (v["date"].text, JS.int(v["startLevel"].n0)) }
         else {
             var date = today, startLevel = 0
             if let v = sget("settings:runStartingPoint"), v.truthy {
@@ -325,7 +325,7 @@ extension Plan.Planner {
         }
         let completed = allSessions().filter { $0["type"] == "run" && $0["date"].truthy && $0["date"].text >= start.date }.count
         let startLevel = min(top, start.startLevel)
-        let level = min(top, startLevel + Int((Double(completed) / cn("RUN_SESSIONS_PER_LEVEL")).rounded(.down)))
+        let level = min(top, startLevel + JS.int((Double(completed) / cn("RUN_SESSIONS_PER_LEVEL")).rounded(.down)))
         let levelsToClear = tree["levels"].count - startLevel
         return (level, tree["levels"][level].text, tree["levelDetails"][level], tree["levels"].count,
                 level >= top && Double(completed) >= Double(levelsToClear) * cn("RUN_SESSIONS_PER_LEVEL"))
@@ -366,9 +366,9 @@ extension Plan.Planner {
             let t = runTier(tierKey, maxSessions, blockType)
             goalNote = t.goalNote
             if forcedDates.isEmpty { return (0, goalNote) }
-            let runCount = min(Int(t.tier["runsPerWeek"].number), forcedDates.count)
+            let runCount = min(JS.int(t.tier["runsPerWeek"].number), forcedDates.count)
             var chosen: [Int] = []
-            for k in 0..<runCount { let i = Int(jsRoundD(Double(k * (forcedDates.count - 1)) / Double(max(1, runCount - 1)))); if !chosen.contains(i) { chosen.append(i) } }
+            for k in 0..<runCount { let i = JS.int(jsRoundD(Double(k * (forcedDates.count - 1)) / Double(max(1, runCount - 1)))); if !chosen.contains(i) { chosen.append(i) } }
             var i = 0
             while i < forcedDates.count && chosen.count < runCount { if !chosen.contains(i) { chosen.append(i) }; i += 1 }
             chosen.sort()
@@ -509,7 +509,7 @@ extension Plan.Planner {
         return out
     }
     func bestHardEffort10kPace() -> Double? {
-        let from = shift(today, -Int(cn("RUN_HARD_EFFORT_DAYS")))
+        let from = shift(today, -JS.int(cn("RUN_HARD_EFFORT_DAYS")))
         let rs = allSessions().filter { sn in
             guard sn["type"] == "run", !sn["walkRun"].truthy, sn["date"].text >= from, sn["date"].text <= today,
                   sn["distanceKm"].number >= 3, sn["durationMin"].number > 0 else { return false }
@@ -688,7 +688,7 @@ extension Plan.Planner {
         let runGoal = currentGoals()?["list"].arr.first(where: { $0["type"] == "running" })
         let raceKm: Double? = runGoal.flatMap { $0["targetDistance"].truthy ? $0["targetDistance"].number : nil }
         let raceDate: String? = runGoal.flatMap { $0["targetDate"].truthy ? $0["targetDate"].text : nil }
-        let wk: Int? = raceDate.map { Int(JS.round((localMs(weekStartFor($0)) - localMs(planWeek)) / (7 * 864e5))) }
+        let wk: Int? = raceDate.map { JS.int(JS.round((localMs(weekStartFor($0)) - localMs(planWeek)) / (7 * 864e5))) }
         let rw = raceKm.flatMap { runRaceWeekFactor($0, wk) }
         var raceAdded = false
         func easyBlock(_ blk: inout PV) {
@@ -743,7 +743,7 @@ extension Plan.Planner {
         if blocks.isEmpty { return raceAdded }
         let built = blocks.reduce(0) { $0 + $1.blk["details"]["distanceKm"].number }
         let recent = recentWeeklyRunKm()
-        let weeksAhead = max(0, Int(jsRoundD((localMs(planWeek) - localMs(nowWeek)) / (7 * 864e5))))
+        let weeksAhead = max(0, JS.int(jsRoundD((localMs(planWeek) - localMs(nowWeek)) / (7 * 864e5))))
         let deload = isDeloadWeek(toPlace[active[0]].date)
         let builtFull = deload ? built / (1 - cn("DELOAD_CUT")) : built
         let base = (recent ?? 0) > 0 ? recent! : builtFull
@@ -886,7 +886,7 @@ extension Plan.Planner {
             pick.append(c)
         }
         let bw = equipmentPrefs().bodyweightAll
-        let weekIdx = Int((localMs(week[0]) / (7 * 864e5)).rounded(.down))
+        let weekIdx = JS.int((localMs(week[0]) / (7 * 864e5)).rounded(.down))
         var k = 0
         for c in pick.sorted(by: { $0.d < $1.d }) {
             var block = buildRunnerLiftBlock(weekIdx + k, bw)

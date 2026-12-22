@@ -48,7 +48,7 @@ public enum Naps {
         guard r.charge != nil else { return [] }
         let naps = on(r.day.today, records: r.records, timeZone: r.day.timeZone)
         return Charge.napPoints(naps, room: r.napRoom).map { x in
-            let m = Int(JS.round(x.nap.minutes)), at = r.day.clock(x.nap.endMs)
+            let m = Whole.int(JS.round(x.nap.minutes)), at = r.day.clock(x.nap.endMs)
             return Shown(sub: "\(m) min \u{00B7} \(at)", clock: at, minutes: x.nap.minutes, pts: x.pts)
         }
     }
@@ -58,7 +58,7 @@ public enum Naps {
         let s = shown(r)
         guard let last = s.last else { return nil }
         let pts = s.reduce(0) { $0 + $1.pts }
-        let sub = s.count == 1 ? last.sub : "\(s.count) naps \u{00B7} \(Int(JS.round(s.reduce(0) { $0 + $1.minutes }))) min \u{00B7} last \(last.clock)"
+        let sub = s.count == 1 ? last.sub : "\(s.count) naps \u{00B7} \(Whole.int(JS.round(s.reduce(0) { $0 + $1.minutes }))) min \u{00B7} last \(last.clock)"
         // Nothing back: the night was long enough already, or sleep is not what holds today's number down.
         let full = (r.records.object("entry:\(r.day.today)")?.number("durationHrs") ?? 0) >= Signal.sleepNeed(r.inputs.sleepNeedLearned)
         let none = full ? "last night was long enough" : "sleep is not the limit today"

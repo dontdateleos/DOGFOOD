@@ -77,7 +77,7 @@ public struct SkillBoard {
                 case .array?, .object?: maint = true
                 default: maint = false
                 }
-                d.entries[k] = Entry(active: !maint, levelIndex: sg.number("levelIndex").map { max(0, Int($0)) },
+                d.entries[k] = Entry(active: !maint, levelIndex: sg.number("levelIndex").map { Whole.int($0, 0...1000) },
                                      seq: maint ? 0 : d.seq, saved: sg)
                 if !maint { d.seq += 1 }
             }
@@ -189,8 +189,8 @@ public struct SkillBoard {
         }
     }
 
-    static func tier(_ t: Plan.V) -> Int { t["tier"].isNullish ? 9 : Int(t["tier"].number) }
-    static func gate(_ t: Plan.V) -> Int { t["prereq"]["levels"].isNullish ? 0 : Int(t["prereq"]["levels"].number) }
+    static func tier(_ t: Plan.V) -> Int { t["tier"].isNullish ? 9 : Whole.int(t["tier"].number) }
+    static func gate(_ t: Plan.V) -> Int { t["prereq"]["levels"].isNullish ? 0 : Whole.int(t["prereq"]["levels"].number) }
 
     /// getCurrentGoals(today)'s skillGoals: the latest goals record on or before today.
     static func goals(_ records: RecordBag, today: String) -> [WeekReview.SkillGoal] {
@@ -208,7 +208,7 @@ public struct SkillBoard {
             let v = t[k]
             let needs = v["prereq"]["needs"].arr.map { n -> String in
                 let t2 = all["exercise"][n["skill"].text]
-                return t2.isNullish ? n["skill"].text : "\(t2["label"].text) to \(t2["levels"].arr[Int(n["minLevel"].number)].text)"
+                return t2.isNullish ? n["skill"].text : "\(t2["label"].text) to \(t2["levels"].arr[Whole.int(n["minLevel"].number, 0...1000)].text)"
             }
             return (k, WeekReview.SkillTree(label: v["label"].text, levels: v["levels"].strs, targets: v["levelDetails"].arr.map { $0["holdOrRepTarget"].str },
                                             gateLevels: Self.gate(v), prereqNeeds: needs))
@@ -290,7 +290,7 @@ public struct SkillBoard {
             let floor = C["MOBILITY_WEEKLY_FLOOR_SECONDS"].isNullish ? 300 : C["MOBILITY_WEEKLY_FLOOR_SECONDS"].number
             var subBar: Double? = nil, subNote: String? = nil
             if let secs = adv.weeklySeconds, secs > 0 {
-                let wk = Int((secs / 60).rounded(.down)), tgt = JS.str(JS.round(target / 60)), fl = JS.str(JS.round(floor / 60))
+                let wk = Whole.int((secs / 60).rounded(.down)), tgt = JS.str(JS.round(target / 60)), fl = JS.str(JS.round(floor / 60))
                 subBar = secs / target * 100
                 let whereNow = secs >= target ? "at the point gains stop improving"
                     : secs >= floor ? "in the productive band \u{2014} \(fl)\u{2013}\(tgt) min is where range actually moves"
@@ -324,7 +324,7 @@ public struct SkillBoard {
               var arr = o["skillGoals"]?.array else { return nil }
         guard let i = arr.firstIndex(where: { $0["category"]?.string == category && $0["skill"]?.string == skill }),
               var sg = arr[i].object else { return nil }
-        let next = Int(sg.number("levelIndex") ?? 0) + 1
+        let next = Whole.int(sg.number("levelIndex") ?? 0, 0...1000) + 1
         sg["levelIndex"] = .number(next)
         sg["advancedOn"] = .string(day.today)
         arr[i] = .object(sg)

@@ -45,7 +45,7 @@ extension RecoverScreen {
         }
         let awake = e.number("awakeMin").flatMap { $0 >= 1 ? $0 : nil } ?? (gaps.isEmpty ? nil : JS.round((e.objects("sleepGaps") ?? []).reduce(0) { $0 + ($1.number("min") ?? 0) }))
         let note = awake.map { "Awake \(JS.str(JS.round($0))) min" }
-        func clk(_ m: Double) -> String { let x = ((Int(m) % 1440) + 1440) % 1440; return String(format: "%02d:%02d", x / 60, x % 60) }
+        func clk(_ m: Double) -> String { let x = ((Whole.int(m) % 1440) + 1440) % 1440; return String(format: "%02d:%02d", x / 60, x % 60) }
         let usual = timing.flatMap { t in ub != nil || uw != nil ? "Usual \(t.bed) to \(t.wake)" : nil }
         let spoken = "Last night. Asleep \(clk(b)), woke \(clk(w))." + (note.map { " \($0)." } ?? "") + (usual.map { " \($0)." } ?? "")
         return NightBar(asleep: clk(b), woke: clk(w), from: at(b), to: at(w), gaps: gaps.sorted { $0.from < $1.from }, note: note,

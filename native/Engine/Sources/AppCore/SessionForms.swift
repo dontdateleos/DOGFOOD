@@ -133,7 +133,7 @@ public struct RunLog {
     /// paceLabel: "5:30/km", or nil until both are in.
     public static func paceLabel(_ km: Double?, _ min: Double?) -> String? {
         guard let km, km > 0, let min, min > 0 else { return nil }
-        let total = Int(JS.round(min / km * 60))
+        let total = Whole.int(JS.round(min / km * 60))
         return "\(total / 60):" + String(format: "%02d", total % 60) + "/km"
     }
     /// The pace as the form shows it, per km or per mile.
@@ -149,7 +149,7 @@ public struct RunLog {
 
     /// formatPace without its unit, runSecText, runRepsMain and runPlanText: the planned shape of
     /// a hard run as one line ("1.5 km easy · 6 × 90 s @ 4:30, 90 s jog · 1 km easy").
-    static func paceText(_ v: Double) -> String { let t = Int(JS.round(v * 60)); return "\(t / 60):" + String(format: "%02d", t % 60) }
+    static func paceText(_ v: Double) -> String { let t = Whole.int(JS.round(v * 60)); return "\(t / 60):" + String(format: "%02d", t % 60) }
     static func secText(_ s: Double) -> String { s.truncatingRemainder(dividingBy: 60) == 0 ? "\(JS.str(s / 60)) min" : "\(JS.str(s)) s" }
     static func repsMain(_ r: JSONObject) -> String {
         let n = JS.str(r.number("n") ?? 0), on = r.number("onSec") ?? 0, off = r.number("offSec") ?? 0
@@ -298,9 +298,9 @@ public struct StretchLog {
                            category: st.string("category") ?? "goal", skill: st, ticks: [false], source: st)
             }
             let reps = st.number("reps")
-            let sets = st.number("sets").map { Int($0) } ?? 2
+            let sets = st.number("sets").map { Whole.int($0, 0...LogSheet.mostSets) } ?? 2
             return Row(name: st.string("name") ?? "", area: st.string("area") ?? "", sets: sets,
-                       value: Int(reps ?? st.number("holdSeconds") ?? 30), isReps: reps != nil,
+                       value: Whole.int(reps ?? st.number("holdSeconds") ?? 30), isReps: reps != nil,
                        category: st.string("category") ?? "goal", skill: nil, ticks: Array(repeating: false, count: max(1, sets)), source: st)
         }
         let list = t.details.objects("stretches") ?? []
@@ -328,7 +328,7 @@ public struct StretchLog {
             for x in left {
                 var r = row(x)
                 if r.skill == nil { r.source = x.bool("perSide") == true ? JSONObject([("name", x["name"] ?? .null), ("perSide", .bool(true))]) : nil }
-                if r.skill == nil, x.number("reps").map({ $0 > 0 }) == true, (x.number("holdSeconds") ?? 0) == 0 { r.isReps = true; r.value = Int(x.number("reps")!) }
+                if r.skill == nil, x.number("reps").map({ $0 > 0 }) == true, (x.number("holdSeconds") ?? 0) == 0 { r.isReps = true; r.value = Whole.int(x.number("reps")!) }
                 Self.tick(&r, as: x)
                 out.append(r)
             }
@@ -389,7 +389,7 @@ public struct StretchLog {
     /// A row ticked as its saved stretch: the sets saved (a skill row: its one tick), the hold or
     /// reps saved, and a test's answer.
     static func tick(_ r: inout Row, as x: JSONObject) {
-        let n = max(0, Int(x.number("sets") ?? 0))
+        let n = Whole.int(x.number("sets") ?? 0, 0...LogSheet.mostSets)
         if var sk = r.skill {
             r.ticks = [n > 0]
             if let p = x.bool("passed") { sk["passed"] = .bool(p) }
@@ -399,8 +399,8 @@ public struct StretchLog {
         }
         r.sets = max(1, n)
         r.ticks = (0..<max(1, n)).map { $0 < n }
-        if !r.isReps, let h = x.number("holdSeconds"), h > 0 { r.value = Int(h) }
-        if r.isReps, let v = x.number("reps") ?? x.number("holdSeconds"), v > 0 { r.value = Int(v) }
+        if !r.isReps, let h = x.number("holdSeconds"), h > 0 { r.value = Whole.int(h) }
+        if r.isReps, let v = x.number("reps") ?? x.number("holdSeconds"), v > 0 { r.value = Whole.int(v) }
         if r.area.isEmpty, let a = x.string("area") { r.area = a }
         r.saved = x; r.savedSig = r.sig
     }
@@ -592,7 +592,7 @@ public struct StretchFlow: Equatable {
         return nil
     }
 
-    static func fmt(_ sec: Double) -> String { let s = max(0, Int(ceil(sec))); return "\(s / 60):" + String(format: "%02d", s % 60) }
+    static func fmt(_ sec: Double) -> String { let s = max(0, Whole.int(ceil(sec))); return "\(s / 60):" + String(format: "%02d", s % 60) }
 
     public func secondsLeft(_ nowMs: Double) -> Double { mode == .paused ? left : (endAt - nowMs) / 1000 }
 
@@ -691,7 +691,7 @@ public struct Wheel: Equatable {
     public init(title: String, min: Double, max: Double, step: Double, decimals: Int = 0, unit: String) {
         self.title = title; self.min = min; self.max = max; self.step = step; self.decimals = decimals; self.unit = unit
     }
-    public var count: Int { Int(((max - min) / step).rounded()) + 1 }
+    public var count: Int { Whole.int(((max - min) / step).rounded()) + 1 }
     public func value(_ i: Int) -> Double { min + Double(i) * step }
     /// wheelRowLabel: 7 reads "7", 7.5 keeps its decimal.
     public func label(_ i: Int) -> String { Self.text(value(i), decimals) }
@@ -701,7 +701,7 @@ public struct Wheel: Equatable {
     public func start(_ field: String) -> Int {
         let v = Double(field.trimmingCharacters(in: .whitespaces)).flatMap { $0.isFinite ? $0 : nil }
         let at = v.map { Swift.min(Swift.max($0, min), max) } ?? opens ?? (min + max) / 2
-        return Swift.max(0, Swift.min(count - 1, Int(((at - min) / step).rounded())))
+        return Swift.max(0, Swift.min(count - 1, Whole.int(((at - min) / step).rounded())))
     }
     static func text(_ v: Double, _ decimals: Int) -> String {
         if decimals == 0 { return JS.str(v.rounded()) }

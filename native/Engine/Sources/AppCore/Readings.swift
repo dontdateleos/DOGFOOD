@@ -121,8 +121,8 @@ public struct Readings {
             inp.blockAnchor = c.string("anchor")
             inp.blockAuto = c.bool("auto") ?? true
             if let l = c.int("length") { inp.blockLength = l }
-            inp.blockLengths = (c.numbers("lengths") ?? []).map { Int($0) }
-            if let e = c.object("early") { for m in e { if let n = m.value.lenientNumber { inp.blockEarly[m.key] = Int(n) } } }
+            inp.blockLengths = (c.numbers("lengths") ?? []).map { Whole.int($0) }
+            if let e = c.object("early") { for m in e { if let n = m.value.lenientNumber { inp.blockEarly[m.key] = Whole.int(n) } } }
         }
         // Only when the person turned it on (Settings › Devices & recovery › Your normal).
         inp.cycleStarts = CycleNormal.starts(records)

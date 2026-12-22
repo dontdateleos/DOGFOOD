@@ -799,7 +799,7 @@ public struct BlockHistory: Equatable {
         let anchor = Day.lenientNumber(spans[0].start) ?? 0, len = p.blockLength * 7
         let dayNums = sessions.compactMap { Day.number($0.string("date") ?? "") }
         let earliest = dayNums.min() ?? anchor
-        let firstIdx = min(0, Int((Double(earliest - anchor) / Double(len)).rounded(.down)))
+        let firstIdx = min(0, Whole.int((Double(earliest - anchor) / Double(len)).rounded(.down)))
         var ranges: [(idx: Int, start: Int, end: Int)] = []
         for k in stride(from: firstIdx, to: 0, by: 1) { ranges.append((k, anchor + k * len, anchor + (k + 1) * len)) }
         for (i, sp) in spans.enumerated() { let st = Day.lenientNumber(sp.start) ?? anchor; ranges.append((i, st, st + sp.weeks * 7)) }

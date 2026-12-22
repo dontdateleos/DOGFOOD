@@ -71,7 +71,7 @@ public struct BlockWeek: Equatable {
             let dn = Int(d.suffix(2)) ?? 0
             rows.append(Row(name: "\(dn) \(Self.names[i])", bits: bits, today: isToday))
         }
-        let avg = scores.isEmpty ? nil : Int(JS.round(Double(scores.reduce(0, +)) / Double(scores.count)))
+        let avg = scores.isEmpty ? nil : Whole.int(JS.round(Double(scores.reduce(0, +)) / Double(scores.count)))
         title = "Week \(w)" + (dl ? " \u{00B7} easy week" : "")
         average = avg
         averageTone = avg.map(Self.tone)
@@ -162,7 +162,7 @@ public struct WeightGuidance: Equatable {
     static func fit(_ pts: [(date: String, weight: Double)]) -> (span: Int, perWeek: Double?) {
         guard pts.count >= 2 else { return (0, nil) }
         let xs = pts.map { Double(Day.between(pts[0].date, $0.date)) }, ys = pts.map(\.weight), n = Double(xs.count)
-        let span = Int(JS.round(xs[xs.count - 1]))
+        let span = Whole.int(JS.round(xs[xs.count - 1]))
         let mx = xs.reduce(0, +) / n, my = ys.reduce(0, +) / n
         let sxx = xs.reduce(0) { $0 + ($1 - mx) * ($1 - mx) }
         guard sxx > 0 else { return (span, nil) }

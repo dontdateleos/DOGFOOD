@@ -148,8 +148,8 @@ struct MealSheetView: View {
     @Environment(\.sheetScroll) private var scrollTo
     /// Opened on a day from Week: its meals come first, and new ones go on it.
     var opened: String? = nil
-    @State private var typed = UserDefaults.standard.string(forKey: "PMScreen") == "mealtype" ? "2 eggs, toast, 250 g chicken, dragon stew" : ""
-    @State private var scan = UserDefaults.standard.string(forKey: "PMScreen") == "mealscan"
+    @State private var typed = MotionShots.screen == "mealtype" ? "2 eggs, toast, 250 g chicken, dragon stew" : ""
+    @State private var scan = MotionShots.screen == "mealscan"
     @State private var name = ""
     @State private var cal = ""
     @State private var pro = ""

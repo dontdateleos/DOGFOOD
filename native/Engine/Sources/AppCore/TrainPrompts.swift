@@ -271,7 +271,7 @@ public struct TestDue: Equatable {
     /// Each logged set of the lift: (reps, kg), from the per-set lists when there are any.
     static func sets(_ e: JSONObject) -> [(reps: Double, kg: Double)] {
         guard e.bool("repsPrefilled") != true else { return [] }
-        let rs = (e.numbers("repsPerSet") ?? []).isEmpty ? Array(repeating: e.number("reps") ?? 0, count: max(1, Int(e.number("sets") ?? 1))) : e.numbers("repsPerSet")!
+        let rs = (e.numbers("repsPerSet") ?? []).isEmpty ? Array(repeating: e.number("reps") ?? 0, count: Whole.int(e.number("sets") ?? 1, 1...LogSheet.mostSets)) : e.numbers("repsPerSet")!
         let ws = (e.numbers("weightPerSet") ?? []).isEmpty ? [e.number("weight") ?? 0] : e.numbers("weightPerSet")!
         return rs.enumerated().map { ($0.element, ws[min($0.offset, ws.count - 1)]) }
     }

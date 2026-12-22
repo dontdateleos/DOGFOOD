@@ -182,7 +182,7 @@ public struct FuelScreen {
         let names = ["p": "Protein", "c": "Carbs", "f": "Fat"]
         return Macros(note: any ? "Logged today" : "Target split", parts: ["p", "c", "f"].map { k in
             let shown = any || (k == "p" && eff.hasProtein)
-            return .init(key: k, name: names[k]!, share: kc[k]! / tot, pct: Int(JS.round(100 * kc[k]! / tot)),
+            return .init(key: k, name: names[k]!, share: kc[k]! / tot, pct: Whole.int(JS.round(100 * kc[k]! / tot)),
                          grams: (shown ? "\(JS.str(JS.round(got[k]!))) of " : "") + "\(JS.str(JS.round(tg[k]!))) g")
         })
     }

@@ -75,7 +75,7 @@ public struct Units: Equatable, Sendable {
     /// "5:30/km", "8:51/mi"; nil without both.
     public func pace(km: Double?, minutes: Double?) -> String? {
         guard let km, km > 0, let minutes, minutes > 0 else { return nil }
-        let t = Int(paceSeconds(perKm: JS.round(minutes / km * 60)))
+        let t = Whole.int(paceSeconds(perKm: JS.round(minutes / km * 60)))
         return "\(t / 60):" + String(format: "%02d", t % 60) + perD
     }
 
@@ -160,7 +160,7 @@ public struct Units: Equatable, Sendable {
         if mi && t.range(of: "km", options: .caseInsensitive) != nil {
             // Paces: "5:30/km", "5:30 /km", "6 min/km".
             t = Self.sub(t, #"(\d+):(\d{2})(\s?)/\s?km\b"#) { g in
-                let s = Int(JS.round((Double(g[1])! * 60 + Double(g[2])!) * Self.kmPerMi))
+                let s = Whole.int(JS.round((Double(g[1])! * 60 + Double(g[2])!) * Self.kmPerMi))
                 return "\(s / 60):" + String(format: "%02d", s % 60) + g[3] + "/mi"
             }
             t = Self.sub(t, #"(\d+(?:\.\d+)?)(\s?)min/km\b"#) { g in Self.round1(Double(g[1])! * Self.kmPerMi) + g[2] + "min/mi" }

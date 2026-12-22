@@ -102,28 +102,83 @@ public enum PersonalSync {
         // Dates are bare calendar dates, as the plan's schema writes them; a timestamp or any other
         // shape is refused here rather than placed on no day or on the wrong one.
         if !isBareDate(o["start_date"]) { return "start_date is not a date (YYYY-MM-DD)" }
-        guard let weeks = o.object("block")?.objects("weeks"), !weeks.isEmpty else { return "the block has no weeks" }
+        if let bad = longText(o, ["title", "goal", "change_note"]) { return bad }
+        let block = o.object("block")
+        let span: ClosedRange<Double> = 1...Double(maxWeeks)
+        if let bad = longText(block, ["name"]) { return bad }
+        if let bad = outside(block, "length_weeks", span, "the block") { return bad }
+        guard let weeks = block?.objects("weeks"), !weeks.isEmpty else { return "the block has no weeks" }
+        if weeks.count > maxWeeks { return "the block has more than \(maxWeeks) weeks" }
         for (wi, w) in weeks.enumerated() {
+            if let bad = outside(w, "week_number", span, "week \(wi + 1)") { return bad }
+            if let bad = longText(w, ["theme"]) { return bad }
             guard let ss = w["sessions"]?.array else { return "week \(wi + 1) has no sessions list" }
             for sv in ss {
                 guard let s = sv.object, isUUID(s.string("id")) else { return "a session in week \(wi + 1) has no UUID" }
-                if !isBareDate(s["scheduled_date"]) { return "\"\(s.string("name") ?? "")\" has a scheduled_date that is not a date (YYYY-MM-DD)" }
+                if let bad = longText(s, ["name", "notes", "tag", "focus", "run_type"]) { return bad }
+                let name = String((s.string("name") ?? "").prefix(60))
+                if !isBareDate(s["scheduled_date"]) { return "\"\(name)\" has a scheduled_date that is not a date (YYYY-MM-DD)" }
+                if let wd = s["weekday"], !wd.isNull, !ProgramSetup.weekdays.contains(wd.string ?? "") { return "\"\(name)\" has a weekday that is not Mon to Sun" }
                 let kind = s.string("kind") ?? ""
                 guard ["training", "mobility", "run"].contains(kind) else { continue }
                 if kind == "training" {
-                    guard let ex = s["exercises"]?.array else { return "\"\(s.string("name") ?? "")\" has no exercises list" }
+                    guard let ex = s["exercises"]?.array else { return "\"\(name)\" has no exercises list" }
                     for e in ex where e.object?.string("name") == nil || !isUUID(e.object?.string("id")) {
-                        return "an exercise in \"\(s.string("name") ?? "")\" is missing its name or UUID"
+                        return "an exercise in \"\(name)\" is missing its name or UUID"
                     }
+                    for e in ex { if let bad = exerciseLimits(e.object, in: name) { return bad } }
                 }
                 if kind == "mobility" {
                     let ph = s.object("phases")
                     if ph?.object("access") == nil || ph?.object("load") == nil || ph?.object("integrate") == nil {
-                        return "\"\(s.string("name") ?? "")\" needs access, load and integrate phases"
+                        return "\"\(name)\" needs access, load and integrate phases"
                     }
+                    for k in ["access", "load", "integrate"] {
+                        if let bad = longText(ph?.object(k), ["notes"]) { return bad }
+                        for e in ph?.object(k)?["exercises"]?.array ?? [] { if let bad = exerciseLimits(e.object, in: name) { return bad } }
+                    }
+                }
+                if kind == "run" {
+                    if let bad = outside(s, "distance_km", 0...1000, "\"\(name)\"") { return bad }
+                    if let bad = outside(s, "duration_min", 0...1440, "\"\(name)\"") { return bad }
                 }
             }
         }
+        return nil
+    }
+
+    /// The limits a plan is held to. The schema (Sync/Schemas/plan.schema.json) only gives the low ends; the
+    /// high ends are here so that a number no session has (1e30 sets) is refused, not laid on the week.
+    public static let maxWeeks = 104
+    /// The longest text a coach's title, name or note may be, in characters.
+    public static let maxText = 2000
+    /// The largest plan, as text, the app reads (bytes).
+    public static let maxPlanBytes = 1_000_000
+
+    /// Why a number field is refused: present, and not a number inside `range` (nil: fine, or not there).
+    static func outside(_ o: JSONObject?, _ k: String, _ range: ClosedRange<Double>, _ whose: String) -> String? {
+        guard let v = o?[k], !v.isNull else { return nil }
+        if let n = v.lenientNumber, range.contains(n) { return nil }
+        return "\(whose) has \(k) outside \(JS.str(range.lowerBound)) to \(JS.str(range.upperBound))"
+    }
+
+    /// Why a text field is refused: longer than maxText.
+    static func longText(_ o: JSONObject?, _ keys: [String]) -> String? {
+        for k in keys { if case .string(let t)? = o?[k], t.count > maxText { return "\(k) is longer than \(maxText) characters" } }
+        return nil
+    }
+
+    /// A planned exercise's numbers and texts: sets 1 to 20, reps and seconds up to an hour, effort 0 to 10,
+    /// a load up to 2000.
+    static func exerciseLimits(_ e: JSONObject?, in session: String) -> String? {
+        guard let e else { return nil }
+        if let bad = longText(e, ["name", "notes", "slug", "tempo", "group"]) { return bad }
+        let whose = "\"\(String((e.string("name") ?? "an exercise").prefix(60)))\" in \"\(session)\""
+        let r = e.object("reps"), hour: ClosedRange<Double> = 0...3600, effort: ClosedRange<Double> = 0...10
+        let checks: [(JSONObject?, String, ClosedRange<Double>)] = [
+            (e, "sets", 1...20), (r, "min", hour), (r, "max", hour), (r, "target", hour), (e, "duration_seconds", hour),
+            (e, "rest_seconds", hour), (e, "rpe", effort), (e, "rir", effort), (e.object("load"), "value", 0...2000)]
+        for c in checks { if let bad = outside(c.0, c.1, c.2, whose) { return bad } }
         return nil
     }
 
@@ -151,7 +206,8 @@ public enum PersonalSync {
         let start = Day.weekStart(p.string("start_date") ?? today)
         var out: [Placed] = []
         for w in p.object("block")?.objects("weeks") ?? [] {
-            let wn = w.int("week_number") ?? 1
+            // A plan kept before the limits were checked may hold any number: keep the week inside the two years.
+            let wn = Whole.int(w.number("week_number") ?? 1, 1...maxWeeks)
             for s in w.objects("sessions") ?? [] {
                 var date = s.string("scheduled_date")
                 if date == nil {
@@ -425,6 +481,7 @@ public enum PersonalSync {
 
     /// A plan check as the old app does it on reading a plan: what to keep as pending, or why not.
     public static func check(_ text: String, state: inout State) -> String? {
+        if text.utf8.count > maxPlanBytes { return "The plan from your coach is too large to read. Nothing changed." }
         guard let v = try? JSONParser.parse(text), let plan = v.object else { return "The plan from your coach is not valid JSON \u{2014} nothing changed" }
         if plan["_example"] != nil { return "The plan from your coach is the example file \u{2014} ignored" }
         if let bad = validate(v) { return "The plan from your coach was not used: " + bad }

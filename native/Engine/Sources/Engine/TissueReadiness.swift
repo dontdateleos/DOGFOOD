@@ -23,9 +23,9 @@ extension Signal {
         for (a, dmg) in damage {
             guard (loaded[a] ?? 0) >= trMinLoadedDays, let hist = daily[a], !hist.isEmpty else { continue }
             let v = hist.sorted()
-            let cap = v[min(v.count - 1, Int((trCapacityPctl * Double(v.count)).rounded(.down)))]
+            let cap = v[min(v.count - 1, JS.int((trCapacityPctl * Double(v.count)).rounded(.down)))]
             guard cap > 0 else { continue }
-            areas[a] = Int(JS.clamp(JS.round(100 * exp(-dmg / cap)), 0, 100))
+            areas[a] = JS.int(JS.clamp(JS.round(100 * exp(-dmg / cap)), 0, 100))
         }
         let limited = areas.filter { $0.value < 40 }.map(\.key).sorted()
         return (!areas.isEmpty, areas, limited)

@@ -7,6 +7,8 @@ import StoreCore
    (the logWeekSessionBtn handler). Sets in progress live in logdraft:<date>:<slot>, and
    logging:<date> marks the session as started, both as the old app keeps them. */
 public struct LogSheet {
+    /// The most sets one lift opens with, whatever a stored or coach-sent plan says.
+    public static let mostSets = 50
     public struct Drill: Equatable {
         public var stage: String, text: String, dose: String?, key: String, done: Bool, flagged = false
         /// What a tick credits: the area and, in the cool-down, the seconds under stretch.
@@ -22,14 +24,14 @@ public struct LogSheet {
         /// The big number and its unit: "5" "min left", or "3" "left".
         public var big: (value: String, unit: String) {
             let n = total, d = min(n, doneCount)
-            if let m = minutes { return (n == 0 ? JS.str(m) : String(Int((m * Double(n - d) / Double(n)).rounded(.up))), "min left") }
+            if let m = minutes { return (n == 0 ? JS.str(m) : String(Whole.int((m * Double(n - d) / Double(n)).rounded(.up))), "min left") }
             return (String(n - d), "left")
         }
         /// "6 min · 1 of 5"
         public var line: String { [minutes.map { "\(JS.str($0)) min" }, total > 0 ? "\(min(doneCount, total)) of \(total)" : nil].compactMap { $0 }.joined(separator: " \u{00B7} ") }
         /// Fifty ticks: a tall one ends each drill; ink up to the drills done.
         public var ticks: [(tall: Bool, on: Bool)] {
-            let n = total, d = min(n, doneCount), on = n > 0 ? Int(JS.round(50 * Double(d) / Double(n))) : 0
+            let n = total, d = min(n, doneCount), on = n > 0 ? Whole.int(JS.round(50 * Double(d) / Double(n))) : 0
             guard n > 0 else { return [] }
             return (0..<50).map { q in ((q + 1) * n / 50 > q * n / 50, q < on) }
         }
@@ -213,7 +215,7 @@ public struct LogSheet {
             let h = s.history.first
             var lr: [Double] = [], lw: [Double] = []
             if let h {
-                let n = max(1, Int(h.sets ?? 1))
+                let n = Whole.int(h.sets ?? 1, 1...LogSheet.mostSets)
                 lr = (h.repsPerSet?.isEmpty == false) ? h.repsPerSet! : (h.reps.map { Array(repeating: $0, count: n) } ?? [])
                 // 0 is bodyweight, not a weight; a skill logged without reps has none.
                 lw = h.weight.flatMap { $0 > 0 ? Array(repeating: $0, count: max(lr.count, n)) : nil } ?? []
@@ -305,7 +307,7 @@ public struct LogSheet {
     static func openSets(_ e: JSONObject, _ s: (pg: Progression.Suggestion, injuryLighter: Bool, history: [Progression.Logged]),
                          lastReps lr: [Double], lastWeight lw: [Double], kind: Kind, units: Units, content: EngineContent) -> [SetRow] {
         let lo = e.number("repLow").flatMap { $0 > 0 ? $0 : nil }, hi = e.number("repHigh").flatMap { $0 > 0 ? $0 : nil }
-        let planned = Int(max(0, min(50, e.number("sets") ?? 0)))
+        let planned = Whole.int(e.number("sets") ?? 0, 0...LogSheet.mostSets)
         let n = planned > 0 ? planned : lr.isEmpty ? (lo == nil ? 0 : 1) : lr.count
         let coach = e.number("coachKg")
         var kg: Double? = nil
@@ -610,7 +612,7 @@ public struct LogSheet {
             .sorted { ($0.string("date") ?? "", $0.number("timestamp") ?? 0) > ($1.string("date") ?? "", $1.number("timestamp") ?? 0) }
         for s in list {
             guard let e = s.objects("exercises")?.first(where: { ($0.string("name") ?? "").trimmingCharacters(in: .whitespaces).lowercased() == key }) else { continue }
-            let n = max(1, Int(e.number("sets") ?? 1))
+            let n = Whole.int(e.number("sets") ?? 1, 1...LogSheet.mostSets)
             let reps = e["repsPerSet"]?.array?.compactMap(\.lenientNumber) ?? Array(repeating: e.number("reps") ?? 0, count: n)
             let w = e["weightPerSet"]?.array?.compactMap(\.lenientNumber) ?? (e.number("weight").map { Array(repeating: $0, count: n) } ?? [])
             return (reps.isEmpty ? [0] : reps, w)

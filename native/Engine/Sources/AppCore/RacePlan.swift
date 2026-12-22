@@ -27,7 +27,7 @@ public enum Race {
     /// "1:52" for an hour or more (to the minute), "24:30" under it.
     static func about(_ minutes: Double) -> String {
         if minutes < 60 { return Goals.timeText(minutes) }
-        let m = Int(JS.round(minutes))
+        let m = Whole.int(JS.round(minutes))
         return String(format: "%d:%02d", m / 60, m % 60)
     }
     static let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]

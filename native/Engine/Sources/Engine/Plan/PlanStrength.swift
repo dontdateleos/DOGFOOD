@@ -250,14 +250,14 @@ extension Plan.Planner {
     }
     func blockEmphasisAreas(_ goalType: String?, _ date: String) -> [String] {
         let weekStart = weekStartFor(date)
-        let weeks = Int(((utcMs(weekStart) - utcMs("2024-01-01")) / (7 * 864e5)).rounded(.down))
-        var blockIndex = Int((Double(weeks) / cn("EMPHASIS_BLOCK_WEEKS")).rounded(.down))
+        let weeks = JS.int(((utcMs(weekStart) - utcMs("2024-01-01")) / (7 * 864e5)).rounded(.down))
+        var blockIndex = JS.int((Double(weeks) / cn("EMPHASIS_BLOCK_WEEKS")).rounded(.down))
         let bp = getBlockPosition(date)
         if bp.started { blockIndex = bp.blocksCompleted }
         let chosen = priorityMuscles()
         if !chosen.isEmpty {
             var areas = chosen
-            let per = Int(cn("EMPHASIS_AREAS_PER_BLOCK"))
+            let per = JS.int(cn("EMPHASIS_AREAS_PER_BLOCK"))
             if areas.count > per {
                 let off = blockIndex % areas.count
                 areas = Array(areas.enumerated().filter { $0.offset != off }.map(\.element).prefix(per))
@@ -598,7 +598,7 @@ extension Plan.Planner {
                 return cs
             }
             var chosen: Opt? = nil
-            var t = Int((Double(turn) / 52).rounded(.down)) * 52
+            var t = JS.int((Double(turn) / 52).rounded(.down)) * 52
             while t <= turn {
                 let cs = contenders(t)
                 func at(_ k: Int) -> Opt { cs[(((t + k) % cs.count) + cs.count) % cs.count] }
@@ -753,9 +753,9 @@ extension Plan.Planner {
         // could put three back to back in a part week.
         let spreadWhole = !webRules && dayTags.count > 1 && emptyDates.count > dayTags.count && dayTags.allSatisfy { $0 == "full_body" }
         let placedDates: [String] = spreadWhole
-            ? dayTags.indices.map { emptyDates[Int((Double($0) * Double(emptyDates.count - 1) / Double(dayTags.count - 1)).rounded())] }
+            ? dayTags.indices.map { emptyDates[JS.int((Double($0) * Double(emptyDates.count - 1) / Double(dayTags.count - 1)).rounded())] }
             : emptyDates.count > dayTags.count
-            ? dayTags.indices.map { emptyDates[Int((Double($0) * Double(emptyDates.count) / Double(dayTags.count)).rounded(.down))] }
+            ? dayTags.indices.map { emptyDates[JS.int((Double($0) * Double(emptyDates.count) / Double(dayTags.count)).rounded(.down))] }
             : Array(emptyDates.prefix(dayTags.count))
         let weekRotationIndex = placedDates.isEmpty ? 0 : rotationIndexFor(placedDates[0])
         var weekAreaCoverage = Set<String>()
@@ -1170,7 +1170,7 @@ extension Plan.Planner {
                 && !exercises.contains { $0["isPowerLead"].truthy } && !comboDates.contains(date) && !roundEve
             var finisher: PV? = nil
             if finisherFits {
-                let wk = Int((localMs(date) / (7 * 864e5)).rounded(.down))
+                let wk = JS.int((localMs(date) / (7 * 864e5)).rounded(.down))
                 finisher = pickFinisher(tag, wk * 3 + finisherIdx, equipment.bodyweightAll, flags, sessionLength >= 75 ? 10 : sessionLength >= 60 ? 8 : 7, CondOpts(skill: condSkill))
                 finisherIdx += 1
             }
@@ -1556,7 +1556,7 @@ extension Plan.Planner {
             if placed >= 3 { continue }   // SKILL_MAX_SESSIONS_PER_WEEK
             placements[sg["skill"].text] = placed + 1
             for x in fitting {
-                exercises.append(["name": .str("\(x.t["label"].text): \(x.t["levels"][Int(x.idx)].text)"),
+                exercises.append(["name": .str("\(x.t["label"].text): \(x.t["levels"][JS.int(x.idx)].text)"),
                                   "area": x.t["area"].or(""), "secondaryArea": x.t["secondaryArea"].or(""),
                                   "movement": x.t["movement"], "isSkillWork": true,
                                   "towardSkill": x.maintain ? .null : x.toward, "maintainingFor": x.maintain ? tree["label"] : .null,
@@ -1598,7 +1598,7 @@ extension Plan.Planner {
         }).first else { return }
         if !x.maintain { placements[x.skill, default: 0] += 1 }
         placements[prepKey(x), default: 0] += 1
-        exercises.append(["name": .str("\(x.t["label"].text): \(x.t["levels"][Int(x.idx)].text)"),
+        exercises.append(["name": .str("\(x.t["label"].text): \(x.t["levels"][JS.int(x.idx)].text)"),
                           "area": x.t["area"].or(""), "secondaryArea": x.t["secondaryArea"].or(""),
                           "movement": x.t["movement"], "isSkillWork": true,
                           "towardSkill": x.prep && !x.maintain ? x.tree["label"] : .null, "maintainingFor": x.maintain ? x.tree["label"] : .null,

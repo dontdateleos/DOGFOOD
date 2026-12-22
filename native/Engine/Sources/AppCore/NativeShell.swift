@@ -80,7 +80,7 @@ public enum HealthWorkout {
     static func sets(_ s: JSONObject) -> Int {
         (s.objects("exercises") ?? []).reduce(0) { n, e in
             let v = e["sets"]?.jsNumber ?? .nan
-            if v.isFinite, v != 0 { return n + Int(v) }
+            if v.isFinite, v != 0 { return n + Whole.int(v) }
             return n + (e["repsPerSet"]?.array?.count ?? 0)
         }
     }
@@ -162,7 +162,7 @@ public enum HealthWorkout {
         if n >= 5 && avg > 0 {
             o["avgHR"] = .number(avg); o["maxHR"] = .number(max); o["hrTries"] = nil
         } else {
-            o["hrTries"] = .number(Int((s.number("hrTries") ?? 0) + 1))
+            o["hrTries"] = .number(Whole.int((s.number("hrTries") ?? 0) + 1))
         }
         return o
     }
@@ -245,7 +245,7 @@ public struct BedtimeAdvice: Equatable {
         pred = slope > 0 && r > 0.15 ? max(0, min(100, JS.round(ms + slope * (need - mh)))) : nil
         func clock(_ m: Double) -> String {
             // Whole minutes first, then hours and minutes: 419.5 is 07:00, never 06:60.
-            let t = ((Int(JS.round(m)) % 1440) + 1440) % 1440
+            let t = ((Whole.int(JS.round(m)) % 1440) + 1440) % 1440
             return String(format: "%02d:%02d", t / 60, t % 60)
         }
         self.bed = clock(bed); bedMin = bed; self.wake = clock(wake)
@@ -392,22 +392,22 @@ public enum WidgetSnapshot {
         }
         var o = JSONObject()
         o["day"] = .string(t)
-        o["charge"] = .number(Int(JS.round(shown)))
-        o["base"] = .number(Int(JS.round(shown + longPts)))
-        o["start"] = .number(Int(JS.round(ch.start)))
+        o["charge"] = .number(Whole.int(JS.round(shown)))
+        o["base"] = .number(Whole.int(JS.round(shown + longPts)))
+        o["start"] = .number(Whole.int(JS.round(ch.start)))
         o["drain"] = .string(merged.map { "\($0.n > 1 ? $0.label + "s" : $0.label) " + ($0.pts < 0 ? "+" + JS.str(-$0.pts) : "\u{2212}" + JS.str($0.pts)) }.joined(separator: " \u{00B7} "))
         o["session"] = .string(session)
         o["longFrom"] = .number(longFrom)
         o["longMax"] = .number(Int(Charge.longDayMax))
         if !nextLabel.isEmpty { o["nextLabel"] = .string(nextLabel) }
-        if nextCost > 0 { o["nextCost"] = .number(Int(nextCost)) }
+        if nextCost > 0 { o["nextCost"] = .number(Whole.int(nextCost)) }
         if !lastPerf.isEmpty { o["lastPerf"] = .string(lastPerf) }
         o["link"] = .string(link)
         if let a = bedtime { o["bedtime"] = .string("Bed by \(a.bed) for tomorrow\u{2019}s \(a.kind)") }
         o["bedtimeFrom"] = .number(day.midnightMs(t) + BedtimeAdvice.fromHour * 3_600_000)
         let wakeMs = day.midnightMs(t) + wakeH * 3_600_000
-        o["bedAt"] = .number(Int(JS.round(bedAt(records, day: day, wakeMs: wakeMs) / 60000)))
-        o["line"] = .array(line(ch, wakeMs: wakeMs, nowMs: day.nowMs).flatMap { [JSONValue.number(Int(JS.round($0.ms / 60000))), .number(Int(JS.round($0.v)))] })
+        o["bedAt"] = .number(Whole.int(JS.round(bedAt(records, day: day, wakeMs: wakeMs) / 60000)))
+        o["line"] = .array(line(ch, wakeMs: wakeMs, nowMs: day.nowMs).flatMap { [JSONValue.number(Whole.int(JS.round($0.ms / 60000))), .number(Whole.int(JS.round($0.v)))] })
         return o
     }
 
@@ -478,8 +478,8 @@ public struct BedtimeNote: Equatable {
         let past = a.bedMin >= BedtimeAdvice.fromHour * 60 && nowMin > a.bedMin
         time = (past ? "Past " : "Bed by ") + a.bed
         forecast = a.pred.map { "wake near \(JS.str($0))" }
-        let h = a.need, m = Int(JS.round(h.truncatingRemainder(dividingBy: 1) * 60))
-        let needText = "\(Int(h.rounded(.down))) h" + (m != 0 ? " " + String(format: "%02d", m) : "")
+        let h = a.need, m = Whole.int(JS.round(h.truncatingRemainder(dividingBy: 1) * 60))
+        let needText = "\(Whole.int(h.rounded(.down))) h" + (m != 0 ? " " + String(format: "%02d", m) : "")
         text = "Tomorrow is \(a.title). You need about \(needText) asleep, you usually wake at \(a.wake)"
             + (a.overhead != 0 ? " and spend about \(JS.str(a.overhead)) min of the night awake" : "") + "."
             + (past ? " Sooner is still better than later." : "")

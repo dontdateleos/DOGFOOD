@@ -8,9 +8,10 @@ import StoreCore
    rate, temperature and breathing with the same half of earlier cycles.
 
    Cycle data is sensitive. The days with flow themselves are never stored, only the start dates
-   derived from them; the record is in the phone's own backup like every other setting and in
-   nothing else (not the coach summary, not diagnostics); it is never logged; turning the switch
-   off deletes the dates. */
+   derived from them. The record goes where every other setting goes: the phone's own backup, the
+   account backup (encrypted on the phone before it leaves) and a backup file you export. It is
+   not in the coach summary or in diagnostics; it is never logged; turning the switch off deletes
+   the dates. */
 public enum CycleNormal {
     /// {on: Bool, starts: ["YYYY-MM-DD"], read: "YYYY-MM-DD"}
     public static let key = "settings:cycleNormal"

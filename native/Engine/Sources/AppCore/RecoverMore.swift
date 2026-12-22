@@ -107,7 +107,7 @@ extension RecoverScreen {
         return p[0] * 60 + p[1]
     }
     static func clock(_ m: Double) -> String {
-        let r = Int(JS.round(m / 5) * 5), x = ((r % 1440) + 1440) % 1440
+        let r = Whole.int(JS.round(m / 5) * 5), x = ((r % 1440) + 1440) % 1440
         return String(format: "%02d:%02d", x / 60, x % 60)
     }
 
@@ -210,7 +210,7 @@ extension RecoverScreen {
             // decayed estimate only orders the rows).
             let rated = (o.string("confirmedOn") ?? o.string("date")).map { Day.between($0, day.today) } ?? 0
             let sub = rated <= 0 ? "Rated today" : "Rated " + (rated == 1 ? "yesterday" : "\(rated) days ago") + " \u{00B7} tap to check"
-            let last = Int(JS.round(o.number("initialSeverity") ?? sev))
+            let last = Whole.int(JS.round(o.number("initialSeverity") ?? sev))
             out.append(BodyRow(key: "injury:\(o.string("id") ?? part)", title: part, sub: sub, value: "\(last)/10", link: .injuryCheck))
         }
         if hurt.count > 3 { out[out.count - 1].sub += " \u{00B7} \(hurt.count - 3) more" }

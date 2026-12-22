@@ -74,7 +74,7 @@ struct WeightPageView: View {
             .padding(.horizontal, gutter).padding(.top, 34)
         }
         .onAppear {
-            if UserDefaults.standard.string(forKey: "PMScreen") == "weighttap", !p.points.isEmpty { picked = p.points.count * 2 / 3 }
+            if MotionShots.screen == "weighttap", !p.points.isEmpty { picked = p.points.count * 2 / 3 }
         }
     }
 

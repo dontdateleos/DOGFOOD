@@ -83,7 +83,7 @@ public struct WelcomeBack: Equatable {
     /// "about a week", "two weeks or so", "about 3 weeks".
     static func span(_ days: Int) -> String {
         let w = Double(days) / 7
-        return w < 1.5 ? "about a week" : w < 2.5 ? "two weeks or so" : "about \(Int(w.rounded())) weeks"
+        return w < 1.5 ? "about a week" : w < 2.5 ? "two weeks or so" : "about \(Whole.int(w.rounded())) weeks"
     }
 
     /// How often a lift comes round when nothing says otherwise, and the limits on what its history says.
@@ -112,14 +112,14 @@ public struct WelcomeBack: Equatable {
         }
         guard !shares.isEmpty else { percent = nil; backDays = nil; return }
         let share = shares.reduce(0, +) / Double(shares.count)
-        percent = Int((share * 20).rounded()) * 5
+        percent = Whole.int((share * 20).rounded()) * 5
         // The quick way back (Progression.comebackHalfStep a session, the step one good sign earns),
         // at the pace these lifts came round before the break.
         var steps = 0, at = share
         while at < 0.999 && steps < 12 { at *= 1 + Progression.comebackHalfStep; steps += 1 }
         let sorted = gaps.sorted()
         let gap = sorted.isEmpty ? Self.gapDays : min(Self.gapLimits.high, max(Self.gapLimits.low, sorted[sorted.count / 2]))
-        backDays = Int((Double(max(1, steps)) * gap).rounded())
+        backDays = Whole.int((Double(max(1, steps)) * gap).rounded())
     }
 
     /// Start lighter (what the rule gives) or As planned (the weights from before, this session only).

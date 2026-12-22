@@ -144,6 +144,11 @@ enum NativeBridge {
     }
 
     static func open(_ link: DeepLink, app: AppModel) {
+        // Before set-up a link opens nothing: the first run stays where it is, on Train.
+        guard Onboarding.isSetUp(app.records) else {
+            if app.tab != .train { app.tab = .train }
+            return
+        }
         // Whatever lies over the tabs goes, so the link is never opened behind it (a session being
         // logged stays: it is what you are doing).
         app.sheet = nil; app.trainSheet = nil; app.trackPage = nil; app.buildPage = nil

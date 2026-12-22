@@ -172,7 +172,7 @@ public enum GoalSave {
         guard let a = Day.number(startDate), let b = Day.number(endDate), b - a > 0 else { return [] }
         let total = Double(b - a)
         return [0.25, 0.5, 0.75, 1.0].map { f in
-            (Day.shift(startDate, Int(JS.round(total * f))), JS.round((start + (end - start) * f) * 10) / 10)
+            (Day.shift(startDate, Whole.int(JS.round(total * f))), JS.round((start + (end - start) * f) * 10) / 10)
         }
     }
 

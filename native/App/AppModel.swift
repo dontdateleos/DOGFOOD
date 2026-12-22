@@ -196,6 +196,10 @@ final class AppModel {
         // over from WebKit's files (read from a copy, never changed), once.
         // Not while sample data is on: the old app's history is never mixed into the made-up one.
         if failure == nil && !launch.inMemory && !launch.sample && !Self.sampleStored(ctx) { importNote = Self.importOldApp(ctx, today: launch.clock.day.today) }
+        // Long after that import worked, the old app's own files go: they still hold its old login.
+        if failure == nil && !launch.inMemory && !launch.sample && StoreImporter(context: ctx).oldAppFilesDue() { Self.removeOldAppFiles() }
+        Self.tidyFiles()
+        canUndoRestore = FileManager.default.fileExists(atPath: Self.restoreUndoURL.path)
         #if DEBUG
         if launch.sample, let url = Bundle.main.url(forResource: "backup-sample", withExtension: "json"),
            let file = try? BackupFile(contentsOf: url) {
@@ -429,6 +433,27 @@ final class AppModel {
         }
     }
 
+    /// The old app's own storage (WebKit's files and their logs): its records and its old login, removed for good.
+    private static func removeOldAppFiles() {
+        guard let lib = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
+        for u in StoreImporter.oldAppLeftovers(library: lib) { try? FileManager.default.removeItem(at: u) }
+    }
+
+    /// Plain copies of the data that have outstayed their use: a restore's undo copy after a week, and any
+    /// backup the share sheet left in the temporary folder (the app was closed while it was up).
+    private static func tidyFiles() {
+        let fm = FileManager.default
+        let undo = restoreUndoURL
+        if fm.fileExists(atPath: undo.path) {
+            let at = (try? fm.attributesOfItem(atPath: undo.path))?[.modificationDate] as? Date
+            if RestoreUndo.expired(writtenAt: at, now: Date()) { try? fm.removeItem(at: undo) }
+        }
+        let tmp = fm.temporaryDirectory
+        for name in (try? fm.contentsOfDirectory(atPath: tmp.path)) ?? [] where RestoreUndo.isExportLeftover(name) {
+            try? fm.removeItem(at: tmp.appendingPathComponent(name))
+        }
+    }
+
     /// Picks a tab: the colour sweeps in from its side, the rows rise and the hero plays.
     /// `landed`: a swipe brought the page in under the finger, already drawn, so none of that plays
     /// on it, nor on a chip picked in the next 2.2 s (the web's __noIntroUntil).
@@ -614,6 +639,8 @@ final class AppModel {
     func importBackup(_ url: URL) -> String {
         let ok = url.startAccessingSecurityScopedResource()
         defer { if ok { url.stopAccessingSecurityScopedResource() } }
+        // A file far bigger than any backup is not read at all.
+        if RestoreUndo.refuses(bytes: (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize) { return RestoreUndo.tooBig }
         let file: BackupFile
         do { file = try BackupFile(contentsOf: url) } catch { return "That file is not a backup" }
         let before = records
@@ -632,8 +659,13 @@ final class AppModel {
 
     /// Everything here as the undo copy (Restore, Replace this phone with my account). false: no copy.
     func keepUndoCopy() -> Bool {
-        do { try StoreExporter(context: container.mainContext).backupFile().data().write(to: Self.restoreUndoURL, options: .atomic) }
+        // Readable only while the phone is unlocked, and never part of an iCloud or computer backup.
+        do { try StoreExporter(context: container.mainContext).backupFile().data().write(to: Self.restoreUndoURL, options: [.atomic, .completeFileProtection]) }
         catch { return false }
+        var copy = Self.restoreUndoURL
+        var keep = URLResourceValues()
+        keep.isExcludedFromBackup = true
+        try? copy.setResourceValues(keep)
         canUndoRestore = true
         return true
     }
@@ -665,6 +697,8 @@ final class AppModel {
         // The first-launch import never brings the old app's data back after this, and an undo
         // copy from a restore goes with everything else.
         try? StoreImporter(context: ctx).noteStartFresh()
+        // The old app's own files go too: Start fresh leaves nothing of the old data, or its login, behind.
+        Self.removeOldAppFiles()
         try? FileManager.default.removeItem(at: Self.restoreUndoURL)
         canUndoRestore = false
         reload()
@@ -716,6 +750,9 @@ final class AppModel {
         recordsVersion += 1
         if byUser { models.floor = recordsVersion }
         Haptics.enabled = records.string("settings:haptics") != "off"
+        // Nothing set up any more (Start fresh, an undone restore): only Train is there, so no other tab stays
+        // open behind the first run, where neither the tab bar nor a swipe could leave it.
+        if tab != .train, !MotionShots.still, !Onboarding.isSetUp(records) { tab = .train; buildPage = nil; trackPage = nil; reviewOpen = false }
         refreshModels(recordsChanged: true)
     }
 

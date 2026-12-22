@@ -233,7 +233,7 @@ public enum CloudBackup {
 
     /// new Date(ms).toISOString().
     public static func iso(_ ms: Double) -> String {
-        let sec = (ms / 1000).rounded(.down), milli = Int((ms - sec * 1000).rounded(.down))
+        let sec = (ms / 1000).rounded(.down), milli = Whole.int((ms - sec * 1000).rounded(.down))
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
         let c = cal.dateComponents([.year, .month, .day, .hour, .minute, .second], from: Date(timeIntervalSince1970: sec))
         return String(format: "%04d-%02d-%02dT%02d:%02d:%02d.%03dZ", c.year!, c.month!, c.day!, c.hour!, c.minute!, c.second!, milli)

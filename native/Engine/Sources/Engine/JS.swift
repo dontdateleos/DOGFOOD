@@ -9,6 +9,14 @@ public enum JS {
     /// Math.max(min, Math.min(max, v)).
     @inlinable public static func clamp(_ v: Double, _ lo: Double, _ hi: Double) -> Double { Swift.max(lo, Swift.min(hi, v)) }
 
+    /// A whole number from one that may be anything a stored record holds. `Int(_:)` stops the app on a number
+    /// too big for it (1e30) or on NaN; this stops at a thousand million million either way (past any time in
+    /// milliseconds) and reads NaN as 0. Inside that it drops the fraction as `Int(_:)` does, so no answer changes.
+    public static func int(_ d: Double) -> Int {
+        if d.isNaN { return 0 }
+        return Int(Swift.max(-1e15, Swift.min(1e15, d.rounded(.towardZero))))
+    }
+
     /// How a number prints inside a template string: 100 not 100.0, 61.25, 57.5.
     public static func str(_ x: Double) -> String {
         if x.isNaN { return "NaN" }

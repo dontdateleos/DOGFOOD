@@ -99,11 +99,14 @@ struct BarcodeScan: View {
         Haptics.play(.success)
         look = Task { @MainActor in
             var r = URLRequest(url: url); r.timeoutInterval = 12
-            // Nothing about you goes with it: no cookies, no account.
+            // Nothing about you goes with it: no cookies, no account, and only the app's name.
             r.httpShouldHandleCookies = false
-            let got = try? await URLSession.shared.data(for: r)
+            r.setValue("Uptempo", forHTTPHeaderField: "User-Agent")
+            let got = try? await FoodLookup.session.data(for: r)
             if Task.isCancelled { return }
             guard let (data, resp) = got else { stage = .note("No connection. Type the meal instead, or try again."); return }
+            // An answer that says it is far bigger than a product's page is not read.
+            if resp.expectedContentLength > FoodLookup.maxBytes { stage = .note("The food database didn\u{2019}t answer. Try again soon."); return }
             let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
             switch FoodCode.read(data) {
             case .found(let p): show(p)
@@ -112,6 +115,18 @@ struct BarcodeScan: View {
             }
         }
     }
+}
+
+/// The session a barcode is looked up with: its own, keeping nothing (no cookies, no cache) and saying only "Uptempo".
+private enum FoodLookup {
+    static let session: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.httpCookieStorage = nil
+        c.urlCache = nil
+        c.httpAdditionalHeaders = ["User-Agent": "Uptempo"]
+        return URLSession(configuration: c)
+    }()
+    static let maxBytes: Int64 = 2_000_000
 }
 
 /// The camera, looking for product barcodes; reports the first good one, once.

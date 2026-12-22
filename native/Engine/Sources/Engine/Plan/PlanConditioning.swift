@@ -164,7 +164,7 @@ extension Plan.Planner {
             for (sl, b0) in blocks {
                 var b = b0
                 var d = b["details"]
-                let seed = Int((localMs(date) / 864e5).rounded(.down))
+                let seed = JS.int((localMs(date) / 864e5).rounded(.down))
                 let R = c("COND_COST_RANK")
                 if d["finisher"].truthy && R[d["finisher"]["recovery"].text].number > R[cap].number {
                     var f = pickFinisher(d["workoutTag"].text, seed, ctx!.bw, ctx!.flags, d["finisher"]["minutes"].number, CondOpts(maxCost: cap, skill: ctx!.skill))

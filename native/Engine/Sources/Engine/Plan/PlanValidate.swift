@@ -70,7 +70,7 @@ extension Plan.Planner {
             days.append(day)
         }
         for i in 0..<(days.count - 1) {
-            let gap = Int(cn("VALIDATOR_MIN_DAYS_BETWEEN_HARD"))
+            let gap = JS.int(cn("VALIDATOR_MIN_DAYS_BETWEEN_HARD"))
             if days[i].lowerHeavy && i + gap < days.count && days[i + gap].quality && gap == 1 {
                 notes.append(["kind": "spacing", "date": .str(days[i + 1].date), "text": .str("Heavy legs on \(dn(days[i].date)) sit right before a quality run — keep the run easy if your legs feel it.")])
             }

@@ -107,12 +107,12 @@ public struct FlightPlan: Equatable {
         for i in 0..<n {
             let d = Day.shift(s.depart, i - n)
             // An hour a night, never past the whole difference.
-            let moved = Int((min(Double(i + 1), abs(hours)) * 60).rounded()) * (west ? 1 : -1)
+            let moved = Whole.int((min(Double(i + 1), abs(hours)) * 60).rounded()) * (west ? 1 : -1)
             out.append(Night(date: d, label: name(d), bed: MorningCheckIn.clock(base + moved), light: cue, kind: .before))
         }
         if overnight {
             // Dark from when it is your bedtime where you are going, on the clock you leave by.
-            let there = ((base - Int((hours * 60).rounded())) % 1440 + 1440) % 1440
+            let there = ((base - Whole.int((hours * 60).rounded())) % 1440 + 1440) % 1440
             out.append(Night(date: s.depart, label: name(s.depart, "fly"), bed: "Sleep on board", light: "Dark after " + MorningCheckIn.clock(there / 60 * 60), kind: .fly))
         }
         out.append(Night(date: arrive, label: name(arrive, to), bed: MorningCheckIn.clock(base), light: "Morning light", kind: .arrive))

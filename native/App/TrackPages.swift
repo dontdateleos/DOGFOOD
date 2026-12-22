@@ -69,7 +69,7 @@ private struct TrackPageBody: View {
             }
             // -PMScreen weightchart / weighttap: the Weight page at its chart.
             .onAppear {
-                guard seg == "metric:weight", ["weightchart", "weighttap"].contains(UserDefaults.standard.string(forKey: "PMScreen") ?? "") else { return }
+                guard seg == "metric:weight", ["weightchart", "weighttap"].contains(MotionShots.screen ?? "") else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { proxy.scrollTo("weight-chart", anchor: UnitPoint(x: 0.5, y: 0.12)) }
             }
         }

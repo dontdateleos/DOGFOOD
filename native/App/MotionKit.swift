@@ -22,11 +22,14 @@ extension Animation {
 /// The current app's hold-still for screenshots: running motion is never caught half way.
 enum MotionShots {
     #if DEBUG
+    /// The screen asked for (-PMScreen). A release build never reads it: nil there.
+    static let screen: String? = UserDefaults.standard.string(forKey: "PMScreen")
     static let still = UserDefaults.standard.string(forKey: "PMScreen") != nil
     /// -PMScreen launch: the launch curtain held on one frame, -PMCurtainMs in (0: the launch image's picture).
     static let launchStill = UserDefaults.standard.string(forKey: "PMScreen") == "launch"
     static let curtainMs = UserDefaults.standard.double(forKey: "PMCurtainMs")
     #else
+    static let screen: String? = nil
     static let still = false
     static let launchStill = false
     static let curtainMs = 0.0

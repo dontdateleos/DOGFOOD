@@ -55,7 +55,7 @@ public struct TrainScreen: Equatable {
         if state == .planned, let m = mins {
             bigMinutes = m
             let ex = t.plannedExercises
-            let n = min(80, ex.reduce(0) { $0 + max(1, min(10, Int($1.number("sets") ?? 1))) })
+            let n = min(80, ex.reduce(0) { $0 + Whole.int($1.number("sets") ?? 1, 1...10) })
             line = ex.isEmpty ? nil : Line(ticks: n, left: "\(ex.count) exercise\(ex.count == 1 ? "" : "s")", right: "\(n) set\(n == 1 ? "" : "s")")
         }
         switch state {

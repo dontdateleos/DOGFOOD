@@ -54,7 +54,7 @@ public enum SampleData {
     /// Days to move by: whole weeks, so the last day lands on today or up to six days before.
     public static func shiftDays(lastDay: String, today: String) -> Int {
         let gap = Day.between(lastDay, today)
-        return Int((Double(gap) / 7).rounded(.down)) * 7
+        return Whole.int((Double(gap) / 7).rounded(.down)) * 7
     }
 
     /// The sample moved to end this week, without the keys left out, with the nights up to today

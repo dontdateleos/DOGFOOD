@@ -306,7 +306,7 @@ public enum HealthMerge {
     /// paceLabel: "5:30/km".
     public static func pace(_ km: Double, _ min: Double) -> String {
         guard km > 0, min > 0 else { return "" }
-        let t = Int(JS.round(min / km * 60))
+        let t = Whole.int(JS.round(min / km * 60))
         return "\(t / 60):" + String(format: "%02d", t % 60) + "/km"
     }
 
