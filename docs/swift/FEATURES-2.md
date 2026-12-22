@@ -111,3 +111,23 @@ answer files still pass.
 
 `-PMScreen` names, on made-up records (`PlanDemo`): `replanpreview`, `lockedday`, `daylengths`,
 `racecountdown`, `afterrace`, `longrun`.
+
+## Figures: fault forms and front views (How to)
+
+`native/Engine/Sources/AppCore/Figures/FigureForms.swift`. The app's own; the web draws one view of one form, and
+that drawing (side, right) is untouched and still pinned by hash.
+
+- `Figures.Joint`, `Figures.View` (side, front), `Figures.Form` (right, fault).
+- `tables.svg(id, k, sm:, lite:, uid:, view:, form:)`: with `.side` and `.right` it returns the old call's drawing.
+- Fault: the right pose's joints are placed first, then re-posed by family (`tables.family(of:)`, by what the
+  drawing shows): squat, chest drops and heels lift; hinge, back rounds; press, bar drifts forward with the back
+  arched (bench: bar over the neck, elbow flared); pull, the trunk heaves up (a hang swings its legs); lunge, knee
+  past the toes with the heel up; isolation, lean back and the elbow swings; core, hips sag; carry, slumped
+  forward; power, stiff knees. It is drawn in the right form's box and eased until it fits it.
+  `tables.faultJoint(id, view:)` is the joint to ring; `Figures.faultJoint(family:view:)` the family's usual one.
+- Front view (`tables.hasFront(id)`): squats, deadlifts and hinges, lunges, standing presses. Every joint is at
+  the height the side figure has it at the same k. Its fault: knees caving in; a press leaning with the bar tilted.
+- `point`, `box`, `guides` give places in the drawing's own viewBox units for rings, callouts and dashed lines.
+- `Figures.loop(at:speed:)` and `Figures.time(forK:returning:)`: the loop's clock, for a screen that follows it.
+- Pictures: `docs/swift/screens/sec/figures-fault.png`, `figures-front.png`, `figures-front-all.png`, made by
+  `tools/figure-sheets.mjs` from `FigureFormsTests.testDumpForSheets`.

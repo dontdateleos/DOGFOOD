@@ -22,6 +22,22 @@ struct FigureView: View {
     var animate = true
     /// Kept for callers; the stagger now comes from the figure's place among the three that move.
     var offset: Double = 0
+    /// Seen from the side (the web's drawing) or the front (only figures with `hasFront`).
+    var view: Figures.View = .side
+    /// Done right, or with the lift's common fault.
+    var form: Figures.Form = .right
+    /// Set: the figure stands still at this point of its move (0...1), whatever else is set.
+    var manualK: Double? = nil
+    /// How fast the loop plays (0.5: half speed).
+    var speed: Double = 1
+    /// Set: the loop is timed from this moment and always moves (it is not one of the three
+    /// staggered figures of a list). This is how a caller knows the current k without the figure
+    /// telling it and redrawing the whole screen 15 times a second: the caller puts only its
+    /// track or cue label in its own TimelineView (every `Figures.frame`) and asks
+    /// `Figures.loop(at: date.timeIntervalSince(epoch), speed: speed)` for the same k and whether
+    /// the figure is on its way back. To carry on from a place chosen by hand, set
+    /// epoch = now - Figures.time(forK: k, returning: r) / speed.
+    var epoch: Date? = nil
     let theme: Theme
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     /// Screenshots hold figures still at the end of the move, as the web shots do.
@@ -33,27 +49,54 @@ struct FigureView: View {
 
     @State private var token: Int? = nil
 
+    /// The drawing at k, in this view and form.
+    func node(_ t: Figures.Tables, _ k: Double) -> SVGNode? {
+        if view == .side && form == .right { return t.svg(id, k, sm: small, lite: small) }
+        return t.svg(id, k, sm: small, lite: small, view: view, form: form)
+    }
+
     var body: some View {
         if let t = Figures.bundled {
             let moving = animate && !reduceMotion && !Self.heldForShots
-            // Only the three figures nearest the middle of the screen move, 0.4 s apart (FigureStage).
-            let rank = moving ? token.flatMap { FigureRegistry.shared.live[$0] } : nil
-            Group {
-                if let rank {
-                    TimelineView(.periodic(from: .now, by: Figures.frame)) { tl in
-                        FigureCanvas(node: t.svg(id, Figures.k(at: tl.date.timeIntervalSinceReferenceDate, offset: Double(rank) * FigureStage.staggerS), sm: small, lite: small), theme: theme)
-                    }
-                } else {
-                    FigureCanvas(node: t.svg(id, 1, sm: small, lite: small), theme: theme)
-                }
+            if let manualK {
+                FigureCanvas(node: node(t, min(1, max(0, manualK))), theme: theme)
+            } else if let epoch {
+                timed(t, epoch, moving)
+            } else {
+                staggered(t, moving)
             }
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { r in
-                guard moving else { return }
-                if token == nil { token = FigureRegistry.shared.newId() }
-                if let token { FigureRegistry.shared.report(token, r) }
-            }
-            .onDisappear { if let token { FigureRegistry.shared.report(token, nil) } }
         }
+    }
+
+    /// A loop timed from the caller's own start.
+    @ViewBuilder func timed(_ t: Figures.Tables, _ epoch: Date, _ moving: Bool) -> some View {
+        if moving {
+            TimelineView(.periodic(from: .now, by: Figures.frame)) { tl in
+                FigureCanvas(node: node(t, Figures.loop(at: tl.date.timeIntervalSince(epoch), speed: speed).k), theme: theme)
+            }
+        } else {
+            FigureCanvas(node: node(t, 1), theme: theme)
+        }
+    }
+
+    /// One of a screen's figures: only the three nearest the middle move, 0.4 s apart (FigureStage).
+    func staggered(_ t: Figures.Tables, _ moving: Bool) -> some View {
+        let rank = moving ? token.flatMap { FigureRegistry.shared.live[$0] } : nil
+        return Group {
+            if let rank {
+                TimelineView(.periodic(from: .now, by: Figures.frame)) { tl in
+                    FigureCanvas(node: node(t, Figures.k(at: tl.date.timeIntervalSinceReferenceDate * speed, offset: Double(rank) * FigureStage.staggerS)), theme: theme)
+                }
+            } else {
+                FigureCanvas(node: node(t, 1), theme: theme)
+            }
+        }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { r in
+            guard moving else { return }
+            if token == nil { token = FigureRegistry.shared.newId() }
+            if let token { FigureRegistry.shared.report(token, r) }
+        }
+        .onDisappear { if let token { FigureRegistry.shared.report(token, nil) } }
     }
 }
 
