@@ -66,13 +66,108 @@ struct LogSheetView: View {
     @State private var flow = StretchFlow(auto: UserDefaults.standard.string(forKey: "flow:auto") != "off")
 
     var body: some View {
+        live
+        .confirmationDialog("This set", isPresented: Binding(get: { typeMenu != nil }, set: { if !$0 { typeMenu = nil } }), titleVisibility: .visible) {
+            if let m = typeMenu { typeButtons(m.lift, m.set) }
+        }
+        .confirmationDialog(moreTitle, isPresented: Binding(get: { cards && moreOpen != nil }, set: { if !$0 { moreOpen = nil } }), titleVisibility: .visible) {
+            if let li = moreOpen { moreButtons(li) }
+        }
+        .wheelPicker($wheel)
+    }
+    private var moreTitle: String { moreOpen.flatMap { i in sheet?.lifts[safe: i]?.name } ?? "" }
+    @ViewBuilder private func typeButtons(_ li: Int, _ si: Int) -> some View {
+        let kinds: [(String, String)] = [("n", "Normal"), ("w", "Warm-up"), ("d", "Drop set"), ("f", "Failure")]
+        ForEach(kinds, id: \.0) { k, t in
+            Button(t) { change { $0.setType(lift: li, set: si, k) }; typeMenu = nil }
+        }
+        Button("Delete set", role: .destructive) { deleteSet(li, si); typeMenu = nil }
+    }
+
+    /// The screen itself, in layers (split up: the compiler gives up on it in one piece).
+    private var layers: some View {
         let theme = app.theme
-        GeometryReader { geo in
+        return GeometryReader { geo in
             ZStack(alignment: .bottom) {
                 theme.paper.ignoresSafeArea()
                 if let s = sheet, cards {
                     cardsPage(s, theme, top: geo.safeAreaInsets.top)
                 } else if let s = sheet {
+                    longPage(s, theme, geo)
+                }
+                if let s = sheet {
+                    bars(s, theme)
+                }
+            }
+            .ignoresSafeArea(.container, edges: .bottom)
+            .overlay { restOver(theme) }
+            .overlay(alignment: .bottom) { setNote(theme) }
+            .overlay(alignment: .bottom) { goneNote(theme) }
+            .overlay(alignment: .bottom) { pickOver(theme) }
+            .overlay(alignment: .bottom) { howToOver(theme) }
+            .overlay { summaryOver(theme) }
+        }
+    }
+
+    /// The layers with what they answer to: opening, closing, typing, the rest clock.
+    private var live: some View {
+        let theme = app.theme
+        return layers
+        .task(id: summary?.kicker) {
+            // Under VoiceOver the card waits for Close.
+            guard summary != nil, !UIAccessibility.isVoiceOverRunning else { return }
+            try? await Task.sleep(for: .milliseconds(4500))
+            if !Task.isCancelled { withAnimation(Motion.liftSummaryIn.animation) { summary = nil } }
+        }
+        .onChange(of: rest?.endsAtMs) { _, ends in LiveSession.push(restEndsMs: ends, charge: NativeBridge.lastCharge) }
+        .preferredColorScheme(theme.mode == .black ? .dark : .light)
+        // The form's draft, as the web's input events write it (saveLogDraftSoon).
+        // Typing writes the draft 400 ms after the last key, not on every key (each write is a fetch,
+        // a save and a widget refresh); closing the sheet writes what is pending.
+        .onChange(of: runLog?.minutes) { old, _ in
+            if old != nil, runLog != nil { draftSoon(minutesTyped: true) }
+        }
+        .onChange(of: runLog.map { [$0.distance, $0.runType, $0.notes] }) { old, _ in
+            if old != nil, runLog != nil { draftSoon(minutesTyped: false) }
+        }
+        .onChange(of: stretchLog.map { $0.rows.map { "\($0.name)|\($0.area)|\($0.sets)|\($0.value)" } }) { old, new in
+            // A typed change to a row (not a tick, an added or a removed row).
+            if let old, let new, old.count == new.count, old != new, stretchLog != nil { draftSoon(minutesTyped: false) }
+        }
+        .onDisappear {
+            flushDraft()
+            dropEditDraft()
+            // Not when the sheet is already open again (a fast close and reopen): that one's target stays.
+            if !app.logOpen { app.logDate = nil; app.logType = nil; app.logSlot = nil; app.logEditKey = nil }
+        }
+        .onAppear {
+            if sheet == nil {
+                let t = app.logToday
+                sheet = makeSheet(); drillFigs = Self.figures(sheet!)
+                if let k = clockKey, app.logOpenedAt[k] == nil { app.logOpenedAt[k] = app.clock.now }
+                // The session actually opened stays put, so a rebuild (a drill ticked) keeps it. (An
+                // empty card's Start is not pinned: that sheet is the card's kind, whatever the slot holds.)
+                if t.block != nil { app.logSlot = t.slot }
+                if t.sessionType == "run" { runLog = RunLog(t) } else if t.sessionType == "mobility" { stretchLog = StretchLog(t) }
+                if t.sessionType == "cardio" { cardioLog = CardioLog(t, machine: app.cardioMachine) }
+                app.cardioMachine = nil
+                // Practise on a skill: its rung's row at the top.
+                if var st = stretchLog, let seed = app.stretchSeed { st.seed(seed); stretchLog = st }
+                app.stretchSeed = nil
+                #if DEBUG
+                // -PMScreen logrun / logstretch: the run typed in, the first stretch done.
+                if app.formDemo, var r = runLog { r.pick("tempo"); r.distance = "5"; r.minutes = "27:30"; runLog = r }
+                if app.formDemo, var st = stretchLog { flow.act("done", &st, nowMs: nowMs); stretchLog = st }
+                app.formDemo = false
+                #endif
+            }
+            // Screenshots of the countdown: log the next set as the sheet opens.
+            if app.restDemo, let n = sheet?.next { app.restDemo = false; toggleSet(n.lift, n.set) }
+        }
+    }
+
+    /// Runs, stretch sessions and the largest text sizes: one long page.
+    private func longPage(_ s: LogSheet, _ theme: Theme, _ geo: GeometryProxy) -> some View {
                     ScrollViewReader { proxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
@@ -134,8 +229,10 @@ struct LogSheetView: View {
                     }
                     #endif
                     }
-                }
-                if let s = sheet {
+    }
+
+    /// The bar at the foot: a form's Save, or Log set, Next and Finish.
+    @ViewBuilder private func bars(_ s: LogSheet, _ theme: Theme) -> some View {
                     // The paper behind the bar, so rows scrolling under it never show round it.
                     if hasBar(s), !(cards && app.logStage == .lifts) { BottomScrim(theme: theme, height: 150) }
                     if let r = runLog {
@@ -156,10 +253,9 @@ struct LogSheetView: View {
                     } else if cards, app.logStage == .lifts { cardBar(s, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
                     else if app.logStage == .lifts, let n = barSet(s) { logBar(s, n, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
                     else if app.logStage == .lifts, s.totalSets > 0 { finishBar(s, theme).padding(.bottom, 22).padding(.horizontal, gutter) }
-                }
-            }
-            .ignoresSafeArea(.container, edges: .bottom)
-            .overlay {
+    }
+
+    @ViewBuilder private func restOver(_ theme: Theme) -> some View {
                 if let r = rest, !restClosed, !isEditing {
                     TimelineView(.periodic(from: .now, by: 0.25)) { _ in
                         RestView(theme: theme, timer: r, nowMs: nowMs, next: sheet?.restNext,
@@ -177,8 +273,9 @@ struct LogSheetView: View {
                         insertion: .opacity.combined(with: .offset(y: Motion.restInFrom)).animation(Motion.restIn.animation.delay(Motion.restWaitMs / 1000)),
                         removal: .identity))
                 }
-            }
-            .overlay(alignment: .bottom) {
+    }
+
+    @ViewBuilder private func setNote(_ theme: Theme) -> some View {
                 // Set deleted · Undo (4 s), and the sheet's own short notes.
                 if let u = undoSet {
                     ToastPill(text: "Set deleted", theme: theme) {
@@ -194,8 +291,9 @@ struct LogSheetView: View {
                     ToastPill(text: n, theme: theme).padding(.bottom, 100).id(n)
                         .task { try? await Task.sleep(for: .milliseconds(Int(Motion.toastMs))); if note == n { note = nil } }
                 }
-            }
-            .overlay(alignment: .bottom) {
+    }
+
+    @ViewBuilder private func goneNote(_ theme: Theme) -> some View {
                 if let r = removed {
                     ToastPill(text: "\(r.lift.name) removed", theme: theme) {
                         Button {
@@ -218,8 +316,9 @@ struct LogSheetView: View {
                     .id(r.at)
                     .task { try? await Task.sleep(for: .seconds(AppModel.undoSeconds)); removedStretch = nil }
                 }
-            }
-            .overlay(alignment: .bottom) {
+    }
+
+    @ViewBuilder private func pickOver(_ theme: Theme) -> some View {
                 if let p = pick, let s = sheet {
                     ZStack(alignment: .bottom) {
                         SheetScrim { pick = nil }.transition(.scrim(reduce: reduce))
@@ -227,8 +326,9 @@ struct LogSheetView: View {
                     }
                     .ignoresSafeArea(.container, edges: .bottom)
                 }
-            }
-            .overlay(alignment: .bottom) {
+    }
+
+    @ViewBuilder private func howToOver(_ theme: Theme) -> some View {
                 // How-to, from the lift's ⋯ menu, on the sheet spring over the log sheet.
                 if let n = howTo {
                     ZStack(alignment: .bottom) {
@@ -237,77 +337,13 @@ struct LogSheetView: View {
                     }
                     .ignoresSafeArea(.container, edges: .bottom)
                 }
-            }
-            .overlay {
+    }
+
+    @ViewBuilder private func summaryOver(_ theme: Theme) -> some View {
                 if let sm = summary {
                     LiftSummaryView(theme: theme, s: sm) { withAnimation(Motion.liftSummaryIn.animation) { summary = nil } }
                         .transition(reduce ? AnyTransition.opacity : AnyTransition.move(edge: .bottom))
                 }
-            }
-        }
-        .task(id: summary?.kicker) {
-            // Under VoiceOver the card waits for Close.
-            guard summary != nil, !UIAccessibility.isVoiceOverRunning else { return }
-            try? await Task.sleep(for: .milliseconds(4500))
-            if !Task.isCancelled { withAnimation(Motion.liftSummaryIn.animation) { summary = nil } }
-        }
-        .onChange(of: rest?.endsAtMs) { _, ends in LiveSession.push(restEndsMs: ends, charge: NativeBridge.lastCharge) }
-        .preferredColorScheme(theme.mode == .black ? .dark : .light)
-        // The form's draft, as the web's input events write it (saveLogDraftSoon).
-        // Typing writes the draft 400 ms after the last key, not on every key (each write is a fetch,
-        // a save and a widget refresh); closing the sheet writes what is pending.
-        .onChange(of: runLog?.minutes) { old, _ in
-            if old != nil, runLog != nil { draftSoon(minutesTyped: true) }
-        }
-        .onChange(of: runLog.map { [$0.distance, $0.runType, $0.notes] }) { old, _ in
-            if old != nil, runLog != nil { draftSoon(minutesTyped: false) }
-        }
-        .onChange(of: stretchLog.map { $0.rows.map { "\($0.name)|\($0.area)|\($0.sets)|\($0.value)" } }) { old, new in
-            // A typed change to a row (not a tick, an added or a removed row).
-            if let old, let new, old.count == new.count, old != new, stretchLog != nil { draftSoon(minutesTyped: false) }
-        }
-        .onDisappear {
-            flushDraft()
-            dropEditDraft()
-            // Not when the sheet is already open again (a fast close and reopen): that one's target stays.
-            if !app.logOpen { app.logDate = nil; app.logType = nil; app.logSlot = nil; app.logEditKey = nil }
-        }
-        .onAppear {
-            if sheet == nil {
-                let t = app.logToday
-                sheet = makeSheet(); drillFigs = Self.figures(sheet!)
-                if let k = clockKey, app.logOpenedAt[k] == nil { app.logOpenedAt[k] = app.clock.now }
-                // The session actually opened stays put, so a rebuild (a drill ticked) keeps it. (An
-                // empty card's Start is not pinned: that sheet is the card's kind, whatever the slot holds.)
-                if t.block != nil { app.logSlot = t.slot }
-                if t.sessionType == "run" { runLog = RunLog(t) } else if t.sessionType == "mobility" { stretchLog = StretchLog(t) }
-                if t.sessionType == "cardio" { cardioLog = CardioLog(t, machine: app.cardioMachine) }
-                app.cardioMachine = nil
-                // Practise on a skill: its rung's row at the top.
-                if var st = stretchLog, let seed = app.stretchSeed { st.seed(seed); stretchLog = st }
-                app.stretchSeed = nil
-                #if DEBUG
-                // -PMScreen logrun / logstretch: the run typed in, the first stretch done.
-                if app.formDemo, var r = runLog { r.pick("tempo"); r.distance = "5"; r.minutes = "27:30"; runLog = r }
-                if app.formDemo, var st = stretchLog { flow.act("done", &st, nowMs: nowMs); stretchLog = st }
-                app.formDemo = false
-                #endif
-            }
-            // Screenshots of the countdown: log the next set as the sheet opens.
-            if app.restDemo, let n = sheet?.next { app.restDemo = false; toggleSet(n.lift, n.set) }
-        }
-        .confirmationDialog("This set", isPresented: Binding(get: { typeMenu != nil }, set: { if !$0 { typeMenu = nil } }), titleVisibility: .visible) {
-            if let m = typeMenu {
-                ForEach([("n", "Normal"), ("w", "Warm-up"), ("d", "Drop set"), ("f", "Failure")], id: \.0) { k, t in
-                    Button(t) { change { $0.setType(lift: m.lift, set: m.set, k) }; typeMenu = nil }
-                }
-                Button("Delete set", role: .destructive) { deleteSet(m.lift, m.set); typeMenu = nil }
-            }
-        }
-        .confirmationDialog(moreOpen.flatMap { i in sheet?.lifts[safe: i]?.name } ?? "", isPresented: Binding(get: { cards && moreOpen != nil }, set: { if !$0 { moreOpen = nil } }), titleVisibility: .visible) {
-            if let li = moreOpen { moreButtons(li) }
-        }
-        .wheelPicker($wheel)
     }
 
     /// Lifts as cards, one at a time: a strength session, at every text size but the largest (those
@@ -1285,7 +1321,7 @@ extension LogSheetView {
             if app.logStage == .lifts, !s.lifts.isEmpty {
                 HStack(spacing: s.lifts.count > 7 ? 4 : 6) {
                     ForEach(s.lifts.indices, id: \.self) { i in
-                        let l = s.lifts[i], part = l.sets.isEmpty ? 0 : CGFloat(l.sets.filter(\.done).count) / CGFloat(l.sets.count)
+                        let part: CGFloat = donePart(s.lifts[i])
                         Capsule().fill(on.ink.opacity(0.32)).frame(height: 3)
                             .overlay { GeometryReader { g in Capsule().fill(on.ink).frame(width: g.size.width * part) } }
                             .animation(reduce ? nil : .easeOut(duration: 0.3), value: part)
@@ -1296,6 +1332,10 @@ extension LogSheetView {
             }
         }
         .padding(.horizontal, gutter).padding(.bottom, 8)
+    }
+
+    private func donePart(_ l: LogSheet.Lift) -> CGFloat {
+        l.sets.isEmpty ? 0 : CGFloat(l.sets.filter { $0.done }.count) / CGFloat(l.sets.count)
     }
 
     /// The sheet goes down (its draft kept), then Log an injury comes up.
@@ -1339,13 +1379,10 @@ extension LogSheetView {
         let done = !l.sets.isEmpty && l.sets.allSatisfy(\.done)
         let figure = Figures.bundled.flatMap { LogSheet.liftFigure(l.name, $0) }
         // What the figure may take: the card less its words, its sets and its foot.
-        let spare = height - 218 - (l.name.count > 17 ? 38 : 0) - CGFloat(l.sets.count) * 51
+        let words: CGFloat = l.name.count > 17 ? 256 : 218
+        let spare: CGFloat = height - words - CGFloat(l.sets.count) * 51
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
-                Text(String(format: "%02d", li + 1)).studio(17, 500).padding(.top, 11)
-                Spacer()
-                Text((done ? "Done" : "Of \(s.lifts.count)").uppercased()).studio(12, 500, tracking: 1.44).padding(.top, 14)
-            }
+            cardTop(li, s, done)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(l.name).studio(38, 300, tracking: -1.8).lineSpacing(-5).lineLimit(2).minimumScaleFactor(0.7)
@@ -1378,20 +1415,32 @@ extension LogSheetView {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
-            Dashes().stroke(theme.ink.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [3, 3])).frame(height: 1).padding(.horizontal, -16)
-            HStack(spacing: 0) {
-                foot("+ Set", "Add set to \(l.name)") { change { $0.addSet(lift: li) } }
-                Spacer()
-                foot("Swap", "Swap \(l.name)") { withAnimation { pick = .swap(li) } }
-                Spacer()
-                foot("How to", "How-to for \(l.name)") { withAnimation { howTo = l.name } }
-                Spacer()
-                Button { moreOpen = li } label: { Text("\u{22EF}").studio(20, 500).frame(width: 36, height: 48, alignment: .trailing).contentShape(Rectangle()) }
-                    .buttonStyle(.studio).accessibilityLabel("More for \(l.name)")
-            }
-            .frame(height: 48)
+            cardFoot(li, l, theme)
         }
         .padding(.horizontal, 16)
+    }
+
+    private func cardTop(_ li: Int, _ s: LogSheet, _ done: Bool) -> some View {
+        HStack(alignment: .top) {
+            Text(String(format: "%02d", li + 1)).studio(17, 500).padding(.top, 11)
+            Spacer()
+            Text((done ? "Done" : "Of \(s.lifts.count)").uppercased()).studio(12, 500, tracking: 1.44).padding(.top, 14)
+        }
+    }
+
+    @ViewBuilder private func cardFoot(_ li: Int, _ l: LogSheet.Lift, _ theme: Theme) -> some View {
+        Dashes().stroke(theme.ink.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [3, 3])).frame(height: 1).padding(.horizontal, -16)
+        HStack(spacing: 0) {
+            foot("+ Set", "Add set to \(l.name)") { change { $0.addSet(lift: li) } }
+            Spacer()
+            foot("Swap", "Swap \(l.name)") { withAnimation { pick = .swap(li) } }
+            Spacer()
+            foot("How to", "How-to for \(l.name)") { withAnimation { howTo = l.name } }
+            Spacer()
+            Button { moreOpen = li } label: { Text("\u{22EF}").studio(20, 500).frame(width: 36, height: 48, alignment: .trailing).contentShape(Rectangle()) }
+                .buttonStyle(.studio).accessibilityLabel("More for \(l.name)")
+        }
+        .frame(height: 48)
     }
 
     private func foot(_ t: String, _ spoken: String, _ tap: @escaping () -> Void) -> some View {
@@ -1512,19 +1561,7 @@ extension LogSheetView {
                     Text(s.lifts.isEmpty ? "No lifts yet" : left <= 0 ? "All done" : left == 1 ? "1 set to go" : "\(left) sets to go")
                         .studio(38, 300, tracking: -1.8).padding(.top, 8).padding(.bottom, 14).accessibilityAddTraits(.isHeader)
                     ForEach(s.lifts.indices, id: \.self) { i in
-                        let l = s.lifts[i]
-                        Button { go(i) } label: {
-                            HStack(spacing: 12) {
-                                Text(l.name).studio(16, 500).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
-                                Spacer(minLength: 4)
-                                Text("\(l.sets.filter(\.done).count) of \(l.sets.count)").studio(14, 500).opacity(0.7).fixedSize()
-                                if l.sets.allSatisfy(\.done) { TickMark().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14) }
-                            }
-                            .frame(minHeight: 50).overlay(alignment: .top) { Rectangle().fill(theme.ink.opacity(0.16)).frame(height: 1) }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.studio)
-                        .accessibilityHint("Goes to its card")
+                        sessionRow(i, s.lifts[i], theme)
                     }
                     Button { withAnimation { pick = .add } } label: {
                         HStack {
@@ -1546,6 +1583,22 @@ extension LogSheetView {
         .padding(.horizontal, 16)
     }
 
+    private func sessionRow(_ i: Int, _ l: LogSheet.Lift, _ theme: Theme) -> some View {
+        let done: Int = l.sets.filter { $0.done }.count
+        return Button { go(i) } label: {
+            HStack(spacing: 12) {
+                Text(l.name).studio(16, 500).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
+                Spacer(minLength: 4)
+                Text("\(done) of \(l.sets.count)").studio(14, 500).opacity(0.7).fixedSize()
+                if done == l.sets.count { TickMark().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14) }
+            }
+            .frame(minHeight: 50).overlay(alignment: .top) { Rectangle().fill(theme.ink.opacity(0.16)).frame(height: 1) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .accessibilityHint("Goes to its card")
+    }
+
     /// The bar under the cards: Log set for the card in front (its rest beside it), Next once that
     /// lift is in, Finish on the last card or when every set is done.
     @ViewBuilder fileprivate func cardBar(_ s: LogSheet, _ theme: Theme) -> some View {
@@ -1553,16 +1606,19 @@ extension LogSheetView {
         if s.totalSets > 0, at == s.lifts.count || s.next == nil {
             finishBar(s, theme)
         } else if at < s.lifts.count {
-            let si = s.nextSet(lift: at), n = (lift: at, set: si ?? 0), to = s.liftAfter(at)
+            let si: Int? = s.nextSet(lift: at)
+            let to: Int = s.liftAfter(at), other: Int = min(to, s.lifts.count - 1)
+            let n: (lift: Int, set: Int) = (at, si ?? 0)
+            let after: (lift: Int, set: Int) = (other, s.nextSet(lift: other) ?? 0)
             HStack(spacing: 10) {
                 if let r = rest {
-                    restInBar(r, s, si != nil ? n : (lift: min(to, s.lifts.count - 1), set: s.nextSet(lift: min(to, s.lifts.count - 1)) ?? 0), theme)
+                    restInBar(r, s, si != nil ? n : after, theme)
                 } else {
                     VStack(alignment: .leading, spacing: 2) {
                         if let si {
                             let x = s.lifts[at].sets[si]
                             Text("Set \(si + 1) of \(s.lifts[at].sets.count)").studio(17, 500)
-                            Text([x.weight.map { app.units.weight($0) }, x.reps.map { fmt($0) + " reps" }].compactMap { $0 }.joined(separator: " \u{00D7} ")).studio(12, 500).opacity(0.7)
+                            Text(barWords(x)).studio(12, 500).opacity(0.7)
                         } else {
                             Text("Next up").studio(12, 500).opacity(0.7)
                             Text(s.lifts[safe: to]?.name ?? "The session").studio(17, 500).lineLimit(1).minimumScaleFactor(0.7)
@@ -1590,6 +1646,14 @@ extension LogSheetView {
             .frame(minHeight: 64)
             .background(RoundedRectangle(cornerRadius: 32, style: .continuous).fill(theme.ink))
         }
+    }
+
+    /// "85 kg × 4 reps"
+    private func barWords(_ x: LogSheet.SetRow) -> String {
+        var parts: [String] = []
+        if let w = x.weight { parts.append(app.units.weight(w)) }
+        if let r = x.reps { parts.append(fmt(r) + " reps") }
+        return parts.joined(separator: " \u{00D7} ")
     }
 
     /// The rarer things, from a card's ⋯.
