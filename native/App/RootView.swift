@@ -464,54 +464,41 @@ struct BandBackground: View {
     }
 }
 
-/// The row at the top of every tab, the same on each: the mark, the tab's number and name, settings.
-struct TabHeader: View {
+/// The row at the top of every tab, the same on each: its views (Nutrition, Hydration) or the date at
+/// the left, settings at the right. The tab bar names the tab.
+struct TabHeader<Left: View>: View {
     @Environment(AppModel.self) private var app
     let theme: Theme
     let tab: Tab
     /// The settings button; hidden while setting up (onboarding), so the first run stays on its questions.
     var settings = true
-    /// The mark top left; off on Train's Today, where it stands by the name below and the tab's name takes its place.
-    var logo = true
+    var height: CGFloat = BandMetrics.header
+    @ViewBuilder let left: () -> Left
     var body: some View {
-        let words = theme.ink
         ZStack(alignment: .topLeading) {
-            if logo { LogoMark().fill(theme.ink).frame(width: 29, height: 24).offset(x: 20, y: 11).accessibilityHidden(true) }
-            else { name(words).offset(x: gutter, y: 17) }
+            left().offset(x: gutter, y: 16)
             // Sample data on: "Sample data · Clear" under the header's line, on every tab.
-            if app.sampleOn { SampleBadge(words: words).offset(x: 62, y: 33) }
+            if app.sampleOn { SampleBadge(words: theme.ink).offset(x: gutter, y: 50) }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        // The tab's name and settings are measured from the right edge (62 and 9 pt in at 390),
-        // so they sit at the edge on every width.
-        .overlay(alignment: .topTrailing) { trailing(words) }
+        .overlay(alignment: .topTrailing) { if settings { button } }
         // The header is laid out to the point, so it stays at the default text size (VoiceOver reads it).
         .dynamicTypeSize(.large)
-        .frame(height: 58, alignment: .topLeading)
+        .frame(height: height, alignment: .topLeading)
     }
 
-    private func trailing(_ words: Color) -> some View {
-        ZStack(alignment: .topTrailing) {
-            if logo { name(words).frame(width: 228, alignment: .trailing).padding(.trailing, 72).offset(y: 17) }
-            if settings {
-            Button { app.settingsPath = []; app.settingsOpen = true } label: {
-                // Two lines in the back button's hairline circle (sliders are Change today's plan's).
-                Circle().strokeBorder(words, lineWidth: 1).frame(width: 38, height: 38)
-                    .overlay(TwoLines().stroke(words, style: StrokeStyle(lineWidth: 1.5, lineCap: .round)).frame(width: 17, height: 6))
-                    // A 44 pt target round it.
-                    .frame(width: 44, height: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.studio)
-            .accessibilityLabel("Settings")
-            .padding(.trailing, gutter - 3).offset(y: 1)
-            }
+    private var button: some View {
+        Button { app.settingsPath = []; app.settingsOpen = true } label: {
+            // Two lines in the back button's hairline circle (sliders are Change today's plan's).
+            Circle().strokeBorder(theme.ink, lineWidth: 1).frame(width: 38, height: 38)
+                .overlay(TwoLines().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.5, lineCap: .round)).frame(width: 17, height: 6))
+                // A 44 pt target round it.
+                .frame(width: 44, height: 44).contentShape(Rectangle())
         }
-    }
-
-    private func name(_ words: Color) -> some View {
-        Text(tab.mark.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(words)
-            .accessibilityLabel(tab.label).accessibilityAddTraits(.isHeader)
-            .accessibilityIdentifier(tab.mark.uppercased())   // the tap check finds the page by "03 — RECOVER"
+        .buttonStyle(.studio)
+        .accessibilityLabel("Settings")
+        .accessibilityIdentifier("settings-" + tab.label.lowercased())   // the tap check finds the page by it
+        .padding(.trailing, gutter - 3).offset(y: 1)
     }
 }
 

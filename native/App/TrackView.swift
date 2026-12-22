@@ -27,8 +27,7 @@ struct TrackView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 0) {
-                        TabHeader(theme: on, tab: .track)
-                        chips(chip, on).rise(0)
+                        TabHeader(theme: on, tab: .track) { chips(chip, on) }
                         top(chip, s, on).rise(1)
                     }
                     .tabTop(theme, .track, inset: topInset)
@@ -57,7 +56,7 @@ struct TrackView: View {
     }
 
     private func chips(_ chip: Int, _ theme: Theme) -> some View {
-        ViewsRow { UnderlineTabs(theme: theme, labels: ["Trends", "History", "Muscles"], selected: chip) { i in pickChip(i) } } right: { EmptyView() }
+        UnderlineTabs(theme: theme, labels: ["Trends", "History", "Muscles"], selected: chip) { i in pickChip(i) }
     }
 
     private func pickChip(_ i: Int) {

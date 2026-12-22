@@ -5,23 +5,6 @@ import AppCore
    the Today / Week pill, the band pill before a line, the rows with a value at the right, the
    week's bars and the colophon. Measured off the current app at 390 pt wide. */
 
-/// The chips (Charge, Sleep, …) with the Today / Week pill at the right.
-struct PillarTop: View {
-    @Environment(AppModel.self) private var app
-    let theme: Theme
-    let chips: [String]
-    @Binding var chip: Int
-    @Binding var week: Bool
-
-    var body: some View {
-        ViewsRow {
-            UnderlineTabs(theme: theme, labels: chips, selected: chip) { i in chip = i; app.markFresh() }
-        } right: {
-            DaySeg(theme: theme, week: $week)
-        }
-    }
-}
-
 /// Underlined words to switch between views (Plan's Overview · Skills · Body), drawn as the
 /// Charge · Sleep chips are.
 struct UnderlineTabs: View {
@@ -36,7 +19,7 @@ struct UnderlineTabs: View {
                 let mark = theme.ink
                 Button { pick(i) } label: {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(labels[i]).studio(12, 500, tracking: 0.24).lineBox(14.4)
+                        Text(labels[i]).studio(13, 500, tracking: 0.13).lineBox(15.6)
                             .foregroundStyle(on ? mark : theme.ink).opacity(on ? 1 : 0.88)
                         Rectangle().fill(on ? mark : .clear).frame(height: 2).padding(.top, 4)
                     }

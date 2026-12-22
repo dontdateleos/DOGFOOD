@@ -58,8 +58,6 @@ enum Tab: String, CaseIterable, Identifiable {
     case train, fuel, recover, build, track
     var id: String { rawValue }
     var label: String { ["train": "Train", "fuel": "Fuel", "recover": "Recover", "build": "Plan", "track": "Progress"][rawValue]! }
-    /// "01 — Train": the mark at the top of each tab.
-    var mark: String { String(format: "%02d", Tab.allCases.firstIndex(of: self)! + 1) + " \u{2014} " + label }
     /// The five colours: strong enough for white words (Plan a deep green for that reason).
     var band: Color {
         switch self {

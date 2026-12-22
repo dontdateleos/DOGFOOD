@@ -59,14 +59,12 @@ struct BuildView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     let pt = PlanTiles(screen: s, records: app.records)
                     VStack(alignment: .leading, spacing: 0) {
-                        TabHeader(theme: on, tab: .build)
-                        ViewsRow {
+                        TabHeader(theme: on, tab: .build) {
                             UnderlineTabs(theme: on, labels: ["Overview", "Skills", "Body"], selected: app.planTab) { i in
                                 app.planTab = i; app.markFresh()
                             }
                             .accessibilityLabel("Plan")
-                        } right: { EmptyView() }
-                        .rise(0)
+                        }
                         planHero(s, pt, on).rise(1)
                     }
                     .tabTop(theme, .build, inset: topInset)

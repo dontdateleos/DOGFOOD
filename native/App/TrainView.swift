@@ -36,21 +36,19 @@ struct TrainView: View {
             VStack(alignment: .leading, spacing: 0) {
                 // Set-up first: no settings, no Today / Week and no tab bar until it is done (RootView).
                 if firstRun {
-                    TabHeader(theme: on, tab: .train, settings: false)
+                    TabHeader(theme: on, tab: .train, settings: false, height: 58) {
+                        LogoMark().fill(on.ink).frame(width: 29, height: 24).offset(x: -2, y: -5).accessibilityHidden(true)
+                    }
                     OnboardingPanel()
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
-                        TabHeader(theme: on, tab: .train, logo: app.trainWeek)
-                        ViewsRow { Text(s.dateLine).studio(12, 500, tracking: 0.24).foregroundStyle(on.ink) } right: {
-                            DaySeg(theme: on, week: Binding(get: { app.trainWeek }, set: { app.trainWeek = $0 }))
-                        }
-                        .rise(0)
+                        TabHeader(theme: on, tab: .train) { Text(s.dateLine).studio(13, 500, tracking: 0.13).lineBox(15.6).foregroundStyle(on.ink) }
                         if app.trainWeek { weekHero(app.trainWeekModel, on).rise(1) } else { hero(s, on).rise(1) }
                     }
                     .tabTop(theme, .train, inset: topInset)
                     if app.trainWeek { weekView(app.trainWeekModel, theme) } else {
                 if textSize.isAccessibilitySize { typePills(s, theme).padding(.top, BandMetrics.gap).rise(2) }
-                else { TodayCards(cards: app.todayCards, type: s.sessionType, theme: theme).padding(.top, BandMetrics.gap - 8).rise(2) }
+                else { TodayCards(cards: app.todayCards, type: s.sessionType, theme: theme).padding(.top, BandMetrics.gap - 8).background(buttonFoot).rise(2) }
                 if s.sessionType == "run" || s.sessionType == "cardio" { cardioChips(s, theme).padding(.top, 12) }
                 coachCard(theme)
                 bedtimeNote(theme)
@@ -136,7 +134,7 @@ struct TrainView: View {
         }
     }
 
-    /// logFab: once the hero's button has gone under the top, the button floats bottom right
+    /// logFab: once the cards have gone under the top, the button floats bottom right
     /// (Start, Resume, Edit, Log). Held on a planned lift not yet started, it logs the session as
     /// planned.
     @ViewBuilder private func fab(_ theme: Theme, heroButtonY: CGFloat) -> some View {
@@ -479,12 +477,15 @@ struct TrainView: View {
     private func hero(_ s: TrainScreen, _ theme: Theme) -> some View {
         let planned = TrainMore.holdArmed(app.today), lifts = s.sessionType == "strength"
         let pad: CGFloat = planned && lifts ? 18 : 22
-        return BandHero(theme: theme, label: s.label, figure: s.title, words: true, logo: true, line: heroSays(s), spoken: s.label + ", " + s.title) {
-            PillButton(title: s.button, theme: theme, pad: pad) {
-                if let n = TrainMore.bothTakenNote(app.today) { app.showToast(n) }
-                app.openLog()
+        return BandHero(theme: theme, label: s.label, figure: s.title, words: true, logo: true, week: weekOn, line: heroSays(s), spoken: s.label + ", " + s.title) {
+            // The card starts the session; the largest text sizes have no cards.
+            if textSize.isAccessibilitySize {
+                PillButton(title: s.button, theme: theme, pad: pad) {
+                    if let n = TrainMore.bothTakenNote(app.today) { app.showToast(n) }
+                    app.openLog()
+                }
+                .background(buttonFoot)
             }
-            .background(GeometryReader { g in Color.clear.preference(key: HeroButtonKey.self, value: g.frame(in: .global).maxY) })
             // A planned lift not yet started logs as planned in one tap (the floating button's hold does the same).
             if planned {
                 OutlinePill(title: "As planned", theme: theme, pad: pad) {
@@ -499,6 +500,13 @@ struct TrainView: View {
             }
         }
     }
+
+    /// How far down what starts the session ends: the floating button shows once it has scrolled away.
+    private var buttonFoot: some View {
+        GeometryReader { g in Color.clear.preference(key: HeroButtonKey.self, value: g.frame(in: .global).maxY) }
+    }
+
+    private var weekOn: Binding<Bool> { Binding(get: { app.trainWeek }, set: { app.trainWeek = $0 }) }
 
     /// Under way, how far in ("4 of 13 sets done."); else the session's line.
     private func heroSays(_ s: TrainScreen) -> String {
@@ -518,7 +526,7 @@ struct TrainView: View {
     /// The week on the band: sessions done of the ones planned, and the streak.
     private func weekHero(_ w: TrainWeek, _ theme: Theme) -> some View {
         let of = max(w.planned, w.workouts)
-        return BandHero(theme: theme, label: "Sessions \u{00B7} this week", figure: "\(w.workouts)", beside: of > 0 ? "/ \(of)" : nil, line: w.streak,
+        return BandHero(theme: theme, label: "Sessions \u{00B7} this week", figure: "\(w.workouts)", beside: of > 0 ? "/ \(of)" : nil, week: weekOn, line: w.streak,
                         spoken: "\(w.workouts) of \(of) sessions this week") {
             PillButton(title: "Week in review", theme: theme) { app.reviewOpen = true }
         }

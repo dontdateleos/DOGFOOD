@@ -24,8 +24,9 @@ struct RecoverView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     VStack(alignment: .leading, spacing: 0) {
-                        TabHeader(theme: on, tab: .recover)
-                        PillarTop(theme: on, chips: ["Charge", "Sleep"], chip: $chip, week: $week).rise(0)
+                        TabHeader(theme: on, tab: .recover) {
+                            UnderlineTabs(theme: on, labels: ["Charge", "Sleep"], selected: chip) { i in chip = i; app.markFresh() }
+                        }
                         hero(s, c, on).rise(1)
                     }
                     .tabTop(theme, .recover, inset: topInset)
@@ -102,7 +103,7 @@ struct RecoverView: View {
         let shown: (String, String?) = (avg?.figure ?? day.figure, avg != nil ? avg?.beside : day.beside)
         let isWords = !shown.0.contains { $0.isNumber }
         return BandHero(theme: theme, label: avg?.label ?? h.title, figure: shown.0, beside: shown.1, words: isWords,
-                        mark: week ? nil : h.band, line: avg?.line ?? s.insight(c, health: health),
+                        mark: week ? nil : h.band, week: $week, line: avg?.line ?? s.insight(c, health: health),
                         // VoiceOver: "Charge, 72 / 100, Good" as one, the final figure (not the count-up's).
                         spoken: avg == nil ? voice(h.title, h.figure, h.band?.label) : nil) {
             PillButton(title: h.button, theme: theme) {

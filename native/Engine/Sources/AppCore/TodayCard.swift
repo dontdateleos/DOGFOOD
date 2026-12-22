@@ -8,7 +8,7 @@ public struct TodayCard: Equatable {
     public let kind: String
     public let word: String, title: String, status: String, action: String
     public let lines: [Line]
-    /// Under the lifts: "49 min" and "4 lifts".
+    /// "49 min", in the card's corner (the status when there is none), and "4 lifts", spoken.
     public let left: String, right: String
     /// A lift under way: "4 of 13 sets done."
     public let progress: String?

@@ -8,13 +8,13 @@ import AppCore
    `theme.on(tab)`. */
 
 enum BandMetrics {
-    /// A tab's top at the default text size, under the status bar: the header, the views' row, the hero.
-    static let header: CGFloat = 58, views: CGFloat = 36, hero: CGFloat = 227
+    /// A tab's top at the default text size, under the status bar: the header (the views or the date, settings), the hero.
+    static let header: CGFloat = 94, hero: CGFloat = 227
     /// The colour under the last thing on it, then the fade.
     static let foot: CGFloat = 10, fade: CGFloat = 190
     /// The first thing under a tab's colour, from the hero's end.
     static let gap: CGFloat = 78
-    static let solidEnd: CGFloat = header + views + hero + foot
+    static let solidEnd: CGFloat = header + hero + foot
     static let fadeEnd: CGFloat = solidEnd + fade
 }
 
@@ -52,22 +52,6 @@ extension View {
     }
 }
 
-/// The row under the header: the views (Charge, Sleep) or the day at the left, Today / Week at the right.
-struct ViewsRow<Left: View, Right: View>: View {
-    @ViewBuilder let left: () -> Left
-    @ViewBuilder let right: () -> Right
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            left().padding(.leading, gutter).padding(.top, 14)
-            right().padding(.trailing, gutter).padding(.top, 10).frame(maxWidth: .infinity, alignment: .topTrailing)
-        }
-        // Laid out to the point: stays at the default text size.
-        .dynamicTypeSize(.large)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .frame(height: BandMetrics.views, alignment: .top)
-    }
-}
-
 /// A tab's figure on the band. `theme` is the band's (`theme.on(tab)`).
 struct BandHero<Actions: View>: View {
     let theme: Theme
@@ -80,6 +64,8 @@ struct BandHero<Actions: View>: View {
     /// The mark and UPTEMPO in the figure's place (Train's Today).
     var logo = false
     var mark: Band.Mark? = nil
+    /// Today / Week, at the right of the label.
+    var week: Binding<Bool>? = nil
     let line: String
     /// What VoiceOver reads for the label and the figure.
     var spoken: String? = nil
@@ -87,8 +73,9 @@ struct BandHero<Actions: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(label.uppercased()).studio(11, 500, tracking: 1.32).lineLimit(1).minimumScaleFactor(0.8)
-                .frame(height: 11).padding(.top, 31).heroIntro(0)
+            // Over the logo the label is only spoken: the card names the session.
+            Text(logo ? " " : label.uppercased()).studio(11, 500, tracking: 1.32).lineLimit(1).minimumScaleFactor(0.8)
+                .frame(height: 11).padding(.trailing, week == nil ? 0 : 122).padding(.top, 31).heroIntro(0)
                 .accessibilityLabel(spoken ?? voice(label, [figure, beside].compactMap { $0 }.joined(separator: " ")))
                 .accessibilityAddTraits(.isHeader)
             number.frame(height: 78, alignment: .bottomLeading).offset(y: words ? 6 : 8).padding(.top, 7).heroIntro(1)
@@ -103,6 +90,7 @@ struct BandHero<Actions: View>: View {
                 .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading).heroIntro(3)
         }
         .foregroundStyle(theme.ink)
+        .overlay(alignment: .topTrailing) { if let week { DaySeg(theme: theme, week: week).padding(.top, 25.5) } }
         .padding(.horizontal, gutter)
     }
 

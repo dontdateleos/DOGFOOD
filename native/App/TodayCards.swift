@@ -86,11 +86,11 @@ struct TodayCards: View {
             HStack {
                 Text(t.word.uppercased()).studio(12, 500, tracking: 1.44)
                 Spacer()
-                Text(t.status.uppercased()).studio(12, 500, tracking: 1.44)
+                Text((t.left.isEmpty ? t.status : t.left).uppercased()).studio(12, 500, tracking: 1.44)
             }
             .padding(.top, 14)
-            Text(t.title).studio(42, 300, tracking: -2).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 12)
-            VStack(spacing: 7) {
+            Text(t.title).studio(42, 300, tracking: -2).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 16)
+            VStack(spacing: 9) {
                 ForEach(Array(t.lines.enumerated()), id: \.offset) { _, l in
                     HStack(spacing: 10) {
                         Text(l.name).studio(14, 500).lineLimit(1).truncationMode(.tail)
@@ -99,14 +99,8 @@ struct TodayCards: View {
                     }
                 }
             }
-            .padding(.top, 12)
+            .padding(.top, 14)
             Spacer(minLength: 6)
-            HStack {
-                Text(t.left).studio(15, 500)
-                Spacer()
-                Text(t.right).studio(15, 500)
-            }
-            .padding(.bottom, 14)
             Dashes().stroke(c.words.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [3, 3])).frame(height: 1).padding(.horizontal, -16)
             HStack {
                 Text(t.action.uppercased()).studio(12, 500, tracking: 1.44)

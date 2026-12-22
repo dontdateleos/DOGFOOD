@@ -24,14 +24,14 @@ final class TapCheckTests: XCTestCase {
         app.buttons["Recover"].firstMatch.tap()
         sleep(1)
         shot(app, "after-tap-recover")
-        XCTAssertTrue(app.staticTexts["03 \u{2014} RECOVER"].waitForExistence(timeout: 3), "tab bar tap did not open Recover")
+        XCTAssertTrue(app.buttons["settings-recover"].waitForExistence(timeout: 3), "tab bar tap did not open Recover")
         app.buttons["Plan"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts["04 \u{2014} PLAN"].waitForExistence(timeout: 3), "tab bar tap did not open Plan")
+        XCTAssertTrue(app.buttons["settings-plan"].waitForExistence(timeout: 3), "tab bar tap did not open Plan")
         // A page's own button: Plan's Edit goals opens the goals editor over the tab.
         app.buttons["Edit goals"].firstMatch.tap()
         sleep(1)
         shot(app, "after-tap-goals")
-        XCTAssertFalse(app.buttons["Edit goals"].isHittable && app.staticTexts["04 \u{2014} PLAN"].isHittable, "page button did nothing")
+        XCTAssertFalse(app.buttons["Edit goals"].isHittable && app.buttons["settings-plan"].isHittable, "page button did nothing")
     }
 
     /// Train's cards: a swipe brings the next kind without leaving Train, and a tap starts it.
@@ -42,7 +42,7 @@ final class TapCheckTests: XCTestCase {
         lift.swipeLeft()
         sleep(1)
         shot(app, "cards-swiped")
-        XCTAssertTrue(app.staticTexts["01 \u{2014} TRAIN"].isHittable, "a swipe on the cards left Train")
+        XCTAssertTrue(app.buttons["settings-train"].isHittable, "a swipe on the cards left Train")
         XCTAssertTrue(app.buttons["today-card-run"].firstMatch.isHittable, "the swipe did not bring Cardio")
         app.buttons["today-card-run"].firstMatch.swipeRight()
         sleep(1)
@@ -86,6 +86,6 @@ final class TapCheckTests: XCTestCase {
         app.buttons["Fuel"].firstMatch.tap()
         sleep(1)
         shot(app, "skip-after-tap-fuel")
-        XCTAssertTrue(app.staticTexts["02 \u{2014} FUEL"].waitForExistence(timeout: 3), "tab bar tap did not open Fuel after a skip")
+        XCTAssertTrue(app.buttons["settings-fuel"].waitForExistence(timeout: 3), "tab bar tap did not open Fuel after a skip")
     }
 }

@@ -18,12 +18,12 @@ struct FuelView: View {
         let theme = app.theme, on = theme.on(.fuel)
         let s = app.fuelModel(peek: peek)
         let hydra = app.fuelChip == 1
-        let chip = Binding(get: { app.fuelChip }, set: { app.fuelChip = $0 })
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
-                    TabHeader(theme: on, tab: .fuel)
-                    PillarTop(theme: on, chips: ["Nutrition", "Hydration"], chip: chip, week: $week).rise(0)
+                    TabHeader(theme: on, tab: .fuel) {
+                        UnderlineTabs(theme: on, labels: ["Nutrition", "Hydration"], selected: app.fuelChip) { i in app.fuelChip = i; app.markFresh() }
+                    }
                     hero(s, hydra, on).rise(1)
                 }
                 .tabTop(theme, .fuel, inset: topInset)
@@ -106,7 +106,7 @@ struct FuelView: View {
     /// means, then the big button with its one-tap chips. Week: the days' average, the same way.
     private func hero(_ s: FuelScreen, _ hydra: Bool, _ theme: Theme) -> some View {
         let h = week ? s.weekHero(hydration: hydra) : s.dayHero(hydration: hydra)
-        return BandHero(theme: theme, label: h.label, figure: h.figure, beside: h.beside, mark: h.band, line: h.line,
+        return BandHero(theme: theme, label: h.label, figure: h.figure, beside: h.beside, mark: h.band, week: $week, line: h.line,
                         spoken: Self.figureSpoken(label: h.label, big: h.figure, of: h.beside, sub: nil)) {
             PillButton(title: hydra ? "Add water" : "Log meal", theme: theme) { app.sheet = hydra ? .water : .meal }
                 .fixedSize().layoutPriority(1)
