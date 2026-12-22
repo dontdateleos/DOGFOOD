@@ -70,6 +70,11 @@ public enum Charge {
         return mins * (hr ?? Load.runIntensity[runType ?? ""] ?? 1)
     }
 
+    /// Cardio logged here: minutes x effort as a run is measured, a hard one as a tempo.
+    static func cardioLoad(_ s: Session, hrRefs: (rest: Double, max: Double)?) -> Double {
+        runLoad(durationMin: s.durationMin, distanceKm: nil, runType: s.cardioEffort == "hard" ? "tempo" : nil, avgHR: s.avgHR, hrRefs: hrRefs)
+    }
+
     /// - start: what you woke with (the readiness score shown, or the kept chargeWoke value).
     /// - nowMs / nowHour: the moment it is read (epoch ms, and local hours as a fraction).
     /// - usualSteps: steps on the 14 days before, where there were any.
@@ -81,7 +86,7 @@ public enum Charge {
         func loadOf(_ s: Session) -> Double {
             s.type == "strength" ? Load.sessionLoad(s, bodyweight: bodyweight(s.date), L, guessId: guessId)
                 : s.type == "run" ? runLoad(durationMin: s.durationMin, distanceKm: s.distanceKm, runType: s.runType, avgHR: s.avgHR, hrRefs: hrRefs)
-                : s.type == "cardio" ? runLoad(durationMin: s.durationMin, distanceKm: nil, runType: s.cardioEffort == "hard" ? "tempo" : nil, avgHR: s.avgHR, hrRefs: hrRefs) : 0
+                : s.type == "cardio" ? cardioLoad(s, hrRefs: hrRefs) : 0
         }
         var typical: [String: Double] = [:]
         let from = Day.shift(day, -60)

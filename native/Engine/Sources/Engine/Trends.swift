@@ -34,6 +34,19 @@ extension Plan.Planner {
         let r = e["rir"].number
         return r.isFinite ? r : nil
     }
+    /// The sets of a logged lift as (weight, reps) pairs that were really done together.
+    func realSets(_ e: PV) -> [(kg: Double, reps: Double)] {
+        let rs = e["repsPerSet"].isArr && e["repsPerSet"].count > 0 ? e["repsPerSet"].arr.map(\.number) : [parseFloatJS(e["reps"])]
+        let ws = e["weightPerSet"].isArr && e["weightPerSet"].count > 0 ? e["weightPerSet"].arr.map(\.number) : []
+        let top = parseFloatJS(e["weight"])
+        return rs.enumerated().map { i, n in (i < ws.count && ws[i] > 0 ? ws[i] : top, n) }.filter { $0.0 > 0 && $0.1 > 0 }
+    }
+    /// The best estimated max of a lift that day over its real sets. Reps past 20 add nothing: an estimate from them says little.
+    func bestSetMax(_ e: PV, rir: Double? = nil) -> (kg: Double, reps: Double)? {
+        realSets(e).compactMap { st in e1RMJS(st.kg, min(20, st.reps), rir).map { ($0, st.reps) } }.max { $0.0 < $1.0 }
+    }
+    /// Saved as planned with nothing typed: the plan's figures, not what was lifted.
+    func untouched(_ e: PV) -> Bool { e["repsPrefilled"].truthy && !e["weightTyped"].truthy }
     func exerciseAreaVolume(_ e: PV, _ area: String) -> Double {
         var v = 0.0
         if e["area"] == .str(area) { v += !e["primaryVolume"].isNullish ? e["primaryVolume"].number : e["volume"].number }
@@ -56,6 +69,8 @@ extension Plan.Planner {
     }
 
     // MARK: the adaptation engine
+    /// A lift is followed by its estimated max a session, so added reps count as progress (Plotkin 2022:
+    /// adding reps and adding weight gain about the same). The web app compared the weight alone.
     func getGoalMetricHistory(_ goal: PV, _ daysBack: Double) -> [MetricPoint] {
         var points: [MetricPoint] = []
         let sessions = allSessions()
@@ -63,8 +78,8 @@ extension Plan.Planner {
             for s in sessions where s["type"] == "strength" && s["exercises"].truthy {
                 let ago = daysAgo(s["date"].text)
                 if ago < 0 || ago > daysBack { continue }
-                for e in s["exercises"].arr where nameMatches(e, goal["targetExercise"]) && e["weight"].truthy {
-                    points.append(MetricPoint(date: s["date"].text, value: e["weight"].number, daysAgo: ago))
+                for e in s["exercises"].arr where nameMatches(e, goal["targetExercise"]) && e["weight"].truthy && !untouched(e) {
+                    if let m = bestSetMax(e) { points.append(MetricPoint(date: s["date"].text, value: m.kg, daysAgo: ago)) }
                 }
             }
         } else if goal["type"] == "running" && goal["targetDistance"].truthy {
@@ -237,8 +252,11 @@ extension Plan.Planner {
                     if !e["name"].truthy || !e["weight"].truthy || !e["reps"].truthy { continue }
                     let n = e["name"].text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                     if !keywords.contains(where: { n == $0 || n == $0 + "s" }) { continue }
-                    guard let r = calculateE1RM(e["weight"], e["reps"], loggedRirOf(e)), let v = r.value, v != 0, !v.isNaN, r.confidence != "discard" else { continue }
-                    if best == nil || v > best!.value { best = (v, r.confidence, s["date"].text) }
+                    // Each set on its own: the heaviest weight never goes with another set's reps.
+                    for st in realSets(e) {
+                        guard let r = calculateE1RM(PV(st.kg), PV(st.reps), loggedRirOf(e)), let v = r.value, v != 0, !v.isNaN, r.confidence != "discard" else { continue }
+                        if best == nil || v > best!.value { best = (v, r.confidence, s["date"].text) }
+                    }
                 }
             }
             if let b = best {

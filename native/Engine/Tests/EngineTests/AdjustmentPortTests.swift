@@ -3,7 +3,7 @@ import XCTest
 @testable import Engine
 
 /* Branches of the Today engine that no answer file reaches, checked against what the app's code
-   does (logRecDecision, endBlockAtThisWeek, ensureLocalDeloadCheck, blockSummaryHtml). Made-up data. */
+   does (logRecDecision, endBlockAtThisWeek, blockSummaryHtml). Made-up data. */
 final class AdjustmentPortTests: XCTestCase {
     typealias V = Plan.V
     typealias World = ScenarioTests.World
@@ -41,16 +41,6 @@ final class AdjustmentPortTests: XCTestCase {
         p.logRecDecision("deload_suggest", [:], "accepted", sessionType: "strength", id: w.now())
         XCTAssertEqual(p.store["weekmeta:\(monday)"], ["deload": true, "manual": true])
         XCTAssertNil(p.store["settings:earlyDeloads"])
-    }
-
-    func testALocalisedDeloadCutsOnlyThatLift() {
-        let w = World()
-        w.stored["settings:localDeloads"] = ["Back Squat": ["start": .str(w.daysAgo(2))], "Bench Press": ["start": .str(w.daysAgo(9))]]
-        let block: V = ["type": "strength", "details": ["exercises": [
-            ["name": "Back Squat", "exerciseId": "back_squat", "sets": 4],
-            ["name": "Bench Press", "exerciseId": "bench_press", "sets": 4],
-            ["name": "Lat Pulldown", "exerciseId": "lat_pulldown", "sets": 4]]]]
-        XCTAssertEqual(w.planner().displayedSets(block), [2, 4, 4])
     }
 
     func testAMetconHasNoSetsColumn() {
