@@ -9,22 +9,16 @@ import AppCore
 struct PillarTop: View {
     @Environment(AppModel.self) private var app
     let theme: Theme
-    let tab: Tab
     let chips: [String]
     @Binding var chip: Int
     @Binding var week: Bool
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            UnderlineTabs(theme: theme, tab: tab, labels: chips, selected: chip) { i in chip = i; app.markFresh() }
-                .padding(.leading, gutter).padding(.top, 14)
-            // The pill at the right gutter (258 from the left at 390), on every width.
-            DaySeg(theme: theme, tab: tab, week: $week).padding(.trailing, gutter).padding(.top, 10)
-                .frame(maxWidth: .infinity, alignment: .topTrailing)
+        ViewsRow {
+            UnderlineTabs(theme: theme, labels: chips, selected: chip) { i in chip = i; app.markFresh() }
+        } right: {
+            DaySeg(theme: theme, week: $week)
         }
-        // Laid out to the point: stays at the default text size.
-        .dynamicTypeSize(.large)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 }
 
@@ -32,7 +26,6 @@ struct PillarTop: View {
 /// Charge · Sleep chips are.
 struct UnderlineTabs: View {
     let theme: Theme
-    let tab: Tab
     let labels: [String]
     let selected: Int
     let pick: (Int) -> Void
@@ -40,11 +33,11 @@ struct UnderlineTabs: View {
         HStack(alignment: .top, spacing: 20) {
             ForEach(labels.indices, id: \.self) { i in
                 let on = i == selected
-                let mark = theme.title(tab)
+                let mark = theme.ink
                 Button { pick(i) } label: {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(labels[i]).studio(12, 500, tracking: 0.24).lineBox(14.4)
-                            .foregroundStyle(on ? mark : theme.ink).opacity(on ? 1 : 0.8)
+                            .foregroundStyle(on ? mark : theme.ink).opacity(on ? 1 : 0.88)
                         Rectangle().fill(on ? mark : .clear).frame(height: 2).padding(.top, 4)
                     }
                     .fixedSize()
@@ -63,18 +56,15 @@ struct UnderlineTabs: View {
 struct DaySeg: View {
     @Environment(AppModel.self) private var app
     let theme: Theme
-    let tab: Tab
     @Binding var week: Bool
-    /// The pill's colour when the band's own would vanish (Train's first run in Black).
-    var edge: Color? = nil
     var body: some View {
-        let edge = self.edge ?? theme.title(tab)
+        let edge = theme.ink
         HStack(spacing: 0) {
             ForEach(["Today", "Week"], id: \.self) { w in
                 let on = (w == "Week") == week
                 Button { week = (w == "Week"); app.markFresh() } label: {
                     Text(w.uppercased()).studio(10, 500, tracking: 1)
-                        .foregroundStyle(on ? (theme.mode == .black ? Color(hex: 0x0B0B0B) : theme.paper) : theme.ink)
+                        .foregroundStyle(on ? theme.paper : theme.ink)
                         .frame(width: w == "Today" ? 57 : 51, height: 20)
                         .background(Capsule().fill(on ? edge : .clear))
                         // A 44 pt tall target round the 20 pt pill.
@@ -114,11 +104,14 @@ struct BandPill: View {
     }
 
     private var tone: Color? { Self.color(mark.k) }
+    /// On a band in White the pill is white with its colour in the words (red on orange would not read).
+    private var lifted: Bool { theme.ground != nil && theme.mode == .white && !outline }
     private var words: Color {
         guard let t = tone else { return theme.ink }
+        if lifted { return t.mixed(with: Color(hex: 0x111111), amount: 0.25) }
         return outline ? t : Color.white
     }
-    private var fill: Color { outline ? Color.clear : (tone ?? Color.clear) }
+    private var fill: Color { outline || tone == nil ? Color.clear : lifted ? Color.white : tone! }
     private var edge: Color {
         guard let t = tone else { return theme.ink }
         return outline ? t : Color.clear

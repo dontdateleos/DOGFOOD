@@ -50,10 +50,11 @@ struct HowToSheet: View {
             HStack {
                 Text(t.title.uppercased()).studio(11, 500, tracking: 0.99).sheetTitleRise()
                 Spacer()
-                RoundIconButton(kind: .close, theme: theme, action: close)
+                RoundIconButton(kind: .close, theme: theme.on(.train), action: close)
             }
-            .foregroundStyle(theme.ink)
-            .padding(.bottom, 8)
+            .foregroundStyle(theme.on(.train).ink)
+            .bandTop(theme.band(.train), paper: theme.paper, inset: 16, foot: 6, fade: 18, bleed: gutter)
+            .padding(.bottom, 26)
             if swapItem != nil {
                 OutlinePill(title: "Swap", theme: theme) { withAnimation { choosing = true } }
                     .accessibilityHint("Pick another lift for today")
@@ -88,14 +89,6 @@ struct HowToSheet: View {
         }
         .padding(.top, 16).padding(.horizontal, gutter).padding(.bottom, 22)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(alignment: .top) {
-            // The tab's colour at the top: solid for 32 pt, gone by 64.
-            VStack(spacing: 0) {
-                theme.band(.train).frame(height: 32)
-                LinearGradient(colors: [theme.band(.train), theme.band(.train).opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 32)
-                Spacer(minLength: 0)
-            }
-        }
         .background(theme.paper.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) { Rectangle().fill(theme.ink).frame(height: 1) }
     }

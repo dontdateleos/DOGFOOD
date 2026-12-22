@@ -326,23 +326,16 @@ private struct LockedPage<Content: View>: View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(Paywall.title).studio(34, 300, tracking: -1.7).foregroundStyle(theme.ink)
+                    Text(Paywall.title).studio(34, 300, tracking: -1.7).foregroundStyle(theme.on(settingsBand).ink)
                         .padding(.leading, gutter + 1).padding(.top, 34)
                         .accessibilityAddTraits(.isHeader)
-                    Rule(theme: theme).padding(.top, 8)
+                        .bandTop(theme.bandOf(settingsBand), paper: theme.paper, inset: geo.safeAreaInsets.top)
+                        .padding(.bottom, 24)
                     content()
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 40)
                 }
                 .frame(minHeight: geo.size.height, alignment: .top)
-                .background(alignment: .top) {
-                    VStack(spacing: 0) {
-                        theme.bandOf(settingsBand).frame(height: geo.safeAreaInsets.top + 66)
-                        LinearGradient(colors: [theme.bandOf(settingsBand), theme.paper], startPoint: .top, endPoint: .bottom).frame(height: 62)
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.top, -geo.safeAreaInsets.top)
-                }
             }
             .scrollIndicators(.hidden)
         }

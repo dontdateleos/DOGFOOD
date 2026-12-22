@@ -42,7 +42,7 @@ struct RootView: View {
                 // to the next one's with the finger (tabFx.drag's --tb mix), under both pages and the gap.
                 let blend = bandBlend(width: geo.size.width + 28)
                 if let blend {
-                    BandBackground(color: blend, paper: theme.paper, solidEnd: geo.safeAreaInsets.top + 192, fadeEnd: geo.safeAreaInsets.top + 377)
+                    BandBackground(color: blend, paper: theme.paper, solidEnd: geo.safeAreaInsets.top + BandMetrics.solidEnd, fadeEnd: geo.safeAreaInsets.top + BandMetrics.fadeEnd)
                         .ignoresSafeArea(edges: .top).allowsHitTesting(false)
                 }
                 // The open tab and, while a page is dragged or settling, the one beside it (.tab-peek):
@@ -460,25 +460,19 @@ struct BandBackground: View {
     }
 }
 
-/// The row at the top of every tab: the mark, the date, the tab's number and name, settings.
+/// The row at the top of every tab, the same on each: the mark, the tab's number and name, settings.
 struct TabHeader: View {
     @Environment(AppModel.self) private var app
     let theme: Theme
     let tab: Tab
-    let dateLine: String
-    /// On the full-strength band (the first run in Black): the date and tab number in dark ink, as
-    /// the old app's setup screen has them; the mark stays light.
-    var onBand = false
     /// The settings button; hidden while setting up (onboarding), so the first run stays on its questions.
     var settings = true
     var body: some View {
-        let words = onBand ? Color(hex: 0x111111) : theme.ink
+        let words = theme.ink
         ZStack(alignment: .topLeading) {
             LogoMark().fill(theme.ink).frame(width: 29, height: 24).offset(x: 20, y: 11).accessibilityHidden(true)
-            Text(dateLine.uppercased()).studio(11, 500, tracking: 0.99).foregroundStyle(words).offset(x: 80, y: 15)
-                .accessibilityLabel(dateLine).accessibilityHidden(dateLine.isEmpty)
-            // Sample data on: "Sample data · Clear" under the date, on every tab.
-            if app.sampleOn { SampleBadge(words: words).offset(x: 80, y: 33) }
+            // Sample data on: "Sample data · Clear" under the header's line, on every tab.
+            if app.sampleOn { SampleBadge(words: words).offset(x: 62, y: 33) }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         // The tab's name and settings are measured from the right edge (62 and 9 pt in at 390),
@@ -499,7 +493,7 @@ struct TabHeader: View {
             Button { app.settingsPath = []; app.settingsOpen = true } label: {
                 Circle().fill(theme.gear).frame(width: 34, height: 34)
                     // A gear, so it reads apart from Change today's plan's sliders.
-                    .overlay(Image(systemName: "gearshape.fill").resizable().scaledToFit().foregroundStyle(Color.white).frame(width: 21, height: 21).accessibilityHidden(true))
+                    .overlay(Image(systemName: "gearshape.fill").resizable().scaledToFit().foregroundStyle(theme.gearGlyph).frame(width: 21, height: 21).accessibilityHidden(true))
                     // A 44 pt target round the 34 pt button.
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }

@@ -261,6 +261,8 @@ final class AppModel {
             case "checkin": tab = .recover; sheet = .checkin(editNight: false)
             case "howto": tab = .train; sheet = .howTo("Back Squat")
             case "trainweek": tab = .train; trainWeek = true
+            case "fuelweek": tab = .fuel
+            case "recoverweek": tab = .recover
             case "history": tab = .track; trackView = "history"
             case "muscles": tab = .track; trackView = "muscles"
             case "bodyguide": tab = .build; buildPage = .guide

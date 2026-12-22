@@ -175,6 +175,16 @@ public struct RecoverScreen {
         }
     }
 
+    /// The week on the band: the average of the days there are.
+    public func weekHero(_ c: Chip) -> (label: String, figure: String, beside: String?, line: String) {
+        let v = (week(c)?.values ?? []).compactMap { $0 }.filter { $0 > 0 }
+        let label = (c == .charge ? "Charge" : "Sleep") + " \u{00B7} this week"
+        guard !v.isEmpty else { return (label, "\u{2013}", nil, c == .charge ? "Fills in each morning." : "Nothing logged this week.") }
+        let avg = v.reduce(0, +) / Double(v.count), n = v.count
+        let line = c == .charge ? "Average of \(n) day\(n == 1 ? "" : "s")." : "Average of \(n) night\(n == 1 ? "" : "s"). You need \(hm(plan.need))."
+        return (label, c == .charge ? JS.str(JS.round(avg)) : hm(avg), c == .charge ? "/ 100" : nil, line)
+    }
+
     /// The card under the week's bars (rc-recap): short nights for Sleep; for Charge what helped
     /// and what cost most over the week, and one thing to do.
     public struct Recap: Equatable {

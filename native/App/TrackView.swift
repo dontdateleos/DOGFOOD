@@ -16,45 +16,35 @@ import Engine
 struct TrackView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.tabPeek) private var peek
-    /// The hero's place on screen, for the tab swipe to keep off (AppModel.ownSwipe).
-    @State private var heroFrame: CGRect = .zero
     let topInset: CGFloat
     @State private var pick: TrackScreen.Metric = .charge
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme, on = theme.on(.track)
         let s = app.trackModel(peek: peek)
         let chip = ["trends", "history", "muscles"].firstIndex(of: app.trackView) ?? 0
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    TabHeader(theme: theme, tab: .track, dateLine: "")
-                    chips(chip, theme).rise(0)
-                    if chip == 0 {
-                        if s.isEmpty {
-                            VStack(alignment: .leading, spacing: 10) {
-                                Text("TRENDS").studio(11, 500, tracking: 1.32)
-                                Text(EmptyText.trends.title).studio(40, 300, tracking: -1.2)
-                                Text(EmptyText.trends.line).studio(14, 500).opacity(0.88)
-                            }
-                            .foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 60)
-                        } else {
-                            hero(s, theme).rise(1)
-                            groups(s, theme).rise(2)
-                        }
-                    } else if chip == 1 {
-                        TrackHistoryView(h: app.trackHistoryModel(peek: peek)).rise(1)
-                    } else {
-                        MusclesView(m: app.musclesModel(peek: peek)).rise(1)
+                    VStack(alignment: .leading, spacing: 0) {
+                        TabHeader(theme: on, tab: .track)
+                        chips(chip, on).rise(0)
+                        top(chip, s, on).rise(1)
                     }
+                    .tabTop(theme, .track, inset: topInset)
+                    Group {
+                        switch chip {
+                        case 1: TrackHistoryView(h: app.trackHistoryModel(peek: peek))
+                        case 2: MusclesView(m: app.musclesModel(peek: peek))
+                        default: if !s.isEmpty { chart(s, theme); groups(s, theme) }
+                        }
+                    }
+                    .rise(2)
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 80)
                 }
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
-                .background(alignment: .top) {
-                    BandBackground(color: theme.band(.track), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
-                }
             }
             .scrollIndicators(.hidden).contourScroll()
             // Pull down: Apple Health, the coach and the backup checked now.
@@ -67,8 +57,7 @@ struct TrackView: View {
     }
 
     private func chips(_ chip: Int, _ theme: Theme) -> some View {
-        UnderlineTabs(theme: theme, tab: .track, labels: ["Trends", "History", "Muscles"], selected: chip) { i in pickChip(i) }
-            .padding(.leading, gutter).padding(.top, 14)
+        ViewsRow { UnderlineTabs(theme: theme, labels: ["Trends", "History", "Muscles"], selected: chip) { i in pickChip(i) } } right: { EmptyView() }
     }
 
     private func pickChip(_ i: Int) {
@@ -76,56 +65,64 @@ struct TrackView: View {
         app.trackView = views[i]; app.markFresh()
     }
 
-    private func hero(_ s: TrackScreen, _ theme: Theme) -> some View {
-        let h = s.hero(pick)
-        let shown = s.shown(pick)
-        return VStack(alignment: .leading, spacing: 0) {
-            // VoiceOver: "Charge, 72" as one; swipe up or down for the next measure (the drag's job).
-            Text(h.kicker.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink).heroIntro(0)
-                .accessibilityLabel(voice(h.kicker, [h.figure, h.unit].compactMap { $0 }.joined(separator: " ")))
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityAdjustableAction { dir in
-                    let all = s.withData
-                    guard let i = all.firstIndex(of: shown) else { return }
-                    let j = dir == .increment ? min(all.count - 1, i + 1) : max(0, i - 1)
-                    pick = all[j]; app.markFresh()
-                }
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                CountUp(text: h.figure, ms: Motion.trackCountUpMs) { Text($0).studio(h.large ? 97 : 106, 200, tracking: h.large ? -6.5 : -6).fixedSize() }
-                if let u = h.unit { Text(u).studio(24, 400) }
+    /// What each view leads with, on the band.
+    @ViewBuilder private func top(_ chip: Int, _ s: TrackScreen, _ theme: Theme) -> some View {
+        if chip == 1 {
+            let h = app.trackHistoryModel(peek: peek)
+            BandHero(theme: theme, label: "Sessions \u{00B7} last 12 weeks", figure: "\(h.workouts)",
+                     line: h.workouts == 0 ? "Log a session and it shows up here."
+                         : "\(h.totalTime) in total" + (h.prs.isEmpty ? "." : ", \(h.prs.count) new best\(h.prs.count == 1 ? "" : "s").")) {
+                if h.hasAny { PillButton(title: "See all", theme: theme) { app.pushTrack("all") }.accessibilityLabel("See all sessions") }
+                if !h.prs.isEmpty { OutlinePill(title: "New bests", theme: theme) { app.pushTrack("prs") } }
             }
-            .frame(height: 80)
-            .foregroundStyle(theme.title(.track))
-            .padding(.leading, -5).padding(.top, 10).heroIntro(1)
-            .accessibilityHidden(true)
-            Text(h.caption).studio(14, 500).foregroundStyle(theme.ink.opacity(0.88)).fixedSize(horizontal: false, vertical: true).padding(.top, 12).heroIntro(2)
+        } else if chip == 2 {
+            let m = app.musclesModel(peek: peek), aimed = m.rows.filter { $0.aim != nil }
+            let good = aimed.filter { $0.word == "sets" }.count, low = aimed.filter { $0.word.hasSuffix("low") }.map(\.name)
+            BandHero(theme: theme, label: "Muscles on target \u{00B7} 7 days", figure: "\(good)", beside: aimed.isEmpty ? nil : "/ \(aimed.count)",
+                     line: aimed.isEmpty ? "Fills in as you log lifts." : low.isEmpty ? "None short on sets." : "Low: " + low.prefix(3).joined(separator: ", ") + (low.count > 3 ? " and \(low.count - 3) more." : ".")) {
+                PillButton(title: "Body guide", theme: theme) { app.switchTab(.build); app.buildPage = .guide }
+            }
+        } else if s.isEmpty {
+            BandHero(theme: theme, label: "Trends", figure: EmptyText.trends.title, words: true, line: EmptyText.trends.line) { EmptyView() }
+        } else { hero(s, theme) }
+    }
+
+    private func hero(_ s: TrackScreen, _ theme: Theme) -> some View {
+        let h = s.hero(pick), fig = splitFigure(h.figure)
+        // VoiceOver: "Charge, 72" as one; swipe up or down for the next measure (the drag's job).
+        return BandHero(theme: theme, label: h.kicker, figure: fig.figure, beside: fig.beside ?? h.unit, line: h.caption,
+                        spoken: voice(h.kicker, [h.figure, h.unit].compactMap { $0 }.joined(separator: " "))) {
             if h.dots > 1 {
-                HStack(spacing: 7) {
+                HStack(spacing: 8) {
                     ForEach(0..<h.dots, id: \.self) { i in
-                        Circle().fill(theme.ink).frame(width: 6.5, height: 6.5).opacity(i == h.dot ? 1 : 0.3)
+                        Circle().fill(theme.ink).frame(width: 7, height: 7).opacity(i == h.dot ? 1 : 0.5)
                     }
                 }
-                .frame(maxWidth: .infinity).padding(.top, 15)
                 .accessibilityHidden(true)
             }
-            Text(h.label.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 27).heroIntro(3)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityAdjustableAction { dir in step(s, dir == .increment ? 1 : -1) }
+        .modifier(MeasureSwipe(peek: peek) { step(s, $0) })
+    }
+
+    /// The next measure with data (or the one before).
+    private func step(_ s: TrackScreen, _ by: Int) {
+        let all = s.withData
+        guard let i = all.firstIndex(of: s.shown(pick)) else { return }
+        pick = all[max(0, min(all.count - 1, i + by))]; app.markFresh()
+    }
+
+    /// The measure's last 28 readings, under the colour.
+    private func chart(_ s: TrackScreen, _ theme: Theme) -> some View {
+        let h = s.hero(pick)
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(h.label.uppercased()).studio(11, 500, tracking: 1.32).foregroundStyle(theme.dim).heroIntro(3)
             bars(h.bars, theme).padding(.top, 15.5)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Self.chartSummary(h.label, Array(h.bars.suffix(28))))
         }
-        .padding(.horizontal, gutter).padding(.top, 54)
-        .contentShape(Rectangle())
-        // Only the open Track's hero keeps the tab swipe off (not a peek, nor a page sliding out).
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { heroFrame = $0; if !peek { app.ownSwipe = $0 } }
-        .onChange(of: peek) { app.ownSwipe = peek ? nil : heroFrame }
-        .onDisappear { if !peek { app.ownSwipe = nil } }
-        // Alongside the page's scroll, so a vertical scroll that starts on the hero still scrolls.
-        .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { g in
-            let all = s.withData
-            guard let i = all.firstIndex(of: shown), abs(g.translation.width) > abs(g.translation.height) else { return }
-            let j = g.translation.width < 0 ? min(all.count - 1, i + 1) : max(0, i - 1)
-            pick = all[j]; app.markFresh()
-        })
+        .padding(.horizontal, gutter).padding(.top, BandMetrics.gap)
     }
 
     /// A chart as VoiceOver says it: "Last 28 days, 28 readings, low 41, high 88, latest 72."
@@ -230,6 +227,27 @@ struct TrackView: View {
     }
 }
 
+/// Sideways on the measure's figure: the next one. The tab swipe keeps off it (AppModel.ownSwipe).
+private struct MeasureSwipe: ViewModifier {
+    @Environment(AppModel.self) private var app
+    let peek: Bool
+    let step: (Int) -> Void
+    @State private var frame: CGRect = .zero
+    func body(content: Content) -> some View {
+        content
+            .contentShape(Rectangle())
+            // Only the open tab's figure keeps the tab swipe off (not a peek, nor a page sliding out).
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0; if !peek { app.ownSwipe = $0 } }
+            .onChange(of: peek) { app.ownSwipe = peek ? nil : frame }
+            .onDisappear { if !peek { app.ownSwipe = nil } }
+            // Alongside the page's scroll, so a vertical scroll that starts here still scrolls.
+            .simultaneousGesture(DragGesture(minimumDistance: 30).onEnded { g in
+                guard abs(g.translation.width) > abs(g.translation.height) else { return }
+                step(g.translation.width < 0 ? 1 : -1)
+            })
+    }
+}
+
 /// A sparkline over the values, edge to edge.
 struct Spark: Shape {
     let values: [Double]
@@ -263,38 +281,18 @@ struct TrackHistoryView: View {
     var body: some View {
         let theme = app.theme
         VStack(alignment: .leading, spacing: 0) {
-            Text("LAST 12 WEEKS").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).padding(.top, 32)
+            Text("SESSIONS A WEEK").studio(11, 500, tracking: 1.1).foregroundStyle(theme.dim).padding(.top, BandMetrics.gap)
             HStack(alignment: .bottom, spacing: 4.5) {
                 ForEach(Array(h.bars.enumerated()), id: \.offset) { _, b in
-                    Rectangle().fill(b.current ? theme.ink : theme.barMuted)
+                    Rectangle().fill(b.current ? Tab.track.band : theme.ink)
                         .frame(height: b.empty ? 2 : 90 * b.height / 100)
                 }
             }
             .frame(height: 90, alignment: .bottom).padding(.top, 10)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Sessions each week, last 12 weeks")
-            HStack(alignment: .top, spacing: 0) {
-                stat("\(h.workouts)", "Sessions", theme).frame(width: 107, alignment: .leading)
-                stat(h.totalTime, "Total time", theme).frame(width: 107, alignment: .leading)
-                stat("\(h.prs.count)", "PRs set" + (h.prs.isEmpty ? "" : " \u{203A}"), theme)
-                    .contentShape(Rectangle())
-                    .onTapGesture { if !h.prs.isEmpty { app.pushTrack("prs") } }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(h.prs.count) PRs set")
-                    .accessibilityAddTraits(h.prs.isEmpty ? [] : [.isButton])
-            }
-            .padding(.top, 34)
             if !h.recent.isEmpty {
-                HStack {
-                    Text("RECENT SESSIONS").studio(11, 500, tracking: 1.1)
-                    Spacer()
-                    Button { app.pushTrack("all") } label: {
-                        Text("SEE ALL \u{203A}").studio(12.5, 500, tracking: 1.25)
-                            .padding(.vertical, 14).contentShape(Rectangle()).padding(.vertical, -14)
-                    }
-                        .buttonStyle(.studio).accessibilityLabel("See all sessions")
-                }
-                .foregroundStyle(theme.ink).padding(.top, 34)
+                Text("RECENT SESSIONS").studio(11, 500, tracking: 1.1).foregroundStyle(theme.ink).padding(.top, 34)
                 SessionStack(recent: h.recent, prs: h.prs, theme: theme).padding(.top, 14)
             }
             if h.hasAny {
@@ -308,15 +306,6 @@ struct TrackHistoryView: View {
             }
         }
         .padding(.horizontal, gutter)
-    }
-    private func stat(_ v: String, _ label: String, _ theme: Theme) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(v).studio(27, 400, tracking: -0.5)
-            Text(label.uppercased()).studio(10, 500, tracking: 1.0)
-        }
-        .foregroundStyle(theme.ink)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(v + " " + label.replacingOccurrences(of: " \u{203A}", with: "").lowercased())
     }
     private func row(_ t: String, _ sub: String?, _ theme: Theme) -> some View {
         VStack(spacing: 0) {
@@ -345,7 +334,7 @@ struct MusclesView: View {
     var body: some View {
         let theme = app.theme
         VStack(alignment: .leading, spacing: 0) {
-            Rule(theme: theme).padding(.top, 18)
+            Rule(theme: theme).padding(.top, BandMetrics.gap)
             ForEach(m.rows, id: \.area) { r in
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .firstTextBaseline) {

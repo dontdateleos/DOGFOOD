@@ -36,8 +36,11 @@ struct BigPage<Content: View>: View {
           ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    BigPageTop(theme: theme, back: back)
-                    BigPageTitle(theme: theme, title: title, subtitle: subtitle)
+                    VStack(alignment: .leading, spacing: 0) {
+                        BigPageTop(theme: theme.on(band), back: back)
+                        BigPageTitle(theme: theme.on(band), title: title, subtitle: subtitle)
+                    }
+                    .bandTop(theme.bandOf(band), paper: ground, inset: topInset)
                     content()
                     Spacer(minLength: 28)
                     // No tab bar on a pushed page (RootView.showsTabBar), so the line sits near the foot.
@@ -45,9 +48,6 @@ struct BigPage<Content: View>: View {
                 }
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
-                .background(alignment: .top) {
-                    BandBackground(color: theme.bandOf(band), paper: ground, solidEnd: topInset + 192, fadeEnd: topInset + 377)
-                }
             }
             .overlay(alignment: .top) { StatusBarStrip(color: theme.bandOf(band), height: topInset) }
             .scrollIndicators(.hidden)
@@ -119,18 +119,16 @@ struct SheetPage<Content: View>: View {
           ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    BigPageTop(theme: theme, back: back)
-                    BigPageTitle(theme: theme, title: title)
-                    content()
+                    VStack(alignment: .leading, spacing: 0) {
+                        BigPageTop(theme: theme.on(band), back: back)
+                        BigPageTitle(theme: theme.on(band), title: title)
+                    }
+                    .bandTop(theme.bandOf(band), paper: theme.paper, inset: geo.safeAreaInsets.top)
+                    content().padding(.top, 34)
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 40)
                 }
                 .frame(minHeight: geo.size.height - geo.safeAreaInsets.top, alignment: .top)
-                .background(alignment: .top) {
-                    BandBackground(color: theme.bandOf(band), paper: theme.paper,
-                                   solidEnd: geo.safeAreaInsets.top + 192, fadeEnd: geo.safeAreaInsets.top + 377)
-                        .padding(.top, -geo.safeAreaInsets.top)
-                }
             }
             .overlay(alignment: .top) {
                 StatusBarStrip(color: theme.bandOf(band), height: geo.safeAreaInsets.top).offset(y: -geo.safeAreaInsets.top)

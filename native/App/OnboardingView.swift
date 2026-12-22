@@ -12,7 +12,7 @@ struct OnboardingPanel: View {
     @State private var result: String? = nil
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme.on(.train)
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text(o.progress.uppercased()).kicker().foregroundStyle(theme.ink)
@@ -57,7 +57,7 @@ struct OnboardingPanel: View {
             // An empty first run: a quiet way to see the whole app filled in with made-up data.
             if o.step == .goal && app.sampleOffered {
                 Button { app.loadSample() } label: {
-                    LinkLabel("Try with sample data").foregroundStyle(theme.ink.opacity(0.7))
+                    LinkLabel("Try with sample data").foregroundStyle(theme.dim)
                         .padding(.vertical, 10).contentShape(Rectangle()).padding(.vertical, -10)
                 }
                 .buttonStyle(.studio)
@@ -65,7 +65,7 @@ struct OnboardingPanel: View {
                 .accessibilityHint("Fills the app with made-up history. Clear it in Settings.")
             }
             if o.step == .muscles {
-                Text("Pick single muscles any time in Plan \u{203A} Program.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.7)).padding(.top, 18)
+                Text("Pick single muscles any time in Plan \u{203A} Program.").studio(13, 500).foregroundStyle(theme.dim).padding(.top, 18)
             }
             if o.step == .often, o.picked[.often] != nil { daysAside(theme).padding(.top, 26) }
         }
@@ -102,15 +102,15 @@ struct OnboardingPanel: View {
             Text("That is everything.").studio(27, 300, tracking: -0.4).foregroundStyle(theme.ink).padding(.top, 34)
             Text("And roughly what do you weigh?").studio(15, 500).foregroundStyle(theme.ink).padding(.top, 26)
             HStack(spacing: 12) {
-                TextField(app.units.w, text: $weight).keyboardType(.decimalPad).font(Inter.font(16, 500)).frame(width: 90)
+                TextField("", text: $weight, prompt: Text(app.units.w).foregroundStyle(theme.dim)).keyboardType(.decimalPad).font(Inter.font(16, 500)).foregroundStyle(theme.ink).tint(theme.ink).frame(width: 90)
                     .padding(.horizontal, 12).frame(height: 40).overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.line))
-                Text("optional, for strength standards").studio(12.5, 500).foregroundStyle(theme.ink.opacity(0.7))
+                Text("optional, for strength standards").studio(12.5, 500).foregroundStyle(theme.dim)
             }
             .padding(.top, 10)
             PillButton(title: "Build my first week", theme: theme) { build() }.padding(.top, 26)
-            Text("You can change this plan later in Plan \u{203A} Program.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.75)).padding(.top, 14)
+            Text("You can change this plan later in Plan \u{203A} Program.").studio(13, 500).foregroundStyle(theme.dim).padding(.top, 14)
             if let r = result { Text(r).studio(13.5, 500).foregroundStyle(theme.ink).padding(.top, 10) }
-            Text("All of it changeable afterwards.").studio(13, 500).foregroundStyle(theme.ink.opacity(0.6)).padding(.top, 16)
+            Text("All of it changeable afterwards.").studio(13, 500).foregroundStyle(theme.dim).padding(.top, 16)
         }
     }
 

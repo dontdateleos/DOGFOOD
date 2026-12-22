@@ -36,6 +36,8 @@ the chat ends.
   and launch, volt #D8FA36 kept for the widget mark; the wordmark is cream on dark, set in Unbounded 800
   (launch screen only). Icon and launch art come from
   `tools/build-icon.mjs` and `tools/build-launch.mjs`. A side-by-side Swift build is "Uptempo β".
-- Look ("Studio"): White and Studio Black themes, Inter at thin weights, a colour band per tab, black pill
-  buttons, 22px side gutter. Short labels. Two colours only on the
+- Look ("Studio"): White and Studio Black themes, Inter at thin weights, a colour band per tab (`Tab.band`), 22px
+  side gutter, short labels. White words and white pills on the band (`theme.on(tab)`), black pills on the
+  paper. Every tab's label, number, line and buttons sit at the same heights: use `BandHero` and `tabTop`
+  (BandTop.swift), never a one-off layout. No icons on the cards. Two colours only on the
   loud ones (New best, Fuel, Sleep, Session done, share card): `Theme.moment`.

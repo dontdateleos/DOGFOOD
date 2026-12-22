@@ -24,32 +24,31 @@ struct StudioSheetFrame<Content: View>: View {
         let theme = app.theme
         GeometryReader { geo in
             VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    if compact {
-                        Text(title).studio(22, 300, tracking: -0.44).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.7)
+                let on = theme.on(.train)
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack {
+                        if compact {
+                            Text(title).studio(22, 300, tracking: -0.44).foregroundStyle(on.ink).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        Spacer()
+                        CloseButton(theme: on, action: close)
                     }
-                    Spacer()
-                    CloseButton(theme: theme, action: close)
+                    // Full height, the button clears the status bar.
+                    .padding(.top, gap > 0 ? 22 : max(geo.safeAreaInsets.top, 50) + 8)
+                    if !compact {
+                        // Beside the close button on a card sheet, so it stops short of it.
+                        Text(title).studio(titleSize, 300, tracking: titleSize < 40 ? -1.5 : -1.2).foregroundStyle(on.ink).lineLimit(2).minimumScaleFactor(0.7)
+                            .padding(.trailing, gap > 0 ? 56 : 0)
+                            .sheetTitleRise().padding(.top, gap > 0 ? -38 : (titleSize < 40 ? 2 : 0))
+                    }
                 }
-                // Full height, the button clears the status bar.
-                .padding(.top, gap > 0 ? 22 : max(geo.safeAreaInsets.top, 50) + 8)
-                if !compact {
-                    Text(title).studio(titleSize, 300, tracking: titleSize < 40 ? -1.5 : -1.2).foregroundStyle(theme.ink).lineLimit(2).minimumScaleFactor(0.7)
-                        .sheetTitleRise().padding(.top, gap > 0 ? -38 : (titleSize < 40 ? 2 : 0))
-                }
-                Rule(theme: theme).padding(.top, titleSize < 40 ? 11 : 14).padding(.bottom, 10)
+                .bandTop(theme.band(.train), paper: theme.paper, foot: 12, fade: 20, bleed: gutter)
+                .padding(.bottom, 34)
                 content()
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, gutter).padding(.bottom, 22)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(alignment: .top) {
-                VStack(spacing: 0) {
-                    theme.band(.train).frame(height: (gap > 0 ? 90 : geo.safeAreaInsets.top + 90))
-                    LinearGradient(colors: [theme.band(.train), theme.band(.train).opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 70)
-                    Spacer(minLength: 0)
-                }
-            }
             .background(theme.paper)
             .padding(.top, gap)
         }
@@ -660,11 +659,13 @@ struct InjuryPlanSheet: View {
             Spacer(minLength: 0)
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text("Update your plan?".uppercased()).kicker().foregroundStyle(theme.ink)
+                    Text("Update your plan?".uppercased()).kicker().foregroundStyle(theme.on(.train).ink)
                     Spacer()
-                    CloseButton(theme: theme, action: close)
+                    CloseButton(theme: theme.on(.train), action: close)
                 }
                 .padding(.top, 9)
+                .bandTop(theme.band(.train), paper: theme.paper, foot: 6, fade: 18, bleed: gutter)
+                .padding(.bottom, 20)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         Text(offer.text).studio(15, 500).foregroundStyle(theme.ink).padding(.top, 8).padding(.bottom, 12)
@@ -697,13 +698,6 @@ struct InjuryPlanSheet: View {
                 }
             }
             .padding(.horizontal, gutter)
-            .background(alignment: .top) {
-                VStack(spacing: 0) {
-                    theme.band(.train).frame(height: 36)
-                    LinearGradient(colors: [theme.band(.train), theme.band(.train).opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 30)
-                    Spacer(minLength: 0)
-                }
-            }
             .background(theme.paper)
             .overlay(alignment: .top) { Rectangle().fill(theme.ink).frame(height: 1) }
         }

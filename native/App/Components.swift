@@ -119,14 +119,16 @@ struct PillButton: View {
     let title: String
     let theme: Theme
     var size: PillSize = .standard
+    /// The side padding: less where three share a row.
+    var pad: CGFloat = 22
     let action: () -> Void
     private var maxWidth: CGFloat? { size.fullWidth ? .infinity : nil }
     var body: some View {
         Button(action: action) {
             Text(title.uppercased())
                 .studio(size.textSize, 500, tracking: size.tracking)
-                .foregroundStyle(theme.paper)
-                .padding(.horizontal, 22)
+                .foregroundStyle(theme.paper).lineLimit(1)
+                .padding(.horizontal, pad)
                 .frame(maxWidth: maxWidth)
                 .frame(height: size.height)
                 .background(Capsule().fill(theme.ink))

@@ -910,3 +910,4 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   stacked (History), the share card as a poster (SessionCards.swift, SessionCardViews.swift). The
   tap check failed once because the morning Sleep
   screen opened over its taps; moments now stay out of -PMSample runs.
+- 2026-12-22: One layout for every tab's top (owner's pick, "way way better"): label, number, line and buttons at the same heights on all five tabs and their other views (BandTop.swift: `BandHero`, `tabTop`). New band colours (D739EE, E95428, 3F8CF6, 0E8F4F, 7D17F5) with white words on them (`theme.on`), the colour short with a quick fade, everything else on the paper. Fuel leads with calories, Plan with the block's sessions. Week cards centred. Pages and sheets with a coloured top follow. Not on TestFlight.

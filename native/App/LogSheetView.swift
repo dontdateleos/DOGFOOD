@@ -76,7 +76,9 @@ struct LogSheetView: View {
                     ScrollViewReader { proxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
-                            head(s, theme)
+                            head(s, theme.on(.train))
+                                .bandTop(theme.band(.train), paper: theme.paper, inset: geo.safeAreaInsets.top)
+                                .padding(.bottom, 20)
                             if runLog != nil, let b = Binding($runLog) {
                                 Rule(theme: theme).padding(.horizontal, gutter).padding(.top, 22)
                                 RunLogPanel(theme: theme, log: b)
@@ -99,10 +101,6 @@ struct LogSheetView: View {
                         // Never wider than the screen, whatever a row asks for: the ticks sit at the right edge.
                         .frame(width: geo.size.width, alignment: .leading)
                         .padding(.top, geo.safeAreaInsets.top)
-                        .background(alignment: .top) {
-                            BandBackground(color: theme.band(.train), paper: theme.paper,
-                                           solidEnd: geo.safeAreaInsets.top + 70, fadeEnd: geo.safeAreaInsets.top + 140)
-                        }
                     }
                     .scrollIndicators(.hidden)
                     .scrollDismissesKeyboard(.interactively)
@@ -428,7 +426,7 @@ struct LogSheetView: View {
         let labels: [String] = list.map { $0.1 }
         let selected: Int = list.firstIndex { $0.0 == app.logStage } ?? 0
         return VStack(alignment: .leading, spacing: 0) {
-            UnderlineTabs(theme: theme, tab: .train, labels: labels, selected: selected) { i in app.logStage = list[i].0 }
+            UnderlineTabs(theme: theme, labels: labels, selected: selected) { i in app.logStage = list[i].0 }
                 .padding(.top, 8)
             Rule(theme: theme)
         }

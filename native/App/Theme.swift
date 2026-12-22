@@ -7,34 +7,43 @@ enum StudioMode: String { case white, black }
 
 struct Theme: Equatable {
     var mode: StudioMode
+    /// The band this copy of the theme draws on (`on`): words are white (cream in Black) and a
+    /// filled pill is white with words in the band's colour. Nil on the paper.
+    var ground: Color? = nil
+
+    /// The same theme for what sits on a band.
+    func on(_ band: Color) -> Theme { var t = self; t.ground = band; return t }
+    func on(_ tab: Tab) -> Theme { on(tab.band) }
 
     // tokens.themes.<mode>.vars
-    var paper: Color { mode == .white ? Color(hex: 0xE9E7E2) : Color(hex: 0x0B0B0B) }
-    var ink: Color { mode == .white ? Color(hex: 0x111111) : Color(hex: 0xEFEDE8) }
-    /// --st-line: ink at 34%.
-    var line: Color { ink.opacity(0.34) }
-    /// --st-dim: ink at 62%.
-    var dim: Color { ink.opacity(0.62) }
+    var paper: Color {
+        if let g = ground { return mode == .white ? g.mixed(with: Color(hex: 0x111111), amount: 0.12) : g.mixed(with: Color(hex: 0x0B0B0B), amount: 0.7) }
+        return mode == .white ? Color(hex: 0xE9E7E2) : Color(hex: 0x0B0B0B)
+    }
+    var ink: Color { mode == .black ? Color(hex: 0xEFEDE8) : ground != nil ? Color.white : Color(hex: 0x111111) }
+    /// --st-line: ink at 34% (stronger on a band).
+    var line: Color { ink.opacity(ground != nil ? 0.6 : 0.34) }
+    /// --st-dim: ink at 62% (nearly full on a band, so small words read).
+    var dim: Color { ink.opacity(ground != nil ? 0.92 : 0.62) }
     /// The tab bar's top rule.
     var navLine: Color { mode == .white ? Color.black.opacity(0.12) : Color(hex: 0x2D2D2D) }
     /// A number box on a set row (kg, reps).
     var field: Color { ink.opacity(0.08) }
-    /// The settings button: dark in both themes.
-    var gear: Color { Color(hex: 0x111111) }
+    /// The settings button: white on the band in White, dark in Black; its glyph the other way.
+    var gear: Color { mode == .white && ground != nil ? Color.white : Color(hex: 0x111111) }
+    var gearGlyph: Color { mode == .white && ground != nil ? paper : Color.white }
     /// The one red: errors, a delete that is armed, a change for the worse, the Low band.
     var bad: Color { Color(hex: 0xE5322D) }
 
     /// A tab's band as the page shows it: full in White, 30% over the paper in Black.
     func band(_ tab: Tab) -> Color { mode == .white ? tab.band : tab.band.mixed(with: Color(hex: 0x0B0B0B), amount: 0.7) }
     /// Words in the tab's colour (the active tab's name, Today, the session's title in Black).
-    func accent(_ tab: Tab) -> Color { mode == .white ? tab.band.mixed(with: Color(hex: 0x111111), amount: 0.55) : tab.band }
+    func accent(_ tab: Tab) -> Color { mode == .white ? tab.band.mixed(with: Color(hex: 0x111111), amount: 0.55) : tab.band.mixed(with: Color(hex: 0xEFEDE8), amount: 0.35) }
     /// A bar that is not the current one, on a band or the paper: strong enough to read on a bright
     /// band in White and on the darkened band in Black.
     var barMuted: Color { ink.opacity(0.5) }
-    /// How strong a quiet caps label is: stronger in White, where it often sits on a bright band.
-    var labelOpacity: Double { mode == .white ? 0.85 : 0.62 }
-    /// The big title or number on the band: ink in White, the band colour in Black.
-    func title(_ tab: Tab) -> Color { mode == .white ? ink : tab.band }
+    /// How strong a quiet caps label is.
+    var labelOpacity: Double { ground != nil ? 1 : mode == .white ? 0.85 : 0.62 }
 
     /// A session card (the week's, the stack in History): the one that matters now in ink, the rest plain tiles.
     func card(lead: Bool) -> (ground: Color, words: Color) {
@@ -42,7 +51,7 @@ struct Theme: Equatable {
     }
     /// The only two-colour screens: the full-screen moments, Session done and the share card: a bright ground with a strong second colour; Black swaps the two.
     func moment(_ tab: Tab) -> (ground: Color, words: Color) {
-        let strong: Color = tab == .fuel ? Color(hex: 0x5A0FC0) : tab == .recover ? Color(hex: 0x1A1FD6) : Color(hex: 0x2A12C8)
+        let strong: Color = tab == .fuel ? Color(hex: 0x36077A) : tab == .recover ? Color(hex: 0x0C1080) : Color(hex: 0x1E0A86)
         return mode == .white ? (tab.band, strong) : (strong, tab.band)
     }
 }
@@ -54,14 +63,14 @@ enum Tab: String, CaseIterable, Identifiable {
     var label: String { ["train": "Train", "fuel": "Fuel", "recover": "Recover", "build": "Plan", "track": "Progress"][rawValue]! }
     /// "01 — Train": the mark at the top of each tab.
     var mark: String { String(format: "%02d", Tab.allCases.firstIndex(of: self)! + 1) + " \u{2014} " + label }
-    /// tokens.tabs.<tab>.band
+    /// The five colours: strong enough for white words (Plan a deep green for that reason).
     var band: Color {
         switch self {
-        case .train: return Color(hex: 0xFF5C8A)
-        case .fuel: return Color(hex: 0xFF8A00)
-        case .recover: return Color(hex: 0x3EC6FF)
-        case .build: return Color(hex: 0x7BE04A)
-        case .track: return Color(hex: 0xB26BFF)
+        case .train: return Color(hex: 0xD739EE)
+        case .fuel: return Color(hex: 0xE95428)
+        case .recover: return Color(hex: 0x3F8CF6)
+        case .build: return Color(hex: 0x0E8F4F)
+        case .track: return Color(hex: 0x7D17F5)
         }
     }
 }

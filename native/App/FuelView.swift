@@ -10,18 +10,23 @@ struct FuelView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.tabPeek) private var peek
     let topInset: CGFloat
-    @State private var week = false
+    /// -PMScreen fuelweek: the week.
+    @State private var week = UserDefaults.standard.string(forKey: "PMScreen") == "fuelweek"
     @State private var more = false
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme, on = theme.on(.fuel)
         let s = app.fuelModel(peek: peek)
         let hydra = app.fuelChip == 1
         let chip = Binding(get: { app.fuelChip }, set: { app.fuelChip = $0 })
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                TabHeader(theme: theme, tab: .fuel, dateLine: "")
-                PillarTop(theme: theme, tab: .fuel, chips: ["Nutrition", "Hydration"], chip: chip, week: $week).rise(0)
+                VStack(alignment: .leading, spacing: 0) {
+                    TabHeader(theme: on, tab: .fuel)
+                    PillarTop(theme: on, chips: ["Nutrition", "Hydration"], chip: chip, week: $week).rise(0)
+                    hero(s, hydra, on).rise(1)
+                }
+                .tabTop(theme, .fuel, inset: topInset)
                 if week {
                     VStack(spacing: 36) {
                         ForEach(s.weekBars.filter { hydra ? $0.title == "Water" : $0.title != "Water" }, id: \.title) { b in
@@ -29,30 +34,15 @@ struct FuelView: View {
                                      line: b.target, text: b.text, today: b.values.count - 1)
                         }
                     }
-                    .padding(.horizontal, gutter).padding(.top, 36).rise(1)
+                    .padding(.horizontal, gutter).padding(.top, BandMetrics.gap).rise(1)
                 } else {
-                    let ins = s.insight(hydration: hydra)
-                    InsightLine(text: ins.text, mark: ins.band, theme: theme)
-                        .padding(.horizontal, gutter).padding(.top, 36).heroIntro(0).rise(1)
-                    // No horizontal scroll here (it would fight the tab swipe): chips past the width shrink.
-                    HStack(spacing: 8) {
-                        PillButton(title: hydra ? "Add water" : "Log meal", theme: theme) { app.sheet = hydra ? .water : .meal }
-                            .fixedSize().layoutPriority(1)
-                        ForEach(quick(hydra), id: \.label) { q in QuickChip(label: q.label, theme: theme, action: q.tap) }
-                    }
-                    .padding(.horizontal, gutter).frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, 34).heroIntro(1).rise(1)
-                    figure(label: hydra ? s.waterTitle : "Calories", big: hydra ? s.waterDrunk : s.calories,
-                           of: hydra ? nil : s.calorieTarget, fraction: hydra ? s.waterFraction : s.calorieFraction,
-                           sub: hydra ? nil : s.calorieSub, theme: theme)
-                        .padding(.horizontal, gutter).padding(.top, 46).rise(2)
                     // Your own target under the safe floor: the warning under it.
                     if !hydra, let w = s.floorNote {
                         Text(w).studio(13, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true)
-                            .calloutRule(theme).padding(.horizontal, gutter).padding(.top, 12)
+                            .calloutRule(theme).padding(.horizontal, gutter).padding(.top, BandMetrics.gap)
                     }
                     if !hydra {
-                        macroBar("Protein", s.protein, s.proteinTarget, s.proteinFraction, theme).padding(.horizontal, gutter).padding(.top, 20).rise(3)
+                        macroBar("Protein", s.protein, s.proteinTarget, s.proteinFraction, theme).padding(.horizontal, gutter).padding(.top, s.floorNote != nil ? 24 : BandMetrics.gap - 6).rise(3)
                         macroBar("Carbs", s.carbs, s.carbsTarget, s.carbsFraction, theme).padding(.horizontal, gutter).padding(.top, 16).rise(3)
                     }
                     VStack(spacing: 0) {
@@ -60,15 +50,12 @@ struct FuelView: View {
                             PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value, action: rowAction(r.key))
                         }
                     }
-                    .padding(.horizontal, gutter).padding(.top, 20).rise(4)
+                    .padding(.horizontal, gutter).padding(.top, hydra ? BandMetrics.gap : 24).rise(4)
                     if more && !hydra { macroCard(s.macros, theme).padding(.horizontal, gutter + 4).padding(.top, 16) }
                 }
                 Spacer(minLength: 140)
             }
             .padding(.top, topInset)
-            .background(alignment: .top) {
-                BandBackground(color: theme.band(.fuel), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
-            }
         }
         .scrollIndicators(.hidden).contourScroll()
         // Pull down to read Apple Health now; the models follow the records it writes.
@@ -115,22 +102,17 @@ struct FuelView: View {
         .accessibilityLabel(Self.macrosSpoken(m))
     }
 
-    /// The label, the big number with the target beside it, the bar and what is left.
-    private func figure(label: String, big: String, of: String?, fraction: Double, sub: String?, theme: Theme) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(label.uppercased()).studio(11, 500, tracking: 1.32).lineBox(11).heroIntro(2)
-            HStack(alignment: .lastTextBaseline, spacing: 8) {
-                CountUp(text: big) { Text($0).studio(74.1, 300, tracking: -5.56).frame(height: 66.69) }
-                if let of { Text(of).studio(27.3, 300, tracking: -1.09).opacity(0.55) }
-            }
-            .padding(.leading, -3).padding(.top, 8).heroIntro(3)
-            bar(fraction, theme).padding(.top, 16)
-            if let sub { Text(sub).studio(12, 400).opacity(0.55).lineBox(12).padding(.top, 7) }
+    /// Calories (or water) on the band: the figure over the day's target, what is left and what that
+    /// means, then the big button with its one-tap chips. Week: the days' average, the same way.
+    private func hero(_ s: FuelScreen, _ hydra: Bool, _ theme: Theme) -> some View {
+        let h = week ? s.weekHero(hydration: hydra) : s.dayHero(hydration: hydra)
+        return BandHero(theme: theme, label: h.label, figure: h.figure, beside: h.beside, mark: h.band, line: h.line,
+                        spoken: Self.figureSpoken(label: h.label, big: h.figure, of: h.beside, sub: nil)) {
+            PillButton(title: hydra ? "Add water" : "Log meal", theme: theme) { app.sheet = hydra ? .water : .meal }
+                .fixedSize().layoutPriority(1)
+            // No horizontal scroll here (it would fight the tab swipe): chips past the width shrink.
+            ForEach(quick(hydra), id: \.label) { q in QuickChip(label: q.label, theme: theme, action: q.tap) }
         }
-        .foregroundStyle(theme.ink)
-        // "Calories, 1,840 of 2,600. 760 left": the final figure, not the count-up's.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Self.figureSpoken(label: label, big: big, of: of, sub: sub))
     }
 
     static func macrosSpoken(_ m: FuelScreen.Macros) -> String {
@@ -222,7 +204,7 @@ struct QuickChip: View {
             Text(label).studio(13, 500).lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(theme.ink)
                 .padding(.horizontal, pad).frame(maxWidth: maxW).frame(height: 42)
-                .overlay(Capsule().strokeBorder(theme.ink.opacity(0.6), lineWidth: 1))
+                .overlay(Capsule().strokeBorder(theme.ink.opacity(theme.ground != nil ? 1 : 0.6), lineWidth: 1))
                 .contentShape(Capsule())
         }
         .buttonStyle(.studioPill)

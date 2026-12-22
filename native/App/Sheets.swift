@@ -374,13 +374,12 @@ struct ChargeWhyView: View {
         let w = ChargeWhy(app.readings)
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Today\u{2019}s Charge").studio(30, 300, tracking: -1.5).foregroundStyle(theme.ink)
+                Text("Today\u{2019}s Charge").studio(30, 300, tracking: -1.5).foregroundStyle(theme.on(.recover).ink)
                 Spacer()
-                CloseButton(theme: theme) { app.sheet = nil }
+                CloseButton(theme: theme.on(.recover)) { app.sheet = nil }
             }
             .padding(.horizontal, gutter).frame(height: 80)
             .background(theme.band(.recover))
-            Rule(theme: theme)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ring(w, theme).frame(width: 192, height: 192).frame(maxWidth: .infinity).padding(.top, 36)
@@ -407,7 +406,7 @@ struct ChargeWhyView: View {
                     Spacer(minLength: 60)
                 }
                 .background(alignment: .top) {
-                    LinearGradient(colors: [theme.band(.recover), theme.paper], startPoint: .top, endPoint: .bottom).frame(height: 44)
+                    LinearGradient(colors: [theme.band(.recover), theme.paper], startPoint: .top, endPoint: .bottom).frame(height: 28)
                 }
             }
             .scrollIndicators(.hidden)
@@ -505,10 +504,13 @@ struct CheckInView: View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack { Spacer(); CloseButton(theme: theme) { close() } }
-                        .padding(.top, 14)
-                    Text("This morning").studio(30, 300, tracking: -1.5).foregroundStyle(theme.ink).padding(.top, 1)
-                    Rule(theme: theme).padding(.top, 9)
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack { Spacer(); CloseButton(theme: theme.on(.recover)) { close() } }
+                            .padding(.top, 14)
+                        Text("This morning").studio(30, 300, tracking: -1.5).foregroundStyle(theme.on(.recover).ink).padding(.top, 1)
+                    }
+                    .bandTop(theme.band(.recover), paper: theme.paper, inset: geo.safeAreaInsets.top, bleed: 22)
+                    .padding(.bottom, 20)
                     if let s = m.summary {
                         summary(s, theme).padding(.top, 25)
                             .task {
@@ -557,9 +559,6 @@ struct CheckInView: View {
                 }
                 .padding(.horizontal, 22)
                 .padding(.top, geo.safeAreaInsets.top)
-                .background(alignment: .top) {
-                    BandBackground(color: theme.band(.recover), paper: theme.paper, solidEnd: geo.safeAreaInsets.top + 100, fadeEnd: geo.safeAreaInsets.top + 125)
-                }
             }
             .scrollIndicators(.hidden)
             .ignoresSafeArea(edges: .top)

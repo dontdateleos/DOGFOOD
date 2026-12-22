@@ -171,20 +171,19 @@ struct SkillSheet: View {
                         Text(sheet.title).studio(30, 300, tracking: -1.5).lineLimit(1).minimumScaleFactor(0.7)
                         if !sheet.tier.isEmpty {
                             Text(sheet.tier).studio(30, 300, tracking: -1.5).padding(.horizontal, 10).lineBox(42)
-                                .overlay(Capsule().strokeBorder(theme.ink.opacity(0.34), lineWidth: 1))
+                                .overlay(Capsule().strokeBorder(theme.on(.build).line, lineWidth: 1))
                         }
                         Spacer(minLength: 8)
-                        CloseButton(theme: theme, action: close).accessibilityLabel("Close")
+                        CloseButton(theme: theme.on(.build), action: close).accessibilityLabel("Close")
                     }
-                    .foregroundStyle(theme.ink).padding(.horizontal, gutter).frame(height: 80)
+                    .foregroundStyle(theme.on(.build).ink).padding(.horizontal, gutter).frame(height: 80)
                     .background(theme.bandOf(Tab.build.band))
-                    Rule(theme: theme)
                     ScrollView {
                         content(theme).padding(.horizontal, gutter).padding(.bottom, 40)
                     }
                     .scrollIndicators(.hidden)
                     .background(alignment: .top) {
-                        LinearGradient(colors: [theme.bandOf(Tab.build.band), theme.paper], startPoint: .top, endPoint: .bottom).frame(height: 90)
+                        LinearGradient(colors: [theme.bandOf(Tab.build.band), theme.paper], startPoint: .top, endPoint: .bottom).frame(height: 28)
                     }
                 }
                 .frame(height: geo.size.height - 217 + geo.safeAreaInsets.bottom)

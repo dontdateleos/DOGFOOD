@@ -92,8 +92,9 @@ struct WeekCards: View {
                     }
                 }
                 .scrollTargetLayout()
-                .padding(.horizontal, max(gutter, (geo.size.width - 250) / 2))
             }
+            // As content margins, not padding: a card snaps to the middle, not to the row's edge.
+            .contentMargins(.horizontal, max(gutter, (geo.size.width - WeekCard.size.width) / 2), for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()

@@ -23,14 +23,11 @@ struct GuideView: View {
             let top = max(topInset, geo.safeAreaInsets.top)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if let a = area { page(g, g.page(a), theme) } else { list(g, theme) }
+                    if let a = area { page(g, g.page(a), theme, top) } else { list(g, theme, top) }
                     Spacer(minLength: 40)
                 }
                 .padding(.top, top)
                 .foregroundStyle(theme.ink)
-                .background(alignment: .top) {
-                    BandBackground(color: theme.band(.build), paper: theme.paper, solidEnd: top + 192, fadeEnd: top + 377)
-                }
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
@@ -45,22 +42,24 @@ struct GuideView: View {
     private func sep(_ theme: Theme) -> Color { theme.line }
 
     /// The pushed-page header every page has (BigPage): back, the mark, the big light title, a line under it.
-    private func head(_ title: String, _ sub: String?, _ theme: Theme, back: @escaping () -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+    private func head(_ title: String, _ sub: String?, _ page: Theme, _ inset: CGFloat, back: @escaping () -> Void) -> some View {
+        let theme = page.on(.build)
+        return VStack(alignment: .leading, spacing: 0) {
             BigPageTop(theme: theme, back: back)
             BigPageTitle(theme: theme, title: title)
             if let sub, !sub.isEmpty {
-                Text(sub).studio(14, 500).padding(.horizontal, gutter).padding(.top, 6).fixedSize(horizontal: false, vertical: true)
+                Text(sub).studio(14, 500).foregroundStyle(theme.ink).padding(.horizontal, gutter).padding(.top, 6).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.bottom, 12)
+        .bandTop(page.band(.build), paper: page.paper, inset: inset)
+        .padding(.bottom, 40)
     }
 
     // MARK: list
 
-    private func list(_ g: BodyGuide, _ theme: Theme) -> some View {
+    private func list(_ g: BodyGuide, _ theme: Theme, _ inset: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            head("Body guide", "Every muscle, and how to train it.", theme) { app.buildPage = nil }
+            head("Body guide", "Every muscle, and how to train it.", theme, inset) { app.buildPage = nil }
             HStack(spacing: 14) {
                 MagnifierIcon().stroke(theme.ink, style: StrokeStyle(lineWidth: 1.6, lineCap: .round)).frame(width: 16, height: 16)
                 TextField("", text: $query, prompt: Text("Search exercises").foregroundStyle(theme.ink))
@@ -146,9 +145,9 @@ struct GuideView: View {
 
     // MARK: one muscle
 
-    private func page(_ g: BodyGuide, _ p: BodyGuide.AreaPage, _ theme: Theme) -> some View {
+    private func page(_ g: BodyGuide, _ p: BodyGuide.AreaPage, _ theme: Theme, _ inset: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            head(p.title, p.subtitle, theme) { area = nil }
+            head(p.title, p.subtitle, theme, inset) { area = nil }
             Text("Sets a week are for the whole muscle, not each exercise. Tap an exercise for more.")
                 .studio(13, 500).opacity(0.75).fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, gutter).padding(.top, 14)

@@ -13,21 +13,25 @@ struct RecoverView: View {
     /// -PMScreen recoversleep: Sleep's chip; recovermore: Charge scrolled to what would help.
     private static let shot = UserDefaults.standard.string(forKey: "PMScreen")
     @State private var chip = RecoverView.shot == "recoversleep" ? 1 : 0
-    @State private var week = false
+    @State private var week = RecoverView.shot == "recoverweek"
 
     var body: some View {
-        let theme = app.theme
+        let theme = app.theme, on = theme.on(.recover)
         let s = app.recoverModel(peek: peek)
         let c = RecoverScreen.Chip.allCases[chip]
         GeometryReader { geo in
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    TabHeader(theme: theme, tab: .recover, dateLine: "")
-                    PillarTop(theme: theme, tab: .recover, chips: ["Charge", "Sleep"], chip: $chip, week: $week).rise(0)
+                    VStack(alignment: .leading, spacing: 0) {
+                        TabHeader(theme: on, tab: .recover)
+                        PillarTop(theme: on, chips: ["Charge", "Sleep"], chip: $chip, week: $week).rise(0)
+                        hero(s, c, on).rise(1)
+                    }
+                    .tabTop(theme, .recover, inset: topInset)
                     if week, let b = s.week(c) {
                         WeekBars(theme: theme, title: b.title, note: b.note, values: b.values, labels: b.labels, line: b.line, text: b.text, today: b.today)
-                            .padding(.horizontal, gutter).padding(.top, 26).rise(1)
+                            .padding(.horizontal, gutter).padding(.top, BandMetrics.gap).rise(1)
                         if let r = s.recap(c) {
                             VStack(alignment: .leading, spacing: 0) {
                                 ForEach(r.rows, id: \.key) { row in
@@ -45,7 +49,14 @@ struct RecoverView: View {
                             .padding(.horizontal, gutter).padding(.top, 18).rise(2)
                         }
                     } else {
-                        hero(s, c, theme).rise(1)
+                        let dial = c == .charge ? s.gauge : nil
+                        if let g = dial {
+                            // The ticks fill with the count-up.
+                            FreshTimeline(ms: Motion.gaugeMs) { k in gauge(g, on: Motion.gaugeTicks(g.on, atMs: k * Motion.gaugeMs), theme) }
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel("Charge gauge, \(Int(g.value.rounded())) of 100" + (g.normal.map { ", " + $0 } ?? ""))
+                                .padding(.horizontal, gutter).padding(.top, BandMetrics.gap).rise(2)
+                        }
                         VStack(spacing: 0) {
                             ForEach(s.rows(c, health: HealthReader.shared.connected), id: \.key) { r in
                                 // Tomorrow's Charge and sleep timing (and Sleep, from Charge) lead to Sleep's chip;
@@ -53,7 +64,7 @@ struct RecoverView: View {
                                 PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.value, action: rowAction(r.key, c))
                             }
                         }
-                        .padding(.horizontal, gutter).padding(.top, 44).rise(2)
+                        .padding(.horizontal, gutter).padding(.top, dial != nil ? 22 : BandMetrics.gap).rise(2)
                         if c == .charge { more(s, theme).rise(3) }
                     }
                     Spacer(minLength: 28)
@@ -61,9 +72,6 @@ struct RecoverView: View {
                 }
                 .frame(minHeight: geo.size.height - topInset, alignment: .top)
                 .padding(.top, topInset)
-                .background(alignment: .top) {
-                    BandBackground(color: theme.band(.recover), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
-                }
             }
             .overlay(alignment: .top) { StatusBarStrip(color: theme.band(.recover), height: topInset) }
             .scrollIndicators(.hidden).contourScroll()
@@ -86,26 +94,17 @@ struct RecoverView: View {
         }
     }
 
+    /// Charge or Sleep on the band; Week: its average, the same way.
     private func hero(_ s: RecoverScreen, _ c: RecoverScreen.Chip, _ theme: Theme) -> some View {
-        let h = s.hero(c, health: HealthReader.shared.connected)
-        return VStack(alignment: .leading, spacing: 0) {
-            // VoiceOver: "Charge, 72, Good" as one, the final figure (not the count-up's).
-            Text(h.title.uppercased()).studio(11, 500, tracking: 0.99).lineBox(10.45).foregroundStyle(theme.ink).heroIntro(0)
-                .accessibilityLabel([h.title, h.figure, h.band?.label].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", "))
-                .accessibilityAddTraits(.isHeader)
-            CountUp(text: h.figure) { Text($0).studio(80, 300, tracking: -6).fixedSize().frame(height: 72) }
-                .foregroundStyle(theme.title(.recover))
-                .padding(.leading, -4).padding(.top, 3.95).heroIntro(1)
-                .accessibilityHidden(true)
-            if c == .charge, let g = s.gauge {
-                // The ticks fill with the count-up.
-                FreshTimeline(ms: Motion.gaugeMs) { k in gauge(g, on: Motion.gaugeTicks(g.on, atMs: k * Motion.gaugeMs), theme) }.padding(.top, 22)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Charge gauge, \(Int(g.value.rounded())) of 100" + (g.normal.map { ", " + $0 } ?? ""))
-                InsightLine(text: s.insight(c, health: HealthReader.shared.connected), mark: h.band, theme: theme).frame(minHeight: 23.2).padding(.top, 24).heroIntro(2)
-            } else {
-                InsightLine(text: s.insight(c, health: HealthReader.shared.connected), mark: h.band, theme: theme).frame(minHeight: 23.2).padding(.top, 24).heroIntro(2)
-            }
+        let health = HealthReader.shared.connected
+        let h = s.hero(c, health: health), avg = week ? s.weekHero(c) : nil
+        let day = splitFigure(h.figure)
+        let shown: (String, String?) = (avg?.figure ?? day.figure, avg != nil ? avg?.beside : day.beside)
+        let isWords = !shown.0.contains { $0.isNumber }
+        return BandHero(theme: theme, label: avg?.label ?? h.title, figure: shown.0, beside: shown.1, words: isWords,
+                        mark: week ? nil : h.band, line: avg?.line ?? s.insight(c, health: health),
+                        // VoiceOver: "Charge, 72 / 100, Good" as one, the final figure (not the count-up's).
+                        spoken: avg == nil ? voice(h.title, h.figure, h.band?.label) : nil) {
             PillButton(title: h.button, theme: theme) {
                 switch h.button {
                 case "See why": app.sheet = .why
@@ -117,9 +116,7 @@ struct RecoverView: View {
                 default: break
                 }
             }
-            .padding(.top, 16).heroIntro(3)
         }
-        .padding(.horizontal, gutter).padding(.top, 26)
     }
 
     // MARK: what would help, today's session, the body (RecoverMore.swift)
@@ -224,6 +221,6 @@ extension RecoverView {
     func rowAction(_ key: String, _ c: RecoverScreen.Chip) -> (() -> Void)? {
         let toSleep: Bool = key == "tomorrow" || (key == "sleep" && c == .charge)
         guard toSleep else { return nil }
-        return { chip = 1; app.markFresh() }
+        return { chip = 1; week = false; app.markFresh() }
     }
 }

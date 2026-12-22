@@ -60,13 +60,10 @@ private struct TrackPageBody: View {
         let theme = app.theme
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                content(theme).environment(\.pageTab, bandTab)
+                content(theme).environment(\.pageTab, bandTab).environment(\.pageInset, topInset)
                 Spacer(minLength: 60)
             }
             .padding(.top, topInset)
-            .background(alignment: .top) {
-                BandBackground(color: theme.band(bandTab), paper: theme.paper, solidEnd: topInset + 192, fadeEnd: topInset + 377)
-            }
         }
         .overlay(alignment: .top) { StatusBarStrip(color: theme.band(bandTab), height: topInset) }
         .scrollIndicators(.hidden)
@@ -114,6 +111,8 @@ private struct TrackPageBody: View {
 /// the small line under it. (`size` is kept for the callers; BigPageTitle sizes by length.)
 struct PageHeader: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.pageTab) private var pageTab
+    @Environment(\.pageInset) private var inset
     let title: String
     let sub: String?
     var size: CGFloat = 46
@@ -121,10 +120,12 @@ struct PageHeader: View {
     var body: some View {
         let theme = app.theme
         VStack(alignment: .leading, spacing: 0) {
-            BigPageTop(theme: theme) { app.popTrack() }
-            BigPageTitle(theme: theme, title: title, subtitle: sub)
-                .padding(.bottom, 12)
+            BigPageTop(theme: theme.on(pageTab)) { app.popTrack() }
+            BigPageTitle(theme: theme.on(pageTab), title: title, subtitle: sub)
         }
+        .bandTop(theme.band(pageTab), paper: theme.paper, inset: inset)
+        // Clear of the fade: what follows is on the paper.
+        .padding(.bottom, 46)
     }
 }
 
@@ -142,6 +143,7 @@ struct OutlinePill: View {
     var armed = false
     /// The words and the edge in another colour (theme.bad for a destructive one).
     var tint: Color? = nil
+    var pad: CGFloat = 22
     let action: () -> Void
     private var edge: Color { tint ?? theme.ink }
     private var words: Color { armed ? theme.paper : edge }
@@ -149,8 +151,8 @@ struct OutlinePill: View {
     var body: some View {
         Button(action: action) {
             Text(title.uppercased()).studio(11, 500, tracking: 0.99)
-                .foregroundStyle(words)
-                .padding(.horizontal, 22).frame(height: 42)
+                .foregroundStyle(words).lineLimit(1)
+                .padding(.horizontal, pad).frame(height: 42)
                 .background(Capsule().fill(fill))
                 .overlay(Capsule().strokeBorder(edge, lineWidth: 1))
                 .contentShape(Capsule())
@@ -252,8 +254,8 @@ private struct MetricDetailPage: View {
             PageHeader(title: d.title, sub: nil, size: 54)
             // Weight: the weigh-in first (Plan's Weight opens this page), then the chart.
             if metric == .weight { WeighInForm().padding(.bottom, 18) }
-            DaySeg(theme: theme, tab: .track, week: weekly)
-                .padding(.horizontal, gutter).padding(.top, 14)
+            DaySeg(theme: theme, week: weekly)
+                .padding(.horizontal, gutter)
             VStack(alignment: .leading, spacing: 0) {
                 if let big = d.big {
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -261,7 +263,7 @@ private struct MetricDetailPage: View {
                         Text(big).studio(96, 300, tracking: -7.2).lineLimit(1).fixedSize()
                         if let u = d.unit { Text(u).studio(24, 400) }
                     }
-                    .foregroundStyle(theme.title(pageTab)).frame(height: 81).padding(.leading, -4)
+                    .foregroundStyle(theme.ink).frame(height: 81).padding(.leading, -4)
                     .accessibilityElement(children: .ignore).accessibilityLabel(big + (d.unit.map { " " + $0 } ?? ""))
                     HStack(spacing: 12) {
                         if let dl = d.delta {
@@ -529,7 +531,7 @@ private struct LiftPageView: View {
                         Text(l.unit).studio(22, 400).fixedSize()
                     }
                     .fixedSize()
-                    .foregroundStyle(theme.title(pageTab))
+                    .foregroundStyle(theme.ink)
                     if let c = l.chip {
                         Text(c.text).studio(12, 500).foregroundStyle(c.good ? theme.paper : theme.ink)
                             .padding(.horizontal, 9).frame(height: 25)
@@ -778,5 +780,14 @@ extension EnvironmentValues {
     var pageTab: Tab {
         get { self[PageTabKey.self] }
         set { self[PageTabKey.self] = newValue }
+    }
+}
+
+private struct PageInsetKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
+extension EnvironmentValues {
+    /// The status bar above a pushed Progress page, which its band covers.
+    var pageInset: CGFloat {
+        get { self[PageInsetKey.self] }
+        set { self[PageInsetKey.self] = newValue }
     }
 }

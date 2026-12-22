@@ -25,13 +25,13 @@ struct WheelPickerSheet: View {
         let theme = app.theme, w = request.wheel
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(w.title).studio(30, 300, tracking: -1.5).foregroundStyle(theme.ink).accessibilityAddTraits(.isHeader)
+                Text(w.title).studio(30, 300, tracking: -1.5).foregroundStyle(theme.on(.train).ink).accessibilityAddTraits(.isHeader)
                 Spacer()
-                CloseButton(theme: theme) { dismiss() }
+                CloseButton(theme: theme.on(.train)) { dismiss() }
             }
             .padding(.horizontal, gutter).padding(.top, 22).padding(.bottom, 14)
+            .bandTop(theme.band(.train), paper: theme.paper, foot: 0, fade: 24)
             .zIndex(1)
-            Rule(theme: theme)
             ZStack {
                 ScrollView(.vertical) {
                     LazyVStack(spacing: 0) {
@@ -79,13 +79,6 @@ struct WheelPickerSheet: View {
             }
             .padding(.horizontal, gutter).padding(.top, 36)
             Spacer(minLength: 0)
-        }
-        .background(alignment: .top) {
-            VStack(spacing: 0) {
-                theme.band(.train).frame(height: 78)
-                LinearGradient(colors: [theme.band(.train), theme.band(.train).opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 50)
-                Spacer(minLength: 0)
-            }
         }
         .background(theme.paper)
         .onAppear { sel = w.start(request.field) }

@@ -209,6 +209,28 @@ public struct FuelScreen {
 
     // MARK: Hydration, today
 
+    /// The figure on the band: today's, or the week's average.
+    public struct Hero: Equatable { public var label: String, figure: String, beside: String?, line: String, band: Band.Mark? }
+    /// Today: calories (or litres) over the target, what is left, then what the score says.
+    public func dayHero(hydration: Bool) -> Hero {
+        let say = status(hydration: hydration).p, mark = heroBand(hydration: hydration)
+        if hydration {
+            let left = targets.water - eff.water
+            let lead = left > 0 ? toFixed(left / 1000, 1) + " L left." : "Target met."
+            return Hero(label: "Water", figure: toFixed(eff.water / 1000, 1), beside: "/ " + toFixed(targets.water / 1000, 1) + " L", line: say.isEmpty ? lead : lead + " " + say, band: mark)
+        }
+        return Hero(label: "Calories", figure: calories, beside: calorieTarget, line: say.isEmpty ? calorieSub + "." : calorieSub + ". " + say, band: mark)
+    }
+    /// The last seven days: the average of the days logged over the average target.
+    public func weekHero(hydration: Bool) -> Hero {
+        let vals = week.map { hydration ? $0.water / 1000 : $0.cal }.filter { $0 > 0 }
+        let goal = weekTargets.map { hydration ? $0.water / 1000 : $0.cal }
+        let aim = goal.isEmpty ? (hydration ? targets.water / 1000 : targets.cal) : goal.reduce(0, +) / Double(goal.count)
+        let avg = vals.isEmpty ? nil : vals.reduce(0, +) / Double(vals.count)
+        func text(_ v: Double) -> String { hydration ? toFixed(v, 1) : groupedNumber(JS.round(v)) }
+        return Hero(label: (hydration ? "Water" : "Calories") + " \u{00B7} daily average", figure: avg.map(text) ?? "0", beside: "/ " + text(aim) + (hydration ? " L" : ""),
+                    line: vals.isEmpty ? "Fills in as you log." : "From \(vals.count) day\(vals.count == 1 ? "" : "s") logged of the last 7.", band: nil)
+    }
     public var waterTitle: String { "Water \u{00B7} target " + toFixed(targets.water / 1000, 1) + " L" }
     public var waterFraction: Double { min(1, eff.water / max(1, targets.water)) }
     public var waterDrunk: String { toFixed(eff.water / 1000, 1) + " L" }
