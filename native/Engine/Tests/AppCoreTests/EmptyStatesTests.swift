@@ -46,7 +46,7 @@ final class EmptyStatesTests: XCTestCase {
         XCTAssertEqual(rows.map(\.sub), ["From Apple Health each morning", "Needs a watch or ring worn to bed", "Fills in after a week \u{00B7} 0 of 7"])
         XCTAssertEqual(rows.map(\.value), ["", "", ""])
         XCTAssertEqual(s.rows(.sleep).first?.sub, "Fills in after 5 timed nights \u{00B7} 0 of 5")
-        XCTAssertEqual(s.rows(.sleep).last?.sub, "Fills in after 3 nights this week \u{00B7} 0 of 3")
+        XCTAssertEqual(s.rows(.sleep).first { $0.key == "balance" }?.sub, "Fills in after 3 nights this week \u{00B7} 0 of 3")
     }
 
     func testTimingAndBalanceCount() {
@@ -55,7 +55,7 @@ final class EmptyStatesTests: XCTestCase {
         XCTAssertEqual(RecoverScreen.timingRow(nil, nights: 2).sub, "Fills in after 5 timed nights \u{00B7} 2 of 5")
         let s = RecoverScreen(day: Self.day, records: r, content: RecoverFuelTests.content)
         XCTAssertEqual(s.rows(.sleep).first?.sub, "Fills in after 5 timed nights \u{00B7} 2 of 5")
-        XCTAssertEqual(s.rows(.sleep).last?.sub, "Fills in after 3 nights this week \u{00B7} 2 of 3")
+        XCTAssertEqual(s.rows(.sleep).first { $0.key == "balance" }?.sub, "Fills in after 3 nights this week \u{00B7} 2 of 3")
     }
 
     func testProgressWaitLines() {

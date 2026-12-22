@@ -56,7 +56,7 @@ final class RecoverFuelTests: XCTestCase {
         let h = s.hero(.charge)
         XCTAssertEqual(h.title, "Charge"); XCTAssertEqual(h.figure, "12 / 100"); XCTAssertEqual(h.button, "See why")
         XCTAssertEqual(h.band, Band.Mark(k: "low", label: "Low"))
-        XCTAssertEqual(s.gauge, RecoverScreen.Gauge(value: 12, on: 6, normal: "Your normal ~50", normalAt: 50))
+        XCTAssertEqual(s.gauge, RecoverScreen.Gauge(value: 12, on: 6, normal: "Your normal ~50", normalAt: 50, normalTick: 25))
         XCTAssertEqual(s.insight(.charge), "An easy session or rest.")
         XCTAssertEqual(s.rows(.charge), [
             .init(key: "sleep", icon: "moon", title: "Sleep score", sub: "7 h last night", value: "80"),
@@ -64,7 +64,7 @@ final class RecoverFuelTests: XCTestCase {
             .init(key: "tomorrow", icon: "moon", title: "Charge tomorrow", sub: "If you sleep 7 h 45, bed by 22:35", value: "~51")])
         XCTAssertEqual(s.writes.map(\.key), ["chargeWoke:2026-06-17", "settings:sleepNeed"])
         let w = s.week(.charge)!
-        XCTAssertEqual(w.note, "Average 19")
+        XCTAssertEqual(w.note, "Your normal 43 to 58")      // the range drawn behind the bars; the average is on the band
         XCTAssertEqual(w.text, ["29", "15", "12", "", "", "", ""])
         XCTAssertEqual(w.labels, ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"])
     }
@@ -73,9 +73,9 @@ final class RecoverFuelTests: XCTestCase {
         let s = RecoverScreen(day: Self.day, records: Self.records, content: Self.content)
         XCTAssertEqual(s.hero(.sleep).figure, "7 h")
         XCTAssertEqual(s.insight(.sleep), "A little under a full night.")
-        XCTAssertEqual(s.rows(.sleep).map(\.title), ["Sleep timing", "Tonight", "Your sleep need", "Training and sleep score"])
-        XCTAssertEqual(s.rows(.sleep).map(\.sub), ["Fills in after 5 timed nights \u{00B7} 1 of 5", "Bed by 22:35 for 7 h 45", "Still learning from your nights", "Training 126% of your usual week"])
-        XCTAssertEqual(s.rows(.sleep).last?.value, "91")
+        XCTAssertEqual(s.rows(.sleep).map(\.title), ["Sleep timing", "Tonight", "Your sleep need", "Training and sleep score", "Flying soon?"])
+        XCTAssertEqual(s.rows(.sleep).map(\.sub), ["Fills in after 5 timed nights \u{00B7} 1 of 5", "Bed by 22:35 for 7 h 45", "Still learning from your nights", "Training 126% of your usual week", "A sleep plan for the time change"])
+        XCTAssertEqual(s.rows(.sleep).first { $0.key == "balance" }?.value, "91")
         XCTAssertEqual(RecoverScreen.Chip.allCases, [.charge, .sleep])
         // The training streak moved to Train's Week.
         XCTAssertEqual(RecoverScreen.trainStreakLine(Self.records, Self.day), "No streak yet \u{00B7} 1 more session this week starts one")

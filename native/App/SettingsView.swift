@@ -57,6 +57,7 @@ struct SettingsView: View {
             case "units": units(s, theme)
             case "bodymetrics": bodyMetrics(theme)
             case "health": healthPage(theme)
+            case "cycle": cyclePage(theme)
             case "account": account(theme)
             case "push": choice(page, "How hard to push", SettingsScreen.goalProfiles.map { ($0.key, $0.label) }, s.goalProfile, theme) { v in
                 app.write([("settings:goalProfile", .string(v))]) }
@@ -231,6 +232,44 @@ struct SettingsView: View {
             }
             .padding(.horizontal, gutter).padding(.top, 48)
             .task { notifStatus = await Reminders.shared.permission(ask: false) }
+        }
+    }
+
+    // MARK: Your normal (CycleNormal): a baseline that follows the cycle, off unless turned on
+
+    private func cyclePage(_ theme: Theme) -> some View {
+        let r = app.records, on = CycleNormal.isOn(r)
+        return page("Your normal", theme) {
+            VStack(alignment: .leading, spacing: 0) {
+                Rule(theme: theme)
+                toggle(CycleNormal.title, CycleNormal.note, on, theme) { cycleTap(on) }
+                if let st = CycleNormal.status(r, today: app.day.today) {
+                    Text(st).studio(13.5, 500).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 10)
+                }
+                Rule(theme: theme).padding(.top, 22)
+                Text(CycleNormal.explain).studio(13.5, 400).lineSpacing(2).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 18)
+                if let c = CycleNormal.chart(r, today: app.day.today) { CycleChartView(theme: theme, chart: c).padding(.top, 30) }
+                Text(CycleNormal.privacy).studio(13.5, 400).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 22)
+            }
+            .padding(.horizontal, gutter).padding(.top, 48)
+        }
+    }
+
+    /// On: Apple Health is asked for cycle days (only now), then they are read. Off: the dates kept go.
+    private func cycleTap(_ on: Bool) {
+        if on {
+            app.write([CycleNormal.set(on: false, records: app.records)])
+            show("Your normal no longer follows your cycle")
+            return
+        }
+        // Never into sample data: there is no cycle of yours to read there.
+        guard !SampleData.isOn(app.records) else { show("Clear the sample data first"); return }
+        once {
+            let h = HealthReader.shared
+            guard await h.connectCycle() else { show(h.message ?? "Apple Health is not available on this device."); return }
+            app.write([CycleNormal.set(on: true, records: app.records)])
+            await h.readCycle(app)
+            show(CycleNormal.learned(app.records) ? "Your normal follows your cycle" : "On. Still learning your cycle")
         }
     }
 
@@ -869,5 +908,34 @@ extension SettingsView {
             }
             .padding(.horizontal, gutter).padding(.top, 48)
         }
+    }
+}
+
+/// Resting heart rate over four weeks as dots, on a band that steps with the cycle (CycleNormal.Chart).
+struct CycleChartView: View {
+    let theme: Theme
+    let chart: CycleNormal.Chart
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("RESTING HEART RATE \u{00B7} FOUR WEEKS").studio(11, 500, tracking: 1.32).foregroundStyle(theme.ink)
+            GeometryReader { geo in plot(geo.size.width, 96) }.frame(height: 96)
+            Text("The band is your normal, which moves with the cycle.").studio(13.5, 400).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(chart.spoken)
+    }
+
+    private func plot(_ w: CGFloat, _ h: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(Array(chart.bands.enumerated()), id: \.offset) { _, b in
+                Rectangle().fill(theme.ink.opacity(0.22))
+                    .frame(width: max(1, w * CGFloat(b.to - b.from)), height: max(4, h * CGFloat(b.hi - b.lo)))
+                    .offset(x: w * CGFloat(b.from), y: h * CGFloat(1 - b.hi))
+            }
+            ForEach(Array(chart.dots.enumerated()), id: \.offset) { _, d in
+                Circle().fill(theme.ink).frame(width: 5, height: 5).offset(x: w * CGFloat(d.x) - 2.5, y: h * CGFloat(1 - d.y) - 2.5)
+            }
+        }
+        .frame(width: w, height: h, alignment: .topLeading)
     }
 }

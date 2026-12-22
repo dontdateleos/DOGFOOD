@@ -10,13 +10,13 @@ struct RecoverView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.tabPeek) private var peek
     let topInset: CGFloat
-    /// -PMScreen recoversleep: Sleep's chip; recovermore: Charge scrolled to what would help.
+    /// -PMScreen recoversleep, sleepweek, flightplan, flightsheet: Sleep's chip; recovermore: Charge scrolled to what would help.
     private static let shot = UserDefaults.standard.string(forKey: "PMScreen")
-    @State private var chip = RecoverView.shot == "recoversleep" ? 1 : 0
+    @State private var chip = ["recoversleep", "sleepweek", "flightplan", "flightsheet"].contains(RecoverView.shot ?? "") ? 1 : 0
     /// Tonight's own reminder (kept outside the records): counted up when it changes, to draw again.
     @State private var bedTick = 0
     private var bedSet: String? { bedTick >= 0 ? Reminders.tonightSet(app.day.today) : nil }
-    @State private var week = RecoverView.shot == "recoverweek"
+    @State private var week = RecoverView.shot == "recoverweek" || RecoverView.shot == "sleepweek"
 
     var body: some View {
         let theme = app.theme, on = theme.on(.recover)
@@ -33,46 +33,8 @@ struct RecoverView: View {
                         hero(s, c, on).rise(1)
                     }
                     .tabTop(theme, .recover, inset: topInset)
-                    if week, let b = s.week(c) {
-                        WeekBars(theme: theme, tab: .recover, title: b.title, note: b.note, values: b.values, labels: b.labels, line: b.line, text: b.text, today: b.today,
-                                 // Tap a night to fix it.
-                                 open: c == .sleep ? { i in let d = app.day.weekDates; if i < d.count { app.sheet = .night(d[i]) } } : nil, openHint: "Changes this night")
-                            .padding(.horizontal, gutter).padding(.top, BandMetrics.gap).rise(1)
-                        if let r = s.recap(c) {
-                            VStack(alignment: .leading, spacing: 0) {
-                                ForEach(r.rows, id: \.key) { row in
-                                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                        Text(row.key).studio(14, 400).foregroundStyle(theme.dim)
-                                        Spacer()
-                                        Text(row.value).studio(14, 500).foregroundStyle(theme.ink).multilineTextAlignment(.trailing)
-                                    }
-                                    .padding(.vertical, 10)
-                                    .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
-                                    .accessibilityElement(children: .combine)
-                                }
-                                if let t = r.tip { Text(t).studio(14, 400).foregroundStyle(theme.ink).padding(.top, 10).fixedSize(horizontal: false, vertical: true) }
-                            }
-                            .padding(.horizontal, gutter).padding(.top, 18).rise(2)
-                        }
-                    } else {
-                        let dial = c == .charge ? s.gauge : nil
-                        if let g = dial {
-                            // The ticks fill with the count-up.
-                            FreshTimeline(ms: Motion.gaugeMs) { k in gauge(g, on: Motion.gaugeTicks(g.on, atMs: k * Motion.gaugeMs), theme) }
-                                .accessibilityElement(children: .ignore)
-                                .accessibilityLabel("Charge gauge, \(Int(g.value.rounded())) of 100" + (g.normal.map { ", " + $0 } ?? ""))
-                                .padding(.horizontal, gutter).padding(.top, BandMetrics.gap).rise(2)
-                        }
-                        VStack(spacing: 0) {
-                            ForEach(s.rows(c, health: HealthReader.shared.connected), id: \.key) { r in
-                                // Tomorrow's Charge and sleep timing (and Sleep, from Charge) lead to Sleep's chip;
-                                // the other rows only say something.
-                                PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.key == "bed" && bedSet != nil ? "Set for \(bedSet!)" : r.value, action: rowAction(r.key, c))
-                            }
-                        }
-                        .padding(.horizontal, gutter).padding(.top, dial != nil ? 22 : BandMetrics.gap).rise(2)
-                        if c == .charge { more(s, theme).rise(3) }
-                    }
+                    // Split out: one long body is slow for the compiler to check.
+                    if week, let b = s.week(c) { weekPart(s, c, b, theme) } else { todayPart(s, c, theme) }
                     Spacer(minLength: 28)
                     Colophon(theme: theme).padding(.bottom, 80)
                 }
@@ -98,6 +60,9 @@ struct RecoverView: View {
             guard !peek, let s = app.currentModel("recover", as: RecoverScreen.self) else { return }
             let w = s.writes.filter { app.records[$0.key] != $0.value }
             if !w.isEmpty { app.write(w.map { (key: $0.key, value: Optional($0.value)) }, quiet: true) }
+            // A flight plan that has run out (the day after you land) is taken away.
+            let gone = s.removes.filter { app.records[$0] != nil }
+            if !gone.isEmpty { app.write(gone.map { (key: $0, value: nil) }, quiet: true) }
         }
     }
 
@@ -116,6 +81,12 @@ struct RecoverView: View {
                 switch h.button {
                 case "See why": app.sheet = .why
                 case "Edit night": app.sheet = .checkin(editNight: true)
+                // A flight plan running: tonight's bedtime from the plan, through the usual reminder.
+                case "Remind me":
+                    if let bed = s.flight?.tonightBed {
+                        Task { app.showToast(await Reminders.shared.remindTonight(bed: bed, day: app.day)); bedTick += 1 }
+                    }
+                case "Change flight": app.sheet = .flight
                 case "Check in", "Done today": app.sheet = .checkin(editNight: false)
                 case "Connect":
                     // The Health permission sheet, then a first read.
@@ -124,6 +95,68 @@ struct RecoverView: View {
                 }
             }
         }
+    }
+
+    // MARK: under the band
+
+    /// Week: the bars, then the recap's rows and its one tip.
+    @ViewBuilder private func weekPart(_ s: RecoverScreen, _ c: RecoverScreen.Chip, _ b: RecoverScreen.Bars, _ theme: Theme) -> some View {
+        // Charge: your normal as a soft band (in place of the one line). Sleep: short nights as outlines.
+        let range: (lo: Double, hi: Double)? = weekBand(b)
+        WeekBars(theme: theme, tab: .recover, title: b.title, note: b.note, values: b.values, labels: b.labels, line: range == nil ? b.line : nil, text: b.text, today: b.today,
+                 // Tap a night to fix it.
+                 open: c == .sleep ? { i in let d = app.day.weekDates; if i < d.count { app.sheet = .night(d[i]) } } : nil, openHint: "Changes this night",
+                 band: range, hollow: b.hollow, spoken: b.spoken.isEmpty ? nil : b.spoken)
+            .padding(.horizontal, gutter).padding(.top, BandMetrics.gap).rise(1)
+        if let r = s.recap(c) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(r.rows, id: \.key) { row in
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(row.key).studio(14, 400).foregroundStyle(theme.dim)
+                        Spacer()
+                        Text(row.value).studio(14, 500).foregroundStyle(theme.ink).multilineTextAlignment(.trailing)
+                    }
+                    .padding(.vertical, 10)
+                    .overlay(alignment: .top) { Rectangle().fill(theme.line).frame(height: 1) }
+                    .accessibilityElement(children: .combine)
+                }
+                if let t = r.tip { Text(t).studio(14, 400).foregroundStyle(theme.ink).padding(.top, 10).fixedSize(horizontal: false, vertical: true) }
+            }
+            .padding(.horizontal, gutter).padding(.top, 18).rise(2)
+        }
+    }
+
+    /// Today: Charge's gauge or last night's bar, the rows, and under Charge what would help.
+    @ViewBuilder private func todayPart(_ s: RecoverScreen, _ c: RecoverScreen.Chip, _ theme: Theme) -> some View {
+        let dial = c == .charge ? s.gauge : nil
+        if let g = dial {
+            // The ticks fill with the count-up.
+            FreshTimeline(ms: Motion.gaugeMs) { k in gauge(g, on: Motion.gaugeTicks(g.on, atMs: k * Motion.gaugeMs), theme) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Charge gauge, \(Int(g.value.rounded())) of 100" + (g.normal.map { ", " + $0 } ?? ""))
+                .padding(.horizontal, gutter).padding(.top, BandMetrics.gap).rise(2)
+        }
+        // Sleep: last night as one bar, asleep to woke.
+        let bar = c == .sleep ? s.nightBar : nil
+        if let n = bar {
+            NightBarView(theme: theme, night: n) { app.sheet = .checkin(editNight: true) }
+                .padding(.horizontal, gutter).padding(.top, BandMetrics.gap).rise(2)
+        }
+        // A flight plan running: its nights, tonight's first.
+        let flying = c == .sleep ? s.flight : nil
+        if let f = flying {
+            FlightNightsView(theme: theme, plan: f)
+                .padding(.horizontal, gutter).padding(.top, bar != nil ? 26 : BandMetrics.gap).rise(2)
+        }
+        VStack(spacing: 0) {
+            ForEach(s.rows(c, health: HealthReader.shared.connected), id: \.key) { r in
+                // Tomorrow's Charge and sleep timing (and Sleep, from Charge) lead to Sleep's chip;
+                // the other rows only say something.
+                PillarRow(theme: theme, title: r.title, sub: r.sub, value: r.key == "bed" && bedSet != nil ? "Set for \(bedSet!)" : r.value, action: rowAction(r.key, c))
+            }
+        }
+        .padding(.horizontal, gutter).padding(.top, dial != nil || bar != nil || flying != nil ? 22 : BandMetrics.gap).rise(2)
+        if c == .charge { more(s, theme).rise(3) }
     }
 
     // MARK: what would help, today's session, the body (RecoverMore.swift)
@@ -197,21 +230,29 @@ struct RecoverView: View {
         }
     }
 
-    /// Fifty ticks, every fifth tall, ink up to the charge; 0, your normal and 100 under them.
+    /// Fifty ticks, every fifth tall and the one at your normal taller, ink up to the charge; 0, your normal and 100 under them.
     private func gauge(_ g: RecoverScreen.Gauge, on: Int, _ theme: Theme) -> some View {
         // 340 pt at the reference width; narrower phones (375) get the room there is.
         GeometryReader { geo in gaugeBody(g, on: on, width: min(340, geo.size.width), theme) }
-            .frame(height: 39.4)
+            .frame(height: 47.4)
     }
+    /// The week's soft band: your normal range, when it is known.
+    private func weekBand(_ b: RecoverScreen.Bars) -> (lo: Double, hi: Double)? {
+        guard let lo = b.bandLo, let hi = b.bandHi, hi > lo else { return nil }
+        return (lo, hi)
+    }
+    /// A tick's height: every fifth tall, and the one at your normal taller still.
+    private func tickHeight(_ i: Int, _ g: RecoverScreen.Gauge) -> CGFloat { i == g.normalTick ? 30 : (i + 1) % 5 == 0 ? 22 : 13 }
     private func gaugeBody(_ g: RecoverScreen.Gauge, on: Int, width: CGFloat, _ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .bottom, spacing: 0) {
                 ForEach(0..<50, id: \.self) { i in
                     if i > 0 { Spacer(minLength: 0) }
-                    Rectangle().fill(i < on ? theme.bar(.recover) : theme.ink).frame(width: 4.8, height: (i + 1) % 5 == 0 ? 22 : 13).opacity(i < on ? 1 : 0.22)
+                    // The tick at your normal stands taller and in full ink, whether Charge has reached it or not.
+                    Rectangle().fill(i < on ? theme.bar(.recover) : theme.ink).frame(width: 4.8, height: tickHeight(i, g)).opacity(i < on || i == g.normalTick ? 1 : 0.22)
                 }
             }
-            .frame(width: width, height: 22)
+            .frame(width: width, height: 30)
             ZStack(alignment: .topLeading) {
                 Text("0").offset(x: 0)
                 if let n = g.normal {
@@ -236,6 +277,7 @@ extension RecoverView {
             return {
                 Task { app.showToast(await Reminders.shared.remindTonight(bed: bed, day: app.day)); bedTick += 1 }
             }
+        case "flight": return { app.sheet = .flight }
         default: return nil
         }
     }

@@ -18,6 +18,9 @@ public struct Readings {
     public let chargeWokeWrite: Double?
     /// The night that value was worked out from, kept beside it: a corrected night works it out again.
     public let nightNow: String
+    /// The most today's naps can give back (Naps.room): how far this morning sat under the one a
+    /// full night would have given. Zero with no nap today.
+    public let napRoom: Double
 
     /// Every logged session (Readings.sessions), kept for a clock tick to reuse.
     private let allSessions: [Session]?
@@ -44,7 +47,7 @@ public struct Readings {
         self.sr = sr
         reusedWindow = reused
         nightNow = Self.night(records, day.today)
-        guard sr.available else { charge = nil; chargeWokeWrite = nil; allSessions = nil; return }
+        guard sr.available else { charge = nil; chargeWokeWrite = nil; allSessions = nil; napRoom = 0; return }
         let t = day.today
         let sessions = (reused ? prev?.allSessions : nil) ?? Readings.sessions(records)
         allSessions = sessions
@@ -72,11 +75,15 @@ public struct Readings {
         let conds = records.keys(prefix: "condresult:").compactMap { records.decode($0, as: Charge.CondResult.self) }
         let pillars = Pillars(day: day, records: records, content: content)
         let g = content.guess
+        // Naps (the app's own rule): a little back the same day, never past a full night's morning.
+        let naps = inp.ownRules ? Naps.on(t, records: records, timeZone: day.timeZone).filter(Charge.isNap) : []
+        let room = naps.isEmpty ? 0 : reused ? (prev?.napRoom ?? 0) : Naps.room(inp, today: t, shown: sr.shown)
+        napRoom = room
         // The web app also scaled every session's cost by how days with two sessions went. On simulated
         // people whose sessions cost half or twice the usual it gave the same answer, so the cost is not scaled.
         charge = Charge.compute(day: t, start: start, drainFactor: 1,
                                 sessions: sessions, bodyweight: inp.bodyweight, entry: entry, usualSteps: usual,
-                                nowMs: day.nowMs, nowHour: day.hour, extraParts: pillars.drains(),
+                                nowMs: day.nowMs, nowHour: day.hour, extraParts: pillars.drains() + Charge.napParts(naps, room: room),
                                 condResults: conds, condItems: content.condItems, hrRefs: sr.win.hrRefs,
                                 library: content.library, guessId: { g($0)?.exerciseId })
     }
@@ -117,6 +124,8 @@ public struct Readings {
             inp.blockLengths = (c.numbers("lengths") ?? []).map { Int($0) }
             if let e = c.object("early") { for m in e { if let n = m.value.lenientNumber { inp.blockEarly[m.key] = Int(n) } } }
         }
+        // Only when the person turned it on (Settings › Devices & recovery › Your normal).
+        inp.cycleStarts = CycleNormal.starts(records)
         inp.injurySeverities = injurySeverities(day: day, records: records)
         inp.weighIns = Pillars.weighIns(records)
         let conds = records.keys(prefix: "condresult:").compactMap { records.decode($0, as: Charge.CondResult.self) }
@@ -186,6 +195,18 @@ public struct Readings {
         guard v.count >= 7 else { return nil }
         let m = v.count >> 1
         return JS.round(v.count % 2 == 1 ? v[m] : (v[m - 1] + v[m]) / 2)
+    }
+
+    /// Your normal range: the middle half of the same mornings (the 25th to the 75th percentile).
+    public var normalRange: (lo: Double, hi: Double)? {
+        let from = Day.shift(day.today, -28)
+        let v = sr.shownSeries.filter { $0.key >= from && $0.key < day.today && $0.value.isFinite }.map(\.value).sorted()
+        guard v.count >= 7 else { return nil }
+        func at(_ q: Double) -> Double {
+            let x = q * Double(v.count - 1), i = Int(x.rounded(.down)), f = x - Double(i)
+            return i + 1 < v.count ? v[i] + (v[i + 1] - v[i]) * f : v[i]
+        }
+        return (JS.round(at(0.25)), JS.round(at(0.75)))
     }
 
     /// No score yet, or one still learning you (maturity under a half).

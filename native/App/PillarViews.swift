@@ -172,9 +172,15 @@ struct WeekBars: View {
     /// A tap on a day opens it (Fuel); without one, a tap says the number.
     var open: ((Int) -> Void)? = nil
     var openHint = "Opens the day"
+    /// A soft band behind the bars (Charge: your normal range).
+    var band: (lo: Double, hi: Double)? = nil
+    /// Bars drawn as outlines (Sleep: the short nights).
+    var hollow: [Bool] = []
+    /// The chart in a sentence, for VoiceOver.
+    var spoken: String? = nil
     @State private var barTip: Int? = nil
     var body: some View {
-        let top = max((values.compactMap { $0 }.max() ?? 0), line ?? 0, 1) * 1.15
+        let top = max((values.compactMap { $0 }.max() ?? 0), line ?? 0, band?.hi ?? 0, 1) * 1.15
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
                 Text(title.uppercased()).studio(11, 500, tracking: 1.32)
@@ -182,14 +188,20 @@ struct WeekBars: View {
                 Text(note).studio(12, 400).opacity(0.55)
             }
             .foregroundStyle(theme.ink)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken ?? voice(title, note))
             ZStack(alignment: .bottom) {
+                if let b = band, b.hi > b.lo {
+                    Rectangle().fill(theme.ink.opacity(0.1)).frame(height: CGFloat((b.hi - b.lo) / top) * 120)
+                        .padding(.bottom, CGFloat(b.lo / top) * 120).accessibilityHidden(true)
+                }
                 HStack(alignment: .bottom, spacing: 10) {
                     ForEach(values.indices, id: \.self) { i in
                         let v = values[i] ?? 0, h = max(v > 0 ? 2 : 0, CGFloat(v / top) * 120)
                         VStack(spacing: 4) {
                             Spacer(minLength: 0)
                             Text(text[i]).studio(9.5, 500).foregroundStyle(theme.ink).lineLimit(1).minimumScaleFactor(0.6)
-                            Rectangle().fill(theme.bar(tab)).opacity(i == today ? 1 : 0.6)
+                            WeekBar(color: theme.bar(tab), hollow: i < hollow.count && hollow[i]).opacity(i == today ? 1 : 0.6)
                                 .frame(height: h)
                                 .growBar(i, of: values.count)
                         }
@@ -214,6 +226,60 @@ struct WeekBars: View {
             .padding(.top, 6)
             .accessibilityHidden(true)
         }
+    }
+}
+
+/// One bar of the week: solid, or an outline (a short night).
+private struct WeekBar: View {
+    let color: Color
+    let hollow: Bool
+    var body: some View {
+        if hollow { Rectangle().strokeBorder(color, lineWidth: 1.5) } else { Rectangle().fill(color) }
+    }
+}
+
+/// Last night as one bar (RecoverScreen.NightBar): asleep to woke on a time axis, the times awake
+/// cut out, your usual bed and wake times as two marks. A tap opens the night to change it.
+struct NightBarView: View {
+    let theme: Theme
+    let night: RecoverScreen.NightBar
+    let edit: () -> Void
+    var body: some View {
+        Button(action: edit) {
+            VStack(alignment: .leading, spacing: 6) {
+                GeometryReader { geo in bar(geo.size.width) }.frame(height: 40)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(night.asleep).studio(12, 500)
+                    Spacer(minLength: 4)
+                    if let n = night.note { Text(n).studio(12, 400).opacity(0.6) }
+                    Spacer(minLength: 4)
+                    Text(night.woke).studio(12, 500)
+                }
+                if let u = night.usual { Text(u).studio(12, 400).opacity(0.6) }
+            }
+            .foregroundStyle(theme.ink)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.studio)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(night.spoken).accessibilityHint("Changes last night").accessibilityAddTraits(.isButton)
+    }
+
+    /// The axis as a faint track, the night on it, the gaps in paper, the usual times as marks
+    /// that stand a little above and below.
+    private func bar(_ w: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            Rectangle().fill(theme.ink.opacity(0.1)).frame(width: w, height: 28).offset(y: 6)
+            Rectangle().fill(theme.bar(.recover)).frame(width: max(2, w * CGFloat(night.to - night.from)), height: 28)
+                .offset(x: w * CGFloat(night.from), y: 6)
+            ForEach(Array(night.gaps.enumerated()), id: \.offset) { _, g in
+                Rectangle().fill(theme.paper).frame(width: max(2, w * CGFloat(g.to - g.from)), height: 28).offset(x: w * CGFloat(g.from), y: 6)
+            }
+            ForEach(Array([night.usualBed, night.usualWake].compactMap { $0 }.enumerated()), id: \.offset) { _, u in
+                Rectangle().fill(theme.ink).frame(width: 1.5, height: 40).offset(x: min(w - 1.5, max(0, w * CGFloat(u) - 0.75)))
+            }
+        }
+        .frame(width: w, height: 40, alignment: .topLeading)
     }
 }
 

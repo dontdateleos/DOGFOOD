@@ -316,10 +316,19 @@ final class AppModel {
             case "mealtype", "mealscan": tab = .fuel; sheet = .meal
             case "mealday": tab = .fuel; sheet = .mealOn(Day.shift(day.today, -1))
             case "fueltargets": tab = .fuel; sheet = .targets
-            case "recoversleep", "recovermore": tab = .recover
+            case "recovermore": tab = .recover
+            // Sleep with last night as one bar (made-up bed and wake times, AppCore RecoverDemo); its week.
+            case "recoversleep": tab = .recover; write(RecoverDemo.night(records: records, day: day), quiet: true)
+            case "sleepweek": tab = .recover; write(RecoverDemo.shortWeek(records: records, day: day), quiet: true)
+            // A nap after a short night: the Nap row on Charge, and See why with the nap and a run.
+            case "recovernap": tab = .recover; write(RecoverDemo.nap(records: records, day: day), quiet: true)
+            case "napwhy": tab = .recover; write(RecoverDemo.napAndRun(records: records, day: day), quiet: true); sheet = .why
             // Recover at the largest text size the app follows (RootType in Theme.swift).
             case "largetext": tab = .recover; largeTextDemo = true
             case "why": tab = .recover; sheet = .why
+            // Recover › Sleep › Flying soon?: the sheet with London typed in; then a plan running (made-up, RecoverDemo).
+            case "flightsheet": tab = .recover; write(RecoverDemo.night(records: records, day: day), quiet: true); sheet = .flight
+            case "flightplan": tab = .recover; write(RecoverDemo.flight(records: records, day: day), quiet: true)
             case "checkin": tab = .recover; sheet = .checkin(editNight: false)
             case "howto": tab = .train; sheet = .howTo("Back Squat")
             case "trainweek": tab = .train; trainWeek = true
@@ -345,6 +354,10 @@ final class AppModel {
             case "lasttime": logOpen = true; logStage = .lifts
             case "bodymetrics": tab = .build; settingsOpen = true; settingsPath = ["devices", "bodymetrics"]
             case "health": tab = .build; settingsOpen = true; settingsPath = ["devices", "health"]
+            // Settings › Devices & recovery › Your normal: Follow my cycle on, with made-up cycles (AppCore RecoverDemo).
+            case "cyclesetting":
+                tab = .build; settingsOpen = true; settingsPath = ["devices", "cycle"]
+                write(RecoverDemo.cycle(records: records, day: day), quiet: true)
             case "account": tab = .build; settingsOpen = true; settingsPath = ["backup", "account"]
             case "coach": tab = .build; settingsOpen = true; settingsPath = ["coach"]
             // The celebration rain on Train, seeded by the fixed clock as the web's is, held at

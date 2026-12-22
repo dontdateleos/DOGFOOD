@@ -8,7 +8,7 @@ import StoreCore
    button), and the taller ones in Recover's colour (See why: the charge sheet; This morning: the
    check-in). What they show and write comes from AppCore (WaterSheet, MealSheet, ChargeWhy,
    MorningCheckIn). */
-enum AppSheet: Equatable { case meal, water, targets, mealOn(String), waterOn(String), why, checkin(editNight: Bool), night(String), howTo(String) }
+enum AppSheet: Equatable { case meal, water, targets, mealOn(String), waterOn(String), why, checkin(editNight: Bool), night(String), howTo(String), flight }
 
 struct SheetHost: View {
     @Environment(AppModel.self) private var app
@@ -27,6 +27,8 @@ struct SheetHost: View {
             case .waterOn(let d): BottomSheet(title: "Water \u{00B7} " + MealSheet.dayTitle(d, today: app.day.today), theme: theme) { WaterSheetView(on: d) }
             case .targets: BottomSheet(title: "Your targets", theme: theme, tall: true) { TargetsSheetView() }
             case .why: ChargeWhyView()
+            // Recover › Sleep › Flying soon? (FlightViews.swift).
+            case .flight: BottomSheet(title: "Flying soon?", theme: theme, tall: true) { FlightSheetView() }
             case .checkin(let edit): CheckInView(editNight: edit)
             case .night(let d): CheckInView(editNight: true, date: d)
             case .howTo(let name): HowToSheet(name: name, swappable: true) { app.sheet = nil }
@@ -513,8 +515,9 @@ struct ChipFlow: Layout {
 
 // MARK: See why
 
-/// The charge sheet: Recover's band with the title, the ring with what is left and its band,
-/// what you woke with and each drain, then what pushes the number up and pulls it down.
+/// The charge sheet: Recover's band with the title, what is left with its band, the day as one
+/// bar (what is left, each thing that took some, the mark where you woke), the same as rows, then
+/// what pushed the morning's number up and pulled it down.
 struct ChargeWhyView: View {
     @Environment(AppModel.self) private var app
     var body: some View {
@@ -530,19 +533,22 @@ struct ChargeWhyView: View {
             .background(theme.band(.recover))
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    ring(w, theme).frame(width: 192, height: 192).frame(maxWidth: .infinity).padding(.top, 36)
+                    figure(w, theme).padding(.horizontal, gutter).padding(.top, 30)
+                    if let b = w.bar { WhyBar(theme: theme, bar: b).padding(.horizontal, gutter).padding(.top, 10) }
                     VStack(spacing: 0) {
-                        ForEach(w.rows, id: \.label) { r in
+                        ForEach(Array(w.rows.enumerated()), id: \.offset) { _, r in
                             HStack(spacing: 0) {
-                                DrainIcon(kind: r.icon).stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round)).frame(width: 15, height: 15).frame(width: 26)
+                                // The row's own part of the bar, in the same shade; "Woke with" is the bar's mark.
+                                WhySwatch(theme: theme, shade: r.shade, gain: r.value.hasPrefix("+")).frame(width: 14, alignment: .leading)
                                 Text(r.label).studio(13, 500).padding(.leading, 6)
                                 Spacer()
                                 Text(r.value).studio(13, 500)
                             }
                             .foregroundStyle(theme.ink).frame(height: 30)
+                            .accessibilityElement(children: .combine)
                         }
                     }
-                    .padding(.horizontal, gutter).padding(.top, 8)
+                    .padding(.horizontal, gutter).padding(.top, 12)
                     if w.hasWhy {
                         HStack(alignment: .top, spacing: 22) {
                             column("Pushing it up", w.up, theme)
@@ -563,18 +569,13 @@ struct ChargeWhyView: View {
         .background(theme.paper.ignoresSafeArea(edges: .bottom))
     }
 
-    private func ring(_ w: ChargeWhy, _ theme: Theme) -> some View {
-        ZStack {
-            Circle().stroke(theme.ink.opacity(0.2), lineWidth: 9)
-            Circle().trim(from: 0, to: (w.value ?? 0) / 100).stroke(theme.ink, style: StrokeStyle(lineWidth: 9))
-                .rotationEffect(.degrees(-90))
-            VStack(spacing: 4) {
-                Text(w.value.map(JS.str) ?? "\u{2013}").studio(56, 300, tracking: -1).foregroundStyle(theme.ink)
-                if let b = w.band { BandPill(mark: b, theme: theme, dot: true) }
-            }
-            .offset(y: 8)
+    /// What is left, large, with its band beside it.
+    private func figure(_ w: ChargeWhy, _ theme: Theme) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(w.value.map(JS.str) ?? "\u{2013}").studio(72, 300, tracking: -3).foregroundStyle(theme.ink)
+            if let b = w.band { BandPill(mark: b, theme: theme, dot: true) }
+            Spacer(minLength: 0)
         }
-        .padding(4.5)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(voice("Charge", w.value.map(JS.str) ?? "not yet", w.band?.label))
     }
@@ -603,26 +604,55 @@ struct ChargeWhyView: View {
     }
 }
 
-/// The small symbols beside the charge rows: sleep (z), a lift, a run, steps, a drain.
-struct DrainIcon: Shape {
-    let kind: String
-    func path(in r: CGRect) -> Path {
-        let s = r.width / 24
-        func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: r.minX + x * s, y: r.minY + y * s) }
-        var p = Path()
-        switch kind {
-        case "sleep":
-            p.move(to: pt(2, 20)); p.addLine(to: pt(7, 20)); p.move(to: pt(12, 20)); p.addLine(to: pt(20, 20))
-            p.move(to: pt(12, 14)); p.addLine(to: pt(20, 14)); p.move(to: pt(14, 3)); p.addLine(to: pt(19, 3)); p.addLine(to: pt(14, 9)); p.addLine(to: pt(19, 9))
-        case "strength":
-            p.move(to: pt(3, 12)); p.addLine(to: pt(21, 12)); p.move(to: pt(6, 8)); p.addLine(to: pt(6, 16)); p.move(to: pt(18, 8)); p.addLine(to: pt(18, 16))
-        case "run":
-            p.addEllipse(in: CGRect(origin: pt(13, 2), size: CGSize(width: 4 * s, height: 4 * s)))
-            p.move(to: pt(6, 21)); p.addLine(to: pt(10, 14)); p.addLine(to: pt(14, 16)); p.addLine(to: pt(16, 21)); p.move(to: pt(10, 14)); p.addLine(to: pt(12, 8)); p.addLine(to: pt(17, 11))
-        default:
-            p.move(to: pt(12, 3)); p.addLine(to: pt(12, 17)); p.move(to: pt(6, 12)); p.addLine(to: pt(12, 18)); p.addLine(to: pt(18, 12))
+/// How strong a part of the See why bar is drawn: each drain a step lighter, a nap in between.
+func whyShade(_ i: Int, gain: Bool) -> Double { gain ? 0.62 : [0.42, 0.3, 0.2, 0.13][max(0, i) % 4] }
+
+/// See why as one bar (ChargeWhy.Bar), 0 to 100: what is left solid, a nap's points, then each
+/// thing that took some, a step lighter each, up to the mark at what you woke with.
+struct WhyBar: View {
+    let theme: Theme
+    let bar: ChargeWhy.Bar
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            GeometryReader { geo in
+                Text("Woke with \(JS.str(bar.woke))").studio(12, 500).foregroundStyle(theme.ink).fixedSize()
+                    .frame(width: 140, alignment: bar.woke > 60 ? .trailing : .leading)
+                    .offset(x: bar.woke > 60 ? geo.size.width * CGFloat(bar.woke / 100) - 140 : geo.size.width * CGFloat(bar.woke / 100))
+            }
+            .frame(height: 15)
+            GeometryReader { geo in parts(geo.size.width) }.frame(height: 42)
+            Text("Now \(JS.str(bar.now))").studio(12, 500).foregroundStyle(theme.ink)
         }
-        return p
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(bar.spoken)
+    }
+
+    private func parts(_ w: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            Rectangle().strokeBorder(theme.ink.opacity(0.3), lineWidth: 1).frame(width: w, height: 34).offset(y: 4)
+            ForEach(Array(bar.segs.enumerated()), id: \.offset) { _, g in
+                // A hair of paper between the parts.
+                Rectangle().fill(theme.bar(.recover)).opacity(g.kind == .left ? 1 : whyShade(g.shade, gain: g.kind == .gain))
+                    .frame(width: max(0, w * CGFloat((g.to - g.from) / 100) - (g.kind == .left ? 0 : 1)), height: 34)
+                    .offset(x: w * CGFloat(g.from / 100) + (g.kind == .left ? 0 : 1), y: 4)
+            }
+            Rectangle().fill(theme.ink).frame(width: 2, height: 42).offset(x: min(w - 2, max(0, w * CGFloat(bar.woke / 100) - 1)))
+        }
+        .frame(width: w, height: 42, alignment: .topLeading)
+    }
+}
+
+/// The square beside a See why row, in its part's shade; the mark for "Woke with".
+struct WhySwatch: View {
+    let theme: Theme
+    let shade: Int?
+    let gain: Bool
+    var body: some View {
+        if let i = shade {
+            Rectangle().fill(theme.bar(.recover)).opacity(whyShade(i, gain: gain)).frame(width: 10, height: 10)
+        } else {
+            Rectangle().fill(theme.ink).frame(width: 2, height: 14).padding(.leading, 4)
+        }
     }
 }
 

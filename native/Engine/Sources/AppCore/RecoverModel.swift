@@ -21,8 +21,16 @@ public struct RecoverScreen {
         /// "Your normal ~50" and where it sits along the line (26 to 74%).
         public var normal: String?
         public var normalAt: Double
+        /// The tick that stands taller: where your normal is (of fifty).
+        public var normalTick: Int? = nil
     }
-    public struct Bars: Equatable { public var title: String, note: String, values: [Double?], labels: [String], line: Double?, lineLabel: String, text: [String], today: Int? }
+    public struct Bars: Equatable { public var title: String, note: String, values: [Double?], labels: [String], line: Double?, lineLabel: String, text: [String], today: Int?
+        /// Charge: your normal range, drawn as a soft band behind the bars.
+        public var bandLo: Double? = nil, bandHi: Double? = nil
+        /// Sleep: the nights over half an hour short of your need, drawn as outlines.
+        public var hollow: [Bool] = []
+        /// The week in a sentence, for VoiceOver.
+        public var spoken = "" }
 
     public let readings: Readings
     public let pillars: Pillars.Scores
@@ -41,8 +49,13 @@ public struct RecoverScreen {
     public let timing: Timing?
     public let session: Session?
     public let body: [BodyRow]
+    /// The sleep plan for a flight, while one is running (FlightPlan); your usual bedtime, which it moves.
+    public let flight: FlightPlan?
+    public let usualBed: String?
     /// Writes the app makes when it reads Recover: the morning Charge it kept, a newly learned sleep need.
     public let writes: [(key: String, value: JSONValue)]
+    /// Records to take away: a flight plan that has run out (the day after you land).
+    public let removes: [String]
 
     /// `readings`: the same day's readings of the same records, when already worked out.
     public init(day: AppDay, records: RecordBag, content: EngineContent, readings: Readings? = nil) {
@@ -80,6 +93,9 @@ public struct RecoverScreen {
         session = Self.session(records: recs, day: day, charge: ch, band: Band.of(ch, early: r0.early, target: false),
                                learned: r0.sr.available ? r0.sr.learned : nil, sessionDone: r0.sessionDone)
         body = Self.body(records: recs, day: day, muscleFatigue: drivers.contains { $0.k == "localFatigue" && $0.pts <= -1 })
+        usualBed = timing?.bed ?? np.bed
+        flight = FlightPlan.active(recs, day: day, usualBed: usualBed)
+        removes = FlightPlan.expired(recs, day: day) ? [FlightPlan.key] : []
     }
 
     // MARK: Charge
@@ -95,6 +111,10 @@ public struct RecoverScreen {
             let band = readings.sessionDone ? Band.Mark(k: "early", label: "Session done") : Band.of(charge, early: readings.early, target: false)
             return Hero(title: "Charge", figure: charge.map { "\(JS.str($0)) / 100" } ?? "Not set", button: charge != nil && (last > 0 || readings.sessionDone) ? "See why" : "Check in", band: band)
         case .sleep:
+            // A flight plan running: the time difference and tonight's reminder lead (last night is the bar below).
+            if let f = flight {
+                return Hero(title: f.label, figure: f.figure, button: f.tonightBed != nil && !SampleData.isOn(records) ? "Remind me" : "Change flight", band: nil)
+            }
             return Hero(title: "Sleep", figure: last > 0 ? hm(last) : "Not logged", button: last > 0 ? "Edit night" : "Check in",
                         band: Band.of(pillars.sleep, early: false, target: true))
         }
@@ -104,12 +124,14 @@ public struct RecoverScreen {
         guard let ch = charge else { return nil }
         let v = max(0, min(100, JS.round(ch)))
         let nm = readings.early ? nil : readings.normal
-        return Gauge(value: v, on: Int(floor(v / 2)), normal: nm.map { "Your normal ~\(JS.str($0))" }, normalAt: nm.map { min(74, max(26, $0)) } ?? 50)
+        return Gauge(value: v, on: Int(floor(v / 2)), normal: nm.map { "Your normal ~\(JS.str($0))" }, normalAt: nm.map { min(74, max(26, $0)) } ?? 50,
+                     normalTick: nm.map { max(0, min(49, Int(($0 / 2).rounded(.down)))) })
     }
 
     public func status(_ c: Chip, health: Bool = true) -> (t: String, p: String) {
         switch c {
         case .sleep:
+            if let f = flight { return ("", f.line) }
             if last == 0 { return ("", Self.sleepWaitLine(health: health)) }
             return ("", (Band.say("sleep", pillars.sleep)?.p ?? "") + (estimated ? " Estimated." : ""))
         case .charge:
@@ -118,10 +140,12 @@ public struct RecoverScreen {
                 let woke = readings.charge.map { JS.str($0.start) } ?? ""
                 return ("Woke with \(woke)", (plan.predSure ? plan.pred : nil).map { "Back to about \(JS.str($0)) by morning if you sleep \(hm(plan.need))." } ?? "It refills overnight.")
             }
-            if last == 0 { return ("", "Before last night\u{2019}s sleep, which isn\u{2019}t in yet.") }
-            if readings.early { return ("", "Still learning your normal.") }
-            if readings.shortOnSleep, let c = charge, c >= 45 { return ("", "Normal for you, but short on sleep.") }
-            return ("", Band.say("charge", charge)?.p ?? "")
+            // A nap today: what it gave back comes first.
+            let nap = Naps.gained(readings), up = nap > 0 ? "Up \(JS.str(nap)) since your nap" : ""
+            if last == 0 { return (up, "Before last night\u{2019}s sleep, which isn\u{2019}t in yet.") }
+            if readings.early { return (up, "Still learning your normal.") }
+            if readings.shortOnSleep, let c = charge, c >= 45 { return (up, "Normal for you, but short on sleep.") }
+            return (up, Band.say("charge", charge)?.p ?? "")
         }
     }
     /// The line under the figure (stIns): the status's halves as one sentence, with the band's pill.
@@ -142,16 +166,24 @@ public struct RecoverScreen {
                 out.append(Row(key: "rhr", icon: "heart", title: "Resting heart rate", sub: Self.rhrWait, value: ""))
             }
             out.append(Self.tomorrowRow(plan: plan, hm: hm))
+            // A nap today leads: it is what changed since the morning.
+            if let n = Naps.row(readings) { out.insert(n, at: 0) }
             return out
         case .sleep:
             var out: [Row] = [Self.timingRow(timing, nights: timing == nil ? Self.timedNights(records, day) : 0)]
-            if let bed = plan.bed { out.append(Row(key: "bed", icon: "moon", title: "Tonight", sub: "Bed by \(bed) for \(hm(plan.need))", value: SampleData.isOn(records) ? "" : "Remind me")) }
+            // With a flight plan running, tonight's bedtime is the plan's (one bedtime, not two).
+            if flight == nil, let bed = plan.bed { out.append(Row(key: "bed", icon: "moon", title: "Tonight", sub: "Bed by \(bed) for \(hm(plan.need))", value: SampleData.isOn(records) ? "" : "Remind me")) }
             // The sleep need everything here measures against (SleepNeed), and how sure it is.
             let settled = Pillars.sleepNeedWords(records).learning.isEmpty
             out.append(Row(key: "need", icon: "moon", title: "Your sleep need", sub: settled ? "Settled from your nights" : "Still learning from your nights", value: hm(plan.need)))
             let B = balance
             let sub = B.score != nil ? (B.acwr.map { "Training \(JS.str(JS.round($0 * 100)))% of your usual week" } ?? "Fills in after 3 sessions in 4 weeks") : Self.balanceWait(nights: B.nights)
             out.append(Row(key: "balance", icon: "scale", title: "Training and sleep score", sub: sub, value: B.score.map(JS.str) ?? ""))
+            if let f = flight {
+                out.append(Row(key: "flight", icon: "moon", title: "Flight plan", sub: "\(f.to) \u{00B7} leaving \(FlightPlan.dayName(f.stored.depart))", value: "Change"))
+            } else {
+                out.append(Row(key: "flight", icon: "moon", title: "Flying soon?", sub: "A sleep plan for the time change", value: "Plan"))
+            }
             return out
         }
     }
@@ -167,13 +199,24 @@ public struct RecoverScreen {
             let vals = dates.map { $0 > day.today ? nil : readings.chargeOn($0) }
             let cv = vals.compactMap { $0 }
             let avg = cv.isEmpty ? nil : JS.round(cv.reduce(0, +) / Double(cv.count))
-            return Bars(title: "Charge", note: avg.map { "Average \(JS.str($0))" } ?? "Each morning", values: vals, labels: weekLabels, line: readings.early ? 50 : readings.normal ?? 50, lineLabel: readings.early || readings.normal == nil ? "Halfway" : "Your normal",
-                        text: vals.map { v in v.flatMap { $0 > 0 ? JS.str(JS.round($0)) : nil } ?? "" }, today: todayIndex)
+            // Your normal as a range (the middle half of the last four weeks' mornings), once it is known.
+            let range = readings.early ? nil : readings.normalRange
+            let text = vals.map { v in v.flatMap { $0 > 0 ? JS.str(JS.round($0)) : nil } ?? "" }
+            let said = zip(weekLabels, text).filter { !$0.1.isEmpty }.map { "\($0.0) \($0.1)" }.joined(separator: ", ")
+            return Bars(title: "Charge", note: range.map { "Your normal \(JS.str($0.lo)) to \(JS.str($0.hi))" } ?? avg.map { "Average \(JS.str($0))" } ?? "Each morning",
+                        values: vals, labels: weekLabels, line: readings.early ? 50 : readings.normal ?? 50, lineLabel: readings.early || readings.normal == nil ? "Halfway" : "Your normal",
+                        text: text, today: todayIndex, bandLo: range?.lo, bandHi: range?.hi,
+                        spoken: said.isEmpty ? "Charge this week. Nothing yet." : "Charge this week. \(said)." + (range.map { " Your normal is \(JS.str($0.lo)) to \(JS.str($0.hi))." } ?? ""))
         case .sleep:
             let vals = dates.map { d -> Double? in d > day.today ? 0 : (records.object("entry:\(d)")?.number("durationHrs") ?? 0) }
             let lg = vals.compactMap { $0 }.filter { $0 > 0 }
-            return Bars(title: "Sleep", note: lg.isEmpty ? "Nothing logged this week" : "Average " + hm(lg.reduce(0, +) / Double(lg.count)), values: vals, labels: weekLabels,
-                        line: plan.need, lineLabel: hm(plan.need), text: vals.map { v in v.flatMap { $0 > 0 ? hmShort($0) : nil } ?? "" }, today: todayIndex)
+            // Long enough, or short: over half an hour under your need is short (as the count below has it).
+            let short = vals.map { v in (v ?? 0) > 0 && (v ?? 0) < plan.need - 0.5 }, enough = lg.count - short.filter { $0 }.count
+            let text = vals.map { v in v.flatMap { $0 > 0 ? hmShort($0) : nil } ?? "" }
+            let said = zip(zip(weekLabels, text), short).filter { !$0.0.1.isEmpty }.map { "\($0.0.0) \($0.0.1)\($0.1 ? ", short" : "")" }.joined(separator: "; ")
+            return Bars(title: "Sleep", note: lg.isEmpty ? "Nothing logged this week" : "\(enough) of \(lg.count) long enough", values: vals, labels: weekLabels,
+                        line: plan.need, lineLabel: hm(plan.need), text: text, today: todayIndex, hollow: short,
+                        spoken: lg.isEmpty ? "Sleep this week. Nothing logged." : "Sleep this week, against a need of \(hm(plan.need)). \(said).")
         }
     }
 

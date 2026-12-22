@@ -77,6 +77,31 @@ public enum Charge {
         runLoad(durationMin: s.durationMin, distanceKm: nil, runType: s.cardioEffort == "hard" ? "tempo" : nil, avgHR: s.avgHR, hrRefs: hrRefs)
     }
 
+    // MARK: naps
+
+    /// Daytime sleep of 20 to 90 minutes that ended before 6 pm gives a little back the same day.
+    public static let napMinMin = 20.0, napMaxMin = 90.0, napMinPerPoint = 6.0, napMaxPts = 8.0, napLatestHour = 18.0
+    /// A nap: when it ended (epoch ms, and the local hour as a fraction) and the minutes asleep.
+    public struct Nap: Equatable { public var endMs: Double; public var endHour: Double; public var minutes: Double
+        public init(endMs: Double, endHour: Double, minutes: Double) { self.endMs = endMs; self.endHour = endHour; self.minutes = minutes } }
+    /// Whether a daytime sleep counts as a nap at all.
+    public static func isNap(_ n: Nap) -> Bool { n.minutes >= napMinMin && n.minutes <= napMaxMin && n.endHour < napLatestHour }
+    /// What each nap gives back, in the order they ended: a point per six minutes, eight for the
+    /// day at most, and never more than `room`: how far this morning sat under the morning a
+    /// full night would have given (so a nap pays back a short night, never more than the night).
+    public static func napPoints(_ naps: [Nap], room: Double) -> [(nap: Nap, pts: Double)] {
+        var left = max(0, min(napMaxPts, JS.round(room)))
+        return naps.filter(isNap).sorted { $0.endMs < $1.endMs }.map { n in
+            let p = min(left, JS.round(n.minutes / napMinPerPoint))
+            left -= p
+            return (n, p)
+        }
+    }
+    /// The naps as parts of the day: points given back are negative spending.
+    public static func napParts(_ naps: [Nap], room: Double) -> [Part] {
+        napPoints(naps, room: room).filter { $0.pts > 0 }.map { Part(label: "nap", pts: -$0.pts, at: $0.nap.endMs, size: $0.nap.minutes) }
+    }
+
     /// - start: what you woke with (the readiness score shown, or the kept chargeWoke value).
     /// - nowMs / nowHour: the moment it is read (epoch ms, and local hours as a fraction).
     /// - usualSteps: steps on the 14 days before, where there were any.

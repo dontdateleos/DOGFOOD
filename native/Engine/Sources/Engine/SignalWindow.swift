@@ -191,6 +191,9 @@ public struct SignalInputs {
     /// or slow breathing is not strain; a very steady heart rate does not make one beat matter; small
     /// shifts in the strain check hold the score back less.
     public var ownRules = false
+    /// The first day of each period, oldest first: only filled when the person has turned on a
+    /// normal that follows the cycle (Cycle). Empty: one baseline, as before.
+    public var cycleStarts: [String] = []
     public var library: ExerciseLibrary
     public init(today: String, library: ExerciseLibrary) { self.today = today; self.library = library }
 }
@@ -250,6 +253,9 @@ public enum Signal {
     public static let debtDays = 14, debtDecay = 0.9, debtRepay = 0.5, debtHPerZ = 6.0, debtMaxZ = 0.5
     public static let runAreas = ["quads_knees", "hamstrings", "calves", "glutes", "ankles"]
     public static let e1rmRirCap = 4.0, e1rmMaxReps = 10.0
+
+    /// A time-zone difference in hours the short way round the world: 23 ahead is 1 behind.
+    public static func shortWay(_ hours: Double) -> Double { hours > 12 ? hours - 24 : hours < -12 ? hours + 24 : hours }
 
     // MARK: small statistics, as the app writes them
 
@@ -755,6 +761,8 @@ public enum Signal {
         let dates = (0..<span).map { Day.shift(asOf, -(span - 1 - $0)) }
         var entries: [SignalEntry?] = dates.map { d in inp.entries[d].map { var e = $0; e.date = d; return e } }
         if inp.ownRules { entries = oneDevice(entries) }
+        // A normal that follows the cycle: each half compared with the same half (off without start dates).
+        if inp.ownRules, let cycle = Cycle.model(inp.cycleStarts) { entries = Cycle.aligned(entries, dates: dates, cycle) }
         let n = dates.count
         let presentCount = entries.filter { $0 != nil }.count
         func pick(_ f: (SignalEntry) -> Double?) -> [Double?] { entries.map { $0.flatMap(f) } }
@@ -935,8 +943,7 @@ public enum Signal {
                 if inp.ownRules {
                     // The short way round. The clock moves about an hour a day after flying east,
                     // an hour and a half after flying west (Eastman and Burgess 2009).
-                    var by = (inp.tzLog[known[k]]! - inp.tzLog[known[k - 1]]!) / 60
-                    if by > 12 { by -= 24 } else if by < -12 { by += 24 }
+                    let by = shortWay((inp.tzLog[known[k]]! - inp.tzLog[known[k - 1]]!) / 60)
                     let days = Double(Day.between(known[k], d)), left = max(0, abs(by) - days * (by > 0 ? 1 : 1.5))
                     change = (d, left)
                 }
