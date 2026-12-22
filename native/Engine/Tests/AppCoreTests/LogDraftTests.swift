@@ -360,4 +360,52 @@ final class LogDraftTests: XCTestCase {
         for f in ["coachKg", "isTest", "prescription"] { XCTAssertNil(e[f], f) }
         XCTAssertEqual(HowTo(name: "Zercher Something Odd", content: content).cues, HowTo.anyLift.cues)
     }
+
+    /// Undo a swap: the sets ticked on the old lift come back, and its superset.
+    func testUndoASwap() {
+        var l = LogSheet(Self.today(Self.bag([Self.ex("Back Squat"), Self.ex("Bench Press")])))
+        l.lifts[0].sets[0].done = true
+        _ = l.toggleSuperset(lift: 0)
+        let was = l
+        let old = l.swapLift(0, to: "Leg Press")!
+        XCTAssertEqual(l.doneSets, 0)
+        l.unswap(old, at: 0)
+        XCTAssertEqual(l.lifts, was.lifts); XCTAssertEqual(l.pairs.mapValues(\.to), was.pairs.mapValues(\.to))
+    }
+    func testLockScreenLines() {
+        var l = LogSheet(Self.today(Self.bag([Self.ex("Back Squat", 2), Self.ex("Bench Press", 1), Self.ex("Plank", 1, 20, 40)])))
+        l.setValue(lift: 0, set: 0, field: "kg", 60)
+        _ = l.toggleSuperset(lift: 0)
+        l.lifts[0].sets[0].done = true
+        XCTAssertEqual(l.liveLines(lift: 0, set: 0, next: l.nextAfter(lift: 0)),
+                       .init(exercise: "Back Squat", detail: "Set 1 of 2 \u{00B7} 60 kg \u{00D7} 5", next: "Next \u{00B7} Bench Press \u{00B7} 20 kg \u{00D7} 5"))
+        XCTAssertEqual(l.liveLines(lift: 2, set: 0, next: nil), .init(exercise: "Plank", detail: "Set 1 of 1 \u{00B7} 20 s", next: "Last set of the session"))
+    }
+    /// On a day with two sessions each has its own warm-up ticks; the day's log counts both.
+    func testWarmupPerSession() {
+        var r = TrainTests.records
+        r.set("weekplan:\(Self.T):pm", Self.plan([Self.ex("Bench Press")]))
+        for k in ["drills:warmup", "prepDone:\(Self.T):warmup"] { r.set(k, nil) }
+        let am = LogSheet(Self.today(r)), w = am.warmup!
+        Self.apply(LogSheet.toggleDrill(w.drills[0], list: "warmup", stage: w, records: r, today: Self.T, slot: "am"), &r)
+        Self.apply([LogSheet.prepWrite(r, list: "warmup", date: Self.T, slot: "am", nowMs: 1)], &r)
+        XCTAssertEqual(LogSheet(Self.today(r)).warmup?.doneCount, 1)
+        XCTAssertEqual(LogSheet(Self.today(r, slot: "pm")).warmup?.doneCount, 0)
+        XCTAssertTrue(LogSheet.prepDone(r, list: "warmup", date: Self.T, slot: "am")); XCTAssertFalse(LogSheet.prepDone(r, list: "warmup", date: Self.T, slot: "pm"))
+        Self.apply(LogSheet.toggleDrill(w.drills[1], list: "warmup", stage: w, records: r, today: Self.T, slot: "pm"), &r)
+        XCTAssertEqual(r.object("drills:warmup")?.strings("ids")?.count, 2)
+        XCTAssertEqual(LogSheet.drillIds(r, list: "warmup", date: Self.T, slot: "am"), [w.drills[0].key])
+        Self.apply([LogSheet.prepWrite(r, list: "warmup", date: Self.T, slot: "am", nowMs: 2)], &r)
+        XCTAssertNil(r.object("prepDone:\(Self.T):warmup"))
+        // One session: as before.
+        let one = Self.bag([Self.ex("Back Squat")], [("prepDone:\(Self.T):warmup", Self.j(#"{"done":true,"at":1}"#))])
+        XCTAssertTrue(LogSheet.prepDone(one, list: "warmup", date: Self.T, slot: "am"))
+    }
+    /// An empty box's wheel opens low, not at 100 kg.
+    func testWheelOnAnEmptyBox() {
+        var w = LogSheet(Self.today(Self.bag([Self.ex("Lateral Raise")]))).kgWheel(lift: 0)
+        XCTAssertEqual(w.value(w.start("")), 100)
+        w.opens = 0
+        XCTAssertEqual(w.start(""), 0); XCTAssertEqual(w.value(w.start("12.5")), 12.5)
+    }
 }

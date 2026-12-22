@@ -68,6 +68,9 @@ struct PickListSheet: View {
     let close: () -> Void
     /// Swap lift: each row has Pin beside Use, as the web's s3-pinb (settings:pinnedExercises).
     var pinnable = false
+    /// Swap: a pick is used in place of a lift, not added; `more` is found by the search only.
+    var using = false
+    var more: [Item] = []
     @State private var q = ""
 
     private var pinned: [String] { app.records["settings:pinnedExercises"]?.array?.compactMap(\.string) ?? [] }
@@ -90,15 +93,15 @@ struct PickListSheet: View {
                     .overlay(Capsule().strokeBorder(theme.line, lineWidth: 1))
                     .padding(.vertical, 8)
             }
-            let shown = q.isEmpty ? items : items.filter { $0.title.localizedCaseInsensitiveContains(q) }
+            let shown = q.isEmpty ? items : (items + more).filter { $0.title.localizedCaseInsensitiveContains(q) }
             let typed = q.trimmingCharacters(in: .whitespaces)
             // Add a lift takes any name, as the web's free-typed row: one not in the library goes in as typed.
-            if search, !typed.isEmpty, !items.contains(where: { $0.title.caseInsensitiveCompare(typed) == .orderedSame }) {
+            if search, !typed.isEmpty, !(items + more).contains(where: { $0.title.caseInsensitiveCompare(typed) == .orderedSame }) {
                 Button { pick(Item(id: typed, title: typed, sub: "")) } label: {
                     HStack {
-                        Text("Add \u{201C}\(typed)\u{201D}").studio(16, 500).foregroundStyle(theme.ink)
+                        Text((using ? "Use" : "Add") + " \u{201C}\(typed)\u{201D}").studio(16, 500).foregroundStyle(theme.ink)
                         Spacer()
-                        Text("ADD").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
+                        Text(using ? "USE" : "ADD").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
                     }
                     .frame(minHeight: 56).contentShape(Rectangle())
                 }
@@ -116,7 +119,7 @@ struct PickListSheet: View {
                                     if !it.sub.isEmpty { Text(it.sub).studio(12, 400).foregroundStyle(theme.dim) }
                                 }
                                 Spacer()
-                                Text(search ? "ADD" : "USE").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
+                                Text(search && !using ? "ADD" : "USE").studio(11, 500, tracking: 0.99).foregroundStyle(theme.ink)
                                 if pinnable { Spacer().frame(width: 64) }
                             }
                             .frame(minHeight: 56).contentShape(Rectangle())
@@ -130,6 +133,7 @@ struct PickListSheet: View {
                                         .padding(.horizontal, 8).frame(height: 26)
                                         .background(Capsule().fill(on ? theme.ink : .clear))
                                         .overlay(Capsule().strokeBorder(theme.ink, lineWidth: 1))
+                                        .padding(.vertical, 9).padding(.leading, 6).contentShape(Rectangle()).padding(.vertical, -9).padding(.leading, -6)
                                 }
                                 .buttonStyle(.studio)
                                 .accessibilityAddTraits(on ? .isSelected : [])

@@ -24,6 +24,13 @@ enum LiveSession {
         push(restEndsMs: restEndsMs, charge: charge)
     }
 
+    /// A set taken back: the text follows, when the session is up.
+    static func change(_ l: LiveSessionText.Lines, restEndsMs: Double?, charge: Double?) {
+        guard lines != nil else { return }
+        lines = l
+        push(restEndsMs: restEndsMs, charge: charge)
+    }
+
     /// liveSessionPush: the rest started, changed or stopped (nil), or a set was ticked.
     static func push(restEndsMs: Double?, charge: Double?) {
         guard let l = lines, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
@@ -54,7 +61,10 @@ enum LiveSession {
     static func endStale(minutes: Double = 90) {
         let last = UserDefaults.standard.double(forKey: lastKey)
         let idle = last > 0 ? Date().timeIntervalSince1970 - last : .infinity
-        guard idle > minutes * 60, !Activity<SessionActivityAttributes>.activities.isEmpty else { return }
+        guard idle > minutes * 60 else { return }
+        // The next session starts with its own name.
+        title = ""; lines = nil
+        guard !Activity<SessionActivityAttributes>.activities.isEmpty else { return }
         on = false
         Task { for a in Activity<SessionActivityAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) } }
     }

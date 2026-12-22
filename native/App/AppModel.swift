@@ -683,9 +683,21 @@ final class AppModel {
         activeObserver = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 // Today's time zone for jet lag, and old today-only records out (AppCore DayOpen).
+                // Before that, a session left unfinished on an earlier day is saved to its day.
+                self?.saveUnfinished()
                 if let s = self { let w = DayOpen.writes(day: s.day, records: s.records); if !w.isEmpty { s.write(w, quiet: true) } }
                 self?.refreshModels()
             }
+        }
+    }
+    /// Sets ticked on an earlier day and never finished: saved there, with Undo (UnfinishedSession).
+    private func saveUnfinished() {
+        guard !logOpen, let f = UnfinishedSession.find(day: day, records: records, content: content) else { return }
+        write(f.writes)
+        // After the launch curtain, so the Undo can be seen.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(2500))
+            self?.showToast(f.say, undo: { [weak self] in self?.write(f.undo) })
         }
     }
     @ObservationIgnored private var clockTask: Task<Void, Never>? = nil
@@ -850,6 +862,7 @@ final class AppModel {
     var logOpenedAt: [String: Date] = [:]
     @ObservationIgnored private var restEndTask: Task<Void, Never>? = nil
     static let restNoteId = "restEnd"
+    static let restAskedKey = "restNotifyAsked"
 
     private func restChanged() {
         restEndTask?.cancel(); restEndTask = nil
@@ -857,7 +870,13 @@ final class AppModel {
         guard let r = logRest else { logRestClosed = false; return }
         let nowMs = clock.now.timeIntervalSince1970 * 1000
         // In the background, the notification; in the app it is not shown (Reminders.willPresent).
-        Task { await Reminders.shared.schedule(id: Self.restNoteId, title: "Rest is up", body: "Time for your next set.", atMs: r.endsAtMs, link: "session") }
+        // The first rest ever asks to allow them, once: without it a locked phone stays silent.
+        let ask: Bool = clock.fixed == nil && !UserDefaults.standard.bool(forKey: Self.restAskedKey)
+        if ask { UserDefaults.standard.set(true, forKey: Self.restAskedKey) }
+        Task {
+            if ask { _ = await Reminders.shared.permission(ask: true); guard logRest == r else { return } }
+            await Reminders.shared.schedule(id: Self.restNoteId, title: "Rest is up", body: "Time for your next set.", atMs: r.endsAtMs, link: "session")
+        }
         let left = max(0, r.leftMs(nowMs))
         restEndTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(Int(left)))
@@ -876,7 +895,7 @@ final class AppModel {
     func firstLogStage() -> LogStage {
         let s = LogSheet(logToday)
         if s.warmup == nil { return .lifts }
-        if records.object("prepDone:\(day.today):warmup") != nil { return .lifts }
+        if LogSheet.prepDone(records, list: "warmup", date: day.today, slot: s.today.day.today == day.today ? s.today.slot : today.slot) { return .lifts }
         for l in s.lifts {
             if l.sets.contains(where: { $0.done }) { return .lifts }
         }

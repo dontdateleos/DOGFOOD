@@ -170,10 +170,7 @@ public struct LogSheet {
         let day = t.warmupDay()
         let rec = t.records
         let ws = Warmup.warmupKeyed(day, content: t.content.warmup)
-        func doneIds(_ list: String) -> [String] {
-            guard let o = rec.object("drills:\(list)"), o.string("date") == t.day.today else { return [] }
-            return o.strings("ids") ?? []
-        }
+        func doneIds(_ list: String) -> [String] { Self.drillIds(rec, list: list, date: t.day.today, slot: t.slot) }
         let wIds = doneIds("warmup")
         warmup = ws.isEmpty ? nil : Stage(name: "Warm-up", drills: ws.map { .init(stage: $0.drill.stage, text: $0.drill.text, dose: $0.drill.dose, key: $0.key, done: wIds.contains($0.key), flagged: $0.flagged, area: $0.area) },
                                          minutes: Warmup.warmupMinutes(day, content: t.content.warmup), doneCount: wIds.count)
@@ -652,13 +649,22 @@ public struct LogSheet {
     }
     public mutating func addLift(_ name: String) { lifts.append(newLift(name)) }
 
-    /// Swap lift: the new lift takes the old one's place and its number of sets.
-    public mutating func swapLift(_ li: Int, to name: String) {
-        guard lifts.indices.contains(li) else { return }
+    /// Swap lift: the new lift takes the old one's place and its number of sets. Gives back the old
+    /// one, for Undo (its ticked sets go with it).
+    @discardableResult public mutating func swapLift(_ li: Int, to name: String) -> Lift? {
+        guard lifts.indices.contains(li) else { return nil }
         let old = lifts[li]
         lifts[li] = newLift(name, like: old)
         lifts[li].planName = old.planName
         if let o = pairs[old.name] { pairs[old.name] = nil; pairs[name] = o; pairs[o.to] = (name, o.role == "a" ? "b" : "a") }
+        return old
+    }
+    /// Undo a swap: the old lift back in its place, sets and all.
+    public mutating func unswap(_ old: Lift, at li: Int) {
+        guard lifts.indices.contains(li) else { return }
+        let name = lifts[li].name
+        lifts[li] = old
+        if let o = pairs[name] { pairs[name] = nil; pairs[old.name] = o; pairs[o.to] = (old.name, o.role == "a" ? "b" : "a") }
     }
 
     /// A row swiped away (never the last set). Gives back the set, for Undo.
@@ -705,14 +711,50 @@ public struct LogSheet {
 
     // MARK: changes, as records to write
 
+    /// A morning and an evening session planned: each has its own warm-up and cooldown.
+    static func twoSessions(_ records: RecordBag, _ date: String) -> Bool {
+        records["weekplan:\(date):am"] != nil && records["weekplan:\(date):pm"] != nil
+    }
+    /// Today's ticked drills of a list, for the session in `slot`.
+    public static func drillIds(_ records: RecordBag, list: String, date: String, slot: String) -> [String] {
+        guard let o = records.object("drills:\(list)"), o.string("date") == date else { return [] }
+        guard twoSessions(records, date) else { return o.strings("ids") ?? [] }
+        if o["am"] == nil && o["pm"] == nil { return slot == "am" ? o.strings("ids") ?? [] : [] }
+        return o.strings(slot) ?? []
+    }
+    /// "Mark warm-up done", for the session in `slot` (a record from before holds no slot: the morning's).
+    public static func prepDone(_ records: RecordBag, list: String, date: String, slot: String) -> Bool {
+        guard let o = records.object("prepDone:\(date):\(list)"), o.bool("done") == true else { return false }
+        guard twoSessions(records, date) else { return true }
+        return o.strings("slots").map { $0.contains(slot) } ?? (slot == "am")
+    }
+    /// Marked done, or taken back.
+    public static func prepWrite(_ records: RecordBag, list: String, date: String, slot: String, nowMs: Double) -> RecordWrite {
+        let key = "prepDone:\(date):\(list)"
+        let was = ["am", "pm"].filter { prepDone(records, list: list, date: date, slot: $0) }
+        var now = was.contains(slot) ? was.filter { $0 != slot } : was + [slot]
+        if !twoSessions(records, date) { now = was.isEmpty ? [slot] : [] }
+        guard !now.isEmpty else { return (key, nil) }
+        return (key, .object(JSONObject([("done", .bool(true)), ("at", .number(nowMs)), ("slots", .array(now.map { .string($0) }))])))
+    }
+
     /// A tick on a warm-up or cool-down row (setDrillsDone + writeDrillLog): drills:<list> keeps
     /// today's ticked keys with the area and seconds each credits, and warmupLog:<date> or
     /// postMobilityLog:<date> says which areas were worked; the cool-down counts its seconds.
-    public static func toggleDrill(_ d: Drill, list: String, stage: Stage, records: RecordBag, today: String) -> [RecordWrite] {
+    /// `slot`: on a day with two sessions each keeps its own ticks ("am", "pm"); "ids" is both together.
+    public static func toggleDrill(_ d: Drill, list: String, stage: Stage, records: RecordBag, today: String, slot: String? = nil) -> [RecordWrite] {
         var o = records.object("drills:\(list)") ?? JSONObject()
         if o.string("date") != today { o = JSONObject() }
         var ids = o.strings("ids") ?? []
-        if let i = ids.firstIndex(of: d.key) { ids.remove(at: i) } else { ids.append(d.key) }
+        if let slot, twoSessions(records, today) {
+            var mine = drillIds(records, list: list, date: today, slot: slot)
+            if let i = mine.firstIndex(of: d.key) { mine.remove(at: i) } else { mine.append(d.key) }
+            let other = slot == "pm" ? "am" : "pm"
+            // Ticks from before each session had its own stay the morning's.
+            let theirs = o.strings(other) ?? (o["am"] == nil && o["pm"] == nil && other == "am" ? ids : [])
+            o[slot] = .array(mine.map { .string($0) }); o[other] = .array(theirs.map { .string($0) })
+            ids = theirs + mine.filter { !theirs.contains($0) }
+        } else if let i = ids.firstIndex(of: d.key) { ids.remove(at: i) } else { ids.append(d.key) }
         var areas = o.object("areas") ?? JSONObject(), secs = o.object("secs") ?? JSONObject()
         for x in stage.drills {
             if let a = x.area, !a.isEmpty { areas[x.key] = .string(a) }
@@ -883,5 +925,25 @@ extension LogSheet.Lift {
         guard sets.indices.contains(i) else { return "" }
         let same = sets.indices.filter { sets[$0].warm == sets[i].warm }
         return "\(sets[i].warm ? "Warm-up" : "Set") \((same.firstIndex(of: i) ?? 0) + 1) of \(same.count)"
+    }
+}
+
+extension LogSheet {
+    /// The lock screen after set `si` of lift `li`: the set, and what comes next (a superset's other
+    /// half by name). Nil when nothing in the lift is ticked.
+    public func liveLines(lift li: Int, set si: Int, next n: (lift: Int, set: Int)?) -> LiveSessionText.Lines? {
+        guard lifts.indices.contains(li), lifts[li].sets.indices.contains(si) else { return nil }
+        let l = lifts[li]
+        func words(_ l: Lift, _ x: SetRow) -> String {
+            guard let w = x.weight else { return x.reps.map(l.repWords) ?? "" }
+            return l.weightWords(w) + (x.reps.map { " \u{00D7} " + JS.str($0) + (l.isHold ? " s" : "") } ?? "")
+        }
+        func line(_ parts: [String]) -> String { parts.filter { !$0.isEmpty }.joined(separator: " \u{00B7} ") }
+        var after = "Last set of the session"
+        if let n, lifts.indices.contains(n.lift), lifts[n.lift].sets.indices.contains(n.set) {
+            let nl = lifts[n.lift]
+            after = line(["Next", n.lift == li ? "" : nl.name, words(nl, nl.sets[n.set])])
+        }
+        return LiveSessionText.Lines(exercise: l.name.isEmpty ? "Set" : l.name, detail: line([l.setWords(si), words(l, l.sets[si])]), next: after)
     }
 }

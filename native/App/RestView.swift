@@ -4,7 +4,7 @@ import AppCore
 /* The rest between sets: the current app's full-screen countdown (#s2rest) in its Studio look.
    Close at the top left, Rest, one big number, fifty ticks in ink for the time still left with
    0:00 and the whole rest under them, and the Smart rest switch (settings:smartRest, from the
-   next set: rest set by the lift, or 90 s); at the foot the next set, +30s and Skip. Close hides
+   next set: rest set by the lift, or 90 s; a length you picked says so); at the foot the next set, +30s and Skip. Close hides
    it and the rest runs on; Skip ends it. Measured off the current app at 390 pt wide. */
 struct RestView: View {
     let theme: Theme
@@ -15,6 +15,7 @@ struct RestView: View {
     let addThirty: () -> Void
     let skip: () -> Void
     var smartRest = true
+    var smartWords = "Set by the lift"
     var toggleSmart: () -> Void = {}
 
     var body: some View {
@@ -73,13 +74,13 @@ struct RestView: View {
             HStack(spacing: 12) {
                 TickCircle(on: smartRest, theme: theme, size: 18)
                 Text("Smart rest").studio(13, 500)
-                Text(smartRest ? "Set by the lift" : "90 s every set").studio(13, 400).opacity(0.7)
+                Text(smartWords).studio(13, 400).opacity(0.7)
                 Spacer(minLength: 0)
             }
-            .frame(height: 34).contentShape(Rectangle())
+            .frame(height: 34).padding(.vertical, 5).contentShape(Rectangle()).padding(.vertical, -5)
         }
         .buttonStyle(.studio)
-        .accessibilityLabel("Smart rest, " + (smartRest ? "on" : "off"))
+        .accessibilityLabel("Smart rest, " + (smartRest ? "on" : "off") + ", " + smartWords)
     }
 
     /// Fifty ticks, every fifth tall; ink for the time still left.

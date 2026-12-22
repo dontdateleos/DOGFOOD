@@ -48,6 +48,8 @@ struct LogSheetView: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var howTo: String? = nil
     @State private var undoSet: (lift: Int, set: Int, row: LogSheet.SetRow)? = nil
+    /// Counts deleted sets, so each Undo gets its own time.
+    @State private var undoCount = 0
     @State private var note: String? = nil
     /// The set type menu's set, and the list sheets (Swap lift, Add a lift, Edit tags).
     @State private var typeMenu: (lift: Int, set: Int)? = nil
@@ -258,12 +260,15 @@ struct LogSheetView: View {
     @ViewBuilder private func restOver(_ theme: Theme) -> some View {
                 if let r = rest, !restClosed, !isEditing {
                     TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-                        RestView(theme: theme, timer: r, nowMs: nowMs, next: sheet?.restNext,
+                        RestView(theme: theme, timer: r, nowMs: nowMs, next: sheet.flatMap { $0.restNext(frontSet($0)) },
                                  close: { restClosed = true },
                                  addThirty: { rest?.addThirty() },
                                  skip: { rest = nil; restClosed = false },
-                                 smartRest: app.records.string("settings:smartRest") != "off",
+                                 smartRest: app.records.string("settings:smartRest") != "off" && restPicked == nil,
+                                 smartWords: LogSheet.smartRestWords(on: app.records.string("settings:smartRest") != "off", picked: restPicked),
                                  toggleSmart: {
+                                     // A length you picked gives way to the switch.
+                                     if restPicked != nil { restPicked = nil; app.write([("settings:smartRest", .string("on"))]); return }
                                      let on = app.records.string("settings:smartRest") != "off"
                                      app.write([("settings:smartRest", .string(on ? "off" : "on"))])
                                  })
@@ -282,11 +287,12 @@ struct LogSheetView: View {
                         Button {
                             if var s = sheet { s.insertSet(u.row, lift: u.lift, at: u.set); sheet = s; writeDraft(s) }
                             undoSet = nil
-                        } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
+                        } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper).padding(14).contentShape(Rectangle()).padding(-14) }
                         .buttonStyle(.studio)
                     }
                     .padding(.bottom, 100)
-                    .task { try? await Task.sleep(for: .seconds(AppModel.undoSeconds)); undoSet = nil }
+                    .id(undoCount)
+                    .task { try? await Task.sleep(for: .seconds(AppModel.undoSeconds)); if !Task.isCancelled { undoSet = nil } }
                 } else if let n = note {
                     ToastPill(text: n, theme: theme).padding(.bottom, 100).id(n)
                         .task { try? await Task.sleep(for: .milliseconds(Int(Motion.toastMs))); if note == n { note = nil } }
@@ -299,22 +305,23 @@ struct LogSheetView: View {
                         Button {
                             if var s = sheet { s.insertLift(r.lift, at: r.at); sheet = s; writeDraft(s) }
                             removed = nil
-                        } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
+                        } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper).padding(14).contentShape(Rectangle()).padding(-14) }
                         .buttonStyle(.studio)
                     }
                     .padding(.bottom, secondPillBottom)
-                    .task { try? await Task.sleep(for: .seconds(AppModel.undoSeconds)); removed = nil }
+                    .id(r.lift.name)
+                    .task { try? await Task.sleep(for: .seconds(AppModel.undoSeconds)); if !Task.isCancelled { removed = nil } }
                 } else if let r = removedStretch {
                     ToastPill(text: "\(r.row.displayName) removed", theme: theme) {
                         Button {
                             if var st = stretchLog { st.rows.insert(r.row, at: min(r.at, st.rows.count)); stretchLog = st }
                             removedStretch = nil
-                        } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper) }
+                        } label: { Text("Undo").studio(13, 500).underline().foregroundStyle(theme.paper).padding(14).contentShape(Rectangle()).padding(-14) }
                         .buttonStyle(.studio)
                     }
                     .padding(.bottom, secondPillBottom)
                     .id(r.at)
-                    .task { try? await Task.sleep(for: .seconds(AppModel.undoSeconds)); removedStretch = nil }
+                    .task { try? await Task.sleep(for: .seconds(AppModel.undoSeconds)); if !Task.isCancelled { removedStretch = nil } }
                 }
     }
 
@@ -456,7 +463,7 @@ struct LogSheetView: View {
     /// When the session's clock started: logging:<date>.at once a set is in (what the save keeps),
     /// else when its sheet was first opened. Both outlive the sheet, so reopening it keeps the time.
     private var sessionStart: Date {
-        if let s = sheet, let at = app.records.object("logging:\(s.today.day.today)")?.number("at") {
+        if let s = sheet, let at = LogSheet.startedAt(app.records, date: s.today.day.today, slot: s.today.slot) {
             return Date(timeIntervalSince1970: at / 1000)
         }
         return clockKey.flatMap { app.logOpenedAt[$0] } ?? app.clock.now
@@ -590,7 +597,7 @@ struct LogSheetView: View {
         }
         .buttonStyle(.studio)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(d.text + (d.dose.map { ", " + $0 } ?? ""))
+        .accessibilityLabel(app.units.dose(d.text) + (d.dose.map { ", " + app.units.dose($0) } ?? ""))
         .accessibilityValue(done ? "done" : "not done")
         .accessibilityAddTraits(done ? [.isButton, .isSelected] : [.isButton])
         .popWhen(done)
@@ -801,10 +808,14 @@ struct LogSheetView: View {
     @ViewBuilder private func pickSheet(_ p: LogPick, _ s: LogSheet) -> some View {
         switch p {
         case .swap(let li):
-            let a = s.alternatives(lift: li)
-            PickListSheet(title: "Swap exercise", lead: a.lead, items: a.list.map { .init(id: $0.id, title: $0.name, sub: $0.sub) }, search: false,
-                          pick: { it in change { $0.swapLift(li, to: it.title) }; pick = nil; app.showToast("Swapped to \(it.title).") },
-                          close: { pick = nil }, pinnable: true)
+            let a = s.alternatives(lift: li, limit: 60)
+            let near: [PickListSheet.Item] = a.list.map { .init(id: $0.id, title: $0.name, sub: $0.sub) }
+            let names: Set<String> = Set(near.map { $0.title } + [s.lifts[safe: li]?.name ?? ""])
+            let rest: [PickListSheet.Item] = s.liftNames.filter { !names.contains($0) }.map { .init(id: $0, title: $0, sub: "") }
+            // A lift the library does not know has no neighbours: the whole library.
+            PickListSheet(title: "Swap exercise", lead: a.lead, items: near.isEmpty ? rest : near, search: true,
+                          pick: { it in pick = nil; swapFor(li, it.title) },
+                          close: { pick = nil }, pinnable: !near.isEmpty, using: true, more: near.isEmpty ? [] : rest)
         case .add:
             PickListSheet(title: "Add a lift", lead: nil, items: s.liftNames.map { .init(id: $0, title: $0, sub: "") }, search: true,
                           pick: { it in change { $0.addLift(it.title) }; pick = nil; page = max(0, (sheet?.lifts.count ?? 1) - 1) },
@@ -817,6 +828,18 @@ struct LogSheetView: View {
                       save: { a, m in change { $0.lifts[li].exercise["area"] = .string(a); $0.lifts[li].exercise["movement"] = .string(m) }; pick = nil },
                       close: { pick = nil })
         }
+    }
+
+    /// Swap a lift, with Undo: the sets already ticked on the old one come back with it.
+    private func swapFor(_ li: Int, _ name: String) {
+        guard var s = sheet, let old = s.swapLift(li, to: name) else { return }
+        sheet = s; writeDraft(s)
+        let slot: String = s.today.slot, day: String = s.today.day.today
+        app.showToast("Swapped to \(name)", undo: {
+            guard app.logOpen, var now = sheet, now.today.slot == slot, now.today.day.today == day, now.lifts[safe: li]?.name == name else { return }
+            now.unswap(old, at: li)
+            sheet = now; writeDraft(now)
+        })
     }
 
     private func change(_ f: (inout LogSheet) -> Void) {
@@ -843,7 +866,7 @@ struct LogSheetView: View {
                 .frame(width: 42, height: 44, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.studio)
-            .accessibilityLabel("Set \(si + 1), type \(x.badge(wi))")
+            .accessibilityLabel(typeSpoken(l, si))
             .accessibilityHint("Normal, warm-up, drop set or failure")
             VStack(alignment: .leading, spacing: 3.1) {
                 if x.warm { Text("warm-up").studio(14, 500, tracking: 0.14).foregroundStyle(theme.ink) } else {
@@ -857,9 +880,9 @@ struct LogSheetView: View {
             }
             // Narrow phones (and larger text) take the room from here first, so the tick always fits.
             .frame(minWidth: 40, maxWidth: 83, alignment: .leading)
-            box(x.weight.map { app.units.weightNumber($0) } ?? "\u{2013}", theme, done: x.done, spoken: "Set \(si + 1) weight", unit: app.units.wSpoken) { free { startEdit(li, si, "kg", x.weight) } }
+            box(loadNumber(l, x), theme, done: x.done, spoken: "Set \(si + 1) " + (l.resultUnit == nil ? "weight" : "result"), unit: loadSpoken(l)) { free { startEdit(li, si, "kg", x.weight) } }
             Spacer(minLength: 8).frame(maxWidth: 14)
-            box(fmt(x.reps), theme, done: x.done, spoken: "Set \(si + 1) reps", unit: "reps") { free { startEdit(li, si, "reps", x.reps) } }
+            box(fmt(x.reps), theme, done: x.done, spoken: "Set \(si + 1) " + (l.isHold ? "seconds" : "reps"), unit: l.isHold ? "seconds" : "reps") { free { startEdit(li, si, "reps", x.reps) } }
             Spacer(minLength: 8)
             Button { free { toggleSet(li, si) } } label: {
                 ZStack {
@@ -894,15 +917,35 @@ struct LogSheetView: View {
 
     private func setSpoken(_ si: Int, _ l: LogSheet.Lift, _ x: LogSheet.SetRow) -> String {
         var s: String = "Set \(si + 1) of \(l.name)"
-        if let w = x.weight { s += ", " + app.units.weightNumber(w) + " " + app.units.wSpoken }
-        if let r = x.reps { s += " for " + fmt(r) + " reps" }
+        if x.weight != nil { s += ", " + loadNumber(l, x) + " " + loadSpoken(l) }
+        if let r = x.reps { s += " for " + fmt(r) + (l.isHold ? " seconds" : r == 1 ? " rep" : " reps") }
         return s
+    }
+    /// A set's weight in your unit, or a jump's or a throw's own cm or m.
+    private func loadNumber(_ l: LogSheet.Lift, _ x: LogSheet.SetRow) -> String {
+        guard let w = x.weight else { return "\u{2013}" }
+        return l.resultUnit == nil ? app.units.weightNumber(w) : fmt(w)
+    }
+    private func loadSpoken(_ l: LogSheet.Lift) -> String {
+        guard let u = l.resultUnit else { return app.units.wSpoken }
+        return u == "cm" ? "centimetres" : u == "m" ? "metres" : u
+    }
+    /// "Set 1 of 4, normal"
+    private func typeSpoken(_ l: LogSheet.Lift, _ si: Int) -> String {
+        let x: LogSheet.SetRow? = l.sets[safe: si]
+        return l.setWords(si) + (x?.warm == true ? "" : ", " + (Self.typeWord(x?.type) ?? "normal"))
     }
 
     private func deleteSet(_ li: Int, _ si: Int) {
-        guard var s = sheet, let gone = s.deleteSet(lift: li, set: si) else { return }
+        guard var s = sheet else { return }
+        guard let gone = s.deleteSet(lift: li, set: si) else {
+            // The only set: the lift itself goes from its menu.
+            note = "The only set. Remove the lift from its \u{22EF} menu."
+            return
+        }
         sheet = s; writeDraft(s)
         Haptics.play(.thud)
+        undoCount += 1
         undoSet = (li, si, gone)
     }
 
@@ -1028,24 +1071,27 @@ struct LogSheetView: View {
 
     // MARK: changes
 
-    private func isPrepDone(_ list: String) -> Bool { app.records.object("prepDone:\(app.day.today):\(list)")?.bool("done") == true }
+    /// Whose warm-up and cooldown the sheet shows: its own session's, or (on another day) today's.
+    private var prepSlot: String {
+        if let s = sheet, s.today.day.today == app.day.today { return s.today.slot }
+        return app.today.slot
+    }
+    private func isPrepDone(_ list: String) -> Bool { LogSheet.prepDone(app.records, list: list, date: app.day.today, slot: prepSlot) }
     /// Mark done toggles: done again takes it back (wirePrepChecks).
     private func markPrepDone(_ list: String) {
         let done = isPrepDone(list)
-        let key = "prepDone:\(app.day.today):\(list)"
-        app.write([(key, done ? nil : .object(JSONObject([("done", .bool(true)), ("at", .number((app.clock.now.timeIntervalSince1970 * 1000).rounded()))])))])
+        app.write([LogSheet.prepWrite(app.records, list: list, date: app.day.today, slot: prepSlot, nowMs: nowMs.rounded())])
         let word = list == "warmup" ? "Warm-up" : "Cooldown"
         app.showToast(done ? "\(word) marked not done" : "\(word) complete")
     }
-    private func doneIds(_ list: String) -> [String] {
-        guard let o = app.records.object("drills:\(list)"), o.string("date") == app.day.today else { return [] }
-        return o.strings("ids") ?? []
-    }
+    private func doneIds(_ list: String) -> [String] { LogSheet.drillIds(app.records, list: list, date: app.day.today, slot: prepSlot) }
     private func isDrillDone(_ d: LogSheet.Drill, list: String) -> Bool { doneIds(list).contains(d.key) }
     private func toggleDrill(_ d: LogSheet.Drill, list: String) {
         guard let st = list == "cooldown" ? sheet?.cooldown : sheet?.warmup else { return }
-        app.write(LogSheet.toggleDrill(d, list: list, stage: st, records: app.records, today: app.day.today))
-        sheet = makeSheet()
+        app.write(LogSheet.toggleDrill(d, list: list, stage: st, records: app.records, today: app.day.today, slot: prepSlot))
+        // Only the two lists are read again: the lifts stay as they are on the sheet.
+        let fresh = makeSheet()
+        sheet?.warmup = fresh.warmup; sheet?.cooldown = fresh.cooldown
     }
     /// The sheet on its day; on another day the warm-up and cooldown stay today's, as the old app's.
     private func makeSheet() -> LogSheet {
@@ -1055,7 +1101,10 @@ struct LogSheetView: View {
     }
     /// The rest row under the lifts (#restTimer): Rest or Stop, the clock, and the four lengths.
     private func restRow(_ theme: Theme) -> some View {
-        let chosen = restPicked ?? RestTimer.defaultSeconds
+        // With nothing picked, the rest the lift in front calls for, and no length marked.
+        let front: (lift: Int, set: Int)? = sheet.flatMap { frontSet($0) }
+        let own: Double? = front.flatMap { f in sheet?.restSeconds(lift: f.lift, picked: nil, warm: sheet?.lifts[f.lift].sets[f.set].warm ?? false, set: f.set) }
+        let chosen: Double = restPicked ?? own ?? RestTimer.defaultSeconds
         let running = rest != nil
         return VStack(spacing: 0) {
             Rectangle().fill(theme.line).frame(height: 1)
@@ -1075,16 +1124,18 @@ struct LogSheetView: View {
                 Spacer()
                 ForEach(RestTimer.presets, id: \.self) { sec in
                     Button {
+                        // Tapped again, it goes back to the lift's own rest.
+                        if restPicked == sec { restPicked = nil; return }
                         restPicked = sec
                         if rest != nil { rest = RestTimer(seconds: sec, nowMs: nowMs) }
                     } label: {
                         Text(Int(sec) % 60 == 0 ? "\(Int(sec) / 60)M" : "\(Int(sec))S").studio(12, 500, tracking: 0.72)
-                            .foregroundStyle(sec == chosen ? theme.ink : theme.dim).padding(.vertical, 7)
+                            .foregroundStyle(sec == restPicked ? theme.ink : theme.dim).padding(.vertical, 7)
                             .padding(.vertical, 8).padding(.horizontal, 7).contentShape(Rectangle()).padding(.vertical, -8).padding(.horizontal, -7)
                     }
                     .buttonStyle(.studio)
                     .accessibilityLabel(Int(sec) % 60 == 0 ? "\(Int(sec) / 60) minute rest" : "\(Int(sec)) second rest")
-                    .accessibilityAddTraits(sec == chosen ? [.isSelected] : [])
+                    .accessibilityAddTraits(sec == restPicked ? [.isSelected] : [])
                 }
             }
             .padding(.top, 14)
@@ -1096,21 +1147,30 @@ struct LogSheetView: View {
         s.lifts[li].sets[si].done.toggle()
         sheet = s
         writeDraft(s)
+        // A set taken back: the lock screen goes to the last one still in.
+        if !s.lifts[li].sets[si].done && !isEditing {
+            if let last = s.lifts[li].lastDone, let lines = s.liveLines(lift: li, set: last, next: s.nextAfter(lift: li)) {
+                LiveSession.change(lines, restEndsMs: rest?.endsAtMs, charge: NativeBridge.lastCharge)
+            } else if s.doneSets == 0 { LiveSession.end() }
+        }
         // Ticking a set starts the rest it calls for (restNow); unticking leaves the clock alone.
         // A correction ticks quietly: no rest, best or lock-screen set for a session already done.
         if s.lifts[li].sets[si].done && !isEditing {
-            let l = s.lifts[li], w = l.sets[si].weight
+            let l = s.lifts[li], w: Double? = l.resultUnit == nil ? l.sets[si].weight : nil
             if LogSheet.isNewBest(weight: w, best: LogSheet.bestKg(l.name, records: app.records, before: app.day.today)) {
                 app.celebrateOnce(Celebration.bestKey(lift: l.name, day: app.day.today),
                                   say: Celebration.bestLine(lift: l.name, kg: w ?? 0, reps: Int(l.sets[si].reps ?? 0), units: app.units))
             }
             if s.restsAfter(lift: li) {
                 // The rest runs in the log bar; its clock opens the full countdown.
-                rest = RestTimer(seconds: s.restSeconds(lift: li, picked: restPicked, warm: l.sets[si].warm), nowMs: nowMs)
+                rest = RestTimer(seconds: s.restSeconds(lift: li, picked: restPicked, warm: l.sets[si].warm, set: si), nowMs: nowMs)
                 restClosed = true
+            } else {
+                // Straight on to the other half, or nothing left to do: an older rest stops too.
+                rest = nil
             }
             // The lock screen and the Dynamic Island: this set, the next, the rest (LiveSession).
-            if let lines = LiveSessionText.set(name: l.name, index: si, sets: l.sets.map { ($0.reps, $0.weight, $0.done) }, units: app.units) {
+            if let lines = s.liveLines(lift: li, set: si, next: s.nextAfter(lift: li)) {
                 LiveSession.set(lines, title: s.title, restEndsMs: rest?.endsAtMs, charge: NativeBridge.lastCharge)
             }
             // A superset: on to the other half, 350 ms on, as the web (the first half rests no time).
@@ -1128,6 +1188,14 @@ struct LogSheetView: View {
         if let j = jump, s.lifts.indices.contains(j.lift), s.lifts[j.lift].sets.indices.contains(j.set), !s.lifts[j.lift].sets[j.set].done { return j }
         return s.next
     }
+    /// The set the screen is on: the card in front's next (or the one its Next goes to); on the long
+    /// page, the log bar's.
+    private func frontSet(_ s: LogSheet) -> (lift: Int, set: Int)? {
+        guard cards, let p = page else { return barSet(s) }
+        if let si = s.nextSet(lift: p) { return (p, si) }
+        let to = s.liftAfter(p)
+        return s.nextSet(lift: to).map { (to, $0) }
+    }
     private var nowMs: Double { app.clock.now.timeIntervalSince1970 * 1000 }
     private func setRir(_ li: Int, _ r: Int) {
         guard var s = sheet else { return }
@@ -1137,14 +1205,17 @@ struct LogSheetView: View {
     }
     private func startEdit(_ li: Int, _ si: Int, _ field: String, _ v: Double?) {
         guard let s = sheet else { return }
-        let w: Wheel = field == "kg" ? s.kgWheel(lift: li) : Wheel.reps
+        guard let l = s.lifts[safe: li] else { return }
+        var w: Wheel = field == "kg" ? s.kgWheel(lift: li) : s.repsWheel(lift: li)
+        // An empty box opens at nothing (a jump at its best), or at the bottom of the range.
+        w.opens = field == "kg" ? (l.best ?? 0) : (l.repLow ?? w.min)
         // The weight wheel turns in your unit (kg or lb); the set keeps kg.
-        let text: String = v.map { field == "kg" ? app.units.weightNumber($0).replacingOccurrences(of: ",", with: "") : fmt($0) } ?? ""
+        let text: String = v.map { field == "kg" && l.resultUnit == nil ? app.units.weightNumber($0).replacingOccurrences(of: ",", with: "") : fmt($0) } ?? ""
         wheel = WheelRequest(wheel: w, field: text) { t in commitWheel(li, si, field, t, was: v) }
     }
     /// The wheel's value into the set, and every later set of the lift not yet ticked.
     private func commitWheel(_ li: Int, _ si: Int, _ field: String, _ t: String, was: Double?) {
-        let v: Double? = field == "kg" ? app.units.kg(fromInput: t, was: was) : Double(t)
+        let v: Double? = field == "kg" && sheet?.lifts[safe: li]?.resultUnit == nil ? app.units.kg(fromInput: t, was: was) : Double(t)
         if v == was { return }
         change { $0.setValue(lift: li, set: si, field: field, v) }
     }
@@ -1168,10 +1239,9 @@ struct LogSheetView: View {
     /// Saved: nothing pending is written after the save.
     private func dropPendingDraft() { draftTask?.cancel(); draftTask = nil; draftMinutes = nil }
 
-    /// The draft as it stands; logging:<date> only the first time (it is when the session started).
+    /// The draft as it stands; logging:<date> with the first set ticked (it is when the session started).
     private func writeDraft(_ s: LogSheet) {
-        let started = app.records["logging:\(s.today.day.today)"] != nil
-        app.write(s.draftRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded()).filter { !(started && $0.key.hasPrefix("logging:")) })
+        app.write(s.draftRecords(nowMs: nowMs.rounded(), live: app.records))
     }
     /// A run's or a stretch session's Save: an error keeps the sheet open with its note; else the
     /// sheet goes, and a logged session gets the Session done page.
@@ -1203,7 +1273,7 @@ struct LogSheetView: View {
         guard let s = sheet else { return }
         let sr = app.readings.sr
         let editing: Bool = isEditing
-        app.write(s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: sr.available ? sr.shown : nil))
+        app.write(s.saveRecords(nowMs: (app.clock.now.timeIntervalSince1970 * 1000).rounded(), morningScore: sr.available ? sr.shown : nil, live: app.records))
         app.logOpen = false
         // A correction: back to the session's page, which reads the record again.
         if editing { app.showToast("Session updated"); return }
@@ -1294,7 +1364,7 @@ extension LogSheetView {
                         let n = names[i], open = n.slot == s.today.slot
                         Button { if !open { switchSlot(n.slot) } } label: {
                             Text(n.label.uppercased()).kicker().foregroundStyle(on.ink).opacity(open ? 1 : 0.8).underline(open)
-                                .lineLimit(1).padding(.vertical, 8).contentShape(Rectangle())
+                                .lineLimit(1).padding(.vertical, 15).contentShape(Rectangle()).padding(.vertical, -7)
                         }
                         .buttonStyle(.studio)
                         .accessibilityLabel("\(n.label), \(n.slot == "pm" ? "afternoon" : "morning")")
@@ -1311,7 +1381,7 @@ extension LogSheetView {
                 if !isEditing {
                     Button { logInjury() } label: {
                         Text("Injury").studio(12, 500, tracking: 0.24).foregroundStyle(on.ink).opacity(0.88)
-                            .padding(.vertical, 12).padding(.leading, 12).contentShape(Rectangle()).padding(.vertical, -12)
+                            .padding(.vertical, 15).padding(.leading, 12).contentShape(Rectangle()).padding(.vertical, -15)
                     }
                     .buttonStyle(.studio).accessibilityLabel("Log an injury")
                 }
@@ -1438,7 +1508,8 @@ extension LogSheetView {
             Spacer()
             foot("How to", "How-to for \(l.name)") { withAnimation { howTo = l.name } }
             Spacer()
-            Button { moreOpen = li } label: { Text("\u{22EF}").studio(20, 500).frame(width: 36, height: 48, alignment: .trailing).contentShape(Rectangle()) }
+            Button { moreOpen = li } label: { Text("\u{22EF}").studio(20, 500).frame(width: 36, height: 48, alignment: .trailing)
+                .padding(.leading, 10).contentShape(Rectangle()).padding(.leading, -10) }
                 .buttonStyle(.studio).accessibilityLabel("More for \(l.name)")
         }
         .frame(height: 48)
@@ -1454,13 +1525,14 @@ extension LogSheetView {
         let wi = sheet?.workIndex(lift: li)[safe: si] ?? si
         return HStack(spacing: 10) {
             Button { free { typeMenu = (li, si) } } label: {
-                Text(x.badge(wi)).studio(14, 500).opacity(0.66).frame(width: 26, height: 50, alignment: .leading).contentShape(Rectangle())
+                Text(x.badge(wi)).studio(14, 500).opacity(0.66).frame(width: 26, height: 50, alignment: .leading)
+                    .padding(.leading, 12).padding(.trailing, 8).contentShape(Rectangle()).padding(.leading, -12).padding(.trailing, -8)
             }
             .buttonStyle(.studio)
-            .accessibilityLabel("Set \(si + 1), type \(x.badge(wi))")
+            .accessibilityLabel(typeSpoken(l, si))
             .accessibilityHint("Its type, or delete it")
-            cardBox(x.weight.map { app.units.weightNumber($0) } ?? "\u{2013}", app.units.w, theme, done: x.done, spoken: "Set \(si + 1) weight", unit: app.units.wSpoken) { free { startEdit(li, si, "kg", x.weight) } }
-            cardBox(fmt(x.reps), x.reps == 1 ? "rep" : "reps", theme, done: x.done, spoken: "Set \(si + 1) reps", unit: "reps") { free { startEdit(li, si, "reps", x.reps) } }
+            cardBox(loadNumber(l, x), l.resultUnit ?? app.units.w, theme, done: x.done, spoken: "Set \(si + 1) " + (l.resultUnit == nil ? "weight" : "result"), unit: loadSpoken(l)) { free { startEdit(li, si, "kg", x.weight) } }
+            cardBox(fmt(x.reps), l.isHold ? "s" : x.reps == 1 ? "rep" : "reps", theme, done: x.done, spoken: "Set \(si + 1) " + (l.isHold ? "seconds" : "reps"), unit: l.isHold ? "seconds" : "reps") { free { startEdit(li, si, "reps", x.reps) } }
                 .accessibilityIdentifier("set-reps-\(li)-\(si)")
             Button { free { toggleSet(li, si) } } label: {
                 ZStack {
@@ -1585,13 +1657,13 @@ extension LogSheetView {
     }
 
     private func sessionRow(_ i: Int, _ l: LogSheet.Lift, _ theme: Theme) -> some View {
-        let done: Int = l.sets.filter { $0.done }.count
+        let sets: [LogSheet.SetRow] = l.work, done: Int = sets.filter { $0.done }.count
         return Button { go(i) } label: {
             HStack(spacing: 12) {
                 Text(l.name).studio(16, 500).lineLimit(2).minimumScaleFactor(0.8).multilineTextAlignment(.leading)
                 Spacer(minLength: 4)
-                Text("\(done) of \(l.sets.count)").studio(14, 500).opacity(0.7).fixedSize()
-                if done == l.sets.count { TickMark().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14) }
+                Text("\(done) of \(sets.count)").studio(14, 500).opacity(0.7).fixedSize()
+                if done == sets.count, done > 0 { TickMark().stroke(theme.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round)).frame(width: 14, height: 14) }
             }
             .frame(minHeight: 50).overlay(alignment: .top) { Rectangle().fill(theme.ink.opacity(0.16)).frame(height: 1) }
             .contentShape(Rectangle())
@@ -1618,8 +1690,8 @@ extension LogSheetView {
                     VStack(alignment: .leading, spacing: 2) {
                         if let si {
                             let x = s.lifts[at].sets[si]
-                            Text("Set \(si + 1) of \(s.lifts[at].sets.count)").studio(17, 500)
-                            Text(barWords(x)).studio(12, 500).opacity(0.7)
+                            Text(s.lifts[at].setWords(si)).studio(17, 500)
+                            Text(barWords(s.lifts[at], x)).studio(12, 500).opacity(0.7)
                         } else {
                             Text("Next up").studio(12, 500).opacity(0.7)
                             Text(s.lifts[safe: to]?.name ?? "The session").studio(17, 500).lineLimit(1).minimumScaleFactor(0.7)
@@ -1650,10 +1722,10 @@ extension LogSheetView {
     }
 
     /// "85 kg × 4 reps"
-    private func barWords(_ x: LogSheet.SetRow) -> String {
+    private func barWords(_ l: LogSheet.Lift, _ x: LogSheet.SetRow) -> String {
         var parts: [String] = []
-        if let w = x.weight { parts.append(app.units.weight(w)) }
-        if let r = x.reps { parts.append(fmt(r) + (r == 1 ? " rep" : " reps")) }
+        if let w = x.weight { parts.append(l.weightWords(w)) }
+        if let r = x.reps { parts.append(l.repWords(r)) }
         return parts.joined(separator: " \u{00D7} ")
     }
 
