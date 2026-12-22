@@ -8,7 +8,7 @@ import StoreCore
    button), and the taller ones in Recover's colour (See why: the charge sheet; This morning: the
    check-in). What they show and write comes from AppCore (WaterSheet, MealSheet, ChargeWhy,
    MorningCheckIn). */
-enum AppSheet: Equatable { case meal, water, why, checkin(editNight: Bool), howTo(String) }
+enum AppSheet: Equatable { case meal, water, targets, why, checkin(editNight: Bool), howTo(String) }
 
 struct SheetHost: View {
     @Environment(AppModel.self) private var app
@@ -23,6 +23,7 @@ struct SheetHost: View {
             switch sheet {
             case .water: BottomSheet(title: "Add water", theme: theme) { WaterSheetView(toast: $toast) }
             case .meal: BottomSheet(title: "Log a meal", theme: theme, tall: true) { MealSheetView(toast: $toast) }
+            case .targets: BottomSheet(title: "Your targets", theme: theme, tall: true) { TargetsSheetView() }
             case .why: ChargeWhyView()
             case .checkin(let edit): CheckInView(editNight: edit)
             case .howTo(let name): HowToSheet(name: name, swappable: true) { app.sheet = nil }
@@ -164,7 +165,7 @@ struct MealSheetView: View {
                     }
                     if !m.yesterday.isEmpty {
                         chip("Same as yesterday", m.yesterdayLine, filled: false, theme) {
-                            quick(m, m.yesterday, m.yesterday.count > 1 ? "Yesterday\u{2019}s meals added." : "Meal added.")
+                            put(m.again(on: day), m.yesterday.count > 1 ? "Yesterday\u{2019}s meals added." : "Meal added.")
                         }
                     }
                 }
@@ -303,7 +304,9 @@ struct MealSheetView: View {
         Task { try? await Task.sleep(nanoseconds: 2_400_000_000); if toast == t { toast = nil } }
     }
     private func quick(_ m: MealSheet, _ add: [MealSheet.Meal], _ say: String) {
-        let w: RecordWrite = m.quick(add, on: dayPick ?? app.day.today, nowMs: Date().timeIntervalSince1970 * 1000)
+        put(m.quick(add, on: dayPick ?? app.day.today, nowMs: Date().timeIntervalSince1970 * 1000), say)
+    }
+    private func put(_ w: RecordWrite, _ say: String) {
         // Undo puts the day's meals back as they were.
         let old: JSONValue? = app.records[w.key]
         app.write([w])
@@ -336,6 +339,75 @@ struct MealSheetView: View {
         }
         let label = m.dayOptions().first { $0.date == day }?.label ?? day
         app.showToast(wasEdit ? "Meal updated." : day == app.day.today ? "Meal saved." : "Meal saved to " + (day == Day.shift(app.day.today, -1) ? "yesterday" : label) + ".")
+    }
+}
+
+// MARK: Your targets
+
+/// Lose, Hold or Gain in one tap; under it, boxes for a number of your own (empty: worked out).
+struct TargetsSheetView: View {
+    @Environment(AppModel.self) private var app
+    @State private var cal: String? = nil
+    @State private var pro: String? = nil
+    @State private var wat: String? = nil
+    @State private var msg: String? = nil
+
+    var body: some View {
+        let theme = app.theme
+        let s = TargetsSheet(day: app.day, records: app.records, content: app.content)
+        VStack(alignment: .leading, spacing: 0) {
+            Text("BODY WEIGHT").kicker().foregroundStyle(theme.dim).padding(.top, 21)
+            HStack(spacing: 8) {
+                ForEach(TargetsSheet.goals, id: \.key) { g in goalPill(g.key, g.label, on: g.key == s.goal, theme) }
+            }
+            .padding(.top, 9)
+            Text(s.goalLine).studio(15, 400).foregroundStyle(theme.ink).fixedSize(horizontal: false, vertical: true).padding(.top, 14)
+            Text(s.learnedLine).studio(13, 400).foregroundStyle(theme.dim).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+            Text("YOUR OWN NUMBERS").kicker().foregroundStyle(theme.dim).padding(.top, 30)
+            Text("Leave a box empty and it is worked out for you.").studio(13, 400).foregroundStyle(theme.dim).padding(.top, 6)
+            field("Calories a day", "Automatic, " + groupedNumber(s.targets.cal), box($cal, s.cal), .numberPad, theme).padding(.top, 17)
+            field("Protein, g", "Automatic, " + JS.str(s.targets.protein), box($pro, s.protein), .numberPad, theme).padding(.top, 17)
+            field("Water, L", "Automatic, " + toFixed(s.targets.water / 1000, 1), box($wat, s.water), .decimalPad, theme).padding(.top, 17)
+            if let msg { Text(msg).studio(13, 500).foregroundStyle(theme.bad).padding(.top, 8) }
+            PillButton(title: "Save", theme: theme, size: .wide) { save(s) }.padding(.top, 22)
+        }
+    }
+
+    private func box(_ v: Binding<String?>, _ kept: String) -> Binding<String> {
+        Binding<String>(get: { v.wrappedValue ?? kept }, set: { v.wrappedValue = $0; msg = nil })
+    }
+    private func goalPill(_ key: String, _ label: String, on: Bool, _ theme: Theme) -> some View {
+        Button {
+            Haptics.play(.tick)
+            app.write([TargetsSheet.setGoal(key, today: app.day.today)])
+        } label: {
+            Text(label).studio(15, 500).foregroundStyle(on ? theme.paper : theme.ink)
+                .frame(maxWidth: .infinity).frame(height: 46)
+                .background(Capsule().fill(on ? theme.ink : .clear))
+                .overlay(Capsule().strokeBorder(on ? theme.ink : theme.line, lineWidth: 1))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.studioPill)
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+    }
+    private func field(_ title: String, _ placeholder: String, _ text: Binding<String>, _ kb: UIKeyboardType, _ theme: Theme) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title.uppercased()).kicker().foregroundStyle(theme.dim)
+            TextField("", text: text, prompt: Text(placeholder).foregroundColor(theme.ink.opacity(0.45)))
+                .font(Inter.font(17, 400)).foregroundStyle(theme.ink).keyboardType(kb)
+                .padding(.horizontal, 14).frame(height: 45)
+                .accessibilityLabel(title)
+            Rectangle().fill(theme.line).frame(height: 1)
+        }
+    }
+    private func save(_ s: TargetsSheet) {
+        let c: String = cal ?? s.cal, p: String = pro ?? s.protein, w: String = wat ?? s.water
+        if let bad = TargetsSheet.problem(cal: c, protein: p, water: w) { msg = bad; Haptics.play(.warning); return }
+        let write: RecordWrite = s.save(cal: c, protein: p, water: w)
+        let old: JSONValue? = app.records[write.key]
+        app.write([write])
+        app.sheet = nil
+        app.showToast("Targets saved.", undo: { [app] in app.write([(key: write.key, value: old)]) })
     }
 }
 

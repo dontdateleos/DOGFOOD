@@ -29,7 +29,7 @@ final class FuelPlanTests: XCTestCase {
         let e = Pillars.effective(rec, date: "2026-06-17", timeZone: Self.tz)
         // Oats sits 12 min from Health's breakfast: the same meal. The shake at 4 pm is not in Health: on top.
         XCTAssertEqual(e.cal, 1350); XCTAssertEqual(e.protein, 85); XCTAssertEqual(e.addedCal, 150); XCTAssertEqual(e.addedCount, 1)
-        XCTAssertEqual(e.water, 800); XCTAssertTrue(e.fromHealth)
+        XCTAssertEqual(e.water, 1300); XCTAssertTrue(e.fromHealth)        // a glass added here is on top of Health's
         // Without Health's times: the larger counts, as before.
         var old = rec; var h = old.object("health")!; h["times"] = nil; old["health"] = .object(h)
         let o = Pillars.effective(old, date: "2026-06-17", timeZone: Self.tz)
@@ -154,6 +154,85 @@ final class FuelPlanTests: XCTestCase {
         print("demo:", f.rows(hydration: false).map(\.sub), f.rows(hydration: true).map(\.sub), f.waterTitle)
         XCTAssertTrue(f.waterSub.hasSuffix("for your 95 min run at 25 \u{00B0}C"))
         XCTAssertEqual(MealSheet(day: RecoverFuelTests.day, records: b).usualNow.map(\.n), ["Flat white", "Oats"])
+    }
+
+    func testOutsideWorkoutsFeedTheTarget() {
+        let body = """
+        "bodymetrics:2026-06-10": {"weight": 70, "height": 175}, "settings:birthYear": "1990"
+        """
+        func t(_ extra: String) -> Pillars.Targets { Pillars(day: Self.day(20), records: bag("{\(body)\(extra)}"), content: Self.content).targets() }
+        let game = """
+        , "entry:2026-06-17": {"appleWorkouts": [{"start": "2026-06-17T09:00:00+10:00", "durationMin": 90, "kind": "sport", "kcal": 700}]}
+        """
+        XCTAssertEqual(t("").sessionKcal, 0)
+        XCTAssertEqual(t(game).sessionKcal, 560)                    // four fifths of the watch's
+        XCTAssertEqual(t(game).cal, t("").cal + 560, accuracy: 50)   // both are rounded to 50
+        // The same session logged here as cardio is counted once; a second one the watch saw still counts.
+        func cardio(_ h: Double, _ min: Double) -> String { """
+        , "training:2026-06-17:9": {"date": "2026-06-17", "slot": "am", "type": "cardio", "timestamp": \(Self.at(h)), "durationMin": \(min), "machine": "bike", "kcal": 500}
+        """ }
+        XCTAssertEqual(t(game + cardio(10.5, 90)).sessionKcal, 500)
+        XCTAssertEqual(t(game + cardio(19, 88)).sessionKcal, 500)   // typed in that evening
+        XCTAssertEqual(t(game + cardio(19, 20)).sessionKcal, 1060)
+    }
+
+    func testFloorLeavesRoomForTraining() {
+        func t(_ extra: String) -> Pillars.Targets {
+            Pillars(day: Self.day(20), records: bag("""
+            {"bodymetrics:2026-06-10": {"weight": 60, "height": 165, "bodyFat": 25}, "settings:strengthStandardSex": "female", "settings:birthYear": "1990", "settings:bodyGoal": {"dir": "lose"}\(extra)}
+            """), content: Self.content).targets()
+        }
+        let run = """
+        , "training:2026-06-17:1": {"date": "2026-06-17", "slot": "am", "type": "run", "timestamp": \(Self.at(9)), "distanceKm": 20, "durationMin": 120}
+        """
+        XCTAssertEqual(t("").floor, 1350)                            // 45 kg lean x 30
+        XCTAssertEqual(t(run).floor, 2550)                           // and the run's 1,200 on top
+        XCTAssertGreaterThanOrEqual(t(run).cal, 2550)
+    }
+
+    func testMissedAndRestDaysAskForNothing() {
+        let r = bag("""
+        {"bodymetrics:2026-06-10": {"weight": 70}, "weekplan:2026-06-16:am": {"type": "run", "details": {"runType": "long", "distanceKm": 20}},
+         "weekplan:2026-06-17:am": {"type": "rest"}, "training:2026-06-14:1": {"date": "2026-06-14", "type": "run", "timestamp": 1, "distanceKm": 5, "durationMin": 30}}
+        """)
+        let p = Pillars(day: Self.day(12), records: r, content: Self.content)
+        XCTAssertEqual(p.targets("2026-06-16").sessionKcal, 0)       // planned yesterday, not done
+        XCTAssertEqual(p.targets().dayType, "rest")
+    }
+
+    func testWeekAverageLeavesTodayOut() {
+        func day(_ d: String, _ cal: Double) -> String { "\"fuel:\(d)\": {\"meals\": [{\"n\": \"All\", \"cal\": \(cal), \"t\": 1}]}" }
+        let f = FuelScreen(day: Self.day(8), records: bag("{" + [day("2026-06-15", 2400), day("2026-06-16", 2600), day("2026-06-17", 300)].joined(separator: ",") + "}"), content: Self.content)
+        XCTAssertEqual(f.weekHero(hydration: false).figure, "2,500")
+        let only = FuelScreen(day: Self.day(8), records: bag("{" + day("2026-06-17", 300) + "}"), content: Self.content)
+        XCTAssertEqual(only.weekHero(hydration: false).figure, "300")
+    }
+
+    func testMealsKeepTheirTimeOfDay() {
+        let r = bag("""
+        {"fuel:2026-06-16": {"meals": [{"n": "Oats", "cal": 400, "t": \(Self.at(7.5, day: -1))}, {"n": "Curry", "cal": 800, "t": \(Self.at(19, day: -1))}]}}
+        """)
+        let m = MealSheet(day: Self.day(9), records: r)
+        XCTAssertEqual(m.again(on: "2026-06-17").value?.object?.objects("meals")?.compactMap { $0.number("t") }, [Self.at(7.5), Self.at(19)])
+        // Put on yesterday from today: that day's lunch, not this minute.
+        let late = m.save(.init(n: "Lunch", cal: 500), on: "2026-06-16", nowMs: Self.at(9)).value?.object?.objects("meals")?.last?.number("t")
+        XCTAssertEqual(late, Self.at(12.5, day: -1))
+        XCTAssertEqual(m.save(.init(n: "Toast", cal: 200), on: "2026-06-17", nowMs: Self.at(9)).value?.object?.objects("meals")?.last?.number("t"), Self.at(9))
+    }
+
+    func testYourTargets() {
+        var r = bag("{\"bodymetrics:2026-06-10\": {\"weight\": 80, \"height\": 180}, \"settings:birthYear\": \"1990\", \"settings:fuelTarget\": {\"carbs\": 250, \"protein\": 170}}")
+        func sheet() -> TargetsSheet { TargetsSheet(day: Self.day(12), records: r, content: Self.content) }
+        XCTAssertEqual(sheet().goal, "maintain"); XCTAssertEqual(sheet().protein, "170"); XCTAssertEqual(sheet().cal, "")
+        let hold = sheet().targets.cal
+        let w = TargetsSheet.setGoal("lose", today: "2026-06-17"); r.set(w.key, w.value)
+        XCTAssertLessThan(sheet().targets.cal, hold); XCTAssertTrue(sheet().goalLine.contains("under what you use"), sheet().goalLine)
+        XCTAssertEqual(sheet().learnedLine, "Corrects itself after about two weeks of meals and weigh-ins.")
+        XCTAssertNotNil(TargetsSheet.problem(cal: "200", protein: "", water: "")); XCTAssertNotNil(TargetsSheet.problem(cal: "abc", protein: "", water: ""))
+        XCTAssertNil(TargetsSheet.problem(cal: "", protein: "150", water: "2,5"))
+        let s = sheet().save(cal: "2300", protein: "", water: "2,5"); r.set(s.key, s.value)
+        XCTAssertEqual(sheet().targets.cal, 2300); XCTAssertEqual(sheet().targets.water, 2500)
+        XCTAssertEqual(r.object("settings:fuelTarget")?.number("carbs"), 250); XCTAssertNil(r.object("settings:fuelTarget")?.number("protein"))
     }
 
     func testMoreDetailsRows() {

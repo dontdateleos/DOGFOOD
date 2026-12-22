@@ -133,6 +133,10 @@ public struct FuelScreen {
                     Row(key: "targets", title: "Water target", sub: waterSub, value: nil)]
         }
         var out: [Row] = []
+        // No weight yet: the target is an average person's, so say so before anything else.
+        if targets.weight == nil && !targets.calOwn {
+            out.append(Row(key: "weight", title: "Add your weight", sub: "Until then the target is for an average person", value: nil))
+        }
         if let n = nudge { out.append(Row(key: "meal", title: n.t, sub: n.p, value: nil)) }
         if let pl = planRow { out.append(pl) }
         if eff.healthCal > 0 {
@@ -152,7 +156,7 @@ public struct FuelScreen {
             if let on = health {
                 out.append(Row(key: "health", title: "Apple Health", sub: on ? "Food, water and weight" : "Bring in food, water and weight", value: on ? "On" : "Connect"))
             }
-            out.append(Row(key: "targets", title: "Your targets", sub: targetsSub(hydration: false), value: nil))
+            out.append(Row(key: "targets", title: "Your targets", sub: targetsSub(hydration: false) + learnedSub, value: nil))
         }
         return out
     }
@@ -181,6 +185,11 @@ public struct FuelScreen {
 
     public func targetsSub(hydration: Bool) -> String {
         hydration ? toFixed(targets.water / 1000, 1) + " L a day" : "\(groupedNumber(targets.cal)) cal \u{00B7} \(JS.str(targets.protein)) g protein"
+    }
+    /// " · +150 from your weigh-ins", once the target has corrected itself.
+    var learnedSub: String {
+        guard targets.learned != nil, !targets.calOwn, targets.adj != 0 else { return "" }
+        return " \u{00B7} \(targets.adj > 0 ? "+" : "\u{2212}")\(groupedNumber(abs(targets.adj))) from your weigh-ins"
     }
     /// Water target's line: what training adds and why ("2.3 L + 0.9 L for your 95 min run at 24 °C").
     public var waterSub: String {
@@ -223,8 +232,11 @@ public struct FuelScreen {
     }
     /// The last seven days: the average of the days logged over the average target.
     public func weekHero(hydration: Bool) -> Hero {
-        let vals = week.map { hydration ? $0.water / 1000 : $0.cal }.filter { $0 > 0 }
-        let goal = weekTargets.map { hydration ? $0.water / 1000 : $0.cal }
+        // Days gone by that were logged, each against its own target; today only when it is all there is.
+        let at = days.indices.filter { (hydration ? week[$0].water : week[$0].cal) > 0 }
+        let past = at.filter { days[$0] != days.last }, use = past.isEmpty ? at : past
+        let vals = use.map { hydration ? week[$0].water / 1000 : week[$0].cal }
+        let goal = (use.isEmpty ? Array(days.indices) : use).map { hydration ? weekTargets[$0].water / 1000 : weekTargets[$0].cal }
         let aim = goal.isEmpty ? (hydration ? targets.water / 1000 : targets.cal) : goal.reduce(0, +) / Double(goal.count)
         let avg = vals.isEmpty ? nil : vals.reduce(0, +) / Double(vals.count)
         func text(_ v: Double) -> String { hydration ? toFixed(v, 1) : groupedNumber(JS.round(v)) }

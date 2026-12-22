@@ -39,7 +39,8 @@ final class RecoverFuelTests: XCTestCase {
         let t = p.targets()
         XCTAssertEqual(t.cal, 2000); XCTAssertEqual(t.water, 2300); XCTAssertEqual(t.protein, 140)
         XCTAssertEqual(t.weight, 65.6); XCTAssertEqual(t.rmr, 1365); XCTAssertEqual(t.sessionKcal, 262)
-        XCTAssertEqual(t.maint, 2150); XCTAssertEqual(t.floor, 1500); XCTAssertEqual(t.adj, -150)
+        XCTAssertEqual(t.maint, 2150); XCTAssertEqual(t.floor, 1750);        // 1,500 and the day's 262 of training (the web left training out)
+        XCTAssertEqual(t.adj, -150)
         XCTAssertEqual(t.fat, 56); XCTAssertEqual(t.carbs, 234)
         XCTAssertEqual(t.dayType, "heavy"); XCTAssertEqual(t.dayLabel, "heavy lift day")
         let s = p.scores()
@@ -100,8 +101,8 @@ final class RecoverFuelTests: XCTestCase {
         XCTAssertEqual(w[0].labels, ["Th", "Fr", "Sa", "Su", "Mo", "Tu", "We"])
         XCTAssertEqual(w[0].text, ["", "", "", "", "", "1,890", "250"])
         XCTAssertEqual(w[1].text, ["", "", "", "", "", "112 g", ""])
-        XCTAssertEqual(w[2].note, "1.0 L avg")
-        XCTAssertEqual(w[2].text, ["", "", "", "", "", "1.8 L", "0.3 L"])
+        XCTAssertEqual(w[2].note, "1.8 L avg")    // water here and in Health add up (the web took the larger)
+        XCTAssertEqual(w[2].text, ["", "", "", "", "", "3.3 L", "0.3 L"])
     }
 
     func testRestTimer() {

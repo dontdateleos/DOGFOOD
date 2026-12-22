@@ -261,6 +261,7 @@ final class AppModel {
                 write(FuelDemo.writes(records: records, day: day), quiet: true)
                 if s == "mealplus" { sheet = .meal }
             case "water": tab = .fuel; fuelChip = 1; sheet = .water
+            case "fueltargets": tab = .fuel; sheet = .targets
             case "recoversleep", "recovermore": tab = .recover
             // Recover at the largest text size the app follows (RootType in Theme.swift).
             case "largetext": tab = .recover; largeTextDemo = true

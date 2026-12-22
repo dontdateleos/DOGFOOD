@@ -88,9 +88,10 @@ public struct MealSheet {
     public let yesterday: [Meal]
     let favs: [Meal]
     let records: RecordBag
+    let day: AppDay
 
     public init(day: AppDay, records: RecordBag) {
-        self.records = records
+        self.records = records; self.day = day
         today = day.today
         let hr = day.hour
         defaultName = hr < 11 ? "Breakfast" : hr < 15 ? "Lunch" : hr < 21 ? "Dinner" : "Snack"
@@ -177,12 +178,31 @@ public struct MealSheet {
         with(d) { ms in
             var m = m
             if let i = index, ms.indices.contains(i) { m.t = ms[i].object?.number("t") ?? nowMs; ms[i] = m.json }
-            else { m.t = nowMs; ms.append(m.json) }
+            else { m.t = d == today ? nowMs : usualTime(m, on: d); ms.append(m.json) }
         }
     }
-    /// One tap on a saved or recent chip, or Same as yesterday.
+    /// When a meal put on another day was most likely eaten: its own time of day, else what its name
+    /// says. (Stamped with now, as before, it taught "usual now" the wrong hour and stopped counting
+    /// on a day Health had food.)
+    func usualTime(_ m: Meal, on d: String) -> Double {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = day.timeZone
+        let usual: [String: Double] = ["Breakfast": 8, "Lunch": 12.5, "Dinner": 19, "Snack": 16]
+        var h: Double = usual[m.n] ?? 12.5
+        if let t = m.t {
+            let c = cal.dateComponents([.hour, .minute], from: Date(timeIntervalSince1970: t / 1000))
+            h = Double(c.hour!) + Double(c.minute!) / 60
+        }
+        let p = d.split(separator: "-").compactMap { Int($0) }
+        guard p.count == 3, let at = cal.date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: Int((h * 60).rounded()) / 60, minute: Int((h * 60).rounded()) % 60)) else { return m.t ?? 0 }
+        return at.timeIntervalSince1970 * 1000
+    }
+    /// One tap on a saved or recent chip.
     public func quick(_ add: [Meal], on d: String, nowMs: Double) -> RecordWrite {
-        with(d) { ms in for var m in add { m.t = nowMs; ms.append(m.json) } }
+        with(d) { ms in for var m in add { m.t = d == today ? nowMs : usualTime(m, on: d); ms.append(m.json) } }
+    }
+    /// Same as yesterday: each meal at its own time of day.
+    public func again(on d: String) -> RecordWrite {
+        with(d) { ms in for var m in yesterday { m.t = usualTime(m, on: d); ms.append(m.json) } }
     }
     public func remove(at i: Int, on d: String) -> RecordWrite { with(d) { ms in if ms.indices.contains(i) { ms.remove(at: i) } } }
     /// Undo for a removal: the meal back where it was.
@@ -194,6 +214,66 @@ public struct MealSheet {
         if isFav(m) { f.removeAll { $0.favKey == m.favKey } }
         else { var s = m; s.t = nil; f.insert(s, at: 0); f = Array(f.prefix(12)) }
         return ("settings:fuelFavs", .array(f.map(\.json)))
+    }
+}
+
+// MARK: Your targets
+
+/// Lose, hold or gain, and any number you would rather set yourself (the old app's body goal and
+/// Your targets sheets, one sheet here). An empty box is worked out for you.
+public struct TargetsSheet {
+    public static let goals: [(key: String, label: String)] = [("lose", "Lose"), ("maintain", "Hold"), ("gain", "Gain")]
+    public let targets: Pillars.Targets
+    public let units: Units
+    /// The boxes as they stand: your own numbers, empty where automatic.
+    public let cal: String, protein: String, water: String
+    let own: JSONObject
+
+    public init(day: AppDay, records: RecordBag, content: EngineContent) {
+        targets = Pillars(day: day, records: records, content: content).targets()
+        units = Units(records)
+        let mine = records.object("settings:fuelTarget") ?? JSONObject()
+        own = mine
+        func box(_ k: String) -> String { mine.number(k).flatMap { $0 > 0 ? JS.str($0) : nil } ?? "" }
+        cal = box("cal"); protein = box("protein"); water = box("waterL")
+    }
+    public var goal: String { targets.goal }
+    /// "About 0.4 kg a week. 400 cal under what you use."
+    public var goalLine: String {
+        if targets.calOwn { return "Your own calories are set below, so this only sets protein." }
+        let step = targets.cal - targets.maint
+        if targets.goal == "maintain" || step == 0 { return "Eat what you use: \(groupedNumber(targets.maint)) cal today." }
+        let kg = toFixed(abs(step) * 7 / Pillars.kcalPerKgBody, 1)
+        let pace = "About " + units.text(kg + " kg") + " a week. "
+        let gap = groupedNumber(abs(step)) + (step < 0 ? " cal under what you use." : " cal over what you use.")
+        return pace + gap + (targets.goal == "lose" && targets.atFloor ? " Held at the safe floor today." : "")
+    }
+    /// What the scale and the meals have said so far.
+    public var learnedLine: String {
+        if targets.calOwn { return "Your own calories stay as you set them." }
+        guard targets.weight != nil else { return "Add your weight in Plan \u{203A} Weight for a target that is yours. This one is for an average person." }
+        guard let l = targets.learned else { return "Corrects itself after about two weeks of meals and weigh-ins." }
+        let from = "From \(l.days) days of meals and \(l.weighIns) weigh-ins, "
+        if targets.adj == 0 { return from + "the formula fits you." }
+        return from + "you use about \(groupedNumber(abs(targets.adj))) cal \(targets.adj > 0 ? "more" : "less") a day than the formula says. Counted in."
+    }
+    public static func setGoal(_ dir: String, today: String) -> RecordWrite {
+        ("settings:bodyGoal", .object(JSONObject([("dir", .string(dir)), ("d", .string(today))])))
+    }
+    /// What is wrong with a number typed; nil when fine or empty.
+    public static func problem(cal: String, protein: String, water: String) -> String? {
+        func bad(_ s: String, _ lo: Double, _ hi: Double) -> Bool { let t = s.trimmingCharacters(in: .whitespaces); return !t.isEmpty && !(number(t).map { $0 >= lo && $0 <= hi } ?? false) }
+        if bad(cal, 800, 8000) { return "Calories: 800 to 8,000." }
+        if bad(protein, 20, 400) { return "Protein: 20 to 400 g." }
+        if bad(water, 1, 8) { return "Water: 1 to 8 L." }
+        return nil
+    }
+    static func number(_ s: String) -> Double? { Double(s.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")) }
+    /// Save: an empty box goes back to automatic; carbs, fat and anything else kept there stay.
+    public func save(cal: String, protein: String, water: String) -> RecordWrite {
+        var o = own
+        for (k, v) in [("cal", cal), ("protein", protein), ("waterL", water)] { o[k] = Self.number(v).map { .number($0) } }
+        return ("settings:fuelTarget", .object(o))
     }
 }
 

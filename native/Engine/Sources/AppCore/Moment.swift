@@ -4,7 +4,7 @@ import StoreCore
 
 /* The moment screens: one big number over a cut-out picture, full screen, one tap to close.
      - best: after saving a session with a new best, before the Session done page;
-     - fuel: the first time the app opens after 8 pm on a day with food logged;
+     - fuel: the first time the app opens after 8 pm on a day with food logged (here or in Health);
      - sleep: the first time it opens in the morning with last night's sleep in.
    Fuel and sleep once a day each, and off with Settings › Appearance (settings:moments = "off"). */
 public struct Moment: Equatable, Sendable {
@@ -28,7 +28,8 @@ public struct Moment: Equatable, Sendable {
         guard isOn(records), !SampleData.isOn(records) else { return nil }
         let h = day.hour
         let kind: Kind
-        if h >= fuelFrom, !(records.object("fuel:\(day.today)")?.objects("meals") ?? []).isEmpty { kind = .fuel }
+        let food = records.object("fuel:\(day.today)")
+        if h >= fuelFrom, !(food?.objects("meals") ?? []).isEmpty || (food?.object("health")?.number("cal") ?? 0) > 0 { kind = .fuel }
         else if h >= sleepFrom, h < sleepTo, let e = records.object("entry:\(day.today)"),
                 (e.number("durationHrs") ?? 0) > 0, e.bool("sleepEst") != true { kind = .sleep }
         else { return nil }

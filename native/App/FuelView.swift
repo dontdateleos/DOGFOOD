@@ -166,7 +166,7 @@ struct FuelView: View {
         }
         if !m.yesterday.isEmpty && m.meals(today).isEmpty {
             out.insert(Quick(label: "+ Yesterday") {
-                app.write([m.quick(m.yesterday, on: today, nowMs: Date().timeIntervalSince1970 * 1000)])
+                app.write([m.again(on: today)])
                 app.showToast("Yesterday\u{2019}s meals added.", undo: undo)
             }, at: 0)
         }
@@ -205,7 +205,7 @@ struct QuickChip: View {
                 .foregroundStyle(theme.ink)
                 .padding(.horizontal, pad).frame(maxWidth: maxW).frame(height: 42)
                 .overlay(Capsule().strokeBorder(theme.ink.opacity(theme.ground != nil ? 1 : 0.6), lineWidth: 1))
-                .contentShape(Capsule())
+                .contentShape(Capsule().inset(by: -4))
         }
         .buttonStyle(.studioPill)
     }
@@ -217,7 +217,8 @@ extension FuelView {
         switch key {
         case "more": return { withAnimation(Motion.collapse.animation) { more.toggle() } }
         case "meal", "fromhealth": return { app.sheet = .meal }
-        case "plan": return { withAnimation(Motion.collapse.animation) { more = true } }
+        case "plan", "targets": return { app.sheet = .targets }
+        case "weight": return { app.trackPage = "metric:weight" }
         case "water": return { app.sheet = .water }
         case "health": return { app.settingsPath = ["devices", "health"]; app.settingsOpen = true }
         default: return nil
