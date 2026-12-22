@@ -914,3 +914,6 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-22 (policy wording): the repo copy of the privacy policy and the in-app text now match the site: "made
   by Thinkswim, an independent app studio in Australia", and the sentence pointing to the public issue tracker is
   gone (contact is the support address). In the app from the next build; not shipped.
+- 2026-12-22 (store text): the owner asked for the App Store description and reviewer notes to say A$10.00 a month and
+  A$80.00 a year. `tools/asc-prices.mjs` (workflow `store-prices.yml`, runs on `[store-prices]`) swaps the price figures
+  only on the version being prepared; nothing is submitted for review.

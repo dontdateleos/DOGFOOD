@@ -1,0 +1,27 @@
+# Swaps the old subscription prices for the current ones in the description and reviewer notes of
+# the version being prepared in App Store Connect (tools/asc-prices.mjs). Runs only when the owner
+# has asked for it: a push whose commit message contains [store-prices], or by hand. Changes price
+# figures only; submits nothing for review.
+name: Store prices
+on:
+  push:
+    paths: [tools/asc-prices.mjs, .github/workflows/store-prices.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prices:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[store-prices]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/asc-prices.mjs
+      - run: node tools/asc-prices.mjs status
