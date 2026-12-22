@@ -6,10 +6,11 @@ App id `com.touringgroup.dogfood` stays as it is.
 **Now in progress: the move to Swift.** Read `docs/swift/PLAN.md` first and update its Progress log before
 the chat ends.
 
-## The current app
+## The web source
 
-- The whole web app is `index.html` (~61k lines). Native code is `ios/App/App/*.swift` (Capacitor shell,
-  HealthBridge, Haptics). `IOS.md` explains the build.
+- The old web app in its Capacitor shell is retired: nothing builds or ships it. `index.html` (~61k lines)
+  stays as the source the Swift app's answer files are made from. Its icon and launch art live on in
+  `ios/App/App/Assets.xcassets`, which the Swift project uses.
 - Build the bundle: `node tools/build-web.mjs`, serve `www/` on port 8899
   (`cd www && python3 -m http.server 8899`), then `node tools/engine-tests.mjs` (all must pass).
 - Swift CI (`.github/workflows/native.yml`): engine and release run on every push to native/ or spec/; the
@@ -22,8 +23,8 @@ the chat ends.
 ## Standing rules
 
 - **Never ship** (push to `main`, run `testflight.yml`, or upload anything) unless the owner says ship,
-  push or TestFlight in this chat, and ship only what they named. Building with `ios.yml` on a branch to
-  check that it compiles is fine.
+  push or TestFlight in this chat, and ship only what they named. Building with `native.yml` on a branch
+  to check that it compiles is fine.
 - Work on the branch the session gives you. No pull requests unless asked.
 - No model names in commits, code or docs.
 - Tests use made-up data only. The owner's real data lives on their phone.

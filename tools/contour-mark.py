@@ -8,9 +8,6 @@ copies the apps draw from, so none of them is traced by hand:
 
   native/Shared/ContourMarkShape.swift   the Swift app's header, share card and launch curtain, and
                                          its widget (Shared is in both targets)
-  ios/App/DogfoodWidget/DogfoodWidget.swift
-                                         the current app's widget: its DogfoodMark, between the
-                                         contour-mark markers (that target links nothing shared)
   index.html                             the web app's <symbol id="upt-mark">, between the
                                          contour-mark markers; the header logo, the launch
                                          curtain and the share card read their paths from it
@@ -24,7 +21,6 @@ import json, os, re
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 SRC = os.path.join(ROOT, 'tools/art/uptempo-contours.json')
 SWIFT = os.path.join(ROOT, 'native/Shared/ContourMarkShape.swift')
-WIDGET = os.path.join(ROOT, 'ios/App/DogfoodWidget/DogfoodWidget.swift')
 HTML = os.path.join(ROOT, 'index.html')
 NAMES = ['inner', 'middle', 'outer', 'top']
 
@@ -134,46 +130,6 @@ def swift_shape(out, sw, ink):
     return '\n'.join(s)
 
 
-def widget_block(out, sw, ink):
-    x, y, w, h = ink
-    s = ['// contour-mark: written by tools/contour-mark.py from tools/art/uptempo-contours.json; do not edit by hand.',
-         '/* The Uptempo mark: the owner\'s contour lines (the app icon), four centrelines in a 1024 box',
-         '   stroked 34 wide, round caps and joins. Its outline, fitted into the rect and centred, the',
-         '   lines never thinner than 1.4 pt; fill it. */',
-         'struct DogfoodMark: Shape {',
-         f'    static let ink = CGRect(x: {num(x)}, y: {num(y)}, width: {num(w)}, height: {num(h)})',
-         '    static let closed = [' + ', '.join('true' if l['closed'] else 'false' for l in out) + ']',
-         '    static let points: [String] = [']
-    s += [f'        "{flat(l)}"' + (',' if i < len(out) - 1 else '') for i, l in enumerate(out)]
-    s += ['    ]',
-          '    static let lines: Path = {',
-          '        var p = Path()',
-          '        for (i, line) in DogfoodMark.points.enumerated() {',
-          '            let v = line.split(separator: " ").compactMap { Double($0) }',
-          '            var k = 0',
-          '            while k + 1 < v.count {',
-          '                let pt = CGPoint(x: v[k], y: v[k + 1])',
-          '                if k == 0 { p.move(to: pt) } else { p.addLine(to: pt) }',
-          '                k += 2',
-          '            }',
-          '            if DogfoodMark.closed[i] { p.closeSubpath() }',
-          '        }',
-          '        return p',
-          '    }()',
-          '    func path(in rect: CGRect) -> Path {',
-          '        let b = Self.ink, s = min(rect.width / b.width, rect.height / b.height)',
-          '        let ox = rect.minX + (rect.width - b.width * s) / 2, oy = rect.minY + (rect.height - b.height * s) / 2',
-          '        let t = CGAffineTransform(translationX: -b.minX, y: -b.minY)',
-          '            .concatenating(CGAffineTransform(scaleX: s, y: s))',
-          '            .concatenating(CGAffineTransform(translationX: ox, y: oy))',
-          f'        let style = StrokeStyle(lineWidth: max({num(sw)} * s, 1.4), lineCap: .round, lineJoin: .round)',
-          '        return Self.lines.applying(t).strokedPath(style)',
-          '    }',
-          '}',
-          '// end contour-mark']
-    return '\n'.join(s)
-
-
 def html_block(out, ink):
     x, y, w, h = ink
     paths = ''.join(f'<path class="upt-{l["name"]}" d="{l["d"]}"/>' for l in out)
@@ -201,9 +157,8 @@ def main():
     d, out, sw, ink = load()
     with open(SWIFT, 'w') as fh:
         fh.write(swift_shape(out, sw, ink))
-    splice(WIDGET, '// contour-mark:', '// end contour-mark', widget_block(out, sw, ink))
     splice(HTML, '<!-- contour-mark:', '<!-- end contour-mark -->', html_block(out, ink))
-    print(f'{len(out)} lines, {sum(len(l["pts"]) for l in out)} points, ink {ink}: {SWIFT}, {WIDGET}, {HTML}')
+    print(f'{len(out)} lines, {sum(len(l["pts"]) for l in out)} points, ink {ink}: {SWIFT}, {HTML}')
 
 
 if __name__ == '__main__':
