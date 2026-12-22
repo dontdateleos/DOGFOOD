@@ -1,0 +1,25 @@
+# Read-only: where the app stands in App Store Connect (tools/asc-status.mjs): states, names and
+# web addresses, with old names flagged. Runs on a push whose commit message contains [asc-status],
+# or by hand. Changes nothing.
+name: App Store status
+on:
+  push:
+    paths: [tools/asc-status.mjs, .github/workflows/asc-status.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  status:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[asc-status]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/asc-status.mjs
