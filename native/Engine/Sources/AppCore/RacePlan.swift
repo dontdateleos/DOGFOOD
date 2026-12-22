@@ -325,8 +325,10 @@ public enum PlanDemo {
         var w: [RecordWrite] = []
         func put(_ k: String, _ v: JSONValue?) { bag.set(k, v); w.append((k, v)) }
         let goal = JSONObject([("type", .string("running")), ("role", .string("main")), ("targetDistance", .number(21.1)), ("targetTime", .number(112)), ("targetDate", .string(race))])
-        for k in records.keys(prefix: "goals:") { put(k, nil) }
-        put("goals:\(Day.shift(today, -60))", .object(JSONObject([("date", .string(Day.shift(today, -60))), ("list", .array([.object(goal)])), ("skillGoals", .array([]))])))
+        // One write a key: a delete then a set of the same key in one batch loses the set in the store.
+        let goalKey = "goals:\(Day.shift(today, -60))"
+        for k in records.keys(prefix: "goals:") where k != goalKey { put(k, nil) }
+        put(goalKey, .object(JSONObject([("date", .string(Day.shift(today, -60))), ("list", .array([.object(goal)])), ("skillGoals", .array([]))])))
         put("settings:trainingSetup", .object(JSONObject([("availableDays", .array(["Tue", "Thu", "Sat", "Sun"].map { .string($0) })), ("sessionLength", .string("60"))])))
         let sunday = Day.shift(Day.weekStart(today), -1)
         for wk in 0..<8 {

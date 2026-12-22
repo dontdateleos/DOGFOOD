@@ -1130,8 +1130,14 @@ final class AppModel {
     /// account backup unless they came from the account. `quiet`: a change the app makes on its own
     /// (Apple Health, a write a screen keeps as it is drawn, a rule): the screens keep their models
     /// until the background pass lands, rather than building them on the main thread.
-    func write(_ changes: [(key: String, value: JSONValue?)], fromAccount: Bool = false, quiet: Bool = false) {
+    func write(_ given: [(key: String, value: JSONValue?)], fromAccount: Bool = false, quiet: Bool = false) {
         guard storeError == nil else { return }      // a store that would not open is never written
+        // One write a key, the last one given: a delete and then a set of the same key in one
+        // batch would otherwise set the row just deleted, and the set would be lost.
+        var lastAt: [String: Int] = [:]
+        for (i, c) in given.enumerated() { lastAt[c.key] = i }
+        var changes: [(key: String, value: JSONValue?)] = []
+        for (i, c) in given.enumerated() where lastAt[c.key] == i { changes.append(c) }
         let before = records
         let ctx = container.mainContext
         // Only the records written are fetched (a long history is thousands of rows).
