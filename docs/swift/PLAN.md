@@ -917,3 +917,13 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
 - 2026-12-22 (store text): the owner asked for the App Store description and reviewer notes to say A$10.00 a month and
   A$80.00 a year. `tools/asc-prices.mjs` (workflow `store-prices.yml`, runs on `[store-prices]`) swaps the price figures
   only on the version being prepared; nothing is submitted for review.
+- 2026-12-22 (studio intro): the owner asked for a Thinkswim opening before the app's own, and the studio's crest
+  small at the foot of Settings. `native/App/StudioSplash.swift` (views) and AppCore `StudioSplash` (times, places,
+  tests): the ink drains off the launch picture to oat, the three heads surface through a waterline, blink and dive,
+  the sea rises in ink and the launch curtain plays as before (it waits on its first frame under the intro:
+  `LaunchSequence` in RootView, `LaunchCurtain(hold:)`). About 2.3 s, cold start only, not with Reduce Motion, off in
+  screenshot and test runs (`-PMScreen splash -PMCurtainMs n` holds a frame, `-PMSplash YES` plays it), a touch fades
+  it out, and Settings › Display › Appearance has a switch (kept in UserDefaults `studioIntro`, not in the records).
+  Art: `tools/studio-art.py` writes `native/App/StudioArt.swift` from `tools/art/thinkswim.json` and Space Grotesk
+  (outlines, the font is not in the app). Settings' foot: `StudioFoot` (crest, Made by Thinkswim, Brisbane · Est.
+  2026, version); shot `settingsfoot`. The launch image is unchanged. Swift app only; not shipped.

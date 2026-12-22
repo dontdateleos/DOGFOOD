@@ -22,15 +22,23 @@ final class StudioSplashTests: XCTestCase {
             // First frame: no oat anywhere (the edge is above the top), nothing under it.
             let first = StudioSplash.frame(atMs: 0, w: s.w, h: s.h, lockupBottom: lb)
             XCTAssertLessThan(Self.edge(first, s.w).max, 0)
-            XCTAssertEqual(first.underOpacity, 0)
+            XCTAssertEqual(first.floorY, first.seaY)
             XCTAssertEqual(first.lineOpacity, 0)
             XCTAssertEqual(first.wordOpacity, 0)
+            XCTAssertTrue(first.heads.isEmpty)
             // Last frame: the sea past the top again, the oat under it gone.
             let last = StudioSplash.frame(atMs: StudioSplash.endMs, w: s.w, h: s.h, lockupBottom: lb)
             XCTAssertLessThan(Self.edge(last, s.w).max, 0)
-            XCTAssertEqual(last.underOpacity, 0)
-            XCTAssertEqual(last.wordOpacity, 0)
+            XCTAssertEqual(last.floorY, last.seaY)
             XCTAssertEqual(last.lineOpacity, 0)
+            // The ink never stands over the oat's top edge, and comes up without going back.
+            var before = Double.infinity
+            for t in stride(from: StudioSplash.drainMs, through: StudioSplash.endMs, by: 20) {
+                let f = StudioSplash.frame(atMs: t, w: s.w, h: s.h, lockupBottom: lb)
+                XCTAssertGreaterThanOrEqual(f.floorY, f.seaY)
+                XCTAssertLessThanOrEqual(f.floorY, before)
+                before = f.floorY
+            }
         }
     }
 
@@ -56,7 +64,7 @@ final class StudioSplashTests: XCTestCase {
             XCTAssertEqual(f.seaY, f.waterline)
             XCTAssertGreaterThan(Self.edge(f, s.w).min, lb)
             XCTAssertLessThan(f.waterline + (StudioSplash.estBaseline + 10) * k, s.h)
-            XCTAssertEqual(f.underOpacity, 1)
+            XCTAssertGreaterThan(f.floorY, s.h)
             XCTAssertEqual(f.lineTrim, 1, accuracy: 1e-9)
             XCTAssertEqual(f.wordOpacity, 1, accuracy: 1e-9)
         }
@@ -64,7 +72,7 @@ final class StudioSplashTests: XCTestCase {
 
     func testTheHeadsSurfaceBlinkAndDive() {
         let lb = Self.lockupBottom(390, 844)
-        let f0 = StudioSplash.frame(atMs: 299, w: 390, h: 844, lockupBottom: lb)
+        let f0 = StudioSplash.frame(atMs: 300, w: 390, h: 844, lockupBottom: lb)
         let up = StudioSplash.frame(atMs: 1200, w: 390, h: 844, lockupBottom: lb)
         let down = StudioSplash.frame(atMs: 2020, w: 390, h: 844, lockupBottom: lb)
         let size = 512 * StudioSplash.headScale

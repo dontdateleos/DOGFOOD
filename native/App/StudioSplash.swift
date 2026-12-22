@@ -95,11 +95,13 @@ struct StudioSplashView: View {
         let k = f.k
         let oat = Color(hex: StudioArt.oat), ink = Color(hex: StudioArt.ink)
 
-        // The edge across the screen, and the oat above it (and under it, until the sea turns to ink).
-        var pts: [CGPoint] = []
+        // The edge across the screen and the ink's top under it, and the oat above the edge and between the two.
+        var pts: [CGPoint] = [], floor: [CGPoint] = []
         var x = -10.0
         while x <= W + 10 {
-            pts.append(CGPoint(x: x, y: StudioSplash.edgeY(x: x, f)))
+            let wave = StudioSplash.wave(x: x, f)
+            pts.append(CGPoint(x: x, y: f.seaY + wave))
+            floor.append(CGPoint(x: x, y: f.floorY + wave))
             x += 6
         }
         var sky = Path()
@@ -108,25 +110,26 @@ struct StudioSplashView: View {
         for p in pts.reversed() { sky.addLine(to: p) }
         sky.closeSubpath()
         gc.fill(sky, with: .color(oat))
-        if f.underOpacity > 0 {
-            var under = Path()
-            under.move(to: CGPoint(x: -10, y: H + 400))
-            for p in pts { under.addLine(to: p) }
-            under.addLine(to: CGPoint(x: W + 10, y: H + 400))
+        var under = Path()
+        if f.floorY - f.seaY > 0.5 {
+            under.addLines(pts)
+            for p in floor.reversed() { under.addLine(to: p) }
             under.closeSubpath()
-            gc.fill(under, with: .color(oat.opacity(f.underOpacity)))
+            gc.fill(under, with: .color(oat))
         }
 
-        // The words under the line.
+        // The words under the line, on the oat there (the rising ink covers them).
+        var deep = gc
+        deep.clip(to: under)
         if f.wordOpacity > 0 {
-            var c = gc
+            var c = deep
             c.opacity = f.wordOpacity
             c.translateBy(x: W / 2, y: f.waterline + StudioSplash.wordBaseline * k + f.wordDy)
             c.scaleBy(x: StudioSplash.wordSize / 100 * k, y: StudioSplash.wordSize / 100 * k)
             c.fill(StudioArt.word, with: .color(ink))
         }
         if f.estOpacity > 0 {
-            var c = gc
+            var c = deep
             c.opacity = f.estOpacity
             c.translateBy(x: W / 2, y: f.waterline + StudioSplash.estBaseline * k)
             c.scaleBy(x: StudioSplash.estSize / 100 * k, y: StudioSplash.estSize / 100 * k)
