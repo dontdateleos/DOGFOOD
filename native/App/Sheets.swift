@@ -340,7 +340,7 @@ struct MealSheetView: View {
             Button { edit(i, x) } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(x.n).studio(15, 500)
-                    Text(x.macros).studio(12.5, 500)
+                    Text(x.macros).studio(12.5, 500).fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(theme.ink).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }
@@ -358,7 +358,7 @@ struct MealSheetView: View {
             .buttonStyle(.studio)
             .accessibilityLabel("Remove \(x.n)")
         }
-        .padding(.leading, 13).padding(.trailing, 2).frame(height: 56)
+        .padding(.leading, 13).padding(.trailing, 2).padding(.vertical, 6).frame(minHeight: 56)
         .background(RoundedRectangle(cornerRadius: 14).fill(theme.mode == .white ? Color.white : theme.ink.opacity(0.06)))
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(theme.ink.opacity(0.08), lineWidth: 1))
         .background(editIdx == i ? RoundedRectangle(cornerRadius: 14).stroke(theme.ink, lineWidth: 2) : nil)

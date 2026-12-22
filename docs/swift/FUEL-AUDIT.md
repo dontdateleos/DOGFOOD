@@ -86,4 +86,5 @@ Visual:
 
 ## 5. Screens
 
-To fill in from the next pictures: fuel, fuelplus, hydration, mealplus, meal, water, fueltargets, fuelweek.
+Looked at on 22 December in both themes: fuel, fuelplus, fueltargets, mealday. One fault: a logged meal with a
+long line sat cramped in its row; the row now grows with it.

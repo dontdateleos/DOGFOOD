@@ -116,7 +116,7 @@ struct BuildView: View {
         case 2:
             let w = pt.tiles.first { $0.key == .weight }
             let sub = (w?.sub ?? "").components(separatedBy: " \u{00B7} "), has = pt.weights.count > 0 || sub.count > 1
-            BandHero(theme: theme, label: "Weight", figure: w?.value ?? "\u{2014}", beside: has ? sub.first : nil,
+            BandHero(theme: theme, label: "Weight · trend", figure: w?.value ?? "\u{2014}", beside: has ? sub.first : nil,
                      line: has ? (sub.count > 1 ? Self.sentence(sub[1]) : "Weigh in most days and the trend shows.") : "Log a weigh-in and the trend shows.") {
                 PillButton(title: "Weigh in", theme: theme) { app.pushTrack("metric:weight") }
                 OutlinePill(title: "Log an injury", theme: theme) { app.trainSheet = .injuryLog }

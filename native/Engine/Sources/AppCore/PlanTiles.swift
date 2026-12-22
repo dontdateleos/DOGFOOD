@@ -87,7 +87,7 @@ public struct PlanTiles {
                 let r = d.rounded() / 10
                 sub += r == 0 ? " \u{00B7} steady" : " \u{00B7} " + (r > 0 ? "+" : "\u{2212}") + TrackScreen.oneText(abs(r)) + " in 30 days"
             }
-            out.append(Tile(key: .weight, label: "Weight", value: TrackScreen.oneText(now), sub: sub, dark: false))
+            out.append(Tile(key: .weight, label: "Weight trend", value: TrackScreen.oneText(now), sub: sub, dark: false))
         } else {
             out.append(Tile(key: .weight, label: "Weight", value: "\u{2014}", sub: "Log a weigh-in", dark: false))
         }
