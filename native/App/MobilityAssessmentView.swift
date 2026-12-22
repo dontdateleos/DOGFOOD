@@ -154,7 +154,11 @@ struct MobilityAssessmentView: View {
             TextField("", text: text)
                 .font(Inter.font(16, 500)).keyboardType(.decimalPad).padding(.horizontal, 10)
                 .frame(height: 44).overlay(alignment: .bottom) { Rectangle().fill(theme.ink.opacity(0.34)).frame(height: 1) }
-                .onChange(of: text.wrappedValue) { _, v in changed(v) }
+                .onChange(of: text.wrappedValue) { _, v in
+                    // The boxes being filled as the sheet opens is not a change.
+                    let shown: String = draft.map { MobilityAssessment.ktwText($0, left: label == "Left") } ?? v
+                    if v != shown { changed(v) }
+                }
                 .accessibilityLabel("\(label), cm")
             Text("CM").kicker().opacity(0.7)
         }
@@ -216,7 +220,6 @@ struct MobilityAssessmentView: View {
 
     private func commit(_ m: MobilityAssessment, _ d: MobilityAssessment.Draft) {
         app.write(m.save(d))
-        result = MobilityAssessment.savedText
         Haptics.play(.success)
         app.showToast("Assessment saved")
         close()
