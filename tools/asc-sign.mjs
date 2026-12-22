@@ -19,7 +19,7 @@
 //    entitlements need; a profile made without it would fail to sign the app.
 import { createPrivateKey, sign } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { writeFileSync, appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { writeFileSync, appendFileSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -100,7 +100,7 @@ async function make() {
   await makeRoom();
   /* a distribution certificate from a key made here; LibreSSL (/usr/bin/openssl) writes a .p12
      the macOS keychain can read */
-  sh("/usr/bin/openssl", ["req", "-new", "-newkey", "rsa:2048", "-nodes", "-keyout", join(dir, "dist.key"), "-out", join(dir, "dist.csr"), "-subj", `/CN=Dogfood TestFlight ${GITHUB_RUN_NUMBER}`]);
+  sh("/usr/bin/openssl", ["req", "-new", "-newkey", "rsa:2048", "-nodes", "-keyout", join(dir, "dist.key"), "-out", join(dir, "dist.csr"), "-subj", `/CN=${APP_NAME} TestFlight ${GITHUB_RUN_NUMBER}`]);
   const cert = await api("POST", "/v1/certificates", { data:{ type:"certificates", attributes:{ certificateType:"DISTRIBUTION", csrContent:readFileSync(join(dir, "dist.csr"), "utf8") } } });
   env("ASC_CERT_ID", cert.data.id);
   writeFileSync(join(dir, "dist.cer"), Buffer.from(cert.data.attributes.certificateContent, "base64"));
@@ -125,7 +125,7 @@ async function make() {
   env("DOGFOOD_HEALTH_BG", appProf.hasHealthBg ? "1" : "0");
   if (!appProf.hasHealthBg) console.log("::warning::The profile has no HealthKit background delivery entitlement: building without it, so Health can't wake the app while it is closed. developer.apple.com → Identifiers → the app id → HealthKit should show Background Delivery; then run this workflow again.");
   if (NO_WIDGET) { env("DOGFOOD_WIDGET", "0"); return; }
-  const wname = runName("Dogfood Widget");
+  const wname = runName(`${APP_NAME} Widget`);
   const wid = await makeProfile(widget, wname, cert.data.id);
   env("ASC_WIDGET_PROFILE_NAME", wname);
   const on = appProf.hasGroup && wid.hasGroup;
@@ -145,7 +145,8 @@ async function make() {
    another app's build only certificates that aren't solely this app's are looked at; for this
    app's own builds in review, all of them. */
 const madeAt = c => new Date(c.attributes.expirationDate).getTime() - 365 * 864e5;
-const OWN_PROFILE = /^Dogfood (Widget )?TestFlight /;
+// The app was Dogfood before it was Uptempo: profiles under either name are this app's.
+const OWN_PROFILE = /^(Dogfood|Uptempo) (Widget )?TestFlight /;
 async function makeRoom() {
   const certs = ((await api("GET", "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=50")).data || []).sort((a, b) => madeAt(b) - madeAt(a));
   if (certs.length < CERT_LIMIT) { console.log(`${certs.length} distribution certificate(s) on the team; room for one more, nothing revoked`); }
@@ -181,13 +182,15 @@ async function makeRoom() {
     if (over > 0) throw new Error("There's no room for this run's certificate: the team's other apps hold the rest, and they're never revoked from here. Wait for their reviews to finish, or ask in the Print Run chat to free one."); }
   /* this app's profiles from earlier runs whose certificate has gone are no use to anyone */
   const profs = (await api("GET", "/v1/profiles?filter[profileType]=IOS_APP_STORE&limit=100")).data || [];
-  for (const p of profs.filter(p => /^Dogfood (Widget )?TestFlight /.test(p.attributes.name) && p.attributes.profileState !== "ACTIVE"))
+  for (const p of profs.filter(p => OWN_PROFILE.test(p.attributes.name) && p.attributes.profileState !== "ACTIVE"))
     await api("DELETE", `/v1/profiles/${p.id}`).then(() => console.log(`deleted the old profile "${p.attributes.name}"`), () => {}); }
 
 async function cleanup() {
   /* the certificate and profile stay: App Review checks a build's signature again on submission */
   const { DOGFOOD_KEYCHAIN } = process.env;
-  if (DOGFOOD_KEYCHAIN) try { sh("security", ["delete-keychain", DOGFOOD_KEYCHAIN]); } catch {} }
+  if (DOGFOOD_KEYCHAIN) try { sh("security", ["delete-keychain", DOGFOOD_KEYCHAIN]); } catch {}
+  /* the run's key, .p12 and profiles go with it */
+  rmSync(join(tmpdir(), "dogfood-sign"), { recursive:true, force:true }); }
 
 const what = process.argv[2];
 (what === "make" ? make() : what === "cleanup" ? cleanup() : Promise.reject(new Error("make or cleanup")))

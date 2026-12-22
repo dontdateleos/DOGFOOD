@@ -28,3 +28,12 @@ native/PacemadeWidget-Info.plist
 native/PacemadeWidget.entitlements
 # The launch curtain's held frames (from the CI log; tools/curtain-sheet.py)
 docs/swift/screens/curtain/f*.png
+
+# Workers' checkouts, and anything that signs: never committed.
+.claude/
+*.p8
+*.p12
+*.mobileprovision
+AuthKey_*
+.env*
+*.xcarchive
