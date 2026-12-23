@@ -951,3 +951,12 @@ Dynamic Island), home-screen widgets, a Watch app, an iCloud backup.
   fields stay editable and typing your own numbers is unchanged. Shots `mealfood`, `mealpick`. Next, not built: our
   own names for more Australian staples, and (after a line in the privacy policy) sending only the names of foods the
   list lacks so they can be found, checked and added. Not shipped.
+- 2026-12-23 (foods the list lacks, the owner: "start that"): the first half of the loop that grows the food list.
+  AppCore `FoodWanted` decides whether a meal typed by hand has a name worth asking for (not in the list, not a meal
+  or somebody's own dish, amounts off) and tidies it; with Settings › Backup & data › Help grow the food list on
+  (UserDefaults `foodNames`, off by default) the sheet sends that name alone through `SyncClient.wantFood` (the
+  public key, no account). `Sync/supabase-5.sql` (table `food_wanted`, function `food_want`; the app's key cannot
+  read the table) is written but NOT yet run in Supabase: until the owner runs it the call fails quietly. The
+  privacy policy needs a line in section 6 before this ships; the wording is with the owner. Second half, not
+  built: reading the common names, finding them (USDA, makers' labels), the owner's weekly approval, and a list
+  the app can refresh without a new build.

@@ -418,6 +418,11 @@ struct MealSheetView: View {
         // No name typed after adding foods: the foods' own names.
         let meal = MealSheet.Meal(n: n.isEmpty ? (FoodList.total(parts)?.n ?? m.defaultName) : n, cal: Double(v), p: opt(pro), c: opt(carb), f: opt(fat))
         let wasEdit = editIdx != nil
+        // A food typed by hand that the list lacks: its name alone, only when switched on (AppCore FoodWanted).
+        if !wasEdit, picked == nil, parts.isEmpty, !MotionShots.still, UserDefaults.standard.bool(forKey: FoodWanted.key),
+           let want = FoodWanted.name(for: n, list: FoodStore.list) {
+            Task { await SyncClient.shared.wantFood(want) }
+        }
         let before = FuelScreen(day: app.day, records: app.records, content: app.content)
         app.write([m.save(meal, on: day, replacing: editIdx, nowMs: Date().timeIntervalSince1970 * 1000)])
         app.sheet = nil

@@ -13,6 +13,7 @@ import StoreCore
    or moved (CUTS.md); Smart rest is in the rest timer. */
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
+    @AppStorage(FoodWanted.key) private var foodNames = false
     let topInset: CGFloat
     @State private var toast: String? = nil
     @State private var importing = false
@@ -293,6 +294,20 @@ struct SettingsView: View {
                     }
                 }
                 ChevronRow(theme: theme, title: "Account", sub: SyncClient.shared.session?.email.map { "Signed in as " + $0 } ?? "Optional \u{00B7} not signed in", height: 73, subSize: 13.5, subOpacity: 0.8) { open("account") }
+                // Off unless switched on: the names of foods typed by hand that the list lacks (AppCore FoodWanted).
+                Button { foodNames.toggle() } label: {
+                    HStack(spacing: 18) {
+                        TickCircle(on: foodNames, theme: theme)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Help grow the food list").studio(16, 500).foregroundStyle(theme.ink)
+                            Text("Sends only the names of foods it doesn\u{2019}t have yet").studio(13.5, 400).foregroundStyle(theme.ink).opacity(0.8)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .frame(height: 73).contentShape(Rectangle())
+                }
+                .buttonStyle(.studio)
+                .accessibilityAddTraits(foodNames ? .isSelected : [])
                 ChevronRow(theme: theme, title: "Report a problem", sub: "Copy diagnostics \u{00B7} nothing is sent", height: 73, subSize: 13.5, subOpacity: 0.8) {
                     UIPasteboard.general.string = s.diagnostics(version: app.version, day: app.day); show("Diagnostics copied")
                 }

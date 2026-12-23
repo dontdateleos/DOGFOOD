@@ -184,6 +184,17 @@ final class SyncClient {
         catch is URLError { throw SyncError.offline }
     }
 
+    /// A food the list lacks (AppCore FoodWanted): its tidied name alone, sent with the app's public key
+    /// and no account, so nothing ties it to a person. Best effort: a failure is dropped.
+    func wantFood(_ name: String) async {
+        guard let base, let key, let url = URL(string: base.absoluteString + "/rest/v1/rpc/food_want") else { return }
+        var r = URLRequest(url: url)
+        r.httpMethod = "POST"
+        r.setValue(key, forHTTPHeaderField: "apikey"); r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.httpBody = try? JSONSerialization.data(withJSONObject: ["p_name": name])
+        _ = try? await Self.send(r)
+    }
+
     private func rest(_ path: String, method: String = "GET", body: Data? = nil, prefer: String? = nil) async throws -> Data {
         guard let base, let key else { throw SyncError.message("Cloud sync is not set up in this build") }
         let s = try await fresh()

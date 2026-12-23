@@ -89,3 +89,32 @@ public struct FoodList: Sendable {
         return MealSheet.Meal(n: name, cal: parts.reduce(0) { $0 + $1.cal }, p: sum { $0.p }, c: sum { $0.c }, f: sum { $0.f })
     }
 }
+
+/* FOODS THE LIST LACKS (off unless switched on in Settings › Backup & data). When a meal is typed in
+   by hand and its name is not in the list, the name alone can be sent so the food can be found,
+   checked and added for everyone: no account, no amounts, no day or time go with it. This decides
+   whether a typed name is worth sending at all, and tidies it: amounts and numbers come off, and
+   anything that reads as a meal or a person's own dish ("lunch", "mum's lasagne", "my usual") is
+   never sent. The server keeps a name and how often it was asked for (Sync/supabase-5.sql). */
+public enum FoodWanted {
+    /// UserDefaults: true when the owner of the phone has switched it on.
+    public static let key = "foodNames"
+    static let never: Set<String> = ["my", "mum", "mums", "mom", "moms", "dad", "dads", "nan", "nans", "our", "home", "homemade", "leftover",
+                                     "leftovers", "same", "usual", "meal", "breakfast", "brekkie", "lunch", "dinner", "tea", "snack", "snacks",
+                                     "brunch", "supper", "dessert", "food", "stuff", "something", "other", "misc", "test"]
+    static let units: Set<String> = ["g", "kg", "ml", "l", "x", "cal", "cals", "kcal", "kj", "cup", "cups", "tbsp", "tsp", "serve", "serves", "and", "with", "of", "a", "the"]
+
+    /// The name to send for a meal typed by hand, or nil when nothing should be sent.
+    public static func name(for typed: String, list: FoodList) -> String? {
+        let lower = typed.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+        // A possessive is somebody's own dish.
+        if lower.contains("'s") || lower.contains("\u{2019}s") { return nil }
+        let words = lower.split(whereSeparator: { !$0.isLetter }).map(String.init).filter { !units.contains($0) }
+        guard (1...4).contains(words.count), !words.contains(where: never.contains) else { return nil }
+        let name = words.joined(separator: " ")
+        guard (3...40).contains(name.count) else { return nil }
+        // Already in the list: nothing to ask for.
+        guard list.search(name, limit: 1).isEmpty else { return nil }
+        return name
+    }
+}

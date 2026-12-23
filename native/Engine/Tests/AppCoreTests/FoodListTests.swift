@@ -54,6 +54,29 @@ final class FoodListTests: XCTestCase {
         XCTAssertEqual(FoodList.total([egg, egg]), MealSheet.Meal(n: "Egg, Egg", cal: 144, p: 12))
     }
 
+    func testWhichTypedNamesAreAskedFor() {
+        // Not in the list: the name alone, tidied (amounts, numbers and filler words off).
+        XCTAssertEqual(FoodWanted.name(for: "Vegemite", list: Self.list), "vegemite")
+        XCTAssertEqual(FoodWanted.name(for: "  Tim Tams x2 ", list: Self.list), "tim tams")
+        XCTAssertEqual(FoodWanted.name(for: "Chicken parmigiana 350 g", list: Self.list), "chicken parmigiana")
+        XCTAssertEqual(FoodWanted.name(for: "Caf\u{00E9} latte", list: Self.list), "cafe latte")
+        XCTAssertEqual(FoodWanted.name(for: "Bowl of pho with beef", list: Self.list), "bowl pho beef")
+        // Already in the list.
+        XCTAssertNil(FoodWanted.name(for: "Oats", list: Self.list))
+        XCTAssertNil(FoodWanted.name(for: "rice 200 g", list: Self.list))
+        // A meal, or somebody's own dish: never.
+        XCTAssertNil(FoodWanted.name(for: "Lunch", list: Self.list))
+        XCTAssertNil(FoodWanted.name(for: "Mum's lasagne", list: Self.list))
+        XCTAssertNil(FoodWanted.name(for: "Sam\u{2019}s curry", list: Self.list))
+        XCTAssertNil(FoodWanted.name(for: "my usual", list: Self.list))
+        XCTAssertNil(FoodWanted.name(for: "leftover pasta", list: Self.list))
+        // Too little, too much, or nothing but numbers.
+        XCTAssertNil(FoodWanted.name(for: "ab", list: Self.list))
+        XCTAssertNil(FoodWanted.name(for: "600", list: Self.list))
+        XCTAssertNil(FoodWanted.name(for: "", list: Self.list))
+        XCTAssertNil(FoodWanted.name(for: "one two three four five", list: Self.list))
+    }
+
     func testTheFileFormat() {
         let json = #"{"source":"made up","foods":[{"id":9,"name":"Toast","kcal":250,"p":8.5,"c":48,"f":3,"serves":[{"name":"1 slice","g":30}]},{"id":10,"name":"Tea","kcal":1,"p":0,"c":null,"f":null,"serves":[]}]}"#
         let list = FoodList(json: Data(json.utf8))
