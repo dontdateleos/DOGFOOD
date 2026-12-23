@@ -1,0 +1,90 @@
+# More fresh foods and basics to choose from (second round). label|words to look for
+Eggplant, cooked|eggplant cooked boiled
+Celery|celery raw
+Asparagus, cooked|asparagus cooked boiled
+Brussels sprouts, cooked|brussels sprouts cooked boiled
+Bok choy, cooked|cabbage chinese pak-choi cooked
+Snow peas|peas edible-podded raw
+Rocket|arugula raw
+Silverbeet, cooked|chard swiss cooked
+Radish|radishes raw
+Leek|leeks raw
+Bean sprouts|mung beans sprouted raw
+Garlic|garlic raw
+Capsicum, green|peppers sweet green raw
+Edamame|edamame frozen prepared
+Potato, roasted wedges|potatoes baked skin salt
+Olives|olives ripe canned
+Lemon|lemons raw without peel
+Lime|limes raw
+Plum|plums raw
+Nectarine|nectarines raw
+Apricot|apricots raw
+Cherries|cherries sweet raw
+Papaya|papayas raw
+Passionfruit|passion-fruit granadilla purple raw
+Lychee|litchis raw
+Grapefruit|grapefruit raw pink red
+Fig|figs raw
+Pomegranate|pomegranates raw
+Honeydew|melons honeydew raw
+Dried apricots|apricots dried sulfured uncooked
+Prunes|plums dried prunes uncooked
+Coconut, dried|coconut meat dried not sweetened
+Pecans|nuts pecans
+Pistachios|nuts pistachio raw
+Macadamias|nuts macadamia raw
+Brazil nuts|nuts brazilnuts
+Hazelnuts|nuts hazelnuts
+Linseeds|seeds flaxseed
+Tahini|seeds sesame butter tahini
+Almond butter|nuts almond butter plain
+Barley, cooked|barley pearled cooked
+Polenta, cooked|cornmeal grits cooked water
+Buckwheat, cooked|buckwheat groats roasted cooked
+Flour, plain|wheat flour white all-purpose unenriched
+Flour, wholemeal|wheat flour whole-grain
+Rice noodles, cooked|rice noodles cooked
+Pasta, wholemeal, cooked|spaghetti whole-wheat cooked
+Split peas, cooked|peas split mature cooked
+Tempeh|tempeh
+Coconut milk, canned|coconut milk canned
+Coconut oil|oil coconut
+Sesame oil|oil sesame
+Ricotta|cheese ricotta whole milk
+Brie|cheese brie
+Swiss cheese|cheese swiss
+Haloumi|cheese halloumi
+Sour cream|cream sour cultured
+Whey protein powder|whey protein powder isolate
+Pork fillet, cooked|pork tenderloin roasted
+Beef, roast|beef round roast roasted lean
+Beef, scotch fillet, grilled|beef ribeye steak grilled
+Beef, rump, grilled|beef top sirloin steak broiled lean
+Beef, eye fillet, grilled|beef tenderloin steak broiled lean
+Lamb mince, cooked|lamb ground cooked broiled
+Lamb shoulder, cooked|lamb shoulder roasted lean
+Veal, cooked|veal leg cooked
+Duck, roast|duck meat only roasted
+Chicken drumstick, cooked|chicken drumstick meat only roasted
+Chicken wing, cooked|chicken wing meat skin roasted
+Chicken mince, cooked|chicken ground cooked
+Turkey mince, cooked|turkey ground cooked
+Kangaroo|game meat kangaroo
+Beef liver, cooked|beef liver cooked
+Smoked salmon|salmon chinook smoked lox
+Salmon, canned|salmon pink canned drained
+Sardines, canned|sardine canned oil drained
+Trout, cooked|trout rainbow cooked
+Snapper, cooked|snapper cooked
+Squid|squid raw
+Mussels, cooked|mussel blue cooked
+Oysters|oyster raw
+Crab, cooked|crab blue cooked
+Scallops, cooked|scallop cooked steamed
+Cappuccino or flat white|coffee cappuccino whole milk
+Latte|coffee latte whole milk
+Tea, black|tea black brewed
+Sparkling wine or cider|alcoholic beverage cider
+Spirits|alcoholic beverage distilled 80 proof
+Coconut water|coconut water
