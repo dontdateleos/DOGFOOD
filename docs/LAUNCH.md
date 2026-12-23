@@ -17,17 +17,17 @@ One auto-renewable subscription group, **"Uptempo"**, priced from the **Australi
 - Trials and codes live in App Store Connect only; the app reads them from StoreKit.
 - Join the **App Store Small Business Program** (under US$1M a year): Apple's cut drops from 30% to 15%.
 
-## Legal (done in the app, build 2026.11.30.273)
+## Legal (notes as of 23 December 2026; the policy itself is what counts)
 
-- **Privacy policy:** rewritten with no placeholders, in Settings → Version & legal, and as a standalone page in `docs/privacy.html`. It says what is true today: data stays on the phone, Apple Health is read-only, nothing is sold, no ads, no analytics. It also names the two off-by-default extras (Health Shortcut, personal sync).
+- **Privacy policy:** rewritten with no placeholders, in Settings → Version & legal, and as a standalone page in `docs/privacy.html`. Data stays on the phone unless the person turns something on. The app reads Apple Health and, unless switched off, saves logged workouts to it. No ads, no analytics or tracking, nothing sold, and health data is never used for advertising. Section 6 names what can leave the phone, all off by default or done by hand: export, Account & backup (encrypted on the phone first), a coach key (its summary is not encrypted), and the food and exercise names people choose to send.
 - **Terms:** Apple's standard licence agreement (link in the app), plus a short plain section: not medical advice, train at your own risk, subscriptions are billed by Apple, and Australian Consumer Law rights are untouched. No custom Terms needed until a lawyer looks at it.
 - **Medical disclaimer:** a one-time "Before you start" screen with an **I understand** button, shown once per install. Automated test runs skip it.
-- The old draft with `[COMPANY NAME]`, Stripe and Oura/Garmin sections is gone. It described a server and account system the app does not have.
+- The old draft with `[COMPANY NAME]`, Stripe and Oura/Garmin sections is gone.
 
 ### Still needed from you before submitting
 
-1. **A contact route.** The policy says "use the support link on Dogfood's App Store page". App Store Connect needs a real **Support URL** and the **Privacy Policy URL** (see 2).
-2. **A public URL for the privacy policy.** Apple requires a web address, not only in-app text. `docs/privacy.html` is ready. Easiest: turn on GitHub Pages for the repo (Settings → Pages → deploy from `main` / `docs`), which gives `https://<owner>.github.io/dogfood/privacy.html`. Needs your go-ahead, since it publishes the page.
+1. ~~A contact route.~~ Done 22 December 2026: support@thinkswim.com.au, in the policy and the app.
+2. ~~A public URL for the privacy policy.~~ Done: thinkswim.com.au/uptempo-privacy.html, set in App Store Connect. Update that page when a build with new wording ships, not before.
 3. ~~Confirm how you want to be described.~~ Settled 22 December 2026: "Thinkswim, an independent app studio in Australia" (the registered business name), in the policy and in the app.
 4. **Lawyer review** once a month goes well (around 100 subscribers): ask for a one-off review of the privacy policy and the medical-advice wording rather than a rewrite.
 

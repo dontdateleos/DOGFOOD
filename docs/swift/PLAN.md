@@ -23,12 +23,11 @@ app's data on first launch. Older history is in `LOG.md`.
 - **Two branches.** `claude/voice` (food and exercise lists) and `claude/hopeful-lovelace-kjcn27` (the builds
   sent to TestFlight) have moved apart and clash in several files. Combine them before shipping from either.
 - **Two files called `Sync/supabase-5.sql`.** Here it is the food names table; on the other branch it is the
-  security limits. Renumber when combining. The owner said on 23 Dec that the food and exercise SQL (5 and 6 here)
-  has been run; whether the security one has is not confirmed.
-- **Exercise names need a privacy line.** "Help grow the exercise list" must not ship until the owner approves the
-  wording and it is in both copies of the policy.
+  security limits. Renumber when combining. The owner has run all three (23 Dec).
 - **Privacy policy on the website.** Don't deploy `docs/privacy.html` from this branch until the build with the food
-  names switch ships.
+  and exercise names switches ships. The owner approved both paragraphs in section 6 (23 Dec).
+- **Section 3 of the policy** says nothing reaches our cloud without Account & backup or a coach key. The two names
+  switches make that untrue. New wording is with the owner; settle it before shipping.
 - **Keep the food credit** (`FoodList.credit`, on About) while AUSNUT is in the app: its licence asks for it.
 - `SyncClient.accountPage` still opens the old GitHub address. It moves to thinkswim.com.au before the repo is
   ever renamed.
