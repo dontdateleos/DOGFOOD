@@ -26,10 +26,21 @@ struct WeekCards: View {
     private var faces: [PlanCardFace] {
         let today = app.day.today, n = week.cards.count
         return week.cards.enumerated().map { i, c in
-            let said: String = voice("Session \(i + 1) of \(n)", c.day.capitalized, c.title, c.left, c.right, Self.spoken(c.state))
+            let begun: TodayCard? = underWay(c)
+            let foot: String = begun?.foot ?? c.right
+            let state: String = begun == nil ? Self.spoken(c.state) : "in progress"
+            let said: String = voice("Session \(i + 1) of \(n)", c.day.capitalized, c.title, c.left, foot, state)
             return PlanCardFace(id: String(i), label: Self.label(c, today: today), right: c.left, title: c.title,
-                                lines: c.lines, action: Self.action(c.state), foot: c.right, lifts: c.kind == "strength", folds: true, spoken: said, hint: "Shows what is in it")
+                                lines: c.lines, setsDone: begun?.setsDone ?? 0, setsTotal: begun?.setsTotal ?? 0,
+                                action: begun?.action ?? Self.action(c.state), foot: foot, lifts: c.kind == "strength", folds: true, spoken: said, hint: "Shows what is in it")
         }
+    }
+
+    /// Today's session when it is half done, so this card says Resume and counts its sets as Today's does.
+    /// Two of a kind on one day can't be told apart from here: they keep Start.
+    private func underWay(_ c: TrainWeek.Session) -> TodayCard? {
+        guard c.state == .now, week.cards.filter({ $0.state == .now && $0.kind == c.kind }).count == 1 else { return nil }
+        return app.todayCards.first { $0.kind == TodayCard.kind(c.kind) && $0.status == "In progress" }
     }
 
     /// "TODAY · WED", "MON · DONE", "FRI".

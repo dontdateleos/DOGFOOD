@@ -102,3 +102,4 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 - 2026-12-23: 2.0 (1302) uploaded to TestFlight on the owner's word, from 43e9227: the session cards and the new colour order. The tap checks' two swipes (Today's cards, the workout's lift cards) had not passed when it went; stronger strokes are in `TapCheckTests` and still to be read.
 - 2026-12-23: on Week a card shows the workout's name alone (the owner's ask); a tap brings out its lifts in place and a button on the card starts, opens or changes it. Not uploaded.
 - 2026-12-23: the rules cleaned up (owner's ask): `CLAUDE.md` cut to a page, the look and logo moved to `LOOK.md`, this file's older log and finished steps moved to `PLAN-LOG.md`, stale name, logo and target notes fixed. No app code.
+- 2026-12-23: Week's card says Resume and counts the sets when today's session is under way (it said Start beside Today's Resume). Not uploaded.

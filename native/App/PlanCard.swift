@@ -86,7 +86,8 @@ struct PlanCardView<Extra: View>: View {
                 list(ink)
             }
             Spacer(minLength: 0)
-            if face.setsTotal > 0 { ticks(ink).padding(.bottom, 14).still() }
+            // An open week card has no room for them over its button; its count says it.
+            if face.setsTotal > 0, shut || !face.folds { ticks(ink).padding(.bottom, 14).still() }
             foot(ink)
         }
         .padding(.horizontal, 18).padding(.top, 20).padding(.bottom, 18)
