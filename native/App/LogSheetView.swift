@@ -1881,28 +1881,81 @@ private struct HoldToDelete: ViewModifier {
     let color: Color
     let act: () -> Void
     let released: () -> Void
-    @GestureState private var down = false
+    @State private var down = false
     @State private var fired = false
-    func body(content: Content) -> some View {
-        content
+    @State private var filling: Task<Void, Never>?
+
+    @ViewBuilder func body(content: Content) -> some View {
+        let row = content
             .background(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 9).fill(color.opacity(0.45))
                     .scaleEffect(x: down ? 1 : 0, anchor: .leading)
-                    .animation(down ? .linear(duration: 0.5).delay(0.2) : .easeOut(duration: 0.12), value: down)
+                    .animation(down ? .linear(duration: 0.5) : .easeOut(duration: 0.12), value: down)
                     .padding(.horizontal, -8)
             }
-            .simultaneousGesture(
-                LongPressGesture(minimumDuration: 0.7, maximumDistance: 10)
+        // SwiftUI's own hold keeps the cards from swiping when the finger starts on a row, from iOS 18 on.
+        if UserDefaults.standard.bool(forKey: "PMNoHold") { row }
+        else if #available(iOS 18.0, *) { row.gesture(HoldPress(began: began, ended: ended)) }
+        else {
+            row.simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.2, maximumDistance: 10)
                     .sequenced(before: DragGesture(minimumDistance: 0))
-                    .updating($down) { v, s, _ in if case .first(true) = v { s = true } else { s = false } }
                     .onChanged { v in
-                        switch v {
-                        case .first: fired = false
-                        case .second(true, _): if !fired { fired = true; act() }
-                        default: break
-                        }
+                        guard case .second(true, let d) = v else { return }
+                        if let d, hypot(d.translation.width, d.translation.height) > 10 { ended() } else if !down, !fired { began() }
                     }
-                    .onEnded { _ in released() })
+                    .onEnded { _ in ended() })
+        }
+    }
+
+    private func began() {
+        down = true; fired = false
+        filling?.cancel()
+        filling = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            fired = true; down = false; act()
+        }
+    }
+
+    /// The finger is up, or has moved off.
+    private func ended() {
+        filling?.cancel(); filling = nil
+        down = false
+        if fired { fired = false; released() }
+    }
+}
+
+/// The phone's own hold (0.2 s, then held still), which lets the cards scroll and the row's buttons work.
+@available(iOS 18.0, *)
+private struct HoldPress: UIGestureRecognizerRepresentable {
+    let began: () -> Void
+    let ended: () -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var from: CGPoint?
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UILongPressGestureRecognizer {
+        let g = UILongPressGestureRecognizer()
+        g.minimumPressDuration = 0.2; g.allowableMovement = 10
+        g.cancelsTouchesInView = false; g.delegate = context.coordinator
+        return g
+    }
+
+    func handleUIGestureRecognizerAction(_ g: UILongPressGestureRecognizer, context: Context) {
+        let c = context.coordinator, p = g.location(in: nil)
+        switch g.state {
+        case .began: c.from = p; began()
+        case .changed:
+            // Moved: a swipe after all.
+            if let f = c.from, hypot(p.x - f.x, p.y - f.y) > 10 { c.from = nil; ended() }
+        case .ended, .cancelled, .failed: if c.from != nil { c.from = nil; ended() }
+        default: break
+        }
     }
 }
 

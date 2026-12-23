@@ -53,8 +53,7 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
 
 - Not on TestFlight yet: Week's cards show the workout's name alone, and the page's contour lines stop at
   the cards. The latest build is 2.0 (1302).
-- To find out: two tap checks fail on a sideways swipe (Today's cards, the workout's lift cards). The app
-  or the check could be wrong.
+- Being checked on GitHub: swiping to the next lift from a set row (it only worked from the figure).
 - The owner has run all the SQL in `Sync/` (23 Dec). Waiting on the owner: the GitHub steps from the security
   pass (`AUDIT.md`); whether the app
   should stop reading sleep and heart rate when Recover is off.
@@ -191,7 +190,8 @@ There is no Mac in a cloud session: anything in `App/` or `Widget/` is only comp
   nothing. GitHub's 23 alerts close when this reaches `main`.
 - 2026-12-23: the two lines of work are one again, on `claude/voice` (the owner's ask): the food list, the exercise list,
   the studio intro and crest, the Thinkswim wording, the new prices and support address from here; the poster look,
-  session cards, How to, audits and security work from `claude/hopeful-lovelace-kjcn27`, up to f81a3f6a. Where both changed
+  session cards, How to, audits and security work from `claude/hopeful-lovelace-kjcn27`, up to 5858c58f. Where both changed
   a screen, that branch's look won. The food and exercise SQL are now `Sync/supabase-6.sql` and `7`; 5 is the security
   one. A catalogue lift's How to shows its own three cues and mistake. Our how-to for 61 library lifts went: every
   library lift has its own words now. Not uploaded.
+- 2026-12-23: tap checks read: Today's swipe passes with a real stroke. In the workout a swipe that starts on a set row does nothing on the newest iOS; a plain SwiftUI hold did not cure it, so hold to delete now uses UIKit's own recogniser on iOS 18 and later (`HoldPress`), being checked. `-PMNoHold` turns the hold off for the check. Not uploaded.
