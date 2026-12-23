@@ -10,8 +10,6 @@ struct PlanCardBack<Extra: View>: View {
     let face: PlanCardFace
     let theme: Theme
     let lit: Bool
-    /// This side is up.
-    let out: Bool
     let contours: Bool
     let turn: () -> Void
     let act: () -> Void
@@ -34,17 +32,25 @@ struct PlanCardBack<Extra: View>: View {
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 head
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(face.lines.enumerated()), id: \.offset) { i, l in
-                            Rectangle().fill(c.words.opacity(0.25)).frame(height: 1)
-                            if face.lifts { lift(i, l) } else { plain(l) }
+                ScrollViewReader { scroll in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(Array(face.lines.enumerated()), id: \.offset) { i, l in
+                                VStack(alignment: .leading, spacing: 0) {
+                                    Rectangle().fill(c.words.opacity(0.25)).frame(height: 1)
+                                    if face.lifts { lift(i, l) } else { plain(l) }
+                                }
+                                .id(i)
+                            }
+                            extra().padding(.top, 14)
                         }
-                        extra().padding(.top, 14)
+                        .contentShape(Rectangle()).onTapGesture(perform: turn).fadeContent()
                     }
-                    .contentShape(Rectangle()).onTapGesture(perform: turn)
+                    .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).fadesMore()
+                    // A lift just added, or a row just opened, comes into view.
+                    .onChange(of: face.lines.count) { was, now in if now > was { show(now - 1, scroll) } }
+                    .onChange(of: open) { if let i = open { show(i, scroll) } }
                 }
-                .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
                 HStack {
                     CardButton(title: face.action, spoken: voice(face.action, face.title), ink: c.words, ground: c.ground, act: act)
                     Spacer(minLength: 8)
@@ -58,8 +64,11 @@ struct PlanCardBack<Extra: View>: View {
         .frame(width: PlanCardFace.size.width, height: PlanCardFace.size.height)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .onAppear { if MotionShots.screen == "trainwhy" { open = 0 } }
-        .onChange(of: out) { if !out { open = nil } }
         .onChange(of: face.lines.map(\.name)) { open = nil }
+    }
+
+    private func show(_ i: Int, _ scroll: ScrollViewProxy) {
+        withAnimation(reduce ? nil : .easeInOut(duration: 0.3)) { scroll.scrollTo(i) }
     }
 
     private var head: some View {

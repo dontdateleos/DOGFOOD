@@ -12,6 +12,9 @@ final class TapCheckTests: XCTestCase {
         return app
     }
 
+    /// A finger on the middle of it, whatever the test runner thinks lies over it: what happens is checked.
+    private func press(_ e: XCUIElement) { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+
     private func shot(_ app: XCUIApplication, _ name: String) {
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
     }
@@ -55,27 +58,39 @@ final class TapCheckTests: XCTestCase {
         lift.tap()
         sleep(1)
         shot(app, "plan-back")
-        XCTAssertTrue(row.exists && row.isHittable, "a tap did not turn the card over to its lifts")
+        XCTAssertTrue(row.exists, "a tap did not turn the card over to its lifts")
         let third = app.buttons["back-lift-2"].firstMatch
-        third.tap()
+        press(third)
         sleep(1)
         let more = app.buttons["One set more of Barbell Row"].firstMatch
-        XCTAssertTrue(more.isHittable, "a lift's row did not open")
-        more.tap()
+        XCTAssertTrue(more.exists, "a lift's row did not open")
+        press(more)
         sleep(1)
         shot(app, "plan-back-edit")
         XCTAssertTrue(third.label.contains("4 \u{00D7}"), "no set added: \(third.label)")
-        app.buttons["Remove Barbell Row"].firstMatch.tap()
+        press(app.buttons["Remove Barbell Row"].firstMatch)
         sleep(1)
         shot(app, "plan-back-removed")
         XCTAssertFalse(third.label.contains("Barbell Row"), "the lift is still there")
         app.buttons["Undo"].firstMatch.tap()
         sleep(1)
         XCTAssertTrue(third.label.contains("Barbell Row"), "Undo did not bring it back")
-        app.buttons["Turn the card back"].firstMatch.tap()
+        // One more lift: picked from the list, and in view on the card.
+        press(app.buttons["Add a lift"].firstMatch)
+        sleep(2)
+        shot(app, "plan-back-add")
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.exists, "Add a lift opened nothing")
+        field.tap(); field.typeText("Plank")
+        sleep(1)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Plank'")).firstMatch.tap()
+        sleep(2)
+        shot(app, "plan-back-added")
+        XCTAssertTrue(app.buttons["back-lift-4"].firstMatch.label.hasPrefix("Plank"), "the lift was not added to the card")
+        press(app.buttons["Turn the card back"].firstMatch)
         sleep(1)
         XCTAssertFalse(row.exists, "the card did not turn back")
-        app.buttons["Resume, Full body"].firstMatch.tap()
+        press(app.buttons["Resume, Full body"].firstMatch)
         sleep(2)
         shot(app, "plan-resumed")
         // The session's cards are up.

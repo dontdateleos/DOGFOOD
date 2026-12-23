@@ -52,7 +52,7 @@ struct PlanCardView<Extra: View>: View {
         ZStack {
             front.modifier(CardSide(angle: face.flips && out ? 180 : 0, back: false))
             if face.flips {
-                PlanCardBack(face: face, theme: theme, lit: lit, out: out, contours: contours, turn: tap, act: act, extra: extra)
+                PlanCardBack(face: face, theme: theme, lit: lit, contours: contours, turn: tap, act: act, extra: extra)
                     .modifier(CardSide(angle: out ? 180 : 0, back: true))
             }
         }
@@ -115,15 +115,15 @@ struct PlanCardView<Extra: View>: View {
     @ViewBuilder private func list(_ ink: Color) -> some View {
             if face.lines.isEmpty {
                 line(ink)
-                if let e = face.empty { Text(e).studio(14, 500).opacity(0.75).padding(.top, 13).still() }
-                extra().padding(.top, 14)
+                if let e = face.empty { Text(e).studio(14, 500).opacity(0.75).padding(.top, 10).still() }
+                extra().padding(.top, 10)
             } else if face.folds, face.lines.count > PlanCardFace.room {
                 // Nothing lists the rest under a week's card: they scroll in it.
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) { rows(face.lines, ink) }
-                        .contentShape(Rectangle()).onTapGesture(perform: tap)
+                        .contentShape(Rectangle()).onTapGesture(perform: tap).fadeContent()
                 }
-                .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).padding(.bottom, 10)
+                .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize).fadesMore().padding(.bottom, 10)
             } else { rows(Array(face.lines.prefix(PlanCardFace.room)), ink) }
     }
 
@@ -188,15 +188,16 @@ struct CardButton: View {
     }
 }
 
-/// One side of a card that turns over: seen, touched and read only while it faces you.
+/// One side of a card that turns over: there only while it faces you. (Kept hidden behind the other,
+/// the back's scrolling list stayed deaf to touches once it came round.)
 struct CardSide: ViewModifier, Animatable {
     var angle: Double
     let back: Bool
     var animatableData: Double { get { angle } set { angle = newValue } }
     private var facing: Bool { back ? angle >= 90 : angle < 90 }
     func body(content: Content) -> some View {
-        content
-            .opacity(facing ? 1 : 0).allowsHitTesting(facing).accessibilityHidden(!facing)
+        ZStack { if facing { content.transition(.identity) } }
+            .frame(width: PlanCardFace.size.width, height: PlanCardFace.size.height)
             .rotation3DEffect(.degrees(back ? angle - 180 : angle), axis: (x: 0, y: 1, z: 0), perspective: 0.35)
     }
 }
@@ -204,6 +205,37 @@ struct CardSide: ViewModifier, Animatable {
 extension View {
     /// Drawn on the card, not touched or read: the card under it is the button.
     func still() -> some View { allowsHitTesting(false).accessibilityHidden(true) }
+}
+
+/// A list that scrolls in a card fades out at the foot while there is more of it below.
+/// `.fadeContent()` goes on what scrolls, `.fadesMore()` on its ScrollView.
+private struct FadeEnd: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+private struct FadesMore: ViewModifier {
+    @State private var end: CGFloat = 0
+    @State private var height: CGFloat = 0
+    private var more: Bool { height > 0 && end > height + 4 }
+    func body(content: Content) -> some View {
+        content
+            .coordinateSpace(name: "cardScroll")
+            .onPreferenceChange(FadeEnd.self) { end = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+            .mask {
+                VStack(spacing: 0) {
+                    Rectangle()
+                    LinearGradient(colors: [.black, .black.opacity(more ? 0 : 1)], startPoint: .top, endPoint: .bottom).frame(height: 44)
+                }
+            }
+            .animation(.easeInOut(duration: 0.2), value: more)
+    }
+}
+extension View {
+    func fadesMore() -> some View { modifier(FadesMore()) }
+    func fadeContent() -> some View {
+        background(GeometryReader { g in Color.clear.preference(key: FadeEnd.self, value: g.frame(in: .named("cardScroll")).maxY) })
+    }
 }
 
 /// The mark's four lines, large, running off the card's right side.
@@ -256,7 +288,7 @@ struct PlanCards<Extra: View>: View {
         // Set once the cards are there: a place given before they are laid out is not scrolled to.
         .onAppear {
             if at == nil { at = first }
-            if ["weekopen", "trainback", "trainwhy"].contains(MotionShots.screen ?? "") { out = first }
+            if ["weekopen", "trainback", "trainbackmore", "trainwhy"].contains(MotionShots.screen ?? "") { out = first }
         }
         .onChange(of: at) { if at != out { out = nil } }
     }
